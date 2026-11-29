@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-11-30
+
+Cuarta versión de la serie **0.x**: las tareas de mantenimiento las hace ahora un programador del propio servicio, con su página, su historial y su programación (cada cierto tiempo o a una hora), y las fechas se enseñan en la zona horaria de StorageWeb. La base de datos se pone al día sola al arrancar (migraciones 012 a 014); antes de actualizar, haz una copia de seguridad (*Sistema → Copias de seguridad* o `storageweb backup`).
+
 ### Añadido
 
 - **Las fechas de la web, en la zona horaria de StorageWeb** (*Sistema → General*, `timezone`; de serie `Europe/Madrid`): se guardan en UTC y se enseñan en la suya (auditoría, historial, copias, papelera…); las exportaciones a CSV siguen en UTC. En *Mantenimiento → Programación*, *Tabla* y *Por tema* se editan en la propia fila: dos iconos (cada cierto tiempo o a una hora) y, al lado, el desplegable o los días y la hora.
@@ -47,6 +51,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Las tareas de mantenimiento solo se ejecutaban si alguien usaba la web:** las lanzaba cada petición (como mucho cada 10 minutos), así que sin visitas no había limpiezas, copias automáticas ni comprobaciones. Ahora las ejecuta un programador del servicio que mira cada poco qué toca (con `serve` y el servicio de Windows; cada 60 segundos de serie, `maintenance.scheduler_seconds` en *Programación*).
 - **La retención de la auditoría desactivada** decía «Entradas de más de 0 días borradas»: ahora dice que está desactivada.
 - ***Recientes* casi vacía tras eliminar cosas para siempre:** se cortaba a 30 antes de quitar lo eliminado. Ahora mira en la auditoría seis veces más de los que enseña y se queda con los primeros que siguen existiendo.
+
+### Notas de actualización
+
+- **Base de datos:** la migración 012 da a *Recientes* su propia tabla (se rellena con lo que había en la auditoría), la 013 quita de ella lo ya eliminado y la 014 guarda el historial de las tareas de mantenimiento. Se aplican solas al arrancar.
+- **Dependencia nueva, `tzdata`** (las zonas horarias): pip la instala sola; en Gentoo, `dev-python/tzdata`.
+- **El programador** de las tareas va con `storageweb serve` y con el servicio de Windows. Si la web corre de otra forma, las tareas solo se hacen con *Ejecutar ahora* (*Sistema → Mantenimiento → En segundo plano* dice si está en marcha).
+- **Ajustes que desaparecen** (si siguen en `config.json` o en el entorno, se ignoran: quítalos y ponlos donde dice):
+  - `maintenance.backup_interval_hours` → la tarea *Copia automática* en *Sistema → Mantenimiento → Programación* (`maintenance.schedule.backup`, en minutos). **Queda en *Nunca*:** si tenías copias automáticas, vuelve a programarlas (por ejemplo, todos los días a las 03:00). No la actives a la vez que el timer de systemd `storageweb-backup.timer`.
+  - `security.dependency_check_hours` → la tarea *Vulnerabilidades* (`maintenance.schedule.dependency_check`; de serie, cada día).
+  - `auth.entra.directory_sync_minutes` → la tarea *Revisar las cuentas* (`maintenance.schedule.directory_sync`; de serie, cada hora).
+  - `storage.quota_refresh_minutes` → la tarea *Uso de las cuotas* (`maintenance.schedule.quota_measure`; de serie, cada hora).
+- **Las fechas de la web, en hora de Madrid de serie** (antes, en UTC). Si el servidor o sus usuarios están en otra zona, ponla en *Sistema → General* (`timezone`, o `STORAGEWEB_TIMEZONE`); vacía, la del sistema (`TZ`). Con ella van también las tareas a una hora.
+- **Limpiar la auditoría ahora** está en *Seguridad → Auditoría* (antes, en *Mantenimiento → Base de datos*).
 
 ## [0.3.0] - 2026-11-29
 
