@@ -206,10 +206,11 @@ class AuthMethod:
     def directory(self, section: dict) -> GroupDirectory | None:
         return None
 
-    # --- revisión periódica de las cuentas contra el directorio (``core.directory.sync_directory``)
-    def sync_minutes(self, section: dict) -> int:
-        """Cada cuántos minutos revisar las cuentas de este método contra su directorio (0 = nunca)."""
-        return 0
+    # --- revisión periódica de las cuentas contra el directorio (tarea ``directory_sync``,
+    # ``core.directory.sync_directory``; cada cuánto, en Sistema → Mantenimiento → Programación)
+    def can_sync(self, section: dict) -> bool:
+        """Si sus cuentas se pueden revisar ahora contra su directorio (activado y con acceso a él)."""
+        return False
 
     def lookup_user(self, section: dict, user) -> DirectoryUser | None:
         """Estado actual de la cuenta en el directorio; ``None`` si no se puede saber (no se toca nada)."""

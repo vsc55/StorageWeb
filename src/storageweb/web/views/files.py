@@ -10,6 +10,7 @@ from flask import Blueprint, abort, current_app, flash, g, jsonify, make_respons
 from ... import patterns
 from ... import metrics
 from ...core import backends, favorites, links, preview, storage, thumbnails, trash
+from ...core import recent as recent_core
 from ...core import files as files_core
 from ...core import quota
 from ...core.permissions import PERMISSION_LABELS
@@ -17,8 +18,9 @@ from ...core.security import PathError, safe_filename
 from ...i18n import _, ngettext
 from ..context import boot_config, get_db, settings
 from ..downloads import send_entry, zip_response
-from ..forms import choice, flash_outcome, next_url, page_of
-from ..guards import audit_path, client_ip, login_required, root_perms, safe_next, transfer_guard, wants_json
+from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
+from ..guards import (audit_event, audit_path, client_ip, login_required, root_perms, safe_next, transfer_guard,
+                      wants_json)
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -61,9 +63,7 @@ def _require(root: dict, perm: str) -> None:
 
 
 _audit = audit_path
-# «Recientes» enseña storage.recent_items y mira tantas veces más en la auditoría para llegar a ese número (lo
-# eliminado para siempre se quita; si no, unos cuantos borrados la dejaban casi vacía)
-RECENT_SCAN_FACTOR = 6
+RECENT_REFILLS = 5          # veces que «Recientes» vuelve a pedir una página que salió corta (ver files.recent)
 
 
 def _viewable(name: str) -> bool:
@@ -146,6 +146,7 @@ def browse(root, sub):
     starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
     rows = {"root": r, "rows": listing["rows"], "perms": _perms(r), "viewable": _viewable,
             "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user, starred),
+            "focus": request.args.get("focus", ""),
             "to_trash": trash.enabled_for(settings(), r), "slow_trash": trash.slow(r),
             "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
     if request.args.get("rows") == "1":
@@ -191,8 +192,25 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
     page, pages = page_of(total, size)
     if mode == "search" and not query:
         page = 1                       # sin filtro, solo los primeros
-    start = (page - 1) * size
-    rows = matching[start:start + size]
+    start, end = (page - 1) * size, page * size
+    # ?focus=<nombre> («Ir» de Recientes): que ese archivo esté en lo que se pinta, aunque la carpeta sea grande
+    focus = request.args.get("focus", "")
+    at = next((i for i, e in enumerate(matching) if e["name"] == focus), None) \
+        if focus and not query and "page" not in request.args else None
+    if at is not None and at >= size:
+        if mode == "pages":
+            page = at // size + 1                                    # su página
+            start, end = (page - 1) * size, page * size
+        elif mode == "scroll":
+            page = at // size + 1                                    # desde el principio hasta su trozo; más, al bajar
+            start, end = 0, page * size
+        else:                                                        # solo los primeros: con el filtro, él
+            query = focus
+            matching = files_core.filter_by_name(entries, query)
+            total, page = len(matching), 1
+            pages = max(-(-total // size), 1)
+            start, end = 0, size
+    rows = matching[start:end]
 
     def url(n: int, **extra) -> str:
         args = {k: v for k, v in (("sort", sort if sort != "name" else None),
@@ -252,13 +270,50 @@ def favorite_toggle():
 @bp.route("/recent")
 @login_required
 def recent():
-    """Lo último que el usuario abrió, descargó o subió desde la web."""
-    # Más candidatos de los que se enseñan: lo eliminado para siempre se quita (trash.recent_states)
-    shown = settings()["storage"]["recent_items"]
-    candidates = favorites.recent(get_db(), g.user, settings(), limit=shown * RECENT_SCAN_FACTOR)
-    items = trash.recent_states(get_db(), settings(), g.user, candidates, limit=shown)
-    return render_template("recent.html", items=items,
-                           favorites=favorites.listing(get_db(), g.user, settings()), viewable=_viewable)
+    """Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py): por páginas (``?per_page=``,
+    recordado en la sesión; de serie ``tables.per_page``), con buscador (``?q=``) y lo que está en la papelera en
+    gris (trash.recent_states)."""
+    cfg = settings()
+    size, sizes = per_page("recent_per_page")
+    query = query_arg()
+    # Lo eliminado para siempre que aún quedara apuntado (borrado por fuera de StorageWeb, o la papelera lo dio por
+    # desaparecido) se quita al verlo, todo de una vez (trash.recent_states): entonces se vuelve a pedir la página,
+    # para que no salga corta. Es raro (eliminar desde StorageWeb ya lo quita, y la migración 013 limpió lo de antes)
+    total = recent_core.count(get_db(), g.user, cfg, query)
+    for _attempt in range(RECENT_REFILLS):
+        page, pages = page_of(total, size)
+        found = recent_core.page(get_db(), g.user, cfg, query, limit=size, offset=(page - 1) * size)
+        items = trash.recent_states(get_db(), cfg, g.user, found)
+        gone = len(found) - len(items)
+        if not gone:                            # no había nada eliminado: la página está completa
+            break
+        total -= gone
+
+    return render_template("recent.html", items=items, query=query, total=total, page=page, pages=pages,
+                           page_size=size, page_sizes=sizes,
+                           favorites=favorites.listing(get_db(), g.user, cfg), viewable=_viewable)
+
+
+@bp.route("/recent/remove", methods=["POST"])
+@login_required
+def recent_remove():
+    """Quita un elemento de «Recientes» (solo de la lista: el archivo no se toca)."""
+    root, rel = request.form.get("root", ""), request.form.get("path", "")
+    if recent_core.remove(get_db(), g.user, root, rel):
+        audit_event("recent_removed", f"{root}:/{rel.strip('/')}")
+    if wants_json():
+        return jsonify(ok=True)
+    return redirect(next_url(url_for("files.recent")))
+
+
+@bp.route("/recent/clear", methods=["POST"])
+@login_required
+def recent_clear():
+    """Limpia «Recientes» (solo la lista: los archivos y la auditoría no se tocan)."""
+    removed = recent_core.clear(get_db(), g.user)
+    audit_event("recent_cleared", None, str(removed))
+    flash(_("Recent cleared."), "info")
+    return redirect(url_for("files.recent"))
 
 
 @bp.route("/upload/<root>/", defaults={"sub": ""}, methods=["POST"])
@@ -487,7 +542,7 @@ def zip_selection():
 def search():
     """Buscar archivos y carpetas por nombre en todas mis carpetas (o solo bajo una: ``root`` + ``path``)."""
     cfg = settings()
-    query = request.args.get("q", "").strip()[:200]
+    query = query_arg()
     roots = storage.available_roots(g.user, cfg)
     scope_root = request.args.get("root", "")
     places = [(r, "") for r in roots]

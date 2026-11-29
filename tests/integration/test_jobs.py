@@ -281,3 +281,476 @@ def test_losing_the_permission_stops_the_job(app, logged, home):
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], role="none")    # sin permisos
     jobs.run(job, _database(app), cfg, src, ["a.txt"])
     assert job.state == "stopped" and "Ya no puedes" in job.reason and (home / "a.txt").exists()
+
+
+# --------------------------------------------------------------------------- mantenimiento («Ejecutar ahora»)
+
+def _orphan(home, uid: str):
+    """Algo en ``.sw-trash`` sin fila (un borrado a medias de hace tiempo, o una copia restaurada): se recupera."""
+    import os
+    import time
+    where = home / TRASH_DIR / uid[:2] / uid
+    where.mkdir(parents=True)
+    (where / "viejo.txt").write_text("x", encoding="utf-8")
+    stamp = time.time() - 7200
+    for p in [where, *where.rglob("*")]:
+        os.utime(p, (stamp, stamp))
+
+
+def test_run_a_maintenance_task_now(app, admin, tmp_path):
+    """«Ejecutar ahora» es una tarea más: la vuelta entera aunque la programada ya hiciera una hace poco, lo que
+    encontró en el resultado, en *Sistema → Mantenimiento* y en la auditoría (``task=… clave=valor``)."""
+    from storageweb.clock import now_iso
+    from storageweb.core import maintenance, trash
+    client, token = admin
+    uid = "ab" + "c" * 30
+    _orphan(tmp_path / "data" / "homes" / "root", uid)
+    with app.app_context():
+        maintenance.put_state(get_db(), trash.CHECK_STATE, {"cursor": None, "done": now_iso()})
+    job = _start(client, token, action="maintenance", task="trash_check").get_json()
+    assert job["state"] == "done" and job["cancellable"] and job["source"] == "Comprobar la papelera"
+    assert job["percent"] == 100 and job["elapsed"] >= 0
+    result = job["result"]                          # lo que pinta jobs.js: titular, tono y cifras con su tipo
+    assert result["headline"] == "1 cambio hecho" and result["tone"] == "ok"
+    figures = {f["key"]: f for f in result["figures"]}
+    assert figures["adopted"]["value"] == 1 and figures["adopted"]["kind"] == "fixed"
+    assert figures["adopted"]["label"] == "Huérfanos recuperados" and figures["checked"]["kind"] == "info"
+    # Dónde verlo: la página del detalle y, la cifra con casos, la auditoría de esos casos (la de 0, sin enlace)
+    assert result["details"]["label"] == "Papelera" and result["details"]["url"].endswith("/admin/settings/trash")
+    assert figures["adopted"]["url"].endswith("/admin/audit?action=trash_adopted") and "url" not in figures["missing"]
+    assert "Huérfanos recuperados: 1" in job["summary"]
+    row = last_audit(app, "maintenance_run")
+    assert row["username"] == "root" and row["detail"].startswith("task=trash_check checked=")
+    assert " adopted=1 " in row["detail"] and " missing=0 " in row["detail"]
+    with app.app_context():
+        assert get_db().execute("SELECT state FROM trash WHERE uid = ?", (uid,)).fetchone()["state"] == "trash"
+        result = maintenance.state(get_db())[maintenance.RESULTS_KEY]["trash_check"]
+    assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
+    assert result["by"] == "root" and not result["error"]
+    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Huérfanos recuperados: <a href=\"/admin/audit?action=trash_adopted\"><b>1</b></a>" in html
+    assert "1 cambio hecho" in html and "por root" in html
+
+
+def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
+    import dataclasses
+
+    from storageweb.core import maintenance
+    client, token = admin
+    broken = dataclasses.replace(maintenance.find_task("cleanup"), run=lambda conn, cfg, run: 1 / 0)
+    monkeypatch.setitem(maintenance._TASKS, "cleanup", broken)  # noqa: SLF001
+    job = _start(client, token, action="maintenance", task="cleanup").get_json()
+    assert job["state"] == "failed" and "division by zero" in job["reason"] and not job["cancellable"]
+    assert job["result"]["headline"] == "Falló" and job["result"]["tone"] == "bad"
+    assert job["result"]["notes"] == ["division by zero"]
+    row = last_audit(app, "maintenance_failed")
+    assert row["level"] == "error" and row["detail"] == "task=cleanup error=division by zero"
+
+    assert maintenance._claim("ipban_prune")  # noqa: SLF001 (ya en marcha: la programada)
+    try:
+        resp = _start(client, token, action="maintenance", task="ipban_prune")
+        assert resp.status_code == 409 and "ya está en marcha" in resp.get_json()["error"]
+    finally:
+        maintenance._release("ipban_prune")  # noqa: SLF001
+    assert _start(client, token, action="maintenance", task="nada").status_code == 404
+
+
+def test_maintenance_tasks_are_for_admins(app, logged):
+    client, token = logged
+    assert _start(client, token, action="maintenance", task="cleanup").status_code == 403
+
+
+def test_maintenance_headline_from_the_figures(app):
+    """El titular sale de las cifras y su tipo: lo arreglado son cambios, lo raro «para revisar», los problemas
+    aparte; sin nada de eso, «Todo en orden»."""
+    from storageweb.core import maintenance
+    from storageweb.i18n import N_
+    run = maintenance.Run("x")
+    run.figure("checked", 1240, N_("Items checked"))
+    assert maintenance.describe(run.result())["headline"] == "Todo en orden"
+    run.figure("missing", 3, N_("Leftovers deleted"), "fixed")
+    run.figure("adopted", 1, N_("Orphans brought back"), "fixed")
+    run.figure("skipped", 1, N_("Places that did not answer"), "bad")
+    shown = maintenance.describe(run.result())
+    assert shown["headline"] == "4 cambios hechos, 1 problema" and shown["tone"] == "bad"
+    assert shown["figures"][0]["text"] == "1240" or shown["figures"][0]["text"] == "1.240"
+    assert run.detail() == "task=x checked=1240 missing=3 adopted=1 skipped=1"
+    with pytest.raises(ValueError):
+        run.figure("raro", 1, N_("Items checked"), "otro")
+
+
+def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
+    """Las elegidas (o todas las activas) van en una sola tarea, una detrás de otra y en el orden de la página: cada
+    una con su entrada de auditoría y, al acabar, una línea por tarea; si una falla, las demás siguen."""
+    import dataclasses
+
+    from storageweb.core import maintenance
+    from storageweb.db.repositories import audit
+    client, token = admin
+    job = _start(client, token, action="maintenance", items=["ipban_prune", "cleanup"]).get_json()
+    assert job["state"] == "done" and job["source"] == "2 tareas de mantenimiento" and job["percent"] == 100
+    assert job["tasks"] == ["cleanup", "ipban_prune"]                    # en el orden de la página
+    result = job["result"]
+    assert result["headline"] == "Todo en orden" and result["sub"] == "2 tareas ejecutadas"
+    assert [t["label"] for t in result["tasks"]] == ["Cerrar las sesiones caducadas", "Bloqueos de IP caducados"]
+    with app.app_context():
+        details = [r["detail"] for r in audit.recent(get_db(), action="maintenance_run")]
+    assert "task=cleanup closed=0" in details and "task=ipban_prune removed=0" in details
+
+    # Una que falla no para las demás
+    original = maintenance.find_task("cleanup")
+    broken = dataclasses.replace(original, run=lambda conn, cfg, run: 1 / 0)
+    monkeypatch.setitem(maintenance._TASKS, "cleanup", broken)  # noqa: SLF001
+    job = _start(client, token, action="maintenance", items=["cleanup", "ipban_prune"]).get_json()
+    assert job["state"] == "done" and job["result"]["tone"] == "bad"
+    assert job["result"]["headline"] == "1 tarea falló"
+    assert [t["headline"] for t in job["result"]["tasks"]] == ["Falló", "Todo en orden"]
+
+    # Todas las activas: las que tienen intervalo (la de vulnerabilidades, a 0 en los tests, no)
+    monkeypatch.setitem(maintenance._TASKS, "cleanup", original)  # noqa: SLF001
+    job = _start(client, token, action="maintenance", all=True).get_json()
+    assert job["state"] == "done" and "cleanup" in job["tasks"] and "trash_check" in job["tasks"]
+    assert "dependency_check" not in job["tasks"]
+
+    assert _start(client, token, action="maintenance", items=["cleanup", "nada"]).status_code == 404
+    assert _start(client, token, action="maintenance", items=[]).status_code == 400
+
+
+def test_run_several_without_javascript(app, admin):
+    client, token = admin
+    html = client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": ["cleanup", "ipban_prune"]},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "Hecho: Todo en orden. 2 tareas ejecutadas" in html
+    assert "Cerrar las sesiones caducadas: Todo en orden" in html
+    html = client.post("/admin/settings/maintenance/run", data={"_csrf": token},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "No hay nada elegido." in html
+
+
+# --------------------------------------------------------------------------- programación e historial
+
+@pytest.fixture
+def elsewhere_task(monkeypatch):
+    """Una tarea que se programa en otra página (``every``, con el ajuste de esa página): hoy ninguna real va así,
+    pero la pestaña Programación lo sabe enseñar («Se programa en …» con el enlace al campo)."""
+    from storageweb.core import maintenance
+    task = maintenance.Task("elsewhere", lambda cfg: 0, lambda conn, cfg: None, order=99, label="De otra página",
+                            page="backups", setting="maintenance.backup_keep")
+    monkeypatch.setitem(maintenance._TASKS, "elsewhere", task)
+    return task
+
+
+def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
+    """Pestaña *Programación*: cada cuánto, en minutos; solo se guarda lo que no va como de serie, y la tarea lo
+    sigue (también «Nunca»). Las que dependen de otra página no se programan aquí."""
+    from storageweb.core import maintenance
+    from storageweb.web.context import settings as current
+    from tests.helpers import stored_settings
+    client, token = admin
+    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert 'name="schedule_cleanup"' in html and 'name="schedule_backup"' in html     # la copia, una más
+    assert 'name="schedule_elsewhere"' not in html and "Se programa en" in html     # la de otra página, ahí
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "0",
+                                                            "schedule_trash_check": "360", "schedule_ipban_prune": "60"})
+    assert resp.status_code == 302
+    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "dependency_check": 0}   # (esta, del conftest)
+    with app.test_request_context():
+        cfg = current()
+        assert maintenance.find_task("cleanup").hours(cfg) == 0
+        assert maintenance.find_task("trash_check").hours(cfg) == 6
+        assert maintenance.find_task("ipban_prune").hours(cfg) == 1
+    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Nunca (solo a mano)" in html
+    # Lo que no vale, junto al campo y sin guardar nada
+    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "3"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "minutos de 5 a 43200" in html
+    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "dependency_check": 0}
+
+
+def test_history_of_a_task(app, admin):
+    """Cada ejecución (la programada y a mano) queda en el historial de su tarea: cuándo, quién, cuánto tardó y lo
+    que encontró. JSON para la ventana; sin JavaScript, la página con él."""
+    from storageweb.core import maintenance
+    from storageweb.db.repositories import maintenance_runs
+    client, token = admin
+    _start(client, token, action="maintenance", task="ipban_prune")
+    with app.app_context():
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("ipban_prune"))     # la programada
+        runs = maintenance.history(get_db(), "ipban_prune")
+    assert len(runs) == 2 and runs[0]["by"] == "system" and runs[1]["by"] == "root" and runs[1]["by_hand"]
+    assert runs[0]["result"]["figures"][0]["label"] == "Bloqueos de IP caducados quitados"
+    data = client.get("/admin/settings/maintenance/history/ipban_prune", headers={"Accept": "application/json"}).get_json()
+    assert data["label"] == "Bloqueos de IP caducados" and [r["who"] for r in data["runs"]] == ["Programada", "root"]
+    assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["took"].endswith(" s")
+    resp = client.get("/admin/settings/maintenance/history/ipban_prune")
+    assert resp.status_code == 302 and "history=ipban_prune" in resp.location
+    html = client.get(resp.location).get_data(as_text=True)
+    assert "Historial de «Bloqueos de IP caducados»" in html and "Programada" in html
+    assert client.get("/admin/settings/maintenance/history/nada").status_code == 404
+    # Se guardan las últimas de cada tarea
+    with app.app_context():
+        for _ in range(maintenance_runs.KEEP + 5):
+            maintenance_runs.add(get_db(), "ipban_prune", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:01+00:00",
+                                 1, "system", False, {})
+        assert maintenance_runs.count(get_db(), "ipban_prune") == maintenance_runs.KEEP
+
+
+def test_the_scheduler_runs_the_due_tasks_without_requests(app, monkeypatch):
+    """El programador del servicio: un hilo que mira cada poco qué tareas tocan, sin esperar a que llegue una
+    petición; se arranca una sola vez y se para."""
+    import threading
+
+    from storageweb.core import maintenance
+    from storageweb.web import background
+    seen = threading.Event()
+    monkeypatch.setattr(background, "FIRST_WAIT", 0.01)
+    monkeypatch.setattr(maintenance, "run_due", lambda conn, cfg: seen.set() or [])
+    thread = background.start_scheduler(app, every=0.05)
+    try:
+        assert thread is not None and seen.wait(5)
+        assert background.start_scheduler(app) is None            # una sola vez por aplicación
+    finally:
+        background.stop_scheduler(app)
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+def test_every_view_of_the_task_list(app, admin):
+    """Las vistas de prueba de la lista de tareas (?view=, se recuerda): todas pintan cada tarea con su casilla,
+    «Ejecutar ahora» y su historial, y la que está en marcha lo dice."""
+    from storageweb.core import maintenance
+    from storageweb.web.views.settings.maintenance import VIEWS
+    client, token = admin
+    _start(client, token, action="maintenance", task="cleanup")
+    assert maintenance._claim("trash_check")  # noqa: SLF001 (una en marcha)
+    try:
+        for key, _label, _icon in VIEWS:
+            html = client.get(f"/admin/settings/maintenance?view={key}").get_data(as_text=True)
+            assert 'value="cleanup"' in html and 'value="trash_check"' in html, key      # sus casillas
+            if key == "panels":                                     # en Paneles, el historial de la elegida
+                assert "view=panels&amp;task=cleanup" in html, key
+            else:
+                assert "/admin/settings/maintenance/history/cleanup" in html, key       # su historial
+            assert "En marcha" in html, key
+            assert "Sesiones caducadas cerradas" in html or "Todo en orden" in html, key
+        # Se recuerda la última elegida (también si llega una que no existe)
+        last = VIEWS[-1][0]
+        assert f'data-view="{last}"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
+        assert f'data-view="{last}"' in client.get("/admin/settings/maintenance?view=nada").get_data(as_text=True)
+        html = client.get("/admin/settings/maintenance?view=panels&task=cleanup").get_data(as_text=True)
+        assert "Cerrar las sesiones caducadas" in html and "Historial" in html
+        assert "Ver el detalle en Sesiones y tokens" in html and 'href="#f-schedule-cleanup"' in html    # y «Cambiar»
+        detail = html[html.index('class="mv-pdetail"'):]
+        assert "task-history" not in detail                       # el historial ya está en el panel
+    finally:
+        maintenance._release("trash_check")  # noqa: SLF001
+
+
+def test_the_background_tab(app, admin):
+    """*En segundo plano*: el programador (en los tests no se arranca: parado), las tareas de todas las personas con
+    quién y cómo acabaron, y los hilos del servicio con lo que hacen."""
+    from storageweb.web import background
+    client, token = admin
+    _start(client, token, action="maintenance", task="cleanup")
+    html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "En segundo plano" in html and "Programador de tareas" in html and "Parado" in html
+    tab = html[html.index('id="jobs-title"'):html.index('id="threads-title"')]
+    assert "Cerrar las sesiones caducadas" in tab and "root" in tab and "Hecho" in tab and "Todo en orden" in tab
+    # Con el programador en marcha: desde cuándo y la próxima vuelta
+    thread = background.start_scheduler(app, every=3600)
+    try:
+        html = client.get("/admin/settings/maintenance").get_data(as_text=True)
+        assert "Mira cada" in html and "Próxima vuelta" in html and "storageweb-scheduler" in html
+    finally:
+        background.stop_scheduler(app)
+    thread.join(timeout=5)
+
+
+def test_how_often_the_scheduler_looks(app, admin, monkeypatch):
+    """``maintenance.scheduler_seconds`` (Programación): de 10 a 300; el programador lo lee en cada vuelta."""
+    import threading
+
+    from storageweb.core import maintenance
+    from storageweb.web import background
+    from tests.helpers import stored_settings
+    client, token = admin
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "scheduler_seconds": "30"})
+    assert stored_settings(app)["maintenance"]["scheduler_seconds"] == 30
+    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "scheduler_seconds": "5"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "maintenance.scheduler_seconds" in html and stored_settings(app)["maintenance"]["scheduler_seconds"] == 30
+    ran = threading.Event()
+    monkeypatch.setattr(background, "FIRST_WAIT", 0.01)
+    monkeypatch.setattr(maintenance, "run_due", lambda conn, cfg: ran.set() or [])
+    thread = background.start_scheduler(app)
+    try:
+        assert ran.wait(5)
+        state = app.extensions["storageweb.maintenance"]
+        for _ in range(50):
+            if state["every"] == 30:
+                break
+            threading.Event().wait(0.05)
+        assert state["every"] == 30 and background.scheduler_status(app)["every"] == 30
+    finally:
+        background.stop_scheduler(app)
+    thread.join(timeout=5)
+
+
+def test_every_schedule_design(app, admin, elsewhere_task):
+    """Los diseños de prueba de Programación (?sview=): todos se pintan, y guardan lo que traen: minutos, número y
+    unidad («Otra», el interruptor) o el interruptor apagado (nunca); las tareas que no traen se quedan como estaban."""
+    from storageweb.web.views.settings.maintenance import SCHEDULE_VIEWS
+    from tests.helpers import stored_settings
+    client, token = admin
+    for key, _label, _icon in SCHEDULE_VIEWS:
+        html = client.get(f"/admin/settings/maintenance?sview={key}").get_data(as_text=True)
+        assert f'data-sview="{key}"' in html and "schedule_" in html, key
+    # Otra: 2 horas
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "custom",
+                                                     "schedule_cleanup_n": "2", "schedule_cleanup_unit": "hours"})
+    assert stored_settings(app)["maintenance"]["schedule"]["cleanup"] == 120
+    # Nunca, y otra con 3 días; la que no viene en el formulario, como estaba
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ipban_prune": "0"})
+    schedule = stored_settings(app)["maintenance"]["schedule"]
+    assert schedule["ipban_prune"] == 0 and schedule["cleanup"] == 120
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ipban_prune": "custom",
+                                                     "schedule_ipban_prune_n": "3", "schedule_ipban_prune_unit": "days"})
+    assert stored_settings(app)["maintenance"]["schedule"]["ipban_prune"] == 4320
+    # Volver a la de serie la quita de lo guardado
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "60"})
+    assert "cleanup" not in stored_settings(app)["maintenance"]["schedule"]
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=trash_check").get_data(as_text=True)
+    assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "sched-tl-mark is-next" in html
+    # Una que se programa en otra página: su etiqueta con el enlace, no los botones
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
+    detail = html[html.index('class="sched-pdetail"'):]
+    assert "Se programa en" in detail and "sched-seg" not in detail
+    html = client.get("/admin/settings/maintenance?sview=groups").get_data(as_text=True)
+    assert "Se programa en" in html and "Copias de seguridad" in html
+
+
+def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
+    """«Se programa en …» / «Apagada ahora: … en …» llevan al campo (#f-…), que está en su página (aunque sea en una
+    pestaña)."""
+    from storageweb.core import maintenance
+    from storageweb.web.views.settings.maintenance import _page_of
+
+    client, _ = admin
+    with client.application.test_request_context():
+        cfg = settings()
+        # (la página, el ancla, si la tabla lo enlaza ahora: las de otra página y las apagadas por falta de algo)
+        linked = {t.name: (_page_of(t.page).url(), "f-" + t.setting_path(cfg).replace(".", "-"),
+                           not t.configurable or not t.available(cfg))
+                  for t in maintenance.tasks() if t.setting_path(cfg)}
+    assert {"elsewhere", "audit_purge", "monitoring", "thumbnail_cleanup", "password_list"} <= set(linked)
+    html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
+    assert linked["elsewhere"][2] and linked["monitoring"][2]        # de otra página; apagada (sin métricas)
+    for name, (url, anchor, shown) in linked.items():
+        assert not shown or f'href="{url}#{anchor}"' in html, name
+        assert f'id="{anchor}"' in client.get(url).get_data(as_text=True), name
+
+
+def test_check_the_accounts_is_scheduled_in_maintenance(admin):
+    """La revisión de las cuentas no tiene un ajuste propio en la tarjeta de su método: la tarjeta enlaza con la tarea
+    (en cualquier diseño de Programación tiene su ancla)."""
+    client, _ = admin
+    page = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "directory_sync_minutes" not in page
+    assert '/admin/settings/maintenance?stask=directory_sync#f-schedule-directory_sync' in page
+    for view in ("table", "groups", "panels"):
+        html = client.get(f"/admin/settings/maintenance?sview={view}&stask=directory_sync").get_data(as_text=True)
+        assert 'id="f-schedule-directory_sync"' in html, view
+
+
+def test_what_the_scheduler_runs_is_audited_as_system(app, monkeypatch):
+    """Cada ejecución programada queda en la auditoría como «system»: «info» si cambió algo, «debug» si todo estaba
+    en orden; si falla, ``maintenance_failed``."""
+    from storageweb.core import maintenance
+
+    def tidy(conn, cfg, run):
+        run.figure("seen", 3, "Seen")
+
+    def busy(conn, cfg, run):
+        run.figure("fixed", 2, "Fixed", "fixed")
+
+    def broken(conn, cfg, run):
+        raise RuntimeError("roto")
+
+    with app.test_request_context():
+        conn, cfg = get_db(), settings()
+        for name, fn, level in (("tidy", tidy, "debug"), ("busy", busy, "info")):
+            maintenance.run_task(conn, cfg, maintenance.Task(name, None, fn, takes_run=True, minutes=60))
+            row = last_audit(app, "maintenance_scheduled")
+            assert (row["username"], row["level"], row["detail"].split()[0]) == ("system", level, f"task={name}")
+        maintenance.run_task(conn, cfg, maintenance.Task("broken", None, broken, takes_run=True, minutes=60))
+    row = last_audit(app, "maintenance_failed")
+    assert row["username"] == "system" and "task=broken" in row["detail"] and "error=roto" in row["detail"]
+
+
+def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
+    """Paneles de Programación: la línea de 48 h con las hechas (del color de cómo fueron, del historial) y las que
+    tocan; y la última con lo que encontró."""
+    from storageweb.core import maintenance
+
+    client, _ = admin
+    with app.test_request_context():
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("cleanup"))
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=cleanup").get_data(as_text=True)
+    detail = html[html.index('class="sched-pdetail"'):]
+    assert detail.count('class="sched-tl-mark is-ok"') == 1            # la de ahora mismo, bien
+    assert detail.count("sched-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h
+    assert 'class="sched-tl is-dense"' in detail and "Ayer, hoy y mañana" in detail
+    assert "La última:" in detail and "Todo en orden" in detail and "Sesiones caducadas cerradas" in detail
+    strip = detail[detail.index("sched-bars"):]
+    strip = strip[:strip.index("</span>")]
+    assert strip.count('<i class="tone-none">') == 11 and strip.count('<i class="tone-ok">') == 1   # las últimas 12
+    # Una que no se programa aquí: sin próximas, y dónde se programa
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=elsewhere").get_data(as_text=True)
+    detail = html[html.index('class="sched-pdetail"'):]
+    assert "sched-tl-mark is-next" not in detail and "Se programa en" in detail
+
+
+def test_a_task_at_a_time_from_the_page(app, admin):
+    """Paneles: «Cada cierto tiempo» o «A una hora»: todos los días, unos días de la semana o del mes, a una o varias
+    horas. Tabla y Por tema lo enseñan y lo dejan como está; elegir otra frecuencia lo pasa a cada cierto tiempo."""
+    from tests.helpers import stored_settings
+    client, token = admin
+    post = lambda **form: client.post("/admin/settings/maintenance", data={"_csrf": token, **form},
+                                      follow_redirects=True).get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=backup").get_data(as_text=True)
+    assert 'name="schedule_backup_mode" value="at"' in html and "Unos días de la semana" in html
+    # Lunes, miércoles y viernes a las 03:00 (la copia, de serie «Nunca», queda activa)
+    post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_wd=["1", "3", "5"],
+         schedule_backup_times="03:00", schedule_backup="0")
+    stored = stored_settings(app)["maintenance"]
+    assert stored["schedule_at"] == {"backup": "1,3,5 03:00"} and stored["schedule"]["backup"] == 1440
+    html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
+    assert "Lunes, miércoles y viernes a las 03:00" in html and '<option value="calendar" selected>' in html
+    # Tabla: lo deja como está («calendar»)
+    post(schedule_backup="calendar")
+    assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "1,3,5 03:00"}
+    # Cada mes, los días 1 y 15, a dos horas
+    post(schedule_backup_mode="at", schedule_backup_cal="monthly", schedule_backup_md="1, 15",
+         schedule_backup_times="04:30, 16:00")
+    assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
+    assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    # Sin hora, o por días sin ninguno: el error y nada cambia
+    html = post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_times="03:00")
+    assert "a una hora: di a qué hora" in html
+    assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
+    # Volver a cada cierto tiempo (Paneles, o elegirlo en la Tabla): ya no a una hora
+    post(schedule_backup_mode="every", schedule_backup="360")
+    assert stored_settings(app)["maintenance"].get("schedule_at", {}) == {}         # (como de serie: no se guarda)
+    assert stored_settings(app)["maintenance"]["schedule"]["backup"] == 360
+    # La zona: en Sistema → General (como el idioma), un nombre IANA; mal escrito, el error y no se guarda
+    from tests.helpers import settings_form
+    form = settings_form(client, "general")
+    assert "Las horas fijas van con la zona horaria Europe/Madrid" in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    client.post("/admin/settings/general", data={**form, "timezone": "America/Mexico_City"})
+    assert stored_settings(app)["timezone"] == "America/Mexico_City"
+    html = client.post("/admin/settings/general", data={**form, "timezone": "Marte/Olympus"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "no es una zona horaria" in html and stored_settings(app)["timezone"] == "America/Mexico_City"
+    page = client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Las horas fijas van con la zona horaria America/Mexico_City" in page and "/admin/settings/general#f-timezone" in page

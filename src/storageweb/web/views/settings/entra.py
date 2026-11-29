@@ -125,8 +125,6 @@ def _form(method) -> dict:
         if f.get("entra_default_role") else "",
         "role_mappings": _role_mappings(),
         "sync_role_on_login": checked("entra_sync_role_on_login"),
-        "directory_sync_minutes": form_int("entra_directory_sync_minutes", "auth.entra.directory_sync_minutes",
-                                           _("Check accounts against Entra ID every (minutes)")),
         "single_logout": checked("entra_single_logout"),
         "auto_login": checked("entra_auto_login"),
         "desktop_sign_in": checked("entra_desktop_sign_in"),

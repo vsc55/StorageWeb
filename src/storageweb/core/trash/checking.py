@@ -6,6 +6,7 @@ import sqlite3
 import time
 from sqlite3 import Connection
 
+from ...i18n import N_, _l
 from ...clock import iso_ago, now_iso
 from ...db.repositories import audit
 from ...db.repositories import trash as repo
@@ -45,7 +46,8 @@ def _place_key(root: dict) -> str:
     return f"{root.get('location') or ''}\x00{_base(root)}"
 
 
-def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tuple[str, str] | None = None) -> dict:
+def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tuple[str, str] | None = None,
+          run: maintenance.Run | None = None) -> dict:
     """Lo que hace la tarea ``trash_check``: lo apuntado que ya no está sale de la papelera (``missing``) y lo que
     hay en ``.sw-trash/`` sin apuntar se recupera (``adopted``; si estaba eliminado, se termina de borrar:
     ``leftover``). Un almacenamiento que no responde o una carpeta que no está no se tocan.
@@ -53,39 +55,65 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
     Va sitio a sitio y trozo a trozo de ``.sw-trash`` (los dos primeros caracteres del uid: una carpeta y un trozo de
     la base de datos por el índice, nunca todo de golpe). ``seconds``: como mucho; ``found["cursor"]`` dice por dónde
     seguir (``start`` en la siguiente), ``None`` = vuelta terminada. En el disco se mira además que dentro siga lo
-    borrado; en un almacenamiento remoto basta con su carpeta (una petición por elemento sería demasiado)."""
-    found = {"missing": 0, "adopted": 0, "leftover": 0, "cursor": None}
+    borrado; en un almacenamiento remoto basta con su carpeta (una petición por elemento sería demasiado).
+
+    ``run`` (:class:`maintenance.Run`): un paso por trozo (``total`` = sitios × trozos), lo que se mira ahora y
+    ``cancel`` (para como el límite de tiempo: ``cursor`` dice dónde). ``checked`` cuenta lo apuntado que se miró,
+    ``places`` los sitios con papelera y ``skipped`` los que no respondían (con papelera apuntada)."""
+    found = {"checked": 0, "missing": 0, "adopted": 0, "leftover": 0, "places": 0, "skipped": 0, "cursor": None}
     deadline = _deadline(seconds)
-    for root in sorted(_known_roots(conn, cfg), key=_place_key):
+    roots = sorted(_known_roots(conn, cfg), key=_place_key)
+    if run is not None:
+        run.total = len(roots) * len(PREFIXES)
+    for root in roots:
         key = _place_key(root)
         if start and key < start[0]:
+            _skip(run)
             continue
+        if run is not None:
+            run.current = str(root.get("where") or root.get("label") or root["name"])
         backend = root["backend"]
         location, base = root.get("location") or "", _base(root)
         try:
             if not backend.root_exists():
-                continue                    # desmontada, sin conexión…: mejor no concluir nada
+                # Desmontada, sin conexión…: mejor no concluir nada (no cuenta si no hay nada apuntado: una
+                # carpeta personal que aún no se ha creado)
+                found["skipped"] += 1 if repo.has_rows(conn, location, base) else 0
+                _skip(run)
+                continue
             top = backend.listdir(TRASH_DIR) if backend.is_dir(TRASH_DIR) else []
             local = backend.local_path("") is not None
         except (backends.BackendError, OSError):
+            found["skipped"] += 1
+            _skip(run)
             continue
         names = {e.name for e in top if e.is_dir}
         if not names and not repo.has_rows(conn, location, base):
+            _skip(run)
             continue                        # nada apuntado ni nada en el disco
+        found["places"] += 1
         for prefix in PREFIXES:
             if start and key == start[0] and prefix < start[1]:
+                _skip(run, 1)
                 continue
-            if _late(deadline):
+            if _late(deadline) or (run is not None and run.cancel):
                 found["cursor"] = (key, prefix)
                 return found
             try:
                 _check_part(conn, root, prefix, names, local, found)
             except (backends.BackendError, OSError, sqlite3.IntegrityError):
                 _log.warning("Could not check the trash of %s", root.get("where"), exc_info=True)
+            _skip(run, 1)
     days = int((cfg.get("maintenance") or {}).get("audit_retention_days") or 0)
     if days:
         repo.purge_history(conn, iso_ago(days=days))
     return found
+
+
+def _skip(run, steps: int = len(PREFIXES)) -> None:
+    """``steps`` trozos más hechos (o saltados: un sitio sin nada, que no responde o de antes de ``start``)."""
+    if run is not None:
+        run.step(done=steps)
 
 
 def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], local: bool, found: dict) -> None:
@@ -108,6 +136,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
     for row in known.values():
         if row["state"] != repo.TRASH:
             continue
+        found["checked"] += 1
         there = (row["folder"] or row["uid"]) in present
         if not there or (local and backend.stat(_in_trash(row)) is None):
             _missing(conn, backend, row, local, found)
@@ -175,22 +204,47 @@ def _adopt(conn: Connection, root: dict, where: str) -> int:
     return 1
 
 
-@maintenance.task("trash_check", every=lambda cfg: 1, order=79)
-def _check_task(conn: Connection, cfg: dict) -> None:
+@maintenance.task("trash_check", minutes=60, order=79, cancellable=True, icon="search", group="trash", details="trash",
+                  audit_links={"missing": "trash_missing", "adopted": "trash_adopted"},
+                  label=_l("Check the trash"),
+                  hint=_l("Takes out of the trash what is no longer on the storage, and brings back the orphan items found in .sw-trash."))
+def _check_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None) -> None:
     """Cada hora una pasada de :data:`TASK_SECONDS`, siguiendo donde se quedó la anterior, hasta completar la vuelta;
-    luego, la siguiente vuelta a las :data:`CHECK_HOURS` horas."""
+    luego, la siguiente vuelta a las :data:`CHECK_HOURS` horas. A mano (``run.by_hand``), la vuelta entera de una
+    vez, sin límite de tiempo (si se cancela, la programada sigue como iba)."""
+    run = run or maintenance.Run("trash_check")
+    if run.by_hand:
+        found = check(conn, cfg, run=run)
+        if found["cursor"] is None:
+            maintenance.put_state(conn, CHECK_STATE, {"cursor": None, "done": now_iso()})
+        _check_outcome(run, found)
+        return
     progress = maintenance.state(conn).get(CHECK_STATE) or {}
     cursor = progress.get("cursor")
     if not cursor and progress.get("done") and progress["done"] >= iso_ago(hours=CHECK_HOURS):
         return
-    found = check(conn, cfg, seconds=TASK_SECONDS, start=tuple(cursor) if cursor else None)
+    found = check(conn, cfg, seconds=TASK_SECONDS, start=tuple(cursor) if cursor else None, run=run)
     maintenance.put_state(conn, CHECK_STATE, {"cursor": found["cursor"],
                                               "done": progress.get("done") if found["cursor"] else now_iso()})
+    _check_outcome(run, found)
+
+
+def _check_outcome(run: maintenance.Run, found: dict) -> None:
+    """Lo que encontró, para la página, la ventana de la tarea y la auditoría."""
+    run.figure("checked", found["checked"], N_("Items checked"))
+    run.figure("places", found["places"], N_("Trash folders"))
+    run.figure("missing", found["missing"], N_("No longer on the storage (taken out of the trash)"), "fixed")
+    run.figure("adopted", found["adopted"], N_("Orphans brought back"), "fixed")
+    run.figure("leftover", found["leftover"], N_("Leftovers deleted"), "fixed")
+    run.figure("skipped", found["skipped"], N_("Places that did not answer"), "bad")
+    if found["cursor"] is not None:
+        run.note(N_("Part of the round: it goes on in the next pass."))
 
 
 # --------------------------------------------------------------------------- terminar de medir
 
-def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, after: int = 0) -> tuple[int, int]:
+def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, after: int = 0,
+                    run: maintenance.Run | None = None) -> tuple[int, int]:
     """Lo que hace la tarea ``trash_measure``: terminar de medir lo borrado que al borrarlo no dio tiempo, desde el id
     ``after`` (cada pasada sigue donde se quedó: lo que no se puede medir no atasca lo demás). Cada uno como mucho lo
     que le quede a la pasada (sin ``seconds``, :data:`MEASURE_TASK_SECONDS`); si ni así, se queda la medida mayor,
@@ -200,10 +254,12 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
     root_of = listing.roots_cache(conn, cfg)
     rows = repo.unmeasured(conn, after=after)
     for row in rows:
-        if _late(deadline):
+        if _late(deadline) or (run is not None and run.cancel):
             return done, last
         last = row["id"]
         root = root_of(row)
+        if run is not None:
+            run.step(row["name"], done=0)
         budget = MEASURE_TASK_SECONDS if deadline is None else max(deadline - time.monotonic(), 1.0)
         try:
             size, complete = quota.measure(root["backend"], _in_trash(row), seconds=min(budget, MEASURE_TASK_SECONDS),
@@ -214,11 +270,25 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
         if not counts_quota(cfg):
             quota.invalidate(root)          # se liberó más de lo que se apuntó al borrar
         done += 1
+        if run is not None:
+            run.step()
     return done, (last if len(rows) == repo.UNMEASURED_BATCH else 0)
 
 
-@maintenance.task("trash_measure", every=lambda cfg: 1, order=80)
-def _measure_task(conn: Connection, cfg: dict) -> None:
-    after = int((maintenance.state(conn).get(MEASURE_STATE) or {}).get("after") or 0)
-    _done, last = measure_pending(conn, cfg, seconds=TASK_SECONDS, after=after)
-    maintenance.put_state(conn, MEASURE_STATE, {"after": last})
+@maintenance.task("trash_measure", minutes=60, order=80, cancellable=True, icon="compass", group="trash", details="trash",
+                  label=_l("Measure the trash"),
+                  hint=_l("Finishes measuring the large folders that were deleted."))
+def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None) -> None:
+    """Cada hora una pasada de :data:`TASK_SECONDS` desde donde se quedó; a mano, desde el principio hasta el final."""
+    run = run or maintenance.Run("trash_measure")
+    after = 0 if run.by_hand else int((maintenance.state(conn).get(MEASURE_STATE) or {}).get("after") or 0)
+    measured = 0
+    while True:
+        done, last = measure_pending(conn, cfg, seconds=None if run.by_hand else TASK_SECONDS, after=after, run=run)
+        measured += done
+        if not run.by_hand or not last or run.cancel:
+            break
+        after = last
+    if not run.by_hand:
+        maintenance.put_state(conn, MEASURE_STATE, {"after": last})
+    run.figure("measured", measured, N_("Deleted folders measured"))

@@ -63,6 +63,7 @@ nav:
       - Usuarios, roles y permisos: administracion/usuarios-y-permisos.md
       - Almacenamiento externo: administracion/almacenamiento.md
       - Copias de seguridad: administracion/copias-seguridad.md
+      - Tareas de mantenimiento: administracion/mantenimiento.md
       - Monitorización: administracion/monitorizacion.md
       - Actualización: administracion/actualizacion.md
       - Seguridad en producción: administracion/seguridad.md

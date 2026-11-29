@@ -415,7 +415,6 @@ def build(base: Path, port: int) -> Path:
         "auth": {"entra": {
             "enabled": True, "tenant_id": TENANT, "client_id": CLIENT, "client_secret": "demo-secreto",
             "secret_expires": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
-            "directory_sync_minutes": 0,
             "role_mappings": {"9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83": "admin"},
         }},
         "storage": {
@@ -436,7 +435,9 @@ def build(base: Path, port: int) -> Path:
             "allowed_folders": [shown],
         },
         "security": {"password_blocklist": ["ejemplo"]},
-        "maintenance": {"audit_retention_days": 365, "backup_keep": 7},
+        "maintenance": {"audit_retention_days": 365, "backup_keep": 7,
+                        # el tenant es inventado: no se revisan las cuentas; la copia, cada día a las 03:00
+                        "schedule": {"directory_sync": 0, "backup": 1440}, "schedule_at": {"backup": "03:00"}},
     }
 
     app = create_app(str(config))
@@ -500,6 +501,7 @@ def build(base: Path, port: int) -> Path:
             conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(minutes=minutes),))
         conn.commit()
+        _demo_recent(conn)
 
         from storageweb.core import maintenance
         runtime = app.extensions["storageweb.runtime"]
@@ -508,7 +510,22 @@ def build(base: Path, port: int) -> Path:
         _demo_links(app, conn, runtime, ids)
         _demo_trash(conn, runtime, ids, homes, shares)
         _demo_roles(conn, ids)
+        _demo_maintenance(conn, runtime)
     return config
+
+
+def _demo_maintenance(conn, runtime) -> None:
+    """Las tareas de mantenimiento, ya hechas: la última vez, lo que encontraron y un historial de unas cuantas
+    vueltas. Así el programador (que la demo sí arranca) no tiene ninguna pendiente mientras se hacen las capturas."""
+    from storageweb.clock import now_iso
+    from storageweb.core import maintenance
+    cfg = runtime.current(conn)
+    for _ in range(3):
+        for task in maintenance.tasks():
+            # (las vulnerabilidades ya están, inventadas; la copia, hecha arriba)
+            if task.hours(cfg) and task.name not in ("dependency_check", "backup"):
+                maintenance.run_task(conn, cfg, task)
+    maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
 
 
 # Lo que hay en la papelera: (carpeta de StorageWeb, ruta, tamaño o None = carpeta, hace cuántos días se borró)
@@ -549,6 +566,24 @@ def _demo_roles(conn, ids) -> None:
     key = roles.create(conn, "Revisores", "Descargan, comparten y recuperan lo borrado; no suben ni cambian nada",
                        permissions=("download", "share", "trash"), username="ana.garcia")
     users.update(conn, ids["carlos.diaz"], role=key)
+    conn.commit()
+
+
+def _demo_recent(conn) -> None:
+    """«Recientes» de cada persona, de lo abierto, descargado, subido o editado en el historial inventado (lo que
+    haría StorageWeb al usarlo: core/recent.note)."""
+    from storageweb.core import recent
+    from storageweb.db.repositories import users
+    rows = conn.execute("""SELECT username, target, action, MAX(ts) AS ts FROM audit_log
+                           WHERE action IN ('download', 'upload', 'edit') AND target LIKE '%:/%'
+                           GROUP BY username, target ORDER BY MAX(ts)""").fetchall()
+    for row in rows:
+        user = users.get_by_username(conn, row["username"])
+        root, _sep, rel = row["target"].partition(":/")
+        if user is not None and rel:
+            recent.note(conn, user, root, rel, row["action"])
+            conn.execute("UPDATE recent SET ts = ? WHERE user_id = ? AND root = ? AND rel = ?",
+                         (row["ts"], user["id"], root, rel))
     conn.commit()
 
 
@@ -723,6 +758,22 @@ def plan(uids: dict) -> list[dict]:
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Lo que hay'))"
                "?.click()", "wait": 600},
         {"file": "admin/copias.webp", "path": "/admin/settings/backups", "as": "ana.garcia"},
+        {"file": "admin/mantenimiento.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia"},
+        {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+         "js": "document.querySelector('#task-trash_check form button').click()", "wait": 2500},
+        {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-paneles.webp", "path": "/admin/settings/maintenance?sview=panels&stask=trash_check",
+         "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
+               "?.click(); document.querySelector('.sched-views').scrollIntoView()", "wait": 900},
+        {"file": "admin/mantenimiento-segundo-plano.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'En segundo plano')"
+               "?.click()", "wait": 600},
+        {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
+         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')"
+               "?.click(); document.querySelector('#task-trash_check a.task-history').click()", "wait": 1500},
         {"file": "admin/ips.webp", "path": "/admin/settings/ips", "as": "ana.garcia"},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
         {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
@@ -758,6 +809,7 @@ def main() -> int:
 
     base = Path(tempfile.mkdtemp(prefix="storageweb-demo-"))
     _fake_disk(base)
+    app = None
     try:
         sock = socket.socket()
         sock.bind(("127.0.0.1", args.port))
@@ -769,6 +821,8 @@ def main() -> int:
         from storageweb.db import connect
         _fake_directory()
         app = create_app(str(config))
+        from storageweb.web.background import start_scheduler
+        start_scheduler(app)                    # como «serve»: En segundo plano lo enseña en marcha
         from storageweb.cli.server import waitress_options
         server = create_server(app, host="127.0.0.1", port=port, **waitress_options(app.config["SW"]["server"]))
         threading.Thread(target=server.run, daemon=True).start()
@@ -805,6 +859,9 @@ def main() -> int:
         server.close()
         return result.returncode
     finally:
+        if app is not None:
+            from storageweb.web.background import stop_scheduler
+            stop_scheduler(app)                 # antes de borrar su base de datos (si no, su vuelta falla)
         shutil.rmtree(base, ignore_errors=True)
 
 

@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
 {% from "_forms.html" import post_button with context %}
+{% from "_pager.html" import pager with context %}
+{% macro recent_pager(where) %}{{ pager(where, 'files.recent', page, pages, total, page_size, page_sizes, keep={'q': query}) }}{% endmacro %}
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
-{# Lo último que el usuario abrió, descargó o subió desde la web (de la auditoría; files.recent) #}
-{# data-soft: recargar (y lo que se añada) sin recargar la web entera (softnav.js) #}
+{# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent): por páginas,
+   con buscador, «Ir» a su carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
+{# data-soft: buscar, cambiar de página, quitar y limpiar sin recargar la web entera (softnav.js) #}
 <div class="page search-page" data-soft="/recent">
   {# Recargar: con lista, en su cabecera (tables.js); sin ella, aquí #}
   <div class="page-head"><h1>{{ _("Recent") }}</h1>
@@ -23,7 +26,26 @@
   </ul>
   {% endif %}
 
+  {% if total or query %}
+  <div class="recent-bar">
+    <form method="get" action="{{ url_for('files.recent') }}" class="recent-search" role="search">
+      <label class="filter">
+        <span class="sr-only">{{ _("Search in Recent") }}</span>
+        <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search in Recent…') }}" autocomplete="off">
+      </label>
+      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
+      {% if query %}<a class="btn btn-ghost" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+    </form>
+    {% if total and not query %}
+    {{ post_button(url_for('files.recent_clear'), _("Clear Recent"), btn='btn', cls='inline recent-bar-end', icon='delete',
+                   confirm=_("Clear Recent? Only the list is cleared: the files are not touched.")) }}
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if items %}
+  {{ recent_pager('top') }}
   <table class="files small">
     <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Location") }}</th><th>{{ _("What") }}</th><th class="col-date">{{ _("When") }}</th>
       <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
@@ -39,14 +61,30 @@
           {% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}" class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</td>
         <td class="muted">{{ _("Uploaded") if i.action == 'upload' else _("Edited") if i.action == 'edit' else _("Opened or downloaded") }}</td>
         <td class="col-date">{{ i.ts|datetime }}</td>
-        <td class="row-actions">{% if i.trash and i.can_restore %}
+        <td class="row-actions">
+          {% if i.trash %}{% if i.can_restore %}
           {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=request.full_path, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
-          {%- endcall %}{% endif %}</td>
+          {%- endcall %}{% endif %}
+          {% else %}
+          <a class="btn btn-small" href="{{ url_for('files.browse', root=i.root, sub=i.folder, focus=i.name) }}"
+             title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
+          {% endif %}
+          {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=request.full_path,
+                              hidden={'root': i.root, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
+                              aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
+          {%- endcall %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  {{ recent_pager('bottom') }}
+  {% elif query %}
+  {% call empty_state('search', _("Nothing in Recent matches «%(query)s»", query=query), _("The search looks at the name and the folder of each file, without minding accents or capitals."), id='recent-none-title', compact=True) %}
+    <a class="btn" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear the search") }}</a>
+  {% endcall %}
   {% else %}
   {% call empty_state('recent', _("Nothing recent yet"), _("The files you open, download or upload from the web will appear here."), id='recent-empty-title') %}
     <a class="btn" href="{{ url_for('files.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>

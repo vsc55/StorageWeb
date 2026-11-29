@@ -197,6 +197,13 @@
   }
   rows.forEach(wireRow);
 
+  // «Ir» de Recientes (?focus=<nombre>, fila .is-focus): el archivo, elegido (con su detalle) y a la vista
+  var focused = rows.filter(function (r) { return r.classList.contains("is-focus"); })[0];
+  if (focused) {
+    selectOnly(focused);
+    focused.scrollIntoView({ block: "center" });
+  }
+
   if (selectAll) {
     selectAll.addEventListener("change", function () {
       rows.forEach(function (r) { if (!r.hidden) checkbox(r).checked = selectAll.checked; });

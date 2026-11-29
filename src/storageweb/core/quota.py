@@ -8,13 +8,17 @@ La cuota de una carpeta es ``root["quota_mb"]`` (0 = sin cuota): la personal sal
 El uso se mide sumando lo que hay en la carpeta (todo, también lo oculto: ocupa espacio igual) y se guarda en
 memoria. Como hacen otros (Nextcloud, ownCloud), **se lleva la cuenta** de lo que escribe y borra StorageWeb
 (:func:`record`: subidas, copias, ediciones por la web, la API y WebDAV) y **se reconcilia en segundo plano**: si
-la medida tiene más de ``storage.quota_refresh_minutes`` (o algo la dejó dudosa, :func:`invalidate`, p. ej. al
+la medida tiene más de lo que dice la tarea ``quota_measure`` (o algo la dejó dudosa, :func:`invalidate`, p. ej. al
 borrar una carpeta), se vuelve a medir en un hilo aparte, con más tiempo que en una petición, mientras se sigue
 usando la anterior. Así se ve lo que otros cambien directamente en el almacenamiento (otro programa en el mismo
 bucket o NAS) sin recorrer nunca una carpeta remota grande mientras alguien espera. Solo la primera medida de una
 carpeta desde que arranca el servicio se hace en el momento (acotada a :data:`MAX_SECONDS`; la tarea
 ``monitoring`` ya mide las compartidas al arrancar): sin ella no se podría aplicar la cuota. Si no da tiempo a
 recorrerla entera, el uso es «al menos» lo contado (``complete = False``).
+
+La tarea de mantenimiento ``quota_measure`` (*Uso de las cuotas*, cada hora de serie) las vuelve a medir todas a su
+hora, empezando por las que llevan más sin medirse, aunque nadie entre; su intervalo es también cuándo una medida se
+considera vieja al pedirla (sin la tarea, una hora).
 """
 from __future__ import annotations
 
@@ -22,9 +26,11 @@ import threading
 import time
 from dataclasses import dataclass
 
+from sqlite3 import Connection
+
 from .. import metrics
-from ..i18n import _, format_age, format_size
-from . import backends
+from ..i18n import N_, _, _l, format_age, format_size
+from . import backends, maintenance
 from ..settings.errors import UserError
 from ..clock import iso_from_ts
 
@@ -54,8 +60,19 @@ _refresh_seconds = 60 * 60.0
 _warn_percent = WARN_PERCENT
 
 
+DEFAULT_REFRESH_MINUTES = 60
+TASK_SECONDS = 300.0         # la tarea: como mucho, por vuelta (sigue por las que lleven más sin medirse)
+
+
+def refresh_minutes(cfg: dict) -> int:
+    """Cuándo una medida es vieja: lo que diga la tarea ``quota_measure`` (Programación); si está en *Nunca*, una
+    hora (se sigue volviendo a medir al pedirla)."""
+    found = maintenance.find_task("quota_measure")
+    return (found.interval(cfg) if found else 0) or DEFAULT_REFRESH_MINUTES
+
+
 def configure(refresh_minutes: int, warn_percent: int = WARN_PERCENT) -> None:
-    """``storage.quota_refresh_minutes``: cada cuánto se vuelve a medir una carpeta en segundo plano;
+    """``refresh_minutes`` (:func:`refresh_minutes`): cada cuánto se vuelve a medir una carpeta en segundo plano;
     ``storage.quota_warn_percent``: desde qué porcentaje se avisa."""
     global _refresh_seconds, _warn_percent  # noqa: PLW0603 (ajustes del proceso)
     _refresh_seconds = max(int(refresh_minutes or 0), 1) * 60.0
@@ -242,3 +259,53 @@ def status(root: dict) -> dict | None:
             "used_text": format_size(used), "limit_text": format_size(limit), "measuring": measuring(root),
             "measured_at": iso_from_ts(at) if at else None,
             "measured_text": format_age(time.time() - at) if at else ""}
+
+
+# --------------------------------------------------------------------------- la tarea
+
+def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
+    """Las carpetas con cuota: las compartidas que la tienen y la personal de cada cuenta habilitada con cuota."""
+    from ..db.repositories import users as users_repo  # noqa: PLC0415 (storage y los usuarios, solo para la tarea)
+    from . import storage  # noqa: PLC0415
+    roots = [storage.make_root(cfg, s["name"], s.get("label") or s["name"], s.get("location", ""), s["path"],
+                               quota_mb=s.get("quota_mb", 0))
+             for s in cfg["storage"]["shares"] if s.get("quota_mb")]
+    for user in users_repo.list_all(conn, status="active"):
+        mb = storage.home_quota_mb(user, cfg)
+        if mb:
+            roots.append(storage.make_root(cfg, "home", user["username"], cfg["storage"].get("home_location", ""),
+                                           storage.home_path_for(user, cfg), quota_mb=mb))
+    return [r for r in roots if limit_bytes(r) > 0]    # las de una ubicación que no cuenta, sin cuota
+
+
+@maintenance.task("quota_measure", minutes=DEFAULT_REFRESH_MINUTES, page="quotas", order=62, icon="package",
+                  group="files", details="quotas",
+                  label=_l("Quota usage"),
+                  hint=_l("Measures again how much each folder with a quota uses, to pick up what others change "
+                          "directly in the storage."))
+def _measure_task(conn: Connection, cfg: dict, run) -> None:
+    roots = quota_roots(conn, cfg)
+    roots.sort(key=lambda r: measured_at(r) or 0)       # primero las que llevan más sin medirse (o nunca)
+    run.total = len(roots)
+    deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
+    measured = incomplete = near = over = 0
+    for root in roots:
+        if run.cancel or time.monotonic() > deadline:
+            break
+        run.step(str(root.get("label") or root["name"]))
+        try:
+            used, complete = usage(root, refresh=True)
+        except Exception:  # noqa: BLE001 (una carpeta que no responde no para las demás)
+            continue
+        measured += 1
+        incomplete += 0 if complete else 1
+        limit = limit_bytes(root)
+        if used > limit:
+            over += 1
+        elif used * 100 >= limit * _warn_percent:
+            near += 1
+    run.figure("measured", measured, N_("Folders with a quota measured"))
+    run.figure("pending", len(roots) - measured, N_("Left for the next time"))
+    run.figure("incomplete", incomplete, N_("Too big to count whole (at least the measure)"))
+    run.figure("near", near, N_("Close to their quota"), "warn")
+    run.figure("over", over, N_("Over their quota"), "warn")

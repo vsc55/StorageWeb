@@ -207,7 +207,7 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
     got = client.post("/admin/settings/passwords/test", data=page, headers=h).get_json()
     keys = [c["key"] for c in got["checks"]]
     assert "breach" in keys and "require" in keys and not got["ok"]
-    assert stored_settings(app)["security"].get("password_breach_check") is not True     # no se ha guardado
+    assert stored_settings(app).get("security", {}).get("password_breach_check") is not True     # no se ha guardado
     page["password_blocklist"] = ["abc"]                                                 # demasiado corta
     got = client.post("/admin/settings/passwords/test", data=page, headers=h).get_json()
     assert not got["ok"] and "demasiado corta" in got["summary"]

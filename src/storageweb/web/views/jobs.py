@@ -1,7 +1,8 @@
 """Tareas de archivos en segundo plano (``core/jobs.py``): eliminar, mover y copiar varios elementos.
 
 ``POST /jobs`` (JSON ``action`` delete|move|copy, ``root``, ``items``; mover y copiar, además ``dest_root`` y
-``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve)
+``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve;
+maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*)
 comprueba los permisos como las rutas de siempre y empieza la tarea (202 con cómo va). ``GET /jobs``
 (las de la persona, para el aviso de cualquier página), ``GET /jobs/<id>``, ``POST /jobs/<id>/cancel`` y
 ``POST /jobs/<id>/dismiss`` (ya se vio el resultado). Solo con sesión (``static/js/jobs.js``).
@@ -10,13 +11,14 @@ from __future__ import annotations
 
 import threading
 
-from flask import Blueprint, abort, current_app, g, jsonify, request
+from flask import Blueprint, abort, current_app, g, jsonify, request, url_for
 
-from ...core import backends, jobs, storage, trash
-from ...core.permissions import PERMISSION_LABELS
+from ...core import backends, jobs, maintenance, storage, trash
+from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...core.security import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
+from .. import nav
 from ..guards import client_ip, login_required
 from .files import _require, _transfer_perms
 
@@ -54,9 +56,14 @@ def start():
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i]
     if action in jobs.TRASH_ACTIONS:
         return _start_trash(action, items)
-    if action == "empty":
+    if action in ("empty", "maintenance"):
         try:
-            return jsonify(start_empty(str(data.get("folder") or "")).view()), 202
+            if action == "empty":
+                job = start_empty(str(data.get("folder") or ""))
+            else:
+                names = items or ([str(data["task"])] if data.get("task") else [])
+                job = start_maintenance(names, every=data.get("all") is True)
+            return jsonify(view_of(job)), 202
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
     src = _root(data.get("root"))
@@ -78,6 +85,45 @@ def start():
     return _run(job, (job, boot_config()["database"], settings(), src, items, dst, dst_dir, client_ip(), get_locale()))
 
 
+def task_links(task) -> tuple[dict | None, dict[str, str]]:
+    """Dónde ver lo que encontró una tarea de mantenimiento: su página (``details``: ``{label, url}``, o ``None``) y,
+    por cifra, la auditoría filtrada por la acción que apunta cada caso (``audit_links``)."""
+    page = next((p for zone in nav.ZONES for p in zone.pages if p.key == task.details), None) if task.details else None
+    details = {"label": str(page.label), "url": page.url()} if page else None
+    audit = {key: url_for("admin.audit_log", action=action) for key, action in task.audit_links.items()}
+    return details, audit
+
+
+def link_figures(result: dict | None, details: dict | None, audit: dict[str, str]) -> dict | None:
+    """Las cifras de ``result`` (``maintenance.describe``) que llevan a algún sitio, con su ``url``: la auditoría de
+    sus casos o, si piden atención (para revisar, problema), la página del detalle. Las que son 0, no."""
+    for figure in (result or {}).get("figures", []):
+        if not figure["value"]:
+            continue
+        url = audit.get(figure["key"]) or (details["url"] if details and figure["kind"] in ("warn", "bad") else None)
+        if url:
+            figure["url"] = url
+    return result
+
+
+def view_of(job) -> dict:
+    """Lo que ve la página de una tarea en segundo plano (``job.view()``) y, en las de mantenimiento, dónde ver lo que
+    encontraron: ``result.details`` y la ``url`` de cada cifra; con varias, la de cada línea."""
+    data = job.view()
+    result = data.get("result")
+    if job.action != "maintenance" or not result:
+        return data
+    found = [maintenance.find_task(run.task) for run in job.runs]
+    if len(found) == 1 and found[0] is not None:
+        details, audit = task_links(found[0])
+        link_figures(result, details, audit)
+        result["details"] = details
+    for line, task in zip(result.get("tasks", []), found):
+        if task is not None:
+            line["details"] = task_links(task)[0]
+    return data
+
+
 def launch(job, args: tuple) -> None:
     """La tarea en su hilo (en los tests, de una vez: nada queda corriendo entre un test y otro)."""
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
@@ -88,7 +134,7 @@ def launch(job, args: tuple) -> None:
 
 def _run(job, args: tuple):
     launch(job, args)
-    return jsonify(job.view()), 202
+    return jsonify(view_of(job)), 202
 
 
 def start_empty(folder: str) -> jobs.Job:
@@ -102,6 +148,34 @@ def start_empty(folder: str) -> jobs.Job:
     job = jobs.create(g.user, "empty", [folder or "*"], label, total=sum(f["count"] for f in found))
     launch(job, (job, boot_config()["database"], cfg, None, [folder or "*"], None, "", client_ip(), get_locale()))
     return job
+
+
+def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
+    """«Ejecutar ahora» las tareas de mantenimiento ``names`` (o, con ``every``, todas las que están activas: las que
+    tienen intervalo), una detrás de otra, en segundo plano y en el orden de la página (403 sin ser administrador, 404
+    si alguna no existe; :class:`jobs.JobError` si no hay ninguna, alguna ya está en marcha o la persona tiene
+    demasiadas tareas)."""
+    if not is_admin(g.user):
+        abort(403, description=_("This section is for administrators only."))
+    known = maintenance.tasks()
+    if every:
+        cfg = settings()
+        chosen = [t for t in known if _active(t, cfg)]
+    else:
+        wanted = set(names)
+        if wanted - {t.name for t in known}:
+            abort(404)
+        chosen = [t for t in known if t.name in wanted]
+    job = jobs.create_maintenance(g.user, chosen, ip=client_ip())
+    launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
+    return job
+
+
+def _active(task, cfg: dict) -> bool:
+    try:
+        return bool(task.hours(cfg))
+    except Exception:  # noqa: BLE001 (unos ajustes raros no rompen nada: esa no cuenta)
+        return False
 
 
 def _start_trash(action: str, items: list[str]):
@@ -119,7 +193,7 @@ def _start_trash(action: str, items: list[str]):
 @bp.route("/jobs")
 @login_required
 def index():
-    return jsonify(jobs=[j.view() for j in jobs.for_user(g.user["id"])])
+    return jsonify(jobs=[view_of(j) for j in jobs.for_user(g.user["id"])])
 
 
 def _job(job_id: str) -> jobs.Job:
@@ -132,14 +206,14 @@ def _job(job_id: str) -> jobs.Job:
 @bp.route("/jobs/<job_id>")
 @login_required
 def status(job_id: str):
-    return jsonify(_job(job_id).view())
+    return jsonify(view_of(_job(job_id)))
 
 
 @bp.route("/jobs/<job_id>/cancel", methods=["POST"])
 @login_required
 def cancel(job_id: str):
     _job(job_id)
-    return jsonify(jobs.cancel(job_id, g.user["id"]).view())
+    return jsonify(view_of(jobs.cancel(job_id, g.user["id"])))
 
 
 @bp.route("/jobs/<job_id>/dismiss", methods=["POST"])

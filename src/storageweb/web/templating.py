@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 
 from flask import Flask, g, request
+from markupsafe import Markup
 
 from .. import __version__, audit_levels, i18n
 from ..i18n import _l
@@ -12,7 +13,7 @@ from ..core.permissions import ROLE_LABELS, is_admin
 from .. import providers
 from ..providers import local
 from ..settings import env_name, location_types
-from . import js_messages, nav
+from . import guards, js_messages, nav
 from .context import admin_alerts, boot_config, get_db, runtime, settings
 from .guards import csrf_token
 from .views.profile import THEME_ICONS, THEME_LABELS, THEMES, current_theme
@@ -65,6 +66,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.filters["duration"] = i18n.format_duration
     app.jinja_env.filters["ua_summary"] = ua_summary
     app.jinja_env.globals["env_name"] = env_name
+    app.jinja_env.globals["no_flash_style"] = Markup(guards.NO_FLASH_STYLE)   # base.html: sin enseñarla a medias
     # Niveles de la auditoría (audit_levels): la lista y su nombre en el idioma de la página
     app.jinja_env.globals["audit_levels"] = audit_levels.LEVELS
     app.jinja_env.globals["level_label"] = lambda level: str(LEVEL_LABELS.get(level, level))

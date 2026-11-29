@@ -19,7 +19,7 @@ from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
-from ...forms import back, choice, flash_outcome, last_view, page_of, pick, split_list, use_view
+from ...forms import back, choice, flash_outcome, last_view, page_of, pick, query_arg, split_list, use_view
 from ...guards import admin_required, audit_event, safe_next, user_or_404, wants_json
 from ... import search
 from . import bp
@@ -269,7 +269,7 @@ def user_import():
         return redirect(url_for("admin.users_index"))
     key = request.values.get("source") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
-    query = request.values.get("q", "").strip()[:100]
+    query = query_arg(source=request.values)
     show_all = request.values.get("all") == "1" and not query
     if request.method == "POST":
         # Una (el botón de su fila) o varias (las casillas: «Importar seleccionados»)

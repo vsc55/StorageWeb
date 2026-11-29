@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from flask import Response, abort, g, jsonify, redirect, request, session, url_for
 
-from ..core import accounts, ipban, maintenance, mfa, storage, tokens
+from ..core import accounts, ipban, maintenance, mfa, recent, storage, tokens
 from ..core.permissions import effective_for_root, is_admin, permissions_for
 from ..db.connection import now_iso
 from ..db.repositories import audit
@@ -349,6 +349,15 @@ def maintenance_gate():
     return Response(error_page(503, _("Under maintenance"), message), 503, headers={"Retry-After": "30"})
 
 
+# La página, oculta hasta que está lista: con los estilos y con sus scripts ya ejecutados (static/js/ready.js, el
+# último de base.html, pone ``sw-ready``). Sin esto se ve un momento el HTML sin estilos (Firefox) o sin montar (todas
+# las pestañas seguidas, la barra de guardar…). Sin JavaScript se enseña igualmente a los 2 s. Es el único estilo en
+# línea que deja la CSP, por su huella (base.html, en el <head>).
+# (Con opacity, no visibility: oculta, un campo sí puede coger el foco al cargar: autofocus, el editor.)
+NO_FLASH_STYLE = "html:not(.sw-ready){opacity:0;animation:sw-shown 0s 2s forwards}@keyframes sw-shown{to{opacity:1}}"
+NO_FLASH_HASH = "'sha256-" + base64.b64encode(hashlib.sha256(NO_FLASH_STYLE.encode()).digest()).decode() + "'"
+
+
 def set_security_headers(response):
     if g.get("deny_reason") and response.status_code >= 400:
         response.headers[REASON_HEADER] = g.deny_reason
@@ -361,7 +370,7 @@ def set_security_headers(response):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        f"default-src 'self'; img-src 'self' data:; style-src 'self' {NO_FLASH_HASH}; script-src 'self'; "
         "frame-ancestors 'none'; form-action 'self' https://login.microsoftonline.com; base-uri 'self'",
     )
     if request.is_secure:
@@ -392,6 +401,11 @@ def audit_path(action: str, root: dict | str, rel: str, detail: str | None = Non
     su nombre)."""
     name = root if isinstance(root, str) else root["name"]
     audit_event(action, f"{name}:/{rel}", detail)
+    # «Recientes»: lo abierto, descargado, subido o editado desde la web (no la unidad de red, ni con un token, ni un
+    # ZIP, que no es un archivo)
+    if (action in recent.ACTIONS and request.blueprint != "dav" and g.get("api_token") is None
+            and not str(detail or "").startswith(("webdav", "zip"))):
+        recent.note(get_db(), g.get("user"), name, rel, action)
 
 
 def root_perms(root: dict) -> frozenset[str]:

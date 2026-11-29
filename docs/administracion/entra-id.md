@@ -46,7 +46,7 @@ stateDiagram-v2
     MAN --> ACT: solo la reactiva un admin
 ```
 
-Un usuario de Entra ID puede seguir entrando sin pasar por Microsoft mientras tenga una **sesión abierta** (hasta `session.lifetime_hours`) o un **token de API** (la extensión de VS Code, la unidad de red, scripts), que puede no caducar. Por eso StorageWeb revisa periódicamente esas cuentas contra Entra ID (`auth.entra.directory_sync_minutes`, cada 60 minutos por defecto; `0` = solo al iniciar sesión):
+Un usuario de Entra ID puede seguir entrando sin pasar por Microsoft mientras tenga una **sesión abierta** (hasta `session.lifetime_hours`) o un **token de API** (la extensión de VS Code, la unidad de red, scripts), que puede no caducar. Por eso StorageWeb revisa periódicamente esas cuentas contra Entra ID con la tarea *Revisar las cuentas*, que se programa en *Sistema → Mantenimiento → Programación* como las demás ([Tareas de mantenimiento](mantenimiento.md)) (`maintenance.schedule.directory_sync`, cada hora de serie; *Nunca* = solo al iniciar sesión):
 
 - si la cuenta **se ha borrado o desactivado** en Entra ID, o ya **no está en los grupos permitidos** (`allowed_groups`), se desactiva en StorageWeb y se cierran sus sesiones; sus tokens dejan de valer mientras tanto. En su ficha se indica que la desactivó Entra ID;
 - si Entra ID la **vuelve a dejar entrar**, se activa sola (en la revisión o en cuanto inicie sesión). Una cuenta desactivada **a mano** por un admin no se reactiva nunca sola;

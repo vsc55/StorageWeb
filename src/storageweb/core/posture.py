@@ -17,8 +17,8 @@ from sqlite3 import Connection
 
 from .. import providers
 from ..db.repositories import api_tokens, mfa as mfa_repo, users
-from ..i18n import _, ngettext
-from . import advisories
+from ..i18n import _, format_number, ngettext
+from . import advisories, maintenance
 from .permissions import ADMIN, default_role
 from ..clock import iso_ago
 
@@ -220,27 +220,32 @@ def _webdav(ctx: Context) -> dict | None:
 @check(60)
 def _backups(ctx: Context) -> dict:
     maint = ctx.cfg["maintenance"]
-    hours = maint.get("backup_interval_hours") or 0
+    hours = maintenance.scheduled_hours(ctx.cfg, "backup")
     if not hours:
         return result("backups", "warn", _("Backups"),
                       _("There are no automatic backups: a broken disk or a mistake has no way back."),
-                      "auto_backups")
+                      "backups")
     last = str(ctx.state.get("backup") or "")
     offsite = (ctx.state.get("offsite") or {}) if maint.get("offsite_location") else None
     if offsite is not None and offsite and not offsite.get("ok"):
         return result("backups", "bad", _("Backups"),
                       _("The last copy outside the server failed: %(error)s", error=offsite.get("error") or "?"),
-                      "auto_backups")
+                      "backups")
     if last and last < iso_ago(hours=hours * 2):
         return result("backups", "warn", _("Backups"),
                       _("The last automatic backup is older than expected (%(date)s).", date=last[:16].replace("T", " ")),
-                      "auto_backups")
+                      "backups")
     if offsite is None:
         return result("backups", "info", _("Backups"),
                       _("Every %(num)s hours, only on this server: a copy outside it survives losing the server.",
-                        num=hours), "auto_backups")
-    return result("backups", "ok", _("Backups"), _("Every %(num)s hours, also outside the server.", num=hours),
-                  "auto_backups")
+                        num=_hours_text(hours)), "backups")
+    return result("backups", "ok", _("Backups"), _("Every %(num)s hours, also outside the server.",
+                                                    num=_hours_text(hours)), "backups")
+
+
+def _hours_text(hours: float) -> str:
+    """«24», «1,5», «0,2»: las horas de la programación (en minutos), sin decimales de sobra."""
+    return format_number(int(hours) if hours == int(hours) else round(hours, 1))
 
 
 @check(70)
@@ -268,9 +273,14 @@ def _secrets(ctx: Context) -> dict:
 @check(90)
 def _libraries(ctx: Context) -> dict:
     last = ctx.state.get(advisories.STATE_KEY) or {}
-    hours = int(ctx.cfg["security"].get("dependency_check_hours") or 0)
-    auto = (_("Checked automatically every %(num)s hours.", num=hours) if hours
-            else _("Not checked automatically."))
+    task = maintenance.find_task("dependency_check")
+    minutes = task.interval(ctx.cfg) if task is not None and task.hours(ctx.cfg) else 0
+    if not minutes:
+        auto = _("Not checked automatically.")
+    elif minutes % 60:
+        auto = _("Checked automatically every %(num)s minutes.", num=minutes)
+    else:
+        auto = _("Checked automatically every %(num)s hours.", num=minutes // 60)
     if not last:
         return result("libraries", "warn", _("Vulnerabilities in the libraries"),
                       _("Never checked.") + " " + auto, "vulnerabilities", "advisories")

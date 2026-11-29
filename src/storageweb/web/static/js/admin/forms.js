@@ -38,6 +38,17 @@
 
   var DRAFTS_KEY = "sw-drafts:" + window.SW.csrf;
   var DRAFT_TTL = 12 * 3600 * 1000;
+  // F5 (recargar) enseña lo guardado: el borrador de esta página se descarta (los de otras páginas siguen). Solo la
+  // primera vez que corre en esta carga de la web: luego se vuelve a ejecutar al navegar sin recargar (softnav.js),
+  // y entonces el borrador sí se recupera
+  var reloaded = false;
+  if (!window.SW.formsLoaded) {
+    window.SW.formsLoaded = true;
+    try {
+      var nav = performance.getEntriesByType("navigation")[0];
+      reloaded = Boolean(nav && nav.type === "reload");
+    } catch (e) { /* sin la API: como siempre */ }
+  }
   var watched = [];         // {form, key, dirty, count, hasError}
   var globalBar = null;     // barra de las páginas sin formulario
 
@@ -291,6 +302,16 @@
                   return !el.closest(".flashes");  // el aviso del secreto de Entra ID no es un error del formulario
                 }) };
     watched.push(w);
+    // F5: Firefox vuelve a poner en los campos lo que había (sin guardar); fuera: cada control, con el valor con el
+    // que llegó del servidor (no form.reset(): sería «Descartar», que pregunta por los cambios de otras páginas)
+    if (reloaded && !w.hasError) {
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (el.type === "checkbox" || el.type === "radio") el.checked = el.defaultChecked;
+        else if (el.tagName === "SELECT") Array.prototype.forEach.call(el.options, function (o) { o.selected = o.defaultSelected; });
+        else if ((el.tagName === "INPUT" || el.tagName === "TEXTAREA") && el.type !== "file") el.value = el.defaultValue;
+      });
+      renderLists(form);
+    }
     var snapshot = function () { return formState(form).map(function (p) { return p[0] + "=" + p[1]; }); };
     var initial = snapshot();
     var initialValues = new Map();  // valor de cada control al cargar (antes de recuperar un borrador)
@@ -320,6 +341,14 @@
     };
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
+    // Una página cambió parte del formulario por otra traída del servidor (sin cambios pendientes; p. ej. otro diseño
+    // en Mantenimiento → Programación): lo que hay ahora es lo de partida
+    form.addEventListener("sw:rebase", function () {
+      initial = snapshot();
+      initialValues = new Map();
+      controlsOf(form).forEach(function (el) { initialValues.set(el, valueOf(el)); });
+      refresh();
+    });
     var resetConfirmed = false;
     form.addEventListener("reset", function (e) {
       // «Descartar» descarta todo lo pendiente: esta página y las demás (si hay otras, se confirma una vez)
@@ -370,6 +399,12 @@
       writeDrafts(all);
     });
     var draft = readDrafts()[w.key];
+    if (draft && reloaded && !w.hasError) {         // F5: lo guardado, sin el borrador
+      var kept = readDrafts();
+      delete kept[w.key];
+      writeDrafts(kept);
+      draft = null;
+    }
     if (draft && !w.hasError) { applyState(form, draft.state); renderLists(form); }
     refresh();
     try {
@@ -460,12 +495,30 @@
       b.className = "tab";
       b.setAttribute("role", "tab");
       b.textContent = legend ? legend.textContent : String(i + 1);
-      b.addEventListener("click", function () { show(i); });
+      // Cuántos de los ajustes cambiados de la página (el número del menú) están en esta pestaña: los que tienen su
+      // «Restablecer» (solo los guardados desde la web; los bloqueados, no), contando las pestañas de dentro
+      var changed = new Set();
+      panel.querySelectorAll(".js-reset-field").forEach(function (r) { changed.add(r.value); });
+      // (lo pinta admin.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
+      if (changed.size) {
+        b.setAttribute("data-changed", String(changed.size));
+        b.title = t("Settings that do not have their default value: %(num)s", { num: changed.size });
+      }
+      b.addEventListener("click", function () {
+        show(i);
+        // Un ancla (#f-…) de otra pestaña se quita de la dirección: si no, F5 volvería a abrir aquella y no esta
+        var target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+        if (target && !panel.contains(target)) history.replaceState(history.state, "", location.pathname + location.search);
+      });
       nav.appendChild(b);
       panel.classList.add("is-tab");
     });
     box.insertBefore(nav, box.firstChild);
     box.classList.add("tabs-side");      // en columna a la izquierda (admin.css); sin JS, los fieldsets uno tras otro
+    // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
+    // rejilla, en su segunda fila (admin.css)
+    var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar]");
+    if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });
     // El buscador lleva a un campo (#f-…): se abre la pestaña que lo contiene
     var byHash = function () {

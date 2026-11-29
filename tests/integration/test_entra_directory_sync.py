@@ -136,18 +136,22 @@ def test_directory_disabled_account_comes_back_on_sign_in_but_not_a_manual_one(e
     assert client.get("/f/home/").status_code == 302 and not _user(app)["enabled"]
 
 
-def test_sync_is_a_maintenance_task_that_follows_the_setting(entra_app, make_app):
+def test_sync_is_a_maintenance_task_like_the_others(entra_app, make_app):
+    """Cada cuánto, en Mantenimiento → Programación (cada hora de serie); sin un método que pueda revisar sus
+    cuentas, apagada."""
     from storageweb.core import maintenance
-    app = entra_app(directory_sync_minutes=30)
-    with app.app_context():
-        task = next(t for t in maintenance.tasks() if t.name == "directory_sync")
-        assert task.every(settings()) == 0.5
-    app = entra_app(directory_sync_minutes=0)
-    with app.app_context():
-        assert task.every(settings()) == 0
+    task = maintenance.find_task("directory_sync")
+    assert task.configurable and task.minutes == 60
+    app = entra_app()
+    with app.test_request_context():
+        assert task.hours(settings()) == 1
+    app = make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": {"entra": entra_cfg()},
+                    "maintenance": {"schedule": {"directory_sync": 30}}})
+    with app.test_request_context():
+        assert task.hours(settings()) == 0.5
     app = make_app()                                            # sin Entra ID
-    with app.app_context():
-        assert task.every(settings()) == 0
+    with app.test_request_context():
+        assert not task.available(settings()) and task.hours(settings()) == 0
 
 
 # --------------------------------------------------------------------------- más de 200 grupos (2)

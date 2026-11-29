@@ -1,4 +1,4 @@
-"""Copias de seguridad y base de datos (Sistema → Copias y base de datos)."""
+"""Copias de seguridad y base de datos (Sistema → Copias de seguridad)."""
 from __future__ import annotations
 
 import os
@@ -13,37 +13,13 @@ from ....core.backup import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect, schema_version
 from ....db.repositories import users
-from ....i18n import _, _l, format_size, ngettext
+from ....i18n import _, _l
 from ...context import boot_config, close_db, get_db, invalidate_settings, settings
 from ...forms import uploaded
 from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
 from ... import search
 from . import bp
 from .common import to_section
-
-
-# --------------------------------------------------------------------------- mantenimiento
-
-@bp.route("/maintenance/vacuum", methods=["POST"])
-@admin_required
-def maintenance_vacuum():
-    before, after = maintenance.vacuum(get_db(), boot_config()["database"])
-    audit_event("db_vacuum", None, f"{before}->{after}")
-    flash(_("Database compacted: %(before)s → %(after)s.", before=format_size(before), after=format_size(after)), "info")
-    return to_section("backups")
-
-
-@bp.route("/maintenance/purge", methods=["POST"])
-@admin_required
-def maintenance_purge():
-    days = settings()["maintenance"]["audit_retention_days"]
-    if not days:
-        flash(_("Set the audit retention first."), "error")
-    else:
-        removed = maintenance.purge_audit(get_db(), days)
-        audit_event("audit_purged", None, str(removed))
-        flash(ngettext("%(num)s audit entry removed.", "%(num)s audit entries removed.", removed), "info")
-    return to_section("backups")
 
 
 @bp.route("/maintenance/backups", methods=["POST"])
@@ -220,5 +196,3 @@ search.action("download", _l("Create a backup now"), "settings.section", {"name"
               "copia seguridad backup ahora", order=40)
 search.action("upload", _l("Restore a backup"), "settings.section", {"name": "backups"}, "backups",
               "restaurar copia seguridad backup restore recuperar", order=41)
-search.action("sync", _l("Compact the database"), "settings.section", {"name": "backups"},
-              words="base datos compactar vacuum", order=100)

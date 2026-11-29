@@ -1,5 +1,8 @@
 // Listas como etiquetas (data-list, p. ej. las extensiones del visor en Sistema → Vista previa). Solo en las
-// páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js.
+// páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
+// de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → General y marca). data-required:
+// no se guarda vacía. Un <select data-options-from="nombre de la lista"> tiene como opciones las de la lista, al
+// día: si se quita la elegida, pasa a la anterior (y si no hay, a la siguiente).
 //
 // Cada elemento es una etiqueta. Se escribe y con Intro (o coma) se añade; la × la quita; con el campo vacío,
 // Retroceso quita la última; lo escrito filtra. El campo de texto real sigue en el formulario (oculto): es lo que
@@ -11,6 +14,7 @@
   var t = window.SW.t;
 
   var LIST_ITEM = /^[a-z0-9_+-]{1,16}$/;
+  var NUMBER_ITEM = /^0*([1-9][0-9]{0,2}|1000)$/;     // data-list="number": de 1 a 1000
   // Los elementos de una lista escrita (separados por comas o espacios), en minúsculas y sin repetir; ``keepDot``:
   // sin quitar el punto del principio (las extensiones se guardan sin él; la comparación del diálogo, tal cual)
   function listItems(text, keepDot) {
@@ -18,6 +22,60 @@
       x = x.trim().toLowerCase();
       return keepDot ? x : x.replace(/^\./, "");
     }).filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+  }
+
+  // Las opciones de un desplegable, las de la lista ``items``; si la elegida ya no está, la anterior (la menor más
+  // cercana, en una lista de números) o, si no hay, la siguiente; sin ninguna, vacío. Si cambia lo elegido, se avisa
+  // («change»: forms.js lo marca sin guardar)
+  function follow(select, items, numeric) {
+    // La de la página al cargar: a la que vuelven Descartar y el «reset» del formulario (defaultSelected)
+    if (select.dataset.initial === undefined) select.dataset.initial = select.value;
+    var initial = select.dataset.initial;
+    if (!select.dataset.followWired) {
+      // Si la persona lo cambia a mano, lo que se cambió solo ya no se recupera
+      select.dataset.followWired = "1";
+      select.addEventListener("change", function () {
+        if (!select.swFollowing) { delete select.dataset.wanted; delete select.dataset.auto; }
+      });
+    }
+    var before = select.value;
+    var current = before;
+    if (current === "" && items.indexOf(initial) >= 0) current = initial;    // sin opciones un momento (Descartar)
+    var chosen = current;
+    var wanted = select.dataset.wanted;
+    if (wanted !== undefined && items.indexOf(wanted) >= 0 && (current === select.dataset.auto || current === "")) {
+      // Vuelve la opción que se quitó (deshacer, Descartar o añadirla otra vez): lo que estaba elegido antes
+      chosen = wanted;
+      delete select.dataset.wanted;
+      delete select.dataset.auto;
+    } else if (items.indexOf(current) < 0) {
+      chosen = "";
+      if (numeric && current !== "") {
+        var below = items.filter(function (x) { return Number(x) < Number(current); });
+        var above = items.filter(function (x) { return Number(x) > Number(current); });
+        chosen = below.length ? below[below.length - 1] : (above.length ? above[0] : "");
+      } else if (items.length) chosen = items[0];
+      // Se cambia solo: se recuerda lo de antes (la primera vez) para recuperarlo si la opción vuelve
+      if (current !== "" && select.dataset.wanted === undefined) select.dataset.wanted = current;
+      select.dataset.auto = chosen;
+    }
+    var same = select.options.length === items.length && items.every(function (x, i) { return select.options[i].value === x; });
+    if (!same) {
+      select.textContent = "";
+      items.forEach(function (x) {
+        var option = document.createElement("option");
+        option.value = x;
+        option.textContent = x;
+        option.defaultSelected = x === initial;
+        select.appendChild(option);
+      });
+    }
+    select.value = chosen;
+    if (chosen !== before) {
+      select.swFollowing = true;          // este «change» es nuestro: no cuenta como cambio a mano
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      select.swFollowing = false;
+    }
   }
 
   function fieldName(source) {
@@ -30,6 +88,7 @@
 
   document.querySelectorAll("[data-list]").forEach(function (source) {
     var locked = source.disabled;
+    var numeric = source.dataset.list === "number";
     var box = document.createElement("div");
     box.className = "tags" + (locked ? " is-locked" : "");
     var list = document.createElement("div");
@@ -103,6 +162,26 @@
       hint.hidden = !q || (shown > 0 && !exact);
       hint.textContent = exact ? t("It is already in the list.") : t("None matches: press Enter to add it.");
     };
+    // Los desplegables que toman sus opciones de esta lista
+    var followers = source.form ? Array.prototype.filter.call(source.form.querySelectorAll("select[data-options-from]"),
+      function (s) { return s.dataset.optionsFrom === source.name; }) : [];
+    var syncFollowers = function () {
+      var items = listItems(source.value);
+      followers.forEach(function (select) { follow(select, items, numeric); });
+    };
+    var baseRender = render;
+    render = function () { baseRender(); syncFollowers(); };
+    // Obligatoria: sin ninguna, no se guarda (el formulario no se envía y se dice por qué en el campo)
+    if (source.hasAttribute("data-required") && source.form && input) {
+      source.form.addEventListener("submit", function (e) {
+        if (listItems(source.value).length) { input.setCustomValidity(""); return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        input.setCustomValidity(t("Add at least one option."));
+        input.reportValidity();
+      }, true);
+      input.addEventListener("input", function () { input.setCustomValidity(""); });
+    }
     source.swRenderTags = render;
     source.swConfirmReset = function (value) { return confirmReset(source, value); };
     render();
@@ -111,15 +190,20 @@
     var add = function () {
       var typed = listItems(input.value);
       if (!typed.length) { input.value = ""; return; }
-      var bad = typed.filter(function (x) { return !LIST_ITEM.test(x); });
+      var bad = typed.filter(function (x) { return numeric ? !NUMBER_ITEM.test(x) : !LIST_ITEM.test(x); });
       if (bad.length) {
-        input.setCustomValidity(t("%(value)s is not a file extension", { value: bad[0] }));
+        input.setCustomValidity(numeric ? t("%(value)s is not a whole number from 1 to 1000", { value: bad[0] })
+          : t("%(value)s is not a file extension", { value: bad[0] }));
         input.reportValidity();
         return;
       }
       input.setCustomValidity("");
       var items = listItems(source.value);
-      typed.forEach(function (x) { if (items.indexOf(x) < 0) items.push(x); });
+      typed.forEach(function (x) {
+        var value = numeric ? String(Number(x)) : x;          // «025» es 25
+        if (items.indexOf(value) < 0) items.push(value);
+      });
+      if (numeric) items.sort(function (a, b) { return Number(a) - Number(b); });
       input.value = "";
       setItems(items);
     };

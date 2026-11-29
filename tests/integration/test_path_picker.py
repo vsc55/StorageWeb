@@ -65,7 +65,7 @@ def test_the_path_fields_carry_it(app, admin):
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
     for url in (f"/admin/users/{U(ana)}", f"/admin/users/panel?u={U(ana)}", "/admin/users/new",
-                "/admin/settings/auto_backups"):
+                "/admin/settings/backups"):
         page = client.get(url).get_data(as_text=True)
         assert "data-browse=" in page and "/static/js/admin/path-picker.js" in page, url
     favorites = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)

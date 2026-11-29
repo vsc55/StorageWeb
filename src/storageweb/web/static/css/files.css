@@ -444,6 +444,11 @@ tr.is-trashed td { color: var(--muted); }
 .trash-bar .chip.is-on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 .trash-bar-end { margin-left: auto; }
 .trash-bar form { margin: 0; }
+/* «Recientes»: el buscador (Enter o Buscar; sin recargar la web, softnav.js) y Limpiar a la derecha; las páginas, con _pager.html */
+.recent-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 12px; }
+.recent-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 360px; margin: 0; }
+.recent-search .filter { flex: 0 1 320px; }
+.recent-bar-end { margin-left: auto; }
 .chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .trash-toggle { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 4px;
   display: inline-flex; }

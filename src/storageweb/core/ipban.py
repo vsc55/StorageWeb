@@ -20,7 +20,7 @@ from sqlite3 import Connection
 
 from ..db.repositories import audit
 from ..db.repositories import ip_rules as repo
-from ..i18n import _
+from ..i18n import N_, _, _l
 from .maintenance import task
 from ..clock import iso_ago, iso_in, now_iso
 
@@ -147,10 +147,14 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ipban_prune", every=lambda cfg: 1, order=15)
-def prune(conn: Connection, cfg: dict) -> None:
+@task("ipban_prune", minutes=60, order=15, icon="ban", group="access", details="ips",
+      label=_l("Expired IP blocks"),
+      hint=_l("Removes the IP blocks that already expired."))
+def prune(conn: Connection, cfg: dict, run=None) -> None:
     """Quita los bloqueos caducados y las infracciones fuera de la ventana."""
-    repo.delete_expired(conn)
+    removed = repo.delete_expired(conn)
     window = cfg["security"]["ipban_window_minutes"]
     repo.clear_offenses(conn, before_iso=iso_ago(minutes=window))
     invalidate()
+    if run is not None:
+        run.figure("removed", removed, N_("Expired IP blocks removed"), "fixed")

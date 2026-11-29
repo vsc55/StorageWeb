@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="{{ 'light dark' if current_theme == 'system' else current_theme }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  {# Oculta hasta que está lista: estilos y scripts (js/ready.js, al final; guards.NO_FLASH_STYLE, permitido por su huella) #}
+  <style>{{ no_flash_style }}</style>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/files.css') }}">
@@ -198,5 +200,7 @@
 <script type="application/json" id="sw-debug">{{ debug|tojson }}</script>
 <script src="{{ url_for('static', filename='js/debug.js') }}"></script>
 {% endif %}
+{# El último: la página ya tiene sus estilos y sus scripts ejecutados; se enseña #}
+<script src="{{ url_for('static', filename='js/ready.js') }}"></script>
 </body>
 </html>

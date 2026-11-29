@@ -22,7 +22,7 @@ from ...db.repositories import groups as repo
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
-from ..forms import back, choice, flash_outcome, last_view, pick, use_view
+from ..forms import back, choice, flash_outcome, last_view, pick, query_arg, use_view
 from ..guards import admin_required, audit_event, user_or_404
 from .. import search
 from .settings.common import save_partial
@@ -502,7 +502,7 @@ def import_view():
     key = request.values.get("source") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
     directory = method.directory(method.section(settings()))
-    query = request.values.get("q", "").strip()[:100]
+    query = query_arg(source=request.values)
     show_all = request.values.get("all") == "1" and not query
     if request.method == "POST":
         single = request.form.get("external_id", "")

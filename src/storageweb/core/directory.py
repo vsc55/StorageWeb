@@ -1,8 +1,9 @@
-"""El directorio de cada método de inicio de sesión (Microsoft Entra ID): importar personas antes de que entren
-(*Personas → Usuarios → Importar*) y revisar las cuentas contra él (tarea ``directory_sync``).
+"""El directorio de cada método de inicio de sesión: importar personas antes de que entren
+(*Personas → Usuarios → Importar*) y revisar las cuentas contra él (tarea ``directory_sync``, programada en
+*Sistema → Mantenimiento → Programación* como las demás).
 
 Lo propio de cada directorio (buscar, leer una persona, si sigue activa) está en su proveedor
-(:class:`providers.AuthMethod`: ``can_import``, ``get_person``, ``sync_minutes``, ``lookup_user``); aquí, las cuentas.
+(:class:`providers.AuthMethod`: ``can_import``, ``get_person``, ``can_sync``, ``lookup_user``); aquí, las cuentas.
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from sqlite3 import Connection
 
 from .. import providers
 from ..db.repositories import audit, sessions, users
-from ..i18n import _
+from ..i18n import N_, _, _l
 from . import groups as group_core
 from . import maintenance, uploads
 from .accounts import AccountError, refresh_group_details, resolve_role
@@ -65,10 +66,10 @@ def import_account(conn: Connection, cfg: dict, key: str, external_id: str) -> t
 
 # --------------------------------------------------------------------------- revisión contra el directorio
 
-def _sync_hours(cfg: dict) -> float:
-    minutes = [m.sync_minutes(cfg["auth"][m.key]) for m in providers.methods() if m.key in cfg.get("auth", {})]
-    minutes = [x for x in minutes if x > 0]
-    return min(minutes) / 60 if minutes else 0
+def _can_sync(cfg: dict) -> bool:
+    """Si algún método de inicio de sesión puede revisar ahora sus cuentas (activado y con acceso a su directorio)."""
+    auth = cfg.get("auth", {})
+    return any(m.can_sync(auth[m.key]) for m in providers.methods() if m.key in auth)
 
 
 def _disable_by_directory(conn: Connection, user, key: str, why: str) -> None:
@@ -79,7 +80,7 @@ def _disable_by_directory(conn: Connection, user, key: str, why: str) -> None:
     audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{key}:{why}; sessions={closed}")
 
 
-def sync_directory(conn: Connection, cfg: dict, only: str | None = None) -> dict:
+def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=None) -> dict:
     """Revisa contra su directorio las cuentas que pueden entrar sin pasar por el proveedor (sesión abierta,
     tokens de API, unidad de red, extensión de VS Code) y las que desactivó el directorio:
 
@@ -89,15 +90,21 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None) -> dict
     * grupos y rol, como en un inicio de sesión (sin tocar los App Roles, que solo llegan en el token);
     * nombre y descripción de los grupos dados de alta.
 
-    Si el directorio no responde, no se toca nada. Devuelve un resumen por método.
+    Si el directorio no responde, no se toca nada. Devuelve un resumen por método. ``run`` (``maintenance.Run``)
+    cuenta las cuentas revisadas.
     """
     summary = {}
     for m in providers.methods():
         section = cfg.get("auth", {}).get(m.key)
-        if section is None or (only and m.key != only) or not m.sync_minutes(section):
+        if section is None or (only and m.key != only) or not m.can_sync(section):
             continue
         done = {"checked": 0, "disabled": 0, "enabled": 0, "updated": 0, "unknown": 0, "groups": 0}
-        for user in users.directory_candidates(conn, m.key):
+        candidates = users.directory_candidates(conn, m.key)
+        if run is not None:
+            run.total += len(candidates)
+        for user in candidates:
+            if run is not None:
+                run.step(user["username"])
             found = m.lookup_user(section, user)
             done["checked"] += 1
             if found is None:
@@ -133,6 +140,18 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None) -> dict
     return summary
 
 
-@maintenance.task("directory_sync", every=_sync_hours, order=15)
-def _sync_directory(conn: Connection, cfg: dict) -> None:
-    sync_directory(conn, cfg)
+@maintenance.task("directory_sync", minutes=60, needs=_can_sync, page="auth", order=15, icon="users",
+                  group="access", details="users", audit_links={"disabled": "user_disabled", "enabled": "user_enabled",
+                                                "updated": "role_changed"},
+                  label=_l("Check the accounts"),
+                  hint=_l("Disables the accounts deleted or disabled where they sign in, enables them again when they come back, and updates their groups and role."))
+def _sync_directory(conn: Connection, cfg: dict, run) -> None:
+    summary = sync_directory(conn, cfg, run=run)
+    total = {k: sum(done[k] for done in summary.values())
+             for k in ("checked", "disabled", "enabled", "updated", "unknown", "groups")}
+    run.figure("checked", total["checked"], N_("Accounts checked"))
+    run.figure("disabled", total["disabled"], N_("Disabled"), "fixed")
+    run.figure("enabled", total["enabled"], N_("Enabled again"), "fixed")
+    run.figure("updated", total["updated"], N_("Groups or role updated"), "fixed")
+    run.figure("groups", total["groups"], N_("Groups updated"), "fixed")
+    run.figure("unknown", total["unknown"], N_("Could not be read in the directory"), "bad")

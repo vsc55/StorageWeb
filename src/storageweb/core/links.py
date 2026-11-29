@@ -24,7 +24,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..db.repositories import share_links as repo
 from ..db.repositories import users as user_repo
-from ..i18n import _, _l, ngettext
+from ..i18n import N_, _, _l, ngettext
 from ..settings import secretbox
 from . import backends, maintenance, storage
 from .permissions import effective_for_root, permissions_for
@@ -309,8 +309,11 @@ def deleted(conn: Connection, user, root: str, rel: str) -> None:
         record(conn, link, "revoked", detail=f"deleted:{user['username']}")
 
 
-@maintenance.task("link_cleanup", every=lambda cfg: 24, order=75)
-def _purge(conn: Connection, cfg: dict) -> None:
+@maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", group="files", details="sharing",
+                  audit_links={"links": "links_purged", "events": "links_purged"},
+                  label=_l("Share links"),
+                  hint=_l("Purges the revoked and expired share links, and their old history."))
+def _purge(conn: Connection, cfg: dict, run=None) -> None:
     """Borra las filas de los enlaces quitados o caducados hace más de ``sharing.keep_days`` días (0 = nunca; su
     historial se queda) y el historial más viejo que ``sharing.history_days`` (0 = la retención de la auditoría,
     ``maintenance.audit_retention_days``; 0 también = todo se guarda). Lo que borra queda en la auditoría."""
@@ -322,3 +325,6 @@ def _purge(conn: Connection, cfg: dict) -> None:
     if links_removed or events_removed:
         from ..db.repositories import audit  # noqa: PLC0415
         audit.log(conn, "links_purged", detail=f"links={links_removed} events={events_removed}")
+    if run is not None:
+        run.figure("links", links_removed, N_("Revoked or expired links deleted"), "fixed")
+        run.figure("events", events_removed, N_("Old history entries deleted"), "fixed")

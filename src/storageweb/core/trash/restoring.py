@@ -6,7 +6,7 @@ from sqlite3 import Connection
 from ...db.repositories import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
-from .. import backends, quota, storage
+from .. import backends, quota, recent, storage
 from ..security import PathError
 from . import deleting, listing
 from .common import (KEEP, REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
@@ -66,6 +66,8 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
     if not counts_quota(cfg):
         _account(root, size, complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+    if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
+        recent.moved(conn, user, row["root"], original, row["root"], target)
     audit.log(conn, "trash_restored", f"{row['root']}:/{target}", username=user["username"], ip=ip,
               detail=original if target != original else None)
     return root, target
@@ -124,6 +126,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     if counts_quota(cfg) and not same:
         _account(place, -size, complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+    recent.moved(conn, user, row["root"], original, dst_root["name"], target)     # en otra carpeta: lo sigue
     audit.log(conn, "trash_restored", f"{dst_root['name']}:/{target}", username=user["username"], ip=ip,
               detail=f"{row['root']}:/{original}")
     return target
@@ -187,6 +190,7 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         repo.shrink(conn, row["id"], size)
     else:
         repo.mark_purged(conn, row["id"], by, reason)
+    recent.purged(conn, row["root"], row["owner_id"], backends.join_rel(row["rel"], sub) if sub else row["rel"])
     if counts_quota(cfg):
         _account(root, -size, complete)
     if log:

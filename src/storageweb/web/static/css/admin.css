@@ -2,6 +2,7 @@
 
 /* --- páginas de administración --- */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.page-head-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .page-head h1 { margin: 0; font-size: 22px; }
 .page-head form { margin: 0; }
 /* separate (no collapse): con collapse el navegador ignora border-radius y el borde se dibuja con esquinas rectas */
@@ -60,6 +61,11 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .badge-src-local { background: var(--line); color: var(--fg); }
 .badge-src-entra { background: var(--primary-soft); color: var(--primary-ink); }
 .badge-src-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+/* Vulnerabilidades: la versión más nueva que la instalada, que se vea (admin/settings/_advisories.html) */
+.adv-newer { color: var(--warn-bar); }
+.badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.adv-filters .check { display: inline-flex; align-items: center; gap: 6px; }
 .page-head .inline { flex-wrap: wrap; gap: 10px; }
 .page-head p { margin: 2px 0 0; }
 .view-switch .segment { text-decoration: none; }
@@ -670,6 +676,278 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 .sw-progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
 .sw-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; transition: width .3s; }
 .sw-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+/* Sin total (una tarea de mantenimiento que no sabe cuánto le falta): un trozo que va y viene */
+.sw-progress:indeterminate {
+  background: linear-gradient(90deg, var(--line) 0 35%, var(--primary) 35% 65%, var(--line) 65% 100%);
+  background-size: 300% 100%; animation: sw-indeterminate 1.4s linear infinite; }
+.sw-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+.sw-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes sw-indeterminate { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sw-progress:indeterminate { animation: none; background: var(--primary); }
+}
+/* Sistema → Mantenimiento: la barra de las tareas y la pestaña Programación */
+.maintenance-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.schedule-elsewhere { display: flex; flex-direction: column; gap: 4px; }
+.schedule-elsewhere .label-row, #f-maintenance-schedule .label-row { display: flex; align-items: center; gap: 6px; }
+.schedule-elsewhere .label-row .icon, #f-maintenance-schedule .label-row .icon { color: var(--primary); }
+/* Las vistas de prueba de la lista de tareas (admin/settings/_maintenance_views.html) */
+.maintenance-views { margin: 0 0 12px; flex-wrap: wrap; }
+.maintenance-bar .maintenance-all { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; font-size: 13px; }
+.maintenance-tasks-view { transition: opacity .1s; }
+.maintenance-tasks-view.is-loading { opacity: .55; transition: opacity .15s .2s; }
+#f-maintenance-schedule.is-loading .sched-view { opacity: .55; transition: opacity .15s .2s; }
+.maintenance-tasks-view .task-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: var(--primary-soft); color: var(--primary); }
+.maintenance-tasks-view .task-icon.is-off { background: var(--bg-hover); color: var(--muted); }
+.maintenance-tasks-view .task-icon.is-small { width: 24px; height: 24px; border-radius: 6px; }
+.maintenance-tasks-view .task-icon.is-small .icon { width: 13px; height: 13px; }
+.maintenance-tasks-view .task-icon.is-big { width: 44px; height: 44px; border-radius: 12px; }
+.maintenance-tasks-view .task-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.maintenance-tasks-view .task-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
+.maintenance-tasks-view .task-actions .btn-icon .icon { margin: 0; }
+.maintenance-tasks-view .pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pill.tone-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill.tone-warn { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
+.pill.tone-warn .icon { color: var(--warn-bar); }
+.pill.tone-bad { background: var(--err-bg); color: var(--danger); }
+.pill.tone-off, .pill.tone-none { background: var(--bg-hover); color: var(--muted); }
+.pill.tone-run { background: var(--primary-soft); color: var(--primary); }
+.tone-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.tone-dot.tone-ok { background: var(--ok-dot); }
+.tone-dot.tone-warn { background: var(--warn-bar); }
+.tone-dot.tone-bad { background: var(--danger); }
+.tone-dot.tone-run { background: var(--primary); }
+.tone-dot.tone-off { background: var(--muted); opacity: .5; }
+.is-spinning { animation: sw-spin 1.1s linear infinite; }
+.mv-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.mv-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mv-text { min-width: 0; display: flex; flex-direction: column; }
+.mv-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.maintenance-tasks-view .figure { margin-right: 12px; white-space: nowrap; }
+.maintenance-tasks-view .figure.is-zero { color: var(--muted); }
+.maintenance-tasks-view .figure.is-fixed:not(.is-zero) b { color: var(--primary); }
+.maintenance-tasks-view .figure.is-warn:not(.is-zero) b { color: var(--warn-bar); }
+.maintenance-tasks-view .figure.is-bad:not(.is-zero) b { color: var(--danger); }
+/* Compacta */
+.mv-compact .mv-toggle { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; flex: none; }
+.mv-compact .mv-toggle .icon { transition: transform .15s; }
+.mv-compact .mv-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.mv-compact .mv-hint { margin: 0 0 4px; }
+.mv-compact tr.mv-detail td { background: var(--bg-soft); padding-top: 8px; padding-bottom: 10px; }
+.mv-figures { display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 12.5px; }
+/* Por tema */
+.mv-groups { display: flex; flex-direction: column; gap: 14px; }
+.mv-ghead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.mv-ghead h4 { margin: 0; flex: 1; font-size: 14px; }
+.mv-grow { display: grid; grid-template-columns: 20px minmax(0, 2.3fr) minmax(0, 1.4fr) 110px 130px auto; gap: 12px;
+  align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line-soft); }
+.mv-grow:last-child { border-bottom: 0; }
+.mv-state { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; }
+/* Agenda */
+.mv-agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.mv-col { padding: 14px 16px; }
+.mv-col h4 { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.mv-line { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: flex; flex-direction: column; }
+.mv-line li { position: relative; display: grid; grid-template-columns: auto 110px minmax(0, 1fr) auto; gap: 10px;
+  align-items: center; padding: 6px 0; font-size: 13px; }
+.mv-line li::before { content: ""; position: absolute; left: -25px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  border-radius: 50%; background: var(--surface); border: 2px solid var(--ok-dot); }
+.mv-line li.tone-warn::before, .mv-line li.tone-bad::before { border-color: var(--warn-bar); background: var(--warn-bar); }
+.mv-line li.tone-run::before { border-color: var(--primary); background: var(--primary); }
+.mv-col:last-child .mv-line li { grid-template-columns: 110px minmax(0, 1fr) auto; }
+.mv-when { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.mv-off { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); }
+/* Paneles */
+.mv-panels { display: grid; grid-template-columns: 300px minmax(0, 1fr); overflow: hidden; min-height: 480px; }
+.mv-plist { border-right: 1px solid var(--line); }
+.mv-pitem { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line-soft); }
+.mv-pitem a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 13px; }
+.mv-pitem.is-on { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.mv-pdetail { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mv-hero { display: flex; gap: 14px; align-items: center; }
+.mv-hero > div:nth-child(2) { flex: 1; min-width: 0; }
+.mv-hero h4 { margin: 0; font-size: 17px; }
+.mv-hero p { margin: 2px 0 0; }
+.mv-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.mv-kv div { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 12px; }
+.mv-kv dt { color: var(--muted); font-size: 11.5px; }
+.mv-kv dd { margin: 0; }
+.mv-report { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; font-size: 13px; }
+.mv-report dt, .mv-report dd { margin: 0; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.mv-report dd { text-align: right; font-weight: 600; }
+.mv-report dd.is-zero { color: var(--muted); font-weight: 400; }
+.mv-report dd.is-fixed:not(.is-zero) { color: var(--primary); }
+.mv-report dd.is-warn:not(.is-zero) { color: var(--warn-bar); }
+.mv-report dd.is-bad:not(.is-zero) { color: var(--danger); }
+.mv-report dd a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.mv-reportfoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.mv-legend { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.mv-legend .figure { margin: 0 0 0 8px; }
+.mv-legend .figure:first-child { margin-left: 0; }
+.mv-details { font-weight: 600; }
+.maintenance-tasks-view .figure a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* El desplegable de una tarea al que lleva «Cambiar» (#f-schedule-…): resaltado un momento */
+#f-maintenance-schedule label:target { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
+/* Salud */
+.mv-bars { display: inline-flex; gap: 3px; text-decoration: none; }
+.mv-bars i { display: block; width: 7px; height: 18px; border-radius: 2px; background: var(--line); }
+.mv-bars i.tone-ok { background: var(--ok-dot); }
+.mv-bars i.tone-warn { background: var(--warn-bar); }
+.mv-bars i.tone-bad { background: var(--danger); }
+@media (max-width: 1400px) { .mv-agenda { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .mv-agenda, .mv-panels { grid-template-columns: 1fr; }
+  .mv-plist { border-right: 0; border-bottom: 1px solid var(--line); }
+  .mv-grow { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .mv-grow > :nth-child(3), .mv-grow > :nth-child(4), .mv-grow > :nth-child(5) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .is-spinning { animation: none; } }
+/* Programación: los diseños de prueba (admin/settings/_maintenance_schedule.html) */
+/* El selector de diseños arriba; debajo, cada diseño en su tarjeta con la línea del programador como primera fila */
+.sched-views { margin: 10px 0 14px; flex-wrap: wrap; }
+.sched-box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.sched-box.is-alone { margin-bottom: 12px; }
+/* La línea del programador, con su propio fondo para que no se confunda con las filas de tareas */
+.sched-tick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 14px; font-size: 13px;
+  border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+.sched-tick:last-child { border-bottom: 0; }
+.sched-tick .icon { color: var(--primary); }
+.sched-tick input { width: 76px; background: var(--surface); }
+/* Las filas, de borde a borde de la tarjeta y resaltadas al pasar por encima */
+.sched-group .sched-grow {
+  padding-left: 14px; padding-right: 14px; }
+.sched-group .sched-grow:hover,
+.sched-body.is-table .sched-table tbody tr:hover { background: var(--bg-hover); }
+.sched-body.is-table .sched-table { border: 0; border-radius: 0; }
+.sched-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  background: var(--primary-soft); color: var(--primary); }
+.sched-icon.is-off { background: var(--bg-hover); color: var(--muted); }
+.sched-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sched-text { display: flex; flex-direction: column; min-width: 0; }
+.sched-mod { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pending); }
+.sched-ext { font-size: 12.5px; color: var(--muted); }
+.sched-warn { display: inline; color: var(--warn-bar); }
+.sched-warn .icon { vertical-align: -2px; }
+.sched-warn a { color: inherit; text-decoration: underline; }
+.sched-table td { vertical-align: middle; }
+/* Por tema: una tarjeta por tema con su cabecera */
+.sched-group { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.sched-group + .sched-group { margin-top: 12px; }
+.sched-group h4 { margin: 0; padding: 9px 14px; display: flex; align-items: center; gap: 8px; font-size: 13.5px;
+  background: var(--surface-head); border-bottom: 1px solid var(--line); }
+.sched-group .sched-grow { padding: 7px 14px; }
+.sched-group .sched-grow:last-child { border-bottom: 0; }
+/* Etiquetas: la de serie cuando se cambió (ámbar) y «se programa en …» */
+.sched-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; font-size: 12px;
+  white-space: nowrap; }
+.sched-tag.is-mod { background: color-mix(in srgb, var(--pending) 22%, var(--surface)); color: var(--fg); }
+.sched-tag.is-ext { background: var(--primary-soft); color: var(--primary); }
+.sched-tag.is-ext a { color: inherit; text-decoration: underline; }
+a.sched-tag.is-ext { text-decoration: none; }
+a.sched-tag.is-ext:hover { text-decoration: underline; }
+.sched-grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.sched-seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--bg-soft); }
+.sched-seg label { position: relative; display: inline-flex; }
+.sched-seg label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sched-seg label span { padding: 3px 9px; border-radius: 7px; font-size: 12.5px; color: var(--muted); }
+.sched-seg label:hover span { color: var(--fg); background: var(--bg-hover); }
+/* La elegida, bien a la vista: el color principal */
+.sched-seg label input:checked + span { background: var(--primary); color: var(--primary-fg, #fff); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .2); }
+.sched-seg label input:checked + span::after { color: inherit; }
+.sched-seg label input:focus-visible + span { outline: 2px solid var(--primary); }
+.sched-seg label.is-default span::after { content: " ·"; color: var(--primary); }
+/* Un botón elegido sin guardar: el marco va en todo el grupo y sin la etiqueta «sin guardar» (forms.js la pone en el
+   botón y taparía su texto; lo dicen el marco, la barra de guardar y la pestaña). El botón sigue con position: relative:
+   su casilla invisible ocupa solo el botón (si no, taparía los demás y no se podrían pulsar) */
+.sched-seg label.is-dirty { outline: none; }
+.sched-seg label.is-dirty::after { display: none; }
+.sched-seg:has(label.is-dirty) { outline: 2px solid var(--pending); outline-offset: 3px; }
+.sched-seg .sched-n { width: 64px; min-height: 26px; padding: 2px 6px; }
+/* «Otra…»: el número y la unidad solo con ella elegida */
+.sched-custom { display: inline-flex; gap: 4px; align-items: center; margin-left: 2px; }
+.sched-seg:not(:has(.sched-other input:checked)) .sched-custom { display: none; }
+.sched-seg select { min-height: 26px; padding: 2px 6px; font-size: 12.5px; }
+/* Paneles: dentro de la tarjeta, bajo la línea del programador */
+.sched-panels { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 380px; }
+.sched-plist { border-right: 1px solid var(--line); min-width: 0; }
+.sched-plist .sched-pitem:last-child { border-bottom: 0; }
+.sched-tick-n { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.sched-tick-tz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* Paneles: «Cada cierto tiempo» (los botones) o «A una hora» (días y horas); según lo elegido (:has) */
+.sched-modes { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.sched-mode-every { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sched-mode-at { display: none; }
+.sched-modes:has(.sched-mode-pick input[value="at"]:checked) .sched-mode-at { display: block; }
+.sched-modes:has(.sched-mode-pick input[value="at"]:checked) .sched-mode-every { display: none; }
+.sched-cal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sched-cal select, .sched-cal input[type=text] { min-height: 30px; padding: 3px 8px; }
+.sched-cal-wd, .sched-cal-md { display: none; }
+.sched-cal:has(option[value="weekly"]:checked) .sched-cal-wd { display: inline-flex; gap: 4px; }
+.sched-cal:has(option[value="monthly"]:checked) .sched-cal-md { display: inline-flex; }
+.sched-cal-md, .sched-cal-times { flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.sched-cal-times { display: inline-flex; }
+/* Los días de la semana: casillas como letras redondas; la elegida, en el color principal */
+.sched-day { position: relative; display: inline-flex; }
+.sched-day input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.sched-day span { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 12.5px;
+  font-weight: 600; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
+.sched-day input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.sched-day input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sched-pitem { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line-soft);
+  font-size: 13px; color: inherit; text-decoration: none; }
+.sched-pitem.is-on { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+/* Paneles: ayer, hoy y mañana en una línea (las hechas, del color de cómo fueron; ahora; las que tocan, en hueco) */
+.sched-tl { position: relative; height: 62px; margin: 4px 8px 0; }
+.sched-tl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--muted); }
+.sched-tl-key { width: 10px; height: 10px; border-radius: 50%; background: var(--ok-dot); }
+.sched-tl-key.is-next { background: color-mix(in srgb, var(--primary) 45%, var(--surface)); margin-left: 8px; }
+.sched-tl-axis { position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: var(--line); }
+.sched-tl-mark { position: absolute; top: 18px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  border: 2px solid var(--surface); background: var(--ok-dot); }
+.sched-tl-mark.is-warn { background: var(--warn-bar); }
+.sched-tl-mark.is-bad { background: var(--danger); }
+.sched-tl-mark.is-next { background: color-mix(in srgb, var(--primary) 45%, var(--surface)); }
+/* Muchas marcas: rayas finas (como en «Un día») */
+.sched-tl.is-dense .sched-tl-mark { top: 16px; width: 3px; height: 18px; margin-left: -1px; border: 0; border-radius: 2px; }
+.sched-tl-now { position: absolute; top: 4px; bottom: 18px; width: 2px; margin-left: -1px; background: var(--primary); }
+.sched-tl-now span { position: absolute; top: -4px; left: 6px; font-size: 11px; font-weight: 600; color: var(--primary); white-space: nowrap; }
+.sched-tl-tick { position: absolute; top: 42px; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.sched-tl-tick:first-of-type { transform: none; }
+.sched-tl-tick:last-child { transform: translateX(-100%); }
+/* Cada cuánto y, debajo, la última (lo que encontró a la izquierda y cómo fueron las últimas 12 a la derecha) */
+.sched-ptwo { display: flex; flex-direction: column; gap: 16px; }
+.sched-plast .pill { margin-left: 0; }
+.sched-plast-main { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; flex: 1 1 260px; min-width: 0; }
+.sched-pstrip { flex: 0 0 auto; }
+.sched-bars i { width: 10px; }
+.sched-plast { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-wrap: wrap;
+  gap: 12px 24px; align-items: flex-start; }
+.sched-pfigs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.sched-pwarn { margin-top: 8px; }
+/* Al pasar por una fila de la lista de Paneles: el fondo, no el subrayado de los enlaces (también en Tareas programadas) */
+.sched-pitem:hover, .mv-pitem:hover { background: var(--bg-hover); }
+.sched-pitem:hover, .mv-pitem a:hover { text-decoration: none; }
+.sched-pitem.is-on:hover, .mv-pitem.is-on:hover { background: var(--primary-soft); }
+.sched-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-pdetail { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sched-phead { display: flex; align-items: center; gap: 12px; }
+.sched-phead strong { font-size: 16px; }
+.sched-plabel { margin-bottom: 6px; }
+@media (max-width: 860px) {
+  .sched-grow, .sched-panels { grid-template-columns: 1fr; }
+  .sched-plist { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+/* El historial de una tarea, en su ventana (admin/maintenance.js) */
+.history-modal { width: min(760px, calc(100vw - 32px)); }
+.history-modal .jm-top { max-height: min(70vh, 640px); overflow: auto; }
+.history-modal td.history-result .is-bad { color: var(--danger); }
+.history-modal td.history-result .is-warn { color: var(--warn-bar); }
+.history-modal td.history-result .is-ok { color: var(--ok-fg); }
 
 /* Seguridad → Estado de la seguridad: el tablero (cifras de un vistazo) y la lista de comprobación. El estado va
    siempre con su texto (la etiqueta del badge o la nota), nunca solo con el color */
@@ -780,11 +1058,16 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 .js-tabs.tabs-side > .tabs .tab.active { border-left-color: var(--primary); background: var(--primary-soft);
                                                color: var(--primary-ink); font-weight: 600; }
 .js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
+/* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
+.tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
+  padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+/* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
+.js-tabs.tabs-side > .save-bar { grid-column: 2; grid-row: 2; }
 @media (max-width: 760px) {
   .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
   .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; border-left: 0; border-bottom: 1px solid var(--line);
                                position: static; }
-  .js-tabs.tabs-side > .tab-panel { grid-column: 1; grid-row: auto; }
+  .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar { grid-column: 1; grid-row: auto; }
 }
 /* En una página de ajustes (sueltas o dentro de su formulario), las pestañas salen de la línea del menú de la zona (su borde derecho): la columna llega
    hasta él (el margen de .page es de 28 px) y la marca de la activa queda sobre esa línea. Solo mientras el menú está

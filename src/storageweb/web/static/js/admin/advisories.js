@@ -6,6 +6,36 @@
 (function () {
   "use strict";
 
+  // Los filtros de las tablas (la de arriba y la lista completa): solo las que tienen una versión más nueva, solo las
+  // que tienen vulnerabilidades (las dos marcadas: las que tienen una cosa u otra). Se recuerdan en este navegador.
+  var FILTER_KEY = "sw.advisories.filter";
+  function applyFilters() {
+    var boxes = document.querySelectorAll("[data-adv-filter]");
+    var tables = document.querySelectorAll("[data-adv-table]");
+    if (!boxes.length || !tables.length) return;
+    var on = Array.prototype.filter.call(boxes, function (b) { return b.checked; })
+      .map(function (b) { return b.getAttribute("data-adv-filter"); });
+    var shown = 0;
+    document.querySelectorAll("[data-adv-table] tbody tr").forEach(function (row) {
+      var keep = !on.length || on.some(function (f) { return row.hasAttribute("data-" + f); });
+      row.hidden = !keep;
+      if (keep) shown += 1;
+    });
+    var none = document.querySelector("[data-adv-none]");
+    if (none) none.hidden = shown > 0;
+    window.SW.store(FILTER_KEY, on.length ? on.join(",") : null);
+  }
+  (function () {
+    var saved = (window.SW.store(FILTER_KEY) || "").split(",");
+    document.querySelectorAll("[data-adv-filter]").forEach(function (b) {
+      b.checked = saved.indexOf(b.getAttribute("data-adv-filter")) >= 0;
+      b.addEventListener("change", applyFilters);
+    });
+    applyFilters();
+    var box = document.querySelector(".adv-filters");
+    if (box) box.setAttribute("data-ready", "");        // ya filtran (los tests lo esperan tras recargar)
+  })();
+
   var form = document.getElementById("advisories-form");
   if (!form) return;
   var t = window.SW.t;

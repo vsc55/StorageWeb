@@ -26,7 +26,7 @@ from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...db.repositories.trash import SORTS
 from ...i18n import _, format_size, ngettext
 from ..context import get_db, settings
-from ..forms import flash_outcome, next_url, remembered
+from ..forms import flash_outcome, next_url, query_arg, remembered
 from ..downloads import send_entry, zip_response
 from ..guards import audit_event, client_ip, login_required, root_perms
 
@@ -58,7 +58,6 @@ def _page_size() -> int:
 
 
 MAX_OFFSET = 1 << 40        # más que cualquier papelera; lo de encima no cabe en SQLite
-MAX_QUERY = 200             # lo que se busca (más largo, SQLite lo rechaza: «LIKE pattern too complex»)
 
 
 def _offset() -> int:
@@ -137,7 +136,7 @@ def index():
         if request.args.get("rows"):
             return _rows_response("_trash_pick_rows.html", ctx.pop("more"), **ctx)
         return render_template("trash.html", back=_page_url(), **ctx)
-    query = request.args.get("q", "").strip()[:MAX_QUERY]
+    query = query_arg()
     items = trash.visible(db, cfg, g.user, folder, query=query, sort=sort, descending=descending, limit=size + 1,
                           offset=_offset())
     left = None if query else ctx["count"] - _offset() - min(len(items), size)

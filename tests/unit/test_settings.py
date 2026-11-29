@@ -48,18 +48,25 @@ def test_invalid_shares(tmp_path, shares):
         load_config(_cfg(tmp_path, {"storage": {"shares": shares}}))
 
 
-@pytest.mark.parametrize("value", [4, 201, "muchos"])
-def test_recent_items_range(tmp_path, value):
-    """storage.recent_items (lo que enseña «Recientes»): de 5 a 200, y el error señala el campo."""
+def test_tables_are_configurable(tmp_path):
+    """tables (Tablas y listas): las opciones de «Por página» (una lista o un texto con comas, sin repetir y en
+    orden) y la de serie."""
+    assert load_config(_cfg(tmp_path, {}))["tables"] == {"page_sizes": [10, 25, 50, 100, 250, 500], "per_page": 25}
+    got = load_config(_cfg(tmp_path, {"tables": {"page_sizes": "50, 5 15,5", "per_page": 15}}))["tables"]
+    assert got == {"page_sizes": [5, 15, 50], "per_page": 15}
+
+
+@pytest.mark.parametrize("tables, field", [
+    ({"page_sizes": []}, "tables.page_sizes"), ({"page_sizes": [0]}, "tables.page_sizes"),
+    ({"page_sizes": [1001]}, "tables.page_sizes"), ({"page_sizes": ["muchos"]}, "tables.page_sizes"),
+    ({"page_sizes": list(range(1, 14))}, "tables.page_sizes"),
+    ({"per_page": 0}, "tables.per_page"), ({"per_page": 1001}, "tables.per_page"), ({"per_page": "x"}, "tables.per_page"),
+    ({"per_page": 30}, "tables.per_page"),                    # no es una de las opciones
+])
+def test_tables_invalid(tmp_path, tables, field):
     with pytest.raises(ConfigError) as err:
-        load_config(_cfg(tmp_path, {"storage": {"recent_items": value}}))
-    assert err.value.field == "storage.recent_items"
-
-
-def test_recent_items_default_and_bounds(tmp_path):
-    assert load_config(_cfg(tmp_path, {}))["storage"]["recent_items"] == 30
-    assert load_config(_cfg(tmp_path, {"storage": {"recent_items": 5}}))["storage"]["recent_items"] == 5
-    assert load_config(_cfg(tmp_path, {"storage": {"recent_items": 200}}))["storage"]["recent_items"] == 200
+        load_config(_cfg(tmp_path, {"tables": tables}))
+    assert err.value.field == field
 
 
 S3 = {"name": "s3", "type": "s3", "bucket": "b", "secret_key": "SECRETO"}

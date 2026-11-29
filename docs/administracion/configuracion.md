@@ -12,7 +12,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | Capa | Dónde | Qué | En la web |
 |---|---|---|---|
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
-| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado |
+| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRA__CLIENT_ID` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
@@ -70,14 +70,14 @@ La barra lateral tiene *Archivos* y, para los administradores, el **Resumen** y 
 | **Personas** | Usuarios · Grupos · Sesiones y tokens |
 | **Acceso** | Carpetas compartidas · Matriz de accesos · Enlaces para compartir · Roles · Carpetas personales · Cuotas |
 | **Seguridad** | Estado de la seguridad · Vulnerabilidades · Inicio de sesión · Contraseñas · Reglas de bloqueo · API y unidad de red · IPs bloqueadas · Auditoría · Registro de auditoría (retención, niveles y SIEM) |
-| **Sistema** | General y marca · Red y HTTPS · Almacenamiento externo · Carpetas del servidor · Archivos y explorador · Vista previa · Copias automáticas · Copias y base de datos · Monitorización · Información |
+| **Sistema** | General y marca · Red y HTTPS · Almacenamiento externo · Carpetas del servidor · Archivos y explorador · Papelera · Vista previa · Copias de seguridad · Mantenimiento · Monitorización · Información |
 
 **Ajustes bloqueados:** lo que está en `config.json` o en una variable de entorno no se cambia desde la web. En el menú de cada zona, junto a la página, un candado dice cuántos ajustes suyos están así; arriba de la página, la lista de esos ajustes (con su variable de entorno o `config.json`) enlaza a cada uno, y el campo sale desactivado con su origen.
 
 Cada página dice de qué tipo es:
 
 - **Configuración · se aplica al guardar:** un formulario. La barra de guardar aparece al cambiar algo y dice cuántos cambios hay; el navegador avisa si sales sin guardar. Si un valor no es válido, el error sale junto al campo y no se guarda nada.
-- **Operación · se aplica al momento:** acciones que se hacen al pulsar (cerrar sesiones, bloquear una IP, crear una copia…).
+- **Operación · se aplica al momento:** acciones que se hacen al pulsar (cerrar sesiones, bloquear una IP, crear una copia, ejecutar una tarea de mantenimiento…).
 - **Solo lectura:** *Información* y *Auditoría*.
 
 Las direcciones de las secciones de ajustes no cambian (`/admin/settings/auth`, `/admin/settings/ips`…); `/admin/settings/shares` redirige a *Acceso → Carpetas compartidas*.
@@ -100,9 +100,17 @@ Las direcciones de las secciones de ajustes no cambian (`/admin/settings/auth`, 
 
 ### Marca
 
-*Sistema → General y marca* tiene el nombre de la aplicación y el idioma por defecto, el **color principal**, el **logo** (sustituye al cubo de serie en la barra lateral, el inicio de sesión y la pestaña del navegador) y la **imagen del inicio de sesión**: una de las cinco ilustraciones de serie, que toman el color principal, *Aleatoria* para una distinta en cada carga, o una foto propia que se sube ahí mismo.
+*Sistema → General y marca* tiene el nombre de la aplicación, el idioma por defecto, la **zona horaria** (`timezone`: de serie, `Europe/Madrid`; vacía, la del sistema, que en Docker o con systemd es la variable `TZ`; con ella van las [tareas de mantenimiento que van a una hora](mantenimiento.md#a-una-hora)), el **color principal**, el **logo** (sustituye al cubo de serie en la barra lateral, el inicio de sesión y la pestaña del navegador) y la **imagen del inicio de sesión**: una de las cinco ilustraciones de serie, que toman el color principal, *Aleatoria* para una distinta en cada carga, o una foto propia que se sube ahí mismo.
 
 ![Sistema → General y marca: aplicación, color principal, logo e imagen del inicio de sesión](../img/admin/marca.webp)
+
+### Mantenimiento
+
+*Sistema → Mantenimiento* reúne las tareas que el servicio hace solo (cerrar las sesiones caducadas, la retención de la auditoría, la copia automática, los enlaces para compartir, los bloqueos de IP, las subidas a medias, la papelera, las miniaturas, la revisión de las cuentas, el uso de las cuotas, la lista de contraseñas comunes, las medidas de la monitorización y la comprobación de vulnerabilidades). Las ejecuta el **programador** del servicio, aunque nadie use la web. La página tiene cuatro pestañas: *Tareas programadas* (lo último que encontró cada una, su historial y *Ejecutar ahora*), *Programación* (cada cuánto va cada una, `maintenance.schedule`, y cada cuánto mira el programador, `maintenance.scheduler_seconds`), *En segundo plano* (el programador, las tareas en segundo plano y los hilos del servicio) y *Base de datos* (su tamaño y compactarla).
+
+Cómo funciona el programador, qué deja cada ejecución en la auditoría y la página entera, en [Tareas de mantenimiento](mantenimiento.md).
+
+![Sistema → Mantenimiento: las tareas programadas, cada cuánto, la última vez y lo que encontraron](../img/admin/mantenimiento.webp)
 
 ## Dónde se busca `config.json`
 

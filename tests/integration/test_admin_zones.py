@@ -80,9 +80,9 @@ def test_search_json(app, admin):
     data = client.get("/admin/search?format=json&q=copia").get_json()
     kinds = {(r["kind"], r["title"]) for r in data["results"]}
     assert ("action", "Hacer una copia ahora") in kinds
-    setting = next(r for r in data["results"] if r["kind"] == "setting" and "automática" in r["title"])
-    assert setting["url"] == "/admin/settings/auto_backups#f-maintenance-backup_interval_hours"
-    assert setting["path"] == "Sistema → Copias automáticas"
+    setting = next(r for r in data["results"] if r["kind"] == "setting" and r["url"].endswith("backup_keep"))
+    assert setting["url"] == "/admin/settings/backups#f-maintenance-backup_keep"
+    assert setting["path"] == "Sistema → Copias de seguridad"
     # Sin tildes ni mayúsculas, usuarios y carpetas
     titles = [r["title"] for r in client.get("/admin/search?format=json&q=MARTIN").get_json()["results"]]
     assert "Eva Martín" in titles

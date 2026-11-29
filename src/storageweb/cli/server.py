@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from .. import i18n
@@ -52,7 +53,12 @@ def cmd_serve(args) -> int:
     host = args.host or srv["host"]
     port = args.port or srv["port"]
 
+    from ..web.background import start_scheduler
+
     if args.dev:
+        # Con el recargador, este proceso solo vigila los cambios: el que atiende es el hijo (WERKZEUG_RUN_MAIN)
+        if args.no_reload or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+            start_scheduler(app)
         cfg_file = Path(args.config) if args.config else default_config_path()
         templates = Path(app.root_path) / app.template_folder
         catalogs = Path(i18n.LOCALE_DIR).rglob("*.po")
@@ -66,5 +72,6 @@ def cmd_serve(args) -> int:
     logging.getLogger("waitress").setLevel(logging.INFO)
     app.logger.info("StorageWeb listening on http://%s:%s (config: %s)", host, port,
                     app.config["SW"]["_config_path"])
+    start_scheduler(app)
     serve(app, host=host, port=port, **waitress_options(srv))
     return 0

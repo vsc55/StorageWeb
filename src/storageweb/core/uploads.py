@@ -23,7 +23,7 @@ from typing import BinaryIO
 from sqlite3 import Connection
 
 from ..db.repositories import uploads as repo
-from ..i18n import _
+from ..i18n import N_, _, _l
 from . import maintenance
 from .security import UPLOAD_TMP_PREFIX
 from .backends import Backend, BackendError
@@ -137,9 +137,14 @@ def discard_for_user(conn: Connection, user_id: int) -> int:
     return _drop(conn, repo.of_user(conn, user_id))
 
 
-@maintenance.task("upload_cleanup", every=lambda cfg: 1, order=12)
-def _cleanup_task(conn: Connection, cfg: dict) -> None:
-    removed = discard_stale(conn, int(cfg["storage"]["upload_stale_hours"]))
+@maintenance.task("upload_cleanup", minutes=60, order=12, icon="upload", group="files",
+                  label=_l("Unfinished uploads"),
+                  hint=_l("Deletes the parts of large uploads that were never finished."))
+def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
+    hours = int(cfg["storage"]["upload_stale_hours"])
+    removed = discard_stale(conn, hours)
     if removed:
         log.info("Abandoned uploads removed: %s", removed)
+    run.figure("removed", removed, N_("Uploads unfinished for more than %(hours)s hours deleted"), "fixed",
+               hours=hours)
 

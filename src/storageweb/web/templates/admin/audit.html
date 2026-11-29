@@ -1,49 +1,24 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import empty_state with context %}
+{% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Audit") }} · {{ app_name }}{% endblock %}
-{% macro pager(where) %}
-{# La misma paginación encima y debajo de la tabla, con los registros por página #}
-{% set args = request.args.to_dict() %}
-<nav class="pager pager-{{ where }}" aria-label="{{ _('Pages') }}">
-  <span class="muted small">{% if total %}{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * page_size + 1, last=[page * page_size, total]|min, total=total) }}{% endif %}</span>
-  <span class="inline">
-    <form method="get" class="inline small">
-      {% if user_filter %}<input type="hidden" name="user" value="{{ user_filter }}">{% endif %}
-      {% if action_filter %}<input type="hidden" name="action" value="{{ action_filter }}">{% endif %}
-      {% if level_filter %}<input type="hidden" name="level" value="{{ level_filter }}">{% endif %}
-      <label class="inline">{{ _("Per page") }}
-        <select name="per_page" class="js-autosubmit" aria-label="{{ _('Per page') }}">
-          {% for n in PAGE_SIZES %}<option value="{{ n }}" {% if n == page_size %}selected{% endif %}>{{ n }}</option>{% endfor %}
-        </select></label>
-      <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button></noscript>
-    </form>
-    {% if pages > 1 %}
-    {% if page > 1 %}
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</a>
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page - 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
-    {% else %}
-    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</button>
-    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</button>
-    {% endif %}
-    <span class="small muted">{{ _("Page %(page)s of %(pages)s", page=page, pages=pages) }}</span>
-    {% if page < pages %}
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page + 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=pages)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</a>
-    {% else %}
-    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</button>
-    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</button>
-    {% endif %}
-    {% endif %}
-    {# Arriba, el botón Columnas en la misma línea (tables.js lo pone aquí: data-tools de la tabla) #}
-    {% if where == 'top' %}<span id="audit-tools" class="table-tools-slot"></span>{% endif %}
-  </span>
-</nav>
-{% endmacro %}
+{% from "_pager.html" import pager as list_pager with context %}
+{# La misma paginación encima y debajo de la tabla (_pager.html); arriba, el hueco de Columnas #}
+{% macro pager(where) %}{{ list_pager(where, 'admin.audit_log', page, pages, total, page_size, page_sizes,
+                                      keep={'user': user_filter, 'action': action_filter, 'level': level_filter},
+                                      tools_id='audit-tools') }}{% endmacro %}
 
 {% set soft_nav = "/admin/audit" %}
 {% block admin_content %}
 <div class="page-head"><h1>{{ _("Audit") }}</h1>
-  <a class="small" href="{{ url_for('settings.section', name='audit_settings') }}">{{ _("Retention, levels and SIEM") }}</a></div>
+  {# Limpiar ya lo que pasa de la retención (la tarea «Retención de la auditoría» lo hace cada día) #}
+  <span class="page-head-actions">
+    <a class="small" href="{{ url_for('settings.section', name='audit_settings') }}">{{ _("Retention, levels and SIEM") }}</a>
+    {% if last_purge %}<span class="muted small">{{ _("Last cleanup: %(date)s", date=last_purge|datetime) }}</span>{% endif %}
+    {{ post_button(url_for('admin.audit_purge'), _("Clean the audit log now"), disabled=not retention_days,
+                   confirm=_('Remove the audit entries older than %(days)s days?', days=retention_days), icon='delete',
+                   btn='btn btn-small') }}
+  </span></div>
 
 <form method="get" class="inline search">
   <input type="text" name="user" value="{{ user_filter }}" placeholder="{{ _('User') }}">

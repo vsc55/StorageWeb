@@ -16,8 +16,12 @@ import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
 
-from ..i18n import _
+from sqlite3 import Connection
+
+from ..db.repositories import audit
+from ..i18n import N_, _, _l
 from ..providers import local
+from . import maintenance
 from ..settings.errors import UserError
 from ..clock import now_iso
 from ..fsutil import atomic_write
@@ -132,3 +136,35 @@ def reset(data_dir: str | os.PathLike) -> bool:
         return False
     path.unlink()
     return True
+
+
+# --------------------------------------------------------------------------- la tarea
+
+def _list_enabled(cfg: dict) -> bool:
+    """Solo con la comprobación de contraseñas comunes activa y alguna dirección de donde descargarla."""
+    sec = cfg.get("security") or {}
+    return bool(sec.get("password_check")) and any(u.strip() for u in sec.get("password_list_urls") or [])
+
+
+# De serie, nunca: sale a internet y cambia la lista de serie por la descargada (eso lo decide un administrador)
+@maintenance.task("password_list", minutes=0, needs=_list_enabled, page="passwords",
+                  setting="security.password_list_urls", order=17, icon="key", group="access", details="passwords",
+                  audit_links={"count": "password_list_updated"},
+                  label=_l("Common passwords list"),
+                  hint=_l("Downloads the list of common passwords again from its addresses (it goes to the internet)."))
+def _refresh_list(conn: Connection, cfg: dict, run) -> None:
+    run.current = _("Downloading the list")
+    before = _words_hash(cfg["data_dir"])
+    count = download(cfg["data_dir"], cfg["security"]["password_list_urls"])
+    audit.log(conn, "password_list_updated", None, username=run.by, ip=run.ip, detail="auto")
+    run.figure("count", count, N_("Passwords in the list"))
+    run.figure("changed", 1 if _words_hash(cfg["data_dir"]) != before else 0, N_("New version installed"), "fixed")
+
+
+def _words_hash(data_dir) -> str:
+    """La huella de las contraseñas de la lista propia, sin su cabecera (que lleva la fecha); «» si no hay."""
+    path = own_path(data_dir)
+    if not path.is_file():
+        return ""
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()

@@ -57,20 +57,27 @@
     });
   }
 
-  // Los scripts de la página nueva, en su orden (async=false); los de datos (JSON), tal cual
-  function runScripts(doc) {
+  // Los scripts de la página nueva, en su orden (async=false); los de datos (JSON), tal cual. ``ready()``, cuando
+  // se ha ejecutado el último (o enseguida si no hay ninguno que cargar)
+  function runScripts(doc, ready) {
     var holder = document.getElementById("page-scripts");
     var from = doc.getElementById("page-scripts");
-    if (!holder || !from) return;
-    holder.textContent = "";
-    Array.prototype.forEach.call(from.children, function (s) {
-      if (s.tagName !== "SCRIPT") { holder.appendChild(document.importNode(s, true)); return; }
-      var n = document.createElement("script");
-      Array.prototype.forEach.call(s.attributes, function (a) { n.setAttribute(a.name, a.value); });
-      if (!s.src) n.textContent = s.textContent;
-      n.async = false;
-      holder.appendChild(n);
-    });
+    var last = null;
+    if (holder && from) {
+      holder.textContent = "";
+      Array.prototype.forEach.call(from.children, function (s) {
+        if (s.tagName !== "SCRIPT") { holder.appendChild(document.importNode(s, true)); return; }
+        var n = document.createElement("script");
+        Array.prototype.forEach.call(s.attributes, function (a) { n.setAttribute(a.name, a.value); });
+        if (!s.src) n.textContent = s.textContent;
+        n.async = false;
+        holder.appendChild(n);
+        if (s.src) last = n;
+      });
+    }
+    if (!last) { ready(); return; }
+    last.addEventListener("load", ready);
+    last.addEventListener("error", ready);
   }
 
   function swap(doc) {
@@ -81,8 +88,14 @@
     document.title = doc.title;
     syncRail(doc);
     var node = document.importNode(fresh, true);
+    // Transparente hasta que sus scripts la montan (pestañas, barra de guardar…): si no, se ve un momento a medias.
+    // Con opacity (no visibility), un campo sí puede coger el foco mientras; como mucho 2 s
+    node.classList.add("sw-mounting");
+    var shown = false;
+    function show() { if (!shown) { shown = true; node.classList.remove("sw-mounting"); } }
+    setTimeout(show, 2000);
     old.replaceWith(node);
-    runScripts(doc);
+    runScripts(doc, show);
     SW.wire(node);
     Array.prototype.forEach.call(node.querySelectorAll(".toast"), SW.toast);
     var dbg = doc.getElementById("sw-debug");            // en desarrollo, lo del servidor de la página nueva (debug.js)
@@ -124,11 +137,37 @@
         if (mine !== seq) return;               // ya se pidió otra
         var doc = new DOMParser().parseFromString(res.html, "text/html");
         var final = res.r.url || url;
+        // Un enlace a un campo (#f-…): la respuesta no trae el ancla; se conserva para la dirección y para abrir su
+        // pestaña (forms.js) cuando la página nueva ya está puesta
+        var hash = String(url).indexOf("#") >= 0 ? String(url).slice(String(url).indexOf("#")) : "";
+        if (hash && String(final).indexOf("#") < 0) final = String(final) + hash;
+        // Recargar la misma página: los desplegables (<details>) que estaban abiertos siguen abiertos (por su id o,
+        // sin él, por su orden en la página)
+        var opened = null;
+        if (opts.keepOpen) {
+          opened = {};
+          Array.prototype.forEach.call(document.querySelectorAll(".app-main details"), function (d, i) {
+            opened[d.id || "#" + i] = d.open;
+          });
+        }
         var node = swap(doc);
         if (!node) { location.href = final; return; }
+        if (opened) {
+          Array.prototype.forEach.call(node.querySelectorAll("details"), function (d, i) {
+            var was = opened[d.id || "#" + i];
+            if (was !== undefined) d.open = was;
+          });
+        }
         if (opts.push) history.pushState({ soft: true }, "", final);
         else if (opts.replace) history.replaceState({ soft: true }, "", final);
-        if (!opts.keepScroll) window.scrollTo(0, 0);
+        var target = null;
+        try { target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { /* ancla rara */ }
+        if (target) {
+          // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña
+          window.dispatchEvent(new HashChangeEvent("hashchange"));
+          target.scrollIntoView({ block: "center" });
+        }
+        else if (!opts.keepScroll) window.scrollTo(0, 0);
         node.setAttribute("tabindex", "-1");    // el foco, en el contenido nuevo (lectores de pantalla, teclado)
         node.focus({ preventScroll: true });
       })
@@ -143,7 +182,9 @@
   // Volver a pedir esta página: sin recargar la web si está preparada (sus scripts se pueden ejecutar otra vez)
   function reload() {
     if (!document.querySelector(".app-main [data-soft]")) { location.reload(); return Promise.resolve(); }
-    return mayLeave().then(function (ok) { if (ok) return go(location.href, { replace: true, keepScroll: true }); });
+    return mayLeave().then(function (ok) {
+      if (ok) return go(location.href, { replace: true, keepScroll: true, keepOpen: true });
+    });
   }
 
   function visit(url, opts) {
@@ -151,9 +192,15 @@
   }
 
   // Un formulario (con su botón, si lo trae)
+  // El destino de un envío: el del botón pulsado (formaction, form_button de _forms.html) o el del formulario
+  function actionOf(form, submitter) {
+    var to = (submitter && submitter.getAttribute("formaction")) || form.getAttribute("action") || location.href;
+    return new URL(to, location.href);
+  }
+
   function submit(form, submitter) {
     var method = (form.getAttribute("method") || "get").toLowerCase();
-    var action = new URL(form.getAttribute("action") || location.href, location.href);
+    var action = actionOf(form, submitter);
     var data = new FormData(form);
     if (submitter && submitter.name) data.append(submitter.name, submitter.value);
     if (method === "get") {
@@ -188,7 +235,7 @@
   window.addEventListener("submit", function (e) {
     var f = e.target;
     if (e.defaultPrevented || !f.closest || !f.closest("[data-soft]") || f.hasAttribute("data-no-soft") || f.target) return;
-    var action = new URL(f.getAttribute("action") || location.href, location.href);
+    var action = actionOf(f, e.submitter);
     if (action.origin !== location.origin) return;
     if (f.querySelector('input[type="file"]')) return;            // subir: lo hace upload.js (o sin JavaScript)
     e.preventDefault();

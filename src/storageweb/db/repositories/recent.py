@@ -1,0 +1,96 @@
+"""Repositorio de «Recientes» (tabla ``recent``, migración 012): una fila por persona y archivo con la última vez que lo
+abrió, descargó, subió o editó desde la web. Las reglas, en ``core/recent.py``."""
+from __future__ import annotations
+
+from sqlite3 import Connection
+
+from ..connection import owner_filter, subtree
+
+
+def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action: str, ts: str) -> None:
+    """Apunta (o pone al día) ``rel`` en los recientes de ``user_id``. ``REPLACE`` (borrar e insertar) le da un rowid
+    nuevo: es el desempate de :func:`page` entre lo del mismo segundo (lo último que se tocó, primero)."""
+    conn.execute("REPLACE INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, ?, ?)",
+                 (user_id, root, rel, fold, action, ts))
+    conn.commit()
+
+
+def _like(text: str) -> str:
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def _where(user_id: int, roots, queries) -> tuple[str, list]:
+    """Lo de ``user_id`` en las carpetas ``roots`` (las que puede abrir ahora) y, con ``queries``, lo que contiene en
+    la ruta alguna de ellas (la búsqueda sin acentos ni mayúsculas y, para lo traído de la auditoría al instalar, que
+    solo está en minúsculas, la búsqueda en minúsculas)."""
+    roots = list(roots)
+    sql = f"user_id = ? AND root IN ({', '.join('?' for _ in roots) or 'NULL'})"
+    args: list = [user_id, *roots]
+    queries = [q for q in dict.fromkeys(queries or ()) if q]
+    if queries:
+        sql += " AND (" + " OR ".join("fold LIKE ? ESCAPE '\\'" for _ in queries) + ")"
+        args += [_like(q) for q in queries]
+    return sql, args
+
+
+def page(conn: Connection, user_id: int, roots, queries=(), limit: int = 30, offset: int = 0) -> list:
+    """Un trozo de los recientes de ``user_id``, lo más nuevo primero (por el índice ``idx_recent_user_ts``)."""
+    where, args = _where(user_id, roots, queries)
+    return conn.execute(f"SELECT * FROM recent WHERE {where} ORDER BY ts DESC, rowid DESC LIMIT ? OFFSET ?",
+                        (*args, limit, offset)).fetchall()
+
+
+def count(conn: Connection, user_id: int, roots, queries=()) -> int:
+    where, args = _where(user_id, roots, queries)
+    return conn.execute(f"SELECT COUNT(*) FROM recent WHERE {where}", args).fetchone()[0]
+
+
+def remove(conn: Connection, user_id: int, root: str, rel: str) -> int:
+    """Quita ``rel`` de los recientes de ``user_id`` (solo de la lista: el archivo no se toca)."""
+    cur = conn.execute("DELETE FROM recent WHERE user_id = ? AND root = ? AND rel = ?", (user_id, root, rel))
+    conn.commit()
+    return cur.rowcount
+
+
+def remove_many(conn: Connection, user_id: int, items) -> int:
+    """:func:`remove` de varios ``(root, rel)`` de una vez: una sentencia y una transacción (la página de «Recientes»
+    quita así lo eliminado para siempre que encuentra)."""
+    items = list(items)
+    if not items:
+        return 0
+    rows = ", ".join("(?, ?)" for _ in items)
+    cur = conn.execute(f"DELETE FROM recent WHERE user_id = ? AND (root, rel) IN (VALUES {rows})",
+                       (user_id, *(value for item in items for value in item)))
+    conn.commit()
+    return cur.rowcount
+
+
+def clear(conn: Connection, user_id: int) -> int:
+    """Limpia los recientes de ``user_id``. Devuelve cuántos quitó."""
+    cur = conn.execute("DELETE FROM recent WHERE user_id = ?", (user_id,))
+    conn.commit()
+    return cur.rowcount
+
+
+def moved(conn: Connection, root: str, old: str, new_root: str, new: str, fold_of, user_id: int | None = None) -> None:
+    """``old`` (y lo que haya dentro) pasa a ser ``new`` (en ``new_root``); ``fold_of(ruta)`` da la ruta para buscar.
+    Si alguien ya tenía la nueva ruta, se queda la más reciente de las dos."""
+    owner, args = owner_filter(user_id)
+    inside, paths = subtree("rel", old)
+    rows = conn.execute(f"SELECT * FROM recent WHERE root = ? AND {inside}{owner}", (root, *paths, *args)).fetchall()
+    conn.execute(f"DELETE FROM recent WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
+    for row in rows:
+        rel = new + row["rel"][len(old):]
+        conn.execute("""INSERT INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (user_id, root, rel) DO UPDATE SET action = excluded.action, ts = excluded.ts
+                        WHERE excluded.ts > recent.ts""",
+                     (row["user_id"], new_root, rel, fold_of(rel), row["action"], row["ts"]))
+    conn.commit()
+
+
+def removed(conn: Connection, root: str, rel: str, user_id: int | None = None) -> None:
+    """Se eliminó ``rel`` para siempre: fuera de los recientes (también lo de dentro)."""
+    owner, args = owner_filter(user_id)
+    inside, paths = subtree("rel", rel)
+    conn.execute(f"DELETE FROM recent WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
+    conn.commit()

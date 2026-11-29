@@ -30,6 +30,7 @@ RDEPEND="
 	>=dev-python/flask-3[${PYTHON_USEDEP}]
 	>=dev-python/werkzeug-3[${PYTHON_USEDEP}]
 	>=dev-python/waitress-3[${PYTHON_USEDEP}]
+	dev-python/tzdata[${PYTHON_USEDEP}]
 	msal? ( dev-python/msal[${PYTHON_USEDEP}] )
 	pam? ( dev-python/python-pam[${PYTHON_USEDEP}] )
 "

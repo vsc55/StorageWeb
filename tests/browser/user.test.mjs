@@ -44,7 +44,9 @@ test("explorador: entrar en carpetas, volver y recargar sin recargar la web ente
   // Recargar la carpeta: lo nuevo aparece sin recargar la web
   await page.evaluate("(async () => { const f = new FormData(); f.append('_csrf', SW.csrf); f.append('name', 'Recien'); await fetch(location.pathname.replace('/f/', '/mkdir/'), { method: 'POST', body: f }); })()");
   await page.evaluate("document.querySelector('.listing-toolbar [data-reload]').click()");
-  await page.waitFor("!!document.querySelector('tr.file-row[data-name=\"Recien\"]')");
+  // El contenido llega antes de que sus scripts (app.js, otra vez) lo enganchen: se espera a que la fila sea suya
+  await page.waitFor("!!document.querySelector('tr.file-row[data-name=\"Recien\"]') && !!SW.files && " +
+    "SW.files.rows.indexOf(document.querySelector('tr.file-row[data-name=\"Recien\"]')) >= 0");
   assert.equal(await page.evaluate("window.__misma"), 1, "recargar tampoco recarga la web");
   // Lo que sigue funcionando tras cambiar el contenido: elegir una fila enseña la barra de selección
   await page.evaluate("document.querySelector('tr.file-row input.row-check').click()");
@@ -299,22 +301,25 @@ test("eliminar varios: barra de progreso, segundo plano, sigue al cambiar de pá
   assert.deepEqual(await page.evaluate(`[...${confirm}.querySelectorAll('button')].map((b) => b.textContent)`),
     ["Cancelar", "Eliminar para siempre", "Mover a la papelera"]);
   await page.evaluate(`${confirm}.querySelector('button[value=ok]').click()`);
-  // El modal de la tarea, con su barra; «Seguir en segundo plano» lo deja en un aviso abajo a la izquierda
-  await page.waitFor("document.querySelector('dialog.job-modal[open] progress.sw-progress')");
-  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /Eliminando 12 elementos/);
-  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => /segundo plano/.test(b.textContent)).click()");
-  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !!document.querySelector('.job-chip')");
-  // Otra página: la tarea sigue en el servidor y el aviso vuelve a salir; al acabar, el resultado
+  // La ventana de la tarea, con su barra; «Seguir en segundo plano» la deja como una línea abajo a la izquierda
+  const jobModal = "document.querySelector('dialog.job-modal[open]')";
+  const card = "document.querySelector('.job-dock .job-card')";
+  await page.waitFor(`!!${jobModal} && ${jobModal}.classList.contains('is-running')`);
+  assert.match(await page.evaluate(`${jobModal}.textContent`), /Eliminando 12 elementos/);
+  await page.evaluate(`[...${jobModal}.querySelectorAll('button')].find((b) => b.textContent === 'Seguir en segundo plano').click()`);
+  await page.waitFor(`!${jobModal} && !!${card} && !${card}.hidden`);
+  // Otra página: la tarea sigue en el servidor y su línea vuelve a salir; al acabar dice cómo y abre el resultado
   await page.go(`${BASE}/f/home/`);
-  await page.waitFor("!!document.querySelector('.job-chip')");
-  await page.waitFor("!!document.querySelector('.job-chip.is-done')", 15000);
-  assert.match(await page.evaluate("document.querySelector('.job-chip').textContent"), /12 de 12 eliminados/);
-  await page.evaluate("document.querySelector('.job-chip').click()");
-  await page.waitFor("document.querySelector('dialog.job-modal[open]')");
-  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /12 a la papelera/);
-  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => b.textContent === 'Cerrar').click()");
-  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !document.documentElement.classList.contains('is-navigating')");
-  assert.ok(await page.evaluate("!document.querySelector('.job-chip')"), "visto: ya no sale");
+  await page.waitFor(`!!${card}`);
+  await page.waitFor(`!!${card} && ${card}.classList.contains('is-ok')`, 15000);
+  assert.match(await page.evaluate(`${card}.textContent`), /12 de 12 eliminados/);
+  await page.waitFor("!document.documentElement.classList.contains('is-navigating')");
+  await page.evaluate(`${card}.querySelector('.job-card-open').click()`);
+  await page.waitFor(`!!${jobModal}`);
+  assert.match(await page.evaluate(`${jobModal}.querySelector('.jm-banner').textContent`), /12 a la papelera/);
+  await page.evaluate(`[...${jobModal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
+  await page.waitFor(`!${jobModal}`);
+  assert.ok(await page.evaluate("!document.querySelector('.job-dock .job-card')"), "visto: ya no sale");
   await page.go(`${BASE}/f/home/Lote/`);
   assert.equal(await rows(), 0);
   noErrors(page);
@@ -350,11 +355,12 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.evaluate("document.querySelector('tr.trash-child[data-sub=\"sub/recuperar.txt\"] .trash-check').click()");
   await page.waitFor("!document.getElementById('trash-bulk').hidden");
   await page.evaluate("document.querySelector('#trash-bulk [data-bulk=restore]').click()");
-  await page.waitFor("!!document.querySelector('dialog.job-modal[open]')");
-  await page.waitFor("[...document.querySelectorAll('dialog.job-modal[open] button')].some((b) => b.textContent === 'Cerrar' && !b.hidden)", 15000);
-  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /1 de 1 restaurados/);
-  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => b.textContent === 'Cerrar').click()");
-  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !document.documentElement.classList.contains('is-navigating')");
+  const jobModal = "document.querySelector('dialog.job-modal[open]')";
+  await page.waitFor(`!!${jobModal} && ${jobModal}.classList.contains('is-ok')`, 15000);
+  assert.match(await page.evaluate(`${jobModal}.textContent`), /1 de 1 restaurados/);
+  await page.waitFor("!document.documentElement.classList.contains('is-navigating')");
+  await page.evaluate(`[...${jobModal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
+  await page.waitFor(`!${jobModal}`);
   // Explorador: elegir una fila llena el detalle; «Restaurar en otra carpeta…» abre el selector con las carpetas
   // En una ventana de escritorio (la de las pruebas es pequeña: ahí los paneles se apilan y la página se desplaza)
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -484,6 +490,28 @@ test("contraseña nueva: el medidor dice la fortaleza y las reglas, y Generar po
   assert.equal(state.match, "Coinciden.");
   assert.equal(state.bad, 0);
   assert.ok(state.copy, "se puede copiar");
+  noErrors(page);
+});
+
+test("recientes: «Ir» abre la carpeta con el archivo elegido (también lejos del primer trozo) y la X lo quita sin recargar", async () => {
+  // l55 está más allá de los 50 primeros de «Lejos» (storage.page_size)
+  await page.go(`${BASE}/view/home/Lejos/l55.txt`);
+  await page.go(`${BASE}/recent`);
+  const go = "[...document.querySelectorAll('a.btn')].find((a) => a.href.includes('focus=l55.txt'))";
+  assert.ok(await page.evaluate(`!!${go}`), "su botón Ir");
+  await page.navigating(`${go}.click()`);
+  await page.waitFor("document.querySelector('tr.file-row.is-focus')?.dataset.name === 'l55.txt'");
+  assert.ok(await page.evaluate("document.querySelector('tr.file-row.is-focus input[type=checkbox]').checked"), "elegido");
+  assert.ok(await page.evaluate("!document.getElementById('selection-bar').hidden"), "con su barra");
+  const r = await page.evaluate("JSON.stringify(document.querySelector('tr.file-row.is-focus').getBoundingClientRect())");
+  const box = JSON.parse(r);
+  assert.ok(box.top >= 0 && box.bottom <= await page.evaluate("innerHeight"), "a la vista: " + r);
+  // La X de «Recientes»: sin recargar la web entera (softnav.js) y la fila ya no está
+  await page.go(`${BASE}/recent`);
+  await page.evaluate("window.__misma = 1");
+  await page.evaluate("[...document.querySelectorAll('form')].find((f) => f.querySelector('input[name=path][value=\"Lejos/l55.txt\"]')).querySelector('button').click()");
+  await page.waitFor("!document.querySelector('a[href*=\"focus=l55.txt\"]')");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
   noErrors(page);
 });
 

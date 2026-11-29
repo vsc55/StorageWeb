@@ -1,8 +1,15 @@
-// Tareas de archivos en segundo plano (web/views/jobs.py, core/jobs.py): eliminar, mover y copiar varios. SW.jobs.start
-// manda todo de una vez y abre un modal con la barra (cuántos, el que va, los que no pudo, Cancelar); «Seguir en
-// segundo plano» lo deja en un aviso abajo a la izquierda que se ve en cualquier página (la tarea sigue en el servidor
-// aunque se cambie de carpeta o se cierre la pestaña). En cada página se mira si quedan (solo si se empezó alguna:
-// localStorage «sw.jobs») y al acabar se enseña el resultado.
+// Tareas en segundo plano (web/views/jobs.py, core/jobs.py): eliminar, mover y copiar varios, la papelera y «Ejecutar
+// ahora» de Sistema → Mantenimiento (action «maintenance»: el título es la tarea, sin total la barra va y viene y el
+// resultado son cifras que da el servidor, job.result). SW.jobs.start manda todo de una vez.
+//
+// Cada tarea abre una ventana con el porcentaje, la barra y lo último que ha hecho (✓) con lo que hace ahora; al
+// acabar, un titular verde, ámbar o rojo y el informe (cada cifra con su icono, o lo que no se pudo). «Seguir en
+// segundo plano» la cierra y deja la tarea como una línea en el panel de abajo a la izquierda (.job-dock), con su
+// barra fina, que vuelve a abrir la ventana; ahí se apilan varias y siguen en cualquier página (la tarea sigue en el
+// servidor aunque se cambie de carpeta o se cierre la pestaña). Al acabar, lo que enseña la página se pone al día: en
+// Mantenimiento solo la fila de esa tarea ([data-jobs-reload] + #task-<nombre>); en el explorador y la papelera, la
+// página (SW.nav, sin recargar la web entera). En cada página se mira si quedan (solo si se empezó alguna:
+// localStorage «sw.jobs»).
 (function () {
   "use strict";
 
@@ -13,8 +20,8 @@
   var t = SW.t;
   var KEY = "sw.jobs";
   var POLL_MS = 800;
-  var watched = {};          // id → {job, chip}
-  var dialog = null;         // el modal abierto: {id, el, parts}
+  var cards = {};            // id → {job, el, parts, steps}: la línea de cada tarea en el panel
+  var modal = null;          // la ventana abierta: {id, el, parts}
   var timer = null;
 
   var TITLES = {
@@ -27,9 +34,36 @@
     "copy": "%(done)s of %(total)s copied.", "restore": "%(done)s of %(total)s restored.",
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
   };
+  var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
 
   function running(job) { return job.state === "running"; }
 
+  function titleOf(job) {
+    return job.action === "maintenance" ? job.source : t(TITLES[job.action], { num: job.total });
+  }
+
+  function whereOf(job) {
+    if (job.action === "maintenance") return "";
+    return job.destination ? job.source + " → " + job.destination : job.source;
+  }
+
+  // Cuánto lleva: «3/10»; en mantenimiento, el porcentaje (sus pasos son internos: sitios × trozos…) o, si no se
+  // sabe el total, cuántos lleva
+  function countOf(job) {
+    if (job.action !== "maintenance") return (job.done + job.failed) + "/" + job.total;
+    if (job.percent !== null) return job.percent + " %";
+    return job.done ? String(job.done) : "";
+  }
+
+  // «4 s», «2 min 10 s», «1 h 5 min»
+  function duration(seconds) {
+    var s = Math.max(0, Math.round(seconds || 0));
+    if (s < 60) return s + " s";
+    if (s < 3600) return Math.floor(s / 60) + " min" + (s % 60 ? " " + (s % 60) + " s" : "");
+    return Math.floor(s / 3600) + " h" + (Math.floor((s % 3600) / 60) ? " " + Math.floor((s % 3600) / 60) + " min" : "");
+  }
+
+  // Lo que dice una tarea de archivos al acabar («12 de 12 eliminados. 12 fueron a la papelera.»)
   function summary(job) {
     var text = t(FINISHED[job.action], { done: job.done, total: job.total });
     if (job.action === "delete" && job.trashed) text += " " + t("%(num)s went to the trash.", { num: job.trashed });
@@ -39,173 +73,331 @@
     return text;
   }
 
-  function remember() {
-    SW.store(KEY, Object.keys(watched).length ? "1" : null);
+  // Cómo acabó, igual para todas: titular, tono (ok, warn, bad), una línea debajo y el informe (las cifras que no son
+  // de solo información, notas y lo que no se pudo)
+  function outcome(job) {
+    if (job.action === "maintenance") {
+      var r = job.result;
+      if (!r) {
+        return { headline: job.state === "cancelled" ? t("Cancelled.") : t("Stopped: %(reason)s", { reason: job.reason }),
+          tone: "bad", sub: "", figures: [], notes: [], errors: [], tasks: [] };
+      }
+      return {
+        headline: r.headline, tone: r.tone,
+        sub: r.sub || r.figures.filter(function (f) { return f.kind === "info"; })
+          .map(function (f) { return f.label + ": " + f.text; }).join(" · "),
+        figures: r.figures.filter(function (f) { return f.kind !== "info"; }), notes: r.notes || [], errors: [],
+        tasks: r.tasks || [], details: r.details || null,
+      };
+    }
+    var bad = job.state === "stopped" || job.state === "failed";
+    return { headline: summary(job), tone: bad ? "bad" : (job.failed || job.state === "cancelled" ? "warn" : "ok"),
+      sub: whereOf(job), figures: [], notes: [], errors: job.errors || [], tasks: [] };
   }
 
-  // ------------------------------------------------------------------ el aviso de la esquina
+  function remember() {
+    SW.store(KEY, Object.keys(cards).length ? "1" : null);
+  }
 
-  function chips() {
-    var box = document.querySelector(".job-chips");
+  // ------------------------------------------------------------------ las líneas del panel (segundo plano)
+
+  function dock() {
+    var box = document.querySelector(".job-dock");
     if (!box) {
-      box = SW.el("div", "job-chips");
+      box = SW.el("div", "job-dock");
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", t("Background tasks"));
       box.setAttribute("aria-live", "polite");
       document.body.appendChild(box);
     }
     return box;
   }
 
-  function paintChip(entry) {
-    var job = entry.job;
-    if (!entry.chip) {
-      entry.chip = SW.el("button", "job-chip");
-      entry.chip.type = "button";
-      entry.chip.addEventListener("click", function () { open(entry.job); });
-      chips().appendChild(entry.chip);
-    }
-    var chip = entry.chip;
-    chip.textContent = "";
-    chip.classList.toggle("is-done", !running(job));
-    chip.classList.toggle("has-errors", !!job.failed || job.state === "stopped" || job.state === "failed");
-    chip.appendChild(SW.icon(running(job) ? "sync" : (job.failed ? "alert" : "check-circle"), "icon-sm"));
-    var label = running(job) ? t(TITLES[job.action], { num: job.total }) + " · " + (job.done + job.failed) + "/" + job.total
-      : summary(job);
-    chip.appendChild(SW.el("span", "job-chip-text", label));
-    chip.title = running(job) ? t("See how it is going") : t("See the result");
-    var bar = SW.el("span", "job-chip-bar");
-    bar.style.width = job.percent + "%";
-    chip.appendChild(bar);
-  }
-
-  function hideChip(entry) {
-    if (entry.chip && entry.chip.parentNode) entry.chip.parentNode.removeChild(entry.chip);
-    entry.chip = null;
-  }
-
-  // ------------------------------------------------------------------ el modal
-
-  function open(job) {
-    closeDialog();
-    var entry = watched[job.id];
-    if (entry) hideChip(entry);
-    var el = SW.el("dialog", "sw-modal is-wide job-modal");
-    el.setAttribute("aria-labelledby", "job-title");
-    var form = SW.el("form");
-    form.method = "dialog";
-    var title = SW.el("p", "sw-modal-message sw-modal-title");
-    title.id = "job-title";
-    var where = SW.el("p", "muted small job-where");
-    // La misma barra que el modal de vulnerabilidades (admin/advisories.js)
-    var progress = SW.el("div", "progress-panel");
-    var bar = SW.el("progress", "sw-progress");
-    var label = SW.el("p", "muted small");
-    progress.appendChild(bar);
-    progress.appendChild(label);
-    var current = SW.el("p", "muted small job-current");
-    var result = SW.el("p", "job-result");
-    var errors = SW.el("ul", "job-errors small");
-    var actions = SW.el("div", "sw-modal-actions");
-    var background = SW.el("button", "btn btn-ghost");
-    background.appendChild(SW.icon("clock", "icon-sm"));
-    background.appendChild(document.createTextNode(t("Keep working in the background")));
-    background.type = "button";
-    var stop = SW.el("button", "btn btn-danger", t("Cancel"));
-    stop.type = "button";
-    var close = SW.el("button", "btn btn-primary", t("Close"));
+  function build(card) {
+    var el = SW.el("div", "job-card");
+    var open = SW.el("button", "job-card-open");
+    open.type = "button";
+    open.title = t("See how it is going");
+    var state = SW.el("span", "job-card-state");
+    var title = SW.el("span", "job-card-title");
+    var count = SW.el("span", "job-card-count");
+    open.appendChild(state);
+    open.appendChild(title);
+    open.appendChild(count);
+    var close = SW.el("button", "job-card-close");
     close.type = "button";
-    actions.appendChild(background);
-    actions.appendChild(stop);
-    actions.appendChild(close);
-    [title, where, progress, current, result, errors, actions].forEach(function (n) { form.appendChild(n); });
-    el.appendChild(form);
+    close.title = t("Close");
+    close.setAttribute("aria-label", t("Close"));
+    close.appendChild(SW.icon("x", "icon-sm"));
+    var line = SW.el("span", "job-card-line");
+    el.appendChild(open);
+    el.appendChild(close);
+    el.appendChild(line);
+    open.addEventListener("click", function () { openModal(card); });
+    close.addEventListener("click", function () { dismiss(card); });
+    card.el = el;
+    card.parts = { state: state, title: title, count: count, close: close, line: line };
+    dock().appendChild(el);
+  }
+
+  function paint(card) {
+    var job = card.job;
+    var p = card.parts;
+    var run = running(job);
+    var o = run ? null : outcome(job);
+    card.el.className = "job-card is-" + (run ? "running" : o.tone);
+    card.el.dataset.job = job.id;
+    card.el.hidden = !!(modal && modal.id === job.id);        // con su ventana abierta, la línea sobra
+    p.state.textContent = "";
+    p.state.appendChild(SW.icon(run ? "sync" : (o.tone === "ok" ? "check-circle" : "alert"), "icon-sm" + (run ? " is-spinning" : "")));
+    p.title.textContent = titleOf(job);
+    p.count.textContent = run ? countOf(job) : o.headline;
+    p.close.hidden = run;
+    var indeterminate = run && job.percent === null;
+    p.line.hidden = !run;
+    p.line.style.width = (indeterminate ? 100 : job.percent) + "%";
+    p.line.classList.toggle("is-indeterminate", indeterminate);
+    if (modal && modal.id === job.id) paintModal(card);
+  }
+
+  // ------------------------------------------------------------------ la ventana
+
+  function openModal(card) {
+    closeModal();
+    var el = SW.el("dialog", "sw-modal job-modal");
+    el.setAttribute("aria-labelledby", "job-modal-title");
+    var top = SW.el("div", "jm-top");
+    var head = SW.el("div", "jm-head");
+    var title = SW.el("h2", "jm-title");
+    title.id = "job-modal-title";
+    var pct = SW.el("span", "jm-pct");
+    head.appendChild(title);
+    head.appendChild(pct);
+    var where = SW.el("p", "jm-where muted small");
+    var bar = SW.el("div", "job-bar");
+    var fill = SW.el("span");
+    bar.appendChild(fill);
+    var steps = SW.el("ul", "jm-steps");
+    var banner = SW.el("div", "jm-banner");
+    var bannerIcon = SW.el("span", "jm-banner-icon");
+    var bannerText = SW.el("div");
+    var headline = SW.el("strong");
+    var sub = SW.el("span", "small");
+    bannerText.appendChild(headline);
+    bannerText.appendChild(sub);
+    banner.appendChild(bannerIcon);
+    banner.appendChild(bannerText);
+    var report = SW.el("div", "jm-report");
+    [head, where, bar, steps, banner, report].forEach(function (n) { top.appendChild(n); });
+    var foot = SW.el("div", "jm-foot");
+    var time = SW.el("span", "jm-time muted small");
+    var actions = SW.el("div", "jm-actions");
+    var stop = SW.el("button", "btn btn-ghost", t("Cancel"));
+    var background = SW.el("button", "btn btn-primary", t("Keep working in the background"));
+    var close = SW.el("button", "btn btn-primary", t("Close"));
+    [stop, background, close].forEach(function (b) { b.type = "button"; actions.appendChild(b); });
+    foot.appendChild(time);
+    foot.appendChild(actions);
+    el.appendChild(top);
+    el.appendChild(foot);
     document.body.appendChild(el);
-    dialog = { id: job.id, el: el, parts: { title: title, where: where, bar: bar, label: label, current: current,
-      result: result, errors: errors, background: background, stop: stop, close: close } };
-    background.addEventListener("click", function () { toBackground(); });
+    modal = { id: card.job.id, el: el, parts: { title: title, pct: pct, where: where, bar: bar, fill: fill, steps: steps,
+      banner: banner, bannerIcon: bannerIcon, headline: headline, sub: sub, report: report, time: time, stop: stop,
+      background: background, close: close } };
     stop.addEventListener("click", function () {
       stop.disabled = true;
-      SW.fetch(base + "/" + encodeURIComponent(job.id) + "/cancel", { method: "POST" }).then(SW.json)
+      SW.fetch(base + "/" + encodeURIComponent(card.job.id) + "/cancel", { method: "POST" }).then(SW.json)
         .then(update, function () { stop.disabled = false; });
     });
-    close.addEventListener("click", function () { finish(dialog && watched[dialog.id] ? watched[dialog.id].job : job); });
-    el.addEventListener("cancel", function (e) {     // Esc: lo mismo que cerrar o dejarlo en segundo plano
+    background.addEventListener("click", closeModal);
+    close.addEventListener("click", function () { dismiss(card); });
+    el.addEventListener("cancel", function (e) {     // Esc: en marcha, a segundo plano; terminada, cerrar
       e.preventDefault();
-      var cur = watched[job.id] ? watched[job.id].job : job;
-      if (running(cur)) toBackground(); else finish(cur);
+      if (running(card.job)) closeModal(); else dismiss(card);
     });
-    paintDialog(job);
+    paint(card);
     el.showModal();
   }
 
-  function paintDialog(job) {
-    if (!dialog || dialog.id !== job.id) return;
-    var p = dialog.parts;
-    p.title.textContent = t(TITLES[job.action], { num: job.total });
-    p.where.textContent = job.destination ? job.source + " → " + job.destination : job.source;
-    p.bar.max = job.total || 1;
-    p.bar.value = job.done + job.failed;
-    p.label.textContent = (job.done + job.failed) + " / " + job.total;
-    p.current.textContent = running(job) && job.current ? t("Now: %(name)s", { name: job.current }) : "";
-    p.current.hidden = !p.current.textContent;
-    p.result.textContent = running(job) ? "" : summary(job);
-    p.result.hidden = running(job);
-    p.errors.textContent = "";
-    (job.errors || []).forEach(function (e) { p.errors.appendChild(SW.el("li", "text-danger", e)); });
-    p.errors.hidden = !(job.errors || []).length;
-    p.background.hidden = !running(job);
-    p.stop.hidden = !running(job);
-    p.close.hidden = running(job);
-  }
-
-  function closeDialog() {
-    if (!dialog) return;
-    var el = dialog.el;
-    dialog = null;
+  function closeModal() {
+    if (!modal) return;
+    var el = modal.el;
+    var card = cards[modal.id];
+    modal = null;
     if (el.open) el.close();
     if (el.parentNode) el.parentNode.removeChild(el);
+    if (card) paint(card);                          // vuelve su línea al panel
   }
 
-  function toBackground() {
-    var id = dialog && dialog.id;
-    closeDialog();
-    if (id && watched[id]) paintChip(watched[id]);
-  }
-
-  // Visto el resultado: fuera de la lista y, en el explorador, la carpeta otra vez (ya no es la misma)
-  function finish(job) {
-    closeDialog();
-    var entry = watched[job.id];
-    if (entry) hideChip(entry);
-    delete watched[job.id];
-    remember();
-    SW.fetch(base + "/" + encodeURIComponent(job.id) + "/dismiss", { method: "POST" }).catch(function () { /* da igual */ });
-    if (document.getElementById("file-table") || document.querySelector(".trash-page")) {
-      if (SW.nav) SW.nav.reload(); else window.location.reload();
+  function paintModal(card) {
+    var job = card.job;
+    var p = modal.parts;
+    var run = running(job);
+    var o = run ? null : outcome(job);
+    modal.el.className = "sw-modal job-modal is-" + (run ? "running" : o.tone);
+    p.title.textContent = titleOf(job);
+    p.pct.textContent = run && job.percent !== null ? job.percent + " %" : "";
+    p.where.textContent = whereOf(job);
+    p.where.hidden = !run || !p.where.textContent;
+    p.bar.hidden = !run;
+    var indeterminate = run && job.percent === null;
+    p.fill.style.width = (indeterminate ? 100 : job.percent) + "%";
+    p.fill.classList.toggle("is-indeterminate", indeterminate);
+    // Lo último que hizo (✓) y lo de ahora
+    p.steps.textContent = "";
+    var shown = run ? card.steps.slice(-4) : [];
+    shown.forEach(function (step, i) {
+      var now = i === shown.length - 1 && step === job.current;
+      var li = SW.el("li", now ? "is-now" : "is-done");
+      li.appendChild(SW.icon(now ? "sync" : "check", "icon-sm"));
+      li.appendChild(SW.el("span", "", step));
+      p.steps.appendChild(li);
+    });
+    p.steps.hidden = !shown.length;
+    // Terminada: el titular y el informe
+    p.banner.hidden = run;
+    p.report.textContent = "";
+    if (!run) {
+      p.bannerIcon.textContent = "";
+      p.bannerIcon.appendChild(SW.icon(o.tone === "ok" ? "check-circle" : "alert"));
+      p.headline.textContent = o.headline;
+      p.sub.textContent = o.sub;
+      p.sub.hidden = !o.sub;
+      if (o.figures.length) {
+        var dl = SW.el("dl", "jm-figures");
+        o.figures.forEach(function (f) {
+          var zero = f.value ? "" : " is-zero";
+          var dt = SW.el("dt", "is-" + f.kind + zero);
+          dt.appendChild(SW.icon(f.value ? KIND_ICONS[f.kind] : "check", "icon-sm"));
+          dt.appendChild(SW.el("span", "", f.label));
+          dl.appendChild(dt);
+          var dd = SW.el("dd", "is-" + f.kind + zero);
+          if (f.url) {                              // la auditoría de sus casos, o la página del detalle
+            var a = SW.el("a", "", f.text);
+            a.href = f.url;
+            dd.appendChild(a);
+          } else dd.textContent = f.text;
+          dl.appendChild(dd);
+        });
+        p.report.appendChild(dl);
+      }
+      if (o.tasks.length) {                         // varias tareas: una línea cada una con su titular
+        var list = SW.el("dl", "jm-figures jm-tasks");
+        o.tasks.forEach(function (one) {
+          var dt = SW.el("dt", "is-" + one.tone);
+          dt.appendChild(SW.icon(one.tone === "ok" ? "check-circle" : "alert", "icon-sm"));
+          if (one.details && one.tone !== "ok") {     // lo que pide atención, con un enlace a donde verlo
+            var link = SW.el("a", "", one.label);
+            link.href = one.details.url;
+            link.title = t("See the detail in %(page)s", { page: one.details.label });
+            dt.appendChild(link);
+          } else dt.appendChild(SW.el("span", "", one.label));
+          list.appendChild(dt);
+          list.appendChild(SW.el("dd", "is-" + one.tone, one.headline));
+        });
+        p.report.appendChild(list);
+      }
+      o.notes.forEach(function (n) { p.report.appendChild(SW.el("p", "jm-note", n)); });
+      if (o.details) {
+        var more = SW.el("a", "jm-details", t("See the detail in %(page)s", { page: o.details.label }) + " →");
+        more.href = o.details.url;
+        p.report.appendChild(more);
+      }
+      if (o.errors.length) {
+        var ul = SW.el("ul", "job-errors small");
+        o.errors.forEach(function (e) { ul.appendChild(SW.el("li", "text-danger", e)); });
+        p.report.appendChild(ul);
+      }
     }
+    p.report.hidden = run || !p.report.childNodes.length;
+    p.time.textContent = run
+      ? [job.action === "maintenance" ? "" : countOf(job), t("Running…"), duration(job.elapsed)].filter(Boolean).join(" · ")
+      : t("Took %(time)s", { time: duration(job.elapsed) });
+    p.stop.hidden = !run || job.cancellable === false;
+    p.background.hidden = !run;
+    p.close.hidden = run;
+  }
+
+  // ------------------------------------------------------------------ al acabar
+
+  // Lo que enseña la página, al día. En Mantenimiento, solo las filas de sus tareas (la última vez y lo que
+  // encontraron), traídas de la página sin tocar el resto; en el explorador y la papelera, la página (sin recargar la
+  // web entera)
+  function refreshPage(job) {
+    var table = document.querySelector("[data-jobs-reload]");
+    if (table && job.action === "maintenance") {
+      if (!(job.tasks || []).length) return;
+      SW.page(window.location.href).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
+        if (!html) return;
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var swap = function (old, fresh) { old.replaceWith(fresh); if (SW.wire) SW.wire(fresh); };
+        // Una vista en la que una tarea sale en dos sitios o cambia de sitio: entera
+        var whole = table.getAttribute("data-jobs-reload") === "whole";
+        if (!whole) {
+          whole = job.tasks.some(function (name) {
+            var sel = '[data-task-part="' + name + '"]';
+            var olds = document.querySelectorAll(sel);
+            var fresh = doc.querySelectorAll(sel);
+            if (!olds.length || olds.length !== fresh.length) return true;
+            Array.prototype.forEach.call(olds, function (old, i) { swap(old, fresh[i]); });
+            return false;
+          });
+        }
+        if (whole) {
+          var fresh = doc.querySelector("[data-jobs-reload]");
+          var current = document.querySelector("[data-jobs-reload]");
+          if (fresh && current) swap(current, fresh);
+        }
+        document.dispatchEvent(new CustomEvent("sw:jobs-refreshed"));
+      }).catch(function () { /* sin red: ya se verá al volver a la página */ });
+      return;
+    }
+    if (!(document.getElementById("file-table") || document.querySelector(".trash-page"))) return;
+    if (SW.nav) SW.nav.reload(); else window.location.reload();
+  }
+
+  // Visto el resultado: fuera del panel y de la lista del servidor
+  function dismiss(card) {
+    if (modal && modal.id === card.job.id) closeModal();
+    if (card.el && card.el.parentNode) card.el.parentNode.removeChild(card.el);
+    delete cards[card.job.id];
+    remember();
+    SW.fetch(base + "/" + encodeURIComponent(card.job.id) + "/dismiss", { method: "POST" }).catch(function () { /* da igual */ });
   }
 
   // ------------------------------------------------------------------ preguntar cómo va
 
-  function update(job) {
-    var entry = watched[job.id] || (watched[job.id] = { job: job, chip: null });
-    var was = entry.job;
-    entry.job = job;
-    if (dialog && dialog.id === job.id) paintDialog(job);
-    else {
-      paintChip(entry);
-      if (was && running(was) && !running(job)) SW.notify(summary(job), job.failed || job.state !== "done" ? "error" : "info");
+  function show(job) {
+    var card = cards[job.id];
+    if (!card) {
+      card = cards[job.id] = { job: job, steps: [] };
+      build(card);
     }
+    card.job = job;
+    // Lo que va haciendo, para la lista de la ventana (lo último, con ✓, y lo de ahora)
+    if (running(job) && job.current && card.steps[card.steps.length - 1] !== job.current) {
+      card.steps.push(job.current);
+      if (card.steps.length > 20) card.steps.shift();
+    }
+    paint(card);
+    return card;
+  }
+
+  function update(job) {
+    var was = cards[job.id] && cards[job.id].job;
+    show(job);
+    if (was && running(was) && !running(job)) refreshPage(job);
     remember();
   }
 
   function poll() {
     clearTimeout(timer);
-    var ids = Object.keys(watched).filter(function (id) { return running(watched[id].job); });
+    var ids = Object.keys(cards).filter(function (id) { return running(cards[id].job); });
     if (!ids.length) return;
     Promise.all(ids.map(function (id) {
       return SW.getJSON(base + "/" + encodeURIComponent(id)).then(update, function () {
         // Ya no existe (el servicio se reinició): se olvida
-        if (watched[id]) { hideChip(watched[id]); delete watched[id]; remember(); }
+        if (cards[id]) dismiss(cards[id]);
       });
     })).then(function () { timer = setTimeout(poll, POLL_MS); });
   }
@@ -215,31 +407,38 @@
       .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
       .then(function (res) {
         if (!res.ok) { SW.error(res.data.error || res.data.message || t("Network error.")); return null; }
-        watched[res.data.id] = { job: res.data, chip: null };
+        openModal(show(res.data));
+        if (!running(res.data)) refreshPage(res.data);      // ya acabó (muy rápida)
         remember();
-        open(res.data);
         poll();
         return res.data;
       }, function () { SW.error(t("Network error.")); return null; });
   }
 
-  // Al cargar cualquier página: las que quedaban (solo si se empezó alguna)
+  // Al cargar cualquier página: las que quedaban (solo si se empezó alguna), como líneas del panel
   if (SW.store(KEY)) {
     SW.getJSON(base).then(function (data) {
-      (data.jobs || []).forEach(function (job) { watched[job.id] = { job: job, chip: null }; paintChip(watched[job.id]); });
+      (data.jobs || []).slice().reverse().forEach(show);
       remember();
       poll();
     }, function () { /* sin sesión o sin red: ya se verá */ });
   }
 
   // Un formulario con data-job (post_button(job=…)): con JavaScript no se envía, se hace como tarea con su barra (lo
-  // que lleva es lo que se manda a POST /jobs): borrar una carpeta, eliminar algo grande de la papelera, vaciarla. Va
-  // después de su confirmación (common.js: el primer envío lo para js-confirm y el confirmado llega aquí)
+  // que lleva es lo que se manda a POST /jobs): borrar una carpeta, eliminar algo grande de la papelera, vaciarla,
+  // «Ejecutar ahora». Va después de su confirmación (common.js: el primer envío lo para js-confirm y el confirmado
+  // llega aquí)
   document.addEventListener("submit", function (e) {
     var f = e.target;
     if (!f || !f.dataset || !f.dataset.job || e.defaultPrevented) return;
     e.preventDefault();
     var payload = JSON.parse(f.dataset.job);
+    if (f.dataset.jobList) {                        // las casillas marcadas (también las de fuera, con form=…)
+      payload.items = Array.prototype.filter.call(f.elements, function (el) {
+        return el.name === f.dataset.jobList && el.checked && !el.disabled;
+      }).map(function (el) { return el.value; });
+      if (!payload.items.length) { SW.error(t("Nothing selected.")); return; }
+    }
     var forever = f.querySelector('input[name="forever"]');
     if (forever) {                                  // «Eliminar para siempre» en el modal (common.js lo añade)
       payload.forever = forever.value === "1";

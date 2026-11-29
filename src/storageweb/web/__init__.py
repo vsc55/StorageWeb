@@ -15,7 +15,7 @@ from flask import Flask
 
 def init_web(app: Flask) -> None:
     """Conecta la capa web a la aplicación: hooks de cada petición, plantillas, errores y blueprints."""
-    from .background import apply_process_settings, maintenance_tick
+    from .background import apply_process_settings
     from .context import close_db
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
@@ -31,7 +31,6 @@ def init_web(app: Flask) -> None:
     app.before_request(load_current_user)
     app.before_request(select_locale)
     app.before_request(check_csrf)
-    app.before_request(maintenance_tick)
     app.after_request(set_security_headers)
     app.after_request(count_request)
     app.teardown_request(reset_request_locale)

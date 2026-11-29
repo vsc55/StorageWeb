@@ -64,7 +64,7 @@ def test_replace_and_remove():
 def _cfg(tmp_path, **entra):
     return {"auth": {"entra": {"client_id": "", "secret_expires": "", **entra}},
             "storage": {"create_shares": False, "shares": [_share(name="sw", label="Software", path=str(tmp_path / "no"))]},
-            "maintenance": {"backup_interval_hours": 0}}
+            "maintenance": {}}
 
 
 def test_alerts(tmp_path):
@@ -80,7 +80,7 @@ def test_alerts(tmp_path):
 def test_backup_alert_only_after_a_try(tmp_path):
     cfg = _cfg(tmp_path)
     (tmp_path / "no").mkdir()
-    cfg["maintenance"]["backup_interval_hours"] = 24
+    cfg["maintenance"]["schedule"] = {"backup": 1440}              # la copia automática, cada día
     boot = {"data_dir": str(tmp_path), "database": str(tmp_path / "db.sqlite")}
     assert alerts.collect(cfg, boot, {}) == []                     # recién instalado: aún no tocaba
     found = alerts.collect(cfg, boot, {"backup": "2026-01-01T00:00:00+00:00"})

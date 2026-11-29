@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 12:26+0100\n"
+"POT-Creation-Date: 2026-11-29 23:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -176,7 +176,7 @@ msgid "Config"
 msgstr "Config"
 
 #: storageweb/cli/config.py storageweb/web/templates/admin/overview.html
-#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Database"
 msgstr "Base de datos"
@@ -854,6 +854,50 @@ msgstr "Encontradas en la comprobación del %(date)s. Actualiza esas bibliotecas
 msgid "See the libraries"
 msgstr "Ver las bibliotecas"
 
+#: storageweb/core/advisories.py storageweb/web/js_messages.py
+#, python-format
+msgid "Newest versions: %(done)s of %(total)s"
+msgstr "Versiones más nuevas: %(done)s de %(total)s"
+
+#: storageweb/core/advisories.py storageweb/web/js_messages.py
+msgid "Asking the vulnerability database…"
+msgstr "Preguntando a la base de vulnerabilidades…"
+
+#: storageweb/core/advisories.py storageweb/web/js_messages.py
+#, python-format
+msgid "Severity of each vulnerability: %(done)s of %(total)s"
+msgstr "Gravedad de cada vulnerabilidad: %(done)s de %(total)s"
+
+#: storageweb/core/advisories.py storageweb/web/nav.py storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Vulnerabilities"
+msgstr "Vulnerabilidades"
+
+#: storageweb/core/advisories.py
+msgid "Checks the installed libraries against the known vulnerabilities."
+msgstr "Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas."
+
+#: storageweb/core/advisories.py
+msgid "A check was already running (from Security → Vulnerabilities): this one was skipped."
+msgstr "Ya había una comprobación en marcha (desde Seguridad → Vulnerabilidades): esta vez no se hizo."
+
+#: storageweb/core/advisories.py
+msgid "Libraries checked"
+msgstr "Bibliotecas comprobadas"
+
+#: storageweb/core/advisories.py
+msgid "Libraries with vulnerabilities"
+msgstr "Bibliotecas con vulnerabilidades"
+
+#: storageweb/core/advisories.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Known vulnerabilities"
+msgstr "Vulnerabilidades conocidas"
+
+#: storageweb/core/advisories.py
+msgid "With a newer version"
+msgstr "Con una versión más nueva"
+
 #: storageweb/core/alerts.py
 #, python-format
 msgid "%(num)s in config.json"
@@ -1006,6 +1050,44 @@ msgstr "«%(name)s» no está en los grupos que pueden entrar (%(method)s), así
 msgid "There is already an account called «%(name)s»."
 msgstr "Ya hay una cuenta llamada «%(name)s»."
 
+#: storageweb/core/directory.py storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Check the accounts"
+msgstr "Revisar las cuentas"
+
+#: storageweb/core/directory.py
+msgid ""
+"Disables the accounts deleted or disabled where they sign in, enables them again when they come "
+"back, and updates their groups and role."
+msgstr ""
+"Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar "
+"cuando vuelven y actualiza sus grupos y su rol."
+
+#: storageweb/core/directory.py
+msgid "Accounts checked"
+msgstr "Cuentas revisadas"
+
+#: storageweb/core/directory.py storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/views/admin/users.py
+msgid "Disabled"
+msgstr "Deshabilitado"
+
+#: storageweb/core/directory.py
+msgid "Enabled again"
+msgstr "Reactivadas"
+
+#: storageweb/core/directory.py
+msgid "Groups or role updated"
+msgstr "Con sus grupos o su rol al día"
+
+#: storageweb/core/directory.py
+msgid "Groups updated"
+msgstr "Grupos actualizados"
+
+#: storageweb/core/directory.py
+msgid "Could not be read in the directory"
+msgstr "Sin poder leerlas en el directorio"
+
 #: storageweb/core/favorites.py
 msgid "That folder is not one of the user's."
 msgstr "Esa carpeta no es de las de esta persona."
@@ -1153,11 +1235,23 @@ msgstr "%(count)s infracciones en %(minutes)s minutos (la última: %(kind)s)"
 msgid "You cannot block the address you are using (%(ip)s)."
 msgstr "No puedes bloquear la dirección que estás usando (%(ip)s)."
 
+#: storageweb/core/ipban.py
+msgid "Expired IP blocks"
+msgstr "Bloqueos de IP caducados"
+
+#: storageweb/core/ipban.py
+msgid "Removes the IP blocks that already expired."
+msgstr "Quita los bloqueos de IP que ya caducaron."
+
+#: storageweb/core/ipban.py
+msgid "Expired IP blocks removed"
+msgstr "Bloqueos de IP caducados quitados"
+
 #: storageweb/core/jobs.py
 msgid "Unknown action."
 msgstr "Acción desconocida."
 
-#: storageweb/core/jobs.py
+#: storageweb/core/jobs.py storageweb/web/js_messages.py
 msgid "Nothing selected."
 msgstr "No hay nada elegido."
 
@@ -1172,12 +1266,24 @@ msgid "You already have %(num)s operations running: wait for one to finish."
 msgstr "Ya tienes %(num)s operaciones en marcha: espera a que termine alguna."
 
 #: storageweb/core/jobs.py
-msgid "You no longer have access to this folder."
-msgstr "Ya no tienes acceso a esta carpeta."
+#, python-format
+msgid "«%(name)s» is already running."
+msgstr "«%(name)s» ya está en marcha."
+
+#: storageweb/core/jobs.py
+#, python-format
+msgid "%(num)s maintenance task"
+msgid_plural "%(num)s maintenance tasks"
+msgstr[0] "%(num)s tarea de mantenimiento"
+msgstr[1] "%(num)s tareas de mantenimiento"
 
 #: storageweb/core/jobs.py
 msgid "You are no longer allowed to do this here."
 msgstr "Ya no puedes hacer esto aquí."
+
+#: storageweb/core/jobs.py
+msgid "You no longer have access to this folder."
+msgstr "Ya no tienes acceso a esta carpeta."
 
 #: storageweb/core/jobs.py storageweb/core/trash/restoring.py
 #, python-format
@@ -1384,6 +1490,24 @@ msgstr "Este enlace ya no está disponible."
 msgid "That path is not valid."
 msgstr "Esa ruta no es válida."
 
+#: storageweb/core/links.py storageweb/core/posture.py storageweb/settings/fields.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile.py
+msgid "Share links"
+msgstr "Enlaces para compartir"
+
+#: storageweb/core/links.py
+msgid "Purges the revoked and expired share links, and their old history."
+msgstr "Purga los enlaces para compartir revocados y caducados, y su historial antiguo."
+
+#: storageweb/core/links.py
+msgid "Revoked or expired links deleted"
+msgstr "Enlaces revocados o caducados borrados"
+
+#: storageweb/core/links.py
+msgid "Old history entries deleted"
+msgstr "Entradas antiguas del historial borradas"
+
 #: storageweb/core/backends/__init__.py storageweb/core/locations.py
 #, python-format
 msgid "Unknown storage type: %(type)s"
@@ -1422,6 +1546,113 @@ msgstr "La copia %(name)s no existe."
 msgid "Another restore is already in progress."
 msgstr "Ya hay otra restauración en marcha."
 
+#: storageweb/core/maintenance.py storageweb/web/views/settings/maintenance.py
+msgid "It failed"
+msgstr "Falló"
+
+#: storageweb/core/maintenance.py storageweb/web/views/settings/maintenance.py
+msgid "Cancelled"
+msgstr "Cancelada"
+
+#: storageweb/core/maintenance.py
+msgid "All in order"
+msgstr "Todo en orden"
+
+#: storageweb/core/maintenance.py storageweb/web/templates/connect.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Done"
+msgstr "Hecho"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "%(num)s task failed"
+msgid_plural "%(num)s tasks failed"
+msgstr[0] "%(num)s tarea falló"
+msgstr[1] "%(num)s tareas fallaron"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "%(num)s change made"
+msgid_plural "%(num)s changes made"
+msgstr[0] "%(num)s cambio hecho"
+msgstr[1] "%(num)s cambios hechos"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "%(num)s to look at"
+msgid_plural "%(num)s to look at"
+msgstr[0] "%(num)s para revisar"
+msgstr[1] "%(num)s para revisar"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "%(num)s problem"
+msgid_plural "%(num)s problems"
+msgstr[0] "%(num)s problema"
+msgstr[1] "%(num)s problemas"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "%(num)s task run"
+msgid_plural "%(num)s tasks run"
+msgstr[0] "%(num)s tarea ejecutada"
+msgstr[1] "%(num)s tareas ejecutadas"
+
+#: storageweb/core/maintenance.py
+msgid "Close expired sessions"
+msgstr "Cerrar las sesiones caducadas"
+
+#: storageweb/core/maintenance.py
+msgid "Removes the sessions that went past their lifetime."
+msgstr "Quita las sesiones que pasaron de su duración."
+
+#: storageweb/core/maintenance.py
+msgid "Expired sessions closed"
+msgstr "Sesiones caducadas cerradas"
+
+#: storageweb/core/maintenance.py storageweb/web/views/settings/forms.py
+msgid "Audit retention"
+msgstr "Retención de la auditoría"
+
+#: storageweb/core/maintenance.py
+msgid "Deletes the audit entries older than the retention."
+msgstr "Borra las entradas de la auditoría más antiguas que la retención."
+
+#: storageweb/core/maintenance.py
+msgid "The audit retention is off (0 days): nothing is deleted."
+msgstr "La retención de la auditoría está desactivada (0 días): no se borra nada."
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "Entries older than %(days)s days deleted"
+msgstr "Entradas de más de %(days)s días borradas"
+
+#: storageweb/core/maintenance.py
+msgid "Automatic backup"
+msgstr "Copia automática"
+
+#: storageweb/core/maintenance.py
+msgid "Makes a backup (and sends it outside the server if set up)."
+msgstr "Hace una copia de seguridad (y la envía fuera del servidor, si está configurado)."
+
+#: storageweb/core/maintenance.py
+msgid "Making the backup"
+msgstr "Haciendo la copia"
+
+#: storageweb/core/maintenance.py
+msgid "Sending it outside the server"
+msgstr "Enviándola fuera del servidor"
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "Backup %(name)s made (%(size)s)."
+msgstr "Copia %(name)s hecha (%(size)s)."
+
+#: storageweb/core/maintenance.py
+#, python-format
+msgid "Not sent outside the server: %(error)s"
+msgstr "No se envió fuera del servidor: %(error)s"
+
 #: storageweb/core/maintenance.py
 msgid "The audit log is not reaching the SIEM"
 msgstr "La auditoría no está llegando al SIEM"
@@ -1458,6 +1689,26 @@ msgstr "Imagen externa no cargada:"
 #: storageweb/core/markdown.py
 msgid "open the link"
 msgstr "abrir el enlace"
+
+#: storageweb/core/monitoring.py
+msgid "Monitoring measures"
+msgstr "Medidas de la monitorización"
+
+#: storageweb/core/monitoring.py
+msgid "Measures the shared folders and tests the storage locations for the metrics."
+msgstr "Mide las carpetas compartidas y prueba las ubicaciones de almacenamiento para las métricas."
+
+#: storageweb/core/monitoring.py
+msgid "Shared folders measured"
+msgstr "Carpetas compartidas medidas"
+
+#: storageweb/core/monitoring.py
+msgid "Storage locations tested"
+msgstr "Ubicaciones de almacenamiento probadas"
+
+#: storageweb/core/monitoring.py
+msgid "Storage locations not answering"
+msgstr "Ubicaciones de almacenamiento que no responden"
 
 #: storageweb/core/named.py
 #, python-format
@@ -1578,6 +1829,26 @@ msgstr "No hay ninguna dirección de la que descargar la lista."
 msgid "file %(name)s"
 msgstr "el fichero %(name)s"
 
+#: storageweb/core/passwords.py
+msgid "Common passwords list"
+msgstr "Lista de contraseñas comunes"
+
+#: storageweb/core/passwords.py
+msgid "Downloads the list of common passwords again from its addresses (it goes to the internet)."
+msgstr "Vuelve a descargar la lista de contraseñas comunes de sus direcciones (sale a internet)."
+
+#: storageweb/core/passwords.py
+msgid "Downloading the list"
+msgstr "Descargando la lista"
+
+#: storageweb/core/passwords.py
+msgid "Passwords in the list"
+msgstr "Contraseñas en la lista"
+
+#: storageweb/core/passwords.py
+msgid "New version installed"
+msgstr "Versión nueva instalada"
+
 #: storageweb/core/pathpicker.py storageweb/core/storage.py
 msgid "That path is hidden for everyone (Hidden for everyone)."
 msgstr "Esa ruta está oculta para todos (Ocultos para todos)."
@@ -1636,6 +1907,7 @@ msgstr "Renombrar"
 #: storageweb/core/permissions.py storageweb/web/templates/_file_rows.html
 #: storageweb/web/templates/admin/groups/panel.html
 #: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/browse.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -1772,8 +2044,8 @@ msgstr ""
 "infracciones queda bloqueada."
 
 #: storageweb/core/posture.py storageweb/web/templates/admin/overview.html
-#: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/clients.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/profile.py
 msgid "API tokens"
 msgstr "Tokens de API"
@@ -1815,7 +2087,8 @@ msgstr ""
 msgid "Only with API tokens."
 msgstr "Solo con tokens de API."
 
-#: storageweb/core/posture.py storageweb/web/templates/admin/settings/backups.html
+#: storageweb/core/posture.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -1873,13 +2146,18 @@ msgid "There is no secrets key: the secrets saved from the web cannot be encrypt
 msgstr "No hay clave de los secretos: los secretos guardados desde la web no se pueden cifrar."
 
 #: storageweb/core/posture.py
+msgid "Not checked automatically."
+msgstr "No se comprueba solo."
+
+#: storageweb/core/posture.py
+#, python-format
+msgid "Checked automatically every %(num)s minutes."
+msgstr "Se comprueba solo cada %(num)s minutos."
+
+#: storageweb/core/posture.py
 #, python-format
 msgid "Checked automatically every %(num)s hours."
 msgstr "Se comprueba solo cada %(num)s horas."
-
-#: storageweb/core/posture.py
-msgid "Not checked automatically."
-msgstr "No se comprueba solo."
 
 #: storageweb/core/posture.py
 msgid "Vulnerabilities in the libraries"
@@ -1905,12 +2183,6 @@ msgstr[1] "%(num)s vulnerabilidades conocidas el %(date)s. Actualiza esas biblio
 #, python-format
 msgid "None known on %(date)s."
 msgstr "Ninguna conocida el %(date)s."
-
-#: storageweb/core/posture.py storageweb/settings/fields.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/profile.py
-msgid "Share links"
-msgstr "Enlaces para compartir"
 
 #: storageweb/core/posture.py
 msgid "Turned off: nothing can be shared with people outside."
@@ -1939,6 +2211,38 @@ msgid ""
 msgstr ""
 "No hay cuota suficiente en «%(folder)s»: quedan %(free)s de %(limit)s y esto necesita %(size)s. "
 "Libera espacio o pide más a un administrador."
+
+#: storageweb/core/quota.py
+msgid "Quota usage"
+msgstr "Uso de las cuotas"
+
+#: storageweb/core/quota.py
+msgid ""
+"Measures again how much each folder with a quota uses, to pick up what others change directly in "
+"the storage."
+msgstr ""
+"Vuelve a medir cuánto usa cada carpeta con cuota, para recoger lo que otros cambien directamente "
+"en el almacenamiento."
+
+#: storageweb/core/quota.py
+msgid "Folders with a quota measured"
+msgstr "Carpetas con cuota medidas"
+
+#: storageweb/core/quota.py
+msgid "Left for the next time"
+msgstr "Pendientes para la próxima vez"
+
+#: storageweb/core/quota.py
+msgid "Too big to count whole (at least the measure)"
+msgstr "Demasiado grandes para contarlas enteras (como mínimo lo medido)"
+
+#: storageweb/core/quota.py
+msgid "Close to their quota"
+msgstr "Cerca de su cuota"
+
+#: storageweb/core/quota.py
+msgid "Over their quota"
+msgstr "Por encima de su cuota"
 
 #: storageweb/core/roles.py
 msgid "Write a name for the role."
@@ -2095,6 +2399,18 @@ msgstr "Demasiadas miniaturas a la vez: vuelve a probar en un momento."
 msgid "The image cannot be read."
 msgstr "No se puede leer la imagen."
 
+#: storageweb/core/thumbnails.py storageweb/web/templates/admin/settings/preview.html
+msgid "Thumbnails"
+msgstr "Miniaturas"
+
+#: storageweb/core/thumbnails.py
+msgid "Deletes old thumbnails when their cache is full."
+msgstr "Borra las miniaturas antiguas cuando su caché está llena."
+
+#: storageweb/core/thumbnails.py
+msgid "Old or unused thumbnails deleted"
+msgstr "Miniaturas antiguas o sin usar borradas"
+
 #: storageweb/core/tokens.py
 msgid "Read (list and download)"
 msgstr "Lectura (listar y descargar)"
@@ -2164,6 +2480,19 @@ msgstr "Se han recibido más datos de los declarados"
 #: storageweb/core/uploads.py
 msgid "The upload is incomplete"
 msgstr "La subida está incompleta"
+
+#: storageweb/core/uploads.py storageweb/web/templates/admin/settings/system.html
+msgid "Unfinished uploads"
+msgstr "Subidas a medias"
+
+#: storageweb/core/uploads.py
+msgid "Deletes the parts of large uploads that were never finished."
+msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
+
+#: storageweb/core/uploads.py
+#, python-format
+msgid "Uploads unfinished for more than %(hours)s hours deleted"
+msgstr "Subidas a medias de hace más de %(hours)s horas borradas"
 
 #: storageweb/core/backends/__init__.py
 #, python-format
@@ -2504,6 +2833,58 @@ msgstr "Nextcloud y ownCloud: https://servidor/remote.php/dav/files/USUARIO/"
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr "Carpeta dentro de esa dirección donde va todo (vacía = su raíz)."
 
+#: storageweb/core/trash/checking.py storageweb/web/views/settings/maintenance.py
+msgid "Check the trash"
+msgstr "Comprobar la papelera"
+
+#: storageweb/core/trash/checking.py
+msgid ""
+"Takes out of the trash what is no longer on the storage, and brings back the orphan items found "
+"in .sw-trash."
+msgstr ""
+"Saca de la papelera lo que ya no está en el almacenamiento y recupera lo huérfano que encuentre "
+"en .sw-trash."
+
+#: storageweb/core/trash/checking.py
+msgid "Items checked"
+msgstr "Elementos revisados"
+
+#: storageweb/core/trash/checking.py
+msgid "Trash folders"
+msgstr "Papeleras"
+
+#: storageweb/core/trash/checking.py
+msgid "No longer on the storage (taken out of the trash)"
+msgstr "Ya no estaban en el almacenamiento (salen de la papelera)"
+
+#: storageweb/core/trash/checking.py
+msgid "Orphans brought back"
+msgstr "Huérfanos recuperados"
+
+#: storageweb/core/trash/checking.py
+msgid "Leftovers deleted"
+msgstr "Restos borrados"
+
+#: storageweb/core/trash/checking.py
+msgid "Places that did not answer"
+msgstr "Sitios que no respondieron"
+
+#: storageweb/core/trash/checking.py
+msgid "Part of the round: it goes on in the next pass."
+msgstr "Parte de la vuelta: sigue en la próxima pasada."
+
+#: storageweb/core/trash/checking.py
+msgid "Measure the trash"
+msgstr "Medir la papelera"
+
+#: storageweb/core/trash/checking.py
+msgid "Finishes measuring the large folders that were deleted."
+msgstr "Termina de medir las carpetas grandes que se borraron."
+
+#: storageweb/core/trash/checking.py
+msgid "Deleted folders measured"
+msgstr "Carpetas borradas medidas"
+
 #: storageweb/core/trash/limits.py
 #, python-format
 msgid "The trash of %(num)s folder is almost full"
@@ -2515,6 +2896,22 @@ msgstr[1] "La papelera de %(num)s carpetas está casi llena"
 #, python-format
 msgid "When it passes its limit, the cleanup deletes the oldest for good: %(names)s."
 msgstr "Al pasar de su límite, la limpieza elimina para siempre lo más antiguo: %(names)s."
+
+#: storageweb/core/trash/limits.py
+msgid "Trash cleanup"
+msgstr "Limpieza de la papelera"
+
+#: storageweb/core/trash/limits.py
+msgid "Deletes for good what is past the days or the size of the trash."
+msgstr "Elimina para siempre lo que pasa de los días o del tamaño de la papelera."
+
+#: storageweb/core/trash/limits.py
+msgid "Deleted for good for their age"
+msgstr "Eliminados para siempre por antigüedad"
+
+#: storageweb/core/trash/limits.py
+msgid "Deleted for good to stay under the size limit"
+msgstr "Eliminados para siempre por el límite de tamaño"
 
 #: storageweb/core/trash/listing.py
 #, python-format
@@ -2760,11 +3157,6 @@ msgstr "Mapeo grupo / App Role → rol"
 #: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Recalculate the role on every sign-in according to the mapping"
 msgstr "Recalcular el rol en cada inicio de sesión según el mapeo"
-
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/views/settings/entra.py
-msgid "Check accounts against Entra ID every (minutes)"
-msgstr "Revisar las cuentas contra Entra ID cada (minutos)"
 
 #: storageweb/providers/entra/method.py storageweb/providers/entra/register.py
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -3279,6 +3671,19 @@ msgstr "Nombre de la aplicación"
 msgid "Default language"
 msgstr "Idioma por defecto"
 
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+msgid "«Per page» options"
+msgstr "Opciones de «Por página»"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/views/settings/forms.py
+msgid "«Per page» by default"
+msgstr "«Por página» de serie"
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
 msgid "Name users type in the browser"
 msgstr "Nombre que escriben los usuarios en el navegador"
@@ -3303,11 +3708,6 @@ msgstr "Crear carpetas compartidas si no existen"
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
 msgid "Show hidden files"
 msgstr "Mostrar archivos ocultos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/views/settings/forms.py
-msgid "Measure the quota usage again every (minutes)"
-msgstr "Volver a medir el uso de las cuotas cada (minutos)"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/quotas.html
 #: storageweb/web/views/settings/forms.py
@@ -3338,11 +3738,6 @@ msgstr "Descartar las subidas a medias tras (horas)"
 #: storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr "Elementos que se muestran de una vez"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
-msgid "Items in Recent"
-msgstr "Elementos en Recientes"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
 msgid "Folders with many items"
@@ -3391,7 +3786,7 @@ msgstr "Carpetas compartidas"
 #: storageweb/settings/fields.py storageweb/web/nav.py storageweb/web/templates/admin/overview.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/base.html
 #: storageweb/web/templates/trash.html storageweb/web/templates/trash_item.html
-#: storageweb/web/views/jobs.py
+#: storageweb/web/views/jobs.py storageweb/web/views/settings/maintenance.py
 msgid "Trash"
 msgstr "Papelera"
 
@@ -3535,11 +3930,6 @@ msgstr "Rechazar las contraseñas que aparecen en filtraciones conocidas (Have I
 msgid "Download the list from"
 msgstr "Descargar la lista de"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/vulnerabilities.html
-#: storageweb/web/views/settings/forms.py
-msgid "Check the libraries automatically every (hours)"
-msgstr "Comprobar las bibliotecas automáticamente cada (horas)"
-
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/views/settings/forms.py
 msgid "Minimum password length"
@@ -3604,24 +3994,32 @@ msgstr "No abrir nunca en el visor"
 msgid "Keep the audit log (days)"
 msgstr "Conservar la auditoría (días)"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auto_backups.html
-msgid "Automatic backup every (hours)"
-msgstr "Copia automática cada (horas)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auto_backups.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/views/settings/forms.py
 msgid "Backups to keep"
 msgstr "Copias que se conservan"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auto_backups.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
 msgid "Also send backups to"
 msgstr "Enviar también las copias a"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auto_backups.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
 msgid "Folder in the location"
 msgstr "Carpeta en la ubicación"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auto_backups.html
+#: storageweb/settings/fields.py storageweb/web/views/settings/maintenance.py
+msgid "The scheduler looks every (seconds)"
+msgstr "El programador mira cada (segundos)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "How often each task runs"
+msgstr "Cada cuánto se ejecuta cada tarea"
+
+#: storageweb/settings/fields.py
+msgid "At what time each task runs"
+msgstr "A qué hora va cada tarea"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/views/settings/forms.py
 msgid "Backups to keep in the location"
 msgstr "Copias que se conservan en la ubicación"
@@ -3696,6 +4094,16 @@ msgstr "activado"
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "tables.page_sizes must have between %(low)s and %(high)s values"
+msgstr "tables.page_sizes tiene que tener entre %(low)s y %(high)s valores"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "tables.per_page must be one of the «Per page» options (%(values)s)"
+msgstr "tables.per_page tiene que ser una de las opciones de «Por página» (%(values)s)"
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "Invalid JSON in %(path)s: %(error)s"
 msgstr "JSON inválido en %(path)s: %(error)s"
 
@@ -3708,6 +4116,43 @@ msgstr "%(path)s debe contener un objeto JSON"
 #, python-format
 msgid "Setting %(section)s must be an object"
 msgstr "El ajuste %(section)s debe ser un objeto"
+
+#: storageweb/settings/loader.py
+msgid "maintenance.schedule must be an object: the task name and its minutes"
+msgstr "maintenance.schedule tiene que ser un objeto: el nombre de cada tarea y sus minutos"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "maintenance.schedule: %(name)s is not a task name"
+msgstr "maintenance.schedule: %(name)s no es un nombre de tarea"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "maintenance.schedule.%(name)s: minutes from %(min)s to %(max)s, or 0 (never)"
+msgstr "maintenance.schedule.%(name)s: minutos de %(min)s a %(max)s, o 0 (nunca)"
+
+#: storageweb/settings/loader.py
+msgid "maintenance.schedule_at must be an object: the task name and its time"
+msgstr "maintenance.schedule_at tiene que ser un objeto: el nombre de la tarea y su hora"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "maintenance.schedule_at: %(name)s is not a task name"
+msgstr "maintenance.schedule_at: %(name)s no es un nombre de tarea"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid ""
+"maintenance.schedule_at.%(name)s: times like 03:00 (or 03:00,15:00), with the days of the week in"
+" front (1,3,5 03:00; 1 = Monday) or the days of the month (m1,15 03:00)"
+msgstr ""
+"maintenance.schedule_at.%(name)s: horas como 03:00 (o 03:00,15:00), con los días de la semana "
+"delante (1,3,5 03:00; 1 = lunes) o los del mes (m1,15 03:00)"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "timezone: %(name)s is not a time zone (like Europe/Madrid)"
+msgstr "timezone: %(name)s no es una zona horaria (como Europe/Madrid)"
 
 #: storageweb/settings/loader.py
 msgid ""
@@ -3831,11 +4276,6 @@ msgstr "storage.page_size debe estar entre %(low)s y %(high)s"
 #, python-format
 msgid "storage.listing_mode must be one of: %(values)s"
 msgstr "storage.listing_mode debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.quota_refresh_minutes cannot be more than %(num)s"
-msgstr "storage.quota_refresh_minutes no puede ser más de %(num)s"
 
 #: storageweb/settings/loader.py
 #, python-format
@@ -4206,7 +4646,7 @@ msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
 msgid "Your session has ended. Sign in again."
 msgstr "Tu sesión ha terminado. Vuelve a entrar."
 
-#: storageweb/web/guards.py
+#: storageweb/web/guards.py storageweb/web/views/jobs.py
 msgid "This section is for administrators only."
 msgstr "Esta sección es solo para administradores."
 
@@ -4471,6 +4911,7 @@ msgstr "%(done)s de %(total)s eliminados para siempre."
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_item_rows.html
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/_trash_list_rows.html
 #: storageweb/web/templates/_trash_rows.html storageweb/web/templates/trash_item.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Delete for good"
 msgstr "Eliminar para siempre"
 
@@ -4546,27 +4987,65 @@ msgstr "Cancelado."
 msgid "Stopped: %(reason)s"
 msgstr "Se paró: %(reason)s"
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "Background tasks"
+msgstr "Tareas en segundo plano"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_maintenance_views.html
 #, python-format
-msgid "%(num)s could not be done."
-msgstr "%(num)s no se han podido hacer."
+msgid "See the detail in %(page)s"
+msgstr "Ver el detalle en %(page)s"
 
-#: storageweb/web/js_messages.py
-msgid "See how it is going"
-msgstr "Ver cómo va"
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "It has not run yet."
+msgstr "Todavía no se ha ejecutado."
 
-#: storageweb/web/js_messages.py
-msgid "See the result"
-msgstr "Ver el resultado"
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/security_status.html
+#: storageweb/web/templates/link_activity.html storageweb/web/templates/recent.html
+msgid "When"
+msgstr "Cuándo"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "Who"
+msgstr "Quién"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "Took"
+msgstr "Tardó"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "Result"
+msgstr "Resultado"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#, python-format
+msgid "History of «%(name)s»"
+msgstr "Historial de «%(name)s»"
 
 #: storageweb/web/js_messages.py
 msgid "Keep working in the background"
 msgstr "Seguir en segundo plano"
 
 #: storageweb/web/js_messages.py
+msgid "See how it is going"
+msgstr "Ver cómo va"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Running…"
+msgstr "En marcha…"
+
+#: storageweb/web/js_messages.py
 #, python-format
-msgid "Now: %(name)s"
-msgstr "Ahora: %(name)s"
+msgid "Took %(time)s"
+msgstr "Tardó %(time)s"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s could not be done."
+msgstr "%(num)s no se han podido hacer."
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_file_rows.html
 msgid "It may take a while: this storage copies each file to move it."
@@ -4616,7 +5095,7 @@ msgstr "Todavía no coinciden."
 msgid "Close"
 msgstr "Cerrar"
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
 msgid "Never"
 msgstr "Nunca"
 
@@ -4674,7 +5153,7 @@ msgid "Anyone with this link can open it:"
 msgstr "Cualquiera con este enlace puede abrirlo:"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/mfa_codes.html
+#: storageweb/web/templates/mfa_codes.html storageweb/web/views/settings/maintenance.py
 msgid "Copy"
 msgstr "Copiar"
 
@@ -4715,20 +5194,6 @@ msgstr "Examinar"
 #, python-format
 msgid "Sort by %(column)s"
 msgstr "Ordenar por %(column)s"
-
-#: storageweb/web/js_messages.py
-#, python-format
-msgid "Newest versions: %(done)s of %(total)s"
-msgstr "Versiones más nuevas: %(done)s de %(total)s"
-
-#: storageweb/web/js_messages.py
-msgid "Asking the vulnerability database…"
-msgstr "Preguntando a la base de vulnerabilidades…"
-
-#: storageweb/web/js_messages.py
-#, python-format
-msgid "Severity of each vulnerability: %(done)s of %(total)s"
-msgstr "Gravedad de cada vulnerabilidad: %(done)s de %(total)s"
 
 #: storageweb/web/js_messages.py
 msgid "Starting…"
@@ -4781,7 +5246,8 @@ msgstr "Volver a la predeterminada"
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/search.html
 #: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/admin/user_import.html
-#: storageweb/web/templates/base.html storageweb/web/templates/search.html
+#: storageweb/web/templates/base.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/search.html
 msgid "Search"
 msgstr "Buscar"
 
@@ -4806,6 +5272,15 @@ msgstr "Quitar %(name)s"
 #, python-format
 msgid "%(value)s is not a file extension"
 msgstr "%(value)s no es una extensión de archivo"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(value)s is not a whole number from 1 to 1000"
+msgstr "%(value)s no es un número entero de 1 a 1000"
+
+#: storageweb/web/js_messages.py
+msgid "Add at least one option."
+msgstr "Añade al menos una opción."
 
 #: storageweb/web/js_messages.py
 msgid "The change is applied when you save the page."
@@ -4886,6 +5361,11 @@ msgstr "¿Descartar los %(count)s cambios sin guardar de todas las páginas?"
 msgid "1 unsaved change"
 msgstr "1 cambio sin guardar"
 
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Settings that do not have their default value: %(num)s"
+msgstr "Ajustes que no tienen su valor de serie: %(num)s"
+
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/edit.html storageweb/web/templates/profile.html
 msgid "Save"
@@ -4901,7 +5381,8 @@ msgid "People"
 msgstr "Personas"
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
 #: storageweb/web/views/admin/users.py
@@ -4997,11 +5478,6 @@ msgstr "Estado de la seguridad"
 msgid "Key figures, what is right and what to review, and the latest security events"
 msgstr "Cifras clave, qué está bien y qué revisar, y los últimos sucesos de seguridad"
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview.html
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Vulnerabilities"
-msgstr "Vulnerabilidades"
-
 #: storageweb/web/nav.py
 msgid "Known vulnerabilities and new versions of the installed libraries"
 msgstr "Vulnerabilidades conocidas y versiones nuevas de las bibliotecas instaladas"
@@ -5068,8 +5544,8 @@ msgid "General and branding"
 msgstr "General y marca"
 
 #: storageweb/web/nav.py
-msgid "Name, default language, logo and color"
-msgstr "Nombre, idioma por defecto, logo y color"
+msgid "Name, default language, tables and lists, logo and color"
+msgstr "Nombre de la aplicación, idioma por defecto, tablas y listas, logo y color"
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth.html
 #: storageweb/web/templates/admin/settings/system.html
@@ -5112,24 +5588,19 @@ msgstr "Vista previa"
 msgid "Text and Markdown viewer, diagrams and which files open"
 msgstr "Visor de texto y Markdown, diagramas y qué archivos se abren"
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/views/settings/forms.py
-msgid "Automatic backups"
-msgstr "Copias automáticas"
+#: storageweb/web/nav.py
+msgid "Create, restore, automatic and outside the server"
+msgstr "Crear, restaurar, automáticas y fuera del servidor"
 
 #: storageweb/web/nav.py
-msgid "How often, how many and the copy outside the server"
-msgstr "Cada cuánto, cuántas y la copia fuera del servidor"
-
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/backup_restore.html
-msgid "Backups and database"
-msgstr "Copias y base de datos"
+msgid "Maintenance"
+msgstr "Mantenimiento"
 
 #: storageweb/web/nav.py
-msgid "Create, download, restore and delete backups"
-msgstr "Crear, descargar, restaurar y borrar copias"
+msgid "Scheduled tasks: how often, run them now, history; the database"
+msgstr "Tareas programadas: cada cuánto, ejecutarlas ahora, historial; la base de datos"
 
-#: storageweb/web/nav.py
+#: storageweb/web/nav.py storageweb/web/views/settings/maintenance.py
 msgid "Monitoring"
 msgstr "Monitorización"
 
@@ -5161,7 +5632,9 @@ msgstr "Operación · se aplica al momento"
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/ips.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html
@@ -5171,7 +5644,7 @@ msgstr "Operación · se aplica al momento"
 msgid "Actions"
 msgstr "Acciones"
 
-#: storageweb/web/search.py storageweb/web/templates/admin/audit.html
+#: storageweb/web/search.py storageweb/web/templates/_pager.html
 #: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
 msgid "Pages"
 msgstr "Páginas"
@@ -5296,7 +5769,7 @@ msgstr ""
 msgid "Person"
 msgstr "Persona"
 
-#: storageweb/web/templates/_link_filter.html
+#: storageweb/web/templates/_link_filter.html storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
 #: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
@@ -5390,6 +5863,42 @@ msgstr "Código"
 #: storageweb/web/templates/_mfa_setup.html
 msgid "Turn on"
 msgstr "Activar"
+
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+#, python-format
+msgid "%(first)s–%(last)s of %(total)s"
+msgstr "%(first)s–%(last)s de %(total)s"
+
+#: storageweb/web/templates/_pager.html
+msgid "Per page"
+msgstr "Por página"
+
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+msgid "Apply"
+msgstr "Aplicar"
+
+#: storageweb/web/templates/_pager.html
+msgid "First"
+msgstr "Primera"
+
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+msgid "Previous"
+msgstr "Anterior"
+
+#: storageweb/web/templates/_pager.html storageweb/web/templates/browse.html
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "Página %(page)s de %(pages)s"
+
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+msgid "Next"
+msgstr "Siguiente"
+
+#: storageweb/web/templates/_pager.html
+msgid "Last"
+msgstr "Última"
 
 #: storageweb/web/templates/_passkeys.html
 msgid "Name, e.g. Work laptop"
@@ -5510,6 +6019,7 @@ msgstr "Ruta"
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
@@ -5527,6 +6037,7 @@ msgstr "Tipo"
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/search.html storageweb/web/templates/share.html
 #: storageweb/web/templates/trash_item.html
@@ -5590,6 +6101,7 @@ msgstr "Quitar selección"
 
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/browse.html
 msgid "Select all"
@@ -5642,6 +6154,7 @@ msgid "Main"
 msgstr "Principal"
 
 #: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/base.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Files"
 msgstr "Archivos"
 
@@ -5812,21 +6325,6 @@ msgstr ""
 msgid "Items %(first)s–%(last)s of %(total)s"
 msgstr "Elementos %(first)s–%(last)s de %(total)s"
 
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
-msgid "Previous"
-msgstr "Anterior"
-
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/browse.html
-#, python-format
-msgid "Page %(page)s of %(pages)s"
-msgstr "Página %(page)s de %(pages)s"
-
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
-msgid "Next"
-msgstr "Siguiente"
-
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html storageweb/web/templates/browse.html
 msgid "Load more"
@@ -5866,10 +6364,6 @@ msgstr "Selecciona un archivo o una carpeta para ver su detalle."
 #, python-format
 msgid "Connect %(app)s"
 msgstr "Conectar %(app)s"
-
-#: storageweb/web/templates/connect.html
-msgid "Done"
-msgstr "Hecho"
 
 #: storageweb/web/templates/connect.html
 #, python-format
@@ -6129,14 +6623,10 @@ msgstr "de %(num)s permitidas"
 msgid "Last access"
 msgstr "Último acceso"
 
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/link_activity.html
 msgid "History"
 msgstr "Historial"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/link_activity.html storageweb/web/templates/recent.html
-msgid "When"
-msgstr "Cuándo"
 
 #: storageweb/web/templates/link_activity.html
 msgid "File or folder"
@@ -6343,6 +6833,7 @@ msgstr "Contraseña actual"
 msgid "On"
 msgstr "Activada"
 
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "Off"
 msgstr "Desactivada"
@@ -6499,7 +6990,7 @@ msgstr ""
 "¿Desactivar la verificación en dos pasos? Se quitan la aplicación, todas tus passkeys y los "
 "códigos de recuperación."
 
-#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile.html
 msgid "Open sessions"
@@ -6590,6 +7081,8 @@ msgstr "Tipo"
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/list.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/profile.html
@@ -6656,6 +7149,27 @@ msgstr ""
 "Lo último que has abierto, descargado o subido desde la web. La unidad de red y la sincronización"
 " de VS Code no cuentan."
 
+#: storageweb/web/templates/recent.html
+msgid "Search in Recent"
+msgstr "Buscar en Recientes"
+
+#: storageweb/web/templates/recent.html
+msgid "Search in Recent…"
+msgstr "Buscar en Recientes…"
+
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/audit.html
+#: storageweb/web/templates/recent.html
+msgid "Clear"
+msgstr "Limpiar"
+
+#: storageweb/web/templates/recent.html
+msgid "Clear Recent"
+msgstr "Limpiar Recientes"
+
+#: storageweb/web/templates/recent.html
+msgid "Clear Recent? Only the list is cleared: the files are not touched."
+msgstr "¿Limpiar Recientes? Solo se limpia la lista: los archivos no se tocan."
+
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/recent.html
 msgid "In the trash"
 msgstr "En la papelera"
@@ -6671,6 +7185,33 @@ msgstr "Editado"
 #: storageweb/web/templates/recent.html
 msgid "Opened or downloaded"
 msgstr "Abierto o descargado"
+
+#: storageweb/web/templates/recent.html
+#, python-format
+msgid "Go to the folder of «%(name)s»"
+msgstr "Ir a la carpeta de «%(name)s»"
+
+#: storageweb/web/templates/admin/settings/security_status.html storageweb/web/templates/recent.html
+msgid "Go"
+msgstr "Ir"
+
+#: storageweb/web/templates/recent.html
+#, python-format
+msgid "Remove «%(name)s» from Recent"
+msgstr "Quitar «%(name)s» de Recientes"
+
+#: storageweb/web/templates/recent.html
+#, python-format
+msgid "Nothing in Recent matches «%(query)s»"
+msgstr "Nada en Recientes coincide con «%(query)s»"
+
+#: storageweb/web/templates/recent.html
+msgid "The search looks at the name and the folder of each file, without minding accents or capitals."
+msgstr "Se busca en el nombre y la carpeta de cada archivo, sin mirar acentos ni mayúsculas."
+
+#: storageweb/web/templates/recent.html
+msgid "Clear the search"
+msgstr "Quitar la búsqueda"
 
 #: storageweb/web/templates/recent.html
 msgid "Nothing recent yet"
@@ -6841,7 +7382,8 @@ msgstr "Buscar en la papelera…"
 msgid "All"
 msgstr "Todos"
 
-#: storageweb/web/templates/trash.html storageweb/web/templates/view.html
+#: storageweb/web/templates/admin/settings/maintenance.html storageweb/web/templates/trash.html
+#: storageweb/web/templates/view.html
 msgid "View"
 msgstr "Vista"
 
@@ -6849,7 +7391,7 @@ msgstr "Vista"
 msgid "Explorer"
 msgstr "Explorador"
 
-#: storageweb/web/templates/trash.html
+#: storageweb/web/templates/trash.html storageweb/web/views/settings/maintenance.py
 msgid "Empty the trash"
 msgstr "Vaciar la papelera"
 
@@ -7111,18 +7653,9 @@ msgstr "No es el valor predeterminado"
 msgid "changed"
 msgstr "modificado"
 
-#: storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/views/settings/maintenance.py
 msgid "Panels"
 msgstr "Paneles"
-
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/audit.html
-msgid "Clear"
-msgstr "Limpiar"
-
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/users.py
-msgid "Disabled"
-msgstr "Deshabilitado"
 
 #: storageweb/web/templates/admin/_user_import_results.html
 msgid ""
@@ -7196,30 +7729,23 @@ msgstr ""
 "Se cierran sus sesiones abiertas y entrará con la nueva. Dásela por un medio seguro; luego puede "
 "cambiarla en Mi perfil."
 
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/users.html
-#, python-format
-msgid "%(first)s–%(last)s of %(total)s"
-msgstr "%(first)s–%(last)s de %(total)s"
-
-#: storageweb/web/templates/admin/audit.html
-msgid "Per page"
-msgstr "Por página"
-
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/users.html
-msgid "Apply"
-msgstr "Aplicar"
-
-#: storageweb/web/templates/admin/audit.html
-msgid "First"
-msgstr "Primera"
-
-#: storageweb/web/templates/admin/audit.html
-msgid "Last"
-msgstr "Última"
-
 #: storageweb/web/templates/admin/audit.html
 msgid "Retention, levels and SIEM"
 msgstr "Retención, niveles y SIEM"
+
+#: storageweb/web/templates/admin/audit.html
+#, python-format
+msgid "Last cleanup: %(date)s"
+msgstr "Última limpieza: %(date)s"
+
+#: storageweb/web/templates/admin/audit.html
+msgid "Clean the audit log now"
+msgstr "Limpiar la auditoría ahora"
+
+#: storageweb/web/templates/admin/audit.html
+#, python-format
+msgid "Remove the audit entries older than %(days)s days?"
+msgstr "¿Borrar las entradas de auditoría de hace más de %(days)s días?"
 
 #: storageweb/web/templates/admin/audit.html
 msgid "Action (login, upload, delete…)"
@@ -7238,7 +7764,7 @@ msgstr "Todos los niveles"
 msgid "%(level)s and above"
 msgstr "%(level)s y superiores"
 
-#: storageweb/web/templates/admin/audit.html
+#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/_advisories.html
 msgid "Filter"
 msgstr "Filtrar"
 
@@ -7416,7 +7942,7 @@ msgstr[1] "%(num)s guardadas"
 msgid "none yet"
 msgstr "ninguna todavía"
 
-#: storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/overview.html storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s item"
 msgid_plural "%(num)s items"
@@ -8953,6 +9479,18 @@ msgstr[0] "%(num)s con una versión más nueva"
 msgstr[1] "%(num)s con una versión más nueva"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Only with a newer version"
+msgstr "Solo con una versión más nueva"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Only with vulnerabilities"
+msgstr "Solo con vulnerabilidades"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "None matches the filter."
+msgstr "Ninguna cumple el filtro."
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Library"
 msgstr "Biblioteca"
@@ -8965,11 +9503,6 @@ msgstr "Instalada"
 #: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Newest"
 msgstr "Más nueva"
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Known vulnerabilities"
-msgstr "Vulnerabilidades conocidas"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
@@ -9018,6 +9551,7 @@ msgid "Back to the default value: %(value)s"
 msgstr "Volver al valor predeterminado: %(value)s"
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Reset"
 msgstr "Restablecer"
@@ -9038,6 +9572,274 @@ msgstr[1] "%(num)s usuarios"
 #: storageweb/web/templates/admin/settings/_macros.html
 msgid "Enabled"
 msgstr "Activado"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Changed: not as by default"
+msgstr "Cambiada: no va como de serie"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "How often: %(name)s"
+msgstr "Cada cuánto: %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "change it in Panels"
+msgstr "se cambia en Paneles"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Never (only by hand)"
+msgstr "Nunca (solo a mano)"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "by default"
+msgstr "de serie"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "Back to: %(every)s"
+msgstr "Volver a: %(every)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "It is scheduled in"
+msgstr "Se programa en"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Off now: it needs something turned on in"
+msgstr "Apagada ahora: hay que activar algo en"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Other…"
+msgstr "Otra…"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Amount"
+msgstr "Cantidad"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "Which days: %(name)s"
+msgstr "Qué días: %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every day"
+msgid_plural "Every %(num)s days"
+msgstr[0] "Cada día"
+msgstr[1] "Cada %(num)s días"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Some days of the week"
+msgstr "Unos días de la semana"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Some days of the month"
+msgstr "Unos días del mes"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Days of the week"
+msgstr "Días de la semana"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "days"
+msgstr "días"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Days of the month"
+msgstr "Días del mes"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "at"
+msgstr "a las"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "At what time: %(name)s"
+msgstr "A qué hora: %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "(several: 03:00, 15:00)"
+msgstr "(varias: 03:00, 15:00)"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Unit"
+msgstr "Unidad"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "minutes"
+msgstr "minutos"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "hours"
+msgstr "horas"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Task"
+msgstr "Tarea"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "How often"
+msgstr "Cada cuánto"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "By default"
+msgstr "De serie"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Next run"
+msgstr "Próxima"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#, python-format
+msgid "%(num)s task"
+msgid_plural "%(num)s tasks"
+msgstr[0] "%(num)s tarea"
+msgstr[1] "%(num)s tareas"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "%(num)s changed"
+msgid_plural "%(num)s changed"
+msgstr[0] "%(num)s cambiada"
+msgstr[1] "%(num)s cambiadas"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Tasks"
+msgstr "Tareas"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Every"
+msgstr "Cada"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "elsewhere"
+msgstr "en otra página"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Yesterday, today and tomorrow"
+msgstr "Ayer, hoy y mañana"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "now"
+msgstr "ahora"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "done, coloured by how it went"
+msgstr "hechas, del color de cómo fueron"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "the ones coming"
+msgstr "las que vienen"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "How: %(name)s"
+msgstr "Cómo: %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Every so often"
+msgstr "Cada cierto tiempo"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "At a time"
+msgstr "A una hora"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "The last one: %(when)s"
+msgstr "La última: %(when)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "The last %(num)s (from the oldest to the newest)"
+msgstr "Las últimas %(num)s (de la más antigua a la más nueva)"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "How the last runs went"
+msgstr "Cómo fueron las últimas ejecuciones"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#, python-format
+msgid "Select «%(name)s»"
+msgstr "Elegir «%(name)s»"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "done or fixed"
+msgstr "hecho o arreglado"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "to look at"
+msgstr "para revisar"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "a problem"
+msgstr "un problema"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Change"
+msgstr "Cambiar"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#, python-format
+msgid "Change in %(page)s"
+msgstr "Cambiar en %(page)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Run now"
+msgstr "Ejecutar ahora"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#, python-format
+msgid "Run «%(name)s» now"
+msgstr "Ejecutar «%(name)s» ahora"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Last time"
+msgstr "Última vez"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "See the detail"
+msgstr "Ver el detalle"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "by %(name)s"
+msgstr "por %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Run the group"
+msgstr "Ejecutar el grupo"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "What comes next"
+msgstr "Lo que viene"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "The latest"
+msgstr "Lo último"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Off (only by hand):"
+msgstr "Desactivadas (solo a mano):"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "The last 12"
+msgstr "Las últimas 12"
+
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Last / next"
+msgstr "Última / próxima"
 
 #: storageweb/web/templates/admin/settings/audit_settings.html
 msgid "Retention and levels"
@@ -9177,44 +9979,13 @@ msgstr ""
 "Las reglas de las contraseñas de las cuentas locales (longitud, tipos de caracteres, comunes y "
 "prohibidas) están en"
 
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid "Schedule"
-msgstr "Programación"
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid "0 = never from the service (the systemd timer storageweb-backup.timer can do it instead)."
-msgstr "0 = nunca desde el servicio (puede hacerlo el timer de systemd storageweb-backup.timer)."
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-#: storageweb/web/templates/admin/settings/backups.html
-msgid "Outside the server"
-msgstr "Fuera del servidor"
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid "Copy outside the server"
-msgstr "Copia fuera del servidor"
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid ""
-"If the server is lost, so are the backups in its own disk. Each backup can also go to a storage "
-"location (S3, a NAS by SMB, SFTP…). They carry the database and the keys: use a location only the"
-" administrators can reach."
-msgstr ""
-"Si se pierde el servidor, se pierden también las copias de su disco. Cada copia puede ir además a"
-" una ubicación de almacenamiento (S3, un NAS por SMB, SFTP…). Llevan la base de datos y las "
-"claves: usa una ubicación a la que solo lleguen los administradores."
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid "Nowhere else (only this server)"
-msgstr "A ningún otro sitio (solo este servidor)"
-
-#: storageweb/web/templates/admin/settings/auto_backups.html
-msgid "Add a storage location"
-msgstr "Añadir una ubicación de almacenamiento"
-
 #: storageweb/web/templates/admin/settings/backup_restore.html storageweb/web/views/settings/backups.py
 msgid "Restore a backup"
 msgstr "Restaurar una copia de seguridad"
+
+#: storageweb/web/templates/admin/settings/backup_restore.html
+msgid "Backups and database"
+msgstr "Copias y base de datos"
 
 #: storageweb/web/templates/admin/settings/backup_restore.html
 msgid "Made on"
@@ -9284,36 +10055,6 @@ msgid "Restore this backup"
 msgstr "Restaurar esta copia"
 
 #: storageweb/web/templates/admin/settings/backups.html
-msgid "Audit entries"
-msgstr "Entradas de auditoría"
-
-#: storageweb/web/templates/admin/settings/backups.html
-#, python-format
-msgid "since %(date)s"
-msgstr "desde el %(date)s"
-
-#: storageweb/web/templates/admin/settings/backups.html
-msgid "Last audit cleanup"
-msgstr "Última limpieza de la auditoría"
-
-#: storageweb/web/templates/admin/settings/backups.html storageweb/web/views/settings/backups.py
-msgid "Compact the database"
-msgstr "Compactar la base de datos"
-
-#: storageweb/web/templates/admin/settings/backups.html
-msgid "Clean the audit log now"
-msgstr "Limpiar la auditoría ahora"
-
-#: storageweb/web/templates/admin/settings/backups.html
-#, python-format
-msgid "Remove the audit entries older than %(days)s days?"
-msgstr "¿Borrar las entradas de auditoría de hace más de %(days)s días?"
-
-#: storageweb/web/templates/admin/settings/backups.html storageweb/web/views/admin/audit.py
-msgid "Export the audit log (CSV)"
-msgstr "Exportar la auditoría (CSV)"
-
-#: storageweb/web/templates/admin/settings/backups.html
 #, python-format
 msgid ""
 "Database, config.json and secret_key, in %(folder)s. Files are not included: back them up with "
@@ -9367,16 +10108,52 @@ msgid "file"
 msgstr "fichero"
 
 #: storageweb/web/templates/admin/settings/backups.html
-msgid "See the backups there"
-msgstr "Ver las copias de allí"
+msgid "Automatic backups"
+msgstr "Copias automáticas"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "How often the service makes one is set in"
+msgstr "Cada cuánto la hace el servicio se programa en"
+
+#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/quotas.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Maintenance → Schedule"
+msgstr "Mantenimiento → Programación"
 
 #: storageweb/web/templates/admin/settings/backups.html
 msgid ""
-"Backups are only in this server. To also keep them somewhere else (S3, a NAS…), choose a storage "
-"location in"
+"(the task «Automatic backup»; by default, never). If the systemd timer storageweb-backup.timer "
+"makes them, leave it on Never."
 msgstr ""
-"Las copias solo están en este servidor. Para guardarlas también en otro sitio (S3, un NAS…), "
-"elige una ubicación de almacenamiento en"
+"(la tarea «Copia automática»; de serie, nunca). Si las hace el timer de systemd storageweb-"
+"backup.timer, déjala en Nunca."
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "Outside the server"
+msgstr "Fuera del servidor"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "Copy outside the server"
+msgstr "Copia fuera del servidor"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid ""
+"If the server is lost, so are the backups in its own disk. Each backup can also go to a storage "
+"location (S3, a NAS by SMB, SFTP…). They carry the database and the keys: use a location only the"
+" administrators can reach."
+msgstr ""
+"Si se pierde el servidor, se pierden también las copias de su disco. Cada copia puede ir además a"
+" una ubicación de almacenamiento (S3, un NAS por SMB, SFTP…). Llevan la base de datos y las "
+"claves: usa una ubicación a la que solo lleguen los administradores."
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "Nowhere else (only this server)"
+msgstr "A ningún otro sitio (solo este servidor)"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "Add a storage location"
+msgstr "Añadir una ubicación de almacenamiento"
 
 #: storageweb/web/templates/admin/settings/backups.html
 #, python-format
@@ -9413,6 +10190,10 @@ msgstr "Allí todavía no hay copias"
 #: storageweb/web/templates/admin/settings/backups.html
 msgid "To restore one, bring it to this server first: it appears in the list above."
 msgstr "Para restaurar una, tráela antes a este servidor: aparece en la lista de arriba."
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "See the backups there"
+msgstr "Ver las copias de allí"
 
 #: storageweb/web/templates/admin/settings/clients.html
 msgid ""
@@ -9903,10 +10684,6 @@ msgid "In all three, the filter of the folder searches among all its items."
 msgstr "En los tres, el filtro de la carpeta busca entre todos sus elementos."
 
 #: storageweb/web/templates/admin/settings/files.html
-msgid "From 5 to 200. What was deleted for good does not count: older ones fill its place."
-msgstr "De 5 a 200. Lo eliminado para siempre no cuenta: ocupan su sitio otros más antiguos."
-
-#: storageweb/web/templates/admin/settings/files.html
 msgid ""
 "One pattern per line, like .gitignore: «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, "
 "«/private» from the root of each folder. They are not listed and cannot be opened or created "
@@ -9939,6 +10716,41 @@ msgstr "Aplicación"
 #: storageweb/web/templates/admin/settings/general.html
 msgid "Used when the user has not chosen one and the browser does not ask for an available language."
 msgstr "Se usa cuando el usuario no ha elegido uno y el navegador no pide ninguno disponible."
+
+#: storageweb/web/templates/admin/settings/general.html
+#, python-format
+msgid ""
+"Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). "
+"The fixed times of the maintenance tasks go by it."
+msgstr ""
+"Como Europe/Madrid (la de serie). Vacía: la del sistema (ahora %(name)s; en Docker o systemd, "
+"TZ). Con ella van las horas fijas de las tareas de mantenimiento."
+
+#: storageweb/web/templates/admin/settings/general.html
+msgid "Tables and lists"
+msgstr "Tablas y listas"
+
+#: storageweb/web/templates/admin/settings/general.html
+msgid "Type a number, Enter to add"
+msgstr "Escribe un número, Intro para añadirlo"
+
+#: storageweb/web/templates/admin/settings/general.html
+msgid ""
+"What can be chosen in «Per page» in the lists that go by pages (audit, Recent): type a number "
+"from 1 to 1000 and press Enter to add it; the × removes it. From 1 to 12 options, always in "
+"order."
+msgstr ""
+"Lo que se puede elegir en «Por página» de las listas que van por páginas (la auditoría, "
+"Recientes): escribe un número de 1 a 1000 y pulsa Intro para añadirlo; la × lo quita. De 1 a 12 "
+"opciones, siempre en orden."
+
+#: storageweb/web/templates/admin/settings/general.html
+msgid ""
+"Until each person chooses another one. One of the options above: if you remove the chosen one, it"
+" moves to the previous one."
+msgstr ""
+"Hasta que cada persona elige otro. Es una de las opciones de arriba: si quitas la elegida, pasa a"
+" la anterior."
 
 #: storageweb/web/templates/admin/settings/general.html
 msgid "Main color"
@@ -10097,6 +10909,172 @@ msgstr "Añade la red de la oficina o tu VPN para que nunca se bloqueen."
 #: storageweb/web/templates/admin/settings/ips.html
 msgid "Note (optional)"
 msgstr "Nota (opcional)"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Scheduled tasks"
+msgstr "Tareas programadas"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid ""
+"The service runs them by itself, each one when it is due (the scheduler looks every few seconds, "
+"also when nobody is using the web); how often, in the Schedule tab. «Run now» does it once "
+"without waiting and all the way through, in the background: you see how it is going and what it "
+"found, and you can keep working or go to another page meanwhile. The cleanups and checks are safe"
+" to repeat."
+msgstr ""
+"El servicio las ejecuta solo, cada una cuando le toca (el programador lo mira cada pocos "
+"segundos, aunque nadie esté usando la web); cada cuánto, en la pestaña Programación. «Ejecutar "
+"ahora» la hace una vez sin esperar y entera, en segundo plano: ves cómo va y lo que encontró, y "
+"mientras puedes seguir trabajando o cambiar de página. Las limpiezas y comprobaciones se pueden "
+"repetir sin problema."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Run the selected ones"
+msgstr "Ejecutar las elegidas"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Run all"
+msgstr "Ejecutar todas"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Runs every task that is on (the ones that have an interval), one after the other"
+msgstr "Ejecuta todas las tareas activas (las que tienen intervalo), una detrás de otra"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#, python-format
+msgid "Run the %(num)s task that is on now?"
+msgid_plural "Run the %(num)s tasks that are on now, one after the other?"
+msgstr[0] "¿Ejecutar ahora %(num)s tarea activa?"
+msgstr[1] "¿Ejecutar ahora %(num)s tareas activas, una detrás de otra?"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Schedule"
+msgstr "Programación"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "«Never» leaves it only for «Run now»."
+msgstr "«Nunca» la deja solo para «Ejecutar ahora»."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "The scheduler looks every"
+msgstr "El programador mira cada"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "seconds"
+msgstr "segundos"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "(from 10 to 300; a task can be late by up to this)"
+msgstr "(de 10 a 300; una tarea puede retrasarse hasta este tiempo)"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#, python-format
+msgid "The fixed times go by the time zone %(name)s"
+msgstr "Las horas fijas van con la zona horaria %(name)s"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Change it in General"
+msgstr "Cambiarla en General"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "In the background"
+msgstr "En segundo plano"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Task scheduler"
+msgstr "Programador de tareas"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Running"
+msgstr "En marcha"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Not running"
+msgstr "Parado"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Started"
+msgstr "Arrancó"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Looks every"
+msgstr "Mira cada"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#, python-format
+msgid "%(num)s second"
+msgid_plural "%(num)s seconds"
+msgstr[0] "%(num)s segundo"
+msgstr[1] "%(num)s segundos"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Last round"
+msgstr "Última vuelta"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Not yet"
+msgstr "Todavía no"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "nothing was due"
+msgstr "no tocaba nada"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Next round"
+msgstr "Próxima vuelta"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid ""
+"It runs with the service (storageweb serve or the Windows service), not in this process: here the"
+" tasks only run with «Run now»."
+msgstr ""
+"Va con el servicio (storageweb serve o el servicio de Windows), no en este proceso: aquí las "
+"tareas solo se ejecutan con «Ejecutar ahora»."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid ""
+"What people started (delete, move or copy several items, the trash, «Run now»): the ones running "
+"and the ones that just finished."
+msgstr ""
+"Lo que han empezado las personas (eliminar, mover o copiar varios, la papelera, «Ejecutar "
+"ahora»): las que están en marcha y las que acaban de terminar."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "How it is going"
+msgstr "Cómo va"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "None right now."
+msgstr "Ninguna ahora mismo."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Service threads"
+msgstr "Hilos del servicio"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "What it does"
+msgstr "Qué hace"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "No threads right now."
+msgstr "Ningún hilo ahora mismo."
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Audit entries"
+msgstr "Entradas de auditoría"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#, python-format
+msgid "since %(date)s"
+msgstr "desde el %(date)s"
+
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Compact the database"
+msgstr "Compactar la base de datos"
 
 #: storageweb/web/templates/admin/settings/monitoring.html
 msgid "Metrics for monitoring"
@@ -10429,10 +11407,6 @@ msgid "MP3, WAV, Ogg, Opus, M4A, AAC, FLAC and WebM."
 msgstr "MP3, WAV, Ogg, Opus, M4A, AAC, FLAC y WebM."
 
 #: storageweb/web/templates/admin/settings/preview.html
-msgid "Thumbnails"
-msgstr "Miniaturas"
-
-#: storageweb/web/templates/admin/settings/preview.html
 msgid ""
 "The images are seen small in the list and larger in the details panel. The server makes them and "
 "keeps them apart, never in anyone's folder; only of the images the viewer opens."
@@ -10528,11 +11502,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas.html
 msgid ""
-"What StorageWeb writes counts at once; this picks up what others change directly in the storage, "
-"in the background."
+"What StorageWeb writes counts at once. What others change directly in the storage is picked up "
+"when the usage is measured again: the task «Quota usage», scheduled in"
 msgstr ""
-"Lo que escribe StorageWeb cuenta al momento; esto recoge, en segundo plano, lo que otros cambien "
-"directamente en el almacenamiento."
+"Lo que escribe StorageWeb cuenta al momento. Lo que otros cambien directamente en el "
+"almacenamiento se recoge al volver a medir el uso: la tarea «Uso de las cuotas», programada en"
 
 #: storageweb/web/templates/admin/settings/quotas.html
 msgid "From that much used, the bar turns amber and the Overview warns. From 50 to 99."
@@ -10637,10 +11611,6 @@ msgstr "scripts, aplicaciones y unidades de red"
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Checklist"
 msgstr "Lista de comprobación"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Go"
-msgstr "Ir"
 
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Latest security events"
@@ -10925,10 +11895,6 @@ msgid "Data"
 msgstr "Datos"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Unfinished uploads"
-msgstr "Subidas a medias"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Logs (Windows service)"
 msgstr "Registros (servicio de Windows)"
 
@@ -10955,10 +11921,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Runs as"
 msgstr "Se ejecuta como"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Started"
-msgstr "Arrancó"
 
 #: storageweb/web/templates/admin/settings/system.html
 #, python-format
@@ -11388,21 +12350,8 @@ msgid "The trash is empty."
 msgstr "La papelera está vacía."
 
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
-msgid "Libraries"
-msgstr "Bibliotecas"
-
-#: storageweb/web/templates/admin/settings/vulnerabilities.html
-msgid "Automatic check"
-msgstr "Comprobación automática"
-
-#: storageweb/web/templates/admin/settings/vulnerabilities.html
-msgid ""
-"24 = once a day (the default). 0 = only with the button: for a server without access to the "
-"internet. It goes out to the internet, like the button; if vulnerabilities are found, the "
-"Overview warns."
-msgstr ""
-"24 = una vez al día (de serie). 0 = solo con el botón: para un servidor sin salida a internet. "
-"Sale a internet, como el botón; si encuentra vulnerabilidades, el Resumen avisa."
+msgid "How often it is checked by itself (or only with the button): in"
+msgstr "Cada cuánto se comprueba sola (o solo con el botón): en"
 
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
@@ -11548,14 +12497,20 @@ msgstr "Añadir mapeo"
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid ""
 "Accounts that can get in without going through Microsoft (open session, API tokens, network "
-"drive, VS Code) are checked: removed or disabled ones, or ones outside the allowed groups, are "
-"disabled (and enabled again when they come back), and their groups and role are refreshed. Needs "
-"the User.Read.All application permission. 0 = only on sign-in."
+"drive, VS Code) are checked by the maintenance task"
 msgstr ""
-"Se revisan las cuentas que pueden entrar sin pasar por Microsoft (sesión abierta, tokens de API, "
-"unidad de red, VS Code): las borradas, desactivadas o fuera de los grupos permitidos se "
-"desactivan (y se activan solas al volver), y se actualizan sus grupos y su rol. Necesita el "
-"permiso de aplicación User.Read.All. 0 = solo al iniciar sesión."
+"Las cuentas que pueden entrar sin pasar por Microsoft (sesión abierta, tokens de API, unidad de "
+"red, VS Code) se revisan con la tarea de mantenimiento"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
+"when they come back), and their groups and role are refreshed. Needs the User.Read.All "
+"application permission."
+msgstr ""
+": las borradas, deshabilitadas o fuera de los grupos permitidos se deshabilitan (y se vuelven a "
+"habilitar solas al volver), y se actualizan sus grupos y su rol. Necesita el permiso de "
+"aplicación User.Read.All."
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Advanced"
@@ -11631,11 +12586,6 @@ msgstr "Acciones permitidas: %(perms)s."
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Change them in Settings"
 msgstr "Cambiarlas en Ajustes"
-
-#: storageweb/web/templates/admin/users/_macros.html
-#, python-format
-msgid "by %(name)s"
-msgstr "por %(name)s"
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "See it in the audit log"
@@ -11870,6 +12820,10 @@ msgstr "No tienes permiso para: %(action)s."
 #: storageweb/web/views/files.py
 msgid "The service is not allowed to read this folder."
 msgstr "El servicio no tiene permisos para leer esta carpeta."
+
+#: storageweb/web/views/files.py
+msgid "Recent cleared."
+msgstr "Recientes limpiado."
 
 #: storageweb/web/views/files.py storageweb/web/views/links.py
 #, python-format
@@ -12217,6 +13171,21 @@ msgstr "Este archivo no se puede editar aquí: es demasiado grande, no es texto 
 msgid "It is too large to save from here (more than %(num)s MB)."
 msgstr "Es demasiado grande para guardarlo desde aquí (más de %(num)s MB)."
 
+#: storageweb/web/views/admin/audit.py
+msgid "Set the audit retention first."
+msgstr "Define antes la retención de la auditoría."
+
+#: storageweb/web/views/admin/audit.py
+#, python-format
+msgid "%(num)s audit entry removed."
+msgid_plural "%(num)s audit entries removed."
+msgstr[0] "%(num)s entrada de auditoría borrada."
+msgstr[1] "%(num)s entradas de auditoría borradas."
+
+#: storageweb/web/views/admin/audit.py
+msgid "Export the audit log (CSV)"
+msgstr "Exportar la auditoría (CSV)"
+
 #: storageweb/web/views/admin/users.py
 msgid "Select some users and an action."
 msgstr "Selecciona algunos usuarios y una acción."
@@ -12389,22 +13358,6 @@ msgstr "Nadie: opcional para todos"
 #: storageweb/web/views/settings/auth_forms.py
 msgid "All accounts that sign in with a password"
 msgstr "Todas las cuentas que entran con contraseña"
-
-#: storageweb/web/views/settings/backups.py
-#, python-format
-msgid "Database compacted: %(before)s → %(after)s."
-msgstr "Base de datos compactada: %(before)s → %(after)s."
-
-#: storageweb/web/views/settings/backups.py
-msgid "Set the audit retention first."
-msgstr "Define antes la retención de la auditoría."
-
-#: storageweb/web/views/settings/backups.py
-#, python-format
-msgid "%(num)s audit entry removed."
-msgid_plural "%(num)s audit entries removed."
-msgstr[0] "%(num)s entrada de auditoría borrada."
-msgstr[1] "%(num)s entradas de auditoría borradas."
 
 #: storageweb/web/views/settings/backups.py
 #, python-format
@@ -12625,8 +13578,8 @@ msgid "Register the application in Entra ID"
 msgstr "Registrar la aplicación en Entra ID"
 
 #: storageweb/web/views/settings/forms.py
-msgid "Name of the application, default language, logo and color."
-msgstr "Nombre de la aplicación, idioma por defecto, logo y color."
+msgid "Name of the application, default language, time zone, tables and lists, logo and color."
+msgstr "Nombre de la aplicación, idioma por defecto, zona horaria, tablas y listas, logo y color."
 
 #: storageweb/web/views/settings/forms.py
 msgid "Where personal folders live and how they are created."
@@ -12634,11 +13587,11 @@ msgstr "Dónde viven las carpetas personales y cómo se crean."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How much each personal folder can hold, whether what does not fit is blocked and how often the "
-"usage is measured again."
+"How much each personal folder can hold and whether what does not fit is blocked; the usage is "
+"measured again by a maintenance task."
 msgstr ""
-"Cuánto cabe en cada carpeta personal, si se bloquea lo que no cabe y cada cuánto se vuelve a "
-"medir el uso."
+"Cuánto cabe en cada carpeta personal y si se bloquea lo que no quepa; el uso lo vuelve a medir "
+"una tarea de mantenimiento."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -12671,10 +13624,6 @@ msgid ""
 msgstr ""
 "Cuánto se conserva la auditoría, desde qué nivel se guardan los eventos y su envío a un SIEM o "
 "syslog."
-
-#: storageweb/web/views/settings/forms.py
-msgid "Backups made by the service itself and the copy outside the server."
-msgstr "Las copias que hace el propio servicio y la copia fuera del servidor."
 
 #: storageweb/web/views/settings/forms.py
 msgid "Metrics for Prometheus: who can read them and how."
@@ -12740,8 +13689,20 @@ msgstr ""
 "los diagramas del Markdown."
 
 #: storageweb/web/views/settings/forms.py
-msgid "Backups, database size and cleanup tasks."
-msgstr "Copias de seguridad, tamaño de la base de datos y tareas de limpieza."
+msgid ""
+"The backups (create, restore, download), how many are kept and the copy outside the server; how "
+"often they are made by themselves, in Maintenance."
+msgstr ""
+"Las copias (crear, restaurar, descargar), cuántas se guardan y la copia fuera del servidor; cada "
+"cuánto se hacen solas, en Mantenimiento."
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"The scheduled tasks (cleanups, checks, measures): when each one ran, what it found and its "
+"history, run them now and how often each one runs; and the database."
+msgstr ""
+"Las tareas programadas (limpiezas, comprobaciones, medidas): cuándo se ejecutó cada una, lo que "
+"encontró y su historial, ejecutarlas ahora y cada cuánto se ejecuta cada una; y la base de datos."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -12785,10 +13746,6 @@ msgid "Block duration"
 msgstr "Duración del bloqueo"
 
 #: storageweb/web/views/settings/forms.py
-msgid "Audit retention"
-msgstr "Retención de la auditoría"
-
-#: storageweb/web/views/settings/forms.py
 msgid "Settings saved and applied."
 msgstr "Ajustes guardados y aplicados."
 
@@ -12815,6 +13772,197 @@ msgstr "%(network)s bloqueada."
 #, python-format
 msgid "%(network)s removed."
 msgstr "%(network)s quitada."
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "No result yet"
+msgstr "Sin resultado todavía"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Table"
+msgstr "Tabla"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "By topic"
+msgstr "Por tema"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Scheduled"
+msgstr "Programada"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s h ago"
+msgstr "hace %(num)s h"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "in %(num)s h"
+msgstr "en %(num)s h"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s min"
+msgstr "%(num)s min"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s h"
+msgstr "%(num)s h"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s wk."
+msgstr "%(num)s sem."
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s day"
+msgid_plural "%(num)s days"
+msgstr[0] "%(num)s día"
+msgstr[1] "%(num)s días"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Move"
+msgstr "Mover"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Restore from the trash"
+msgstr "Restaurar de la papelera"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Stopped"
+msgstr "Parada"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Sending the audit log to the SIEM"
+msgstr "Reenvío de la auditoría al SIEM"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Queued: %(queued)s · sent: %(sent)s · dropped: %(dropped)s"
+msgstr "En cola: %(queued)s · enviados: %(sent)s · perdidos: %(dropped)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Measuring the usage of «%(name)s»"
+msgstr "Midiendo el uso de «%(name)s»"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Checking the libraries for vulnerabilities"
+msgstr "Comprobando las vulnerabilidades de las bibliotecas"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "A background task (above)"
+msgstr "Una tarea en segundo plano (arriba)"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Compact"
+msgstr "Compacta"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Agenda"
+msgstr "Agenda"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Health"
+msgstr "Salud"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Sessions and access"
+msgstr "Sesiones y accesos"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Backups and audit"
+msgstr "Copias y auditoría"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Other"
+msgstr "Otras"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Only by hand"
+msgstr "Solo a mano"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Due now"
+msgstr "Toca ya"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(days)s at %(times)s"
+msgstr "%(days)s a las %(times)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every month, on day %(days)s at %(times)s"
+msgid_plural "Every month, on days %(days)s at %(times)s"
+msgstr[0] "Cada mes, el día %(days)s a las %(times)s"
+msgstr[1] "Cada mes, los días %(days)s a las %(times)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every day at %(times)s"
+msgstr "Todos los días a las %(times)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "day %(days)s %(times)s"
+msgstr "día %(days)s %(times)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "«%(name)s», at a time: say at what time and, by days, which ones."
+msgstr "«%(name)s», a una hora: di a qué hora y, si es por días, cuáles."
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Off (only by hand)"
+msgstr "Desactivada (solo a mano)"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every minute"
+msgid_plural "Every %(num)s minutes"
+msgstr[0] "Cada minuto"
+msgstr[1] "Cada %(num)s minutos"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every week"
+msgid_plural "Every %(num)s weeks"
+msgstr[0] "Cada semana"
+msgstr[1] "Cada %(num)s semanas"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Every hour"
+msgid_plural "Every %(num)s hours"
+msgstr[0] "Cada hora"
+msgstr[1] "Cada %(num)s horas"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "«%(name)s» started: it runs in the background; reload the page to see when it finishes."
+msgstr "«%(name)s» en marcha: se hace en segundo plano; recarga la página para ver cuándo termina."
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Done: %(result)s"
+msgstr "Hecho: %(result)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "«%(name)s» done: %(result)s"
+msgstr "«%(name)s» hecha: %(result)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "«%(name)s» did not finish: %(reason)s"
+msgstr "«%(name)s» no terminó: %(reason)s"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Database compacted: %(before)s → %(after)s."
+msgstr "Base de datos compactada: %(before)s → %(after)s."
 
 #: storageweb/web/views/settings/passwords.py
 msgid "Choose a text file with one password per line."

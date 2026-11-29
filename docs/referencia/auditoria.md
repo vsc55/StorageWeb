@@ -58,7 +58,7 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `role_changed` | `info` | Rol recalculado en el login o en la revisión periódica a partir de `role_mappings` | `anterior->nuevo (entra)` o `(entra:directory)` |
 | `user_renamed` | `info` | Cuenta de Entra renombrada al entrar porque cambió su UPN | `anterior -> nuevo`, y `home moved` (carpeta personal renombrada) o `home kept` (se conserva la antigua como ruta propia) |
 | `user_rename_failed` | `warning` | No se pudo renombrar: el nombre nuevo ya es de otra cuenta, o las carpetas compartidas que la nombran están fijadas en `config.json` | Motivo |
-| `directory_synced` | `info` | Revisión periódica de las cuentas contra Entra ID que cambió algo | Recuento: revisadas, desactivadas, reactivadas, actualizadas, sin respuesta, grupos |
+| `directory_synced` | `info` | Revisión periódica de las cuentas contra el directorio de su método de inicio de sesión que cambió algo | Recuento: revisadas, desactivadas, reactivadas, actualizadas, sin respuesta, grupos |
 | `user_created` | `info` | Alta de usuario desde la web | `origen:rol` |
 | `user_updated` | `info` | Edición de usuario desde la web | Rol y estado (`role=… enabled=…`); la contraseña va aparte, en `password_reset_by_admin` |
 | `user_deleted` | `critical` | Baja de usuario desde la web | |
@@ -108,11 +108,14 @@ ecurso`) |
 | `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) |  |
 | `ip_allowed` | `info` | IP o red añadida a la lista blanca | Nota |
 | `ip_allow_removed` | `info` | IP o red quitada de la lista blanca |  |
-| `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas* o `password-list`) | `download` o `upload` |
+| `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `password-list` o la tarea *Lista de contraseñas comunes*) | `download`, `upload` o `auto` (la tarea) |
 | `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la de serie |  |
 | `audit_purged` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
 | `audit_exported` | `info` | Auditoría exportada a CSV | Número de filas |
 | `db_vacuum` | `info` | Base de datos compactada | Tamaño antes→después (bytes) |
+| `maintenance_run` | `info` | Un administrador ejecutó ahora una tarea de mantenimiento (*Sistema → Mantenimiento*); se apunta al terminar | `task=` y lo que encontró, por ejemplo `task=trash_check checked=120 missing=0 adopted=0 leftover=0 places=3 skipped=0` (lo revisado, lo que ya no estaba, los huérfanos recuperados, los restos borrados, los sitios con papelera y los que no respondían) |
+| `maintenance_scheduled` | `info` / `debug` | El programador ejecutó una tarea de mantenimiento (usuario `system`); se apunta al terminar. `info` si cambió algo o encontró algo que revisar; `debug` si todo estaba en orden (solo se guarda con `audit.min_level` en `debug`) | `task=` y lo que encontró, como en `maintenance_run` |
+| `maintenance_failed` | `error` | Una tarea de mantenimiento falló, a mano (quien la lanzó) o programada (usuario `system`) | `task=`, lo que llevaba y `error=` |
 | `backup_created` | `info` | Copia de seguridad creada (web, automática o `storageweb backup`) | `web`, `auto` o `cli` |
 | `backup_downloaded` | `info` | Copia de seguridad descargada desde la web |  |
 | `backup_deleted` | `info` | Copia de seguridad borrada desde la web |  |
@@ -157,6 +160,8 @@ ecurso`) |
 | `favorite_removed` | `debug` | Quitado de favoritos (con la estrella, el panel de detalle o la X de la lista) | `list` si fue con la X de la lista |
 | `favorite_added_by_admin` | `info` | Un administrador añade un favorito a otra persona (ficha del usuario); *objetivo* = la persona | `carpeta:/ruta` |
 | `favorite_removed_by_admin` | `info` | Un administrador quita un favorito de otra persona; *objetivo* = la persona | `carpeta:/ruta` |
+| `recent_removed` | `debug` | Quitado un archivo de *Recientes* (la X de su fila; solo de la lista, el archivo no se toca) |  |
+| `recent_cleared` | `debug` | *Recientes* limpiado (solo la lista: ni los archivos ni la auditoría se tocan) | cuántos quitó |
 | `favorites_cleared_by_admin` | `info` | Un administrador quita todos los favoritos de otra persona; *objetivo* = la persona | `removed=N` |
 | `upload_started` | `debug` | Empezó una subida por partes (la API o el explorador); al terminar, `upload` | Tamaño en bytes |
 | `upload_failed` | `warning` | Una subida por partes que no salió: el servidor rechazó una de sus peticiones (nombre no válido, demasiado grande, sin permiso, error al escribir…; la cuota llena es `quota_exceeded`) o el navegador la dio por perdida porque se cortó la conexión (lo cuenta él cuando puede, también más tarde) | `<código>: <motivo>`, o `client: <motivo>` si lo contó el navegador |

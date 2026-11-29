@@ -18,6 +18,7 @@ import urllib.parse
 import secrets
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .. import patterns
 from ..i18n import LOCALES, _
@@ -35,9 +36,29 @@ SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
-                  "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720),
-                  "recent_items": (5, 200)}
+                  "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720)}
 PREVIEW_MAX_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
+
+
+PAGE_SIZE_OPTIONS = (1, 12)          # tables.page_sizes: cuántas opciones de «Por página», como mucho
+PAGE_SIZE_LIMITS = (1, 1000)         # tables.page_sizes y tables.per_page: cada una
+
+
+def _tables(value) -> dict:
+    """``tables``: ``page_sizes`` (números enteros: una lista o un texto separado por comas o espacios; sin repetir y
+    en orden) y ``per_page`` (el de serie)."""
+    tables = {**DEFAULTS["tables"], **(value if isinstance(value, dict) else {})}
+    items = _str_list(tables["page_sizes"], "tables.page_sizes")
+    low, high = PAGE_SIZE_OPTIONS
+    if not low <= len(items) <= high:
+        raise ConfigError(_("tables.page_sizes must have between %(low)s and %(high)s values", low=low, high=high),
+                          "tables.page_sizes")
+    sizes = sorted({_int_range(x, *PAGE_SIZE_LIMITS, "tables.page_sizes") for x in items})
+    per_page = _int_range(tables["per_page"], *PAGE_SIZE_LIMITS, "tables.per_page")
+    if per_page not in sizes:
+        raise ConfigError(_("tables.per_page must be one of the «Per page» options (%(values)s)",
+                            values=", ".join(map(str, sizes))), "tables.per_page")
+    return {"page_sizes": sizes, "per_page": per_page}
 
 
 def default_config_path() -> Path:
@@ -90,10 +111,69 @@ def _resolve(base_dir: Path, value: str) -> Path:
     return p if p.is_absolute() else (base_dir / p)
 
 
+SCHEDULE_MAX_MINUTES = 43200      # 30 días
+SCHEDULE_MIN_MINUTES = 5          # el programador mira cada minuto: menos de 5 sería casi siempre
+
+
+def _schedule(value) -> dict:
+    """``maintenance.schedule``: el nombre de cada tarea con sus minutos (0 = nunca; si no, de 5 a 43200). Las tareas
+    no se conocen aquí (son de ``core``): un nombre que no es de ninguna no hace nada."""
+    if value in (None, ""):
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError(_("maintenance.schedule must be an object: the task name and its minutes"),
+                          "maintenance.schedule")
+    out = {}
+    for name, minutes in value.items():
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,40}", name):
+            raise ConfigError(_("maintenance.schedule: %(name)s is not a task name", name=repr(name)),
+                              "maintenance.schedule")
+        if isinstance(minutes, bool) or not isinstance(minutes, int) or not (
+                minutes == 0 or SCHEDULE_MIN_MINUTES <= minutes <= SCHEDULE_MAX_MINUTES):
+            raise ConfigError(_("maintenance.schedule.%(name)s: minutes from %(min)s to %(max)s, or 0 (never)",
+                                name=name, min=SCHEDULE_MIN_MINUTES, max=SCHEDULE_MAX_MINUTES),
+                              "maintenance.schedule")
+        out[name] = minutes
+    return out
+
+
+def _schedule_at(value) -> dict:
+    """``maintenance.schedule_at``: las tareas que van a una hora, por su nombre: «03:00» (todos los días), «1,3,5
+    03:00» (esos días de la semana, 1 = lunes), «m1,15 03:00» (esos días del mes); una o varias horas («03:00,15:00»)."""
+    if value in (None, ""):
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError(_("maintenance.schedule_at must be an object: the task name and its time"),
+                          "maintenance.schedule_at")
+    out = {}
+    for name, at in value.items():
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,40}", name):
+            raise ConfigError(_("maintenance.schedule_at: %(name)s is not a task name", name=repr(name)),
+                              "maintenance.schedule_at")
+        if not isinstance(at, str) or checks.schedule_calendar(at) is None:
+            raise ConfigError(_("maintenance.schedule_at.%(name)s: times like 03:00 (or 03:00,15:00), with the days "
+                                "of the week in front (1,3,5 03:00; 1 = Monday) or the days of the month (m1,15 "
+                                "03:00)", name=name), "maintenance.schedule_at")
+        out[name] = at.strip()
+    return out
+
+
+def _timezone(value) -> str:
+    """``timezone``: un nombre IANA («Europe/Madrid») o vacío (la del sistema)."""
+    name = str(value or "").strip()
+    if name:
+        try:
+            ZoneInfo(name)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ConfigError(_("timezone: %(name)s is not a time zone (like Europe/Madrid)", name=name),
+                              "timezone") from exc
+    return name
+
+
 def _field_path(field: str) -> str | None:
     """Ruta completa del ajuste a partir del nombre que usan los mensajes («storage.shares»)."""
     if field.startswith(("storage.", "security.", "auth.", "network.", "server.", "maintenance.", "branding.",
-                         "metrics.", "preview.", "audit.", "trash.")):
+                         "metrics.", "preview.", "audit.", "trash.", "tables.")):
         return field
     return "storage.shares" if "." in field else None
 
@@ -365,11 +445,6 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     storage["max_file_size_mb"] = _non_negative_int(storage["max_file_size_mb"], "storage.max_file_size_mb")
     storage["home_quota_mb"] = _non_negative_int(storage.get("home_quota_mb", 0), "storage.home_quota_mb")
     storage["quota_enforce"] = bool(storage.get("quota_enforce", True))
-    storage["quota_refresh_minutes"] = _positive_int(storage.get("quota_refresh_minutes", 60),
-                                                     "storage.quota_refresh_minutes")
-    if storage["quota_refresh_minutes"] > 7 * 24 * 60:
-        raise ConfigError(_("storage.quota_refresh_minutes cannot be more than %(num)s", num=7 * 24 * 60),
-                          "storage.quota_refresh_minutes")
     for key, (low, high) in STORAGE_RANGES.items():
         storage[key] = _int_range(storage.get(key, DEFAULTS["storage"][key]), low, high, f"storage.{key}")
     group_quotas = storage.get("group_quotas") or {}
@@ -452,8 +527,6 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     sec["api_token_max_days"] = _non_negative_int(sec.get("api_token_max_days") or 0, "security.api_token_max_days")
     sec["api_token_unused_days"] = _int_range(sec.get("api_token_unused_days", 90), 0, 3650,
                                               "security.api_token_unused_days")
-    sec["dependency_check_hours"] = _int_range(sec.get("dependency_check_hours", 24), 0, 720,
-                                               "security.dependency_check_hours")
     if sec["api_token_max_days"] > 3650:
         raise ConfigError(_("security.api_token_max_days cannot be more than %(num)s", num=3650),
                           "security.api_token_max_days")
@@ -469,8 +542,6 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     # --- mantenimiento
     maint = cfg["maintenance"]
     maint["audit_retention_days"] = _non_negative_int(maint["audit_retention_days"], "maintenance.audit_retention_days")
-    maint["backup_interval_hours"] = _non_negative_int(maint["backup_interval_hours"],
-                                                       "maintenance.backup_interval_hours")
     maint["backup_keep"] = _positive_int(maint["backup_keep"], "maintenance.backup_keep")
     maint["offsite_location"] = str(maint.get("offsite_location") or "").strip()
     if maint["offsite_location"] and not any(loc["name"] == maint["offsite_location"]
@@ -482,6 +553,9 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
         raise ConfigError(_("maintenance.offsite_path: choose a folder inside the location for the backups"),
                           "maintenance.offsite_path")
     maint["offsite_keep"] = _positive_int(maint.get("offsite_keep", 14), "maintenance.offsite_keep")
+    maint["schedule"] = _schedule(maint.get("schedule"))
+    maint["scheduler_seconds"] = _int_range(maint.get("scheduler_seconds", 60), 10, 300, "maintenance.scheduler_seconds")
+    maint["schedule_at"] = _schedule_at(maint.get("schedule_at"))
 
     # --- reenvío de la auditoría (SIEM)
     fwd = cfg["audit"]
@@ -585,8 +659,10 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     if not PROFILE_RE.match(cfg["settings_profile"]):
         raise ConfigError(_("settings_profile can only contain letters, digits, _ and -"), "settings_profile")
     cfg["app_name"] = str(cfg["app_name"]).strip() or DEFAULTS["app_name"]
+    cfg["tables"] = _tables(cfg.get("tables"))
     if cfg["default_locale"] not in LOCALES:
         raise ConfigError(_("default_locale must be one of: %(values)s", values=", ".join(LOCALES)), "default_locale")
+    cfg["timezone"] = _timezone(cfg.get("timezone"))
     return cfg
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from zoneinfo import available_timezones
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
@@ -31,14 +32,14 @@ from ....clock import now_iso
 SECTIONS = ("general", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
             "clients", "ips",
             "sessions", "network",
-            "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "auto_backups", "monitoring", "backups",
+            "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
             "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
-    "general": _l("Name of the application, default language, logo and color."),
+    "general": _l("Name of the application, default language, time zone, tables and lists, logo and color."),
     "storage": _l("Where personal folders live and how they are created."),
-    "quotas": _l("How much each personal folder can hold, whether what does not fit is blocked and how often the "
-                 "usage is measured again."),
+    "quotas": _l("How much each personal folder can hold and whether what does not fit is blocked; the usage is "
+                 "measured again by a maintenance task."),
     "sharing": _l("Links to share a file or a folder with people without an account, and drop boxes to receive "
                   "files. Who can create them is the permission «Share with links» of the role."),
     "server_folders": _l("Which folders of the server disk can hold shared and personal folders, and the only ones "
@@ -47,7 +48,6 @@ SECTION_DESCRIPTIONS = {
                 "with many items are shown."),
     "audit_settings": _l("How long the audit log is kept, from which level events are recorded and sending them to "
                          "a SIEM or syslog."),
-    "auto_backups": _l("Backups made by the service itself and the copy outside the server."),
     "monitoring": _l("Metrics for Prometheus: who can read them and how."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
     "security": _l("Protection against password guessing and automatic IP blocking."),
@@ -63,7 +63,10 @@ SECTION_DESCRIPTIONS = {
                "can hold and whether it counts for the quota. Who sees it is the permission «See the trash» of the role."),
     "preview": _l("Which files open in the browser without downloading them, how large they can be and whether "
                   "Markdown diagrams are drawn."),
-    "backups": _l("Backups, database size and cleanup tasks."),
+    "backups": _l("The backups (create, restore, download), how many are kept and the copy outside the server; "
+                  "how often they are made by themselves, in Maintenance."),
+    "maintenance": _l("The scheduled tasks (cleanups, checks, measures): when each one ran, what it found and its "
+                      "history, run them now and how often each one runs; and the database."),
     "sessions": _l("Who is signed in now and which API tokens exist. Closing a session signs that browser out on its "
                    "next request."),
     "network": _l("Public address, reverse proxy and HTTPS. The proxy and the certificate are configured outside "
@@ -72,7 +75,7 @@ SECTION_DESCRIPTIONS = {
                  "the startup settings and where each value comes from: default, web, config.json or environment."),
 }
 # Antiguas direcciones de secciones que ahora están en otra página
-MOVED = {"shares": "folders", "maintenance": "auto_backups", "permissions": "permissions"}   # Roles: roles.index
+MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permissions"}   # Roles: roles.index
 WIZARD_STEPS = (1, 2, 3, 4)
 
 
@@ -80,7 +83,19 @@ def _general() -> dict:
     color = request.form.get("primary_color", "").strip() if checked("custom_color") else ""
     return {"app_name": request.form.get("app_name", "").strip(),
             "default_locale": request.form.get("default_locale", ""),
+            "timezone": request.form.get("timezone", "").strip(),
+            "tables": _tables(),
             "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip()}}
+
+
+def _tables() -> dict:
+    """Tablas y listas (pestaña de General y marca): solo lo que llega en el formulario."""
+    tables = {}
+    if "tables_page_sizes" in request.form:
+        tables["page_sizes"] = request.form.get("tables_page_sizes", "").strip()
+    if "tables_per_page" in request.form:
+        tables["per_page"] = form_int("tables_per_page", "tables.per_page", _("«Per page» by default"))
+    return tables
 
 
 def _storage() -> dict:
@@ -95,8 +110,6 @@ def _quotas() -> dict:
     return {"storage": {
         "home_quota_mb": form_int("home_quota_mb", "storage.home_quota_mb", _("Quota of personal folders (MB)")),
         "quota_enforce": checked("quota_enforce"),
-        "quota_refresh_minutes": form_int("quota_refresh_minutes", "storage.quota_refresh_minutes",
-                                          _("Measure the quota usage again every (minutes)")),
         "quota_warn_percent": form_int("quota_warn_percent", "storage.quota_warn_percent",
                                        _("Warn from (percent of the quota)")),
     }}
@@ -141,7 +154,6 @@ def _files() -> dict:
         "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
         "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
         "listing_mode": request.form.get("listing_mode", "").strip(),
-        "recent_items": form_int("recent_items", "storage.recent_items", _("Items in Recent")),
         "hidden": split_lines("hidden"),
         "upload_stale_hours": form_int("upload_stale_hours", "storage.upload_stale_hours",
                                        _("Discard unfinished uploads after (hours)")),
@@ -180,11 +192,6 @@ def _security() -> dict:
     }}
 
 
-def _vulnerabilities() -> dict:
-    return {"security": {"dependency_check_hours": form_int("dependency_check_hours", "security.dependency_check_hours",
-                                                            _("Check the libraries automatically every (hours)"))}}
-
-
 def _clients() -> dict:
     return {"security": {
         "api_tokens": checked("api_tokens"),
@@ -218,10 +225,8 @@ def _extensions(name: str) -> list[str]:
     return [ext for item in split_list(request.form.get(name, "")) for ext in item.split()]
 
 
-def _auto_backups() -> dict:
+def _backups() -> dict:
     return {"maintenance": {
-        "backup_interval_hours": form_int("backup_interval_hours", "maintenance.backup_interval_hours",
-                                      _("Automatic backups")),
         "backup_keep": form_int("backup_keep", "maintenance.backup_keep", _("Backups to keep")),
         "offsite_location": request.form.get("offsite_location", "").strip(),
         "offsite_path": request.form.get("offsite_path", "").strip(),
@@ -255,8 +260,13 @@ def _monitoring() -> dict:
 PARSERS = {"general": _general, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
-           "audit_settings": _audit_settings, "auto_backups": _auto_backups, "monitoring": _monitoring,
-           "vulnerabilities": _vulnerabilities}
+           "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
+           "maintenance": lambda: _maintenance_schedule()}
+
+
+def _maintenance_schedule() -> dict:
+    from .maintenance import parse_schedule  # noqa: PLC0415 (importa este paquete)
+    return parse_schedule()
 
 
 def _share_rows(rows) -> list[dict]:
@@ -292,6 +302,8 @@ def _context(section: str, cfg: dict) -> dict:
         "form_default": lambda path: fields.form_value(path, get_path(runtime().defaults(), path)),
         "profile": runtime().profile,
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
+        "timezones": sorted(available_timezones()) if section == "general" else [],
+        "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
         "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
         "ROLES": ROLES, "ROLE_LABELS": ROLE_LABELS,
@@ -358,7 +370,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(forward_status=siem.FORWARDER.status())
     if section == "backups":
         boot = boot_config()
-        ctx.update(db=maintenance.db_stats(get_db(), boot["database"]), backups=maintenance.list_backups(boot),
+        ctx.update(backups=maintenance.list_backups(boot),
                    backup_folder=str(maintenance.backup_dir(boot)), maint_state=maintenance_state(),
                    offsite_where=offsite.where(settings()) if offsite.enabled(settings()) else "")
         if offsite.enabled(settings()) and request.args.get("remote") == "1":
@@ -367,6 +379,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                 ctx.update(remote_backups=offsite.list_remote(settings()), remote_error="")
             except BackupError as exc:
                 ctx.update(remote_backups=[], remote_error=str(exc))
+    if section == "maintenance":
+        from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(maintenance_context(settings(), maintenance_state()))
     if section == "sessions":
         rows = session_repo.list_all(get_db())
         ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=token_repo.list_all(get_db()),

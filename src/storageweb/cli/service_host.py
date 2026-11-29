@@ -39,6 +39,7 @@ class Runner:
         self.config = config
         self.port = port                     # None: server.port (las pruebas usan 0, uno libre)
         self.server = None
+        self.app = None
         self._lock = threading.Lock()
         self._stopping = False
 
@@ -47,13 +48,16 @@ class Runner:
         from .. import create_app
         from .server import create_waitress
 
+        from ..web.background import start_scheduler
+
         app = create_app(self.config)
         server = create_waitress(app, port=self.port)
         with self._lock:
             if self._stopping:
                 _close_all(server)
                 return False
-            self.server = server
+            self.server, self.app = server, app
+        start_scheduler(app)                 # las tareas de mantenimiento, a su hora (web/background.py)
         srv = app.config["SW"]["server"]
         log.info("StorageWeb service listening on http://%s:%s (config: %s)", srv["host"], server.effective_port,
                  app.config["SW"]["_config_path"])
@@ -67,9 +71,13 @@ class Runner:
             self.server.task_dispatcher.shutdown()
 
     def stop(self) -> None:
+        from ..web.background import stop_scheduler
+
         with self._lock:
             self._stopping = True
-            server = self.server
+            server, app = self.server, self.app
+        if app is not None:
+            stop_scheduler(app)
         if server is None:
             return
         trigger = getattr(server, "trigger", None)

@@ -7,9 +7,10 @@
   if (!tpl || !window.SW) return;
   var t = SW.t;
 
-  // «stage=passkey error=bad_code» → pares, solo si TODO el detalle tiene esa forma (si no, se ve tal cual)
+  // «stage=passkey error=bad_code» → pares, solo si TODO el detalle tiene esa forma (si no, se ve tal cual). Un valor
+  // puede llevar espacios: llega hasta la siguiente «clave=» («task=backup error=No space left on device»)
   function pairs(detail) {
-    var parts = String(detail || "").trim().split(/\s+/);
+    var parts = String(detail || "").trim().split(/\s+(?=[\w.-]+=)/);
     if (!detail || parts.length < 2) return null;
     var out = [];
     for (var i = 0; i < parts.length; i++) {

@@ -50,12 +50,3 @@ def removed(conn: Connection, root: str, rel: str, user_id: int | None = None) -
     inside, paths = subtree("rel", rel)
     conn.execute(f"DELETE FROM favorites WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
     conn.commit()
-
-
-def recent(conn: Connection, username: str, limit: int = 30) -> list:
-    """Lo último que el usuario abrió, descargó, subió o editó desde la web: (target «root:/rel», cuándo, acción).
-    Sin lo de la unidad de red ni lo hecho con tokens (la sincronización de VS Code lo llenaría)."""
-    return conn.execute("""SELECT target, MAX(ts) AS ts, action FROM audit_log
-                           WHERE username = ? AND action IN ('download', 'upload', 'edit') AND target LIKE '%:/%'
-                             AND (detail IS NULL OR (detail NOT LIKE 'webdav%' AND detail NOT LIKE '%token=%'))
-                           GROUP BY target ORDER BY MAX(ts) DESC LIMIT ?""", (username, limit)).fetchall()

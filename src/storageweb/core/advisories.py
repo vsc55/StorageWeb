@@ -4,9 +4,9 @@ conocidas (CVE, avisos de GitHub, PYSEC). Basado en el de ServiceSentry (mismo a
 Lo único de *Sistema → Información* que sale a internet, así que:
 
 * **Nunca lo hace sin que se pida.** Ni al arrancar ni al abrir la página: un servidor en una red aislada que llama
-  a pypi.org porque alguien abrió una página es un fallo. Se hace al pulsar un botón o cada
-  ``security.dependency_check_hours`` horas (la tarea ``dependency_check``; de serie 24, 0 = nunca sola); las dos
-  cosas se auditan.
+  a pypi.org porque alguien abrió una página es un fallo. Se hace al pulsar un botón o con la tarea de
+  mantenimiento ``dependency_check`` (de serie, una vez al día; ``maintenance.schedule``, «Nunca» = solo a mano); las
+  dos cosas se auditan.
 * **No puede costar nada.** Tiempos de espera cortos, pocas conexiones a la vez, y todo fallo es una frase en la
   página, nunca una excepción; también los parciales: un paquete que PyPI no contesta es una celda desconocida.
 * **La lista la hace el servidor** (lo instalado y las bibliotecas de JavaScript copiadas), nunca la petición: si el
@@ -34,7 +34,7 @@ from pathlib import Path
 from .. import __version__
 from ..db import connect
 from ..db.repositories import audit
-from ..i18n import _, ngettext
+from ..i18n import N_, _, ngettext, _l
 from . import diagnostics, maintenance
 from .alerts import alert, source
 from .diagnostics import KINDS
@@ -402,6 +402,10 @@ def default_rows(vendor_dir: Path = VENDOR_DIR) -> list[dict]:
 _JOB_LOCK = threading.Lock()
 _JOB: dict = {"running": False}
 # Peso de cada fase en la barra: las versiones son casi todo; luego la consulta a OSV y el detalle de cada aviso
+# Lo que se está haciendo, para la ventana de la tarea de mantenimiento (los mismos textos que admin/advisories.js)
+_PHASES = {"versions": N_("Newest versions: %(done)s of %(total)s"),
+           "vulnerabilities": N_("Asking the vulnerability database…"),
+           "details": N_("Severity of each vulnerability: %(done)s of %(total)s")}
 _WEIGHTS = {"versions": (0, 70), "vulnerabilities": (70, 10), "details": (80, 20)}
 
 
@@ -428,12 +432,16 @@ def try_start(by: str, total: int = 0) -> bool:
         return True
 
 
-def run_job(rows: list[dict], database: str, username: str, ip: str | None = None) -> dict:
+def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None) -> dict:
     """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
-    pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen."""
+    pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
+    (``maintenance.Run``, la tarea de mantenimiento) va contando también."""
     def progress(phase: str, done: int, total: int) -> None:
         with _JOB_LOCK:
             _JOB.update(phase=phase, done=done, total=total)
+        if run is not None:
+            run.total, run.done = total, done
+            run.current = _(_PHASES[phase], done=done, total=total) if phase in _PHASES else phase
 
     summary: dict = {}
     try:
@@ -458,10 +466,22 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     return summary
 
 
-@maintenance.task("dependency_check", every=lambda cfg: cfg["security"].get("dependency_check_hours") or 0, order=60)
-def _periodic_check(conn, cfg: dict) -> None:
-    """La comprobación automática (``security.dependency_check_hours``): la misma que el botón, como ``system``. Si
-    ya hay una en marcha (alguien pulsó el botón), esta vez no se hace."""
+@maintenance.task("dependency_check", minutes=1440, order=60, icon="shield", group="monitoring", details="vulnerabilities",
+                  label=_l("Vulnerabilities"),
+                  hint=_l("Checks the installed libraries against the known vulnerabilities."))
+def _periodic_check(conn, cfg: dict, run) -> None:
+    """La comprobación automática (cada día de serie; se cambia en Mantenimiento → Programación): la misma que el
+    botón, como ``system`` (o
+    quien la ejecuta a mano). Si ya hay una en marcha (alguien pulsó el botón), esta vez no se hace."""
     rows = default_rows()
-    if try_start("system", len(rows)):
-        run_job(rows, cfg["database"], "system")
+    if not try_start(run.by, len(rows)):
+        run.note(N_("A check was already running (from Security → Vulnerabilities): this one was skipped."))
+        return
+    summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run)
+    if not summary.get("vulns_ok"):
+        run.error = str(summary.get("vulns_error") or "failed")[:200]
+        return
+    run.figure("packages", len(rows), N_("Libraries checked"))
+    run.figure("vulnerable", summary["vuln_packages"], N_("Libraries with vulnerabilities"))
+    run.figure("advisories", summary["vuln_total"], N_("Known vulnerabilities"), "bad")
+    run.figure("behind", summary["behind"], N_("With a newer version"), "warn")

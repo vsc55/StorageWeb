@@ -10,6 +10,47 @@ import urllib.parse
 from datetime import datetime, timezone
 
 from ..i18n import _
+
+# A una hora (``maintenance.schedule_at``): «[DÍAS ]HORAS». Sin días, todos los días; «1,3,5», esos días de la semana
+# (ISO: 1 = lunes, 7 = domingo); «m1,15», esos días del mes (1–31; si el mes no llega, el último). Una o varias horas
+# separadas por comas: «03:00», «03:00,15:00». Ejemplos: «03:00», «1,3,5 03:00», «m1 04:30».
+CALENDAR_RE = re.compile(r"(?:(m?\d{1,2}(?:,\d{1,2})*) )?(\d{1,2}:\d{2}(?:,\d{1,2}:\d{2})*)")
+CALENDAR_KINDS = ("daily", "weekly", "monthly")
+
+
+def schedule_calendar(value) -> dict | None:
+    """``{"kind": daily|weekly|monthly, "days": [...], "times": [(hora, minuto)...]}`` de una programación a una
+    hora («1,3,5 03:00»), o ``None`` si no lo es."""
+    found = CALENDAR_RE.fullmatch(re.sub(r"\s*,\s*", ",", str(value or "").strip()))
+    if not found:
+        return None
+    times = []
+    for item in found[2].split(","):
+        hour, minute = (int(x) for x in item.split(":"))
+        if hour > 23 or minute > 59:
+            return None
+        times.append((hour, minute))
+    days, kind, top = found[1] or "", "daily", 0
+    if days.startswith("m"):
+        kind, top, days = "monthly", 31, days[1:]
+    elif days:
+        kind, top = "weekly", 7
+    numbers = sorted({int(x) for x in days.split(",")}) if days else []
+    if any(n < 1 or n > top for n in numbers):
+        return None
+    if kind == "weekly" and len(numbers) == 7:
+        kind, numbers = "daily", []                     # todos los días de la semana: todos los días
+    return {"kind": kind, "days": numbers, "times": sorted(set(times))}
+
+
+def calendar_spec(kind: str, days, times) -> str:
+    """Lo contrario de :func:`schedule_calendar`: «1,3,5 03:00,15:00» (``times``: [(hora, minuto)] o «HH:MM»)."""
+    text = ",".join(t if isinstance(t, str) else f"{t[0]:02d}:{t[1]:02d}" for t in times)
+    if kind == "weekly" and days:
+        return f"{','.join(str(d) for d in days)} {text}"
+    if kind == "monthly" and days:
+        return f"m{','.join(str(d) for d in days)} {text}"
+    return text
 from .defaults import ROLES, SYSLOG_PORTS
 from .errors import ConfigError
 

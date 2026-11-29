@@ -1,4 +1,5 @@
-"""Tareas en segundo plano: el mantenimiento periódico (retención de la auditoría, limpiezas, copias)."""
+"""Tareas en segundo plano: el programador del mantenimiento (retención de la auditoría, limpiezas, copias…) y lo
+que vive en el proceso y toma los ajustes de cada petición."""
 from __future__ import annotations
 
 import threading
@@ -7,10 +8,12 @@ import time
 from flask import current_app
 
 from .. import audit_levels, siem
+from ..clock import now_iso
 from ..core import maintenance, quota
 from ..db import connect
 
-INTERVAL_SECONDS = 600
+SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas tocan, sin ajuste (maintenance.scheduler_seconds)
+FIRST_WAIT = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
 
 
 def apply_process_settings() -> None:
@@ -20,32 +23,69 @@ def apply_process_settings() -> None:
     try:
         siem.configure(settings()["audit"])
         audit_levels.configure(settings()["audit"]["min_level"])
-        quota.configure(settings()["storage"]["quota_refresh_minutes"], settings()["storage"]["quota_warn_percent"])
+        quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
     except Exception:  # noqa: BLE001 (nunca puede tumbar una petición)
         current_app.logger.exception("Could not apply the audit forwarding settings")
 
 
-def maintenance_tick() -> None:
-    """Cada 10 minutos lanza las tareas de mantenimiento en un hilo (nunca en los tests)."""
-    if current_app.testing:
-        return
-    state = current_app.extensions["storageweb.maintenance"]
-    now = time.monotonic()
+def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
+    """El programador del mantenimiento: un hilo del servicio que cada ``maintenance.scheduler_seconds`` segundos (o
+    ``every``, fijo: los tests) ejecuta las tareas que tocan (``maintenance.run_due``: cada una según su intervalo),
+    haya peticiones o no; el ajuste se vuelve a leer en cada vuelta. Lo arrancan ``serve`` y el servicio de Windows
+    (nunca los tests ni los comandos de la CLI); una sola vez por aplicación. Una tarea larga retrasa la siguiente
+    vuelta, nunca la deja a medias."""
+    state = app.extensions["storageweb.maintenance"]
     with state["lock"]:
-        if now < state["next"]:
-            return
-        state["next"] = now + INTERVAL_SECONDS
-    runtime_settings = current_app.extensions["storageweb.runtime"]
-    database = current_app.config["SW"]["database"]
-    logger = current_app.logger
+        if state.get("thread") is not None:
+            return None
+        stop = threading.Event()
+        runtime_settings = app.extensions["storageweb.runtime"]
+        database = app.config["SW"]["database"]
+        logger = app.logger
 
-    def work():
-        conn = connect(database)
-        try:
-            maintenance.run_due(conn, runtime_settings.current(conn))
-        except Exception:  # noqa: BLE001 (un fallo de mantenimiento no debe afectar al servicio)
-            logger.exception("Maintenance task failed")
-        finally:
-            conn.close()
+        def loop():
+            while True:
+                wait = FIRST_WAIT if not state.get("ran") else state["every"]
+                state["next"] = time.time() + wait
+                if stop.wait(wait):
+                    break
+                state["ran"] = True
+                state["last"], state["last_ran"] = now_iso(), []
+                conn = connect(database)
+                try:
+                    cfg = runtime_settings.current(conn)
+                    if every is None:
+                        state["every"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
+                    siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
+                    audit_levels.configure(cfg["audit"]["min_level"])
+                    state["last_ran"] = maintenance.run_due(conn, cfg)
+                except Exception:  # noqa: BLE001 (un fallo de mantenimiento no debe tumbar el programador)
+                    logger.exception("Maintenance task failed")
+                finally:
+                    conn.close()
+                    state["last_end"] = now_iso()
 
-    threading.Thread(target=work, name="storageweb-maintenance", daemon=True).start()
+        thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
+        state["thread"], state["stop"], state["started"] = thread, stop, now_iso()
+        state["every"] = every or SCHEDULER_SECONDS
+    thread.start()
+    return thread
+
+
+def scheduler_status(app) -> dict:
+    """Cómo va el programador (Sistema → Mantenimiento → En segundo plano): si está en marcha en este proceso, cuándo
+    arrancó, la última vuelta (cuándo, cuánto tardó y qué tareas hizo) y cuándo toca la siguiente."""
+    state = app.extensions["storageweb.maintenance"]
+    thread = state.get("thread")
+    return {"running": bool(thread is not None and thread.is_alive() and not state["stop"].is_set()),
+            "started": state.get("started"), "last": state.get("last"), "last_end": state.get("last_end"),
+            "last_ran": list(state.get("last_ran") or []), "next": state.get("next"),
+            "every": state.get("every") or SCHEDULER_SECONDS}
+
+
+def stop_scheduler(app) -> None:
+    """Para el programador (al terminar el servicio; los tests): no empieza otra vuelta."""
+    state = app.extensions["storageweb.maintenance"]
+    stop = state.get("stop")
+    if stop is not None:
+        stop.set()

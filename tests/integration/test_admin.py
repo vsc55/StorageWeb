@@ -2,7 +2,7 @@ import pytest
 
 from storageweb.db.repositories import users
 
-from tests.helpers import PASSWORD, add_user, get_csrf, login, page_form, settings_form, visible, U, signed_in, get_user, audit_actions
+from tests.helpers import PASSWORD, add_user, get_csrf, login, page_form, settings_form, visible, U, signed_in, get_user, audit_actions, update_settings
 from storageweb.web.context import get_db
 
 
@@ -247,22 +247,22 @@ def test_settings_sections_render(admin):
                           ("ips", "IPs bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit_settings", "Conservar la auditoría (días)"),
-                          ("auto_backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
-                          ("backups", "Copias y base de datos"),
+                          ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
+                          ("backups", "Hacer una copia ahora"), ("maintenance", "Comprobar la papelera"),
                           ("sessions", "Sesiones y tokens"), ("system", "Arranque")):
         resp = client.get(f"/admin/settings/{section}")
         assert resp.status_code == 200 and text in resp.get_data(as_text=True), section
     assert client.get("/admin/settings/nada").status_code == 404
     # La antigua sección de carpetas compartidas ahora está en Acceso
     assert client.get("/admin/settings/shares").location.endswith("/admin/access/folders")
-    assert client.get("/admin/settings/maintenance").location.endswith("/admin/settings/auto_backups")
+    assert client.get("/admin/settings/auto_backups").location.endswith("/admin/settings/backups")   # unidas en una
     assert client.get("/admin/settings/permissions").location.endswith("/admin/access/roles/")   # Roles, su página
     token = get_csrf(client, "/admin/settings/system")
     assert client.post("/admin/settings/system", data={"_csrf": token}).status_code == 405
 
 
 @pytest.mark.parametrize("section", ["general", "storage", "quotas", "files", "auth", "security",
-                                     "clients", "network", "preview", "audit_settings", "auto_backups", "monitoring"])
+                                     "clients", "network", "preview", "audit_settings", "backups", "monitoring"])
 def test_settings_roundtrip_unchanged(app, admin, section):
     from storageweb.settings import runtime_view
     from storageweb.web.context import runtime
@@ -375,9 +375,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     client.post("/admin/settings/security", data=data)
     with app.app_context():
         saved = runtime().overrides(get_db())
-        # (dependency_check_hours: el 0 que ponen los tests para no salir a internet, no es de este test)
-        security = {k: v for k, v in saved["security"].items() if k != "dependency_check_hours"}
-        assert saved["app_name"] == "Desde la web" and security == {"lockout_minutes": 30}
+        assert saved["app_name"] == "Desde la web" and saved["security"] == {"lockout_minutes": 30}
     html = client.get("/admin/settings/general").get_data(as_text=True)
     assert 'value="app_name"' in html and "Restablecer" in html and "modificado" in html
     assert "Volver al valor predeterminado: StorageWeb" in html
@@ -421,6 +419,7 @@ def test_audit_page_filters(app, admin):
 def test_audit_pagination(app, admin):
     from storageweb.db.repositories import audit as audit_repo
     client, _ = admin
+    update_settings(app, tables={"per_page": 100})          # «Por página» de serie (tables.per_page)
     with app.app_context():
         conn = get_db()
         for i in range(250):
@@ -439,7 +438,9 @@ def test_audit_pagination(app, admin):
     html = client.get("/admin/audit?user=ana&per_page=25").get_data(as_text=True)
     assert "Página 1 de 10" in html and "archivo-225" in html and "archivo-224" not in html
     assert 'value="25" selected' in html and "per_page=25" in html and "page=2" in html
-    assert "Página 1 de 3" in client.get("/admin/audit?user=ana&per_page=7").get_data(as_text=True)  # no válido: 100
+    # Uno que no está en la lista: el último elegido (se recuerda en la sesión), aquí 25
+    assert "Página 1 de 10" in client.get("/admin/audit?user=ana&per_page=7").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/audit?user=ana").get_data(as_text=True)
     assert "Página 1 de 1" not in client.get("/admin/audit?user=ana&per_page=500").get_data(as_text=True)
 
 

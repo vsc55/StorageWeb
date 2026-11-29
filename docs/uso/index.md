@@ -117,7 +117,12 @@ Si tienes el permiso *Editar archivos de texto* (el administrador lo da en *Acce
 - **Favoritos:** pulsa la estrella junto a la ruta para guardar la carpeta en la que estás, o **Añadir a favoritos** en el panel de detalle para un archivo o una carpeta. Salen arriba en el panel izquierdo; pulsa uno para ir a la carpeta o abrir el archivo.
 - **Quitar un favorito:** pasa el ratón por encima en la lista y pulsa la **X** que aparece a la derecha (en una pantalla táctil, la X se ve siempre). Se quita al momento, sin recargar la página, y solo de tu lista: el archivo o la carpeta no se tocan. También se quita volviendo a pulsar la estrella o *Quitar de favoritos* en el panel de detalle. Vale también para un favorito cuyo archivo ya no existe.
 - Si renombras o mueves algo desde StorageWeb (la web o la unidad de red), sus favoritos lo siguen; si lo borras, se apartan con él en la papelera y vuelven al restaurarlo.
-- **Recientes** (en la barra de la izquierda, debajo de *Archivos*): lo último que has abierto, descargado o subido desde la web, con su carpeta. Lo que hacen la unidad de red o la sincronización de VS Code no cuenta.
+- **Recientes** (en la barra de la izquierda, debajo de *Archivos*): lo último que has abierto, descargado, subido o editado desde la web, con su carpeta. Lo que hacen la unidad de red o la sincronización de VS Code no cuenta.
+  - **Buscar:** escribe parte del nombre o de la carpeta y pulsa *Buscar* (o Intro); no importan los acentos ni las mayúsculas.
+  - **Por páginas:** arriba y abajo de la lista, *Primera*, *Anterior*, *Siguiente* y *Última*, y **Por página** para elegir cuántos ver (se recuerda). Las opciones y cuántos de serie los decide el administrador en *Sistema → General y marca → Tablas y listas*.
+  - **Ir:** abre la carpeta donde está el archivo, con él ya elegido y a la vista (aunque la carpeta sea muy grande).
+  - **X** quita ese archivo de la lista y **Limpiar Recientes** la deja en blanco. Es solo la lista: el archivo no se toca, y si lo vuelves a abrir, vuelve a salir.
+  - Si renombras o mueves algo desde StorageWeb, *Recientes* lo sigue; si lo eliminas para siempre, desaparece de la lista.
 
 ![Recientes: tus favoritos y lo último que has abierto, descargado o subido](../img/uso/recientes.webp)
 
@@ -127,12 +132,13 @@ Marca las casillas de la izquierda, o la de la cabecera para seleccionar todo lo
 
 ![Tres archivos seleccionados con la barra de acciones](../img/uso/seleccion.webp)
 
-**Eliminar, mover y copiar varios** se hacen en el servidor, en segundo plano: sale una ventana con la barra de
-progreso (cuántos lleva, el que está haciendo y los que no ha podido, con el motivo) y **Cancelar** (para antes del
-siguiente). **Seguir en segundo plano** la cierra y deja un aviso abajo a la izquierda, que se ve en cualquier página:
-la operación sigue aunque cambies de carpeta, recargues o cierres la pestaña, y al volver se ve cómo va o cómo acabó.
-Pulsa el aviso para abrir otra vez la ventana; al cerrarla con el resultado, la carpeta se actualiza. Puedes tener hasta
-tres a la vez. Si el servicio se reinicia a mitad, la operación se corta (lo ya hecho, hecho está).
+**Eliminar, mover y copiar varios** se hacen en el servidor, en segundo plano: sale una ventana con el porcentaje,
+la barra, lo último que ha hecho y lo que hace ahora, el tiempo y **Cancelar** (para antes del siguiente). **Seguir en
+segundo plano** la cierra y deja la operación como una línea abajo a la izquierda, con su barra, que se ve en cualquier
+página: sigue aunque cambies de carpeta, recargues o cierres la pestaña. Pulsa la línea para volver a abrir la
+ventana. Al terminar, la ventana (o la línea, si estaba en segundo plano) dice cómo ha ido, con lo que no se pudo y el
+motivo, y la carpeta se actualiza sola; **Cerrar** (o la **X** de la línea) la quita. Puedes tener hasta tres a la
+vez, una encima de otra. Si el servicio se reinicia a mitad, la operación se corta (lo ya hecho, hecho está).
 
 ## Subir archivos
 

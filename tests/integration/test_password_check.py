@@ -68,3 +68,28 @@ def test_the_cli_follows_the_setting(cli, write_config):
     # Apagado en config.json: la CLI lo respeta
     cfg = write_config({"security": {"password_check": False}})
     run_cli(cfg, "user-passwd", "ana", "--password", "password123", ok=True)
+
+
+def test_the_task_downloads_the_list_again(make_app, monkeypatch):
+    """La tarea «Lista de contraseñas comunes»: de serie nunca (sale a internet y cambia la de serie por la
+    descargada); a mano, la vuelve a descargar, lo apunta en la auditoría y dice si cambió (sin contar la cabecera,
+    que lleva la fecha)."""
+    from storageweb.core import maintenance, passwords
+    from storageweb.web.context import get_db, settings
+    from tests.helpers import last_audit
+    monkeypatch.setattr(passwords, "_download", lambda url, budget: b"contrasena-uno\ncontrasena-dos\n")
+    app = make_app({"security": {"password_list_urls": ["https://ejemplo.com/lista.txt"]}})
+    task = maintenance.find_task("password_list")
+    with app.test_request_context():
+        cfg = settings()
+        assert task.available(cfg) and task.hours(cfg) == 0                 # de serie, nunca
+        run = maintenance.run_task(get_db(), cfg, task)
+        again = maintenance.run_task(get_db(), cfg, task)
+    first = {f["key"]: f["value"] for f in run.figures}
+    assert first == {"count": 2, "changed": 1} and not run.error
+    assert {f["key"]: f["value"] for f in again.figures}["changed"] == 0     # la misma lista
+    row = last_audit(app, "password_list_updated")
+    assert row["detail"] == "auto" and row["username"] == "system"
+    off = make_app({"security": {"password_check": False}})
+    with off.test_request_context():
+        assert not task.available(settings())                                # sin la comprobación, no tiene sentido

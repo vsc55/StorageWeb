@@ -259,17 +259,20 @@
   };
 
   // Formularios con confirmación (class="js-confirm" data-confirm="…"): el botón de aceptar lleva el
-  // texto del botón pulsado («Eliminar», «Revocar»…)
+  // texto del botón pulsado («Eliminar», «Revocar»…). Un botón con su propio data-confirm (form_button de
+  // _forms.html: varios botones que envían un mismo formulario oculto) pregunta lo suyo; sin él, no pregunta.
   // (SW.confirmForm, para los que llegan después: las filas que carga el explorador)
   function confirmForm(f) {
     f.addEventListener("submit", function (e) {
       if (f.dataset.confirmed === "1") { delete f.dataset.confirmed; return; }
-      e.preventDefault();
       var submitter = e.submitter;
+      var own = submitter && submitter.form === f && submitter.dataset.confirm;
+      if (!own && !f.dataset.confirm && submitter && submitter.hasAttribute("formaction")) return;   // nada que preguntar
+      e.preventDefault();
       var label = f.dataset.confirmOk || (submitter && submitter.textContent.trim());   // data-confirm-ok: su texto
       if (!label || label.length < 3) label = undefined;  // botones de icono («×»): «Aceptar»
       var forever = f.dataset.confirmForever;   // borrar: también «Eliminar para siempre», sin pasar por la papelera
-      window.SW.confirm(f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true,
+      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true,
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);

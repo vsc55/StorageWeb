@@ -135,8 +135,8 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     database = db_conn.execute("PRAGMA database_list").fetchone()["file"]
     p = tmp_path / "c.json"
     p.write_text(json.dumps({"data_dir": str(tmp_path / "d"), "database": database,
-                             "maintenance": {"audit_retention_days": 10, "backup_interval_hours": 1, "backup_keep": 2},
-                             "security": {"dependency_check_hours": 0}}),     # la de vulnerabilidades sale a internet
+                             "maintenance": {"audit_retention_days": 10, "backup_keep": 2,
+                                             "schedule": {"dependency_check": 0, "backup": 60}}}),  # (sale a internet)
                  encoding="utf-8")
     cfg = load_config(p)
     user = _user(db_conn)
@@ -146,8 +146,8 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     db_conn.commit()
     done = maintenance.run_due(db_conn, cfg)
     # Más las de cada día que no dependen de nada (miniaturas de serie encendidas, enlaces caducados, papelera)
-    assert done == ["cleanup", "upload_cleanup", "ipban_prune", "audit_purge", "backup", "thumbnail_cleanup",
-                    "link_cleanup", "trash_cleanup", "trash_check", "trash_measure"]
+    assert done == ["cleanup", "upload_cleanup", "ipban_prune", "audit_purge", "backup", "quota_measure",
+                    "thumbnail_cleanup", "link_cleanup", "trash_cleanup", "trash_check", "trash_measure"]
     assert sessions.get(db_conn, "viejo") is None and len(maintenance.list_backups(cfg)) == 1
     assert maintenance.run_due(db_conn, cfg) == []                    # nada pendiente hasta la próxima
     name = maintenance.list_backups(cfg)[0]["name"]

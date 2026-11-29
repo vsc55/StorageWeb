@@ -1,10 +1,9 @@
-"""Favoritos y recientes del explorador.
+"""Favoritos del explorador (los recientes, en ``core/recent.py``).
 
 - **Favoritos**: carpetas o archivos que el usuario marca con la estrella (tabla ``favorites``). Solo se muestran
   los de carpetas de StorageWeb a las que sigue teniendo acceso. Si se renombra, mueve o borra algo desde StorageWeb
   (web o unidad de red), :func:`moved` y :func:`deleted` los mantienen al día; lo que cambie por fuera queda como
   estaba (y lleva a «no encontrado»).
-- **Recientes**: lo último que el usuario abrió, descargó o subió desde la web, sacado de la auditoría.
 - **Desde la administración** (la ficha del usuario): verlos todos, también los que ya no le sirven (sin acceso u
   ocultos), quitarlos y añadirle uno (:func:`for_admin`, :func:`add_for`, :func:`clear`).
 """
@@ -52,23 +51,6 @@ def toggle(conn: Connection, user, root: str, rel: str, is_dir: bool) -> bool:
 def remove(conn: Connection, user, root: str, rel: str) -> None:
     """Quita un favorito del usuario (la X de la lista), exista o no todavía lo que señala."""
     repo.remove(conn, user["id"], root, rel)
-
-
-def recent(conn: Connection, user, cfg: dict, limit: int = 30) -> list[dict]:
-    """Lo último abierto, descargado o subido desde la web, en carpetas a las que el usuario sigue teniendo
-    acceso: ``{root, root_label, rel, name, folder, ts, action}``."""
-    roots = _roots(user, cfg)
-    out = []
-    for row in repo.recent(conn, user["username"], limit * 2):
-        name, _sep, rel = row["target"].partition(":/")
-        root = roots.get(name)
-        if root is None or not rel or storage.is_hidden(cfg, rel):
-            continue
-        out.append({"root": name, "root_label": root["label"], "rel": rel, "name": backends.name_of(rel),
-                    "folder": backends.parent_rel(rel), "ts": row["ts"], "action": row["action"]})
-        if len(out) >= limit:
-            break
-    return out
 
 
 class FavoriteError(UserError):

@@ -15,7 +15,7 @@ from .. import patterns
 from ..db.repositories import audit
 from ..text import fold
 from ..i18n import _, format_size
-from . import backends, favorites, links, quota, storage
+from . import backends, favorites, links, quota, recent, storage
 from .security import UPLOAD_TMP_PREFIX, PathError, safe_filename
 
 CHUNK = 1024 * 1024
@@ -28,16 +28,19 @@ class FilesError(Exception):
 # --------------------------------------------------------------------------- lo que va por ruta
 
 def path_moved(conn, user, src_root: str, rel: str, dst_root: str, new_rel: str) -> None:
-    """Algo se movió o se renombró (web o WebDAV): los favoritos y los enlaces para compartir que lo señalaban
-    (también lo de dentro) lo siguen."""
+    """Algo se movió o se renombró (web o WebDAV): los favoritos, los enlaces para compartir y «Recientes» que lo
+    señalaban (también lo de dentro) lo siguen."""
     favorites.moved(conn, user, src_root, rel, dst_root, new_rel)
     links.moved(conn, user, src_root, rel, dst_root, new_rel)
+    recent.moved(conn, user, src_root, rel, dst_root, new_rel)
 
 
 def path_deleted(conn, user, root: str, rel: str) -> None:
-    """Algo se borró: fuera sus favoritos y sus enlaces para compartir (también lo de dentro)."""
+    """Algo se eliminó para siempre: fuera sus favoritos, sus enlaces para compartir y de «Recientes» (también lo de
+    dentro)."""
     favorites.deleted(conn, user, root, rel)
     links.deleted(conn, user, root, rel)
+    recent.deleted(conn, user, root, rel)
 
 
 # --------------------------------------------------------------------------- recibir un archivo subido

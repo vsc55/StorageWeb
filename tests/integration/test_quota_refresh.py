@@ -93,9 +93,36 @@ def test_locations_that_do_not_count(tmp_path, monkeypatch):
     backends.clear_clients()
 
 
-def test_refresh_setting_is_validated(tmp_path):
+def test_the_refresh_follows_the_task(tmp_path):
+    """Cuándo una medida es vieja: cada cuánto va la tarea «Uso de las cuotas» (de serie, cada hora); en «Nunca»,
+    una hora (se sigue volviendo a medir al pedirla)."""
     path = tmp_path / "config.json"
-    for value in (0, 20000):
-        path.write_text(json.dumps({"storage": {"quota_refresh_minutes": value}}), encoding="utf-8")
-        with pytest.raises(ConfigError, match="quota_refresh_minutes"):
-            load_config(path)
+    for schedule, minutes in (({}, 60), ({"quota_measure": 30}, 30), ({"quota_measure": 0}, 60)):
+        path.write_text(json.dumps({"maintenance": {"schedule": schedule}}), encoding="utf-8")
+        assert quota.refresh_minutes(load_config(path)) == minutes
+
+
+def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
+    """La tarea mide las carpetas con cuota (la compartida que la tiene y la personal de quien tiene cuota), las que
+    llevan más sin medirse primero, y cuenta las que están cerca o por encima."""
+    from storageweb.core import maintenance
+    from storageweb.web.context import get_db, settings
+    from tests.helpers import add_user
+    shared = tmp_path / "equipo"
+    shared.mkdir()
+    (shared / "a.bin").write_bytes(b"x" * (2 * 1024 * 1024))          # 2 MB de una cuota de 1: por encima
+    app = make_app({"storage": {"home_quota_mb": 0, "shares": [
+        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"], "groups": [], "quota_mb": 1},
+        {"name": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}})
+    ana = add_user(app, "ana")
+    add_user(app, "luis")                                               # sin cuota: no se mide
+    quota.clear()
+    with app.test_request_context():
+        from storageweb.db.repositories import users
+        users.update(get_db(), ana, quota_mb=5)
+        names = sorted(str(r["label"]) for r in quota.quota_roots(get_db(), settings()))
+        assert names == ["Equipo", "ana"]
+        run = maintenance.run_task(get_db(), settings(), maintenance.find_task("quota_measure"))
+    figures = {f["key"]: f["value"] for f in run.figures}
+    assert figures["measured"] == 2 and figures["pending"] == 0 and figures["over"] == 1
+    assert quota.peek({"where": f":{shared}"}) is not None                  # medida y guardada para la web

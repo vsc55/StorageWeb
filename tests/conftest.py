@@ -20,6 +20,17 @@ def spanish_locale():
 
 
 @pytest.fixture(autouse=True)
+def no_leftover_jobs():
+    """Las tareas en segundo plano viven en la memoria del proceso (core/jobs.py) y se buscan por el id de la cuenta:
+    las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería)."""
+    from storageweb.core import jobs
+
+    jobs.clear()
+    yield
+    jobs.clear()
+
+
+@pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
     """Las consultas de core/advisories (PyPI, npm, OSV.dev) no salen nunca de los tests: contestan «inalcanzable»
     salvo que un test ponga sus respuestas (tests/unit/test_advisories.py)."""
@@ -50,7 +61,7 @@ def write_config(tmp_path: Path):
             # defecto (sin renombrar/borrar) se prueban aparte
             "permissions": {"user": {p: True for p in ("upload", "download", "mkdir", "rename", "delete")}},
             # La comprobación automática de vulnerabilidades sale a internet: en los tests, nunca sola
-            "security": {"dependency_check_hours": 0},
+            "maintenance": {"schedule": {"dependency_check": 0}},
         }
         deep_update(cfg, overrides or {})
         path = tmp_path / "config.json"

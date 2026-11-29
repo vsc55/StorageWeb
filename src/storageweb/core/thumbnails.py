@@ -29,7 +29,7 @@ import time
 import warnings
 from pathlib import Path
 
-from ..i18n import _
+from ..i18n import N_, _, _l
 from . import backends, maintenance, preview
 from ..settings.errors import UserError
 from ..fsutil import atomic_write
@@ -252,8 +252,12 @@ def usage(data_dir: str | os.PathLike) -> dict:
     return {"count": count, "bytes": size}
 
 
-@maintenance.task("thumbnail_cleanup", every=lambda cfg: 24 if cfg["preview"].get("thumbnails") else 0, order=70)
-def _cleanup_task(conn, cfg: dict) -> None:
+@maintenance.task("thumbnail_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["preview"].get("thumbnails")),
+                  page="preview", setting="preview.thumbnails", order=70, icon="eye", group="files", details="preview",
+                  label=_l("Thumbnails"),
+                  hint=_l("Deletes old thumbnails when their cache is full."))
+def _cleanup_task(conn, cfg: dict, run) -> None:
     removed = cleanup(cfg["data_dir"], int(cfg["preview"].get("thumbnail_cache_mb") or 0))
     if removed:
         log.info("Thumbnails removed: %s", removed)
+    run.figure("removed", removed, N_("Old or unused thumbnails deleted"), "fixed")

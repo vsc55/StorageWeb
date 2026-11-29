@@ -36,8 +36,6 @@ def _validate(section: dict, cfg: dict) -> None:
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, "auth.entra.secret_warn_days")
     section["auto_login"] = bool(section.get("auto_login"))
     section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
-    section["directory_sync_minutes"] = checks.non_negative_int(section.get("directory_sync_minutes", 0) or 0,
-                                                                "auth.entra.directory_sync_minutes")
     if section["enabled"]:
         required = ["client_id", "client_secret"]
         custom_endpoints = all(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
@@ -77,7 +75,6 @@ CONFIG = AuthConfig(
         # True: con role_mappings definidos, el rol se recalcula en cada login
         "sync_role_on_login": True,
         # Cada cuántos minutos se revisan contra Entra ID las cuentas con sesión o token (0 = nunca)
-        "directory_sync_minutes": 60,
         "single_logout": False,
         # True: /login va directamente a Microsoft (en equipos unidos a Entra ID, sin escribir nada).
         # /login?manual=1 sigue mostrando la página para entrar con usuario y contraseña
@@ -140,14 +137,6 @@ CONFIG = AuthConfig(
         "sync_role_on_login": Field(doc="Con `role_mappings` definidos, recalcular el rol en cada inicio de sesión.",
                                     label=_l("Recalculate the role on every sign-in according to the mapping"),
                                     page="auth"),
-        "directory_sync_minutes": Field(
-            doc=("Cada cuántos minutos se revisan contra Entra ID las cuentas que pueden entrar sin pasar por "
-                 "Microsoft (sesión abierta, tokens de API, unidad de red, extensión de VS Code): se desactivan las "
-                 "borradas, desactivadas o fuera de los grupos permitidos (y se reactivan solas al volver), y se "
-                 "actualizan sus grupos y su rol. Necesita el permiso de aplicación `User.Read.All`. `0` = solo al "
-                 "iniciar sesión. La revisión corre cada 10 minutos como mucho."),
-            label=_l("Check accounts against Entra ID every (minutes)"), page="auth",
-            words="entra sincronizar revisar cuentas desactivadas borradas grupos tokens directorio sync"),
         "desktop_sign_in": Field(
             doc=("Dejar entrar a la extensión de VS Code con la cuenta de Windows (equipos unidos a Entra ID), sin "
                  "navegador: VS Code pide a Windows un token de Microsoft para la API de StorageWeb y lo canjea por "
@@ -367,10 +356,8 @@ class EntraMethod(AuthMethod):
     def directory(self, section: dict) -> GroupDirectory:
         return EntraDirectory(section)
 
-    def sync_minutes(self, section: dict) -> int:
-        if not section.get("enabled") or not directory.configured(section):
-            return 0
-        return int(section.get("directory_sync_minutes") or 0)
+    def can_sync(self, section: dict) -> bool:
+        return bool(section.get("enabled")) and directory.configured(section)
 
     # --- entrar desde VS Code con la cuenta de Windows (/connect/desktop, access_token.py)
     def desktop(self, section: dict) -> dict | None:

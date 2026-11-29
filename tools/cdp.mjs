@@ -165,6 +165,24 @@ export async function launch(browser, options = {}) {
     await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
   };
 
+  /** Pone el ratón encima del primer elemento que casa con ``selector`` (un movimiento de verdad: activa :hover). */
+  const hover = async (selector) => {
+    const box = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    if (!box) throw new Error(`No está: ${selector}`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y });
+    return box;
+  };
+  /** Un clic de ratón de verdad en el centro del elemento: lo recibe lo que esté encima en ese punto (si algo lo tapa,
+   * el clic no le llega, como al usuario; ``el.click()`` no lo vería). */
+  const click = async (selector) => {
+    const box = await hover(selector);
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
+    }
+  };
+
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Log.enable");
@@ -174,7 +192,7 @@ export async function launch(browser, options = {}) {
   const userAgent = await evaluate("navigator.userAgent");
   await send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: `${lang},${lang.split("-")[0]}` });
   await send("Emulation.setLocaleOverride", { locale: lang.replace("_", "-") });
-  return { send, next, evaluate, waitFor, go, navigating, markPrevious, newDocument, login, press, errors, close };
+  return { send, next, evaluate, waitFor, go, navigating, markPrevious, newDocument, login, press, hover, click, errors, close };
 }
 
 /** El navegador de este equipo: ``STORAGEWEB_BROWSER``, Edge o Chrome en los sitios de siempre, o ``null``. */

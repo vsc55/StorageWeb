@@ -17,6 +17,24 @@
       </select>
       <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
       {{ field_error('default_locale') }}</label>
+    <label class="{{ err_class('timezone') }}"><span class="label-row">{{ _("Time zone") }} {{ origin('timezone') }}</span>
+      <input{{ lock('timezone') }} type="text" name="timezone" value="{{ cfg.timezone }}" placeholder="{{ server_tz }}"
+             list="general-timezones" spellcheck="false" autocomplete="off">
+      <datalist id="general-timezones">{% for zone in timezones %}<option value="{{ zone }}">{% endfor %}</datalist>
+      <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The fixed times of the maintenance tasks go by it.", name=server_tz) }}</small>
+      {{ field_error('timezone') }}</label>
+  {% endcall %}
+  {% call tab(_("Tables and lists")) %}
+    <label class="span2 {{ err_class('tables.page_sizes') }}"><span class="label-row">{{ _("«Per page» options") }} {{ origin('tables.page_sizes') }}</span>
+      <textarea{{ lock('tables.page_sizes') }} name="tables_page_sizes" rows="2" class="mono" data-list="number" data-required spellcheck="false" placeholder="{{ _('Type a number, Enter to add') }}">{{ cfg.tables.page_sizes|join(', ') }}</textarea>
+      <small class="muted">{{ _("What can be chosen in «Per page» in the lists that go by pages (audit, Recent): type a number from 1 to 1000 and press Enter to add it; the × removes it. From 1 to 12 options, always in order.") }}</small>
+      {{ field_error('tables.page_sizes') }}</label>
+    <label class="{{ err_class('tables.per_page') }}"><span class="label-row">{{ _("«Per page» by default") }} {{ origin('tables.per_page') }}</span>
+      <select{{ lock('tables.per_page') }} name="tables_per_page" data-options-from="tables_page_sizes">
+        {% for n in cfg.tables.page_sizes %}<option value="{{ n }}" {% if n == cfg.tables.per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <small class="muted">{{ _("Until each person chooses another one. One of the options above: if you remove the chosen one, it moves to the previous one.") }}</small>
+      {{ field_error('tables.per_page') }}</label>
   {% endcall %}
   {% call tab(_("Main color"), 'card stack') %}
     <div class="brand-color{{ err_class('branding.primary_color') }}">
@@ -100,3 +118,4 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}

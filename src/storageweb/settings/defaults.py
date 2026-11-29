@@ -37,7 +37,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 # Bloqueadas de serie (preview.blocked_extensions): texto con secretos o claves privadas. `.env` cuenta como `env`
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
-RUNTIME_SECTIONS = ("app_name", "default_locale", "branding", "network", "storage", "permissions", "auth", "security",
+RUNTIME_SECTIONS = ("app_name", "default_locale", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
                     "maintenance", "metrics", "preview", "audit", "sharing", "trash")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
@@ -53,7 +53,8 @@ def is_secret(path: str) -> bool:
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
 # (Los de los métodos de inicio de sesión, como auth.entra.role_mappings, los añade su proveedor.)
-LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas")]
+LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("maintenance", "schedule"),
+                                     ("maintenance", "schedule_at")]
 
 # Tipos de caracteres que se pueden exigir en una contraseña (security.password_require)
 PASSWORD_KINDS = ("lower", "upper", "digit", "symbol")
@@ -68,6 +69,16 @@ DEFAULTS: dict = {
     "app_name": "StorageWeb",
     # Idioma por defecto de la interfaz y de la CLI (en | es)
     "default_locale": "en",
+    # Zona horaria de StorageWeb (IANA); "" = la del sistema (TZ). La usan las horas fijas de las tareas de
+    # mantenimiento
+    "timezone": "Europe/Madrid",
+    # Tablas y listas por páginas (la auditoría, «Recientes»; web/forms.per_page y _pager.html)
+    "tables": {
+        # Lo que se puede elegir en «Por página»
+        "page_sizes": [10, 25, 50, 100, 250, 500],
+        # «Por página» de serie, hasta que cada persona elige otro (se recuerda); si no está en page_sizes, se añade
+        "per_page": 25,
+    },
     "server": {
         "host": "127.0.0.1",
         "port": 8080,
@@ -110,8 +121,6 @@ DEFAULTS: dict = {
         # Elementos de una carpeta que el explorador pinta de una vez, y qué hace con el resto (LISTING_MODES)
         "page_size": 200,
         "listing_mode": "scroll",
-        # Lo que enseña «Recientes» (lo eliminado para siempre no cuenta: se buscan más hasta llegar)
-        "recent_items": 30,
         # Patrones (como .gitignore) de lo que no existe para nadie: ni se lista ni se abre ni se crea
         "hidden": [],
         # Tamaño máximo por archivo en MB (0 = sin límite). Las subidas se hacen por partes,
@@ -125,9 +134,6 @@ DEFAULTS: dict = {
         "group_quotas": {},
         # True: lo que no quepa en la cuota no se puede subir, copiar ni mover (HTTP 507). False: solo avisa
         "quota_enforce": True,
-        # Cada cuántos minutos se vuelve a medir en segundo plano el uso de una carpeta con cuota (lo que escribe
-        # StorageWeb se cuenta al momento; esto recoge lo que cambien otros directamente en el almacenamiento)
-        "quota_refresh_minutes": 60,
         # Desde qué porcentaje de la cuota se avisa (barra en ámbar, Resumen)
         "quota_warn_percent": 90,
         # Búsqueda por nombre (/search, y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
@@ -236,7 +242,6 @@ DEFAULTS: dict = {
         "password_list_urls": list(PASSWORD_LIST_URLS),
         # Cada cuántas horas se comprueban solas las bibliotecas instaladas contra OSV.dev, PyPI y npm (sale a
         # internet): de serie, una vez al día; 0 = solo con el botón (un servidor sin salida a internet)
-        "dependency_check_hours": 24,
     },
     # Visor de archivos en el navegador (/view/…, core/preview.py): texto, Markdown, imágenes, PDF, vídeo y audio
     "preview": {
@@ -269,14 +274,20 @@ DEFAULTS: dict = {
     "maintenance": {
         # 0 = conservar toda la auditoría
         "audit_retention_days": 0,
-        # 0 = sin copias automáticas desde el servicio (se puede usar el timer de systemd)
-        "backup_interval_hours": 0,
         "backup_keep": 7,
         # Copia fuera del servidor: cada copia se envía también a esta ubicación de almacenamiento ("" = no),
         # a la carpeta offsite_path dentro de ella, que conserva las últimas offsite_keep
         "offsite_location": "",
         "offsite_path": "storageweb-backups",
         "offsite_keep": 14,
+        # Cada cuánto se ejecuta cada tarea programada, en minutos (0 = nunca, solo a mano), por su nombre
+        # ("cleanup", "trash_check"…): solo las que se cambian; el resto, cada cuánto de serie (core/maintenance.py)
+        "schedule": {},
+        # Cada cuántos segundos mira el programador del servicio qué tareas tocan (de 10 a 300)
+        "scheduler_seconds": 60,
+        # A qué hora va cada tarea que va cada 6 h, 12 h, día o semana, por su nombre: "03:00", o con el día de la
+        # semana delante en las semanales ("1 03:00", 1 = lunes). Sin hora: cada cuánto desde la última vez
+        "schedule_at": {},
     },
     # Reenvío de la auditoría a un SIEM (storageweb/siem.py): syslog (udp://, tcp:// o tls://host:puerto) y/o un
     # fichero con un evento JSON por línea. Vacíos = no se reenvía (la auditoría sigue en la base de datos)

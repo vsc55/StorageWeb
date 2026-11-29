@@ -38,6 +38,25 @@ FIELDS: dict[str, Field] = {
         label=_l("Default language"),
         page="general",
         words="idioma español inglés language locale"),
+    "timezone": Field(
+        doc=("La zona horaria de StorageWeb, como nombre IANA (`Europe/Madrid`, `America/Mexico_City`, `UTC`); de "
+             "serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). La usan las "
+             "horas fijas de las tareas de mantenimiento (`maintenance.schedule_at`)."),
+        label=_l("Time zone"),
+        page="general",
+        words="zona horaria hora timezone tz utc horario región"),
+    "tables.page_sizes": Field(
+        doc="Lo que se puede elegir en *Por página* de las listas que van por páginas (la auditoría, *Recientes*): de "
+            "1 a 12 números entre 1 y 1000, siempre en orden. Lo que elige cada persona se recuerda.",
+        label=_l("«Per page» options"),
+        page="general",
+        words="por página paginación elementos registros listas tablas opciones per page pagination"),
+    "tables.per_page": Field(
+        doc="*Por página* de serie en esas listas, hasta que cada persona elige otro: una de las opciones de "
+            "`tables.page_sizes`.",
+        label=_l("«Per page» by default"),
+        page="general",
+        words="por página paginación de serie predeterminado elementos registros listas tablas per page default"),
     "server.host": Field(doc="Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`."),
     "server.port": Field(doc="Puerto TCP de escucha."),
     "server.threads": Field(doc="Hilos de Waitress para atender peticiones en paralelo."),
@@ -105,15 +124,6 @@ FIELDS: dict[str, Field] = {
         label=_l("Show hidden files"),
         page="files",
         words="ocultos punto hidden dotfiles"),
-    "storage.quota_refresh_minutes": Field(
-        doc="Cada cuántos minutos se vuelve a medir **en segundo plano** el uso de una carpeta con cuota (de 1 a "
-            "10080). Lo que escribe o borra StorageWeb se cuenta al momento; esto recoge lo que otros cambien "
-            "directamente en el almacenamiento (otro programa en el mismo bucket o NAS). Nunca se recorre una carpeta "
-            "mientras alguien espera, salvo la primera vez desde que arranca el servicio. Una ubicación marcada como "
-            "*No cuenta para la cuota* (`quota_exempt`) deja sin cuota las carpetas que estén en ella.",
-        label=_l("Measure the quota usage again every (minutes)"),
-        page="quotas",
-        words="cuota uso medir recalcular reconciliar minutos remoto"),
     "storage.quota_warn_percent": Field(
         doc="Desde qué porcentaje de la cuota se avisa: la barra pasa a ámbar y el Resumen lo dice (de 50 a 99).",
         label=_l("Warn from (percent of the quota)"),
@@ -147,12 +157,6 @@ FIELDS: dict[str, Field] = {
         label=_l("Items shown at once"),
         page="files",
         words="paginar paginación página miles elementos listado scroll"),
-    "storage.recent_items": Field(
-        doc="Cuántos archivos enseña *Recientes* (de 5 a 200): lo último abierto, descargado o subido desde la web. Lo "
-            "eliminado para siempre no sale ni cuenta: se buscan más en el historial hasta llegar a ese número.",
-        label=_l("Items in Recent"),
-        page="files",
-        words="recientes recent últimos abiertos historial descargados subidos"),
     "storage.listing_mode": Field(
         doc="Cómo se ve una carpeta con más de `storage.page_size` elementos: `scroll` (se cargan más al bajar), "
             "`pages` (por páginas, con *Anterior* y *Siguiente*) o `search` (solo los primeros; el resto, con el "
@@ -495,16 +499,6 @@ FIELDS: dict[str, Field] = {
         label=_l("Download the list from"),
         page="passwords",
         words="contraseñas comunes lista descargar actualizar seclists url password list download"),
-    "security.dependency_check_hours": Field(
-        doc=("Cada cuántas horas se comprueban solas las bibliotecas instaladas (Python y el JavaScript copiado) "
-             "contra OSV.dev (vulnerabilidades conocidas) y PyPI y npm (versiones nuevas), de `0` a `720`; de serie `24` "
-             "(una vez al día); `0` = solo con el botón *Comprobar ahora*. **Sale a internet** (`pypi.org`, "
-             "`registry.npmjs.org`, `api.osv.dev`): en un servidor sin salida, ponlo a `0`. "
-             "El resultado se ve en *Seguridad → Vulnerabilidades* y, si las hay, en el Resumen y en *Estado de la seguridad*. "
-             ""),
-        label=_l("Check the libraries automatically every (hours)"),
-        page="vulnerabilities",
-        words="vulnerabilidades cve osv bibliotecas dependencias automático comprobar horas vulnerabilities"),
     "security.password_min_length": Field(
         doc=("Longitud mínima de una contraseña nueva de las cuentas locales, de `10` (nunca menos) a `128`. Se aplica "
              "al ponerla (alta, *Mi perfil*, un administrador o la CLI); las que ya existen no se tocan."),
@@ -602,35 +596,53 @@ FIELDS: dict[str, Field] = {
         label=_l("Keep the audit log (days)"),
         page="audit_settings",
         words="auditoría retención días borrar"),
-    "maintenance.backup_interval_hours": Field(
-        doc=("Cada cuántas horas hace el servicio una copia de seguridad en `<data_dir>/backups`; `0` = nunca "
-         "(puedes usar el timer de systemd)."),
-        label=_l("Automatic backup every (hours)"),
-        page="auto_backups",
-        words="copia seguridad backup automática horas"),
     "maintenance.backup_keep": Field(
         doc="Copias que se conservan en `<data_dir>/backups`; las más antiguas se borran.",
         label=_l("Backups to keep"),
-        page="auto_backups",
+        page="backups",
         words="copias conservar backup retención"),
     "maintenance.offsite_location": Field(
         doc="Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a "
             "esta [ubicación de almacenamiento](../administracion/almacenamiento.md) (S3, SMB, SFTP…); vacío = no. "
-            "Si el servidor se pierde, desde *Copias y base de datos* de uno nuevo con la misma ubicación se traen "
+            "Si el servidor se pierde, desde *Copias de seguridad* de uno nuevo con la misma ubicación se traen "
             "y se restauran.",
         label=_l("Also send backups to"),
-        page="auto_backups",
+        page="backups",
         words="copia fuera remota externa offsite nube s3 nas ubicación backup"),
     "maintenance.offsite_path": Field(
         doc="Carpeta dentro de la ubicación donde se guardan las copias (se crea si no existe).",
         label=_l("Folder in the location"),
-        page="auto_backups",
+        page="backups",
         words="copia remota carpeta offsite backup"),
+    "maintenance.scheduler_seconds": Field(
+        doc=("Cada cuántos segundos mira el **programador** del servicio qué tareas de mantenimiento tocan, de `10` a "
+             "`300`; de serie `60`. Una tarea se ejecuta en la primera vuelta tras cumplirse su intervalo, así que "
+             "puede retrasarse hasta este tiempo. Se aplica desde la vuelta siguiente, sin reiniciar."),
+        label=_l("The scheduler looks every (seconds)"),
+        page="maintenance",
+        words="programador cada segundos mira vuelta intervalo cron scheduler tick"),
+    "maintenance.schedule": Field(
+        doc=("Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`cleanup`, `trash_check`, "
+             "`link_cleanup`…); `0` = nunca (solo con *Ejecutar ahora*). Solo las que se cambian: el resto va cada "
+             "cuánto de serie. De 5 a 43200 minutos. Ej.: `{\"trash_check\": 360, \"link_cleanup\": 0}`."),
+        label=_l("How often each task runs"),
+        page="maintenance",
+        words="programar programación tareas cada cuánto intervalo minutos horas mantenimiento"),
+    "maintenance.schedule_at": Field(
+        doc=("Las tareas que van a una hora en lugar de cada cierto tiempo, por su nombre: `\"03:00\"` (todos los "
+             "días), `\"1,3,5 03:00\"` (esos días de la semana, 1 = lunes, 7 = domingo), `\"m1,15 04:30\"` (esos días "
+             "del mes; si el mes no llega, el último); una o varias horas (`\"03:00,15:00\"`). Si el servicio estaba "
+             "parado a esa hora, la hace al arrancar; si nunca se hizo, espera a su hora. En la zona horaria "
+             "`timezone` (*Sistema → General*). Una tarea en *Nunca* (`maintenance.schedule` a `0`) no va ni a su "
+             "hora. Ej.: `{\"backup\": \"03:00\", \"dependency_check\": \"7 04:30\"}`."),
+        label=_l("At what time each task runs"),
+        page="maintenance",
+        words="hora fija programar a las madrugada cron día semana mes lunes"),
     "maintenance.offsite_keep": Field(
         doc="Copias que se conservan en la ubicación; las más antiguas se borran (las de `antes-de-restaurar` y "
             "las subidas a mano, no).",
         label=_l("Backups to keep in the location"),
-        page="auto_backups",
+        page="backups",
         words="copias conservar remota offsite retención"),
     "audit.min_level": Field(
         doc="Desde qué nivel se guarda cada evento en la auditoría: `debug` (todo: también listar carpetas, buscar, "

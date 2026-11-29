@@ -125,6 +125,11 @@ def N_(message: str) -> str:  # noqa: N802 (convención de gettext)
 
 # --------------------------------------------------------------------------- formatos
 
+def format_number(num: int | float) -> str:
+    """Un número con los separadores del idioma activo: «1.240» en español, «1,240» en inglés."""
+    return format_decimal(num, locale=get_locale())
+
+
 def format_size(num_bytes: int) -> str:
     size = float(num_bytes)
     for unit in ("B", "KB", "MB", "GB", "TB"):
@@ -164,6 +169,11 @@ def format_date(value: datetime | str | None, fmt: str = "long") -> str:
 def format_age(seconds: float) -> str:
     """Hace cuánto, en el idioma activo: «hace 5 minutos»."""
     return _babel_format_timedelta(timedelta(seconds=-max(seconds, 1)), add_direction=True, locale=get_locale())
+
+
+def format_until(seconds: float) -> str:
+    """Dentro de cuánto, en el idioma activo: «en 5 minutos»."""
+    return _babel_format_timedelta(timedelta(seconds=max(seconds, 1)), add_direction=True, locale=get_locale())
 
 
 def format_duration(seconds: float) -> str:

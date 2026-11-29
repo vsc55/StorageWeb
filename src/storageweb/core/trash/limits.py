@@ -9,7 +9,7 @@ from ...clock import iso_ago
 from ...db.repositories import audit
 from ...db.repositories import trash as repo
 from ...db.repositories import users as users_repo
-from ...i18n import _, ngettext
+from ...i18n import N_, _, ngettext, _l
 from .. import alerts, backends, maintenance, quota, storage
 from . import listing, restoring
 from .common import HOME, MB, NEAR_LIMIT, TASK_SECONDS, TrashError, _base, _deadline, _late, _log, section
@@ -143,7 +143,7 @@ def _near_limit(ctx) -> list[dict]:
                            names=", ".join(sorted(near))), "trash", _("See the trash"))]
 
 
-def cleanup(conn: Connection, cfg: dict, seconds: float | None = None) -> dict:
+def cleanup(conn: Connection, cfg: dict, seconds: float | None = None, run=None) -> dict:
     """Lo que hace la tarea ``trash_cleanup``: por días y por tamaño, por tandas (``seconds``: como mucho; lo que
     quede, en la siguiente). Una sola entrada de auditoría con cuántos (la tarea). Devuelve ``{"days": n, "size": n}``."""
     found = {"days": 0, "size": 0}
@@ -157,9 +157,11 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None) -> dict:
             if not batch:
                 break
             for item in batch:
-                if _late(deadline):
+                if _late(deadline) or (run is not None and run.cancel):
                     break
                 after = (item["deleted_at"], item["id"])
+                if run is not None:
+                    run.step(item["name"])
                 try:
                     restoring.purge(conn, cfg, item, "system", "days", root=root_of(item), log=False)
                     found["days"] += 1
@@ -167,15 +169,22 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None) -> dict:
                     _log.warning("Could not purge %s from the trash", item["uid"], exc_info=True)
     if section(cfg).get("max_mb") or section(cfg).get("max_percent"):
         for place in repo.places(conn):
-            if _late(deadline):
+            if _late(deadline) or (run is not None and run.cancel):
                 break
             left = deadline - time.monotonic() if deadline is not None else None
             found["size"] += _enforce_size(conn, cfg, listing.place_root(conn, cfg, place), seconds=left)
     return found
 
 
-@maintenance.task("trash_cleanup", every=lambda cfg: 1, order=78)
-def _cleanup_task(conn: Connection, cfg: dict) -> None:
-    found = cleanup(conn, cfg, seconds=TASK_SECONDS)
+@maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", group="trash", details="trash",
+                  audit_links={"days": "trash_cleaned", "size": "trash_cleaned"},
+                  label=_l("Trash cleanup"),
+                  hint=_l("Deletes for good what is past the days or the size of the trash."))
+def _cleanup_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+    """Cada hora una pasada de :data:`TASK_SECONDS`; a mano, hasta el final."""
+    found = cleanup(conn, cfg, seconds=None if run.by_hand else TASK_SECONDS, run=run)
     if any(found.values()):
-        audit.log(conn, "trash_cleaned", username="system", detail=f"days={found['days']} size={found['size']}")
+        audit.log(conn, "trash_cleaned", username=run.by, ip=run.ip,
+                  detail=f"days={found['days']} size={found['size']}")
+    run.figure("days", found["days"], N_("Deleted for good for their age"), "fixed")
+    run.figure("size", found["size"], N_("Deleted for good to stay under the size limit"), "fixed")

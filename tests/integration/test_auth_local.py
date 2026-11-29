@@ -192,6 +192,27 @@ def test_security_headers(client):
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
 
 
+def test_hidden_until_the_page_is_ready(client):
+    """La página va oculta hasta que tiene sus estilos y sus scripts (sin verla un momento sin estilos o a medio
+    montar): el único estilo en línea, permitido por la CSP por su huella exacta; js/ready.js, el último script, la
+    enseña."""
+    import base64
+    import hashlib
+    import re
+
+    resp = client.get("/login")
+    html = resp.get_data(as_text=True)
+    styles = re.findall(r"<style>(.*?)</style>", html, re.S)
+    assert len(styles) == 1 and "html:not(.sw-ready){opacity:0" in styles[0]
+    digest = base64.b64encode(hashlib.sha256(styles[0].encode()).digest()).decode()
+    assert f"style-src 'self' 'sha256-{digest}';" in resp.headers["Content-Security-Policy"]
+    assert html.index("<style>") < html.index("css/base.css")
+    scripts = re.findall(r'<script src="([^"]+)"', html)
+    assert scripts[-1].endswith("/js/ready.js")
+    assert client.get(scripts[-1]).status_code == 200
+
+
+
 def test_session_cookie_flags(make_app):
     app = make_app({"session": {"cookie_secure": True}})
     add_user(app, "ana")

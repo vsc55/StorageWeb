@@ -112,7 +112,9 @@ con la CLI:
 
 - **Descargar ahora** la junta de las direcciones de `security.password_list_urls` (de serie, la versión actual de
   las mismas listas de SecLists: el millón de las más usadas, de las que se quedan las de 10 caracteres o más). Solo
-  `https://`, con un tope de 64 MB.
+  `https://`, con un tope de 64 MB. Para tenerla al día sin acordarse, la tarea *Lista de contraseñas comunes* la
+  vuelve a descargar cada cuánto se diga en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (de serie,
+  *Nunca*: sale a internet y cambia la de serie por la descargada).
 - **Subir una lista**: un fichero de texto con una por línea (la de tu organización, o una descargada en otro
   equipo para un servidor sin internet).
 - **Volver a la de serie** borra la propia.
@@ -185,7 +187,7 @@ curl -H "Authorization: Bearer $TOKEN" -F files=@informe.pdf https://files.midom
 
 ## Reenviar la auditoría a un SIEM
 
-La auditoría se guarda en la base de datos (*Seguridad → Auditoría*, exportable a CSV). Al pulsar una línea (o Enter sobre ella) se abre con todos sus datos: la fecha exacta, el detalle entero (separado en campos si es del tipo `stage=passkey error=…`), enlaces para filtrar por ese usuario o esa acción y *Copiar como JSON*. Para tenerla además en el SIEM de la empresa, o fuera del servidor donde nadie que entre en él pueda borrarla, en *Seguridad → Registro de auditoría*:
+La auditoría se guarda en la base de datos (*Seguridad → Auditoría*, exportable a CSV con los filtros que tenga puestos; *Limpiar la auditoría ahora* borra ya lo que pasa de la retención, sin esperar a la tarea de cada día). Al pulsar una línea (o Enter sobre ella) se abre con todos sus datos: la fecha exacta, el detalle entero (separado en campos si es del tipo `stage=passkey error=…`), enlaces para filtrar por ese usuario o esa acción y *Copiar como JSON*. Para tenerla además en el SIEM de la empresa, o fuera del servidor donde nadie que entre en él pueda borrarla, en *Seguridad → Registro de auditoría*:
 
 - **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.tls_verify`); si lo firma una CA propia, indica su fichero PEM en `audit.syslog_ca`.
 - **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` por defecto; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
@@ -228,12 +230,15 @@ dependencias de las dependencias) y las de JavaScript que viajan con StorageWeb 
   mismo fallo con varios nombres (GHSA, PYSEC, CVE) cuenta una vez;
 - a PyPI y npm si hay una **versión más nueva**.
 
-La tabla dice el **tipo** de cada biblioteca (Python o JavaScript) y se ordena por cualquier columna. **Comprobar
-ahora** la hace en segundo plano con una barra de progreso: *Seguir en segundo plano* cierra la barra y la
-comprobación sigue en el servidor (también si sales de la página); *Ver el progreso* la vuelve a abrir, y el botón no
-se puede pulsar otra vez hasta que acaba. **Comprobación automática** (`security.dependency_check_hours`, de serie
-**cada 24 horas**): la hace sola la tarea de mantenimiento; si ya hay una en marcha, esa vez no empieza otra. En un
-servidor sin salida a internet, ponla a `0` (solo con el botón).
+La tabla dice el **tipo** de cada biblioteca (Python o JavaScript) y se ordena por cualquier columna; la versión
+más nueva, cuando la hay, sale resaltada. La lista de todas las bibliotecas llega abierta si alguna tiene una versión
+nueva o vulnerabilidades, y se puede filtrar con *Solo con una versión más nueva* y *Solo con vulnerabilidades* (se
+recuerda). **Comprobar ahora** la hace en segundo plano con una barra de progreso: *Seguir en segundo plano* cierra la
+barra y la comprobación sigue en el servidor (también si sales de la página); *Ver el progreso* la vuelve a abrir, y
+el botón no se puede pulsar otra vez hasta que acaba. **Comprobación automática:** la hace sola la tarea de
+mantenimiento *Vulnerabilidades*, de serie **una vez al día**; cada cuánto se cambia en *Sistema → Mantenimiento →
+Programación*. Si ya hay una en marcha, esa vez no empieza otra. En un servidor sin salida a internet, ponla en
+*Nunca* (solo con el botón).
 
 **Sale a internet** (`pypi.org`, `registry.npmjs.org` y `api.osv.dev`, por el proxy del sistema si lo hay:
 `HTTPS_PROXY`), así que solo se hace al pulsar el botón o con la comprobación automática: nunca al arrancar ni al

@@ -1,5 +1,5 @@
 """Seguridad → Estado de la seguridad: el tablero, la lista de comprobación (core/posture.py), las vulnerabilidades de
-las bibliotecas con su comprobación automática (security.dependency_check_hours) y que nada de eso sale a internet
+las bibliotecas con su comprobación automática (la tarea dependency_check, en Mantenimiento) y que nada de eso sale a internet
 sin pedirlo."""
 from __future__ import annotations
 
@@ -29,11 +29,12 @@ def test_the_dashboard_and_the_checklist(app, admin):
                  "Tokens de API vigentes", "Lista de comprobación", "Últimos sucesos de seguridad", "login_blocked",
                  "203.0.113.7", "/static/js/tables.js", "/admin/settings/vulnerabilities"):
         assert text in page, text
-    assert 'name="dependency_check_hours"' not in page                     # el tablero es solo de lectura
+    assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    for text in ("Comprobación automática", 'name="dependency_check_hours"', 'id="advisories"',
+    for text in ("Mantenimiento → Programación", "#f-schedule-dependency_check", 'id="advisories"',
                  "/static/js/admin/advisories.js", "/static/js/tables.js"):
         assert text in vuln, text
+    assert 'class="js-tabs"' not in vuln and 'class="settings-form"' not in vuln        # solo las bibliotecas
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page
@@ -68,11 +69,13 @@ def test_posture_checks(app, make_app):
 
 def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
     client, token = admin
-    resp = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "dependency_check_hours": "12"})
+    # Cada cuánto, en Mantenimiento → Programación (en minutos: 720 = cada 12 horas)
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_dependency_check": "720"})
     assert resp.status_code in (200, 302)
-    assert stored_settings(app)["security"]["dependency_check_hours"] == 12
-    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "dependency_check_hours": "9999"})
-    assert "security.dependency_check_hours" in bad.get_data(as_text=True)
+    assert stored_settings(app)["maintenance"]["schedule"]["dependency_check"] == 720
+    bad = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_dependency_check": "3"},
+                      follow_redirects=True)
+    assert "minutos de 5 a 43200" in bad.get_data(as_text=True)
     calls = []
 
     def fake_check(rows, timeout=advisories.TIMEOUT, progress=None):
@@ -101,11 +104,11 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
 
 
 def test_once_a_day_by_default_and_off_in_the_tests(app):
-    from storageweb.settings import DEFAULTS
     from storageweb.web.context import settings
-    assert DEFAULTS["security"]["dependency_check_hours"] == 24
+    task = maintenance.find_task("dependency_check")
+    assert task.minutes == 1440 and task.configurable                 # una vez al día, y se cambia en Programación
     with app.app_context():
-        assert settings()["security"]["dependency_check_hours"] == 0        # conftest: los tests no salen
+        assert task.hours(settings()) == 0                             # conftest: los tests no salen
         assert "dependency_check" not in maintenance.run_due(get_db(), settings())
 
 
@@ -114,3 +117,21 @@ def test_only_administrators(app, make_app):
     assert client.get("/admin/settings/security_status").status_code == 403
     assert client.get("/admin/settings/vulnerabilities").status_code == 403
     assert client.get("/admin/settings/system/advisories/status").status_code == 403
+
+
+def test_the_full_list_opens_when_there_is_something_to_look_at(app, admin):
+    """La lista de todas las bibliotecas llega abierta si alguna tiene una versión nueva o vulnerabilidades (y cerrada
+    si todo está al día); las de versión nueva, marcadas para los filtros."""
+    client, _token = admin
+    row = {"ecosystem": "PyPI", "kind": "Python", "group": "other", "installed": "1.0", "url": "", "error": "",
+           "vulns": [], "risk": 0}
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY,
+                              {**_result(), "rows": [{**row, "name": "vieja", "state": "behind", "latest": "2.0"}]})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    assert 'id="advisories-all" open' in html and "<tr data-newer>" in html and "badge-newer" in html
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY,
+                              {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    assert 'id="advisories-all">' in html                                   # cerrada: nada que mirar

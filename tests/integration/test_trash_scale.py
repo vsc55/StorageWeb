@@ -253,29 +253,28 @@ def test_recent_asks_the_trash_once_per_folder(app, logged, home, monkeypatch):
 
 
 def test_recent_shows_as_many_as_the_setting_says(app, logged, home):
-    """storage.recent_items: cuántos enseña «Recientes» (el rango, en tests/unit/test_settings.py)."""
+    """tables.per_page: cuántos enseña «Recientes» de serie (el rango, en tests/unit/test_settings.py)."""
     client, _token = logged
     for i in range(8):
         (home / f"s{i}.txt").write_text("s")
         client.get(f"/download/home/s{i}.txt")
-    update_settings(app, storage={"recent_items": 5})
+    update_settings(app, tables={"page_sizes": [5, 10], "per_page": 5})
     page = client.get("/recent").get_data(as_text=True)
     assert sum(f"s{i}.txt" in page for i in range(8)) == 5
 
 
 def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home):
-    """Lo eliminado para siempre sale de «Recientes»; los que se enseñan se cuentan después: 35 abiertos y los 30
-    últimos eliminados para siempre dejan ver los 5 de antes (antes salía casi vacía: se cortaba a 30 primero)."""
+    """Lo eliminado para siempre que aún quedaba apuntado (aquí, eliminado por debajo de StorageWeb: sin quitarlo de
+    «Recientes») se quita al verlo y la página se vuelve a pedir: 35 abiertos y los 30 últimos eliminados dejan ver
+    los 5 de antes a la primera (antes salía vacía)."""
     client, token = logged
     for i in range(35):
         (home / f"p{i:02d}.txt").write_text("p")
         client.get(f"/download/home/p{i:02d}.txt")
     with app.app_context():
         conn = get_db()
-        conn.execute("UPDATE audit_log SET ts = ? WHERE target LIKE 'home:/p%'", ("2026-01-01T00:00:00+00:00",))
         for i in range(35):                                            # en orden: p34 lo último abierto
-            conn.execute("UPDATE audit_log SET ts = ? WHERE target = ?",
-                         (f"2026-01-01T00:00:{i:02d}+00:00", f"home:/p{i:02d}.txt"))
+            conn.execute("UPDATE recent SET ts = ? WHERE rel = ?", (f"2026-01-01T00:00:{i:02d}+00:00", f"p{i:02d}.txt"))
         conn.commit()
     for i in range(5, 35):
         _delete(client, token, f"p{i:02d}.txt")

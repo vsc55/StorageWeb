@@ -23,6 +23,17 @@
 </form>
 {%- endmacro %}
 
+{# Un botón que envía OTRO formulario (``form_id``, uno oculto fuera del que lo contiene) a ``action``: acciones
+   dentro de una página de ajustes (que ya es un formulario, y no se pueden anidar). ``confirm``: lo pregunta antes
+   (el formulario lleva class="js-confirm"; common.js usa el texto del botón pulsado); ``name``/``value``: van con él #}
+{% macro form_button(form_id, action, label=None, btn='btn', icon=None, confirm=None, title=None, name=None, value=None,
+                     disabled=False) -%}
+<button class="{{ btn }}" type="submit" form="{{ form_id }}" formaction="{{ action }}"
+  {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}
+  {%- if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% if disabled %} disabled{% endif %}>
+  {%- if caller %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
+{%- endmacro %}
+
 {# Campo de solo lectura con su botón Copiar (common.js copia el valor del campo ``id``). ``small`` = botón
    pequeño (en tablas); ``cls`` se añade a «copy-row» e ``input_cls`` son las clases del campo. #}
 {% macro copy_field(id, value, label, small=False, cls='', input_cls='mono') -%}

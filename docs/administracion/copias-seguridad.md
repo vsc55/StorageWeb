@@ -22,11 +22,11 @@ sudo storageweb-admin backup-list
 
 ## Desde la web
 
-*Sistema → Copias y base de datos* lista las copias de `<data_dir>/backups`, crea una al momento, las descarga, las borra, **las restaura** y permite **subir** una copia (de este u otro servidor) para restaurarla; también compacta la base de datos y limpia la auditoría antigua.
+*Sistema → Copias de seguridad* (pestaña *Copias*) lista las copias de `<data_dir>/backups`, crea una al momento, las descarga, las borra, **las restaura** y permite **subir** una copia (de este u otro servidor) para restaurarla. Compactar la base de datos y limpiar la auditoría antigua están en *Sistema → Mantenimiento*.
 
-En *Sistema → Copias automáticas* se configuran la **copia automática** cada N horas (`maintenance.backup_interval_hours`) hecha por el propio servicio, conservando `backup_keep` (una alternativa al timer de systemd: no actives los dos), y la [copia fuera del servidor](#copia-fuera-del-servidor). La retención de la auditoría está en *Seguridad → Registro de auditoría*.
+La **copia automática** la hace el propio servicio con la tarea *Copia automática*, que se programa como las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, en minutos; de serie, *Nunca*). Es una alternativa al timer de systemd: no actives los dos. En esta página, la pestaña *Automáticas* dice cuántas se conservan (`backup_keep`) y *Fuera del servidor* configura la [copia fuera del servidor](#copia-fuera-del-servidor). La retención de la auditoría está en *Seguridad → Registro de auditoría*.
 
-![Sistema → Copias y base de datos](../img/admin/copias.webp)
+![Sistema → Copias de seguridad](../img/admin/copias.webp)
 
 ### Restaurar desde la web
 
@@ -88,18 +88,18 @@ Después, sácalas del servidor: con la [copia fuera del servidor](#copia-fuera-
 
 ## Copia fuera del servidor
 
-StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento](almacenamiento.md) (un bucket S3, un NAS por SMB, un servidor SFTP…). Se configura en *Sistema → Copias automáticas → Copia fuera del servidor*:
+StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento](almacenamiento.md) (un bucket S3, un NAS por SMB, un servidor SFTP…). Se configura en *Sistema → Copias de seguridad → Fuera del servidor*:
 
 - **Enviar también las copias a** (`maintenance.offsite_location`): la ubicación; vacío = solo en este servidor.
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` por defecto): se crea si no existe.
 - **Copias que se conservan en la ubicación** (`maintenance.offsite_keep`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
 
-Se envían todas: la automática del servicio, la de *Crear una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias y base de datos* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_offsite` y `backup_offsite_failed`.
+Se envían todas: la automática del servicio, la de *Crear una copia ahora* y la de `storageweb backup` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_offsite` y `backup_offsite_failed`.
 
 !!! warning "Llevan la base de datos y las claves"
     Una copia contiene los hashes de las contraseñas, `secret_key` y `secrets.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.
 
-**Recuperar un servidor perdido:** instala StorageWeb en uno nuevo, da de alta la misma ubicación y elígela en *Copias automáticas*. En *Copias y base de datos → Fuera del servidor*, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
+**Recuperar un servidor perdido:** instala StorageWeb en uno nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
 
 ## Archivos de los usuarios
 

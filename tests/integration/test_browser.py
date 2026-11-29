@@ -88,12 +88,29 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         time.sleep(0.25)
         return real_delete(*args, **kwargs)
     monkeypatch.setattr(trash_core, "delete_item", slow_delete)
+    # «Ejecutar ahora» Comprobar la papelera (tests/browser/admin.test.mjs): unos pasos lentos tras la de verdad,
+    # para ver la barra, dejarla en segundo plano y volver a abrirla desde el aviso de la esquina
+    from storageweb.core.trash import checking as trash_checking
+    real_check = trash_checking.check
+
+    def slow_check(conn, cfg, seconds=None, start=None, run=None):
+        found = real_check(conn, cfg, seconds=seconds, start=start, run=run)
+        if run is not None and run.by_hand:
+            run.total, run.done = 15, 0
+            for i in range(15):
+                run.step(f"paso {i + 1}")
+                time.sleep(0.2)
+        return found
+    monkeypatch.setattr(trash_checking, "check", slow_check)
     (home / "Viejo" / "sub").mkdir(parents=True)          # la papelera: una carpeta borrada que se despliega
     (home / "Viejo" / "sub" / "recuperar.txt").write_text("r", encoding="utf-8")
     (home / "Navegar" / "Sub").mkdir(parents=True)        # navegar sin recargar la web (softnav.js)
     (home / "Monton").mkdir()                             # más que storage.page_size: «Mostrar más»
     for i in range(60):
         (home / "Monton" / f"m{i:02d}.txt").write_text("m", encoding="utf-8")
+    (home / "Lejos").mkdir()                              # «Ir» de Recientes: un archivo más allá del primer trozo
+    for i in range(60):
+        (home / "Lejos" / f"l{i:02d}.txt").write_text("l", encoding="utf-8")
     batch = home / "Lote"
     batch.mkdir(parents=True)
     for i in range(12):

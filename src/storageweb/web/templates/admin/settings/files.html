@@ -26,10 +26,6 @@
       </select>
       <small class="muted">{{ _("In all three, the filter of the folder searches among all its items.") }}</small>
       {{ field_error('storage.listing_mode') }}</label>
-    <label class="{{ err_class('storage.recent_items') }}"><span class="label-row">{{ _("Items in Recent") }} {{ origin('storage.recent_items') }}</span>
-      <input{{ lock('storage.recent_items') }} type="number" name="recent_items" value="{{ st.recent_items }}" min="5" max="200">
-      <small class="muted">{{ _("From 5 to 200. What was deleted for good does not count: older ones fill its place.") }}</small>
-      {{ field_error('storage.recent_items') }}</label>
     <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
     <label class="span2 {{ err_class('storage.hidden') }}"><span class="label-row">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
       <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" spellcheck="false" placeholder="Thumbs.db&#10;desktop.ini&#10;.DS_Store&#10;*.tmp&#10;.git/">{{ st.hidden|join('\n') }}</textarea>

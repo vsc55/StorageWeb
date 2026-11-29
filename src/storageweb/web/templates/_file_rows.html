@@ -1,7 +1,7 @@
 {# Filas del explorador: las incluye browse.html y las devuelve files.browse con ?rows=1 (cargar más al bajar y
    el filtro en carpetas que no caben enteras). Contexto: root, rows, perms, viewable, thumbable, favorite_keys,
-   to_trash (borrar manda a la papelera), slow_trash (S3, Azure: tarda) y can_forever (también «Eliminar para
-   siempre», sin papelera) #}
+   to_trash (borrar manda a la papelera), slow_trash (S3, Azure: tarda), can_forever (también «Eliminar para
+   siempre», sin papelera) y focus (el nombre que se marca al llegar: «Ir» de Recientes) #}
 {% from "_forms.html" import post_button with context %}
 {% from "_ui.html" import entry_icon with context %}
 {% set can_download = 'download' in perms %}
@@ -13,7 +13,7 @@
 {% set view_href = url_for('files.view', root=root.name, sub=e.rel) if can_download and viewable(e.name) else '' %}
 {% set href = url_for('files.browse', root=root.name, sub=e.rel) if e.is_dir else (view_href or download_href) %}
 {% set thumb_href = url_for('files.thumbnail', root=root.name, sub=e.rel, v=e.ts|int) if not e.is_dir and can_download and thumbable(e.name) else '' %}
-<tr class="file-row" data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
+<tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}" data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
     data-download="{{ download_href }}" data-view="{{ view_href }}" data-fav="{{ '1' if (root.name, e.rel) in favorite_keys else '0' }}"
     data-rel="{{ e.rel }}" data-zip="{{ url_for('files.zip_folder', root=root.name, sub=e.rel) if can_download else '' }}"
     {% if can_download or can_rename %}draggable="true"{% endif %}

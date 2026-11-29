@@ -17,6 +17,7 @@ dependencies = [
     "waitress>=3.0,<4",
     "msal>=1.28,<2",
     "cryptography>=42",  # cifrado de los secretos guardados (ya la trae msal)
+    "tzdata>=2024.1",  # zonas horarias de las horas fijas de las tareas (Windows y las imágenes slim no las traen)
     "python-pam>=2.0,<3; sys_platform != 'win32'",
 ]
 
