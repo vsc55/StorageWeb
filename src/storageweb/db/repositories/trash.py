@@ -1,8 +1,8 @@
-"""Repositorio de la papelera (tablas ``trash``, ``trash_favorites`` y ``trash_places``, migraciones 011–015). Las
+"""Repositorio de la papelera (tablas ``trash``, ``trash_favorites`` y ``trash_places``, migración 011). Las
 reglas, en ``core/trash.py``.
 
 Pensado para muchos elementos: nada lee la tabla entera. La página pide trozos ya ordenados y filtrados
-(:func:`page`, :func:`totals`), los totales de cada sitio los mantienen los disparadores de la migración 013 en
+(:func:`page`, :func:`totals`), los totales de cada sitio los mantienen los disparadores de la migración en
 ``trash_places`` (:func:`place`, :func:`places`) y la limpieza y la comprobación van por tandas (:func:`oldest`,
 :func:`older_than`, :func:`uid_range`)."""
 from __future__ import annotations
@@ -16,9 +16,9 @@ TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
 SORTS = {"name": ("fold",), "type": ("ext", "fold"), "where": ("root", "owner", "rel"), "size": ("size",),
          "by": ("deleted_by",), "deleted": ("deleted_at",)}
-# El índice de cada orden (migraciones 013, 014 y 015): de todo (un administrador) y de una carpeta. SQLite, solo, elige
-# el de «state» (casi todas las filas) y lee cada una por separado: con un millón, 14 s en vez de milisegundos
-# (015, tipo). Por dónde estaba o quién lo borró no hay: se lee todo (o lo de esa carpeta) y se ordena
+# El índice de cada orden (migración 011): de todo (un administrador) y de una carpeta. SQLite, solo, elige
+# el de «state» (casi todas las filas) y lee cada una por separado: con un millón, 14 s en vez de milisegundos.
+# Por dónde estaba o quién lo borró no hay: se lee todo (o lo de esa carpeta) y se ordena
 _ALL_INDEX = {"name": "idx_trash_list", "size": "idx_trash_size", "deleted": "idx_trash_date", "type": "idx_trash_type"}
 _ROOT_INDEX = {"name": "idx_trash_root", "size": "idx_trash_root_size", "deleted": "idx_trash_root_date",
                "type": "idx_trash_root_type"}

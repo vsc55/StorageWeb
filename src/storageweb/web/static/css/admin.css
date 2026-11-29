@@ -830,7 +830,7 @@ th.has-columns { white-space: nowrap; }
 .table-columns.in-head { display: block; margin: 0; text-align: left; }
 .table-columns.in-head > summary, .table-head-tools .table-reload { min-height: 28px; width: 28px; height: 28px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center; }
-.table-columns.in-head .popover-body { position: fixed; top: 0; right: 0; z-index: 40; }
+.table-columns.in-head .popover-body { position: fixed; top: 0; right: auto; left: 0; z-index: 40; overflow-y: auto; }
 .table-columns-body { width: 240px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .table-columns-body .check { font-size: 13px; }
 .table-columns-body .btn { align-self: flex-start; margin-top: 4px; }

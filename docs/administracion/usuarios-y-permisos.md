@@ -56,6 +56,8 @@ ejemplo, *Lectores* solo descarga; *Editores* además sube, renombra y edita tex
   `storageweb-admin user-set ana --role editores`: es su rol, uno solo;
 - **a un grupo**, en la ficha del grupo (*Rol de los miembros*): todos sus miembros reciben también esos permisos.
 
+![Acceso → Roles: los integrados y uno propio, con sus permisos, cuántas personas y grupos lo tienen y la estrella del rol de las cuentas nuevas](../img/admin/roles.webp)
+
 Lo que puede hacer una persona es la **suma** de su rol y de los roles de sus grupos. *Administrador* sigue siendo
 especial: lo da el rol de cada persona o el [mapeo de roles](entra-id.md) de Entra ID, nunca un grupo local (si no,
 añadir a alguien a un grupo lo haría administrador). En el mapeo de Entra ID también se puede elegir un rol propio.

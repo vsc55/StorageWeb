@@ -506,7 +506,50 @@ def build(base: Path, port: int) -> Path:
         maintenance.create_backup(runtime.current(conn), prune=False)
         _fake_advisories(conn)
         _demo_links(app, conn, runtime, ids)
+        _demo_trash(conn, runtime, ids, homes, shares)
+        _demo_roles(conn, ids)
     return config
+
+
+# Lo que hay en la papelera: (carpeta de StorageWeb, ruta, tamaño o None = carpeta, hace cuántos días se borró)
+TRASH = [
+    ("home", "Borradores", None, 2), ("home", "Borradores/Propuesta v1.docx", 86 * KB, 2),
+    ("home", "Borradores/Propuesta v2.docx", 92 * KB, 2), ("home", "Borradores/Ideas sueltas.txt", 4 * KB, 2),
+    ("home", "Presupuesto 2025 (antiguo).xlsx", 210 * KB, 5), ("home", "Captura pantalla.png", 640 * KB, 1),
+    ("home", "Acta reunión enero.docx", 48 * KB, 12),
+    ("proyectos", "Web corporativa/Maquetas/Inicio v2.png", 1_650 * KB, 3),
+    ("proyectos", "Folleto feria (borrador).pdf", 3_200 * KB, 8),
+]
+
+
+def _demo_trash(conn, runtime, ids, homes, shares) -> None:
+    """Lo que Ana borró estos días (la papelera, en sus dos vistas): primero se crea y luego se borra de verdad
+    (core/trash.discard), como desde la web; después, la fecha de cada borrado."""
+    from storageweb.core import storage, trash
+    from storageweb.db.repositories import users
+    tops = {"home": homes / "ana.garcia", "proyectos": shares / "proyectos"}
+    for root, rel, size, days in TRASH:
+        if size is not None:
+            _file(tops[root] / rel, size, days + 20)
+    cfg = runtime.current(conn)
+    ana = users.get_by_id(conn, ids["ana.garcia"])
+    for root, rel, size, days in TRASH:
+        if root == "home" and "/" in rel:
+            continue                                       # va con su carpeta
+        trash.discard(conn, cfg, storage.find_root(ana, cfg, root), rel, ana)
+        conn.execute("UPDATE trash SET deleted_at = ? WHERE id = (SELECT MAX(id) FROM trash)",
+                     (_ago(days=days, hours=3),))
+    conn.commit()
+
+
+def _demo_roles(conn, ids) -> None:
+    """Un rol propio (Acceso → Roles), que tiene Carlos."""
+    from storageweb.core import roles
+    from storageweb.db.repositories import users
+    key = roles.create(conn, "Revisores", "Descargan, comparten y recuperan lo borrado; no suben ni cambian nada",
+                       permissions=("download", "share", "trash"), username="ana.garcia")
+    users.update(conn, ids["carlos.diaz"], role=key)
+    conn.commit()
 
 
 DEMO_LINK = {}   # el token de un enlace de la demo, para capturar su página pública
@@ -636,6 +679,10 @@ def plan(uids: dict) -> list[dict]:
         {"file": "uso/visor-imagen.webp", "path": "/view/proyectos/Web%20corporativa/Maquetas/Inicio%20v3.png",
          "as": "ana.garcia", "wait": 900},
         {"file": "uso/editor.webp", "path": "/edit/home/Plan%20de%20proyecto.md", "as": "ana.garcia"},
+        {"file": "uso/papelera.webp", "path": "/trash?view=list", "as": "ana.garcia",
+         "js": "document.querySelector('.trash-row[data-dir=\"1\"] .trash-toggle')?.click()", "wait": 900},
+        {"file": "uso/papelera-explorador.webp", "path": "/trash?view=explorer", "as": "ana.garcia",
+         "js": "document.querySelector('#trash-pick tr[data-dir=\"0\"]')?.click()", "wait": 900},
         {"file": "uso/perfil.webp", "path": "/profile/security", "as": "ana.garcia"},
         {"file": "uso/perfil-tokens.webp", "path": "/profile/tokens", "as": "ana.garcia"},
         {"file": "uso/mfa-alta.webp", "path": "/profile/mfa", "as": "ana.garcia"},
@@ -655,6 +702,7 @@ def plan(uids: dict) -> list[dict]:
          "js": "(() => { const s = document.getElementById('sec-favorites'); s.scrollIntoView({block: 'center'});"
                " s.querySelector('.path-browse').click(); })()", "wait": 1200},
         {"file": "admin/grupos.webp", "path": "/admin/groups/", "as": "ana.garcia"},
+        {"file": "admin/roles.webp", "path": "/admin/access/roles/list", "as": "ana.garcia"},
         {"file": "admin/matriz.webp", "path": "/admin/groups/matrix", "as": "ana.garcia"},
         {"file": "admin/carpetas.webp", "path": "/admin/access/folders", "as": "ana.garcia"},
         {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad", "as": "ana.garcia"},
@@ -671,10 +719,13 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/compartir.webp", "path": "/admin/settings/sharing", "as": "ana.garcia"},
         {"file": "admin/marca.webp", "path": "/admin/settings/general", "as": "ana.garcia"},
         {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
+        {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Lo que hay'))"
+               "?.click()", "wait": 600},
         {"file": "admin/copias.webp", "path": "/admin/settings/backups", "as": "ana.garcia"},
         {"file": "admin/ips.webp", "path": "/admin/settings/ips", "as": "ana.garcia"},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
-        {"file": "admin/auditoria.webp", "path": "/admin/audit", "as": "ana.garcia"},
+        {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
         {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},
     ]
 

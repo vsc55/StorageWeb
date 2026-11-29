@@ -331,6 +331,8 @@ Ajustes en *Sistema → Papelera* (`trash.*`):
   que todavía se está copiando, en S3 o Azure) y lo que dio por desaparecido y vuelve a estar (un disco que no
   respondía) vuelve a la papelera, nunca se borra.
 
+![Sistema → Papelera, pestaña Lo que hay en la papelera: cuánto hay, la limpieza y cada carpeta frente a su límite](../img/admin/papelera.webp)
+
 ### Con muchos elementos
 
 La papelera está pensada para millones de elementos sin que nada lea todo de golpe:

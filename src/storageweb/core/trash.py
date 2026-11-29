@@ -22,7 +22,7 @@ oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y lo
   que hay en ``.sw-trash/`` sin apuntar (p. ej. tras restaurar una copia de la base de datos) se recupera como una
   entrada más. Si el almacenamiento no responde o la carpeta no está, no se toca nada.
 - **Muchos elementos**: ``.sw-trash/<ab>/<uid>`` (por los dos primeros caracteres del uid: nunca millones de carpetas
-  en un mismo sitio; lo de antes de la migración 013, ``.sw-trash/<uid>``); la página va por trozos ordenados en la
+  en un mismo sitio; en las primeras pruebas, ``.sw-trash/<uid>``, que se sigue leyendo); la página va por trozos ordenados en la
   base de datos; los totales de cada sitio están en ``trash_places`` (disparadores); la limpieza va por tandas con un
   tiempo máximo; y una carpeta enorme se mide al borrarla como mucho :data:`MEASURE_SECONDS` (``size_complete`` = 0:
   «al menos») y la tarea ``trash_measure`` termina de medirla.

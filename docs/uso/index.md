@@ -187,6 +187,11 @@ Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [exte
 - **Recientes** enseña lo borrado en gris, *En la papelera*, con el botón **Restaurar**; lo eliminado para siempre ya no sale.
 - Lo que lleva mucho tiempo en la papelera, o lo más antiguo si ocupa demasiado, se elimina solo; la página dice cuándo.
 
+![La papelera en vista Lista: una carpeta borrada desplegada, con descargar, restaurar y eliminar en cada fila](../img/uso/papelera.webp)
+
+![La papelera en vista Explorador: las carpetas a la izquierda, lo borrado en el centro y los datos de lo elegido a la derecha](../img/uso/papelera-explorador.webp)
+
+
 ## Compartir con un enlace
 
 Si tienes el permiso *Compartir con enlaces* (lo da el administrador; los administradores lo tienen siempre),

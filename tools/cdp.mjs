@@ -22,6 +22,9 @@ export async function launch(browser, options = {}) {
     "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--disable-sync",
     ...(options.scrollbars ? [] : ["--hide-scrollbars"]),     // scrollbars: true, para capturas que las enseñen
+    // Siempre del mismo tamaño: sin esto, en Windows la ventana sin pantalla sale a veces más pequeña y lo que se
+    // coloca según el sitio que queda (listas emergentes, el alto de la papelera) cambia de una vez a otra
+    `--window-size=${options.windowSize || "1280,900"}`,
     `--lang=${options.lang || "es-ES"}`, "--force-color-profile=srgb",   // y Emulation más abajo (Linux, macOS)
     // Solo habla con el servidor local: sin buscar un proxy (en Windows, la detección automática retrasa la
     // primera página unos 30 segundos)
@@ -39,11 +42,18 @@ export async function launch(browser, options = {}) {
     try { rmSync(profile, { recursive: true, force: true }); } catch { /* el navegador puede tardar en soltarla */ }
   };
   try {
-    // El navegador escribe el puerto elegido en DevToolsActivePort
+    // El navegador escribe el puerto elegido en DevToolsActivePort (puerto y, en la segunda línea, la ruta del
+    // navegador). En Windows, mientras lo escribe, abrirlo falla (EBUSY/EPERM) o se lee a medias: se reintenta hasta
+    // que está entero
     let port = "";
+    const file = path.join(profile, "DevToolsActivePort");
     for (let i = 0; i < 200 && !port; i++) {
-      const file = path.join(profile, "DevToolsActivePort");
-      if (existsSync(file)) port = readFileSync(file, "utf8").split("\n")[0].trim();
+      if (existsSync(file)) {
+        try {
+          const [first, second] = readFileSync(file, "utf8").split("\n");
+          if (/^\d+$/.test(first.trim()) && second?.trim()) port = first.trim();
+        } catch { /* aún lo tiene abierto el navegador */ }
+      }
       if (!port) await sleep(100);
     }
     if (!port) throw new Error("El navegador no abrió el puerto de depuración");

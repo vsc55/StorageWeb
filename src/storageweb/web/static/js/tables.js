@@ -290,20 +290,44 @@
       tools.appendChild(menu);
       split.appendChild(tools);
       host.appendChild(split);
-      // Su lista, fija junto al botón (dentro del scroll de la tabla se recortaría); al desplazar se cierra
-      menu.addEventListener("toggle", function () {
-        if (!menu.open) return;
-        var r = summary.getBoundingClientRect();
-        body.style.top = Math.round(r.bottom + 6) + "px";
-        body.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
-        body.style.left = "auto";            // common.js le pone popover-start (left: 0): aquí, a la derecha del botón
-        // Si algún contenedor cambia la referencia de «fixed» (transform, filter…), se corrige lo que se haya movido
-        var b = body.getBoundingClientRect();
-        body.style.right = (parseFloat(body.style.right) + (b.right - r.right)) + "px";
-        body.style.top = (parseFloat(body.style.top) - (b.top - (r.bottom + 6))) + "px";
+      // Su lista, fija junto al botón (dentro del scroll de la tabla se recortaría); al desplazar se cierra. Se
+      // coloca en el mismo clic que la abre: el evento «toggle» llega en otra tarea y, hasta entonces, la lista ya
+      // abierta podía verse un momento en otro sitio
+      summary.addEventListener("click", function (e) {
+        e.preventDefault();
+        menu.open = !menu.open;
+        place();
       });
+      menu.addEventListener("toggle", place);
     }
     applyHidden(table, columns, readHidden(key, defaults));
+
+    // Debajo del botón y alineada con su borde derecho, siempre dentro de la pantalla: si no cabe debajo, encima; si
+    // tampoco, donde quepa más con su propio scroll
+    function place() {
+      if (!menu.open || !host) return;
+      var GAP = 6, EDGE = 8;
+      var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      body.style.maxHeight = "";
+      body.style.right = "auto";
+      body.style.left = "0px";
+      body.style.top = "0px";
+      var r = summary.getBoundingClientRect();
+      var b = body.getBoundingClientRect();
+      var w = b.width, h = b.height;
+      var left = Math.max(EDGE, Math.min(r.right - w, vw - w - EDGE));
+      var below = vh - r.bottom - GAP - EDGE, above = r.top - GAP - EDGE;
+      var top = r.bottom + GAP;
+      if (h > below && above > below) {
+        top = Math.max(EDGE, r.top - GAP - h);
+        if (h > above) body.style.maxHeight = above + "px";
+      } else if (h > below) {
+        body.style.maxHeight = Math.max(below, 80) + "px";
+      }
+      // Si algún contenedor cambia la referencia de «fixed» (transform, filter…), se resta lo que esté movida
+      body.style.left = Math.round(left - b.left) + "px";
+      body.style.top = Math.round(top - b.top) + "px";
+    }
   }
 
   // ------------------------------------------------------------------ todas

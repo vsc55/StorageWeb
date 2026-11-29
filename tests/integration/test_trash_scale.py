@@ -1,10 +1,9 @@
-"""La papelera con muchos elementos (migración 013, core/trash.py, web/views/trash.py): por trozos, totales sin
+"""La papelera con muchos elementos (core/trash.py, web/views/trash.py): por trozos, totales sin
 recorrer, vaciar como tarea, medir en segundo plano y la comprobación por pasadas."""
 from __future__ import annotations
 
 import os
 import re
-import sqlite3
 import time
 import uuid
 
@@ -12,7 +11,6 @@ import pytest
 
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
-from storageweb.db.connection import available_migrations
 from storageweb.db.repositories import trash as repo
 from storageweb.web.context import get_db, settings
 from tests.helpers import last_audit, update_settings
@@ -225,28 +223,6 @@ def test_recent_finds_what_was_inside_a_deleted_folder(app, logged, home):
     with app.app_context():
         assert repo.covering(get_db(), "home", _row(app)[0]["owner_id"], "Docs/2026/a.txt")["name"] == "Docs"
         assert repo.covering(get_db(), "home", _row(app)[0]["owner_id"], "Docs-viejos/a.txt") is None
-
-
-def test_the_migration_fills_what_was_already_in_the_trash(tmp_path):
-    """La 013 sobre una papelera que ya tenía cosas: la carpeta de antes (``<uid>``), el tipo, el nombre para buscar
-    y los totales de cada sitio."""
-    conn = sqlite3.connect(tmp_path / "t.db")
-    conn.row_factory = sqlite3.Row
-    for version, path in available_migrations():
-        if version == 13:
-            break
-        conn.executescript(path.read_text(encoding="utf-8"))
-    names = ["informe.PDF", "a.tar.gz", "sin-extension", ".config", "raro.", "muy.largaextension", "Carpeta.x"]
-    for i, name in enumerate(names):
-        conn.execute("""INSERT INTO trash (uid, root, owner_id, owner, location, base, rel, name, is_dir, size,
-                        deleted_at, state) VALUES (?, 'home', 1, 'ana', '', '/b', ?, ?, ?, 10, '2026-01-01', 'trash')""",
-                     (f"{i:032x}", name, name, int(name == "Carpeta.x")))
-    conn.commit()
-    conn.executescript(available_migrations()[12][1].read_text(encoding="utf-8"))
-    rows = {r["name"]: r for r in conn.execute("SELECT * FROM trash")}
-    assert {n: rows[n]["ext"] for n in names} == {n: trash.kind_of(n, n == "Carpeta.x") for n in names}
-    assert rows["informe.PDF"]["folder"] == rows["informe.PDF"]["uid"] and rows["informe.PDF"]["fold"] == "informe.pdf"
-    assert tuple(conn.execute("SELECT items, size, partial FROM trash_places").fetchone()) == (len(names), 70, 0)
 
 
 def test_size_limit_works_by_batches_from_the_totals(app, logged, home, monkeypatch):
