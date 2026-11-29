@@ -1,4 +1,4 @@
-"""Visor de archivos de texto y Markdown (``/view/…``, ``web/views/files.py``).
+"""Visor de archivos de texto y Markdown (``/view/…``, ``web/views/viewer.py``).
 
 Qué se puede ver (:func:`kind_of`), leerlo con un límite de tamaño y averiguar si es texto
 (:func:`read_text`), y el anterior y el siguiente de la carpeta (:func:`neighbours`). El Markdown se

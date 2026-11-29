@@ -1,0 +1,268 @@
+"""Quién ve qué en la papelera, cómo se enseña cada fila y lo de dentro de una carpeta borrada."""
+from __future__ import annotations
+
+from sqlite3 import Connection
+
+from ...db.repositories import trash as repo
+from ...db.repositories import users as users_repo
+from ...i18n import _
+from ...text import fold
+from .. import backends, storage
+from ..permissions import effective_for_root, is_admin, permissions_for
+from ..security import TRASH_DIR, PathError, internal_name
+from . import limits
+from .common import BATCH, HOME, TrashError, _base, _inner, kind_of, section
+
+
+# --------------------------------------------------------------------------- quién ve qué
+
+def can_see(cfg: dict, user) -> bool:
+    """Si la persona tiene papelera que ver (``Ver la papelera`` en algún rol, o es administradora)."""
+    return user is not None and (is_admin(user) or "trash" in permissions_for(user, cfg))
+
+
+def _user_roots(cfg: dict, user) -> dict[str, dict]:
+    """Las carpetas de StorageWeb de la persona en las que puede ver la papelera (no las de solo lectura)."""
+    perms = permissions_for(user, cfg)
+    return {r["name"]: r for r in storage.available_roots(user, cfg) if "trash" in effective_for_root(perms, r)}
+
+
+def scope(cfg: dict, user, folder: str = "") -> repo.Scope | None:
+    """Lo que la persona ve en la papelera, para pedirlo a la base de datos (``folder``: solo esa carpeta,
+    ``home:<id del dueño>`` o el nombre de la compartida); ``None`` si no ve nada."""
+    if not can_see(cfg, user):
+        return None
+    root, owner = None, None
+    if folder:
+        root = HOME if folder.startswith("home:") else folder
+        if root == HOME:
+            try:
+                owner = int(folder[5:])
+            except ValueError:
+                return None
+    if is_admin(user):
+        return repo.Scope(everyone=True, root=root, owner_id=owner)
+    roots = _user_roots(cfg, user)
+    shares = tuple(n for n in roots if n != HOME)
+    if (HOME not in roots and not shares) or (root == HOME and (HOME not in roots or owner != user["id"])):
+        return None
+    if root is not None and root != HOME and root not in shares:
+        return None
+    return repo.Scope(user_id=user["id"], home=HOME in roots, shares=shares, root=root, owner_id=owner)
+
+
+def visible(conn: Connection, cfg: dict, user, folder: str = "", *, query: str = "", sort: str = "name",
+            descending: bool = False, limit: int = BATCH, offset: int = 0) -> list[dict]:
+    """Un trozo de lo que la persona ve en la papelera, listo para la página (:func:`describe`): carpetas primero y
+    por ``sort`` (``repo.SORTS``); ``query`` busca en el nombre sin mirar acentos ni mayúsculas."""
+    found = scope(cfg, user, folder)
+    if found is None:
+        return []
+    rows = repo.page(conn, found, query=fold(query) if query else "", sort=sort, descending=descending,
+                     limit=limit, offset=offset)
+    return [describe(cfg, row, user) for row in rows]
+
+
+def folders(conn: Connection, cfg: dict, user) -> list[dict]:
+    """Las carpetas de StorageWeb con algo que la persona ve en la papelera: ``key`` (para ``folder``), ``label``,
+    ``count``, ``size``, ``partial`` y ``percent`` (cuánto de su límite ocupa la papelera de esa carpeta; ``None``
+    sin límite, y en las compartidas para quien no es administrador: sería lo que borran los demás). Sin tocar el
+    almacenamiento (:func:`_cheap_limit`)."""
+    found = scope(cfg, user)
+    if found is None:
+        return []
+    by_folder: dict[tuple, list] = {}
+    for place in repo.places(conn):
+        by_folder.setdefault((place["root"], place["owner_id"] if place["root"] == HOME else None), []).append(place)
+    out = []
+    for row in repo.folders(conn, found):
+        owner_id = row["owner_id"] if row["root"] == HOME else None
+        percent = None
+        # Lo de todos: en una compartida, solo para un administrador (si no, dejaría ver cuánto borran los demás)
+        places = by_folder.get((row["root"], owner_id), []) if row["root"] == HOME or is_admin(user) else []
+        for place in places:
+            limit = limits._cheap_limit(conn, cfg, place)
+            if limit:
+                percent = max(percent or 0, min(round(int(place["size"] or 0) * 100 / limit), 100))
+        key = f"home:{owner_id}" if row["root"] == HOME else row["root"]
+        out.append({"key": key, "label": folder_label(cfg, row, user), "count": int(row["items"] or 0),
+                    "size": int(row["size"] or 0), "partial": int(row["partial"] or 0), "percent": percent})
+    return sorted(out, key=lambda f: f["label"].lower())
+
+
+def each_visible(conn: Connection, cfg: dict, user_of, folder: str = ""):
+    """Todo lo que ve la persona en la papelera (``folder``: de esa carpeta), por tandas y sin leerlo todo de golpe
+    (vaciar). ``user_of()`` da su cuenta leída otra vez (o ``None``: ya no puede, se para) antes de cada tanda: lo que
+    ve se calcula con ella, así un rol o un grupo quitado a mitad se nota en la tanda siguiente."""
+    last = 0
+    while True:
+        user = user_of()
+        found = scope(cfg, user, folder) if user is not None else None
+        rows = repo.after_id(conn, found, last, BATCH) if found is not None else []
+        if not rows:
+            return
+        yield from rows
+        last = rows[-1]["id"]
+
+
+def describe(cfg: dict, row, user=None) -> dict:
+    """Una fila de la papelera para enseñarla: además, ``folder_label`` (de qué carpeta), ``where`` (la carpeta dentro
+    de ella), ``expires`` (cuándo la limpieza la eliminará, si hay límite de días) y ``days_left``."""
+    days = int(section(cfg).get("keep_days") or 0)
+    expires = _plus_days(row["deleted_at"], days) if days else None
+    return {**dict(row), "folder_label": folder_label(cfg, row, user), "where": backends.parent_rel(row["rel"]),
+            "expires": expires, "days_left": _days_until(expires) if expires else None,
+            "ext": kind_of(row["name"], bool(row["is_dir"]))}
+
+
+def sort_entries(entries: list[dict], sort: str = "name", descending: bool = False) -> list[dict]:
+    """Lo de dentro de una carpeta borrada (:func:`browse`) ordenado como la página: carpetas primero y por nombre,
+    tipo o tamaño (lo demás es lo de su carpeta: por nombre)."""
+    def key(e):
+        if sort == "type":
+            return (e["ext"], e["name"].lower())
+        if sort == "size":
+            return (e["size"], e["name"].lower())
+        return (e["name"].lower(),)
+    files = sorted((e for e in entries if not e["is_dir"]), key=key, reverse=descending)
+    dirs = sorted((e for e in entries if e["is_dir"]), key=key, reverse=descending)
+    return dirs + files
+
+
+def kind_of(name: str, is_dir: bool) -> str:
+    """El tipo para la columna Tipo: ``""`` en una carpeta (la plantilla dice «Carpeta») o la extensión en mayúsculas
+    («PDF»), como el explorador; ``""`` también sin extensión o con una muy larga."""
+    if is_dir:
+        return ""
+    from pathlib import PurePosixPath  # noqa: PLC0415
+    ext = PurePosixPath(name).suffix.lstrip(".").upper()
+    return ext if len(ext) <= 8 else ""
+
+
+def _days_until(iso: str) -> int:
+    """Días enteros que faltan hasta ``iso`` (0 = hoy o ya pasó)."""
+    from datetime import datetime  # noqa: PLC0415
+    from ...clock import utcnow  # noqa: PLC0415
+    try:
+        return max((datetime.fromisoformat(iso) - utcnow()).days, 0)
+    except ValueError:
+        return 0
+
+
+def folder_label(cfg: dict, row, user=None) -> str:
+    """De qué carpeta es: «Mi carpeta», «Carpeta personal de ana» (para un administrador) o la compartida."""
+    if row["root"] == HOME:
+        if user is not None and row["owner_id"] == user["id"]:
+            return _("My folder")
+        return _("Personal folder of %(name)s", name=row["owner"] or "?")
+    share = next((s for s in cfg["storage"]["shares"] if s["name"] == row["root"]), None)
+    return share["label"] if share else row["root"]
+
+
+def _plus_days(iso: str, days: int) -> str:
+    from datetime import datetime, timedelta  # noqa: PLC0415
+    from ...clock import iso as to_iso  # noqa: PLC0415
+    try:
+        return to_iso(datetime.fromisoformat(iso) + timedelta(days=days))
+    except ValueError:
+        return iso
+
+
+def find(conn: Connection, cfg: dict, user, uid: str):
+    """La fila ``uid`` de la papelera si la persona la ve; ``None`` si no (o ya no está en la papelera)."""
+    row = repo.get_by_uid(conn, str(uid or ""))
+    if row is None or row["state"] != repo.TRASH or not can_see(cfg, user):
+        return None
+    if is_admin(user):
+        return row
+    roots = _user_roots(cfg, user)
+    if row["root"] == HOME:
+        return row if HOME in roots and row["owner_id"] == user["id"] else None
+    return row if row["root"] in roots and row["deleted_by_id"] == user["id"] else None
+
+
+def place_root(conn: Connection, cfg: dict, row) -> dict:
+    """La carpeta de StorageWeb donde está ``row`` de verdad (su ubicación y su ruta al borrarlo), con la cuota y el
+    «solo lectura» de ahora si sigue siendo la misma carpeta."""
+    extra = {"read_only": False, "quota_mb": 0}
+    if row["root"] == HOME:
+        owner = users_repo.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
+        extra["owner"] = owner if owner is not None else {"id": row["owner_id"], "username": row["owner"]}
+        if owner is not None and storage.home_path_for(owner, cfg) == row["base"] and \
+                (cfg["storage"].get("home_location") or "") == row["location"]:
+            extra["quota_mb"] = storage.home_quota_mb(owner, cfg)
+    else:
+        share = next((s for s in cfg["storage"]["shares"] if s["name"] == row["root"]), None)
+        if share is not None and share["path"] == row["base"] and (share.get("location") or "") == row["location"]:
+            extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True))
+    return storage.make_root(cfg, row["root"], folder_label(cfg, row), row["location"], row["base"], **extra)
+
+
+def clean_sub(cfg: dict, row, sub: str) -> str:
+    """Una ruta de dentro de lo borrado (``""`` = ello entero), limpia; :class:`TrashError` si no vale (fuera de
+    él, en un archivo, de StorageWeb u oculta para todos)."""
+    try:
+        sub = backends.clean_rel(sub)
+    except PathError as exc:
+        raise TrashError(_("Invalid path: %(path)s", path=sub)) from exc
+    if sub and (not row["is_dir"] or storage.is_internal(sub)
+                or storage.is_hidden(cfg, backends.join_rel(row["rel"], sub))):
+        raise TrashError(_("Invalid path: %(path)s", path=sub))
+    return sub
+
+
+def can_download(cfg: dict, user, row) -> bool:
+    """Si la persona puede descargar ``row`` sin restaurarlo: quien lo ve en la papelera y puede descargar en su
+    carpeta de StorageWeb (un administrador, siempre)."""
+    if is_admin(user):
+        return True
+    roots = _user_roots(cfg, user)
+    root = roots.get(row["root"])
+    return root is not None and "download" in effective_for_root(permissions_for(user, cfg), root)
+
+
+def download_target(conn: Connection, cfg: dict, row, sub: str = "") -> tuple[dict, str]:
+    """``(carpeta, ruta)`` para descargar ``row`` (o ``sub``, algo de dentro) sin restaurarlo: una carpeta de
+    StorageWeb de solo lectura que empieza en su ``.sw-trash/<folder>`` (así lo de dentro no es «interno» y el ZIP no
+    lo salta) y la ruta dentro de ella. :class:`TrashError` si la ruta no vale."""
+    sub = clean_sub(cfg, row, sub)
+    place = place_root(conn, cfg, row)
+    base = str(_base(place)).rstrip("/\\")
+    root = storage.make_root(cfg, place["name"], row["name"], place.get("location") or "",
+                             f"{base}/{TRASH_DIR}/{row['folder'] or row['uid']}", read_only=True, quota_mb=0)
+    return root, backends.join_rel(row["name"], sub) if sub else row["name"]
+
+
+def browse(conn: Connection, cfg: dict, row, sub: str = "") -> list[dict]:
+    """Lo que hay dentro de una carpeta borrada (``sub``: una carpeta de dentro), sin lo oculto para todos ni lo de
+    StorageWeb: ``{name, is_dir, size, mtime, sub}`` (``sub``: su ruta dentro de lo borrado), carpetas primero."""
+    sub = clean_sub(cfg, row, sub)
+    if not row["is_dir"]:
+        return []
+    backend = place_root(conn, cfg, row)["backend"]
+    try:
+        listing = backend.listdir(_inner(row, sub))
+    except (backends.BackendError, OSError) as exc:
+        raise TrashError(backends.error_text(exc)) from exc
+    entries = []
+    for entry in listing:
+        if not backends.is_safe_name(entry.name) or internal_name(entry.name):
+            continue
+        inside = backends.join_rel(sub, entry.name)
+        if storage.is_hidden(cfg, backends.join_rel(row["rel"], inside), entry.is_dir):
+            continue
+        entries.append({"name": entry.name, "is_dir": entry.is_dir, "size": 0 if entry.is_dir else entry.size,
+                        "mtime": entry.mtime, "sub": inside, "ext": kind_of(entry.name, entry.is_dir)})
+    return sorted(entries, key=lambda e: (not e["is_dir"], e["name"].lower()))
+
+
+def roots_cache(conn: Connection, cfg: dict):
+    """``root_of(row)``: :func:`place_root` de cada sitio una sola vez (vaciar y la limpieza, con muchos elementos)."""
+    cache: dict[tuple[str, str], dict] = {}
+
+    def root_of(row) -> dict:
+        key = (row["location"] or "", row["base"])
+        if key not in cache:
+            cache[key] = place_root(conn, cfg, row)
+        return cache[key]
+    return root_of

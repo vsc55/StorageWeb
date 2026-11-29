@@ -141,8 +141,9 @@ def test_the_parked_sign_in_expires(app, client, monkeypatch):
     add_user(app, "ana")
     secret, _codes = enrol(app, "ana")
     login(client, "ana")
-    real = mfa_views.time.time
-    monkeypatch.setattr(mfa_views.time, "time", lambda: real() + mfa_views.HOLD_SECONDS + 1)
+    import time
+    real = time.time
+    monkeypatch.setattr(time, "time", lambda: real() + mfa_views.HOLD_SECONDS + 1)
     resp = client.get("/login/mfa")
     assert resp.status_code == 302 and "/login" in resp.location
     monkeypatch.undo()

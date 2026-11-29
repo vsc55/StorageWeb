@@ -1,4 +1,4 @@
-"""La papelera (``core/trash.py``): lo que cada uno ve, restaurar, eliminar para siempre y vaciar.
+"""La papelera (``core/trash/``): lo que cada uno ve, restaurar, eliminar para siempre y vaciar.
 
 ``/trash`` tiene dos vistas (``?view=``, se recuerda en la sesión):
 

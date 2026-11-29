@@ -11,7 +11,7 @@ from pathlib import Path
 from ..i18n import _
 
 UPLOAD_TMP_PREFIX = ".sw-upload-"
-# La papelera de cada carpeta de StorageWeb (core/trash.py): nunca se lista ni se puede abrir, crear ni renombrar
+# La papelera de cada carpeta de StorageWeb (core/trash/): nunca se lista ni se puede abrir, crear ni renombrar
 # (storage.is_hidden la trata como oculta para todos)
 TRASH_DIR = ".sw-trash"
 IS_WINDOWS = os.name == "nt"

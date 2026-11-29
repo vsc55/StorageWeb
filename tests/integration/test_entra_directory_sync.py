@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from storageweb.core import accounts, tokens
+from storageweb.core import directory as directory_core
 from storageweb.core import groups as gc
 from storageweb.db.repositories import audit, sessions, users
 from storageweb.db.repositories import groups as group_repo
@@ -47,7 +48,7 @@ def _user(app, oid="oid-juan"):
 
 def _sync(app):
     with app.app_context():
-        return accounts.sync_directory(get_db(), settings())
+        return directory_core.sync_directory(get_db(), settings())
 
 
 # --------------------------------------------------------------------------- revisión periódica (1)

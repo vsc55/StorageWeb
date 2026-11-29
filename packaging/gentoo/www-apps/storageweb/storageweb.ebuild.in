@@ -20,11 +20,13 @@ KEYWORDS="~amd64 ~arm64"
 IUSE="msal pam"
 RESTRICT="mirror"
 
-# msal y python-pam se importan solo si se activan en la configuración
+# msal y python-pam se importan solo si se activan en la configuración. cryptography siempre: los secretos
+# guardados cifrados, las passkeys y la entrada desde VS Code con la cuenta de Windows (se importa al arrancar)
 RDEPEND="
 	acct-group/storageweb
 	acct-user/storageweb
 	>=dev-python/babel-2.12[${PYTHON_USEDEP}]
+	>=dev-python/cryptography-42[${PYTHON_USEDEP}]
 	>=dev-python/flask-3[${PYTHON_USEDEP}]
 	>=dev-python/werkzeug-3[${PYTHON_USEDEP}]
 	>=dev-python/waitress-3[${PYTHON_USEDEP}]

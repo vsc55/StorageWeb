@@ -2,7 +2,7 @@
 {% block title %}{{ _("Import from %(method)s", method=method.label) }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Personas → Importar: buscar en el directorio del método (AuthMethod.search_people) y dar de alta a quien se elija
-   (core/accounts.import_account), antes de que entre. Lo que manda el navegador es solo el identificador #}
+   (core/directory.import_account), antes de que entre. Lo que manda el navegador es solo el identificador #}
 <div class="page-head">
   <div>
     <h1>{{ _("Import from %(method)s", method=method.label) }}</h1>

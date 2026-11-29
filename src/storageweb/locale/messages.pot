@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 01:08+0100\n"
+"POT-Creation-Date: 2026-11-29 11:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -751,31 +751,8 @@ msgid "(template)"
 msgstr ""
 
 #: storageweb/core/accounts.py storageweb/core/jobs.py storageweb/web/guards.py
-#: storageweb/web/views/mfa.py
+#: storageweb/web/views/mfa/login.py
 msgid "Your account is disabled."
-msgstr ""
-
-#: storageweb/core/accounts.py
-msgid "People cannot be imported from that sign-in method now."
-msgstr ""
-
-#: storageweb/core/accounts.py
-msgid "That person was not found in the directory (or it could not be read)."
-msgstr ""
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid "«%(name)s» is already imported."
-msgstr ""
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid "«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not enter."
-msgstr ""
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid "There is already an account called «%(name)s»."
 msgstr ""
 
 #: storageweb/core/accounts.py
@@ -982,6 +959,29 @@ msgstr ""
 msgid "Too many pending authorizations. Try again in a few minutes."
 msgstr ""
 
+#: storageweb/core/directory.py
+msgid "People cannot be imported from that sign-in method now."
+msgstr ""
+
+#: storageweb/core/directory.py
+msgid "That person was not found in the directory (or it could not be read)."
+msgstr ""
+
+#: storageweb/core/directory.py
+#, python-format
+msgid "«%(name)s» is already imported."
+msgstr ""
+
+#: storageweb/core/directory.py
+#, python-format
+msgid "«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not enter."
+msgstr ""
+
+#: storageweb/core/directory.py
+#, python-format
+msgid "There is already an account called «%(name)s»."
+msgstr ""
+
 #: storageweb/core/favorites.py
 msgid "That folder is not one of the user's."
 msgstr ""
@@ -1000,7 +1000,7 @@ msgstr ""
 msgid "A whole folder of StorageWeb cannot be moved or copied."
 msgstr ""
 
-#: storageweb/core/files.py storageweb/core/trash.py
+#: storageweb/core/files.py storageweb/core/trash/deleting.py
 #, python-format
 msgid "«%(name)s» no longer exists."
 msgstr ""
@@ -1015,7 +1015,7 @@ msgstr ""
 msgid "«%(name)s» cannot be moved or copied into itself."
 msgstr ""
 
-#: storageweb/core/files.py storageweb/core/trash.py storageweb/web/views/jobs.py
+#: storageweb/core/files.py storageweb/core/trash/restoring.py storageweb/web/views/jobs.py
 msgid "The destination folder does not exist."
 msgstr ""
 
@@ -1034,7 +1034,8 @@ msgstr ""
 msgid "Could not copy «%(name)s»: %(error)s"
 msgstr ""
 
-#: storageweb/core/files.py storageweb/core/storage.py storageweb/core/trash.py
+#: storageweb/core/files.py storageweb/core/storage.py storageweb/core/trash/deleting.py
+#: storageweb/core/trash/listing.py storageweb/core/trash/restoring.py
 #, python-format
 msgid "Invalid path: %(path)s"
 msgstr ""
@@ -1154,7 +1155,7 @@ msgstr ""
 msgid "You are no longer allowed to do this here."
 msgstr ""
 
-#: storageweb/core/jobs.py storageweb/core/trash.py
+#: storageweb/core/jobs.py storageweb/core/trash/restoring.py
 #, python-format
 msgid "«%(name)s» is no longer in the trash."
 msgstr ""
@@ -1608,7 +1609,7 @@ msgstr ""
 msgid "Share with links"
 msgstr ""
 
-#: storageweb/core/permissions.py storageweb/core/trash.py
+#: storageweb/core/permissions.py storageweb/core/trash/limits.py
 msgid "See the trash"
 msgstr ""
 
@@ -1988,7 +1989,7 @@ msgstr ""
 msgid "This folder is outside the allowed server folders."
 msgstr ""
 
-#: storageweb/core/storage.py storageweb/core/trash.py
+#: storageweb/core/storage.py storageweb/core/trash/listing.py
 msgid "My folder"
 msgstr ""
 
@@ -2022,7 +2023,7 @@ msgstr ""
 msgid "The configured folder does not exist on the server."
 msgstr ""
 
-#: storageweb/core/storage.py storageweb/core/trash.py
+#: storageweb/core/storage.py storageweb/core/trash/restoring.py
 #, python-format
 msgid "«%(name)s» is not allowed here."
 msgstr ""
@@ -2082,41 +2083,6 @@ msgstr ""
 
 #: storageweb/core/tokens.py
 msgid "See the tokens"
-msgstr ""
-
-#: storageweb/core/trash.py
-#, python-format
-msgid "Personal folder of %(name)s"
-msgstr ""
-
-#: storageweb/core/trash.py storageweb/web/views/files.py
-msgid "This folder is read-only."
-msgstr ""
-
-#: storageweb/core/trash.py
-#, python-format
-msgid "There is already an item called «%(name)s» there."
-msgstr ""
-
-#: storageweb/core/trash.py
-msgid "restored"
-msgstr ""
-
-#: storageweb/core/trash.py
-#, python-format
-msgid "«%(name)s» is a file now: the item cannot go back inside it."
-msgstr ""
-
-#: storageweb/core/trash.py
-#, python-format
-msgid "The trash of %(num)s folder is almost full"
-msgid_plural "The trash of %(num)s folders is almost full"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/trash.py
-#, python-format
-msgid "When it passes its limit, the cleanup deletes the oldest for good: %(names)s."
 msgstr ""
 
 #: storageweb/core/uploads.py
@@ -2477,6 +2443,41 @@ msgstr ""
 
 #: storageweb/core/backends/webdav.py
 msgid "Folder inside that address where everything goes (empty = its root)."
+msgstr ""
+
+#: storageweb/core/trash/limits.py
+#, python-format
+msgid "The trash of %(num)s folder is almost full"
+msgid_plural "The trash of %(num)s folders is almost full"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/trash/limits.py
+#, python-format
+msgid "When it passes its limit, the cleanup deletes the oldest for good: %(names)s."
+msgstr ""
+
+#: storageweb/core/trash/listing.py
+#, python-format
+msgid "Personal folder of %(name)s"
+msgstr ""
+
+#: storageweb/core/trash/restoring.py storageweb/web/views/files.py
+msgid "This folder is read-only."
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid "There is already an item called «%(name)s» there."
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+msgid "restored"
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid "«%(name)s» is a file now: the item cannot go back inside it."
 msgstr ""
 
 #: storageweb/providers/base.py
@@ -6289,7 +6290,7 @@ msgid ""
 "page. Passkeys added before this was turned on may not be offered there; add them again if so."
 msgstr ""
 
-#: storageweb/web/templates/profile.html storageweb/web/views/mfa.py
+#: storageweb/web/templates/profile.html storageweb/web/views/mfa/common.py
 msgid "Passkeys are not available on this server."
 msgstr ""
 
@@ -11299,7 +11300,7 @@ msgstr ""
 msgid "Enter your user name and password."
 msgstr ""
 
-#: storageweb/web/views/auth.py storageweb/web/views/links.py storageweb/web/views/mfa.py
+#: storageweb/web/views/auth.py storageweb/web/views/links.py storageweb/web/views/mfa/common.py
 msgid "Too many failed attempts. Wait a few minutes."
 msgstr ""
 
@@ -11335,24 +11336,6 @@ msgstr ""
 
 #: storageweb/web/views/files.py
 msgid "The service is not allowed to read this folder."
-msgstr ""
-
-#: storageweb/web/views/files.py
-msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
-msgstr ""
-
-#: storageweb/web/views/admin/users.py storageweb/web/views/files.py storageweb/web/views/groups.py
-#: storageweb/web/views/roles.py
-msgid "Changes saved."
-msgstr ""
-
-#: storageweb/web/views/files.py
-#, python-format
-msgid "It is too large to save from here (more than %(num)s MB)."
-msgstr ""
-
-#: storageweb/web/views/files.py storageweb/web/views/links.py
-msgid "write error"
 msgstr ""
 
 #: storageweb/web/views/files.py storageweb/web/views/links.py
@@ -11451,6 +11434,11 @@ msgstr ""
 msgid "The quota must be a whole number of MB (0 = no quota; empty = none)."
 msgstr ""
 
+#: storageweb/web/views/admin/users.py storageweb/web/views/groups.py storageweb/web/views/roles.py
+#: storageweb/web/views/viewer.py
+msgid "Changes saved."
+msgstr ""
+
 #: storageweb/web/views/groups.py
 #, python-format
 msgid "Group «%(name)s» enabled."
@@ -11512,6 +11500,10 @@ msgstr ""
 msgid "Wrong password."
 msgstr ""
 
+#: storageweb/web/views/links.py storageweb/web/views/viewer.py
+msgid "write error"
+msgstr ""
+
 #: storageweb/web/views/locations.py
 msgid "New storage location"
 msgstr ""
@@ -11534,75 +11526,6 @@ msgstr ""
 #: storageweb/web/views/locations.py
 #, python-format
 msgid "Storage location «%(label)s» removed. Its files are still there."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The sign-in waited too long for the code. Sign in again."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The code is not valid."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-#, python-format
-msgid "You used a recovery code (%(num)s left). Generate new ones in My profile."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The passkey was not accepted."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The passkey could not be added."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "This account cannot sign in with a passkey only. Use your password."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "You sign in with your organization's account: its two-step verification protects you."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "Confirmed: for the next few minutes you can change your two-step verification."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The code is not valid. Check that the phone's clock is right and try again."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The authenticator app is ready. Your recovery codes have not changed."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid ""
-"Two-step verification is off. Your organization requires it: you will set it up again on your "
-"next sign-in."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "Two-step verification is off."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "The authenticator app was removed. Your passkeys still protect the account."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-msgid "Confirm it is you first (a code or a passkey)."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-#, python-format
-msgid "Passkey «%(name)s» added."
-msgstr ""
-
-#: storageweb/web/views/mfa.py
-#, python-format
-msgid "Passkey «%(name)s» removed."
 msgstr ""
 
 #: storageweb/web/views/profile.py
@@ -11744,6 +11667,15 @@ msgid_plural "%(num)d items could not be deleted."
 msgstr[0] ""
 msgstr[1] ""
 
+#: storageweb/web/views/viewer.py
+msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
+msgstr ""
+
+#: storageweb/web/views/viewer.py
+#, python-format
+msgid "It is too large to save from here (more than %(num)s MB)."
+msgstr ""
+
 #: storageweb/web/views/admin/users.py
 msgid "Select some users and an action."
 msgstr ""
@@ -11831,6 +11763,76 @@ msgstr[1] ""
 #: storageweb/web/views/admin/users.py
 #, python-format
 msgid "User «%(name)s» deleted (their files have not been removed)."
+msgstr ""
+
+#: storageweb/web/views/mfa/login.py
+msgid "The sign-in waited too long for the code. Sign in again."
+msgstr ""
+
+#: storageweb/web/views/mfa/login.py storageweb/web/views/mfa/profile.py
+msgid "The code is not valid."
+msgstr ""
+
+#: storageweb/web/views/mfa/login.py
+#, python-format
+msgid "You used a recovery code (%(num)s left). Generate new ones in My profile."
+msgstr ""
+
+#: storageweb/web/views/mfa/login.py storageweb/web/views/mfa/passwordless.py
+#: storageweb/web/views/mfa/profile.py
+msgid "The passkey was not accepted."
+msgstr ""
+
+#: storageweb/web/views/mfa/login.py storageweb/web/views/mfa/profile.py
+msgid "The passkey could not be added."
+msgstr ""
+
+#: storageweb/web/views/mfa/passwordless.py
+msgid "This account cannot sign in with a passkey only. Use your password."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "You sign in with your organization's account: its two-step verification protects you."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "Confirmed: for the next few minutes you can change your two-step verification."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "The code is not valid. Check that the phone's clock is right and try again."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "The authenticator app is ready. Your recovery codes have not changed."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid ""
+"Two-step verification is off. Your organization requires it: you will set it up again on your "
+"next sign-in."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "Two-step verification is off."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "The authenticator app was removed. Your passkeys still protect the account."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+msgid "Confirm it is you first (a code or a passkey)."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+#, python-format
+msgid "Passkey «%(name)s» added."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
+#, python-format
+msgid "Passkey «%(name)s» removed."
 msgstr ""
 
 #: storageweb/web/views/settings/auth_forms.py

@@ -1,5 +1,5 @@
 """Repositorio de la papelera (tablas ``trash``, ``trash_favorites`` y ``trash_places``, migración 011). Las
-reglas, en ``core/trash.py``.
+reglas, en ``core/trash/``.
 
 Pensado para muchos elementos: nada lee la tabla entera. La página pide trozos ya ordenados y filtrados
 (:func:`page`, :func:`totals`), los totales de cada sitio los mantienen los disparadores de la migración en

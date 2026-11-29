@@ -19,6 +19,10 @@ Tercera versión de la serie **0.x**. La base de datos se pone al día sola al a
 - **Sin recargar la web entera:** en el explorador de archivos (entrar en carpetas, el árbol, las migas, ordenar, renombrar, crear carpeta, borrar, al terminar de subir), la papelera, Recientes, la lista de Usuarios y la Auditoría (ordenar, filtrar, paginar) y todos los ajustes y páginas de operación (guardar, bloquear IPs, cerrar sesiones, copias, moverse entre ellas) solo cambia el contenido; Atrás/Adelante funcionan. Botón **Recargar** en el explorador, en Recientes y en la cabecera de las tablas (junto a *Columnas*, que pasa a la última columna).
 - **Entrar desde VS Code con la cuenta de Windows** (`auth.entra.desktop_sign_in`): en equipos unidos a Entra ID, la extensión entra sin navegador. VS Code pide a Windows (WAM) un token de Microsoft para la API de StorageWeb y StorageWeb lo canjea en `/connect/desktop` por un token de API, con las reglas del inicio de sesión de Entra (alta automática, grupos permitidos, roles) y **comprobando su firma** con las claves del tenant. El registro automático y *Reparar permisos* exponen la API a VS Code (`api://<client_id>/access_as_user`). Extensión 0.7.0.
 
+### Cambiado
+
+- **Código más repartido, sin cambiar lo que hace:** la papelera pasa a un paquete (`core/trash/`: borrar, listar, restaurar, límites y limpieza, comprobación y medición, Recientes); el visor y el editor salen del explorador a `web/views/viewer.py` (mismas direcciones); importar personas del directorio y la revisión de cuentas contra él pasan a `core/directory.py`; y la verificación en dos pasos de la web, a un paquete (`web/views/mfa/`: el paso del código al entrar, entrar solo con passkey y *Mi perfil*).
+
 ### Corregido
 
 - **Avisos de error con el modal de siempre** (`SW.error`: la raya roja, un solo botón): antes salían sin ella (no se pudieron subir, error de red…).
@@ -26,6 +30,7 @@ Tercera versión de la serie **0.x**. La base de datos se pone al día sola al a
 - **Mover lo mismo a la vez** (dos personas, dos pestañas, la web y la unidad de red): en Windows los dos renombrados se daban por buenos y el archivo saltaba de un destino a otro. Ahora `Backend.move` pone en fila los movimientos del mismo origen en todo el proceso y el segundo falla como «ya no existe». Lo mismo si otra persona lo borra o lo mueve a mitad: WebDAV ya no da 500 y una operación de varios no se rompe entera.
 - **La lista de Columnas de una tabla siempre cabe en la pantalla:** en ventanas pequeñas salía fuera por la derecha o por debajo; ahora se alinea con el botón sin salirse y, si no cabe debajo, se abre encima.
 - **Tests de navegador estables en Windows:** el navegador sin ventana arranca siempre del mismo tamaño y se espera a que termine de escribir su puerto de depuración (fallaba a veces con `EBUSY` en la CI).
+- **Gentoo: el paquete declara `dev-python/cryptography`**, que es obligatoria (secretos cifrados, passkeys y la entrada desde VS Code con la cuenta de Windows, que la importa al arrancar). Faltaba en el ebuild y el programa no arrancaba (`No module named 'cryptography'`); un test comprueba ya que cada dependencia de `pyproject.toml` está en el ebuild.
 
 ### Notas de actualización
 

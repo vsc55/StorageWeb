@@ -52,6 +52,19 @@ def test_overlay(tmp_path):
                         f"SHA512 {hashlib.sha512(data).hexdigest()}\n")
 
 
+def test_ebuild_depends_on_every_python_dependency():
+    """Cada dependencia de pyproject.toml está en el RDEPEND del ebuild (las opcionales, tras su USE): el deb y el rpm
+    instalan con pip y las traen solas, pero en Gentoo una que falte solo se nota al arrancar (la 0.3.0, sin
+    cryptography)."""
+    import tomllib
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    names = {re.match(r"[A-Za-z0-9_.-]+", d).group(0).lower() for d in deps}
+    ebuild = (PKG / "gentoo" / "www-apps" / "storageweb" / "storageweb.ebuild.in").read_text(encoding="utf-8")
+    rdepend = ebuild.split('RDEPEND="', 1)[1].split('"', 1)[0]
+    missing = {n for n in names if not re.search(rf"dev-python/{re.escape(n)}\b", rdepend)}
+    assert not missing, missing
+
+
 def test_templates_use_known_placeholders():
     """Todas las plantillas usan solo marcadores que build.sh, install.sh y el ebuild sustituyen."""
     known = {"APP_USER", "APP_GROUP", "APP_DIR", "STORAGEWEB_BIN", "CONF_DIR", "DATA_DIR", "STORAGE_DIR"}

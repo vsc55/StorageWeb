@@ -1,0 +1,194 @@
+"""Restaurar (a su sitio o a otra carpeta) y eliminar para siempre."""
+from __future__ import annotations
+
+from sqlite3 import Connection
+
+from ...db.repositories import audit
+from ...db.repositories import trash as repo
+from ...i18n import _
+from .. import backends, quota, storage
+from ..security import PathError
+from . import deleting, listing
+from .common import (KEEP, REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
+                     counts_quota)
+
+
+def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip: str | None = None,
+            sub: str = "") -> tuple[dict, str]:
+    """Devuelve ``row`` a su sitio (``sub``: solo algo de dentro, que vuelve a donde estaba dentro de su carpeta) y
+    da ``(carpeta de StorageWeb, ruta)``. Si ya hay algo con ese nombre: :class:`TrashConflict` sin ``mode``; ``keep``
+    lo restaura con otro nombre y ``replace`` manda lo que hay a la papelera. :class:`TrashError` si no se puede (solo
+    lectura, cuota, la carpeta de encima es un archivo…)."""
+    sub = listing.clean_sub(cfg, row, sub)
+    root = listing.place_root(conn, cfg, row)
+    if root.get("read_only"):
+        raise TrashError(_("This folder is read-only."))
+    backend = root["backend"]
+    source = _inner(row, sub)
+    name = backends.name_of(source)
+    try:
+        if backend.stat(source) is None:
+            if not sub:
+                repo.mark_purged(conn, row["id"], "system", "missing")
+            raise TrashError(_("«%(name)s» is no longer in the trash.", name=name))
+        target = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+        if storage.is_hidden(cfg, target):
+            raise TrashError(_("«%(name)s» is not allowed here.", name=name))
+        existing = backend.stat(target)
+        if existing is not None:
+            if mode == KEEP:
+                target = _restored_name(backend, target)
+            elif mode == REPLACE:
+                deleting.discard(conn, cfg, root, target, user, via="restore")
+            else:
+                raise TrashConflict(_("There is already an item called «%(name)s» there.", name=name), name)
+        size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
+            quota.measure(backend, source)
+        _make_parents(backend, backends.parent_rel(target))
+        if not counts_quota(cfg):
+            quota.check(root, cfg, size)
+        backend.move(source, target)
+        if not sub:
+            _remove_quietly(backend, _folder(row))
+    except quota.QuotaExceeded as exc:
+        raise TrashError(exc.message) from exc
+    except backends.BackendError as exc:
+        raise TrashError(exc.message) from exc
+    except OSError as exc:
+        raise TrashError(backends.error_text(exc)) from exc
+    if sub:
+        # Lo demás sigue en la papelera: su carpeta, un poco más pequeña
+        repo.unstash_favorites(conn, row["id"], target, sub=sub)
+        repo.shrink(conn, row["id"], size)
+    else:
+        repo.unstash_favorites(conn, row["id"], target)
+        repo.delete(conn, row["id"])
+    if not counts_quota(cfg):
+        _account(root, size, complete)
+    original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+    audit.log(conn, "trash_restored", f"{row['root']}:/{target}", username=user["username"], ip=ip,
+              detail=original if target != original else None)
+    return root, target
+
+
+def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: str, sub: str = "",
+               ip: str | None = None) -> str:
+    """«Restaurar en otra carpeta…»: devuelve ``row`` (o ``sub``, algo de dentro) a la carpeta ``dst_dir`` de
+    ``dst_root`` (cualquiera de las de la persona; los permisos de subir allí los comprueba quien llama). Si ya hay
+    algo con ese nombre, se restaura con otro («nombre (restaurado).ext»): aquí no se reemplaza nada. Devuelve la
+    ruta nueva; :class:`TrashError` si no se puede."""
+    sub = listing.clean_sub(cfg, row, sub)
+    place = listing.place_root(conn, cfg, row)
+    source = _inner(row, sub)
+    name = backends.name_of(source)
+    src_backend, dst_backend = place["backend"], dst_root["backend"]
+    same = _base(place) == _base(dst_root) and (place.get("location") or "") == (dst_root.get("location") or "")
+    try:
+        dst_dir = backends.clean_rel(dst_dir)
+        if storage.is_hidden(cfg, dst_dir) or not dst_backend.is_dir(dst_dir):
+            raise TrashError(_("The destination folder does not exist."))
+        if src_backend.stat(source) is None:
+            raise TrashError(_("«%(name)s» is no longer in the trash.", name=name))
+        target = backends.join_rel(dst_dir, name)
+        if storage.is_hidden(cfg, target):
+            raise TrashError(_("«%(name)s» is not allowed here.", name=name))
+        if dst_backend.stat(target) is not None:
+            target = _restored_name(dst_backend, target)
+        size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
+            quota.measure(src_backend, source)
+        if not counts_quota(cfg) or not same:
+            quota.check(dst_root, cfg, size)
+        if same:
+            src_backend.move(source, target)
+        else:
+            backends.copy_between(src_backend, source, dst_backend, target)   # a otra carpeta: copiar y quitar de aquí
+            src_backend.delete(source)
+        if not sub:
+            _remove_quietly(src_backend, _folder(row))
+    except quota.QuotaExceeded as exc:
+        raise TrashError(exc.message) from exc
+    except PathError as exc:
+        raise TrashError(_("Invalid path: %(path)s", path=dst_dir)) from exc
+    except backends.BackendError as exc:
+        raise TrashError(exc.message) from exc
+    except OSError as exc:
+        raise TrashError(backends.error_text(exc)) from exc
+    if sub:
+        repo.unstash_favorites(conn, row["id"], target, sub=sub, root=dst_root["name"])
+        repo.shrink(conn, row["id"], size)
+    else:
+        repo.unstash_favorites(conn, row["id"], target, root=dst_root["name"])
+        repo.delete(conn, row["id"])
+    if not counts_quota(cfg) or not same:
+        _account(dst_root, size, complete)
+    if counts_quota(cfg) and not same:
+        _account(place, -size, complete)
+    original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+    audit.log(conn, "trash_restored", f"{dst_root['name']}:/{target}", username=user["username"], ip=ip,
+              detail=f"{row['root']}:/{original}")
+    return target
+
+
+def restored_label(name: str, n: int = 1) -> str:
+    """El nombre con el que se restaura algo si ya hay otro igual: «informe (restaurado).pdf», «informe (restaurado
+    2).pdf»… (sin extensión, al final: «.config (restaurado)»)."""
+    from pathlib import PurePosixPath  # noqa: PLC0415
+    path = PurePosixPath(name)
+    stem, suffix = (path.stem, path.suffix) if path.suffix and path.stem else (name, "")
+    label = _("restored") if n == 1 else f"{_('restored')} {n}"
+    return f"{stem} ({label}){suffix}"
+
+
+def _restored_name(backend, rel: str) -> str:
+    """Una ruta libre junto a ``rel`` con :func:`restored_label`."""
+    folder, name = backends.parent_rel(rel), backends.name_of(rel)
+    for n in range(1, 1000):
+        candidate = backends.join_rel(folder, restored_label(name, n))
+        if backend.stat(candidate) is None:
+            return candidate
+    raise TrashError(_("There is already an item called «%(name)s» there.", name=name))
+
+
+def _make_parents(backend, rel: str) -> None:
+    """Las carpetas de ``rel`` que falten (se borraron después); un archivo donde iba una carpeta, error."""
+    done = ""
+    for part in [p for p in rel.split("/") if p]:
+        done = backends.join_rel(done, part)
+        entry = backend.stat(done)
+        if entry is None:
+            backend.mkdir(done)
+        elif not entry.is_dir:
+            raise TrashError(_("«%(name)s» is a file now: the item cannot go back inside it.", name=part))
+
+
+def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root: dict | None = None,
+          ip: str | None = None, sub: str = "", log: bool = True) -> None:
+    """Elimina ``row`` para siempre (de su ``.sw-trash`` y de la papelera); ``sub``: solo algo de dentro (lo demás
+    sigue en la papelera). :class:`TrashError` si el almacenamiento falla (queda en la papelera). ``log=False``: sin
+    una entrada de auditoría por elemento (vaciar y la limpieza apuntan una con cuántos)."""
+    sub = listing.clean_sub(cfg, row, sub)
+    root = root or listing.place_root(conn, cfg, row)
+    backend = root["backend"]
+    target = _inner(row, sub) if sub else _folder(row)
+    size, complete = int(row["size"] or 0), bool(row["size_complete"])
+    try:
+        if sub:
+            if backend.stat(target) is None:
+                raise TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(sub)))
+            size, complete = quota.measure(backend, target)
+        if backend.stat(target) is not None:
+            backend.delete(target)
+    except backends.BackendError as exc:
+        raise TrashError(exc.message) from exc
+    except OSError as exc:
+        raise TrashError(backends.error_text(exc)) from exc
+    if sub:
+        repo.drop_favorites(conn, row["id"], sub)
+        repo.shrink(conn, row["id"], size)
+    else:
+        repo.mark_purged(conn, row["id"], by, reason)
+    if counts_quota(cfg):
+        _account(root, -size, complete)
+    if log:
+        rel = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+        audit.log(conn, "trash_purged", f"{row['root']}:/{rel}", username=by, ip=ip, detail=reason)

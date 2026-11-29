@@ -5,7 +5,7 @@ import re
 
 from flask import abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from ....core import accounts, favorites, mfa, roles
+from ....core import accounts, directory, favorites, mfa, roles
 from ....core.permissions import default_role
 from ....core import groups as group_core
 from ....core.permissions import ADMIN, PERMISSION_LABELS, permissions_for, role_label
@@ -253,7 +253,7 @@ IMPORT_MAX = 200       # «Importar seleccionados»: personas por envío
 
 def _importers() -> list[tuple[str, str]]:
     """``(clave, nombre)`` de los métodos de los que se pueden importar personas ahora (el botón «Importar de…»)."""
-    return [(m.key, m.label) for m in accounts.import_methods(settings())]
+    return [(m.key, m.label) for m in directory.import_methods(settings())]
 
 
 @bp.route("/users/import", methods=["GET", "POST"])
@@ -262,7 +262,7 @@ def user_import():
     """Buscar personas en el directorio de un método (Microsoft Entra ID) e importarlas antes de que entren: la misma
     cuenta que les daría su primer inicio de sesión. Al importar, la persona se vuelve a leer por su identificador."""
     cfg = settings()
-    methods = accounts.import_methods(cfg)
+    methods = directory.import_methods(cfg)
     if not methods:
         flash(_("No sign-in method can import people now (for Microsoft Entra ID: enabled, with the client secret "
                 "and the User.Read.All permission)."), "error")
@@ -278,7 +278,7 @@ def user_import():
         imported = 0
         for external_id in wanted:
             try:
-                user, how, warning = accounts.import_account(get_db(), cfg, method.key, external_id)
+                user, how, warning = directory.import_account(get_db(), cfg, method.key, external_id)
             except accounts.AccountError as exc:
                 flash(exc.message, "error")
                 continue

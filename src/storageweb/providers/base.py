@@ -206,7 +206,7 @@ class AuthMethod:
     def directory(self, section: dict) -> GroupDirectory | None:
         return None
 
-    # --- revisión periódica de las cuentas contra el directorio (``core.accounts.sync_directory``)
+    # --- revisión periódica de las cuentas contra el directorio (``core.directory.sync_directory``)
     def sync_minutes(self, section: dict) -> int:
         """Cada cuántos minutos revisar las cuentas de este método contra su directorio (0 = nunca)."""
         return 0

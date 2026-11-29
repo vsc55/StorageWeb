@@ -148,14 +148,14 @@ DEFAULTS: dict = {
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
         # edit: editar archivos de texto en el navegador (visor → Editar); share: enlaces para compartir (/s/…);
-        # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash.py)
+        # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash/)
         "user": {"upload": True, "download": True, "mkdir": True, "rename": False, "delete": False, "edit": False,
                  "share": False, "trash": False},
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
     },
-    # Papelera (core/trash.py): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
+    # Papelera (core/trash/): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
     "trash": {
         "enabled": True,
         # Las carpetas personales (cada compartida lo dice en storage.shares[].trash)

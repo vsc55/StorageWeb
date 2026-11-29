@@ -94,7 +94,7 @@
 
         {% if mfa_applies %}
         {# Verificación en dos pasos: la app de códigos, las passkeys y los códigos de recuperación. Con algún factor
-           activo, cambiar cualquiera pide demostrarlo antes (views/mfa.py: _proved, vale unos minutos). #}
+           activo, cambiar cualquiera pide demostrarlo antes (views/mfa/profile.py: _proved, vale unos minutos). #}
         <div class="profile-row" id="mfa">
           <div class="profile-row-info">
             <strong>{{ _("Two-step verification") }}</strong>

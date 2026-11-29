@@ -11,6 +11,8 @@ import pytest
 
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
+from storageweb.core.trash import checking as trash_checking
+from storageweb.core.trash import limits as trash_limits
 from storageweb.db.repositories import trash as repo
 from storageweb.web.context import get_db, settings
 from tests.helpers import last_audit, update_settings
@@ -184,9 +186,9 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
         calls["n"] += 1
         return deadline is not None and calls["n"] > 3
     with app.app_context():
-        monkeypatch.setattr(trash, "_late", soon)
+        monkeypatch.setattr(trash_checking, "_late", soon)
         first = trash.check(get_db(), settings(), seconds=60)
-        monkeypatch.setattr(trash, "_late", real_late)
+        monkeypatch.setattr(trash_checking, "_late", real_late)
         assert first["cursor"] is not None and first["adopted"] == 0 and not _row(app, uid=late)
         second = trash.check(get_db(), settings(), start=tuple(first["cursor"]))
     assert second["cursor"] is None and second["adopted"] == 1
@@ -237,7 +239,7 @@ def test_size_limit_works_by_batches_from_the_totals(app, logged, home, monkeypa
         conn = get_db()
         root = trash.place_root(conn, settings(), real)
         assert trash._enforce_size(conn, settings(), root) == 0                # 1210 B < 1 MB
-        monkeypatch.setattr(trash, "size_limit", lambda cfg, root: 500)
+        monkeypatch.setattr(trash_limits, "size_limit", lambda cfg, root: 500)
         assert trash._enforce_size(conn, settings(), root) == 71                # hasta quedar en 500 B
     assert _place(app, real)["size"] == 500 and _row(app, uid=real["uid"])[0]["purge_reason"] == "size"
 
@@ -314,7 +316,7 @@ def test_the_check_does_not_lose_what_is_being_deleted(app, logged, home, monkey
         rows = real(conn, location, base, prefix)
         if prefix == "00":                            # termina en medio de la pasada, en este mismo trozo
             with monkeypatch.context() as m:
-                m.setattr(trash.uuid, "uuid4", lambda: uuid.UUID("00" + "3" * 30))
+                m.setattr(uuid, "uuid4", lambda: uuid.UUID("00" + "3" * 30))
                 _delete(client, token, "b.txt")
         return rows
     monkeypatch.setattr(repo, "uid_range", racing)

@@ -1,0 +1,181 @@
+"""Límites de tamaño y limpieza (tarea ``trash_cleanup``), el resumen de *Sistema → Papelera* y del Resumen, y el
+aviso de una papelera casi llena."""
+from __future__ import annotations
+
+import time
+from sqlite3 import Connection
+
+from ...clock import iso_ago
+from ...db.repositories import audit
+from ...db.repositories import trash as repo
+from ...db.repositories import users as users_repo
+from ...i18n import _, ngettext
+from .. import alerts, backends, maintenance, quota, storage
+from . import listing, restoring
+from .common import HOME, MB, NEAR_LIMIT, TASK_SECONDS, TrashError, _base, _deadline, _late, _log, section
+
+
+def size_limit(cfg: dict, root: dict) -> int:
+    """Bytes que puede ocupar la papelera de ``root`` (0 = sin límite): lo menor de ``trash.max_mb`` y
+    ``trash.max_percent`` (de su cuota; sin cuota, del tamaño de su almacenamiento si se sabe)."""
+    opts = section(cfg)
+    limits = []
+    if int(opts.get("max_mb") or 0):
+        limits.append(int(opts["max_mb"]) * MB)
+    percent = int(opts.get("max_percent") or 0)
+    if percent:
+        base = quota.limit_bytes(root)
+        if not base:
+            try:
+                space = root["backend"].space("") or {}
+            except Exception:  # noqa: BLE001 (sin saberlo, ese límite no se aplica)
+                space = {}
+            base = 0 if space.get("unlimited") else int(space.get("total") or 0)
+        if base:
+            limits.append(base * percent // 100)
+    return min(limits) if limits else 0
+
+
+def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None = None) -> int:
+    """Mientras la papelera de ``root`` pase de su límite, elimina lo más antiguo (por tandas; ``seconds``: como
+    mucho, lo demás en la siguiente). Lo que ocupa, de ``trash_places`` (sin recorrer). Devuelve cuántos."""
+    limit = size_limit(cfg, root)
+    if not limit:
+        return 0
+    location, base = root.get("location") or "", _base(root)
+    place = repo.place(conn, location, base)
+    total = int(place["size"] or 0) if place else 0
+    deadline = _deadline(seconds)
+    removed, after = 0, None
+    while total > limit and not _late(deadline):
+        batch = repo.oldest(conn, location, base, after)
+        if not batch:
+            break
+        for item in batch:
+            if total <= limit or _late(deadline):
+                break
+            after = (item["deleted_at"], item["id"])
+            try:
+                restoring.purge(conn, cfg, item, "system", "size", root=root, log=False)
+            except TrashError:
+                _log.warning("Could not purge %s from the trash", item["uid"], exc_info=True)
+                continue
+            total -= int(item["size"] or 0)
+            removed += 1
+    return removed
+
+
+def summary(conn: Connection, cfg: dict) -> list[dict]:
+    """Cada carpeta con algo en la papelera (para *Sistema → Papelera*): ``label``, ``count``, ``size``, ``oldest``,
+    ``limit`` (bytes, 0 = sin límite) y ``percent`` del límite."""
+    rows = []
+    for place in repo.places(conn):
+        limit = size_limit(cfg, listing.place_root(conn, cfg, place))
+        size = int(place["size"] or 0)
+        rows.append({"label": listing.folder_label(cfg, place), "count": place["items"], "size": size, "oldest": place["oldest"],
+                     "partial": int(place["partial"] or 0), "limit": limit,
+                     "percent": round(size * 100 / limit) if limit else None})
+    return rows
+
+
+def overview(conn: Connection, cfg: dict) -> dict:
+    """Para el Resumen de la administración, de los totales de cada sitio (sin recorrer nada ni tocar el
+    almacenamiento): ``count``, ``size``, ``partial`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
+    algo), ``near`` (las que pasan de :data:`NEAR_LIMIT`) y ``enabled``."""
+    places = repo.places(conn)
+    near = 0
+    for place in places:
+        limit = _cheap_limit(conn, cfg, place)
+        if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
+            near += 1
+    return {"count": sum(int(p["items"] or 0) for p in places), "size": sum(int(p["size"] or 0) for p in places),
+            "partial": sum(int(p["partial"] or 0) for p in places), "folders": len(places), "near": near,
+            "enabled": bool(section(cfg).get("enabled", True))}
+
+
+def _cheap_limit(conn: Connection, cfg: dict, place) -> int:
+    """El límite de la papelera de un sitio sin tocar su almacenamiento (los avisos se calculan en cada página de la
+    administración): en una ubicación remota, solo ``max_mb`` y el % de la cuota (no el del tamaño, que habría que
+    preguntar); en el disco, :func:`size_limit` (medir el disco es inmediato)."""
+    if not place["location"]:
+        return size_limit(cfg, listing.place_root(conn, cfg, place))
+    opts = section(cfg)
+    limits = [int(opts["max_mb"]) * MB] if int(opts.get("max_mb") or 0) else []
+    percent = int(opts.get("max_percent") or 0)
+    if percent:
+        if place["root"] == HOME:
+            owner = users_repo.get_by_id(conn, place["owner_id"]) if place["owner_id"] else None
+            quota_mb = storage.home_quota_mb(owner, cfg) if owner is not None else 0
+        else:
+            share = next((s for s in cfg["storage"]["shares"] if s["name"] == place["root"]), None)
+            quota_mb = int(share.get("quota_mb") or 0) if share else 0
+        if quota_mb:
+            limits.append(quota_mb * MB * percent // 100)
+    return min(limits) if limits else 0
+
+
+@alerts.source("trash", order=72)
+def _near_limit(ctx) -> list[dict]:
+    """Una papelera que pasa del 90 % de su límite: la limpieza va a empezar a eliminar lo más antiguo."""
+    opts = ctx.cfg.get("trash") or {}
+    if not (opts.get("max_mb") or opts.get("max_percent")) or not ctx.cfg.get("database"):
+        return []
+    from ...db.connection import connect  # noqa: PLC0415
+    import sqlite3  # noqa: PLC0415
+    try:
+        conn = connect(ctx.cfg["database"])
+        try:
+            near = []
+            for place in repo.places(conn):
+                limit = _cheap_limit(conn, ctx.cfg, place)
+                if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
+                    near.append(listing.folder_label(ctx.cfg, place))
+        finally:
+            conn.close()
+    except (sqlite3.Error, backends.BackendError, OSError):
+        return []
+    if not near:
+        return []
+    return [alerts.alert("warn", "trash_near_limit",
+                         ngettext("The trash of %(num)s folder is almost full", "The trash of %(num)s folders is almost full",
+                                  len(near)),
+                         _("When it passes its limit, the cleanup deletes the oldest for good: %(names)s.",
+                           names=", ".join(sorted(near))), "trash", _("See the trash"))]
+
+
+def cleanup(conn: Connection, cfg: dict, seconds: float | None = None) -> dict:
+    """Lo que hace la tarea ``trash_cleanup``: por días y por tamaño, por tandas (``seconds``: como mucho; lo que
+    quede, en la siguiente). Una sola entrada de auditoría con cuántos (la tarea). Devuelve ``{"days": n, "size": n}``."""
+    found = {"days": 0, "size": 0}
+    deadline = _deadline(seconds)
+    root_of = listing.roots_cache(conn, cfg)
+    days = int(section(cfg).get("keep_days") or 0)
+    if days:
+        before, after = iso_ago(days=days), None
+        while not _late(deadline):
+            batch = repo.older_than(conn, before, after)
+            if not batch:
+                break
+            for item in batch:
+                if _late(deadline):
+                    break
+                after = (item["deleted_at"], item["id"])
+                try:
+                    restoring.purge(conn, cfg, item, "system", "days", root=root_of(item), log=False)
+                    found["days"] += 1
+                except TrashError:
+                    _log.warning("Could not purge %s from the trash", item["uid"], exc_info=True)
+    if section(cfg).get("max_mb") or section(cfg).get("max_percent"):
+        for place in repo.places(conn):
+            if _late(deadline):
+                break
+            left = deadline - time.monotonic() if deadline is not None else None
+            found["size"] += _enforce_size(conn, cfg, listing.place_root(conn, cfg, place), seconds=left)
+    return found
+
+
+@maintenance.task("trash_cleanup", every=lambda cfg: 1, order=78)
+def _cleanup_task(conn: Connection, cfg: dict) -> None:
+    found = cleanup(conn, cfg, seconds=TASK_SECONDS)
+    if any(found.values()):
+        audit.log(conn, "trash_cleaned", username="system", detail=f"days={found['days']} size={found['size']}")
