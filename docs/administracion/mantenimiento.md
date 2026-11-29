@@ -204,11 +204,12 @@ Cada cuánto se ejecuta cada tarea: de cada 5 minutos a cada semana, o **Nunca**
 de serie. Arriba, **El programador mira cada** cambia `maintenance.scheduler_seconds`; debajo dice en qué zona
 horaria van las horas fijas, con un enlace para cambiarla en *Sistema → General*.
 
-- En **Paneles**, cada tarea se pone **Cada cierto tiempo** (los botones) o **A una hora**: *Cada día*, *Unos días de
-  la semana* (se marcan con las letras L M X J V S D) o *Unos días del mes* (`1, 15`), y la hora o varias (`03:00,
-  15:00`). En *Tabla* y *Por tema* se ve lo que tiene (*Lunes, miércoles y viernes a las 03:00*, *Cada mes, el día 1
-  a las 04:30*) y se cambia en Paneles; elegir ahí otra frecuencia la pasa a cada cierto tiempo. Las horas de *Ayer,
-  hoy y mañana* van en la zona horaria de StorageWeb.
+- Cada tarea se pone **Cada cierto tiempo** o **A una hora**: *Cada día*, *Unos días de la semana* (se marcan con
+  las letras L M X J V S D) o *Unos días del mes* (`1, 15`), y la hora o varias (`03:00, 15:00`). En **Paneles**, con
+  el selector de texto y los botones de frecuencia; en **Tabla** y **Por tema**, en la misma línea de cada tarea, con
+  dos iconos (⟳ cada cierto tiempo, el reloj a una hora) y, al lado, el desplegable o los días y la hora. Cada cuánto
+  lo dice entero: *Lunes, miércoles y viernes a las 03:00*, *Cada mes, el día 1 a las 04:30*. Las horas de *Ayer, hoy
+  y mañana* van en la zona horaria de StorageWeb.
 
 - Las tareas que solo tienen sentido con algo activado (las miniaturas, las métricas, la retención de la auditoría,
   la revisión de las cuentas) dicen *Apagada ahora: hay que activar algo en…* con un enlace a ese ajuste.

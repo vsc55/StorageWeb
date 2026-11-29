@@ -7,8 +7,8 @@ import time
 
 from flask import current_app
 
-from .. import audit_levels, siem
-from ..clock import now_iso
+from .. import audit_levels, i18n, siem
+from ..clock import now_iso, zone_of
 from ..core import maintenance, quota
 from ..db import connect
 
@@ -57,6 +57,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     if every is None:
                         state["every"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
                     siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
+                    i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
                     state["last_ran"] = maintenance.run_due(conn, cfg)
                 except Exception:  # noqa: BLE001 (un fallo de mantenimiento no debe tumbar el programador)

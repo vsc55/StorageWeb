@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 23:17+0100\n"
+"POT-Creation-Date: 2026-11-30 00:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -9583,10 +9583,6 @@ msgid "How often: %(name)s"
 msgstr "Cada cuánto: %(name)s"
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
-msgid "change it in Panels"
-msgstr "se cambia en Paneles"
-
-#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Never (only by hand)"
 msgstr "Nunca (solo a mano)"
@@ -9615,6 +9611,19 @@ msgstr "Otra…"
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 msgid "Amount"
 msgstr "Cantidad"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#, python-format
+msgid "How: %(name)s"
+msgstr "Cómo: %(name)s"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "Every so often"
+msgstr "Cada cierto tiempo"
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+msgid "At a time"
+msgstr "A una hora"
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 #, python-format
@@ -9740,19 +9749,6 @@ msgstr "hechas, del color de cómo fueron"
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 msgid "the ones coming"
 msgstr "las que vienen"
-
-#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
-#, python-format
-msgid "How: %(name)s"
-msgstr "Cómo: %(name)s"
-
-#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
-msgid "Every so often"
-msgstr "Cada cierto tiempo"
-
-#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
-msgid "At a time"
-msgstr "A una hora"
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 #, python-format
@@ -10721,10 +10717,10 @@ msgstr "Se usa cuando el usuario no ha elegido uno y el navegador no pide ningun
 #, python-format
 msgid ""
 "Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). "
-"The fixed times of the maintenance tasks go by it."
+"The dates of the web are shown in it, and the maintenance tasks that run at a time go by it."
 msgstr ""
 "Como Europe/Madrid (la de serie). Vacía: la del sistema (ahora %(name)s; en Docker o systemd, "
-"TZ). Con ella van las horas fijas de las tareas de mantenimiento."
+"TZ). En ella se enseñan las fechas de la web y van las tareas de mantenimiento a una hora."
 
 #: storageweb/web/templates/admin/settings/general.html
 msgid "Tables and lists"

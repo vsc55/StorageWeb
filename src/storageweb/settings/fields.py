@@ -40,8 +40,9 @@ FIELDS: dict[str, Field] = {
         words="idioma español inglés language locale"),
     "timezone": Field(
         doc=("La zona horaria de StorageWeb, como nombre IANA (`Europe/Madrid`, `America/Mexico_City`, `UTC`); de "
-             "serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). La usan las "
-             "horas fijas de las tareas de mantenimiento (`maintenance.schedule_at`)."),
+             "serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). En ella se "
+             "enseñan las fechas de la web (se guardan en UTC; las exportaciones a CSV, en UTC) y van las tareas de "
+             "mantenimiento a una hora (`maintenance.schedule_at`)."),
         label=_l("Time zone"),
         page="general",
         words="zona horaria hora timezone tz utc horario región"),

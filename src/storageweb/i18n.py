@@ -3,7 +3,8 @@
 * Los textos fuente del código están en **inglés**; ``locale/<idioma>/LC_MESSAGES/messages.po``
   los traduce (de momento, ``es``).
 * El idioma activo vive en una ``ContextVar``: la capa web lo fija en cada petición y la CLI a
-  partir del entorno. Así ``core`` traduce sus mensajes sin depender de Flask.
+  partir del entorno. Así ``core`` traduce sus mensajes sin depender de Flask. La zona horaria en la que se enseñan
+  las fechas, igual (:func:`set_timezone`; sin fijar, como vienen: UTC).
 * Los ``.po`` se compilan en memoria la primera vez que se usan (no hace falta versionar ``.mo``).
 * Los mensajes de log no se traducen (se escriben en inglés).
 
@@ -18,7 +19,7 @@ from __future__ import annotations
 import io
 import os
 from contextvars import ContextVar, Token
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -39,6 +40,7 @@ LOCALE_DIR = Path(__file__).with_name("locale")
 DOMAIN = "messages"
 
 _current: ContextVar[str] = ContextVar("storageweb_locale", default=DEFAULT_LOCALE)
+_zone: ContextVar = ContextVar("storageweb_timezone", default=None)
 
 
 # --------------------------------------------------------------------------- catálogos
@@ -77,6 +79,29 @@ def set_locale(locale: str | None) -> Token:
 
 def reset_locale(token: Token) -> None:
     _current.reset(token)
+
+
+def set_timezone(zone) -> Token:
+    """La zona horaria (``tzinfo``) en la que se enseñan las fechas: la de StorageWeb (``clock.zone_of``)."""
+    return _zone.set(zone)
+
+
+def reset_timezone(token: Token) -> None:
+    _zone.reset(token)
+
+
+def get_timezone():
+    return _zone.get()
+
+
+def _local(value: datetime) -> datetime:
+    """Una fecha guardada (UTC; sin zona, también UTC) en la zona en la que se enseñan, si hay una fijada."""
+    zone = _zone.get()
+    if zone is None:
+        return value
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(zone)
 
 
 def from_environment(default: str = DEFAULT_LOCALE) -> str:
@@ -150,7 +175,7 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
             value = datetime.fromisoformat(value)
         except ValueError:
             return value
-    return _babel_format_datetime(value, fmt, locale=get_locale())
+    return _babel_format_datetime(_local(value), fmt, locale=get_locale())
 
 
 def format_date(value: datetime | str | None, fmt: str = "long") -> str:
@@ -159,10 +184,17 @@ def format_date(value: datetime | str | None, fmt: str = "long") -> str:
     if not value:
         return "—"
     if isinstance(value, str):
+        if len(value) <= 10:            # solo la fecha («2026-11-28»): es ese día, en cualquier zona
+            try:
+                return _babel_format_date(datetime.fromisoformat(value), fmt, locale=get_locale())
+            except ValueError:
+                return value
         try:
             value = datetime.fromisoformat(value)
         except ValueError:
             return value
+    if isinstance(value, datetime):
+        value = _local(value)
     return _babel_format_date(value, fmt, locale=get_locale())
 
 

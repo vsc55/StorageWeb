@@ -25,7 +25,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |
 |---|---|---|---|---|---|
-| `timezone` | texto | `"Europe/Madrid"` | Sí | `STORAGEWEB_TIMEZONE` | La zona horaria de StorageWeb, como nombre IANA (`Europe/Madrid`, `America/Mexico_City`, `UTC`); de serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). La usan las horas fijas de las tareas de mantenimiento (`maintenance.schedule_at`). |
+| `timezone` | texto | `"Europe/Madrid"` | Sí | `STORAGEWEB_TIMEZONE` | La zona horaria de StorageWeb, como nombre IANA (`Europe/Madrid`, `America/Mexico_City`, `UTC`); de serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). En ella se enseñan las fechas de la web (se guardan en UTC; las exportaciones a CSV, en UTC) y van las tareas de mantenimiento a una hora (`maintenance.schedule_at`). |
 
 ## tables
 

@@ -19,7 +19,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from sqlite3 import Connection
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .. import registry, siem
 from ..db.repositories import audit, sessions
@@ -28,7 +27,7 @@ from ..db.repositories import settings as settings_repo
 from ..i18n import N_, _, format_datetime, format_number, format_size, ngettext, _l
 from . import backup, offsite
 from .alerts import alert, source
-from ..clock import file_stamp, iso_ago, iso_from_ts, now_iso, utcnow
+from ..clock import file_stamp, iso_ago, iso_from_ts, now_iso, utcnow, zone_of
 from ..db.connection import db_size
 from ..settings.checks import schedule_calendar
 
@@ -354,14 +353,8 @@ def _day_matches(cal: dict, day) -> bool:
 
 def schedule_tz(cfg: dict):
     """La zona de las horas fijas: la de StorageWeb (``timezone``, *Sistema → General*) o, vacía, la del sistema
-    (``TZ``)."""
-    name = str(cfg.get("timezone") or "").strip()
-    if name:
-        try:
-            return ZoneInfo(name)
-        except (ZoneInfoNotFoundError, ValueError):
-            pass
-    return datetime.now().astimezone().tzinfo
+    (``TZ``): :func:`clock.zone_of`."""
+    return zone_of(cfg)
 
 
 def server_tz_label() -> str:

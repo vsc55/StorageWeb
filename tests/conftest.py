@@ -57,6 +57,8 @@ def write_config(tmp_path: Path):
             "storage": {"home_template": "data/homes/{username}"},
             # Los tests comprueban los textos en español: se fija explícitamente (por defecto es inglés)
             "default_locale": "es",
+            # Las fechas, como se guardan (UTC): las que los tests comprueban no dependen de la zona (de serie, Madrid)
+            "timezone": "UTC",
             # En los tests de archivos el rol user tiene todos los permisos; los valores por
             # defecto (sin renombrar/borrar) se prueban aparte
             "permissions": {"user": {p: True for p in ("upload", "download", "mkdir", "rename", "delete")}},

@@ -21,7 +21,7 @@
       <input{{ lock('timezone') }} type="text" name="timezone" value="{{ cfg.timezone }}" placeholder="{{ server_tz }}"
              list="general-timezones" spellcheck="false" autocomplete="off">
       <datalist id="general-timezones">{% for zone in timezones %}<option value="{{ zone }}">{% endfor %}</datalist>
-      <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The fixed times of the maintenance tasks go by it.", name=server_tz) }}</small>
+      <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The dates of the web are shown in it, and the maintenance tasks that run at a time go by it.", name=server_tz) }}</small>
       {{ field_error('timezone') }}</label>
   {% endcall %}
   {% call tab(_("Tables and lists")) %}

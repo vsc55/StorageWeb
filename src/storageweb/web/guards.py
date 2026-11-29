@@ -19,7 +19,8 @@ from ..db.connection import now_iso
 from ..db.repositories import audit
 from ..db.repositories import sessions as session_repo
 from ..db.repositories import users
-from ..i18n import LOCALES, _, reset_locale, set_locale
+from ..clock import zone_of
+from ..i18n import LOCALES, _, reset_locale, reset_timezone, set_locale, set_timezone
 from ..i18n import normalize as normalize_locale
 from .context import get_db, login_limiter, settings
 
@@ -139,12 +140,16 @@ def select_locale() -> None:
         or request.accept_languages.best_match(LOCALES) \
         or settings()["default_locale"]
     g.locale_token = set_locale(locale)
+    g.zone_token = set_timezone(zone_of(settings()))     # las fechas, en la zona de StorageWeb
 
 
 def reset_request_locale(_exc=None) -> None:
     token = g.pop("locale_token", None)
     if token is not None:
         reset_locale(token)
+    zone = g.pop("zone_token", None)
+    if zone is not None:
+        reset_timezone(zone)
 
 
 def load_current_user() -> None:

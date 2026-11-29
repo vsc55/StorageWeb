@@ -725,11 +725,12 @@ def test_a_task_at_a_time_from_the_page(app, admin):
          schedule_backup_times="03:00", schedule_backup="0")
     stored = stored_settings(app)["maintenance"]
     assert stored["schedule_at"] == {"backup": "1,3,5 03:00"} and stored["schedule"]["backup"] == 1440
-    html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
-    assert "Lunes, miércoles y viernes a las 03:00" in html and '<option value="calendar" selected>' in html
-    # Tabla: lo deja como está («calendar»)
-    post(schedule_backup="calendar")
-    assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "1,3,5 03:00"}
+    # Tabla y Por tema: el mismo editor (el modo, los días y la hora), con lo guardado
+    for view in ("table", "groups"):
+        html = client.get(f"/admin/settings/maintenance?sview={view}").get_data(as_text=True)
+        assert 'name="schedule_backup_mode" value="at" aria-label="A una hora" checked' in html, view
+        assert 'name="schedule_backup_wd" value="3" checked' in html and 'value="03:00"' in html, view
+    assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance").get_data(as_text=True)
     # Cada mes, los días 1 y 15, a dos horas
     post(schedule_backup_mode="at", schedule_backup_cal="monthly", schedule_backup_md="1, 15",
          schedule_backup_times="04:30, 16:00")
@@ -746,7 +747,7 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     # La zona: en Sistema → General (como el idioma), un nombre IANA; mal escrito, el error y no se guarda
     from tests.helpers import settings_form
     form = settings_form(client, "general")
-    assert "Las horas fijas van con la zona horaria Europe/Madrid" in client.get("/admin/settings/maintenance").get_data(as_text=True)
+    assert "Las horas fijas van con la zona horaria UTC" in client.get("/admin/settings/maintenance").get_data(as_text=True)
     client.post("/admin/settings/general", data={**form, "timezone": "America/Mexico_City"})
     assert stored_settings(app)["timezone"] == "America/Mexico_City"
     html = client.post("/admin/settings/general", data={**form, "timezone": "Marte/Olympus"},

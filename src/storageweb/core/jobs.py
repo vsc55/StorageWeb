@@ -28,11 +28,11 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-from ..clock import now_iso
+from ..clock import now_iso, zone_of
 from ..db.connection import connect
 from ..db.repositories import audit
 from ..db.repositories import users as users_repo
-from ..i18n import _, get_locale, ngettext, reset_locale, set_locale
+from ..i18n import _, get_locale, ngettext, reset_locale, reset_timezone, set_locale, set_timezone
 from . import backends, maintenance, storage, trash
 from .permissions import effective_for_root, is_admin, permissions_for
 from . import files as files_core
@@ -351,6 +351,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
     """Hace la tarea reservada con :func:`create`, elemento a elemento, y apunta cómo acaba pase lo que pase.
     ``locale``: el idioma de quien la empezó (un hilo nuevo empieza con el de serie: los motivos saldrían en otro)."""
     token = set_locale(locale or get_locale())
+    zone = set_timezone(zone_of(cfg))                    # las fechas de lo que cuente, en la zona de StorageWeb
     conn = connect(database)
     try:
         if job.action == "empty":
@@ -401,6 +402,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
         job.ended_at = time.monotonic()
         conn.close()
         reset_locale(token)
+        reset_timezone(zone)
     return job
 
 

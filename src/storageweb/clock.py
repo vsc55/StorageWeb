@@ -37,3 +37,16 @@ def iso_from_ts(ts: float) -> str:
 def file_stamp() -> str:
     """Para nombres de archivo (copias de seguridad): ``20261122-103000``."""
     return utcnow().strftime("%Y%m%d-%H%M%S")
+
+
+def zone_of(cfg: dict):
+    """La zona horaria de StorageWeb (ajuste ``timezone``, IANA) o, vacía o desconocida, la del sistema (``TZ``):
+    para enseñar las fechas y para las tareas que van a una hora."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError  # noqa: PLC0415
+    name = str(cfg.get("timezone") or "").strip()
+    if name:
+        try:
+            return ZoneInfo(name)
+        except (ZoneInfoNotFoundError, ValueError):
+            pass
+    return datetime.now().astimezone().tzinfo

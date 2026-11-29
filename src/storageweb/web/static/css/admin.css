@@ -847,7 +847,7 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 .sched-tag.is-ext a { color: inherit; text-decoration: underline; }
 a.sched-tag.is-ext { text-decoration: none; }
 a.sched-tag.is-ext:hover { text-decoration: underline; }
-.sched-grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; align-items: center;
+.sched-grow { display: grid; grid-template-columns: minmax(180px, .9fr) minmax(0, 1.7fr) minmax(140px, .6fr); gap: 12px; align-items: center;
   padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
 .sched-seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line);
   border-radius: 9px; background: var(--bg-soft); }
@@ -880,6 +880,19 @@ a.sched-tag.is-ext:hover { text-decoration: underline; }
 .sched-tick-tz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* Paneles: «Cada cierto tiempo» (los botones) o «A una hora» (días y horas); según lo elegido (:has) */
 .sched-modes { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+/* En Tabla y Por tema, más junto: el modo encima y lo suyo debajo */
+/* En Tabla y Por tema, todo en una línea: los iconos del modo y, al lado, el desplegable o los días y la hora */
+.sched-modes.is-compact { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px 8px; }
+.sched-modes.is-compact .sched-mode-every { flex-wrap: nowrap; }
+.sched-modes.is-compact .sched-mode-pick { flex: none; flex-wrap: nowrap; }
+.sched-modes.is-compact .sched-mode-every select { flex: none; }
+.sched-modes.is-compact .sched-mode-at { min-width: 0; }
+.sched-table td:nth-child(2) { min-width: 300px; }
+.sched-modes.is-compact .sched-mode-pick label span { display: inline-flex; align-items: center; padding: 4px 7px; }
+.sched-modes.is-compact .sched-cal { gap: 6px 8px; }
+.sched-modes.is-compact .sched-cal-hint { display: none; }
+.sched-modes.is-compact .sched-day span { width: 26px; height: 26px; font-size: 11.5px; }
+.sched-modes.is-compact .sched-cal-times input { width: 74px; text-align: center; }
 .sched-mode-every { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .sched-mode-at { display: none; }
 .sched-modes:has(.sched-mode-pick input[value="at"]:checked) .sched-mode-at { display: block; }

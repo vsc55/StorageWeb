@@ -396,8 +396,6 @@ def parse_schedule() -> dict:
                 schedule[t.name] = minutes
             continue
         raw = request.form.get(key, "custom")
-        if raw == "calendar":                            # (Tabla, Por tema) sigue a su hora: se cambia en Paneles
-            continue
         if raw == "custom":
             amount = form_int(f"{key}_n", "maintenance.schedule", str(t.label))
             minutes = amount * factors.get(request.form.get(f"{key}_unit", "minutes"), 1)
