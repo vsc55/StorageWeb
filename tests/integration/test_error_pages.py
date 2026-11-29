@@ -1,0 +1,76 @@
+"""Páginas de error (web/errors.py, templates/_status_frame.html): el número grande con el dibujo en lugar del 0, el
+dibujo de cada código, los consejos, «Atrás» solo hacia una página de este servidor y el marco sin sesión."""
+from __future__ import annotations
+
+import re
+
+from flask import abort
+
+from tests.helpers import add_user, login
+
+
+def _boom_app(make_app):
+    app = make_app()
+    app.add_url_rule("/__boom/<int:code>", "boom", lambda code: abort(code))
+    return app
+
+
+def _hero(html: str) -> str:
+    return re.search(r'<div class="status-hero".*?</div>', html, re.S).group(0)
+
+
+def test_404_signed_in_big_number_with_the_drawing(make_app):
+    app = _boom_app(make_app)
+    add_user(app, "ana")
+    client = app.test_client()
+    login(client, "ana")
+    resp = client.get("/no-existe")
+    html = resp.get_data(as_text=True)
+    assert resp.status_code == 404
+    hero = _hero(html)
+    # «4», el dibujo de «no encontrado» (la lupa) en lugar del 0, «4»
+    assert re.findall(r'<span class="status-digit">(\d)</span>', hero) == ["4", "4"]
+    assert 'class="status-art"' in hero and "empty-fill" in hero and 'aria-hidden="true"' in hero
+    assert "No encontramos esta página" in html and "Error 404 · No encontrado" in html
+    assert "Revisa que la dirección esté bien escrita." in html and "Volver al inicio" in html
+    assert 'class="status-page"' in html                                   # dentro de la aplicación
+    assert "Atrás" not in html                                              # sin página de la que venir
+
+
+def test_each_code_has_its_drawing(make_app):
+    app = _boom_app(make_app)
+    add_user(app, "ana")
+    client = app.test_client()
+    login(client, "ana")
+    shapes = {}
+    for code in (403, 413, 429, 500, 503):
+        html = client.get(f"/__boom/{code}").get_data(as_text=True)
+        hero = _hero(html)
+        digits = re.findall(r'<span class="status-digit">(\d)</span>', hero)
+        # Con un 0 en medio, el número con el dibujo; si no (413, 429), el dibujo solo
+        assert digits == ([str(code)[0], str(code)[2]] if str(code)[1] == "0" else []), code
+        assert ("is-alone" in hero) == (str(code)[1] != "0"), code
+        shapes[code] = re.search(r'<g class="empty-shape">(.*?)</g>', hero, re.S).group(1).strip()
+    assert len(set(shapes.values())) == len(shapes)                         # uno distinto por código
+    html = client.get("/__boom/500").get_data(as_text=True)
+    assert "Algo ha fallado" in html and "M122 40l-10 20h12l-10 20" in html  # el rayo
+
+
+def test_back_only_to_a_page_of_this_server(make_app):
+    app = _boom_app(make_app)
+    add_user(app, "ana")
+    client = app.test_client()
+    login(client, "ana")
+    html = client.get("/no-existe", headers={"Referer": "http://localhost/recent"}).get_data(as_text=True)
+    assert 'href="http://localhost/recent"' in html and "Atrás" in html
+    html = client.get("/no-existe", headers={"Referer": "https://otro.example/x"}).get_data(as_text=True)
+    assert "otro.example" not in html and "Atrás" not in html
+    html = client.get("/no-existe", headers={"Referer": "javascript:alert(1)"}).get_data(as_text=True)
+    assert "javascript:" not in html and "Atrás" not in html
+
+
+def test_without_a_session_in_the_sign_in_frame(make_app):
+    app = _boom_app(make_app)
+    html = app.test_client().get("/__boom/404").get_data(as_text=True)
+    assert 'class="status-page"' not in html and "status-panel" in html and "status-hero" in html
+    assert "Iniciar sesión" in html and "Volver al inicio" not in html

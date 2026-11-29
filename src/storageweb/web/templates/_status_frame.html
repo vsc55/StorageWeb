@@ -1,33 +1,37 @@
 {# Páginas de estado (errores y el enlace para compartir que ya no funciona): sin sesión, el marco del inicio de
-   sesión (la imagen de la marca y la columna con el tema y el idioma); con sesión, dentro de la aplicación. La
-   tarjeta: icono, título y texto, «Qué puedes hacer» y abajo el código y la acción. Variables:
-   status_icon, status_title, status_text, status_tips [(icono, texto)], status_code (texto), status_action
-   (texto, url). Nunca enseña la versión. #}
+   sesión (la imagen de la marca y la columna con el tema y el idioma); con sesión, dentro de la aplicación, centrada
+   en vertical. Arriba el dibujo (_ui.art); con un código de tres cifras con un 0 en medio (404, 500, 403…), el
+   número grande con el dibujo en lugar del 0. Después el título, el texto, «qué puedes hacer», los botones y el
+   código. Variables: status_art (dibujo), status_digits (el código o nada), status_title, status_text, status_tips
+   [(icono, texto)], status_code (texto), status_action (texto, url), status_back (url de Atrás o nada). Nunca
+   enseña la versión. #}
 {% extends "_login_frame.html" %}
+{% from "_ui.html" import art %}
 {% block content %}{% if current_user %}<div class="status-page">{{ self.panel() }}</div>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block panel_class %} status-panel{% endblock %}
 {% block panel %}
+{% set digits = (status_digits ~ '') if status_digits else '' %}
 <div class="status-card">
-  <div class="status-top">
-    <span class="status-icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ status_icon }}"></use></svg></span>
-    <div class="status-text">
-      <h1>{{ status_title }}</h1>
-      {% if status_text %}<p class="muted">{{ status_text }}</p>{% endif %}
-    </div>
+  <div class="status-hero" aria-hidden="true">
+    {% if digits|length == 3 and digits[1] == '0' %}
+    <span class="status-digit">{{ digits[0] }}</span>{{ art(status_art or 'server', 'status-art') }}<span class="status-digit">{{ digits[2] }}</span>
+    {% else %}
+    {{ art(status_art or 'server', 'status-art is-alone') }}
+    {% endif %}
   </div>
+  <h1>{{ status_title }}</h1>
+  {% if status_text %}<p class="status-lead muted">{{ status_text }}</p>{% endif %}
   {% if status_tips %}
-  <div class="status-tips">
-    <p class="status-tips-title">{{ _("What you can do") }}</p>
-    <ul>
-      {% for icon, tip in status_tips %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ tip }}</span></li>{% endfor %}
-    </ul>
+  <ul class="status-tips" aria-label="{{ _('What you can do') }}">
+    {% for icon, tip in status_tips %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ tip }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if status_back or status_action %}
+  <div class="status-actions">
+    {% if status_back %}<a class="btn" href="{{ status_back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Go back") }}</a>{% endif %}
+    {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ status_action[2] if status_action|length > 2 else 'home' }}"></use></svg>{{ status_action[0] }}</a>{% endif %}
   </div>
   {% endif %}
-  {% if status_code or status_action %}
-  <div class="status-foot">
-    <span class="muted small">{{ status_code or '' }}</span>
-    {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ status_action[0] }}</a>{% endif %}
-  </div>
-  {% endif %}
+  {% if status_code %}<p class="status-code muted small">{{ status_code }}</p>{% endif %}
 </div>
 {% endblock %}

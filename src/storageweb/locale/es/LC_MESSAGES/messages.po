@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:27+0100\n"
+"POT-Creation-Date: 2026-11-29 11:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -5471,6 +5471,10 @@ msgstr "Casi lleno"
 #: storageweb/web/templates/_status_frame.html
 msgid "What you can do"
 msgstr "Qué puedes hacer"
+
+#: storageweb/web/templates/_status_frame.html
+msgid "Go back"
+msgstr "Atrás"
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/browse.html

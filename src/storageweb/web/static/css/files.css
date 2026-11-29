@@ -466,6 +466,7 @@ tr.is-trashed td { color: var(--muted); }
 .empty-halo { fill: var(--primary-soft); }
 .empty-ring { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; }
 .empty-shape path, .empty-shape circle, .empty-shape rect { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.empty-shape .empty-fill { fill: var(--primary-soft); }   /* lo que tapa lo de detrás (la lupa de «lost») */
 .empty-spark path { fill: none; stroke: var(--warn-bar); stroke-width: 3; stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
   .empty-spark { animation: empty-twinkle 2.4s ease-in-out infinite; }

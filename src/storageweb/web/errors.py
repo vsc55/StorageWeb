@@ -1,6 +1,8 @@
 """Páginas de error traducidas (las descripciones de Werkzeug están en inglés)."""
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from flask import Flask, Response, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
@@ -29,7 +31,8 @@ ERROR_TITLES = {
     500: _l("Something went wrong"),
     503: _l("Under maintenance"),
 }
-ERROR_ICONS = {401: "lock", 403: "lock", 404: "compass", 429: "clock", 503: "clock"}
+# El dibujo de cada código (templates/_ui.html, art); los demás, «server» (algo ha fallado)
+ERROR_ART = {400: "bad", 401: "key", 403: "lock", 404: "lost", 405: "bad", 413: "big", 429: "wait", 503: "repair"}
 ERROR_DESCRIPTIONS = {
     404: _l("The requested page or file does not exist."),
     405: _l("This operation is not allowed here."),
@@ -63,8 +66,20 @@ def error_page(code: int, name, description: str | None) -> str:
     inicio de sesión; con sesión, dentro de la aplicación."""
     signed_in = g.get("user") is not None
     return render_template("error.html", code=code, name=name, description=description,
-                           title=ERROR_TITLES.get(code, name), icon=ERROR_ICONS.get(code, "alert"),
-                           tips=_tips(code, signed_in))
+                           title=ERROR_TITLES.get(code, name), art_kind=ERROR_ART.get(code, "server"),
+                           tips=_tips(code, signed_in), back=_back_url())
+
+
+def _back_url() -> str | None:
+    """Adónde lleva «Atrás»: la página de la que se venía, solo si es de este mismo servidor y no es esta (sin
+    JavaScript: la CSP no deja ``history.back()`` en línea)."""
+    referrer = request.referrer or ""
+    if not referrer or referrer.split("#", 1)[0] == request.url:
+        return None
+    parts, here = urlsplit(referrer), urlsplit(request.host_url)
+    if parts.scheme not in ("http", "https") or parts.netloc != here.netloc:
+        return None
+    return referrer
 
 
 def _render_error(code: int, name, description: str | None):

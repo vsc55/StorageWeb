@@ -49,11 +49,48 @@
    una pestaña o una fila vacía de una tabla (``tr.row-empty``, como el explorador) #}
 {% macro empty_state(kind, title, text, id=None, compact=False) -%}
 <div class="empty-state{% if compact %} is-compact{% endif %}"{% if id %} role="group" aria-labelledby="{{ id }}"{% endif %}>
-  <svg class="empty-art" viewBox="0 0 160 160" aria-hidden="true">
+  {{ art(kind) }}
+  <h2{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h2>
+  {% if text %}<p class="muted">{{ text }}</p>{% endif %}
+  {% if caller %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{# El dibujo (decorativo) de empty_state y de las páginas de estado (_status_frame.html): un círculo suave, un aro
+   punteado, la figura en el color principal y unos destellos. Además de los de empty_state: lost (carpeta con lupa:
+   no encontrado), lock, bad (documento tachado: petición no válida), big (caja desbordada: demasiado grande), wait
+   (reloj de arena), server (servidores con un rayo: algo ha fallado), repair (llave inglesa: mantenimiento) y
+   link-off (enlace roto) #}
+{% macro art(kind, cls="empty-art") -%}
+  <svg class="{{ cls }}" viewBox="0 0 160 160" aria-hidden="true">
     <circle class="empty-halo" cx="80" cy="80" r="64"></circle>
     <circle class="empty-ring" cx="80" cy="80" r="74"></circle>
     <g class="empty-shape">
-      {% if kind == 'trash' %}
+      {% if kind == 'lost' %}
+      <path d="M42 62a6 6 0 0 1 6-6h18l7 8h37a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H48a6 6 0 0 1-6-6z"></path>
+      <circle class="empty-fill" cx="98" cy="98" r="17"></circle><path d="M110 110l14 14"></path>
+      <path d="M92.5 93a5.5 5.5 0 1 1 7.5 5c-1.4.7-2 1.6-2 3"></path><path d="M98 107.5v.5"></path>
+      {% elif kind == 'lock' %}
+      <rect x="52" y="74" width="56" height="44" rx="8"></rect><path d="M62 74V62a18 18 0 0 1 36 0v12"></path>
+      <circle cx="80" cy="92" r="5"></circle><path d="M80 97v8"></path>
+      {% elif kind == 'bad' %}
+      <path d="M58 42h30l16 16v58a4 4 0 0 1-4 4H58a4 4 0 0 1-4-4V46a4 4 0 0 1 4-4z"></path><path d="M88 42v16h16"></path>
+      <path d="M70 78l20 20M90 78L70 98"></path>
+      {% elif kind == 'big' %}
+      <rect x="56" y="66" width="48" height="44" rx="6"></rect><path d="M56 80h48M72 80v8h16v-8"></path>
+      <path d="M48 58L38 48M38 48h9M38 48v9"></path><path d="M112 58l10-10M122 48h-9M122 48v9"></path>
+      {% elif kind == 'wait' %}
+      <path d="M58 46h44M58 114h44"></path><path d="M62 46c0 20 18 24 18 34s-18 14-18 34"></path>
+      <path d="M98 46c0 20-18 24-18 34s18 14 18 34"></path>
+      {% elif kind == 'server' %}
+      <rect x="46" y="52" width="64" height="24" rx="6"></rect><rect x="46" y="84" width="64" height="24" rx="6"></rect>
+      <path d="M58 64h.5M58 96h.5M72 64h26M72 96h26"></path>
+      {% elif kind == 'repair' %}
+      <path d="M101 49a17 17 0 0 0-21 22L52 99a6.5 6.5 0 0 0 9 9l28-28a17 17 0 0 0 22-21l-11 11-9-2-2-9z"></path>
+      {% elif kind == 'link-off' %}
+      <path d="M68 78l-8 8a12 12 0 0 0 17 17l8-8"></path><path d="M92 82l8-8a12 12 0 0 0-17-17l-8 8"></path>
+      <path d="M56 56l48 48"></path>
+      {% elif kind == 'trash' %}
       <path d="M52 60h56"></path><path d="M70 60v-8h20v8"></path><path d="M58 60l4 50h36l4-50"></path>
       <path d="M74 72v26M86 72v26"></path>
       {% elif kind == 'recent' %}
@@ -89,11 +126,9 @@
       {% endif %}
     </g>
     <g class="empty-spark">
-      <path d="M122 36v12M116 42h12"></path><path d="M36 104v8M32 108h8"></path><path d="M128 100v6M125 103h6"></path>
+      {% if kind == 'server' %}<path d="M122 40l-10 20h12l-10 20"></path>
+      {% elif kind == 'wait' %}<path d="M71 108h18M76 102h8"></path><path d="M122 36v12M116 42h12"></path>
+      {% else %}<path d="M122 36v12M116 42h12"></path><path d="M36 104v8M32 108h8"></path><path d="M128 100v6M125 103h6"></path>{% endif %}
     </g>
   </svg>
-  <h2{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h2>
-  {% if text %}<p class="muted">{{ text }}</p>{% endif %}
-  {% if caller %}{{ caller() }}{% endif %}
-</div>
 {%- endmacro %}

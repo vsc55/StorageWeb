@@ -1,9 +1,11 @@
-{# Página de error (web/errors.py): el título, los consejos y el icono de cada código salen de allí #}
+{# Página de error (web/errors.py): el título, los consejos y el dibujo de cada código salen de allí #}
 {% extends "_status_frame.html" %}
-{% set status_icon = icon %}
+{% set status_art = art_kind %}
+{% set status_digits = code %}
 {% set status_title = title %}
 {% set status_text = description %}
 {% set status_tips = tips %}
+{% set status_back = back %}
 {% set status_code = _("Error %(code)s", code=code) ~ " · " ~ name %}
-{% set status_action = (_("Back to start"), url_for('files.index')) if current_user else (_("Sign in"), url_for('auth.login')) %}
+{% set status_action = (_("Back to start"), url_for('files.index'), 'home') if current_user else (_("Sign in"), url_for('auth.login'), 'login') %}
 {% block title %}{{ _("Error %(code)s", code=code) }} · {{ app_name }}{% endblock %}

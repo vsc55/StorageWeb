@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Páginas de error nuevas** (404, 403, 500 y el resto, y el enlace para compartir que ya no funciona): centradas también en vertical y sin tarjeta, con el número grande y un dibujo en lugar del 0 (una carpeta con lupa en el 404, un candado en el 403, servidores con un rayo en el 500, un reloj de arena en el 429, una llave inglesa en mantenimiento…; los códigos sin 0 en medio, el dibujo solo), los consejos, **Atrás** (solo hacia una página de este mismo servidor) y *Volver al inicio*. Sin sesión, igual pero más pequeño, en la columna del inicio de sesión.
+
 ## [0.3.0] - 2026-11-29
 
 Tercera versión de la serie **0.x**. La base de datos se pone al día sola al arrancar (migración 011); antes de actualizar, haz una copia de seguridad (*Sistema → Copias de seguridad* o `storageweb backup`).
