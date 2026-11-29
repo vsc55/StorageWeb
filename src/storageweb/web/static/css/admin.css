@@ -97,6 +97,7 @@ a.chip-detected:hover, .wizard-step:hover, .folder-row:hover, .quick-action:hove
 .detected-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .detected-head p { margin: 0; }
 .detected-head .inline { margin-left: auto; }
+/* Sin JavaScript, 240 px; con él, hasta el final de la ventana (common.js: data-fit-window) */
 .detected-scroll { max-height: 240px; overflow-y: auto; }
 .detected-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .detected-table td, .detected-table th { padding-top: 5px; padding-bottom: 5px; }
@@ -229,6 +230,8 @@ a.chip-detected:hover, .wizard-step:hover, .folder-row:hover, .quick-action:hove
 .bulk-bar.has-selection { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .pager.pager-top { margin: 12px 0; }
+/* El hueco donde tables.js pone el botón Columnas (data-tools): en la línea, sin el margen de su línea propia */
+.table-tools-slot .table-tools { margin: 0; padding: 0; }
 .pager select { width: auto; min-height: 28px; padding: 2px 6px; }
 .pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
 .access-list { list-style: none; margin: 8px 0; padding: 0; }
@@ -379,7 +382,7 @@ a.chip-detected:hover, .wizard-step:hover, .folder-row:hover, .quick-action:hove
 .art-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .art-upload label { font-weight: 500; }
 .brand-color { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.brand-color input[type="color"] { width: 48px; height: 34px; padding: 2px; }
+.brand-color input[type="color"] { width: 48px; height: var(--control-h); padding: 2px; }
 .ip-form input[name="network"] { min-width: 200px; }
 .token-new { display: flex; flex-direction: column; gap: 8px; }
 .token-new code { word-break: break-all; }
@@ -448,7 +451,7 @@ label:has(.field-anchor:target), .check:has(.field-anchor:target) {
 .overview-head p { margin: 2px 0 0; }
 .search-box { flex: 0 1 420px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px;
               border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.search-box input { flex: 1 1 auto; border: 0; background: transparent; padding: 8px 0; outline: none; min-width: 0; }
+.search-box input { flex: 1 1 auto; border: 0; background: transparent; padding: 8px 0; outline: none; min-width: 0; min-height: 0; }
 .search-box .icon { color: var(--muted); }
 kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; font: 11px var(--font-mono);
       color: var(--muted); }
@@ -469,7 +472,9 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .zone-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 12px; background: var(--surface);
              border: 1px solid var(--line); }
 .zone-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.zone-card-head h2 { margin: 0; font-size: 16px; }
+.zone-card-head h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+.zone-card-head .icon-box { width: 32px; height: 32px; border-radius: 9px; background: var(--primary-soft); color: var(--primary-ink);
+                            display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
 .stat { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); color: var(--fg); }
 .stat:hover { text-decoration: none; background: var(--bg-hover); }
@@ -674,7 +679,12 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 .stat-tile:hover { text-decoration: none; background: var(--bg-hover); }
 .stat-tile.is-bad { border-color: var(--danger-line); box-shadow: inset 4px 0 0 var(--danger); }
 .stat-tile.is-warn { box-shadow: inset 4px 0 0 var(--badge-admin-fg); }
+.stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .stat-label { font-size: 12px; color: var(--muted); }
+.stat-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--primary-soft); color: var(--primary-ink);
+             display: flex; align-items: center; justify-content: center; flex: 0 0 auto; margin: -4px -4px 0 0; }
+.stat-tile.is-bad .stat-icon { background: var(--err-bg); color: var(--danger); }
+.stat-tile.is-warn .stat-icon { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .stat-value { font-size: 28px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-value small { font-size: 15px; font-weight: 500; color: var(--muted); }
 .stat-note { font-size: 12px; color: var(--muted); }
@@ -808,6 +818,19 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 
 /* Tablas (tables.js): el botón Columnas encima y las columnas ocultas, por su posición */
 .table-tools { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+/* En la última cabecera (tables.js): el botón a la derecha, su lista fija sobre la página */
+th.has-columns { white-space: nowrap; }
+.th-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0; }
+.th-split-label { min-width: 0; }
+.table-head-tools { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.table-tools { gap: 6px; }
+.table-reload.is-busy .icon, [data-reload].is-busy .icon { animation: sw-spin .8s linear infinite; }
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+/* (es un <details>: sin el margen que llevan los de las tarjetas de ajustes) */
+.table-columns.in-head { display: block; margin: 0; text-align: left; }
+.table-columns.in-head > summary, .table-head-tools .table-reload { min-height: 28px; width: 28px; height: 28px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; }
+.table-columns.in-head .popover-body { position: fixed; top: 0; right: 0; z-index: 40; }
 .table-columns-body { width: 240px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .table-columns-body .check { font-size: 13px; }
 .table-columns-body .btn { align-self: flex-start; margin-top: 4px; }

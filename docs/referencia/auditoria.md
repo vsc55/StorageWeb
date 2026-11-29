@@ -144,7 +144,13 @@ ecurso`) |
 | `edit` | `info` | Archivo de texto editado y guardado desde el navegador (permiso *Editar archivos de texto*) | Tamaño nuevo en bytes |
 | `mkdir` | `info` | Carpeta creada | Por la unidad de red, `webdav` |
 | `rename` | `info` | Archivo o carpeta renombrado o movido | Nombre nuevo; por la unidad de red, `webdav:move:<destino>` |
-| `delete` | `info` | Archivo o carpeta eliminado | Por la unidad de red, `webdav` |
+| `delete` | `info` | Archivo o carpeta eliminado: a la papelera si la hay en esa carpeta, o para siempre | `trash` si fue a la papelera; `forever` si se eligió *Eliminar para siempre*; por la unidad de red, `webdav` o `webdav:trash` |
+| `trash_restored` | `info` | Se restauró algo de la papelera, entero o solo algo de dentro de una carpeta (objetivo: dónde quedó) | La ruta original si se restauró con otro nombre o en otra carpeta (*Restaurar en otra carpeta…*) |
+| `trash_purged` | `info` | Quien ve la papelera eliminó para siempre algo de ella, entero o solo algo de dentro de una carpeta (vaciar y la limpieza no dejan una por elemento: `trash_emptied`, `trash_cleaned`) | `user` |
+| `trash_emptied` | `info` | Alguien vació la papelera (lo que veía, o lo de una carpeta): una sola entrada, no una por elemento | Cuántos y, si fue de una carpeta, cuál (`home:<id>` o la compartida) |
+| `trash_cleaned` | `info` | La limpieza de cada hora eliminó lo que llevaba demasiado tiempo en la papelera o lo más antiguo de una papelera que pasaba de su límite (también al borrar, si así se pasa); una sola entrada, no una por elemento | `days=<n> size=<n>` |
+| `trash_missing` | `warning` | La comprobación diaria no encontró algo que la papelera tenía apuntado (alguien lo borró a mano): sale de ella | Su identificador en `.sw-trash/` |
+| `trash_adopted` | `info` | La comprobación diaria encontró en `.sw-trash/` algo que la papelera no tenía apuntado (p. ej. tras restaurar una copia de la base de datos) y lo vuelve a listar | Su identificador en `.sw-trash/` |
 | `folder_listed` | `debug` | Se listó una carpeta: el explorador (cada página o trozo de una carpeta grande) o la API. No las de la unidad de red (PROPFIND), que los clientes de sincronización repiten sin parar | `page=`, `q=`, `rows=` o `api` |
 | `search` | `debug` | Búsqueda por nombre (*target* = `raíz:/carpeta` o `*:/` en todas) | Lo buscado y cuántos resultados |
 | `favorite_added` | `debug` | Archivo o carpeta añadido a favoritos |  |
@@ -153,6 +159,7 @@ ecurso`) |
 | `favorite_removed_by_admin` | `info` | Un administrador quita un favorito de otra persona; *objetivo* = la persona | `carpeta:/ruta` |
 | `favorites_cleared_by_admin` | `info` | Un administrador quita todos los favoritos de otra persona; *objetivo* = la persona | `removed=N` |
 | `upload_started` | `debug` | Empezó una subida por partes (la API o el explorador); al terminar, `upload` | Tamaño en bytes |
+| `upload_failed` | `warning` | Una subida por partes que no salió: el servidor rechazó una de sus peticiones (nombre no válido, demasiado grande, sin permiso, error al escribir…; la cuota llena es `quota_exceeded`) o el navegador la dio por perdida porque se cortó la conexión (lo cuenta él cuando puede, también más tarde) | `<código>: <motivo>`, o `client: <motivo>` si lo contó el navegador |
 | `download_cut` | `warning` | Una descarga (archivo, ZIP, unidad de red o enlace para compartir) cortada a mitad porque dejó de poder hacerse: se comprueba cada 30 segundos mientras se envía | `account_disabled`, `signed_out` (sesión cerrada), `token_invalid` (token revocado o caducado), `no_access` (ya no tiene la carpeta), `no_permission`, `hidden` (la ruta pasó a estar oculta) o, en un enlace (`link=… owner=… <motivo>`), `link_closed` (revocado o caducado) |
 | `quota_exceeded` | `warning` | Algo no se subió, copió, movió o guardó porque no cabía en la cuota de la carpeta | Tamaño en bytes; `api:`, `edit:`, `copy:`, `move:` o `webdav:` delante según por dónde |
 | `restore` | `critical` | Copia restaurada | Fecha y versión de la copia |

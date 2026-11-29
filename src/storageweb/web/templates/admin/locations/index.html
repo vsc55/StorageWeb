@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
 {% block title %}{{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -23,10 +24,9 @@
 {{ locked_notice(locked_message) }}
 
 {% if not rows %}
-<div class="empty card">
-  <p>{{ _("There are no storage locations: every folder is on the disk of the server.") }}</p>
+{% call empty_state('cloud', _("There are no storage locations"), _("Every folder is on the disk of the server. A location keeps folders in S3, Azure, SMB, SFTP, FTP or WebDAV.")) %}
   <p class="muted small">{{ _("NFS, SMB or rclone mounts need no location: mount them on the server and use their path.") }}</p>
-</div>
+{% endcall %}
 {% else %}
 <div class="folder-list">
   {% for row in rows %}

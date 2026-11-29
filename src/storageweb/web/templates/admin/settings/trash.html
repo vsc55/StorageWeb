@@ -1,0 +1,86 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab with context %}
+{% from "_ui.html" import stat_tile with context %}
+{% block section %}
+{# Sistema → Papelera: los ajustes (trash.*) y cuánto hay en la papelera de cada carpeta, una pestaña por tema
+   (admin/forms.js); el formulario y la barra de guardar, para todas #}
+{% set tr = cfg.trash %}
+{{ form_start() }}
+  <div class="js-tabs">
+  {% call tab(_("General")) %}
+    <label class="check span2"><input{{ lock('trash.enabled') }} type="checkbox" name="trash_enabled" {% if tr.enabled %}checked{% endif %}>
+      <span>{{ _("Trash") }} {{ origin('trash.enabled') }}
+        <small class="muted">{{ _("Deleting (web, network drive, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
+    <label class="check span2"><input{{ lock('trash.home') }} type="checkbox" name="trash_home" {% if tr.home %}checked{% endif %}>
+      <span>{{ _("Trash in personal folders") }} {{ origin('trash.home') }}
+        <small class="muted">{{ _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a></small></span></label>
+    <label class="check span2"><input{{ lock('trash.counts_quota') }} type="checkbox" name="trash_counts_quota" {% if tr.counts_quota %}checked{% endif %}>
+      <span>{{ _("The trash counts for the quota") }} {{ origin('trash.counts_quota') }}
+        <small class="muted">{{ _("Off: deleting frees the quota at once and restoring needs it to fit.") }}</small></span></label>
+    {% if not cfg.permissions.user.trash %}
+    <p class="span2 muted small">{{ _("The «User» role cannot see the trash now: only administrators restore. Give the permission «See the trash» to a role (and that role to a group) so that its people see what they deleted.") }}
+      <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>
+    {% endif %}
+    {% if trash_slow %}
+    <p class="span2 quota-notice quota-warn small">{{ _("In these storage locations moving is copying and deleting each file, so sending a large folder to the trash takes a while: %(names)s.", names=trash_slow|join(', ')) }}</p>
+    {% endif %}
+  {% endcall %}
+  {% call tab(_("Cleanup")) %}
+    <p class="muted small span2">{{ _("Every hour the cleanup deletes for good what has been in the trash too long and, while the trash of a folder holds more than its limit, the oldest. 0 = without that limit; all three at 0 = nothing is deleted on its own.") }}</p>
+    <label class="{{ err_class('trash.keep_days') }}"><span class="label-row">{{ _("Keep deleted items (days)") }} {{ origin('trash.keep_days') }}</span>
+      <input{{ lock('trash.keep_days') }} type="number" name="trash_keep_days" value="{{ tr.keep_days }}" min="0" max="3650">
+      {{ field_error('trash.keep_days') }}</label>
+    <label class="{{ err_class('trash.max_percent') }}"><span class="label-row">{{ _("Largest trash (percent)") }} {{ origin('trash.max_percent') }}</span>
+      <input{{ lock('trash.max_percent') }} type="number" name="trash_max_percent" value="{{ tr.max_percent }}" min="0" max="100">
+      <small class="muted">{{ _("Of the quota of the folder; without a quota, of the size of its storage (unknown in S3 and Azure).") }}</small>
+      {{ field_error('trash.max_percent') }}</label>
+    <label class="{{ err_class('trash.max_mb') }}"><span class="label-row">{{ _("Largest trash (MB)") }} {{ origin('trash.max_mb') }}</span>
+      <input{{ lock('trash.max_mb') }} type="number" name="trash_max_mb" value="{{ tr.max_mb }}" min="0">
+      <small class="muted">{{ _("For the trash of each folder.") }}</small>
+      {{ field_error('trash.max_mb') }}</label>
+    <p class="muted small span2">{{ _("Once a day it also checks that what the trash lists is really there: what someone deleted by hand leaves the trash, and what is in it without being listed (for example after restoring a backup of the database) comes back as an item.") }}</p>
+  {% endcall %}
+  {% call tab(_("What is in the trash"), cls='card stack') %}
+    {% if trash_places %}
+    {# El resumen (la propuesta D): totales, cada carpeta frente a su límite y el aviso de las que están cerca #}
+    <div class="stat-grid trash-stats" role="list">
+      {% call stat_tile(_("In the trash"), ngettext("%(num)d item", "%(num)d items", trash_totals.count), icon='delete',
+                        href=url_for('trash.index')) -%}
+        {% if trash_totals.partial %}≥ {% endif %}{{ trash_totals.size|filesize }} · {{ ngettext("%(num)d folder", "%(num)d folders", trash_totals.folders) }}
+      {%- endcall %}
+      {{ stat_tile(_("Cleanup"), ngettext("%(num)d day", "%(num)d days", cfg.trash.keep_days) if cfg.trash.keep_days else _("No limit of days"),
+                   _("and a size limit per folder") if cfg.trash.max_mb or cfg.trash.max_percent else _("no size limit"), icon='clock') }}
+      {{ stat_tile(_("The trash counts for the quota"), _("Yes") if cfg.trash.counts_quota else _("No"),
+                   _("Deleting frees the quota at once.") if not cfg.trash.counts_quota else _("Deleting does not free the quota until it leaves the trash."),
+                   icon='package') }}
+    </div>
+    {% if trash_totals.near %}
+    <p class="quota-notice quota-warn small">{{ _("These trashes hold more than %(percent)s%% of their limit, so the cleanup will soon delete the oldest for good: %(names)s.", percent=trash_near, names=trash_totals.near|join(', ')) }}</p>
+    {% endif %}
+    <div class="table-scroll">
+      <table class="files small" data-table="trash-places">
+        <thead><tr><th data-sort="text">{{ _("Folder") }}</th><th class="num" data-sort="number">{{ _("Items") }}</th>
+          <th class="num" data-sort="size">{{ _("Size") }}</th><th data-sort="number">{{ _("Limit") }}</th>
+          <th class="col-date" data-sort="date">{{ _("Oldest") }}</th></tr></thead>
+        <tbody>
+          {% for p in trash_places %}
+          <tr><td>{{ p.label }}</td><td class="num">{{ p.count }}</td>
+            <td class="num" data-sort-value="{{ p.size }}">{% if p.partial %}≥ {% endif %}{{ p.size|filesize }}</td>
+            <td data-sort-value="{{ p.percent if p.percent is not none else -1 }}">
+              {% if p.limit %}<div class="trash-limit"><span class="trash-meter"><span class="trash-meter-bar{% if p.percent >= trash_near %} is-warn{% endif %}" data-percent="{{ p.percent }}"></span></span>
+                <span class="muted small">{{ p.percent }} % · {{ p.limit|filesize }}</span></div>
+              {% else %}<span class="muted">{{ _("No limit") }}</span>{% endif %}</td>
+            <td class="col-date" data-sort-value="{{ p.oldest }}">{{ p.oldest|datetime }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small"><a href="{{ url_for('trash.index') }}">{{ _("Open the trash") }}</a> · <span class="muted">{{ _("There you see everything, restore it or delete it for good.") }}</span></p>
+    {% else %}
+    <p class="muted">{{ _("The trash is empty.") }}</p>
+    {% endif %}
+  {% endcall %}
+  </div>
+  {{ save_bar() }}
+</form>
+{% endblock %}

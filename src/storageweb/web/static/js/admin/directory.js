@@ -65,7 +65,7 @@
     return true;
   }
 
-  document.addEventListener("input", function (e) {
+  window.SW.pageOn(document, "input", function (e) {
     var input = e.target;
     if (!isLookup(input)) return;
     if (picked(input)) return;

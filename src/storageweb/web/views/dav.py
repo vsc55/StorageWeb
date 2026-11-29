@@ -30,7 +30,7 @@ from werkzeug.exceptions import HTTPException
 
 from ... import patterns
 from ... import metrics
-from ...core import backends, files as files_core, quota, storage
+from ...core import backends, files as files_core, quota, storage, trash
 from ...core.security import PathError, safe_filename
 from ...core.uploads import UploadError, check_space
 from ...i18n import _
@@ -419,12 +419,12 @@ def _delete(root: dict, rel: str) -> Response:
     _require(root, "delete")
     _existing(root, rel)
     try:
-        root["backend"].delete(rel)
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
+    except (PathError, FileNotFoundError):
+        abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
     except (backends.BackendError, OSError):
         abort(502)
-    quota.invalidate(root)
-    files_core.path_deleted(get_db(), g.user, root["name"], rel)
-    _audit("delete", root, rel)
+    _audit("delete", root, rel, "webdav:trash" if to_trash else "webdav")
     return _empty(204)
 
 

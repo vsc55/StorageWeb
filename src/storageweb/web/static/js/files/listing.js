@@ -80,7 +80,7 @@
       total = res.total;
       refreshFoot();
       return true;
-    }).catch(function () { window.SW.alert(t("Network error.")); return false; })
+    }).catch(function () { window.SW.error(t("Network error.")); return false; })
       .then(function (ok) {
         loading = false;
         // El observador solo avisa cuando cambia de estado: si se llega al botón antes de que vea que las filas
@@ -100,6 +100,7 @@
           if (entries[entries.length - 1].isIntersecting) loadMore();
         }, { rootMargin: "600px 0px" });
         observer.observe(loadMoreBtn);
+        window.SW.onLeave(function () { observer.disconnect(); });
       }
     }
     refreshFoot();
@@ -119,7 +120,7 @@
       nextRows = res.next;
       total = res.total;
       refreshFoot();
-    }).catch(function () { window.SW.alert(t("Network error.")); });
+    }).catch(function () { window.SW.error(t("Network error.")); });
   }
 
   if (filterInput) {

@@ -5,10 +5,10 @@
 {% macro window_nav() -%}
 <nav class="viewer-window-nav" aria-label="{{ _('Parts of the file') }}">
         {% set here = url_for('files.view', root=root.name, sub=rel) %}
-        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}?from=0"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}>{{ _("Beginning") }}</a>
-        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}?from={{ [window.start - window_step, 0]|max }}"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}>{{ _("Previous part") }}</a>
-        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}?from={{ window.end }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}>{{ _("Next part") }}</a>
-        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}>{{ _("End") }}</a>
+        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}?from=0"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("Beginning") }}</a>
+        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}?from={{ [window.start - window_step, 0]|max }}"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous part") }}</a>
+        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}?from={{ window.end }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next part") }}</a>
+        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("End") }}</a>
       </nav>
 {%- endmacro %}
 {# Visor (files.view): texto y Markdown, imágenes, PDF, vídeo y audio. El HTML del Markdown lo genera core/markdown.py,
@@ -35,9 +35,9 @@
       {% if following %}<a class="btn btn-icon" href="{{ url_for('files.view', root=root.name, sub=following.rel) }}"
          aria-label="{{ _('Next: %(name)s', name=following.name) }}" title="{{ _('Next: %(name)s', name=following.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a>{% endif %}
       {% if kind == 'markdown' and content and content.text is not none %}
-      <div class="segmented viewer-mode" role="group" aria-label="{{ _('How to see it') }}">
-        <a class="segment{% if not source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel) }}"{% if not source %} aria-current="page"{% endif %}>{{ _("View") }}</a>
-        <a class="segment{% if source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel, source=1) }}"{% if source %} aria-current="page"{% endif %}>{{ _("Code") }}</a>
+      <div class="segmented is-views viewer-mode" role="group" aria-label="{{ _('How to see it') }}">
+        <a class="segment{% if not source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel) }}"{% if not source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("View") }}</a>
+        <a class="segment{% if source %} active{% endif %}" href="{{ url_for('files.view', root=root.name, sub=rel, source=1) }}"{% if source %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Code") }}</a>
       </div>
       {% endif %}
       {% if lines %}

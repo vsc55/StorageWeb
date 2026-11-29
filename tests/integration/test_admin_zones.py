@@ -27,6 +27,24 @@ def test_overview_shows_alerts_and_zones(admin):
     assert 'class="rail-badge"' in html  # el globo del Resumen en la barra lateral
 
 
+def test_overview_has_the_trash_links_jobs_and_security(admin, tmp_path):
+    """Lo que se añadió después también sale en el Resumen: la papelera (cuánto hay y cuánto ocupa), los enlaces
+    activos, las ubicaciones, las tareas en marcha, la verificación en dos pasos y la última comprobación de
+    vulnerabilidades; y la tarea frecuente de restaurar algo borrado."""
+    client, token = admin
+    html = visible(client.get("/admin/").get_data(as_text=True))
+    for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Almacenamiento externo",
+                 "Tareas en segundo plano", "Verificación en dos pasos", "Vulnerabilidades", "nunca comprobado",
+                 "Restaurar algo borrado", "la papelera está vacía"):
+        assert text in html, text
+    home = tmp_path / "data" / "homes" / "root"
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "a.txt").write_text("hola")
+    client.post("/delete/home/a.txt", data={"_csrf": token})
+    html = visible(client.get("/admin/").get_data(as_text=True))
+    assert "1 elemento · 4 B" in html and "1 elemento en la papelera" in html
+
+
 def test_zone_subnav_and_page_kind(admin):
     client, _ = admin
     html = client.get("/admin/groups/list").get_data(as_text=True)

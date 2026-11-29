@@ -43,7 +43,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <h2 class="card-title">{{ title }}</h2>
   <p class="muted small">{{ text }}</p>
-  <button class="btn btn-danger" type="submit"{% if disabled %} disabled{% endif %}>{{ label }}</button>
+  <button class="btn btn-danger" type="submit"{% if disabled %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ label }}</button>
 </form>
 {%- endmacro %}
 

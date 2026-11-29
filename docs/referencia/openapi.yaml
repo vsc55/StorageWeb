@@ -206,6 +206,30 @@ paths:
         "409":
           description: Faltan bytes por recibir
           content: {application/json: {schema: {$ref: "#/components/schemas/OffsetError"}}}
+  /api/uploads/report:
+    post:
+      summary: Contar una subida perdida
+      description: |
+        El cliente avisa de una subida que dio por perdida sin respuesta del servidor (la conexión se cortó): queda
+        en la auditoría como `upload_failed` con detalle `client: <motivo>`. Lo que rechaza el propio servidor ya se
+        audita solo. `id` (la subida, si llegó a empezar) o `root`, `path`, `folders` y `name`; `reason`, el motivo.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: {type: string}
+                root: {type: string}
+                path: {type: string}
+                folders: {type: string}
+                name: {type: string}
+                reason: {type: string, description: Hasta 200 caracteres}
+      responses:
+        "204": {description: Apuntado}
+        "400": {description: El cuerpo no es un objeto JSON}
+        "401": {$ref: "#/components/responses/Unauthorized"}
   /connect/token:
     post:
       summary: Canjear la autorización de una aplicación

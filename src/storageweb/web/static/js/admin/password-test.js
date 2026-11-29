@@ -92,7 +92,7 @@
         form.querySelector(".js-show-password").checked = true;
         run(false);
       })
-      .catch(function () { window.SW.alert(t("No password could be generated with the current rules.")); });
+      .catch(function () { window.SW.error(t("No password could be generated with the current rules.")); });
   });
   form.addEventListener("keydown", function (event) {
     if (event.key === "Enter" && event.target.tagName === "INPUT" && event.target.type === "text") {

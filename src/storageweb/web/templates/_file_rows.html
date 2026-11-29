@@ -1,10 +1,13 @@
 {# Filas del explorador: las incluye browse.html y las devuelve files.browse con ?rows=1 (cargar más al bajar y
-   el filtro en carpetas que no caben enteras). Contexto: root, rows, perms, viewable, thumbable, favorite_keys #}
+   el filtro en carpetas que no caben enteras). Contexto: root, rows, perms, viewable, thumbable, favorite_keys,
+   to_trash (borrar manda a la papelera), slow_trash (S3, Azure: tarda) y can_forever (también «Eliminar para
+   siempre», sin papelera) #}
 {% from "_forms.html" import post_button with context %}
 {% from "_ui.html" import entry_icon with context %}
 {% set can_download = 'download' in perms %}
 {% set can_rename = 'rename' in perms %}
 {% set can_delete = 'delete' in perms %}
+{% set slow_note = (' ' ~ _('It may take a while: this storage copies each file to move it.')) if slow_trash else '' %}
 {% for e in rows %}
 {% set download_href = url_for('files.download', root=root.name, sub=e.rel) if not e.is_dir and can_download else '' %}
 {% set view_href = url_for('files.view', root=root.name, sub=e.rel) if can_download and viewable(e.name) else '' %}
@@ -41,7 +44,11 @@
     {% endif %}
     {% if can_delete %}
     {% call post_button(url_for('files.delete', root=root.name, sub=e.rel), btn='btn btn-icon btn-danger', cls='inline js-delete', title=_('Delete'),
-                        confirm=_('Delete the folder «%(name)s» and all its contents?', name=e.name) if e.is_dir else _('Delete «%(name)s»?', name=e.name)) -%}
+                        confirm=((_('Move the folder «%(name)s» and all its contents to the trash?', name=e.name) ~ slow_note) if e.is_dir
+                                 else _('Move «%(name)s» to the trash?', name=e.name)) if to_trash
+                                else (_('Delete the folder «%(name)s» and all its contents?', name=e.name) if e.is_dir else _('Delete «%(name)s»?', name=e.name)),
+                        confirm_ok=_('Move to the trash') if to_trash else None, forever=_('Delete for good') if can_forever else None,
+                        job={'action': 'delete', 'root': root.name, 'items': [e.rel]} if e.is_dir or slow_trash else None) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg><span class="sr-only">{{ _("Delete") }}</span>
     {%- endcall %}
     {% endif %}

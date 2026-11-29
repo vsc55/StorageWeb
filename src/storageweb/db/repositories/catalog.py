@@ -11,7 +11,7 @@ from sqlite3 import Connection
 
 from ..connection import now_iso
 
-SHARE_COLUMNS = ("label", "location", "path", "read_only", "quota_mb")
+SHARE_COLUMNS = ("label", "location", "path", "read_only", "quota_mb", "trash")
 LOCATION_COLUMNS = ("name", "label", "type")
 
 
@@ -35,7 +35,7 @@ def list_shares(conn: Connection, profile: str) -> list[dict]:
     shares = []
     for row in conn.execute("SELECT * FROM shares WHERE profile = ? ORDER BY position, name", (profile,)):
         share = {"name": row["name"], "label": row["label"], "location": row["location"], "path": row["path"],
-                 "read_only": bool(row["read_only"]), "quota_mb": row["quota_mb"],
+                 "read_only": bool(row["read_only"]), "quota_mb": row["quota_mb"], "trash": bool(row["trash"]),
                  "users": [], "read_only_users": [], "groups": [], "read_only_groups": []}
         for acc in conn.execute("SELECT kind, ref, level FROM share_access WHERE profile = ? AND share = ? "
                                 "ORDER BY kind = 'all' DESC, kind, ref", (profile, row["name"])):
@@ -54,14 +54,16 @@ def save_share(conn: Connection, profile: str, share: dict, position: int, usern
     exists = conn.execute("SELECT 1 FROM shares WHERE profile = ? AND name = ?", (profile, old)).fetchone()
     # Los mismos valores por defecto que en config.json (el nombre como etiqueta, sin cuota…)
     values = (str(share.get("label") or share["name"]), share.get("location") or "", str(share.get("path") or ""),
-              int(bool(share.get("read_only"))), int(share.get("quota_mb") or 0), position, now_iso(), username)
+              int(bool(share.get("read_only"))), int(share.get("quota_mb") or 0), int(bool(share.get("trash", True))),
+              position, now_iso(), username)
     if exists:
         conn.execute("UPDATE shares SET name = ?, label = ?, location = ?, path = ?, read_only = ?, quota_mb = ?, "
-                     "position = ?, updated_at = ?, updated_by = ? WHERE profile = ? AND name = ?",
+                     "trash = ?, position = ?, updated_at = ?, updated_by = ? WHERE profile = ? AND name = ?",
                      (share["name"], *values, profile, old))  # el acceso sigue al nombre (ON UPDATE CASCADE)
     else:
-        conn.execute("INSERT INTO shares (name, label, location, path, read_only, quota_mb, position, updated_at, "
-                     "updated_by, profile) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (share["name"], *values, profile))
+        conn.execute("INSERT INTO shares (name, label, location, path, read_only, quota_mb, trash, position, "
+                     "updated_at, updated_by, profile) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (share["name"], *values, profile))
     conn.execute("DELETE FROM share_access WHERE profile = ? AND share = ?", (profile, share["name"]))
     conn.executemany("INSERT OR IGNORE INTO share_access (profile, share, kind, ref, level) VALUES (?, ?, ?, ?, ?)",
                      [(profile, share["name"], *row) for row in _access_rows(share)])

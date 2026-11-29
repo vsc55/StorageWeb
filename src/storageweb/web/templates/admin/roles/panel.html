@@ -31,7 +31,7 @@
         {% if current.description %}<p class="muted small">{{ current.description }}</p>{% endif %}
       </div>
       {% if tab == 'general' or (tab == 'permissions' and current.key not in ('admin', 'none')) %}
-      <button class="btn btn-small btn-primary" type="submit" form="role-tab-form">{{ _("Save changes") }}</button>
+      <button class="btn btn-small btn-primary" type="submit" form="role-tab-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
       {% endif %}
       {{ clone_button(current) }}
       {% if not current.builtin %}

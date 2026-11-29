@@ -28,14 +28,14 @@
   {% endif %}
 
   <div class="stat-grid" role="list">
-    {{ stat_tile(_("Visits"), summary.opened) }}
+    {{ stat_tile(_("Visits"), summary.opened, icon='globe') }}
     {% if link['mode'] == 'upload' %}
-    {{ stat_tile(_("Files received"), summary.uploads) }}
+    {{ stat_tile(_("Files received"), summary.uploads, icon='upload') }}
     {% else %}
-    {{ stat_tile(_("Downloads"), summary.downloads, _("of %(num)s allowed", num=link['max_downloads']) if link['max_downloads'] else None) }}
+    {{ stat_tile(_("Downloads"), summary.downloads, _("of %(num)s allowed", num=link['max_downloads']) if link['max_downloads'] else None, icon='download') }}
     {% endif %}
-    {{ stat_tile(_("Refused"), summary.refused, state='warn' if summary.refused else None) }}
-    {{ stat_tile(_("Last access"), note=summary.last|datetime if summary.last else '—') }}
+    {{ stat_tile(_("Refused"), summary.refused, state='warn' if summary.refused else None, icon='ban') }}
+    {{ stat_tile(_("Last access"), note=summary.last|datetime if summary.last else '—', icon='clock') }}
   </div>
 
   <div class="card stack">

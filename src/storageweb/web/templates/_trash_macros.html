@@ -1,0 +1,25 @@
+{# Piezas de la papelera que usan la página y las filas que se piden después (?rows=1) #}
+
+{# Lo que caduca: «en 12 días», en ámbar si quedan 3 o menos #}
+{% macro expiry(days_left) -%}
+{% if days_left is not none %}<span class="trash-expiry{% if days_left <= 3 %} is-soon{% endif %}">
+  {%- if days_left == 0 %}{{ _("today") }}{% else %}{{ ngettext("in %(num)d day", "in %(num)d days", days_left) }}{% endif %}</span>
+{%- else %}<span class="muted">—</span>{% endif %}
+{%- endmacro %}
+
+{# Lo que ocupa: «≥ 1,2 GB» si al borrarlo no dio tiempo a medirlo entero (lo termina la tarea trash_measure) #}
+{% macro size_text(size, complete=True) -%}
+{% if not complete %}≥ {{ size|filesize }}{% elif size %}{{ size|filesize }}{% else %}—{% endif %}
+{%- endmacro %}
+
+{# La fila «Mostrar más» al final de un trozo: trash.js pide more.rows y pone lo que llega en su lugar (al verla al
+   bajar, o al pulsarla); sin JavaScript, el enlace abre la página desde ahí. ``of``: de qué carpeta desplegada es #}
+{% macro more_row(more, colspan, of=None) -%}
+{% if more %}<tr class="trash-more"{% if of %} data-of="{{ of }}"{% endif %}><td colspan="{{ colspan }}">
+  <a class="btn btn-small trash-more-btn" href="{{ more.page }}" data-rows="{{ more.rows }}">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{%- if more.left %}{{ ngettext("Show more (%(num)d left)", "Show more (%(num)d left)", more.left) }}{% else %}{{ _("Show more") }}{% endif %}</a></td></tr>{% endif %}
+{%- endmacro %}
+
+{# La cabecera de una columna que se ordena en el servidor (tables.js: data-sort-server; trash.js lo hace sin
+   recargar) si ``key`` está en ``keys`` #}
+{% macro sort_attr(key, keys) -%}{% if key in keys %} data-sort-server="{{ key }}"{% endif %}{%- endmacro %}

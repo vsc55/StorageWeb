@@ -20,6 +20,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | `PUT` | `/api/uploads/{upload_id}` | Enviar una parte |
 | `DELETE` | `/api/uploads/{upload_id}` | Cancelar una subida |
 | `POST` | `/api/uploads/{upload_id}/complete` | Finalizar una subida |
+| `POST` | `/api/uploads/report` | Contar una subida perdida |
 | `POST` | `/connect/token` | Canjear la autorización de una aplicación |
 
 ## `GET /healthz`
@@ -134,6 +135,31 @@ Autenticación: `csrf`, `session`
 | `403` | Sin permiso de subida en esa carpeta (rol o carpeta de solo lectura) — `error` |
 | `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
 | `409` | Faltan bytes por recibir — `error`, `received` |
+
+## `POST /api/uploads/report`
+
+**Contar una subida perdida.** El cliente avisa de una subida que dio por perdida sin respuesta del servidor (la conexión se cortó): queda
+en la auditoría como `upload_failed` con detalle `client: <motivo>`. Lo que rechaza el propio servidor ya se
+audita solo. `id` (la subida, si llegó a empezar) o `root`, `path`, `folders` y `name`; `reason`, el motivo.
+
+Autenticación: `csrf`, `session`
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | string |  |
+| `root` | string |  |
+| `path` | string |  |
+| `folders` | string |  |
+| `name` | string |  |
+| `reason` | string | Hasta 200 caracteres |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Apuntado |
+| `400` | El cuerpo no es un objeto JSON |
+| `401` | Sesión no iniciada — `error` |
 
 ## `POST /connect/token`
 

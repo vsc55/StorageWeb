@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_forms.html" import post_button with context %}
+{% block title %}{{ _("Restore") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# Restaurar algo donde ya hay otra cosa con su nombre (trash.restore, 409): conservar los dos o reemplazar #}
+<div class="page search-page">
+  <div class="page-head"><h1>{{ _("Restore «%(name)s»", name=name) }}</h1></div>
+  <div class="card stack">
+    <p>{{ _("There is already an item called «%(name)s» in %(where)s. What do you want to do?", name=name, where=where) }}</p>
+    <div class="form-actions">
+      {{ post_button(url_for('trash.restore', uid=item.uid), _("Keep both"), btn='btn btn-primary', next=next, hidden={'mode': 'keep', 'sub': sub},
+                     title=_("The restored one gets another name"), icon='copy') }}
+      {{ post_button(url_for('trash.restore', uid=item.uid), _("Replace"), btn='btn btn-danger', next=next, hidden={'mode': 'replace', 'sub': sub},
+                     title=_("The current one goes to the trash"), icon='sync') }}
+      <a class="btn" href="{{ next or url_for('trash.index') }}">{{ _("Cancel") }}</a>
+    </div>
+    <p class="muted small">{{ _("Keep both: the restored one is called «%(name)s».", name=restored) }}
+      {{ _("Replace: the one there now goes to the trash.") }}</p>
+  </div>
+</div>
+{% endblock %}

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 
-from flask import Blueprint, Response, abort, g, request
+from flask import Blueprint, Response, abort, current_app, g, request
 
 from ... import metrics
 from ...core import ipban, monitoring
@@ -44,6 +44,9 @@ def start_timer() -> None:
 
 def count_request(response):
     started = g.pop("sw_started", None)
+    if started is not None and current_app.debug:
+        # En desarrollo, lo que tardó el servidor también en las herramientas del navegador (pestaña Red → Tiempos)
+        response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.1f};desc=StorageWeb"
     endpoint = request.endpoint or "unknown"
     metrics.inc("storageweb_http_requests_total", endpoint=endpoint, method=request.method,
                 code=response.status_code)

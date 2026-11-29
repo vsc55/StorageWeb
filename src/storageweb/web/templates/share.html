@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import entry_icon with context %}
+{% from "_ui.html" import entry_icon, empty_state with context %}
 {# Un enlace para compartir, visto por alguien de fuera (links.public): sin sesión y con el diseño público.
    state: locked (pide la contraseña) u open. El que no existe, caducó o ya no funciona es link_gone.html. #}
 {% block title %}{% if state == 'open' %}{{ (file.name if file else (crumbs[-1][1] if crumbs else _("Drop box"))) }} · {% endif %}{{ app_name }}{% endblock %}
@@ -11,7 +11,7 @@
   <form method="post" action="{{ url_for('links.public', token=token) }}" class="share-password">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label>{{ _("Password") }}<input type="password" name="password" autocomplete="off" required autofocus></label>
-    <button class="btn btn-primary" type="submit">{{ _("Open") }}</button>
+    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</button>
   </form>
 
 {% else %}
@@ -69,7 +69,7 @@
   </div>
   {% if more %}<p class="muted small">{{ ngettext("And %(num)s more: download them all as a ZIP.", "And %(num)s more: download them all as a ZIP.", more) }}</p>{% endif %}
   {% else %}
-  <p class="muted">{{ _("This folder is empty.") }}</p>
+  {{ empty_state('folder-plain', _("This folder is empty"), None) }}
   {% endif %}
   {% endif %}
 {% endif %}

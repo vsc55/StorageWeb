@@ -94,7 +94,7 @@
       if (error && error.name === "AbortError") return;
       // Sin conexión o un fallo de red: como antes, navegando
       if (!options || !options.method || options.method === "GET") location.href = url;
-      else window.SW.alert(window.SW.t("Could not connect to the server."));
+      else window.SW.error(window.SW.t("Could not connect to the server."));
     }).finally(function () {
       var now = document.querySelector(".md-detail");
       if (now) now.classList.remove("is-loading");

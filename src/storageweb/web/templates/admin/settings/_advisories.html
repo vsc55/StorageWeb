@@ -22,8 +22,8 @@
   <form method="post" action="{{ url_for('settings.system_advisories') }}" class="section-gap inline" id="advisories-form"
         data-status="{{ url_for('settings.system_advisories_status') }}"{% if job.running %} data-running{% endif %}>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <button class="btn btn-primary" type="submit" id="advisories-start"{% if job.running %} disabled{% endif %}>{{ _("Check now") }}</button>
-    <button class="btn" type="button" id="advisories-show"{% if not job.running %} hidden{% endif %}>{{ _("See the progress") }}</button>
+    <button class="btn btn-primary" type="submit" id="advisories-start"{% if job.running %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Check now") }}</button>
+    <button class="btn" type="button" id="advisories-show"{% if not job.running %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("See the progress") }}</button>
     <span class="muted small" id="advisories-running"{% if not job.running %} hidden{% endif %}>{{ _("Checking in the background…") }}</span>
   </form>
   {% if advisories %}

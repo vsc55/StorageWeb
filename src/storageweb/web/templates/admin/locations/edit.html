@@ -38,7 +38,7 @@
       {% if used_by %}{{ _("Used by: %(names)s", names=used_by|join(", ")) }}{% else %}{{ _("No folder uses it yet.") }}{% endif %}{% endif %}</p>
   </div>
   {% if original %}
-  {{ post_button(url_for('locations.test', name=original), _("Test the connection"), cls='') }}
+  {{ post_button(url_for('locations.test', name=original), _("Test the connection"), cls='', icon='check-circle') }}
   {% endif %}
 </div>
 {{ locked_notice(locked_message) }}
@@ -75,7 +75,7 @@
   </fieldset>
   {% if not locked_message %}
   <div class="inline section-gap">
-    <button class="btn" type="submit" name="then" value="test">{{ _("Save and test the connection") }}</button>
+    <button class="btn" type="submit" name="then" value="test"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and test the connection") }}</button>
   </div>
   {{ save_bar() }}
   {% endif %}

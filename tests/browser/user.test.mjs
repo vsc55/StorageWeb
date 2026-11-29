@@ -27,6 +27,31 @@ test("explorador: seleccionar una fila muestra la barra de selección", async ()
   noErrors(page);
 });
 
+test("explorador: entrar en carpetas, volver y recargar sin recargar la web entera", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.evaluate("window.__misma = 1");
+  // Una carpeta de la lista: cambia el contenido y la dirección, no la página
+  await page.evaluate("document.querySelector('#file-table a[href$=\"/f/home/Navegar\"], #file-table a[href$=\"/f/home/Navegar/\"]').click()");
+  await page.waitFor("location.pathname.indexOf('/f/home/Navegar') === 0 && /Navegar/.test(document.querySelector('.breadcrumbs').textContent)");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
+  assert.match(await page.evaluate("document.title"), /Navegar/);
+  // Las migas: de vuelta a la raíz
+  await page.evaluate("document.querySelector('.breadcrumbs a').click()");
+  await page.waitFor("location.pathname === '/f/home/' && !!document.querySelector('tr.file-row[data-name=\"notas.md\"]')");
+  // Atrás: otra vez en la carpeta
+  await page.evaluate("history.back()");
+  await page.waitFor("location.pathname.indexOf('/f/home/Navegar') === 0 && !!document.getElementById('file-table')");
+  // Recargar la carpeta: lo nuevo aparece sin recargar la web
+  await page.evaluate("(async () => { const f = new FormData(); f.append('_csrf', SW.csrf); f.append('name', 'Recien'); await fetch(location.pathname.replace('/f/', '/mkdir/'), { method: 'POST', body: f }); })()");
+  await page.evaluate("document.querySelector('.listing-toolbar [data-reload]').click()");
+  await page.waitFor("!!document.querySelector('tr.file-row[data-name=\"Recien\"]')");
+  assert.equal(await page.evaluate("window.__misma"), 1, "recargar tampoco recarga la web");
+  // Lo que sigue funcionando tras cambiar el contenido: elegir una fila enseña la barra de selección
+  await page.evaluate("document.querySelector('tr.file-row input.row-check').click()");
+  await page.waitFor("!document.getElementById('selection-bar').hidden");
+  noErrors(page);
+});
+
 test("el modal propio pide confirmación antes de borrar", async () => {
   await page.go(`${BASE}/f/home/`);
   const button = "document.querySelector('tr.file-row[data-name=\"borrar.txt\"] form.js-delete button')";
@@ -37,8 +62,9 @@ test("el modal propio pide confirmación antes de borrar", async () => {
   assert.ok(await page.evaluate("!!document.querySelector('tr.file-row[data-name=\"borrar.txt\"]')"), "cancelar no borra");
   await page.evaluate(`${button}.click()`);
   await page.waitFor("document.querySelector('dialog.sw-modal[open]')");
-  await page.navigating("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
-  assert.ok(await page.evaluate("!document.querySelector('tr.file-row[data-name=\"borrar.txt\"]')"), "aceptar borra");
+  // Borrar no recarga la web entera (softnav.js): la carpeta llega de nuevo sin él
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  await page.waitFor("!document.querySelector('tr.file-row[data-name=\"borrar.txt\"]') && !!document.getElementById('file-table')");
   noErrors(page);
 });
 
@@ -261,6 +287,134 @@ test("mover: el selector de destino enseña las carpetas y no deja ponerlo donde
   noErrors(page);
 });
 
+test("eliminar varios: barra de progreso, segundo plano, sigue al cambiar de página y el resultado", async () => {
+  await page.go(`${BASE}/f/home/Lote/`);
+  await page.evaluate("document.getElementById('select-all').click()");
+  await page.evaluate("document.querySelector('#selection-bar [data-action=delete]').click()");
+  const confirm = "document.querySelector('dialog.sw-modal[open]:not(.job-modal)')";
+  await page.waitFor(confirm);
+  assert.match(await page.evaluate(`${confirm}.textContent`), /Mover 12 elementos a la papelera/);
+  // El mismo modal que el resto de confirmaciones de borrar (con su raya roja) y la opción de no pasar por la papelera
+  assert.ok(await page.evaluate(`${confirm}.classList.contains('is-danger')`), "con el estilo de peligro");
+  assert.deepEqual(await page.evaluate(`[...${confirm}.querySelectorAll('button')].map((b) => b.textContent)`),
+    ["Cancelar", "Eliminar para siempre", "Mover a la papelera"]);
+  await page.evaluate(`${confirm}.querySelector('button[value=ok]').click()`);
+  // El modal de la tarea, con su barra; «Seguir en segundo plano» lo deja en un aviso abajo a la izquierda
+  await page.waitFor("document.querySelector('dialog.job-modal[open] progress.sw-progress')");
+  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /Eliminando 12 elementos/);
+  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => /segundo plano/.test(b.textContent)).click()");
+  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !!document.querySelector('.job-chip')");
+  // Otra página: la tarea sigue en el servidor y el aviso vuelve a salir; al acabar, el resultado
+  await page.go(`${BASE}/f/home/`);
+  await page.waitFor("!!document.querySelector('.job-chip')");
+  await page.waitFor("!!document.querySelector('.job-chip.is-done')", 15000);
+  assert.match(await page.evaluate("document.querySelector('.job-chip').textContent"), /12 de 12 eliminados/);
+  await page.evaluate("document.querySelector('.job-chip').click()");
+  await page.waitFor("document.querySelector('dialog.job-modal[open]')");
+  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /12 a la papelera/);
+  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => b.textContent === 'Cerrar').click()");
+  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !document.documentElement.classList.contains('is-navigating')");
+  assert.ok(await page.evaluate("!document.querySelector('.job-chip')"), "visto: ya no sale");
+  await page.go(`${BASE}/f/home/Lote/`);
+  assert.equal(await rows(), 0);
+  noErrors(page);
+});
+
+test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorador (detalle y otra carpeta)", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.evaluate("SW.fetch('/delete/home/Viejo', { method: 'POST', body: new FormData() })");
+  await page.evaluate("SW.fetch('/delete/home/Monton', { method: 'POST', body: new FormData() })");
+  await page.go(`${BASE}/trash?view=list`);
+  // Buscar es en el servidor: cambia solo las filas
+  const typeIn = (text) => `(() => { const s = document.getElementById('trash-search'); s.value = '${text}'; s.dispatchEvent(new Event('input')); })()`;
+  await page.evaluate(typeIn("zzz-nada"));
+  await page.waitFor("!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
+  await page.evaluate(typeIn(""));
+  await page.waitFor("!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
+  // Por trozos: una carpeta con más de storage.page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
+  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'monton')";
+  await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
+  const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-sub]').length`;
+  await page.waitFor(`${inMuchos} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
+  await page.evaluate("document.querySelector('tr.trash-more[data-of] .trash-more-btn').click()");
+  await page.waitFor(`${inMuchos} === 60 && !document.querySelector('tr.trash-more[data-of]')`);
+  await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);     // plegarla: se van todas, también las cargadas después
+  assert.equal(await page.evaluate(inMuchos), 0);
+  // Lista: la carpeta borrada se despliega en la misma tabla, también sus subcarpetas
+  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'viejo')";
+  await page.evaluate(`${viejo}.querySelector('.trash-toggle').click()`);
+  await page.waitFor("!!document.querySelector('tr.trash-child[data-sub=\"sub\"]')");
+  await page.evaluate("document.querySelector('tr.trash-child[data-sub=\"sub\"] .trash-toggle').click()");
+  await page.waitFor("!!document.querySelector('tr.trash-child[data-sub=\"sub/recuperar.txt\"]')");
+  // Elegir solo el de dentro y restaurarlo (una tarea, con su barra)
+  await page.evaluate("document.querySelector('tr.trash-child[data-sub=\"sub/recuperar.txt\"] .trash-check').click()");
+  await page.waitFor("!document.getElementById('trash-bulk').hidden");
+  await page.evaluate("document.querySelector('#trash-bulk [data-bulk=restore]').click()");
+  await page.waitFor("!!document.querySelector('dialog.job-modal[open]')");
+  await page.waitFor("[...document.querySelectorAll('dialog.job-modal[open] button')].some((b) => b.textContent === 'Cerrar' && !b.hidden)", 15000);
+  assert.match(await page.evaluate("document.querySelector('dialog.job-modal[open]').textContent"), /1 de 1 restaurados/);
+  await page.evaluate("[...document.querySelectorAll('dialog.job-modal[open] button')].find((b) => b.textContent === 'Cerrar').click()");
+  await page.waitFor("!document.querySelector('dialog.job-modal[open]') && !document.documentElement.classList.contains('is-navigating')");
+  // Explorador: elegir una fila llena el detalle; «Restaurar en otra carpeta…» abre el selector con las carpetas
+  // En una ventana de escritorio (la de las pruebas es pequeña: ahí los paneles se apilan y la página se desplaza)
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+  await page.go(`${BASE}/trash?view=explorer`);
+  // Ocupa justo la ventana (la página no se desplaza) y el botón Columnas va en su cabecera, con las de la Lista ocultas
+  const box = await page.evaluate("JSON.stringify({ bottom: document.querySelector('.trash-explorer').getBoundingClientRect().bottom, h: window.innerHeight, scroll: document.scrollingElement.scrollHeight })");
+  assert.ok(JSON.parse(box).bottom <= JSON.parse(box).h, "el explorador cabe en la ventana: " + box);
+  assert.ok(JSON.parse(box).scroll - JSON.parse(box).h <= 1, "sin scroll de la página: " + box);
+  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas en la barra");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('#trash-tools .table-columns input')].filter((b) => !b.checked).length"), 3);
+  await page.evaluate("document.querySelector('#trash-pick tbody tr[data-uid]').click()");
+  await page.waitFor("!document.getElementById('trash-detail-body').hidden");
+  await page.evaluate("document.getElementById('trash-detail-elsewhere').click()");
+  await page.waitFor("document.getElementById('trash-dest').open && document.querySelectorAll('#trash-dest-root option').length > 0");
+  await page.waitFor("document.querySelectorAll('#trash-dest-list li').length > 0");
+  await page.evaluate("document.getElementById('trash-dest-cancel').click()");
+  await page.waitFor("!document.getElementById('trash-dest').open");
+  // La Lista, igual: la tabla llega al final de la ventana, se desplaza ella (la página no) y la cabecera queda fija
+  await page.go(`${BASE}/trash?view=list`);
+  const list = await page.evaluate("JSON.stringify({ bottom: document.querySelector('.trash-list-scroll').getBoundingClientRect().bottom, h: window.innerHeight, scroll: document.scrollingElement.scrollHeight, overflow: getComputedStyle(document.querySelector('.trash-list-scroll')).overflowY, sticky: getComputedStyle(document.querySelector('#trash-table th')).position })");
+  assert.ok(JSON.parse(list).bottom <= JSON.parse(list).h && JSON.parse(list).bottom >= JSON.parse(list).h - 60,
+            "la lista llega al final de la ventana: " + list);
+  const layout = await page.evaluate("JSON.stringify(['html', 'body', '.app', '.app-main', '.trash-page'].map((q) => { const n = document.querySelector(q); const c = getComputedStyle(n); const r = n.getBoundingClientRect(); return q + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' sh' + n.scrollHeight + ' ' + c.paddingBottom + '/' + c.marginBottom + ' ' + c.overflowY + ' ' + c.height + ' ' + c.minHeight; }))");
+  assert.ok(JSON.parse(list).scroll - JSON.parse(list).h <= 1, "sin scroll de la página: " + list + " " + layout);
+  assert.equal(JSON.parse(list).overflow, "auto");
+  assert.equal(JSON.parse(list).sticky, "sticky");
+  await page.send("Emulation.clearDeviceMetricsOverride");
+  // Lista: el buscador y Columnas en una misma línea; ordenar (en el servidor, sin recargar) por tamaño deja las
+  // carpetas arriba
+  await page.go(`${BASE}/trash?view=list`);
+  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas en la barra");
+  await page.evaluate("window.__sinRecargar = 1");
+  await page.evaluate("[...document.querySelectorAll('#trash-table th .sort-btn')].find((b) => /Tamaño/.test(b.textContent)).click()");
+  await page.waitFor("location.search.includes('sort=size') && document.querySelector('#trash-table').dataset.sortKey === 'size'");
+  assert.equal(await page.evaluate("document.querySelector('#trash-table tbody tr').dataset.dir"), "1", "una carpeta, la primera");
+  assert.equal(await page.evaluate("window.__sinRecargar"), 1, "ordenar no recarga");
+  // Cambiar de vista no recarga la página (solo su contenido) y Atrás vuelve a la Lista
+  await page.evaluate("document.querySelector('.trash-bar .segment:not(.active)').click()");
+  await page.waitFor("!!document.querySelector('.trash-explorer') && location.search.includes('view=explorer')");
+  assert.equal(await page.evaluate("window.__sinRecargar"), 1, "sin recargar");
+  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas, también tras cambiar");
+  await page.evaluate("history.back()");
+  await page.waitFor("!!document.getElementById('trash-table') && !document.querySelector('.trash-explorer')");
+  assert.equal(await page.evaluate("window.__sinRecargar"), 1, "Atrás tampoco recarga");
+  noErrors(page);
+});
+
+test("los avisos de error usan el mismo modal que el resto (la raya roja) con un solo botón", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.evaluate("void window.SW.error('No se pudieron subir: prueba')");   // sin esperar a su promesa (se resuelve al cerrarlo)
+  const dialog = "document.querySelector('dialog.sw-modal[open]')";
+  await page.waitFor(dialog);
+  assert.ok(await page.evaluate(`${dialog}.classList.contains('is-danger')`), "con la raya roja");
+  assert.deepEqual(await page.evaluate(`[...${dialog}.querySelectorAll('button')].map((b) => [b.textContent, b.className])`),
+    [["OK", "btn btn-primary"]]);
+  await page.evaluate(`${dialog}.querySelector('button').click()`);
+  await page.waitFor(`!${dialog}`);
+  noErrors(page);
+});
+
 test("subir: un archivo elegido sube por partes y aparece en la carpeta", async () => {
   await page.go(`${BASE}/f/home/`);
   await page.evaluate(`(() => {
@@ -273,7 +427,8 @@ test("subir: un archivo elegido sube por partes y aparece en la carpeta", async 
   })()`);
   // Al acabar recarga la página. Si algo falla, un aviso espera un clic: que el test diga cuál, no que se cuelgue
   try {
-    await page.waitFor("!window.antesDeSubir && !!document.querySelector('tr.file-row[data-name=\"subido.txt\"]')", 15000);
+    // Al acabar, la carpeta llega otra vez sin recargar la web (softnav.js): la marca sigue ahí
+    await page.waitFor("!!document.querySelector('tr.file-row[data-name=\"subido.txt\"]')", 15000);
   } catch (e) {
     const state = await page.evaluate(`JSON.stringify({
       modal: document.querySelector('dialog.sw-modal[open]')?.textContent.trim() || '',

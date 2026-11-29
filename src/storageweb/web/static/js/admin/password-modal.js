@@ -8,7 +8,7 @@
   var t = window.SW.t;
 
   // En la fase de captura: antes que admin/panels.js, que cargaría el enlace en el panel
-  document.addEventListener("click", function (e) {
+  window.SW.pageOn(document, "click", function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest("a[data-password-modal]");
     if (!link) return;

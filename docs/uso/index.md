@@ -116,8 +116,8 @@ Si tienes el permiso *Editar archivos de texto* (el administrador lo da en *Acce
 
 - **Favoritos:** pulsa la estrella junto a la ruta para guardar la carpeta en la que estás, o **Añadir a favoritos** en el panel de detalle para un archivo o una carpeta. Salen arriba en el panel izquierdo; pulsa uno para ir a la carpeta o abrir el archivo.
 - **Quitar un favorito:** pasa el ratón por encima en la lista y pulsa la **X** que aparece a la derecha (en una pantalla táctil, la X se ve siempre). Se quita al momento, sin recargar la página, y solo de tu lista: el archivo o la carpeta no se tocan. También se quita volviendo a pulsar la estrella o *Quitar de favoritos* en el panel de detalle. Vale también para un favorito cuyo archivo ya no existe.
-- Si renombras, mueves o borras algo desde StorageWeb (la web o la unidad de red), sus favoritos lo siguen.
-- **Recientes** (en el panel izquierdo): lo último que has abierto, descargado o subido desde la web, con su carpeta. Lo que hacen la unidad de red o la sincronización de VS Code no cuenta.
+- Si renombras o mueves algo desde StorageWeb (la web o la unidad de red), sus favoritos lo siguen; si lo borras, se apartan con él en la papelera y vuelven al restaurarlo.
+- **Recientes** (en la barra de la izquierda, debajo de *Archivos*): lo último que has abierto, descargado o subido desde la web, con su carpeta. Lo que hacen la unidad de red o la sincronización de VS Code no cuenta.
 
 ![Recientes: tus favoritos y lo último que has abierto, descargado o subido](../img/uso/recientes.webp)
 
@@ -126,6 +126,13 @@ Si tienes el permiso *Editar archivos de texto* (el administrador lo da en *Acce
 Marca las casillas de la izquierda, o la de la cabecera para seleccionar todo lo visible. Aparece una barra con **Descargar** (uno o varios; varios o una carpeta, en un ZIP), **Mover a…**, **Copiar a…**, **Renombrar** (un elemento) y **Eliminar** (uno o varios). Pulsa **Esc** o *Quitar selección* para deseleccionar.
 
 ![Tres archivos seleccionados con la barra de acciones](../img/uso/seleccion.webp)
+
+**Eliminar, mover y copiar varios** se hacen en el servidor, en segundo plano: sale una ventana con la barra de
+progreso (cuántos lleva, el que está haciendo y los que no ha podido, con el motivo) y **Cancelar** (para antes del
+siguiente). **Seguir en segundo plano** la cierra y deja un aviso abajo a la izquierda, que se ve en cualquier página:
+la operación sigue aunque cambies de carpeta, recargues o cierres la pestaña, y al volver se ve cómo va o cómo acabó.
+Pulsa el aviso para abrir otra vez la ventana; al cerrarla con el resultado, la carpeta se actualiza. Puedes tener hasta
+tres a la vez. Si el servicio se reinicia a mitad, la operación se corta (lo ya hecho, hecho está).
 
 ## Subir archivos
 
@@ -141,9 +148,44 @@ Marca las casillas de la izquierda, o la de la cabecera para seleccionar todo lo
 - **Descargar:** pulsa el nombre del archivo, o selecciónalo y usa **Descargar**. Las descargas grandes se pueden reanudar con el navegador o con un gestor de descargas.
 - **Descargar varios o una carpeta entera:** van en un solo **ZIP**, que se genera mientras se descarga (sin esperas ni límite de tamaño). En cada carpeta, el botón de descargar la baja como ZIP. Lo oculto no va dentro, igual que no se ve en la lista.
 - **Nueva carpeta:** el botón de la barra superior abre un pequeño formulario.
-- **Renombrar y Eliminar:** desde la barra de selección o el panel de detalle. Eliminar una carpeta borra todo su contenido y no se puede deshacer.
+- **Renombrar y Eliminar:** desde la barra de selección o el panel de detalle. Lo eliminado va a la [papelera](#papelera) de esa carpeta (salvo que el administrador la haya desactivado en ella: entonces se borra para siempre y la confirmación no habla de la papelera). Si puedes ver la papelera, la confirmación ofrece además **Eliminar para siempre**, sin pasar por ella.
 
 Si no ves alguna de estas opciones, tu rol no tiene ese permiso o la carpeta es de solo lectura.
+
+## Papelera
+
+Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [extensión de VS Code](vscode.md), no se pierde: va a la **papelera** de su carpeta de StorageWeb (tu carpeta personal o cada carpeta compartida), con todo lo que tenía dentro y su estructura de carpetas, y desde ahí se **restaura**. Una carpeta vacía también va.
+
+- **Dónde se ve:** *Papelera*, en la barra de la izquierda debajo de *Archivos*, si tu rol tiene el permiso *Ver la papelera* (los administradores siempre, y ven todas). Sin él, la papelera funciona igual, pero solo un administrador puede restaurar.
+- **Qué ves:** lo borrado en tu carpeta personal y, en las compartidas, **lo que borraste tú**. Cada borrado es una fila: si borras `informe.txt`, creas otro y lo borras también, salen los dos, cada uno con su fecha.
+- **Arriba**, junto al título, cuántos elementos hay, cuánto ocupan y a los cuántos días se eliminan; debajo, una sola
+  barra: el buscador (y el filtro de carpetas, si hay varias) a la izquierda y, a la derecha, la vista (**Lista** o
+  **Explorador**, se recuerda la última), **Columnas** y **Vaciar**.
+- **Dos formas de verla.** En las dos, primero las carpetas y luego los
+  archivos, por nombre, con una columna **Tipo** (Carpeta o la extensión); pulsa una cabecera para ordenar por ella
+  (las carpetas siguen arriba, como en el explorador):
+  - **Lista:** la flecha de una carpeta la despliega en la misma tabla (y sus subcarpetas); el buscador filtra por
+    nombre y las casillas permiten elegir varios (también de dentro de una carpeta) para **restaurarlos** o
+    **eliminarlos para siempre** de una vez, con la barra de progreso.
+  - **Explorador:** ocupa el alto de la ventana (*Columnas* añade las de la Lista: dónde estaba, quién lo borró y
+    cuándo se elimina): a la izquierda tus carpetas de StorageWeb (con lo que ocupa su
+    papelera frente a su límite), en el centro lo borrado, con su propio desplazamiento (doble clic en una carpeta para
+    entrar), y a la derecha los datos de lo elegido, con **Restaurar**, **Restaurar en otra carpeta…** (eliges el
+    destino; si allí ya hay algo con ese nombre, se restaura con otro) y **Eliminar para siempre**.
+- **Dentro de una carpeta borrada:** pulsa su nombre para ver lo que tenía y navegar por sus carpetas. Ahí puedes
+  **restaurar un solo archivo o una subcarpeta** (vuelve a donde estaba dentro de la carpeta, que se crea si hace falta)
+  o eliminarlo para siempre; lo demás sigue en la papelera. *Restaurar la carpeta entera* la devuelve completa.
+- **Restaurar** lo devuelve a su sitio (si su carpeta ya no existe, se vuelve a crear). Si ahí ya hay algo con ese nombre, se pregunta: **Conservar los dos** (el restaurado se llama `informe (restaurado).txt`) o **Reemplazar** (el que hay ahora va a la papelera, así que tampoco se pierde). Si no cabe en la cuota, no se restaura hasta que haya sitio.
+- **Muchos elementos:** la tabla trae un trozo y, al bajar, el siguiente (*Mostrar más*); buscar y ordenar miran toda
+  la papelera, no solo lo que se ve. Una carpeta muy grande puede salir con su tamaño como «≥ …» un rato: se termina de
+  medir en segundo plano.
+- **Descargar sin restaurar:** el botón de descarga de cada fila (y *Descargar sin restaurar* en el detalle del
+  Explorador) baja un archivo tal cual o una carpeta en ZIP, sin sacarlo de la papelera. Hace falta poder descargar en
+  esa carpeta.
+- **Eliminar para siempre** y **Vaciar** (todo lo que ves, o lo de una carpeta con el filtro) no se pueden deshacer.
+- **Favoritos y enlaces:** las estrellas de lo borrado se apartan y vuelven al restaurar; los enlaces para compartir quedan quitados y no reviven.
+- **Recientes** enseña lo borrado en gris, *En la papelera*, con el botón **Restaurar**; lo eliminado para siempre ya no sale.
+- Lo que lleva mucho tiempo en la papelera, o lo más antiguo si ocupa demasiado, se elimina solo; la página dice cuándo.
 
 ## Compartir con un enlace
 

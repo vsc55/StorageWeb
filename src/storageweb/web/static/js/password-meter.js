@@ -129,7 +129,7 @@
           input.focus();
           input.select();
         })
-        .catch(function () { window.SW.alert(t("No password could be generated with the current rules.")); });
+        .catch(function () { window.SW.error(t("No password could be generated with the current rules.")); });
     });
   }
 

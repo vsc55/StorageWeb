@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Iterator
 
 from .. import patterns
+from ..db.repositories import audit
 from ..text import fold
 from ..i18n import _, format_size
 from . import backends, favorites, links, quota, storage
@@ -123,6 +124,44 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
                    else _("Could not copy «%(name)s»: %(error)s", name=name, error=reason))
         raise FilesError(message) from exc
     return dst_rel
+
+
+def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dict, dst_dir: str, *, move: bool,
+                  ip: str | None = None) -> str:
+    """Un elemento de «Mover a…» o «Copiar a…» (la web, y las tareas en segundo plano de ``core/jobs.py``): la cuota
+    del destino, :func:`transfer`, los favoritos y enlaces que lo siguen, el uso de la cuota y la auditoría. Devuelve
+    la ruta nueva; :class:`FilesError` (con el nombre) si ese no se puede. Los permisos los comprueba quien llama."""
+    action = "move" if move else "copy"
+    name = backends.name_of(str(raw or ""))
+    try:
+        rel = backends.clean_rel(raw)
+    except PathError as exc:
+        raise FilesError(_("Invalid path: %(path)s", path=raw)) from exc
+    size = 0
+    try:
+        size = 0 if move and src_root["name"] == dst_root["name"] else quota.size_of(src_root["backend"], rel)
+        quota.check(dst_root, cfg, size)  # mover dentro de la misma carpeta no ocupa más
+        new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move)
+    except quota.QuotaExceeded as exc:
+        audit.log(conn, "quota_exceeded", f"{dst_root['name']}:/{backends.join_rel(dst_dir, name)}",
+                  username=user["username"], ip=ip, detail=f"{action}:{size}")
+        raise FilesError(f"{name}: {exc.message}") from exc
+    except (PathError, FileNotFoundError) as exc:
+        # Otra persona lo movió o lo borró entre mirarlo y moverlo (el disco lo dice con PathError)
+        raise FilesError(_("«%(name)s» no longer exists.", name=name)) from exc
+    except ValueError as exc:
+        raise FilesError(str(exc)) from exc
+    except backends.BackendError as exc:
+        raise FilesError(f"{name}: {exc}") from exc
+    if move:
+        path_moved(conn, user, src_root["name"], rel, dst_root["name"], new_rel)
+    if size:
+        quota.record(dst_root, size)
+        if move:
+            quota.record(src_root, -size)
+    audit.log(conn, "rename" if move else "upload", f"{src_root['name']}:/{rel}", username=user["username"], ip=ip,
+              detail=f"{action}:{dst_root['name']}:/{new_rel}")
+    return new_rel
 
 
 # --------------------------------------------------------------------------- ZIP

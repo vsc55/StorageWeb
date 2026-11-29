@@ -5,6 +5,7 @@ from __future__ import annotations
 from flask import jsonify, render_template, request
 
 from .... import providers
+from ....core import advisories, jobs, links, trash
 from ....core import locations as location_core
 from ....core import maintenance
 from ....core import shares as share_core
@@ -38,6 +39,8 @@ def index():
                          or cfg["storage"]["create_shares"],
                "entries": share_core.entries(s)} for s in cfg["storage"]["shares"]]
     methods = [str(m.label) for m in providers.methods() if m.enabled(cfg)]
+    from ..settings.auth_forms import MFA_POLICY_LABELS  # noqa: PLC0415 (las etiquetas de la página de ajustes)
+    checked = (maintenance.state(conn).get(advisories.STATE_KEY) or {}).get("at")
     return render_template(
         "admin/overview.html", alerts=found, user_counts=users.counts(conn), groups=len(group_repo.list_all(conn)),
         online=len({r["user_id"] for r in sessions}), tokens=len(api_tokens.list_all(conn)), shares=shares,
@@ -46,7 +49,11 @@ def index():
         bans=len(bans), auto_bans=sum(1 for b in bans if b["automatic"]),
         public_url=cfg["network"]["public_url"], newest_backup=backups[0] if backups else None,
         backup_count=len(backups), db_size=maintenance.db_stats(conn, boot_config()["database"])["size"],
-        recent=audit.recent(conn, 6), z={zone.key: zone for zone in nav.ZONES})
+        recent=audit.recent(conn, 6), z={zone.key: zone for zone in nav.ZONES},
+        trash=trash.overview(conn, cfg), links_active=links.active_count(conn),
+        locations=len(cfg["storage"].get("locations") or []), jobs_running=jobs.running(),
+        mfa_policy=MFA_POLICY_LABELS.get(cfg["security"]["mfa_required"], cfg["security"]["mfa_required"]),
+        advisories_at=checked)
 
 
 @bp.route("/search")

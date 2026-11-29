@@ -87,7 +87,8 @@
     var create = document.createElement("button");
     create.type = "button";
     create.className = "btn btn-primary span2-start";
-    create.textContent = t("Create link");
+    create.appendChild(SW.icon("link", "icon-sm"));
+    create.appendChild(document.createTextNode(t("Create link")));
     panel.appendChild(error);
     panel.appendChild(create);
 
@@ -127,10 +128,11 @@
     var copy = document.createElement("button");
     copy.type = "button";
     copy.className = "btn btn-primary";
-    copy.textContent = t("Copy");
+    copy.appendChild(SW.icon("copy", "icon-sm"));
+    copy.appendChild(document.createTextNode(t("Copy")));
     copy.addEventListener("click", function () {
       input.select();
-      window.SW.copy(input.value).then(function (ok) { if (ok) copy.textContent = t("Copied"); });
+      window.SW.copy(input.value).then(function (ok) { if (ok) copy.lastChild.textContent = t("Copied"); });
     });
     row.appendChild(input);
     row.appendChild(copy);

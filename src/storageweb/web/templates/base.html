@@ -58,10 +58,22 @@
       {{ brand_logo() }}
       <span class="sr-only">{{ app_name }}</span>
     </a>
-    <a class="rail-item{% if request.blueprint == 'files' %} active{% endif %}" href="{{ url_for('files.index') }}"
-       {% if request.blueprint == 'files' %}aria-current="page"{% endif %}>
+    {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' %}
+    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.index') }}"
+       {% if on_files %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="rail-label">{{ _("Files") }}</span>
     </a>
+    {# Con sección propia: lo último abierto y la papelera (si se puede ver: trash.can_see) #}
+    <a class="rail-item{% if request.endpoint == 'files.recent' %} active{% endif %}" href="{{ url_for('files.recent') }}"
+       {% if request.endpoint == 'files.recent' %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span class="rail-label">{{ _("Recent") }}</span>
+    </a>
+    {% if can_trash %}
+    <a class="rail-item{% if request.blueprint == 'trash' %} active{% endif %}" href="{{ url_for('trash.index') }}"
+       {% if request.blueprint == 'trash' %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg><span class="rail-label">{{ _("Trash") }}</span>
+    </a>
+    {% endif %}
     {% if is_admin %}
     <div class="rail-group" role="group" aria-label="{{ _('Administration') }}">
       {% set on_overview = nav_page and nav_page.key == 'overview' %}
@@ -157,6 +169,13 @@
 {% endif %}
 <script src="{{ url_for('static', filename='js/common.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tables.js') }}"></script>
+{% if current_user %}
+{# Eliminar, mover y copiar varios en segundo plano (web/views/jobs.py): el modal y el aviso de la esquina #}
+<script type="application/json" id="jobs-config">{{ {'url': url_for('jobs.index')}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/jobs.js') }}"></script>
+{# Navegar sin recargar la web entera (static/js/softnav.js): cambia .app-main y vuelve a ejecutar #page-scripts #}
+<script src="{{ url_for('static', filename='js/softnav.js') }}"></script>
+{% endif %}
 {% if is_admin %}
 <dialog class="palette" id="admin-search" aria-label="{{ _('Search the administration') }}">
   <form method="get" action="{{ url_for('admin.search') }}" role="search" data-search-url="{{ url_for('admin.search', format='json') }}">
@@ -172,6 +191,12 @@
 </dialog>
 <script src="{{ url_for('static', filename='js/search.js') }}"></script>
 {% endif %}
-{% block scripts %}{% endblock %}
+<div id="page-scripts" hidden>{% block scripts %}{% endblock %}</div>
+{% set debug = dev_info() %}
+{% if debug %}
+{# Solo con «serve --dev»: lo que sabe el servidor de esta página, en la consola (static/js/debug.js) #}
+<script type="application/json" id="sw-debug">{{ debug|tojson }}</script>
+<script src="{{ url_for('static', filename='js/debug.js') }}"></script>
+{% endif %}
 </body>
 </html>

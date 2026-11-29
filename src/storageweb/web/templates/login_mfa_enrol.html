@@ -16,6 +16,6 @@
 {% endif %}
 {% set action = url_for('mfa.login_enrol') %}
 {% include "_mfa_setup.html" %}
-{{ post_button(url_for('mfa.login_cancel'), _("Back to sign-in"), btn='btn btn-ghost') }}
+{{ post_button(url_for('mfa.login_cancel'), _("Back to sign-in"), btn='btn btn-ghost', icon='back') }}
 {% endblock %}
 {% block scripts %}{% if passkeys_on %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}{% endblock %}

@@ -1,5 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
+{% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <div class="page-head">
@@ -9,17 +10,16 @@
     <p class="muted small">{{ _("Each folder, who enters and with which permission. Click a folder to change it.") }}</p>
   </div>
   <div class="inline">
-    <a class="btn btn-ghost" href="{{ url_for('groups.matrix_view') }}">{{ _("Access matrix") }}</a>
+    <a class="btn btn-ghost" href="{{ url_for('groups.matrix_view') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Access matrix") }}</a>
     {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
   </div>
 </div>
 {{ locked_notice(locked_message) }}
 
 {% if not rows %}
-<div class="empty card">
-  <p>{{ _("There are no shared folders: every user only sees their personal folder.") }}</p>
-  <a class="btn btn-primary" href="{{ url_for('access.folder_new') }}">{{ _("New shared folder") }}</a>
-</div>
+{% call empty_state('share', _("There are no shared folders"), _("Every user only sees their personal folder. A shared folder is one place for a team, with read or write access per group or person.")) %}
+  {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
+{% endcall %}
 {% else %}
 <div class="folder-list">
   {% for row in rows %}

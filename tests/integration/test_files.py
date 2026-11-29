@@ -19,7 +19,7 @@ def test_home_created_on_first_access(logged, home):
     client, _ = logged
     assert home.is_dir()
     html = client.get("/f/home/").get_data(as_text=True)
-    assert "Mi carpeta" in html and "Carpeta vacía" in html
+    assert "Mi carpeta" in html and "Esta carpeta está vacía" in html
 
 
 def test_upload_and_download(logged, home):
@@ -132,7 +132,7 @@ def test_delete_file_and_folder(logged, home):
     (home / "dir" / "sub" / "x").write_text("x")
     client.post("/delete/home/a.txt", data={"_csrf": token})
     client.post("/delete/home/dir", data={"_csrf": token})
-    assert list(home.iterdir()) == []
+    assert [p.name for p in home.iterdir()] == [".sw-trash"]           # a la papelera (tests/integration/test_trash.py)
 
 
 def test_cannot_delete_root(logged, home):

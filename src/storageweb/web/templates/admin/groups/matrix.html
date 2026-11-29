@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% from "admin/groups/_macros.html" import source_badge with context %}
 {% from "admin/_page.html" import locked_notice with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
@@ -10,16 +11,20 @@
     <p class="muted small">{{ _("What each group can do in each shared folder.") }} {{ _("Change a cell to give or remove access.") }}</p>
   </div>
   <div class="inline">
-    <a class="btn btn-ghost" href="{{ url_for('access.folders') }}">{{ _("Shared folders") }}</a>
+    <a class="btn btn-ghost" href="{{ url_for('access.folders') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"></use></svg>{{ _("Shared folders") }}</a>
     <a class="btn btn-primary" href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>
   </div>
 </div>
 
 {{ locked_notice(locked_message) }}
 {% if not shares %}
-  <div class="empty"><p>{{ _("There are no shared folders.") }} <a href="{{ url_for('access.folder_new') }}">{{ _("New shared folder") }}</a></p></div>
+  {% call empty_state('grid', _("There are no shared folders"), _("The matrix gives each group access to each shared folder: first make a shared folder.")) %}
+    <a class="btn btn-primary" href="{{ url_for('access.folder_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>
+  {% endcall %}
 {% elif not matrix %}
-  <div class="empty"><p>{{ _("There are no groups yet.") }} <a href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}">{{ _("New group") }}</a></p></div>
+  {% call empty_state('grid', _("There are no groups yet"), _("The matrix gives each group access to each shared folder: first make a group.")) %}
+    <a class="btn btn-primary" href="{{ url_for('groups.new', next=url_for('groups.matrix_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>
+  {% endcall %}
 {% else %}
 <div class="matrix-legend small muted">
   <span><span class="swatch swatch-write"></span>{{ _("Read and write") }}</span>

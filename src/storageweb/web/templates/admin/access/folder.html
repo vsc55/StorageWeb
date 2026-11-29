@@ -40,6 +40,10 @@
     <label class="check span2"><input type="checkbox" name="read_only" {% if share.read_only %}checked{% endif %}>
       <span>{{ _("Read only for everyone") }}
         <small class="muted">{{ _("Only downloading is allowed, administrators included, whatever the permission of each entry.") }}</small></span></label>
+    {# Papelera de esta carpeta (storage.shares[].trash); una carpeta nueva la tiene #}
+    <label class="check span2"><input type="checkbox" name="trash" {% if share.trash is not defined or share.trash %}checked{% endif %}>
+      <span>{{ _("Trash in this folder") }}
+        <small class="muted">{% if trash_enabled %}{{ _("What is deleted here can be restored. Off, it is deleted for good at once.") }}{% else %}{{ _("The trash is off for all folders (System → Trash).") }}{% endif %}{% if trash_slow %} {{ _("In this storage moving is copying and deleting each file: sending a large folder to the trash takes a while.") }}{% endif %}</small></span></label>
     <label>{{ _("Quota (MB)") }}
       <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb or 0 }}">
       <small class="muted">{{ _("0 = no quota.") }} {% if cfg_quota_enforce %}{{ _("What does not fit cannot be uploaded.") }}{% else %}{{ _("It only warns (from 90%% and when exceeded).") }}{% endif %}</small></label>

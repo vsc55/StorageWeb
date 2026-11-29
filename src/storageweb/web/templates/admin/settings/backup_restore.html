@@ -34,7 +34,7 @@
       <label class="span2">{{ _("Type %(word)s to confirm", word=word) }}
         <input type="text" name="confirm" required autocomplete="off" spellcheck="false" class="mono" placeholder="{{ word }}"></label>
       <div class="span2 form-actions">
-        <button class="btn btn-danger" type="submit">{{ _("Restore this backup") }}</button>
+        <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore this backup") }}</button>
         <a class="btn btn-ghost" href="{{ url_for('settings.section', name='backups') }}">{{ _("Cancel") }}</a>
       </div>
     </form>

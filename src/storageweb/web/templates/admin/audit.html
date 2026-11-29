@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Audit") }} · {{ app_name }}{% endblock %}
 {% macro pager(where) %}
 {# La misma paginación encima y debajo de la tabla, con los registros por página #}
@@ -14,29 +15,32 @@
         <select name="per_page" class="js-autosubmit" aria-label="{{ _('Per page') }}">
           {% for n in PAGE_SIZES %}<option value="{{ n }}" {% if n == page_size %}selected{% endif %}>{{ n }}</option>{% endfor %}
         </select></label>
-      <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
+      <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button></noscript>
     </form>
     {% if pages > 1 %}
     {% if page > 1 %}
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=1)) }}">{{ _("First") }}</a>
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page - 1)) }}">{{ _("Previous") }}</a>
+    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</a>
+    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page - 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
     {% else %}
-    <button class="btn btn-small" type="button" disabled>{{ _("First") }}</button>
-    <button class="btn btn-small" type="button" disabled>{{ _("Previous") }}</button>
+    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</button>
+    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</button>
     {% endif %}
     <span class="small muted">{{ _("Page %(page)s of %(pages)s", page=page, pages=pages) }}</span>
     {% if page < pages %}
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page + 1)) }}">{{ _("Next") }}</a>
-    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=pages)) }}">{{ _("Last") }}</a>
+    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=page + 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>
+    <a class="btn btn-small" href="{{ url_for('admin.audit_log', **dict(args, page=pages)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</a>
     {% else %}
-    <button class="btn btn-small" type="button" disabled>{{ _("Next") }}</button>
-    <button class="btn btn-small" type="button" disabled>{{ _("Last") }}</button>
+    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</button>
+    <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</button>
     {% endif %}
     {% endif %}
+    {# Arriba, el botón Columnas en la misma línea (tables.js lo pone aquí: data-tools de la tabla) #}
+    {% if where == 'top' %}<span id="audit-tools" class="table-tools-slot"></span>{% endif %}
   </span>
 </nav>
 {% endmacro %}
 
+{% set soft_nav = "/admin/audit" %}
 {% block admin_content %}
 <div class="page-head"><h1>{{ _("Audit") }}</h1>
   <a class="small" href="{{ url_for('settings.section', name='audit_settings') }}">{{ _("Retention, levels and SIEM") }}</a></div>
@@ -49,13 +53,13 @@
       <option value="">{{ _("All levels") }}</option>
       {% for lv in audit_levels[1:] %}<option value="{{ lv }}" {% if level_filter == lv %}selected{% endif %}>{{ _("%(level)s and above", level=level_label(lv)) }}</option>{% endfor %}
     </select></label>
-  <button class="btn" type="submit">{{ _("Filter") }}</button>
-  {% if user_filter or action_filter or level_filter %}<a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}">{{ _("Clear") }}</a>{% endif %}
-  <a class="btn btn-ghost" href="{{ url_for('admin.audit_export', user=user_filter or None, action=action_filter or None, level=level_filter or None) }}">{{ _("Export CSV") }}</a>
+  <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"></use></svg>{{ _("Filter") }}</button>
+  {% if user_filter or action_filter or level_filter %}<a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+  <a class="btn btn-ghost" data-no-soft href="{{ url_for('admin.audit_export', user=user_filter or None, action=action_filter or None, level=level_filter or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export CSV") }}</a>
 </form>
 
 {{ pager('top') }}
-<table class="files small" data-table="audit" data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
+<table class="files small" data-table="audit" data-tools="#audit-tools" data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
   <thead><tr><th data-sort-server="ts">{{ _("Date") }}</th><th data-sort-server="level">{{ _("Level") }}</th><th data-sort-server="user">{{ _("User") }}</th><th data-sort-server="action">{{ _("Action") }}</th><th data-sort-server="target">{{ _("Object") }}</th>
              <th data-sort-server="ip">IP</th><th>{{ _("Detail") }}</th></tr></thead>
   <tbody>
@@ -76,7 +80,7 @@
       <td class="muted">{{ r['detail'] or '' }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="7" class="muted">{{ _("No entries.") }}</td></tr>
+    <tr class="row-empty"><td colspan="7">{{ empty_state('list', _("No entries"), _("Nothing matches these filters: widen the dates or remove a filter."), compact=True) }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
@@ -96,7 +100,7 @@
       <dt>{{ _("Detail") }}</dt><dd class="audit-long"><span data-f="detail"></span><dl class="audit-pairs" hidden></dl></dd>
       <dt>{{ _("Entry") }}</dt><dd class="muted small mono" data-f="id"></dd>
     </dl>
-    <button type="button" class="btn btn-small audit-copy">{{ _("Copy as JSON") }}</button>
+    <button type="button" class="btn btn-small audit-copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy as JSON") }}</button>
   </div>
 </template>
 {% endblock %}

@@ -29,8 +29,16 @@ Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni bo
 | Eliminar | ✔ | ✘ | ✘ |
 | Editar archivos de texto | ✔ | ✘ | ✘ |
 | Compartir con enlaces | ✔ | ✘ | ✔ (solo para descargar) |
+| Ver la papelera | ✔ (todas) | ✘ | ✘ |
 
 *Editar archivos de texto* deja cambiar y guardar desde el visor los archivos de texto en UTF-8 que se pueden ver (botón **Editar**); es aparte de *Subir* y *Eliminar*, que son los que pide la unidad de red para sobrescribir. Con un token de solo lectura no se edita.
+
+*Ver la papelera* deja ver, restaurar y eliminar para siempre lo borrado en la carpeta personal propia y lo que
+uno mismo borró en las compartidas ([Papelera](almacenamiento.md#papelera)). Sin él, lo borrado también va a la papelera,
+pero solo lo restaura un administrador. Para dárselo a un grupo, un rol propio con el permiso y ese rol al grupo.
+Quien lo tiene (y los administradores) puede además **eliminar para siempre sin pasar por la papelera** al borrar: lo
+mismo que podría hacer borrando y vaciándola después. A los demás, la papelera les protege también de un borrado
+malintencionado.
 
 *Compartir con enlaces* deja crear [enlaces para gente sin cuenta](#enlaces-para-compartir) de lo que la persona
 puede descargar (y buzones donde puede subir). En una carpeta de solo lectura, solo enlaces para descargar.

@@ -19,6 +19,7 @@ from .base import BackendError, Entry, RangedReader, RemoteBackend, clean_rel, j
 
 class ObjectStoreBackend(RemoteBackend):
     unlimited_space = True  # almacenamiento de objetos: sin tamaño fijo
+    slow_move = True        # no hay renombrar: mover es copiar cada objeto y borrarlo
     prefix = ""             # dónde va todo dentro del bucket o contenedor (relativo, sin barra al final)
 
     # ------------------------------------------------------------------ lo que pone cada servicio

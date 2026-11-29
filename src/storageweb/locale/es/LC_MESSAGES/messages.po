@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 15:24+0100\n"
+"POT-Creation-Date: 2026-11-29 01:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -405,6 +405,7 @@ msgid "required, not set up"
 msgstr "obligatoria, sin configurar"
 
 #: storageweb/cli/security.py storageweb/settings/fields.py
+#: storageweb/web/templates/admin/overview.html
 msgid "off"
 msgstr "desactivado"
 
@@ -771,7 +772,8 @@ msgstr "sí"
 msgid "(template)"
 msgstr "(plantilla)"
 
-#: storageweb/core/accounts.py storageweb/web/guards.py storageweb/web/views/mfa.py
+#: storageweb/core/accounts.py storageweb/core/jobs.py storageweb/web/guards.py
+#: storageweb/web/views/mfa.py
 msgid "Your account is disabled."
 msgstr "Tu cuenta está deshabilitada."
 
@@ -1022,7 +1024,7 @@ msgstr "Ocupa más de %(size)s."
 msgid "A whole folder of StorageWeb cannot be moved or copied."
 msgstr "No se puede mover ni copiar una carpeta de StorageWeb entera."
 
-#: storageweb/core/files.py
+#: storageweb/core/files.py storageweb/core/trash.py
 #, python-format
 msgid "«%(name)s» no longer exists."
 msgstr "«%(name)s» ya no existe."
@@ -1037,7 +1039,7 @@ msgstr "«%(name)s» ya está en esa carpeta."
 msgid "«%(name)s» cannot be moved or copied into itself."
 msgstr "«%(name)s» no se puede mover ni copiar dentro de sí misma."
 
-#: storageweb/core/files.py
+#: storageweb/core/files.py storageweb/core/trash.py storageweb/web/views/jobs.py
 msgid "The destination folder does not exist."
 msgstr "La carpeta de destino no existe."
 
@@ -1055,6 +1057,11 @@ msgstr "No se ha podido mover «%(name)s»: %(error)s"
 #, python-format
 msgid "Could not copy «%(name)s»: %(error)s"
 msgstr "No se ha podido copiar «%(name)s»: %(error)s"
+
+#: storageweb/core/files.py storageweb/core/storage.py storageweb/core/trash.py
+#, python-format
+msgid "Invalid path: %(path)s"
+msgstr "Ruta no válida: %(path)s"
 
 #: storageweb/core/groups.py storageweb/providers/local/method.py
 msgid "Local"
@@ -1145,6 +1152,41 @@ msgstr "%(count)s infracciones en %(minutes)s minutos (la última: %(kind)s)"
 msgid "You cannot block the address you are using (%(ip)s)."
 msgstr "No puedes bloquear la dirección que estás usando (%(ip)s)."
 
+#: storageweb/core/jobs.py
+msgid "Unknown action."
+msgstr "Acción desconocida."
+
+#: storageweb/core/jobs.py
+msgid "Nothing selected."
+msgstr "No hay nada elegido."
+
+#: storageweb/core/jobs.py
+#, python-format
+msgid "Too many items at once (at most %(num)s)."
+msgstr "Demasiados elementos a la vez (como mucho %(num)s)."
+
+#: storageweb/core/jobs.py
+#, python-format
+msgid "You already have %(num)s operations running: wait for one to finish."
+msgstr "Ya tienes %(num)s operaciones en marcha: espera a que termine alguna."
+
+#: storageweb/core/jobs.py
+msgid "You no longer have access to this folder."
+msgstr "Ya no tienes acceso a esta carpeta."
+
+#: storageweb/core/jobs.py
+msgid "You are no longer allowed to do this here."
+msgstr "Ya no puedes hacer esto aquí."
+
+#: storageweb/core/jobs.py storageweb/core/trash.py
+#, python-format
+msgid "«%(name)s» is no longer in the trash."
+msgstr "«%(name)s» ya no está en la papelera."
+
+#: storageweb/core/jobs.py
+msgid "Something went wrong on the server."
+msgstr "Algo ha fallado en el servidor."
+
 #: storageweb/core/links.py storageweb/web/js_messages.py
 msgid "View and download"
 msgstr "Ver y descargar"
@@ -1227,7 +1269,8 @@ msgstr "Caducado"
 msgid "No downloads left"
 msgstr "Sin descargas"
 
-#: storageweb/core/links.py
+#: storageweb/core/links.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html
 msgid "Deleted"
 msgstr "Borrado"
 
@@ -1325,7 +1368,7 @@ msgid_plural "%(num)s in all"
 msgstr[0] "%(num)s en total"
 msgstr[1] "%(num)s en total"
 
-#: storageweb/core/links.py
+#: storageweb/core/links.py storageweb/web/templates/admin/overview.html
 #, python-format
 msgid "%(num)s active"
 msgid_plural "%(num)s active"
@@ -1603,6 +1646,10 @@ msgstr "Editar archivos de texto"
 msgid "Share with links"
 msgstr "Compartir con enlaces"
 
+#: storageweb/core/permissions.py storageweb/core/trash.py
+msgid "See the trash"
+msgstr "Ver la papelera"
+
 #: storageweb/core/posture.py
 msgid "HTTPS and the public address"
 msgstr "HTTPS y la dirección pública"
@@ -1859,7 +1906,8 @@ msgid "None known on %(date)s."
 msgstr "Ninguna conocida el %(date)s."
 
 #: storageweb/core/posture.py storageweb/settings/fields.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile.py
+#: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/views/profile.py
 msgid "Share links"
 msgstr "Enlaces para compartir"
 
@@ -1991,12 +2039,7 @@ msgstr "Esta carpeta es una ruta de red fuera de las carpetas del servidor permi
 msgid "This folder is outside the allowed server folders."
 msgstr "Esta carpeta está fuera de las carpetas del servidor permitidas."
 
-#: storageweb/core/storage.py storageweb/web/views/files.py
-#, python-format
-msgid "Invalid path: %(path)s"
-msgstr "Ruta no válida: %(path)s"
-
-#: storageweb/core/storage.py
+#: storageweb/core/storage.py storageweb/core/trash.py
 msgid "My folder"
 msgstr "Mi carpeta"
 
@@ -2030,7 +2073,7 @@ msgstr "carpeta de solo lectura"
 msgid "The configured folder does not exist on the server."
 msgstr "La carpeta configurada no existe en el servidor."
 
-#: storageweb/core/storage.py
+#: storageweb/core/storage.py storageweb/core/trash.py
 #, python-format
 msgid "«%(name)s» is not allowed here."
 msgstr "«%(name)s» no está permitido aquí."
@@ -2091,6 +2134,41 @@ msgstr "Los tokens que nadie usa es mejor revocarlos: si se filtra uno, sigue si
 #: storageweb/core/tokens.py
 msgid "See the tokens"
 msgstr "Ver los tokens"
+
+#: storageweb/core/trash.py
+#, python-format
+msgid "Personal folder of %(name)s"
+msgstr "Carpeta personal de %(name)s"
+
+#: storageweb/core/trash.py storageweb/web/views/files.py
+msgid "This folder is read-only."
+msgstr "Esta carpeta es de solo lectura."
+
+#: storageweb/core/trash.py
+#, python-format
+msgid "There is already an item called «%(name)s» there."
+msgstr "Ya hay un elemento llamado «%(name)s» ahí."
+
+#: storageweb/core/trash.py
+msgid "restored"
+msgstr "restaurado"
+
+#: storageweb/core/trash.py
+#, python-format
+msgid "«%(name)s» is a file now: the item cannot go back inside it."
+msgstr "«%(name)s» ahora es un archivo: no se puede volver a poner dentro."
+
+#: storageweb/core/trash.py
+#, python-format
+msgid "The trash of %(num)s folder is almost full"
+msgid_plural "The trash of %(num)s folders is almost full"
+msgstr[0] "La papelera de %(num)s carpeta está casi llena"
+msgstr[1] "La papelera de %(num)s carpetas está casi llena"
+
+#: storageweb/core/trash.py
+#, python-format
+msgid "When it passes its limit, the cleanup deletes the oldest for good: %(names)s."
+msgstr "Al pasar de su límite, la limpieza elimina para siempre lo más antiguo: %(names)s."
 
 #: storageweb/core/uploads.py
 msgid "Invalid file size"
@@ -2251,9 +2329,12 @@ msgstr "Cuánto se espera al servidor antes de darlo por fallido. Súbelo para u
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/templates/_file_rows.html
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 #: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/system.html
-#: storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/trash.html
 msgid "Folder"
 msgstr "Carpeta"
 
@@ -3288,7 +3369,7 @@ msgstr "Dónde están las carpetas personales"
 
 #: storageweb/settings/fields.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/locations/index.html storageweb/web/templates/admin/overview.html
 #: storageweb/web/templates/admin/settings/storage.html storageweb/web/views/locations.py
 msgid "Storage locations"
 msgstr "Almacenamiento externo"
@@ -3297,9 +3378,39 @@ msgstr "Almacenamiento externo"
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/form.html
 #: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/matrix.html
-#: storageweb/web/views/access.py
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/views/access.py
 msgid "Shared folders"
 msgstr "Carpetas compartidas"
+
+#: storageweb/settings/fields.py storageweb/web/nav.py storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/base.html
+#: storageweb/web/templates/trash.html storageweb/web/templates/trash_item.html
+#: storageweb/web/views/jobs.py
+msgid "Trash"
+msgstr "Papelera"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+msgid "Trash in personal folders"
+msgstr "Papelera en las carpetas personales"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+msgid "The trash counts for the quota"
+msgstr "La papelera cuenta para la cuota"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep deleted items (days)"
+msgstr "Conservar lo borrado (días)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Largest trash (percent)"
+msgstr "Tamaño máximo de la papelera (porcentaje)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Largest trash (MB)"
+msgstr "Tamaño máximo de la papelera (MB)"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/views/settings/forms.py
@@ -3569,7 +3680,7 @@ msgstr "Ilustración del inicio de sesión"
 msgid "Sign-in image"
 msgstr "Imagen del inicio de sesión"
 
-#: storageweb/settings/fields.py
+#: storageweb/settings/fields.py storageweb/web/templates/admin/overview.html
 msgid "empty"
 msgstr "vacío"
 
@@ -4189,7 +4300,11 @@ msgstr ""
 "Tus últimos cambios en este archivo no se guardaron (puede que tu sesión hubiera terminado). "
 "¿Recuperarlos?"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
+#: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/trash_conflict.html
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -4290,6 +4405,169 @@ msgstr "¿Eliminar %(num)s elementos? No se puede deshacer."
 
 #: storageweb/web/js_messages.py
 #, python-format
+msgid "Move %(num)s items to the trash?"
+msgstr "¿Mover %(num)s elementos a la papelera?"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_file_rows.html
+msgid "Move to the trash"
+msgstr "Mover a la papelera"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/user_import.html
+#, python-format
+msgid "%(num)s selected"
+msgstr "%(num)s seleccionadas"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_item_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
+#: storageweb/web/templates/trash_item.html
+#, python-format
+msgid "Delete «%(name)s» for good? This cannot be undone."
+msgstr "¿Eliminar «%(name)s» para siempre? No se puede deshacer."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Restore «%(name)s» to…"
+msgstr "Restaurar «%(name)s» en…"
+
+#: storageweb/web/js_messages.py
+msgid "Top"
+msgstr "Inicio"
+
+#: storageweb/web/js_messages.py
+msgid "No folders inside."
+msgstr "No tiene carpetas dentro."
+
+#: storageweb/web/js_messages.py
+msgid "You cannot upload to any folder."
+msgstr "No puedes subir a ninguna carpeta."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Restoring %(num)s items"
+msgstr "Restaurando %(num)s elementos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Deleting %(num)s items for good"
+msgstr "Eliminando para siempre %(num)s elementos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s restored."
+msgstr "%(done)s de %(total)s restaurados."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s deleted for good."
+msgstr "%(done)s de %(total)s eliminados para siempre."
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_file_rows.html
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_item_rows.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_rows.html storageweb/web/templates/trash_item.html
+msgid "Delete for good"
+msgstr "Eliminar para siempre"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Emptying the trash (%(num)s items)"
+msgstr "Vaciando la papelera (%(num)s elementos)"
+
+#: storageweb/web/js_messages.py
+msgid "Leave this page? The changes you made will be lost."
+msgstr "¿Salir de esta página? Se perderán los cambios que has hecho."
+
+#: storageweb/web/js_messages.py
+msgid "Leave"
+msgstr "Salir"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/recent.html
+msgid "Reload"
+msgstr "Recargar"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_rows.html
+msgid "Download without restoring"
+msgstr "Descargar sin restaurar"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_item_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
+msgid "Download as ZIP without restoring"
+msgstr "Descargar en ZIP sin restaurar"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Deleting %(num)s items"
+msgstr "Eliminando %(num)s elementos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Moving %(num)s items"
+msgstr "Moviendo %(num)s elementos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Copying %(num)s items"
+msgstr "Copiando %(num)s elementos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s deleted."
+msgstr "%(done)s de %(total)s eliminados."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s moved."
+msgstr "%(done)s de %(total)s movidos."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s copied."
+msgstr "%(done)s de %(total)s copiados."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s went to the trash."
+msgstr "%(num)s a la papelera."
+
+#: storageweb/web/js_messages.py
+msgid "Cancelled."
+msgstr "Cancelado."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Stopped: %(reason)s"
+msgstr "Se paró: %(reason)s"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s could not be done."
+msgstr "%(num)s no se han podido hacer."
+
+#: storageweb/web/js_messages.py
+msgid "See how it is going"
+msgstr "Ver cómo va"
+
+#: storageweb/web/js_messages.py
+msgid "See the result"
+msgstr "Ver el resultado"
+
+#: storageweb/web/js_messages.py
+msgid "Keep working in the background"
+msgstr "Seguir en segundo plano"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Now: %(name)s"
+msgstr "Ahora: %(name)s"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_file_rows.html
+msgid "It may take a while: this storage copies each file to move it."
+msgstr "Puede tardar: este almacenamiento copia cada archivo para moverlo."
+
+#: storageweb/web/js_messages.py
+#, python-format
 msgid "%(count)s unsaved changes"
 msgstr "%(count)s cambios sin guardar"
 
@@ -4345,7 +4623,7 @@ msgstr "En 1 día"
 msgid "After %(num)s days"
 msgstr "En %(num)s días"
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/trash.html
 msgid "No limit"
 msgstr "Sin límite"
 
@@ -4561,12 +4839,13 @@ msgstr "aquí"
 msgid "Accept"
 msgstr "Aceptar"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/_user_password_form.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/admin/_user_password_form.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/backup_restore.html
 #: storageweb/web/templates/admin/settings/entra_register.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/connect.html storageweb/web/templates/edit.html
-#: storageweb/web/templates/mfa_setup.html
+#: storageweb/web/templates/mfa_setup.html storageweb/web/templates/trash_conflict.html
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -4675,6 +4954,7 @@ msgstr "Enlaces para gente sin cuenta y buzones"
 #: storageweb/web/nav.py storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/roles/form.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/roles/panel.html storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/trash.html
 msgid "Roles"
 msgstr "Roles"
 
@@ -4711,7 +4991,8 @@ msgstr "Estado de la seguridad"
 msgid "Key figures, what is right and what to review, and the latest security events"
 msgstr "Cifras clave, qué está bien y qué revisar, y los últimos sucesos de seguridad"
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Vulnerabilities"
 msgstr "Vulnerabilidades"
 
@@ -4814,6 +5095,10 @@ msgid "Hidden files, largest file and folders with many items"
 msgstr "Ocultos, tamaño máximo y carpetas con muchos elementos"
 
 #: storageweb/web/nav.py
+msgid "Restoring what is deleted: how long, how much and the quota"
+msgstr "Recuperar lo borrado: cuánto tiempo, cuánto espacio y la cuota"
+
+#: storageweb/web/nav.py
 msgid "File preview"
 msgstr "Vista previa"
 
@@ -4866,7 +5151,8 @@ msgstr "Configuración · se aplica al guardar"
 msgid "Operation · applies at once"
 msgstr "Operación · se aplica al momento"
 
-#: storageweb/web/search.py storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/web/search.py storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/settings/backups.html
@@ -4875,6 +5161,7 @@ msgstr "Operación · se aplica al momento"
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/browse.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/trash_item.html
 msgid "Actions"
 msgstr "Acciones"
 
@@ -4909,7 +5196,7 @@ msgstr "Crítico"
 msgid "Folder not found"
 msgstr "Carpeta no encontrada"
 
-#: storageweb/web/api/uploads.py
+#: storageweb/web/api/uploads.py storageweb/web/views/trash.py
 msgid "You are not allowed to upload files here"
 msgstr "No tienes permiso para subir archivos aquí"
 
@@ -4939,17 +5226,31 @@ msgstr "Falta el parámetro offset"
 msgid "%(ext)s file"
 msgstr "Archivo %(ext)s"
 
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/admin/settings/backup_restore.html
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_trash_item_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
+#: storageweb/web/templates/_trash_rows.html
+#: storageweb/web/templates/admin/settings/backup_restore.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "File"
 msgstr "Archivo"
 
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/admin/_user_import_rows.html
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_rows.html storageweb/web/templates/admin/_user_import_rows.html
 #: storageweb/web/templates/admin/groups/_import_rows.html storageweb/web/templates/admin/users.html
 #, python-format
 msgid "Select %(name)s"
 msgstr "Seleccionar %(name)s"
+
+#: storageweb/web/templates/_file_rows.html
+#, python-format
+msgid "Move the folder «%(name)s» and all its contents to the trash?"
+msgstr "¿Mover la carpeta «%(name)s» y todo su contenido a la papelera?"
+
+#: storageweb/web/templates/_file_rows.html
+#, python-format
+msgid "Move «%(name)s» to the trash?"
+msgstr "¿Mover «%(name)s» a la papelera?"
 
 #: storageweb/web/templates/_file_rows.html
 #, python-format
@@ -5017,8 +5318,16 @@ msgstr[0] "%(num)s suceso"
 msgstr[1] "%(num)s sucesos"
 
 #: storageweb/web/templates/_link_filter.html
-msgid "No deleted link keeps history."
-msgstr "Ningún enlace borrado conserva historial."
+msgid "No deleted link keeps history"
+msgstr "Ningún enlace borrado guarda historial"
+
+#: storageweb/web/templates/_link_filter.html
+msgid ""
+"When a link is purged (expired or removed, after the days set in Share links), its history stays "
+"here."
+msgstr ""
+"Cuando un enlace se purga (caducado o quitado, pasados los días de Enlaces para compartir), aquí "
+"queda su historial."
 
 #: storageweb/web/templates/_link_filter.html
 msgid "with password"
@@ -5162,6 +5471,158 @@ msgstr "Casi lleno"
 msgid "What you can do"
 msgstr "Qué puedes hacer"
 
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/browse.html
+msgid "Folders"
+msgstr "Carpetas"
+
+#: storageweb/web/templates/_trash_explorer.html
+#, python-format
+msgid "%(percent)s%% of its limit"
+msgstr "%(percent)s%% de su límite"
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "The bar: how much of its limit the trash of each folder holds."
+msgstr "La barra: cuánto de su límite ocupa la papelera de cada carpeta."
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/browse.html
+msgid "Contents"
+msgstr "Contenido"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/user_form.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash_item.html
+msgid "Path"
+msgstr "Ruta"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
+#: storageweb/web/templates/trash_item.html
+msgid "Name"
+msgstr "Nombre"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash_item.html
+msgid "Type"
+msgstr "Tipo"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
+#: storageweb/web/templates/trash_item.html
+msgid "Size"
+msgstr "Tamaño"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+msgid "Where it was"
+msgstr "Dónde estaba"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+msgid "Deleted by"
+msgstr "Borrado por"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+msgid "Deleted for good"
+msgstr "Se elimina"
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Click to see its details; double click a folder to open it."
+msgstr "Pulsa para ver sus datos; doble clic en una carpeta para entrar."
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Select something to see where it was and restore it."
+msgstr "Elige algo para ver dónde estaba y restaurarlo."
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Restore to another folder…"
+msgstr "Restaurar en otra carpeta…"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/_user_import_rows.html
+#: storageweb/web/templates/admin/groups/_import_rows.html storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/browse.html storageweb/web/templates/share.html
+msgid "Open"
+msgstr "Abrir"
+
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/browse.html
+msgid "Folder of StorageWeb"
+msgstr "Carpeta de StorageWeb"
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Restore here"
+msgstr "Restaurar aquí"
+
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_rows.html
+#, python-format
+msgid "Download «%(name)s»"
+msgstr "Descargar «%(name)s»"
+
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_rows.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/trash_item.html
+#, python-format
+msgid "Restore «%(name)s» to where it was"
+msgstr "Restaurar «%(name)s» donde estaba"
+
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/browse.html
+msgid "Clear selection"
+msgstr "Quitar selección"
+
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/browse.html
+msgid "Select all"
+msgstr "Seleccionar todo"
+
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
+msgid "See what is inside"
+msgstr "Ver lo que tiene dentro"
+
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
+msgid "network drive"
+msgstr "unidad de red"
+
+#: storageweb/web/templates/_trash_list_rows.html
+msgid "Nothing in the trash is called like that."
+msgstr "Nada en la papelera se llama así."
+
+#: storageweb/web/templates/_trash_macros.html
+msgid "today"
+msgstr "hoy"
+
+#: storageweb/web/templates/_trash_macros.html
+#, python-format
+msgid "in %(num)d day"
+msgid_plural "in %(num)d days"
+msgstr[0] "en %(num)d día"
+msgstr[1] "en %(num)d días"
+
+#: storageweb/web/templates/_trash_macros.html
+#, python-format
+msgid "Show more (%(num)d left)"
+msgid_plural "Show more (%(num)d left)"
+msgstr[0] "Mostrar más (queda %(num)d)"
+msgstr[1] "Mostrar más (quedan %(num)d)"
+
+#: storageweb/web/templates/_trash_macros.html
+msgid "Show more"
+msgstr "Mostrar más"
+
+#: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
+msgid "Empty folder"
+msgstr "Carpeta vacía"
+
 #: storageweb/web/templates/base.html storageweb/web/templates/profile.html
 msgid "Theme"
 msgstr "Tema"
@@ -5173,6 +5634,10 @@ msgstr "Principal"
 #: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/base.html
 msgid "Files"
 msgstr "Archivos"
+
+#: storageweb/web/templates/base.html storageweb/web/templates/recent.html
+msgid "Recent"
+msgstr "Recientes"
 
 #: storageweb/web/templates/base.html
 msgid "Administration"
@@ -5223,10 +5688,6 @@ msgstr "abrir"
 msgid "Settings take you to the exact field"
 msgstr "Los ajustes llevan al campo exacto"
 
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-msgid "Folders"
-msgstr "Carpetas"
-
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/recent.html
 msgid "Favorites"
@@ -5237,27 +5698,17 @@ msgstr "Favoritos"
 msgid "Remove «%(name)s» from favorites"
 msgstr "Quitar «%(name)s» de favoritos"
 
-#: storageweb/web/templates/browse.html storageweb/web/templates/recent.html
-msgid "Recent"
-msgstr "Recientes"
-
 #: storageweb/web/templates/browse.html
 msgid "Locations"
 msgstr "Ubicaciones"
 
 #: storageweb/web/templates/browse.html
-msgid "Contents"
-msgstr "Contenido"
-
-#: storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/user_form.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/browse.html
-msgid "Path"
-msgstr "Ruta"
-
-#: storageweb/web/templates/browse.html
 msgid "Add this folder to favorites"
 msgstr "Añadir esta carpeta a favoritos"
+
+#: storageweb/web/templates/browse.html
+msgid "Reload this folder"
+msgstr "Recargar esta carpeta"
 
 #: storageweb/web/templates/browse.html
 msgid "Filter in this folder; Enter searches all your folders"
@@ -5313,38 +5764,12 @@ msgstr "Copiar a…"
 msgid "Share link"
 msgstr "Compartir enlace"
 
-#: storageweb/web/templates/browse.html
-msgid "Clear selection"
-msgstr "Quitar selección"
-
-#: storageweb/web/templates/admin/_user_import_results.html
-#: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/browse.html
-msgid "Select all"
-msgstr "Seleccionar todo"
-
-#: storageweb/web/templates/admin/_user_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-msgid "Name"
-msgstr "Nombre"
-
-#: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-msgid "Size"
-msgstr "Tamaño"
-
 #: storageweb/web/templates/browse.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html
 msgid "Modified"
 msgstr "Modificado"
 
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/browse.html storageweb/web/templates/trash_item.html
 msgid "Parent folder"
 msgstr "Carpeta superior"
 
@@ -5352,9 +5777,18 @@ msgstr "Carpeta superior"
 msgid "No items match the filter."
 msgstr "Ningún elemento coincide con el filtro."
 
+#: storageweb/web/templates/browse.html storageweb/web/templates/share.html
+#: storageweb/web/templates/trash_item.html
+msgid "This folder is empty"
+msgstr "Esta carpeta está vacía"
+
 #: storageweb/web/templates/browse.html
-msgid "Empty folder"
-msgstr "Carpeta vacía"
+msgid "Drag files or folders here, or use «Upload files»."
+msgstr "Arrastra aquí archivos o carpetas, o usa «Subir archivos»."
+
+#: storageweb/web/templates/browse.html
+msgid "There is nothing here yet."
+msgstr "Aquí todavía no hay nada."
 
 #: storageweb/web/templates/browse.html
 #, python-format
@@ -5393,7 +5827,7 @@ msgstr "Cargar más"
 msgid "max. %(size)s MB per file"
 msgstr "máx. %(size)s MB por archivo"
 
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
 msgid "no size limit"
 msgstr "sin límite de tamaño"
 
@@ -5406,7 +5840,8 @@ msgstr "Arrastra aquí archivos o carpetas para subirlos (%(limit)s; las subidas
 msgid "Details"
 msgstr "Detalle"
 
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash.html
 #, python-format
 msgid "%(num)d item"
 msgid_plural "%(num)d items"
@@ -5416,21 +5851,6 @@ msgstr[1] "%(num)d elementos"
 #: storageweb/web/templates/browse.html
 msgid "Select a file or folder to see its details."
 msgstr "Selecciona un archivo o una carpeta para ver su detalle."
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-msgid "Type"
-msgstr "Tipo"
-
-#: storageweb/web/templates/admin/_user_import_rows.html
-#: storageweb/web/templates/admin/groups/_import_rows.html storageweb/web/templates/admin/overview.html
-#: storageweb/web/templates/browse.html storageweb/web/templates/share.html
-msgid "Open"
-msgstr "Abrir"
-
-#: storageweb/web/templates/browse.html
-msgid "Folder of StorageWeb"
-msgstr "Carpeta de StorageWeb"
 
 #: storageweb/web/templates/connect.html
 #, python-format
@@ -5557,6 +5977,7 @@ msgid "Heading"
 msgstr "Título"
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/edit.html
+#: storageweb/web/templates/trash.html
 msgid "List"
 msgstr "Lista"
 
@@ -5751,7 +6172,7 @@ msgstr "Usar una cuenta local"
 msgid "No sign-in method is enabled. Check config.json."
 msgstr "No hay ningún método de inicio de sesión activado. Revisa config.json."
 
-#: storageweb/web/templates/admin/settings/_auth_tabs.html
+#: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/settings/_auth_tabs.html
 #: storageweb/web/templates/admin/settings/auth.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
@@ -6126,8 +6547,16 @@ msgid "Revoke the token «%(name)s»?"
 msgstr "¿Revocar el token «%(name)s»?"
 
 #: storageweb/web/templates/profile.html
-msgid "You have no tokens."
-msgstr "No tienes tokens."
+msgid "You have no tokens yet"
+msgstr "Todavía no tienes tokens"
+
+#: storageweb/web/templates/profile.html
+msgid ""
+"A token lets a script, the network drive or VS Code use your account without your password. "
+"Create one below."
+msgstr ""
+"Un token deja que un script, la unidad de red o VS Code usen tu cuenta sin tu contraseña. Crea "
+"uno aquí debajo."
 
 #: storageweb/web/templates/profile.html
 msgid "e.g. nightly backup"
@@ -6166,8 +6595,16 @@ msgid "Stop sharing? The link stops working at once."
 msgstr "¿Dejar de compartir? El enlace deja de funcionar al momento."
 
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile.html
-msgid "No link here."
-msgstr "No hay ningún enlace aquí."
+msgid "No link here"
+msgstr "No hay ningún enlace aquí"
+
+#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile.html
+msgid "Links move to the other tabs when they expire, run out of downloads or are removed."
+msgstr "Los enlaces pasan a las otras pestañas cuando caducan, se quedan sin descargas o se quitan."
+
+#: storageweb/web/templates/profile.html
+msgid "You have not shared anything yet"
+msgstr "Todavía no has compartido nada"
 
 #: storageweb/web/templates/profile.html
 msgid ""
@@ -6209,6 +6646,10 @@ msgstr ""
 "Lo último que has abierto, descargado o subido desde la web. La unidad de red y la sincronización"
 " de VS Code no cuentan."
 
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/recent.html
+msgid "In the trash"
+msgstr "En la papelera"
+
 #: storageweb/web/templates/recent.html
 msgid "Uploaded"
 msgstr "Subido"
@@ -6222,8 +6663,16 @@ msgid "Opened or downloaded"
 msgstr "Abierto o descargado"
 
 #: storageweb/web/templates/recent.html
-msgid "Nothing yet: the files you open, download or upload will appear here."
-msgstr "Nada todavía: aquí saldrán los archivos que abras, descargues o subas."
+msgid "Nothing recent yet"
+msgstr "Todavía no hay nada reciente"
+
+#: storageweb/web/templates/recent.html
+msgid "The files you open, download or upload from the web will appear here."
+msgstr "Aquí saldrán los archivos que abras, descargues o subas desde la web."
+
+#: storageweb/web/templates/recent.html storageweb/web/templates/trash.html
+msgid "Go to my files"
+msgstr "Ir a mis archivos"
 
 #: storageweb/web/templates/search.html
 msgid "Search files"
@@ -6272,6 +6721,10 @@ msgstr ""
 #, python-format
 msgid "Nothing found with «%(query)s»."
 msgstr "No se ha encontrado nada con «%(query)s»."
+
+#: storageweb/web/templates/search.html
+msgid "Try other words, a part of the name or another folder."
+msgstr "Prueba con otras palabras, una parte del nombre u otra carpeta."
 
 #: storageweb/web/templates/share.html
 msgid "Drop box"
@@ -6347,9 +6800,145 @@ msgid_plural "And %(num)s more: download them all as a ZIP."
 msgstr[0] "Y %(num)s más: descárgalos todos en un ZIP."
 msgstr[1] "Y %(num)s más: descárgalos todos en un ZIP."
 
-#: storageweb/web/templates/share.html
-msgid "This folder is empty."
-msgstr "Esta carpeta está vacía."
+#: storageweb/web/templates/trash.html
+msgid "Everything deleted in every folder of StorageWeb."
+msgstr "Todo lo borrado en todas las carpetas de StorageWeb."
+
+#: storageweb/web/templates/trash.html
+msgid "What was deleted in your personal folder and what you deleted in shared folders."
+msgstr "Lo borrado en tu carpeta personal y lo que borraste tú en las carpetas compartidas."
+
+#: storageweb/web/templates/trash.html
+#, python-format
+msgid "deleted for good after %(num)d day"
+msgid_plural "deleted for good after %(num)d days"
+msgstr[0] "se eliminan a los %(num)d día"
+msgstr[1] "se eliminan a los %(num)d días"
+
+#: storageweb/web/templates/trash.html
+msgid "The trash is off: what is deleted now is deleted for good."
+msgstr "La papelera está desactivada: lo que se borre ahora se elimina para siempre."
+
+#: storageweb/web/templates/trash.html
+msgid "Search in the trash"
+msgstr "Buscar en la papelera"
+
+#: storageweb/web/templates/trash.html
+msgid "Search in the trash…"
+msgstr "Buscar en la papelera…"
+
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/trash.html
+msgid "All"
+msgstr "Todos"
+
+#: storageweb/web/templates/trash.html storageweb/web/templates/view.html
+msgid "View"
+msgstr "Vista"
+
+#: storageweb/web/templates/trash.html
+msgid "Explorer"
+msgstr "Explorador"
+
+#: storageweb/web/templates/trash.html
+msgid "Empty the trash"
+msgstr "Vaciar la papelera"
+
+#: storageweb/web/templates/trash.html
+msgid "Empty this folder's trash"
+msgstr "Vaciar la papelera de esta carpeta"
+
+#: storageweb/web/templates/trash.html
+#, python-format
+msgid "Delete %(num)d item for good? This cannot be undone."
+msgid_plural "Delete %(num)d items for good? This cannot be undone."
+msgstr[0] "¿Eliminar %(num)d elemento para siempre? No se puede deshacer."
+msgstr[1] "¿Eliminar %(num)d elementos para siempre? No se puede deshacer."
+
+#: storageweb/web/templates/trash.html
+msgid "Empty"
+msgstr "Vaciar"
+
+#: storageweb/web/templates/trash.html
+msgid "The trash is off: what is deleted is deleted for good at once."
+msgstr "La papelera está desactivada: lo que se borra se elimina al momento."
+
+#: storageweb/web/templates/trash.html
+msgid "When someone deletes something in StorageWeb, it comes here and can be put back."
+msgstr "Cuando alguien borre algo en StorageWeb, llegará aquí y se podrá devolver a su sitio."
+
+#: storageweb/web/templates/trash.html
+msgid "What you delete in your folder and in shared folders comes here, and you can put it back."
+msgstr "Lo que borres en tu carpeta y en las compartidas llegará aquí, y podrás devolverlo a su sitio."
+
+#: storageweb/web/templates/trash.html
+#, python-format
+msgid "It is kept for %(num)d day."
+msgid_plural "It is kept for %(num)d days."
+msgstr[0] "Se guarda %(num)d día."
+msgstr[1] "Se guarda %(num)d días."
+
+#: storageweb/web/templates/trash.html
+msgid "The trash is empty"
+msgstr "La papelera está vacía"
+
+#: storageweb/web/templates/trash_conflict.html
+#, python-format
+msgid "Restore «%(name)s»"
+msgstr "Restaurar «%(name)s»"
+
+#: storageweb/web/templates/trash_conflict.html
+#, python-format
+msgid "There is already an item called «%(name)s» in %(where)s. What do you want to do?"
+msgstr "Ya hay un elemento llamado «%(name)s» en %(where)s. ¿Qué quieres hacer?"
+
+#: storageweb/web/templates/trash_conflict.html
+msgid "Keep both"
+msgstr "Conservar los dos"
+
+#: storageweb/web/templates/trash_conflict.html
+msgid "The restored one gets another name"
+msgstr "El restaurado se queda con otro nombre"
+
+#: storageweb/web/templates/trash_conflict.html
+msgid "Replace"
+msgstr "Reemplazar"
+
+#: storageweb/web/templates/trash_conflict.html
+msgid "The current one goes to the trash"
+msgstr "El que hay ahora va a la papelera"
+
+#: storageweb/web/templates/trash_conflict.html
+#, python-format
+msgid "Keep both: the restored one is called «%(name)s»."
+msgstr "Conservar los dos: el restaurado se llamará «%(name)s»."
+
+#: storageweb/web/templates/trash_conflict.html
+msgid "Replace: the one there now goes to the trash."
+msgstr "Reemplazar: el que hay ahora va a la papelera."
+
+#: storageweb/web/templates/trash_item.html
+msgid "Restore the whole folder"
+msgstr "Restaurar la carpeta entera"
+
+#: storageweb/web/templates/trash_item.html
+#, python-format
+msgid "Deleted from %(where)s by %(who)s, %(when)s."
+msgstr "Borrada de %(where)s por %(who)s, %(when)s."
+
+#: storageweb/web/templates/trash_item.html
+#, python-format
+msgid "Deleted for good on %(when)s."
+msgstr "Se eliminará para siempre el %(when)s."
+
+#: storageweb/web/templates/trash_item.html
+msgid "Restore one item to put it back where it was inside the folder; the rest stays in the trash."
+msgstr ""
+"Restaura un elemento para devolverlo a donde estaba dentro de la carpeta; lo demás sigue en la "
+"papelera."
+
+#: storageweb/web/templates/trash_item.html
+msgid "It was deleted empty, or everything inside was restored or deleted for good."
+msgstr "Se borró vacía, o todo lo de dentro se restauró o se eliminó para siempre."
 
 #: storageweb/web/templates/view.html
 msgid "Parts of the file"
@@ -6415,10 +7004,6 @@ msgstr "Siguiente: %(name)s"
 #: storageweb/web/templates/view.html
 msgid "How to see it"
 msgstr "Cómo verlo"
-
-#: storageweb/web/templates/view.html
-msgid "View"
-msgstr "Vista"
 
 #: storageweb/web/templates/view.html
 msgid "Wrap lines"
@@ -6523,10 +7108,6 @@ msgstr "Paneles"
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/audit.html
 msgid "Clear"
 msgstr "Limpiar"
-
-#: storageweb/web/templates/admin/_panels.html
-msgid "All"
-msgstr "Todos"
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/users.py
@@ -6679,8 +7260,12 @@ msgid "Show the entry"
 msgstr "Ver la entrada"
 
 #: storageweb/web/templates/admin/audit.html
-msgid "No entries."
-msgstr "Sin registros."
+msgid "No entries"
+msgstr "No hay entradas"
+
+#: storageweb/web/templates/admin/audit.html
+msgid "Nothing matches these filters: widen the dates or remove a filter."
+msgstr "Nada coincide con estos filtros: amplía las fechas o quita algún filtro."
 
 #: storageweb/web/templates/admin/audit.html
 msgid "Filter by this user"
@@ -6748,7 +7333,7 @@ msgstr[1] "%(num)s entradas"
 msgid "read only"
 msgstr "solo lectura"
 
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/overview.html
 msgid "There are no shared folders."
 msgstr "No hay carpetas compartidas."
 
@@ -6790,6 +7375,15 @@ msgstr[0] "%(num)s automática"
 msgstr[1] "%(num)s automáticas"
 
 #: storageweb/web/templates/admin/overview.html
+#, python-format
+msgid "checked %(when)s"
+msgstr "comprobado el %(when)s"
+
+#: storageweb/web/templates/admin/overview.html
+msgid "never checked"
+msgstr "nunca comprobado"
+
+#: storageweb/web/templates/admin/overview.html
 msgid "Public address"
 msgstr "Dirección pública"
 
@@ -6811,6 +7405,37 @@ msgstr[1] "%(num)s guardadas"
 #: storageweb/web/templates/admin/overview.html
 msgid "none yet"
 msgstr "ninguna todavía"
+
+#: storageweb/web/templates/admin/overview.html
+#, python-format
+msgid "%(num)s item"
+msgid_plural "%(num)s items"
+msgstr[0] "%(num)s elemento"
+msgstr[1] "%(num)s elementos"
+
+#: storageweb/web/templates/admin/overview.html
+#, python-format
+msgid "%(num)s almost full"
+msgid_plural "%(num)s almost full"
+msgstr[0] "%(num)s casi llena"
+msgstr[1] "%(num)s casi llenas"
+
+#: storageweb/web/templates/admin/overview.html
+msgid "Operations in the background"
+msgstr "Tareas en segundo plano"
+
+#: storageweb/web/templates/admin/overview.html
+#, python-format
+msgid "%(num)s running"
+msgid_plural "%(num)s running"
+msgstr[0] "%(num)s en marcha"
+msgstr[1] "%(num)s en marcha"
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/overview.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "none"
+msgstr "ninguna"
 
 #: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/settings/system.html
 msgid "Version"
@@ -6869,6 +7494,21 @@ msgid_plural "%(num)s blocked"
 msgstr[0] "%(num)s bloqueada"
 msgstr[1] "%(num)s bloqueadas"
 
+#: storageweb/web/templates/admin/overview.html
+msgid "Restore something deleted"
+msgstr "Restaurar algo borrado"
+
+#: storageweb/web/templates/admin/overview.html
+#, python-format
+msgid "%(num)s item in the trash"
+msgid_plural "%(num)s items in the trash"
+msgstr[0] "%(num)s elemento en la papelera"
+msgstr[1] "%(num)s elementos en la papelera"
+
+#: storageweb/web/templates/admin/overview.html
+msgid "the trash is empty"
+msgstr "la papelera está vacía"
+
 #: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/user_form.html
 msgid "Recent activity"
 msgstr "Actividad reciente"
@@ -6878,8 +7518,12 @@ msgid "All the audit log"
 msgstr "Toda la auditoría"
 
 #: storageweb/web/templates/admin/overview.html storageweb/web/templates/admin/users/_macros.html
-msgid "No activity yet."
-msgstr "Todavía no hay actividad."
+msgid "No activity yet"
+msgstr "Todavía no hay actividad"
+
+#: storageweb/web/templates/admin/search.html
+msgid "Search a setting, a page, a user or a group by its name or a word of what it does."
+msgstr "Busca un ajuste, una página, un usuario o un grupo por su nombre o por una palabra de lo que hace."
 
 #: storageweb/web/templates/admin/user_form.html
 #, python-format
@@ -7052,11 +7696,6 @@ msgstr "Nombre, usuario o correo (al menos 2 letras)"
 msgid "Show all"
 msgstr "Mostrar todos"
 
-#: storageweb/web/templates/admin/user_import.html
-#, python-format
-msgid "%(num)s selected"
-msgstr "%(num)s seleccionadas"
-
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/user_import.html
 msgid "Clear the selection"
 msgstr "Quitar la selección"
@@ -7212,6 +7851,26 @@ msgstr "Solo lectura para todos"
 msgid "Only downloading is allowed, administrators included, whatever the permission of each entry."
 msgstr "Solo se permite descargar, también a los administradores, tenga el permiso que tenga cada entrada."
 
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Trash in this folder"
+msgstr "Papelera en esta carpeta"
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "What is deleted here can be restored. Off, it is deleted for good at once."
+msgstr "Lo que se borra aquí se puede restaurar. Desactivada, se elimina para siempre al momento."
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "The trash is off for all folders (System → Trash)."
+msgstr "La papelera está desactivada para todas las carpetas (Sistema → Papelera)."
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid ""
+"In this storage moving is copying and deleting each file: sending a large folder to the trash "
+"takes a while."
+msgstr ""
+"En este almacenamiento mover es copiar y borrar cada archivo: mandar una carpeta grande a la "
+"papelera tarda."
+
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/users/_macros.html
 msgid "Quota (MB)"
 msgstr "Cuota (MB)"
@@ -7320,9 +7979,17 @@ msgstr "¿Quitar la carpeta compartida %(name)s? Sus archivos se quedan en el se
 msgid "Each folder, who enters and with which permission. Click a folder to change it."
 msgstr "Cada carpeta, quién entra y con qué permiso. Pulsa una carpeta para cambiarla."
 
+#: storageweb/web/templates/admin/access/folders.html storageweb/web/templates/admin/groups/matrix.html
+msgid "There are no shared folders"
+msgstr "No hay carpetas compartidas"
+
 #: storageweb/web/templates/admin/access/folders.html
-msgid "There are no shared folders: every user only sees their personal folder."
-msgstr "No hay carpetas compartidas: cada usuario solo ve su carpeta personal."
+msgid ""
+"Every user only sees their personal folder. A shared folder is one place for a team, with read or"
+" write access per group or person."
+msgstr ""
+"Cada usuario solo ve su carpeta personal. Una carpeta compartida es un sitio para un equipo, con "
+"acceso de lectura o escritura por grupo o persona."
 
 #: storageweb/web/templates/admin/access/folders.html
 msgid "It will be created on first use."
@@ -7457,12 +8124,6 @@ msgid ""
 msgstr "Sus permisos se suman a los del rol de cada miembro. Nunca Administrador: ese, a cada persona."
 
 #: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html
-msgid "none"
-msgstr "ninguna"
-
-#: storageweb/web/templates/admin/groups/_macros.html
 msgid ""
 "Empty = none; 0 = no quota. If someone is in several groups, the largest one applies; the quota "
 "of the user wins."
@@ -7531,8 +8192,8 @@ msgid "Managed in %(source)s"
 msgstr "Se gestiona en %(source)s"
 
 #: storageweb/web/templates/admin/groups/_macros.html
-msgid "No members yet."
-msgstr "Todavía no tiene miembros."
+msgid "No members yet"
+msgstr "Todavía no hay miembros"
 
 #: storageweb/web/templates/admin/groups/_macros.html
 msgid "Synchronized members appear when they sign in."
@@ -7741,9 +8402,17 @@ msgstr "Qué puede hacer cada grupo en cada carpeta compartida."
 msgid "Change a cell to give or remove access."
 msgstr "Cambia una celda para dar o quitar acceso."
 
+#: storageweb/web/templates/admin/groups/matrix.html
+msgid "The matrix gives each group access to each shared folder: first make a shared folder."
+msgstr "La matriz da a cada grupo acceso a cada carpeta compartida: primero crea una carpeta compartida."
+
 #: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/groups/panel.html
-msgid "There are no groups yet."
-msgstr "Todavía no hay grupos."
+msgid "There are no groups yet"
+msgstr "Todavía no hay grupos"
+
+#: storageweb/web/templates/admin/groups/matrix.html
+msgid "The matrix gives each group access to each shared folder: first make a group."
+msgstr "La matriz da a cada grupo acceso a cada carpeta compartida: primero crea un grupo."
 
 #: storageweb/web/templates/admin/groups/matrix.html
 msgid "all users"
@@ -7795,6 +8464,12 @@ msgstr "Carpetas (%(count)s)"
 #: storageweb/web/templates/admin/groups/panel.html
 msgid "Shared folders this group gives access to."
 msgstr "Carpetas compartidas a las que da acceso este grupo."
+
+#: storageweb/web/templates/admin/groups/panel.html
+msgid "A group gives the same shared folders, role and quota to several people at once."
+msgstr ""
+"Un grupo da las mismas carpetas compartidas, el mismo rol y la misma cuota a varias personas a la"
+" vez."
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "(unchanged)"
@@ -7895,8 +8570,16 @@ msgid "Type of storage"
 msgstr "Tipo de almacenamiento"
 
 #: storageweb/web/templates/admin/locations/index.html
-msgid "There are no storage locations: every folder is on the disk of the server."
-msgstr "No hay ubicaciones de almacenamiento: todas las carpetas están en el disco del servidor."
+msgid "There are no storage locations"
+msgstr "No hay almacenamiento externo"
+
+#: storageweb/web/templates/admin/locations/index.html
+msgid ""
+"Every folder is on the disk of the server. A location keeps folders in S3, Azure, SMB, SFTP, FTP "
+"or WebDAV."
+msgstr ""
+"Todas las carpetas están en el disco del servidor. Una ubicación guarda carpetas en S3, Azure, "
+"SMB, SFTP, FTP o WebDAV."
 
 #: storageweb/web/templates/admin/locations/index.html
 msgid "NFS, SMB or rclone mounts need no location: mount them on the server and use their path."
@@ -7984,6 +8667,10 @@ msgid "A new role with the same permissions"
 msgstr "Un rol nuevo con los mismos permisos"
 
 #: storageweb/web/templates/admin/roles/_macros.html
+msgid "Administrators can do everything: there is nothing to copy."
+msgstr "Los administradores lo pueden todo: no hay nada que copiar."
+
+#: storageweb/web/templates/admin/roles/_macros.html
 msgid "Built-in: it comes with StorageWeb"
 msgstr "De serie: viene con StorageWeb"
 
@@ -8009,7 +8696,8 @@ msgstr ""
 "En las carpetas de solo lectura solo se puede descargar y compartir para descargar, diga lo que "
 "diga el rol."
 
-#: storageweb/web/templates/admin/roles/_macros.html storageweb/web/views/roles.py
+#: storageweb/web/templates/admin/roles/_macros.html storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/roles.py
 msgid "General"
 msgstr "General"
 
@@ -8088,6 +8776,10 @@ msgstr ""
 #: storageweb/web/templates/admin/roles/form.html
 msgid "Who has it"
 msgstr "Quién lo tiene"
+
+#: storageweb/web/templates/admin/roles/list.html
+msgid "Built-in role: it cannot be changed."
+msgstr "Rol de serie: no se puede cambiar."
 
 #: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/roles/panel.html
 msgid "No role matches."
@@ -8635,8 +9327,12 @@ msgid "Delete the backup %(name)s?"
 msgstr "¿Borrar la copia %(name)s?"
 
 #: storageweb/web/templates/admin/settings/backups.html
-msgid "There are no backups yet."
-msgstr "Todavía no hay copias."
+msgid "There are no backups yet"
+msgstr "Todavía no hay copias de seguridad"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "Create one now, or turn on the automatic backups."
+msgstr "Crea una ahora o activa las copias automáticas."
 
 #: storageweb/web/templates/admin/settings/backups.html
 msgid "Backup file"
@@ -8701,8 +9397,8 @@ msgid "Bring to this server"
 msgstr "Traer a este servidor"
 
 #: storageweb/web/templates/admin/settings/backups.html
-msgid "There are no backups there yet."
-msgstr "Todavía no hay copias allí."
+msgid "There are no backups there yet"
+msgstr "Allí todavía no hay copias"
 
 #: storageweb/web/templates/admin/settings/backups.html
 msgid "To restore one, bring it to this server first: it appears in the list above."
@@ -9318,8 +10014,16 @@ msgid "Unblock"
 msgstr "Desbloquear"
 
 #: storageweb/web/templates/admin/settings/ips.html
-msgid "No address is blocked."
-msgstr "No hay ninguna dirección bloqueada."
+msgid "No address is blocked"
+msgstr "No hay ninguna dirección bloqueada"
+
+#: storageweb/web/templates/admin/settings/ips.html
+msgid ""
+"They are blocked here by hand or automatically after too many failed sign-ins (Security → "
+"Blocking rules)."
+msgstr ""
+"Se bloquean aquí a mano o solas tras demasiados intentos fallidos de entrar (Seguridad → Reglas "
+"de bloqueo)."
 
 #: storageweb/web/templates/admin/settings/ips.html
 msgid "Duration"
@@ -9365,8 +10069,16 @@ msgstr ""
 "oficina o tu VPN)."
 
 #: storageweb/web/templates/admin/settings/ips.html
-msgid "Empty."
-msgstr "Vacía."
+msgid "Added"
+msgstr "Añadida"
+
+#: storageweb/web/templates/admin/settings/ips.html
+msgid "The allow list is empty"
+msgstr "La lista blanca está vacía"
+
+#: storageweb/web/templates/admin/settings/ips.html
+msgid "Add the office network or your VPN so they are never blocked."
+msgstr "Añade la red de la oficina o tu VPN para que nunca se bloqueen."
 
 #: storageweb/web/templates/admin/settings/ips.html
 msgid "Note (optional)"
@@ -9459,11 +10171,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/settings/trash.html
 msgid "Yes"
 msgstr "Sí"
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/settings/trash.html
 msgid "No"
 msgstr "No"
 
@@ -9923,8 +10637,8 @@ msgid "See the audit log"
 msgstr "Ver la auditoría"
 
 #: storageweb/web/templates/admin/settings/security_status.html
-msgid "Nothing worth a warning in the audit log."
-msgstr "Nada en la auditoría que merezca un aviso."
+msgid "Nothing worth a warning in the audit log"
+msgstr "Nada que merezca un aviso en la auditoría"
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 msgid "Allowed"
@@ -9980,8 +10694,12 @@ msgid "no restriction"
 msgstr "sin restricción"
 
 #: storageweb/web/templates/admin/settings/server_folders.html
-msgid "No folder uses the server disk: they are all in storage locations."
-msgstr "Ninguna carpeta usa el disco del servidor: todas están en ubicaciones de almacenamiento."
+msgid "No folder uses the server disk"
+msgstr "Ninguna carpeta usa el disco del servidor"
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "They are all in storage locations."
+msgstr "Están todas en almacenamiento externo."
 
 #: storageweb/web/templates/admin/settings/sessions.html
 #, python-format
@@ -10058,7 +10776,6 @@ msgid "Close your own session? You will have to sign in again."
 msgstr "¿Cerrar tu propia sesión? Tendrás que volver a iniciar sesión."
 
 #: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/users/_macros.html
 msgid "No open sessions."
 msgstr "No hay sesiones abiertas."
 
@@ -10079,8 +10796,12 @@ msgid "Allow or forbid tokens in Security → API and network drive"
 msgstr "Permitir o prohibir los tokens en Seguridad → API y unidad de red"
 
 #: storageweb/web/templates/admin/settings/sessions.html
-msgid "There are no API tokens."
-msgstr "No hay tokens de API."
+msgid "There are no API tokens"
+msgstr "No hay tokens de API"
+
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "People create them in My profile → API tokens, for scripts, the network drive or VS Code."
+msgstr "Cada persona los crea en Mi perfil → Tokens de API, para scripts, la unidad de red o VS Code."
 
 #: storageweb/web/templates/admin/settings/sharing.html
 msgid "Links"
@@ -10096,8 +10817,12 @@ msgid "Remove this link of %(name)s? It stops working at once."
 msgstr "¿Quitar este enlace de %(name)s? Deja de funcionar al momento."
 
 #: storageweb/web/templates/admin/settings/sharing.html
-msgid "Nobody has shared anything with a link."
-msgstr "Nadie ha compartido nada con un enlace."
+msgid "Nobody has shared anything yet"
+msgstr "Nadie ha compartido nada todavía"
+
+#: storageweb/web/templates/admin/settings/sharing.html
+msgid "When someone shares a file or a folder with a link, it shows here, with its activity."
+msgstr "Cuando alguien comparta un archivo o una carpeta con un enlace, saldrá aquí, con su actividad."
 
 #: storageweb/web/templates/admin/settings/sharing.html
 msgid ""
@@ -10514,6 +11239,140 @@ msgstr ""
 msgid "Effective configuration (JSON, secrets hidden)"
 msgstr "Configuración efectiva (JSON, secretos ocultos)"
 
+#: storageweb/web/templates/admin/settings/trash.html
+msgid ""
+"Deleting (web, network drive, VS Code) moves the file or the folder to the trash of its folder, "
+"in the same storage and invisible, and it can be restored. Off, deleting is for good at once "
+"(what is already in the trash stays until it expires)."
+msgstr ""
+"Borrar (web, unidad de red, VS Code) mueve el archivo o la carpeta a la papelera de su carpeta, "
+"en el mismo almacenamiento e invisible, y se puede restaurar. Desactivada, borrar elimina para "
+"siempre al momento (lo que ya está en la papelera se queda hasta que caduca)."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Each shared folder has its own switch in its record."
+msgstr "Cada carpeta compartida tiene su propia casilla en su ficha."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Off: deleting frees the quota at once and restoring needs it to fit."
+msgstr "Desactivado: borrar libera la cuota al momento y para restaurar tiene que caber."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid ""
+"The «User» role cannot see the trash now: only administrators restore. Give the permission «See "
+"the trash» to a role (and that role to a group) so that its people see what they deleted."
+msgstr ""
+"El rol «Usuario» no ve ahora la papelera: solo restauran los administradores. Da el permiso «Ver "
+"la papelera» a un rol (y ese rol a un grupo) para que su gente vea lo que borró."
+
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid ""
+"In these storage locations moving is copying and deleting each file, so sending a large folder to"
+" the trash takes a while: %(names)s."
+msgstr ""
+"En estas ubicaciones mover es copiar y borrar cada archivo, así que mandar una carpeta grande a "
+"la papelera tarda: %(names)s."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Cleanup"
+msgstr "Limpieza"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid ""
+"Every hour the cleanup deletes for good what has been in the trash too long and, while the trash "
+"of a folder holds more than its limit, the oldest. 0 = without that limit; all three at 0 = "
+"nothing is deleted on its own."
+msgstr ""
+"Cada hora la limpieza elimina para siempre lo que lleva demasiado tiempo en la papelera y, "
+"mientras la papelera de una carpeta pase de su límite, lo más antiguo. 0 = sin ese límite; los "
+"tres a 0 = no se elimina nada solo."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Of the quota of the folder; without a quota, of the size of its storage (unknown in S3 and Azure)."
+msgstr "De la cuota de la carpeta; sin cuota, del tamaño de su almacenamiento (no se sabe en S3 ni Azure)."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "For the trash of each folder."
+msgstr "Para la papelera de cada carpeta."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid ""
+"Once a day it also checks that what the trash lists is really there: what someone deleted by hand"
+" leaves the trash, and what is in it without being listed (for example after restoring a backup "
+"of the database) comes back as an item."
+msgstr ""
+"Una vez al día comprueba además que lo que lista la papelera está de verdad: lo que alguien borró"
+" a mano sale de la papelera, y lo que hay en ella sin estar en la lista (por ejemplo, tras "
+"restaurar una copia de la base de datos) vuelve como una entrada más."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "What is in the trash"
+msgstr "Lo que hay en la papelera"
+
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid "%(num)d folder"
+msgid_plural "%(num)d folders"
+msgstr[0] "%(num)d carpeta"
+msgstr[1] "%(num)d carpetas"
+
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] "%(num)d día"
+msgstr[1] "%(num)d días"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "No limit of days"
+msgstr "Sin límite de días"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "and a size limit per folder"
+msgstr "y un tamaño máximo por carpeta"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Deleting frees the quota at once."
+msgstr "Borrar libera la cuota al momento."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Deleting does not free the quota until it leaves the trash."
+msgstr "Borrar no libera la cuota hasta que sale de la papelera."
+
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid ""
+"These trashes hold more than %(percent)s%% of their limit, so the cleanup will soon delete the "
+"oldest for good: %(names)s."
+msgstr ""
+"Estas papeleras pasan del %(percent)s%% de su límite, así que la limpieza eliminará pronto lo más"
+" antiguo: %(names)s."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Items"
+msgstr "Elementos"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Limit"
+msgstr "Límite"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Oldest"
+msgstr "Lo más antiguo"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Open the trash"
+msgstr "Abrir la papelera"
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "There you see everything, restore it or delete it for good."
+msgstr "Ahí se ve todo, se restaura o se elimina para siempre."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "The trash is empty."
+msgstr "La papelera está vacía."
+
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Libraries"
 msgstr "Bibliotecas"
@@ -10669,8 +11528,8 @@ msgid "Remove mapping"
 msgstr "Quitar mapeo"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "+ Add mapping"
-msgstr "+ Añadir mapeo"
+msgid "Add mapping"
+msgstr "Añadir mapeo"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid ""
@@ -10781,8 +11640,8 @@ msgid "hidden"
 msgstr "oculto"
 
 #: storageweb/web/templates/admin/users/_macros.html
-msgid "No favorites."
-msgstr "Sin favoritos."
+msgid "No favorites"
+msgstr "Sin favoritos"
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Folder/Subfolder"
@@ -10852,6 +11711,10 @@ msgstr "Sesiones y tokens de API"
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Close all their sessions"
 msgstr "Cerrar todas sus sesiones"
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "No open sessions"
+msgstr "No hay sesiones abiertas"
 
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
@@ -10985,11 +11848,7 @@ msgstr "No se pudo iniciar sesión con %(method)s."
 msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or with a WebDAV client."
 msgstr "Esta es una carpeta WebDAV de StorageWeb: conéctala como unidad de red o con un cliente WebDAV."
 
-#: storageweb/web/views/files.py
-msgid "This folder is read-only."
-msgstr "Esta carpeta es de solo lectura."
-
-#: storageweb/web/views/files.py
+#: storageweb/web/views/files.py storageweb/web/views/jobs.py storageweb/web/views/trash.py
 #, python-format
 msgid "You are not allowed to: %(action)s."
 msgstr "No tienes permiso para: %(action)s."
@@ -11048,10 +11907,20 @@ msgstr "No se pudo renombrar: %(error)s"
 
 #: storageweb/web/views/files.py
 #, python-format
+msgid "«%(name)s» moved to the trash."
+msgstr "«%(name)s» movido a la papelera."
+
+#: storageweb/web/views/files.py storageweb/web/views/trash.py
+#, python-format
+msgid "«%(name)s» deleted for good."
+msgstr "«%(name)s» eliminado para siempre."
+
+#: storageweb/web/views/files.py
+#, python-format
 msgid "«%(name)s» deleted."
 msgstr "«%(name)s» eliminado."
 
-#: storageweb/web/views/files.py
+#: storageweb/web/views/files.py storageweb/web/views/trash.py
 #, python-format
 msgid "Could not delete: %(error)s"
 msgstr "No se pudo eliminar: %(error)s"
@@ -11380,6 +12249,30 @@ msgid "%(num)s person now has no permissions."
 msgid_plural "%(num)s people now have no permissions."
 msgstr[0] "%(num)s persona se queda sin permisos."
 msgstr[1] "%(num)s personas se quedan sin permisos."
+
+#: storageweb/web/views/trash.py
+#, python-format
+msgid "«%(name)s» restored to %(where)s."
+msgstr "«%(name)s» restaurado en %(where)s."
+
+#: storageweb/web/views/trash.py
+#, python-format
+msgid "Emptying the trash in the background (%(num)s items)."
+msgstr "Vaciando la papelera en segundo plano (%(num)s elementos)."
+
+#: storageweb/web/views/trash.py
+#, python-format
+msgid "%(num)d item deleted for good."
+msgid_plural "%(num)d items deleted for good."
+msgstr[0] "%(num)d elemento eliminado para siempre."
+msgstr[1] "%(num)d elementos eliminados para siempre."
+
+#: storageweb/web/views/trash.py
+#, python-format
+msgid "%(num)d item could not be deleted."
+msgid_plural "%(num)d items could not be deleted."
+msgstr[0] "%(num)d elemento no se ha podido eliminar."
+msgstr[1] "%(num)d elementos no se han podido eliminar."
 
 #: storageweb/web/views/admin/users.py
 msgid "Select some users and an action."
@@ -11813,6 +12706,15 @@ msgstr ""
 #: storageweb/web/views/settings/forms.py
 msgid "Addresses blocked by hand or automatically, and addresses that are never blocked."
 msgstr "Direcciones bloqueadas a mano o automáticamente, y direcciones que nunca se bloquean."
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"What is deleted goes to the trash of its folder and can be restored. How long it is kept, how "
+"much it can hold and whether it counts for the quota. Who sees it is the permission «See the "
+"trash» of the role."
+msgstr ""
+"Lo borrado va a la papelera de su carpeta y se puede restaurar. Cuánto tiempo se conserva, cuánto"
+" puede ocupar y si cuenta para la cuota. Quién la ve es el permiso «Ver la papelera» del rol."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""

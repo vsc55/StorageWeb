@@ -21,6 +21,7 @@ PERMISSION_LABELS = {
     "delete": _l("Delete"),
     "edit": _l("Edit text files"),
     "share": _l("Share with links"),
+    "trash": _l("See the trash"),
 }
 assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS)
 

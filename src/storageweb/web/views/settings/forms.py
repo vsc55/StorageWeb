@@ -6,7 +6,7 @@ import json
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from .... import siem
-from ....core import branding, links, maintenance, offsite, passwords, storage, thumbnails
+from ....core import branding, links, maintenance, offsite, passwords, storage, thumbnails, trash
 from ....providers import local
 from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
@@ -31,7 +31,8 @@ from ....clock import now_iso
 SECTIONS = ("general", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
             "clients", "ips",
             "sessions", "network",
-            "sharing", "server_folders", "files", "preview", "audit_settings", "auto_backups", "monitoring", "backups", "system")
+            "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "auto_backups", "monitoring", "backups",
+            "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
     "general": _l("Name of the application, default language, logo and color."),
@@ -58,6 +59,8 @@ SECTION_DESCRIPTIONS = {
                           "checked with the button or automatically."),
     "clients": _l("How scripts, apps and network drives reach the files: personal API tokens and WebDAV."),
     "ips": _l("Addresses blocked by hand or automatically, and addresses that are never blocked."),
+    "trash": _l("What is deleted goes to the trash of its folder and can be restored. How long it is kept, how much it "
+               "can hold and whether it counts for the quota. Who sees it is the permission «See the trash» of the role."),
     "preview": _l("Which files open in the browser without downloading them, how large they can be and whether "
                   "Markdown diagrams are drawn."),
     "backups": _l("Backups, database size and cleanup tasks."),
@@ -150,6 +153,17 @@ def _files() -> dict:
 
 
 
+def _trash() -> dict:
+    return {"trash": {
+        "enabled": checked("trash_enabled"),
+        "home": checked("trash_home"),
+        "counts_quota": checked("trash_counts_quota"),
+        "keep_days": form_int("trash_keep_days", "trash.keep_days", _("Keep deleted items (days)")),
+        "max_percent": form_int("trash_max_percent", "trash.max_percent", _("Largest trash (percent)")),
+        "max_mb": form_int("trash_max_mb", "trash.max_mb", _("Largest trash (MB)")),
+    }}
+
+
 def _network() -> dict:
     return {"network": {"public_url": request.form.get("public_url", "").strip()}}
 
@@ -238,6 +252,7 @@ def _monitoring() -> dict:
 
 
 PARSERS = {"general": _general, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files,
+           "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "auto_backups": _auto_backups, "monitoring": _monitoring,
            "vulnerabilities": _vulnerabilities}
@@ -248,6 +263,12 @@ def _share_rows(rows) -> list[dict]:
     abre los enlaces de los demás desde aquí; los puede quitar)."""
     return [{**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
              "has_password": bool(row["password_hash"]), "state": links.state(row)} for row in rows]
+
+
+def _slow_locations() -> list[str]:
+    """Las ubicaciones donde mandar a la papelera copia cada archivo (S3, Azure)."""
+    cfg = settings()
+    return [loc.get("label") or loc["name"] for loc in cfg["storage"]["locations"] if trash.slow_location(cfg, loc["name"])]
 
 
 def _display(draft: dict | None) -> dict:
@@ -308,6 +329,12 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "sharing":
         rows, extra = link_listing(_share_rows(links.all_links(get_db())), "admin_links_show")
         ctx.update(share_links=rows, **extra)
+    if section == "trash":
+        places = trash.summary(get_db(), settings())
+        ctx.update(trash_places=places, trash_slow=_slow_locations(), trash_near=trash.NEAR_LIMIT,
+                   trash_totals={"count": sum(p["count"] for p in places), "size": sum(p["size"] for p in places),
+                                 "partial": sum(p["partial"] for p in places), "folders": len(places),
+                                 "near": [p["label"] for p in places if (p["percent"] or 0) >= trash.NEAR_LIMIT]})
     if section == "preview":
         ctx.update(thumbnails_available=thumbnails.available(), pillow_version=thumbnails.pillow_version(),
                    thumbnail_usage=thumbnails.usage(boot_config()["data_dir"]))

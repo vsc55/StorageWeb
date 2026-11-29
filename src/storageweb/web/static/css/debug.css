@@ -1,0 +1,39 @@
+/* Herramientas de desarrollo (static/js/debug.js): solo con «serve --dev». La píldora «DEV» y el panel */
+.sw-dev-pill { position: fixed; left: 84px; bottom: 10px; z-index: 300; border: 0; border-radius: 999px; padding: 4px 10px;
+  font: 600 11px/1.4 var(--font-mono, monospace); background: #1f2937; color: #e5e7eb; cursor: pointer; opacity: .85;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.sw-dev-pill:hover { opacity: 1; }
+.sw-dev-pill { cursor: grab; touch-action: none; user-select: none; }
+.sw-dev-pill.is-dragging { cursor: grabbing; opacity: 1; }
+.sw-dev-pill.has-errors { background: #b42318; color: #fff; }
+/* En tema oscuro, la píldora oscura se confundía con el fondo: ámbar (el de «modo desarrollo») y el panel con borde */
+[data-theme="dark"] .sw-dev-pill:not(.has-errors) { background: #f79009; color: #1f1300; }
+[data-theme="dark"] .sw-dev-panel { border-color: #f79009; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .sw-dev-pill:not(.has-errors) { background: #f79009; color: #1f1300; }
+  [data-theme="system"] .sw-dev-panel { border-color: #f79009; }
+}
+.sw-dev-panel { position: fixed; left: 84px; right: 16px; bottom: 44px; z-index: 300; max-height: 45vh; display: flex;
+  flex-direction: column; background: #111827; color: #e5e7eb; border: 1px solid #374151; border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .4); font: 12px/1.45 var(--font-mono, monospace); }
+.sw-dev-panel[hidden] { display: none; }
+.sw-dev-head { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid #374151; }
+.sw-dev-head strong { color: #4f8af7; white-space: nowrap; }
+.sw-dev-tabs { display: flex; gap: 2px; flex-wrap: wrap; flex: 1; }
+.sw-dev-tab, .sw-dev-close { border: 0; background: transparent; color: #9ca3af; font: inherit; padding: 3px 8px;
+  border-radius: 6px; cursor: pointer; }
+.sw-dev-tab:hover, .sw-dev-close:hover { color: #fff; background: #1f2937; }
+.sw-dev-tab.is-on { color: #fff; background: #4f8af7; }
+.sw-dev-body { overflow: auto; padding: 8px 10px; }
+.sw-dev-table { width: 100%; border-collapse: collapse; }
+.sw-dev-table th, .sw-dev-table td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #1f2937; vertical-align: top;
+  white-space: pre-wrap; word-break: break-word; }
+.sw-dev-table th { color: #9ca3af; font-weight: 600; position: sticky; top: -8px; background: #111827; }
+.sw-dev-empty { color: #6b7280; margin: 4px 0; }
+.sw-dev-table tr.is-dim td { color: #6b7280; }
+.sw-dev-copy-col { width: 1%; white-space: nowrap; }
+.sw-dev-row-copy { border: 0; background: transparent; color: #6b7280; cursor: pointer; font: inherit; padding: 0 4px;
+  border-radius: 4px; opacity: 0; }
+.sw-dev-table tr:hover .sw-dev-row-copy, .sw-dev-row-copy:focus-visible { opacity: 1; }
+.sw-dev-row-copy:hover { color: #fff; background: #1f2937; }
+@media (max-width: 760px) { .sw-dev-pill, .sw-dev-panel { left: 10px; } }

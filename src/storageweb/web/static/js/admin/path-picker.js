@@ -65,7 +65,8 @@
     var choose = document.createElement("button");
     choose.type = "button";
     choose.className = "btn btn-primary";
-    choose.textContent = t("Choose this folder");
+    choose.appendChild(window.SW.icon("check", "icon-sm"));
+    choose.appendChild(document.createTextNode(t("Choose this folder")));
     panel.appendChild(where);
     panel.appendChild(list);
     panel.appendChild(note);
@@ -159,7 +160,7 @@
   function wireFields(root) {
     root.querySelectorAll("input[data-browse]").forEach(wireField);
   }
-  document.addEventListener("sw:content", function (e) { wireFields(e.detail); });
+  window.SW.pageOn(document, "sw:content", function (e) { wireFields(e.detail); });
   wireFields(document);
 
   function wireField(input) {

@@ -21,7 +21,7 @@
         if (!name || name === f.dataset.name) return;
         f.querySelector('input[name="name"]').value = name;
         f.dataset.renamed = "1";
-        f.submit();
+        if (window.SW.nav) window.SW.nav.submit(f); else f.submit();
       });
     });
   }
@@ -53,7 +53,7 @@
             list.remove();
           }
         })
-        .catch(function () { window.SW.alert(t("Network error.")); });
+        .catch(function () { window.SW.error(t("Network error.")); });
     });
   });
 
@@ -169,8 +169,8 @@
       var body = new URLSearchParams({ root: details.fav.dataset.root, path: details.fav.dataset.rel || "" });
       window.SW.fetch(details.fav.dataset.favUrl, { method: "POST", body: body }).then(function (res) {
         if (!res.ok) throw new Error(String(res.status));
-        window.location.reload();
-      }).catch(function () { window.SW.alert(t("Network error.")); });
+        if (window.SW.nav) window.SW.nav.reload(); else window.location.reload();
+      }).catch(function () { window.SW.error(t("Network error.")); });
     });
   }
 
@@ -189,7 +189,9 @@
     });
     row.addEventListener("dblclick", function (e) {
       if (e.target.closest("a, button, input, label, form")) return;
-      if (row.dataset.href) window.location.href = row.dataset.href;
+      if (!row.dataset.href) return;
+      if (window.SW.nav && window.SW.nav.softFor(row.dataset.href, row)) window.SW.nav.go(row.dataset.href);
+      else window.location.href = row.dataset.href;
     });
     rowHooks.forEach(function (fn) { fn(row); });
   }
@@ -203,8 +205,23 @@
   }
 
   function deleteMany(sel) {
-    window.SW.confirm(t("Delete %(num)s items? This cannot be undone.", { num: sel.length }), { danger: true })
-      .then(function (ok) { if (ok) deleteNow(sel); });
+    // Con papelera (data-trash en la tabla) se puede deshacer; «slow»: el almacenamiento copia cada archivo (S3, Azure)
+    var toTrash = table ? table.dataset.trash : "";
+    var text = toTrash ? t("Move %(num)s items to the trash?", { num: sel.length })
+      + (toTrash === "slow" ? " " + t("It may take a while: this storage copies each file to move it.") : "")
+      : t("Delete %(num)s items? This cannot be undone.", { num: sel.length });
+    // Con papelera y si se puede saltar (data-forever): también «Eliminar para siempre»
+    var forever = toTrash && table.dataset.forever;
+    window.SW.confirm(text, { danger: true, ok: toTrash ? t("Move to the trash") : undefined,
+      extra: forever ? { label: t("Delete for good"), value: "forever" } : undefined })
+      .then(function (ok) {
+        if (!ok) return;
+        // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, como siempre
+        if (window.SW.jobs && table) {
+          window.SW.jobs.start({ action: "delete", root: table.dataset.root, forever: ok === "forever",
+            items: sel.map(function (r) { return r.dataset.rel; }) });
+        } else deleteNow(sel);
+      });
   }
 
   function deleteNow(sel) {
@@ -215,8 +232,8 @@
         return window.SW.fetch(f.action, { method: "POST", body: new FormData(f), headers: { "Accept": "*/*" } });
       });
     });
-    chain.then(function () { window.location.reload(); },
-               function () { window.SW.alert(t("Network error.")).then(function () { window.location.reload(); }); });
+    function again() { if (window.SW.nav) window.SW.nav.reload(); else window.location.reload(); }
+    chain.then(again, function () { window.SW.error(t("Network error.")).then(again); });
   }
 
   // ------------------------------------------------------------------ descargar (uno, o varios como ZIP)
@@ -249,7 +266,7 @@
     b.addEventListener("click", function () { runAction(b.dataset.action); });
   });
 
-  document.addEventListener("keydown", function (e) {
+  window.SW.pageOn(document, "keydown", function (e) {
     if (e.key === "Escape" && selected().length && !e.target.closest("input, textarea, select")) runAction("clear");
   });
 

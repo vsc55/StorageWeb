@@ -12,7 +12,7 @@ from markupsafe import Markup, escape
 
 from ... import patterns
 from ... import metrics
-from ...core import backends, favorites, links, markdown, preview, storage, thumbnails
+from ...core import backends, favorites, links, markdown, preview, storage, thumbnails, trash
 from ...core import files as files_core
 from ...core import quota
 from ...core.permissions import PERMISSION_LABELS
@@ -21,7 +21,7 @@ from ...i18n import _, format_datetime, format_size, ngettext
 from ..context import boot_config, get_db, settings
 from ..downloads import SANDBOX, etag, send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of
-from ..guards import audit_path, login_required, root_perms, safe_next, transfer_guard, wants_json
+from ..guards import audit_path, client_ip, login_required, root_perms, safe_next, transfer_guard, wants_json
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -161,7 +161,9 @@ def browse(root, sub):
     _audit("folder_listed", r, rel, ", ".join(f"{k}={request.args[k]}" for k in ("page", "q", "rows")
                                               if request.args.get(k)) or None)
     rows = {"root": r, "rows": listing["rows"], "perms": _perms(r), "viewable": _viewable,
-            "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user)}
+            "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user),
+            "to_trash": trash.enabled_for(settings(), r), "slow_trash": trash.slow(r),
+            "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
     if request.args.get("rows") == "1":
         # Solo las filas (explorador: cargar más al bajar o filtrar entre todos), con lo que falta en cabeceras
         resp = make_response(render_template("_file_rows.html", **rows))
@@ -267,7 +269,8 @@ def favorite_toggle():
 @login_required
 def recent():
     """Lo último que el usuario abrió, descargó o subió desde la web."""
-    return render_template("recent.html", items=favorites.recent(get_db(), g.user, settings()),
+    items = trash.recent_states(get_db(), settings(), g.user, favorites.recent(get_db(), g.user, settings()))
+    return render_template("recent.html", items=items,
                            favorites=favorites.listing(get_db(), g.user, settings()), viewable=_viewable)
 
 
@@ -630,13 +633,17 @@ def delete(root, sub):
     if _stat(r, rel) is None and not _is_broken_link(r, rel):
         abort(404)
     parent = backends.parent_rel(rel)
+    # «Eliminar para siempre» (sin papelera): solo quien podría eliminarlo luego de ella (trash.can_skip)
+    forever = request.form.get("forever") == "1"
+    if forever and not trash.can_skip(settings(), g.user, r):
+        abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
     try:
-        r["backend"].delete(rel)
-        quota.invalidate(r)
-        files_core.path_deleted(get_db(), g.user, r["name"], rel)
-        _audit("delete", r, rel)
-        flash(_("«%(name)s» deleted.", name=backends.name_of(rel)), "info")
-    except (OSError, backends.BackendError) as exc:
+        to_trash = trash.discard(get_db(), settings(), r, rel, g.user, forever=forever)
+        _audit("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
+        flash(_("«%(name)s» moved to the trash.", name=backends.name_of(rel)) if to_trash
+              else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
+              else _("«%(name)s» deleted.", name=backends.name_of(rel)), "info")
+    except (OSError, backends.BackendError, PathError) as exc:
         flash(_("Could not delete: %(error)s", error=_reason(exc)), "error")
     return _back(r, parent)
 
@@ -678,31 +685,13 @@ def transfer():
     _transfer_perms(src, dst, move)
     cfg = settings()
     done, errors = [], []
-    same = src["name"] == dst["name"]
     for raw in request.form.getlist("items"):
         try:
-            rel = backends.clean_rel(raw)
-            size = 0 if move and same else quota.size_of(src["backend"], rel)
-            quota.check(dst, cfg, size)  # mover dentro de la misma carpeta no ocupa más
-            new_rel = files_core.transfer(cfg, src, rel, dst, dst_dir, move=move)
-        except quota.QuotaExceeded as exc:
-            _audit("quota_exceeded", dst, backends.join_rel(dst_dir, backends.name_of(raw)), f"{action}:{size}")
-            errors.append(f"{backends.name_of(raw)}: {exc.message}")
-            continue
-        except (files_core.FilesError, ValueError, PathError) as exc:
-            errors.append(str(exc) if not isinstance(exc, PathError) else _("Invalid path: %(path)s", path=raw))
-            continue
-        except backends.BackendError as exc:
-            errors.append(f"{backends.name_of(raw)}: {exc}")
+            new_rel = files_core.transfer_item(get_db(), cfg, g.user, src, raw, dst, dst_dir, move=move, ip=client_ip())
+        except files_core.FilesError as exc:
+            errors.append(str(exc))
             continue
         done.append(backends.name_of(new_rel))
-        if move:
-            files_core.path_moved(get_db(), g.user, src["name"], rel, dst["name"], new_rel)
-        if size:
-            quota.record(dst, size)
-            if move:
-                quota.record(src, -size)
-        _audit("rename" if move else "upload", src, rel, detail=f"{action}:{dst['name']}:/{new_rel}")
     if wants_json():
         return jsonify(done=done, errors=errors), (200 if done or not errors else 400)
     flash_outcome((ngettext("%(num)d item moved.", "%(num)d items moved.", len(done)) if move

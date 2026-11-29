@@ -1,10 +1,15 @@
 {% extends "base.html" %}
-{% from "_ui.html" import entry_icon, entry_href with context %}
+{% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
+{% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Lo último que el usuario abrió, descargó o subió desde la web (de la auditoría; files.recent) #}
-<div class="page search-page">
-  <div class="page-head"><h1>{{ _("Recent") }}</h1></div>
+{# data-soft: recargar (y lo que se añada) sin recargar la web entera (softnav.js) #}
+<div class="page search-page" data-soft="/recent">
+  {# Recargar: con lista, en su cabecera (tables.js); sin ella, aquí #}
+  <div class="page-head"><h1>{{ _("Recent") }}</h1>
+    {% if not items %}<a class="btn btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload') }}" aria-label="{{ _('Reload') }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg></a>{% endif %}</div>
   <p class="muted small">{{ _("What you opened, downloaded or uploaded lately from the web. The network drive and the VS Code sync do not count.") }}</p>
 
   {% if favorites %}
@@ -20,22 +25,32 @@
 
   {% if items %}
   <table class="files small">
-    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Location") }}</th><th>{{ _("What") }}</th><th class="col-date">{{ _("When") }}</th></tr></thead>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Location") }}</th><th>{{ _("What") }}</th><th class="col-date">{{ _("When") }}</th>
+      <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for i in items %}
-      <tr>
+      {# i.trash: se borró después y está en la papelera (core/trash.recent_states); lo eliminado ya no sale #}
+      <tr{% if i.trash %} class="is-trashed"{% endif %}>
         <td class="name"><span class="name-cell">
           {{ entry_icon(False) }}
-          <a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a></span></td>
-        <td><a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}" class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a></td>
+          {% if i.trash %}<span>{{ i.name }}</span> <span class="pill">{{ _("In the trash") }}</span>
+          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}</span></td>
+        <td>{% if i.trash %}<span class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</span>
+          {% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}" class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</td>
         <td class="muted">{{ _("Uploaded") if i.action == 'upload' else _("Edited") if i.action == 'edit' else _("Opened or downloaded") }}</td>
         <td class="col-date">{{ i.ts|datetime }}</td>
+        <td class="row-actions">{% if i.trash and i.can_restore %}
+          {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=request.full_path, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
+          {%- endcall %}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="muted">{{ _("Nothing yet: the files you open, download or upload will appear here.") }}</p>
+  {% call empty_state('recent', _("Nothing recent yet"), _("The files you open, download or upload from the web will appear here."), id='recent-empty-title') %}
+    <a class="btn" href="{{ url_for('files.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
+  {% endcall %}
   {% endif %}
 </div>
 {% endblock %}

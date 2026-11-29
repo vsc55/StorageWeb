@@ -11,14 +11,16 @@ import posixpath
 import re
 import secrets
 import shutil
+import threading
 from collections.abc import Callable, Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
 from ...i18n import _
 from ...settings.location_types import LocationSchema
-from ..security import UPLOAD_TMP_PREFIX, PathError, check_windows_parts
+from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_windows_parts, internal_name
 from ...settings.errors import UserError
 
 
@@ -34,6 +36,29 @@ def temp_name() -> str:
     """Nombre de un archivo temporal de subida (``.sw-upload-<azar>.part``): ``storage.hidden`` y las limpiezas lo
     reconocen por el prefijo."""
     return f"{UPLOAD_TMP_PREFIX}{secrets.token_hex(8)}.part"
+
+
+# Un cerrojo por origen de «mover» (en todo el proceso: cada petición crea su propio backend). En Windows, dos
+# renombrados a la vez del mismo archivo dan los dos por buenos: el segundo abre el archivo antes de que el primero lo
+# mueva y luego lo arrastra desde donde lo dejó (el archivo salta de un destino a otro). Con el cerrojo, el segundo
+# espera, ve que ya no está y falla como debe. Por ruta, no global: lo demás no espera
+_move_guard = threading.Lock()
+_move_locks: dict[str, list] = {}       # clave → [cerrojo, cuántos lo usan]
+
+
+@contextmanager
+def _path_lock(key: str):
+    with _move_guard:
+        entry = _move_locks.setdefault(key, [threading.Lock(), 0])
+        entry[1] += 1
+    try:
+        with entry[0]:
+            yield
+    finally:
+        with _move_guard:
+            entry[1] -= 1
+            if not entry[1]:
+                _move_locks.pop(key, None)
 
 
 @dataclass
@@ -237,9 +262,17 @@ class Backend:
         """
         if not clean_rel(rel):
             raise PathError(rel)            # la raíz no se mueve
-        rel, new_rel, entry = _check_transfer(self, rel, self, new_rel)
-        self._move(rel, new_rel, entry)
+        with _path_lock(self._lock_key(rel)):     # dos que mueven lo mismo a la vez: uno detrás de otro
+            rel, new_rel, entry = _check_transfer(self, rel, self, new_rel)
+            self._move(rel, new_rel, entry)
+            if self.stat(new_rel) is None:        # por si acaso: lo que no está en su destino no se movió
+                raise FileNotFoundError(rel)
         return new_rel
+
+    def _lock_key(self, rel: str) -> str:
+        """La misma clave para el mismo archivo desde cualquier petición (sin mayúsculas en Windows o SMB)."""
+        key = f"{self.kind}|{self.describe()}|{clean_rel(rel)}"
+        return key.casefold() if IS_WINDOWS or self.windows_names or self.kind == "smb" else key
 
     def rename(self, rel: str, new_name: str) -> str:
         """Renombra dentro de la misma carpeta y devuelve la ruta nueva."""
@@ -301,6 +334,8 @@ class Backend:
 
     # Para mostrarlo: el almacenamiento de objetos (S3, Azure) no tiene un tamaño fijo
     unlimited_space = False
+    # Mover es copiar y borrar cada archivo (S3, Azure): mandar una carpeta grande a la papelera tarda (se avisa)
+    slow_move = False
 
     def space(self, dir_rel: str = "") -> dict | None:
         """Espacio del almacenamiento para mostrarlo: ``{"total", "free"}`` en bytes, ``{"unlimited": True}``
@@ -437,7 +472,7 @@ def copy_between(src: Backend, src_rel: str, dst: Backend, dst_rel: str) -> None
     if entry.is_dir:
         dst.mkdir(dst_rel)
         for child in src.listdir(src_rel):
-            if is_safe_name(child.name) and not child.name.startswith(UPLOAD_TMP_PREFIX):
+            if is_safe_name(child.name) and not internal_name(child.name):
                 copy_between(src, join_rel(src_rel, child.name), dst, join_rel(dst_rel, child.name))
         return
     tmp = dst.staging_file(parent_rel(dst_rel))

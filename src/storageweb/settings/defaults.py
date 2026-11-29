@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 ROLES = ("admin", "user", "none")
-PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share")
+PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash")
 # Quién debe tener la verificación en dos pasos (security.mfa_required)
 MFA_POLICIES = ("off", "admins", "all")
 # Cómo se ve una carpeta con más elementos que storage.page_size (storage.listing_mode): cargando más al bajar,
@@ -38,7 +38,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "sharing")
+                    "maintenance", "metrics", "preview", "audit", "sharing", "trash")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
@@ -134,7 +134,7 @@ DEFAULTS: dict = {
         "search_max_folders": 20000,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "upload_stale_hours": 24,
-        # [{"name", "label", "path", "read_only", "users": ["*"], "read_only_users": [],
+        # [{"name", "label", "path", "read_only", "trash", "users": ["*"], "read_only_users": [],
         #   "groups": [], "read_only_groups": []}]
         "shares": [],
         # Almacenamientos externos con nombre; las carpetas los eligen con «location».
@@ -147,12 +147,27 @@ DEFAULTS: dict = {
     },
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
-        # edit: editar archivos de texto en el navegador (visor → Editar); share: enlaces para compartir (/s/…)
+        # edit: editar archivos de texto en el navegador (visor → Editar); share: enlaces para compartir (/s/…);
+        # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash.py)
         "user": {"upload": True, "download": True, "mkdir": True, "rename": False, "delete": False, "edit": False,
-                 "share": False},
+                 "share": False, "trash": False},
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
+    },
+    # Papelera (core/trash.py): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
+    "trash": {
+        "enabled": True,
+        # Las carpetas personales (cada compartida lo dice en storage.shares[].trash)
+        "home": True,
+        # Lo que está en la papelera cuenta para la cuota de la carpeta
+        "counts_quota": False,
+        # Limpieza (tarea trash_cleanup): lo borrado hace más de tantos días, y lo más antiguo mientras la papelera de
+        # una carpeta ocupe más de tanto por ciento (de su cuota; sin cuota, del almacenamiento) o de tantos MB.
+        # 0 = sin ese límite; todo a 0 = no se borra nada solo
+        "keep_days": 30,
+        "max_percent": 0,
+        "max_mb": 0,
     },
     # Enlaces para compartir un archivo o una carpeta con gente de fuera (core/links.py, /s/<token>)
     "sharing": {
@@ -299,5 +314,5 @@ DEFAULTS: dict = {
 # La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields.py
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
-SHARE_FIELDS = ("name", "label", "location", "path", "read_only", "quota_mb", "users", "read_only_users", "groups",
-                "read_only_groups")
+SHARE_FIELDS = ("name", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",
+                "groups", "read_only_groups")

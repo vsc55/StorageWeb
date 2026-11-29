@@ -22,7 +22,8 @@
   function modal(opts) {
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
-      dialog.className = "sw-modal" + (opts.danger ? " is-danger" : "") + (opts.wide ? " is-wide" : "");
+      // is-danger: la raya roja de arriba (también en los avisos de error, ``opts.error``, que no destruyen nada)
+      dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.wide ? " is-wide" : "");
       dialog.setAttribute("role", opts.cancel === false ? "alertdialog" : "dialog");
       var form = document.createElement("form");
       form.method = "dialog";
@@ -51,6 +52,15 @@
         cancel.textContent = opts.cancel || t("Cancel");
         actions.appendChild(cancel);
       }
+      // Un tercer botón (``opts.extra`` = {label, value}): la promesa da ``value`` (p. ej. «Eliminar para siempre»
+      // junto a «Mover a la papelera»)
+      if (opts.extra) {
+        var extra = document.createElement("button");
+        extra.value = "extra";
+        extra.className = "btn btn-danger";
+        extra.textContent = opts.extra.label;
+        actions.appendChild(extra);
+      }
       var ok = document.createElement("button");
       ok.value = "ok";
       ok.className = "btn " + (opts.danger ? "btn-danger-solid" : "btn-primary");
@@ -72,6 +82,7 @@
       };
       form.addEventListener("submit", function (e) {
         e.preventDefault();
+        if (opts.extra && e.submitter && e.submitter.value === "extra") { finish(opts.extra.value); return; }
         finish(e.submitter ? e.submitter.value === "ok" : true);  // Enter en el campo = aceptar
       });
       dialog.addEventListener("cancel", function (e) { e.preventDefault(); finish(false); });  // Esc
@@ -87,10 +98,12 @@
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger,
-                     content: opts && opts.content, wide: opts && opts.wide });
+                     content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra });
     },
     prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
     alert: function (message) { return modal({ message: message, cancel: false, ok: t("OK") }); },
+    // Algo que no salió (error de red, no se pudo subir…): el mismo modal con la raya roja de los avisos de peligro
+    error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true }); },
     // Un modal solo para mirar: ``title`` arriba, el elemento ``content`` debajo y un botón de cerrar (``opts.ok``:
     // otro texto para él). Para cerrarlo desde fuera: ``content.closest("dialog").close()``
     show: function (title, content, opts) {
@@ -198,8 +211,28 @@
   };
 
   // Avisar al salir de la página si hay cambios sin guardar (``isDirty()`` → true)
+  // Lo de cada página que se quita al irse sin recargar (softnav.js): escuchas en document/window, observadores…
+  // Los scripts de una página lo registran aquí (SW.pageOn, SW.onLeave) para poder ejecutarse otra vez sin duplicar
+  var leaving = [];
+  var guards = [];
+  window.SW.pageOn = function (target, type, fn, opts) {
+    target.addEventListener(type, fn, opts);
+    leaving.push(function () { target.removeEventListener(type, fn, opts); });
+  };
+  window.SW.onLeave = function (fn) { leaving.push(fn); };
+  window.SW.leavePage = function () {
+    leaving.splice(0).forEach(function (fn) { try { fn(); } catch (e) { /* lo que falle al limpiar no para nada */ } });
+    guards.length = 0;
+  };
+  // ¿Hay cambios sin guardar? (SW.guardUnload; también una subida en marcha: upload.js pone onbeforeunload)
+  window.SW.pageDirty = function () {
+    return typeof window.onbeforeunload === "function" ||
+      guards.some(function (g) { try { return g(); } catch (e) { return false; } });
+  };
+
   window.SW.guardUnload = function (isDirty) {
-    window.addEventListener("beforeunload", function (e) {
+    guards.push(isDirty);
+    window.SW.pageOn(window, "beforeunload", function (e) {
       if (!isDirty()) return;
       e.preventDefault();
       e.returnValue = "";   // el navegador muestra su propio aviso
@@ -233,10 +266,13 @@
       if (f.dataset.confirmed === "1") { delete f.dataset.confirmed; return; }
       e.preventDefault();
       var submitter = e.submitter;
-      var label = submitter && submitter.textContent.trim();
+      var label = f.dataset.confirmOk || (submitter && submitter.textContent.trim());   // data-confirm-ok: su texto
       if (!label || label.length < 3) label = undefined;  // botones de icono («×»): «Aceptar»
-      window.SW.confirm(f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true }).then(function (ok) {
+      var forever = f.dataset.confirmForever;   // borrar: también «Eliminar para siempre», sin pasar por la papelera
+      window.SW.confirm(f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true,
+        extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
+        if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);
         f.dataset.confirmed = "1";
         if (f.requestSubmit) f.requestSubmit(submitter && submitter.form === f ? submitter : undefined);
         else f.submit();
@@ -342,7 +378,11 @@
       b.addEventListener("click", function () {
         var src = document.querySelector(b.dataset.copy);
         if (!src) return;
-        window.SW.copy(src.value).then(function (ok) { if (ok) b.textContent = t("Copied"); });
+        window.SW.copy(src.value).then(function (ok) {
+          if (!ok) return;
+          var text = b.lastChild && b.lastChild.nodeType === 3 ? b.lastChild : null;   // con icono: solo el texto
+          if (text) text.textContent = t("Copied"); else b.textContent = t("Copied");
+        });
       });
     });
     wirers.forEach(function (fn) { fn(root); });
@@ -356,4 +396,18 @@
   };
   window.SW.wire = wire;
   wire(document);
+
+  // Una lista con su propio scroll que llega como mucho hasta el final de la ventana (data-fit-window, con
+  // data-fit-gap = lo que queda debajo de ella dentro de su caja): sin hueco debajo cuando hay mucho y sin crecer de más
+  // cuando hay poco. Al cargar, al cambiar el tamaño y al abrir un <details> que la tenga; en pantallas estrechas, no
+  function fitWindow() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fit-window]"), function (el) {
+      if (window.matchMedia("(max-width: 960px)").matches || !el.offsetParent) { el.style.maxHeight = ""; return; }
+      var gap = parseInt(el.getAttribute("data-fit-gap") || "24", 10);
+      el.style.maxHeight = Math.max(240, Math.floor(window.innerHeight - el.getBoundingClientRect().top - gap)) + "px";
+    });
+  }
+  window.addEventListener("resize", fitWindow);
+  document.addEventListener("toggle", fitWindow, true);     // «toggle» no sube: en la captura
+  window.SW.onWire(fitWindow);
 })();

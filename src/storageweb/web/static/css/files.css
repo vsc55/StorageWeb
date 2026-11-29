@@ -23,8 +23,8 @@
 .breadcrumbs .sep { color: var(--muted); }
 .toolbar-spacer { flex: 1 1 20px; }
 .filter { flex-direction: row; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius);
-          padding: 0 8px; background: var(--bg); }
-.filter input { border: 0; padding: 6px 0; min-width: 160px; background: transparent; }
+          padding: 0 8px; background: var(--bg); min-height: var(--control-h); }
+.filter input { border: 0; padding: 6px 0; min-width: 160px; min-height: 0; background: transparent; }
 .filter input:focus-visible { outline: none; }
 .filter:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
 .popover { position: relative; }
@@ -50,7 +50,9 @@
 .progress .label { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 22px; }
 .upload-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
-.table-scroll { overflow-x: auto; flex: 1 1 auto; }
+/* position: lo absoluto de dentro (los textos solo para lectores de pantalla de cada fila) se queda en la caja: si
+   no, las filas que no se ven estiran la página y sale scroll */
+.table-scroll { overflow-x: auto; flex: 1 1 auto; position: relative; }
 .files { width: 100%; border-collapse: collapse; }
 .files th, .files td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
 .files th { font-size: 12px; color: var(--muted); font-weight: 600; border-bottom-color: var(--line); position: sticky; top: 0;
@@ -70,8 +72,9 @@
 .file-row.selected { background: var(--primary-soft); }
 .row-up a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .empty { text-align: center; padding: 28px 10px; }
-/* Con JavaScript, las acciones se hacen desde la barra de selección y el panel de detalle */
-.js .row-actions { display: none; }
+/* En el explorador, con JavaScript, las acciones se hacen desde la barra de selección y el panel de detalle (solo
+   ahí: en Recientes, la papelera… los botones de cada fila son la única forma de hacerlo) */
+.js #file-table .row-actions { display: none; }
 .dropzone { margin: 12px 16px 16px; border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center;
             color: var(--muted); }
 .dropzone.over { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
@@ -425,3 +428,108 @@ html:not(.js) .editor-status button { pointer-events: none; }
 .share-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .share-crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .share-crumbs h1 { display: inline; }
+
+/* Recientes: lo que está en la papelera (recent.html) */
+tr.is-trashed td { color: var(--muted); }
+
+/* ------------------------------------------------------------------ Papelera (trash.html: Lista, Explorador y Por
+   operaciones; static/js/trash.js) */
+/* Cabecera: el título con sus datos y una sola barra (buscador · vista · Columnas · Vaciar) */
+.trash-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 12px; }
+.trash-head h1 { margin: 0; font-size: 22px; }
+.trash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.trash-bar .filter { flex: 0 1 300px; }
+.trash-bar .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.trash-bar .chip { text-decoration: none; color: var(--fg); min-height: 26px; padding: 2px 10px; font-size: 12.5px; }
+.trash-bar .chip.is-on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.trash-bar-end { margin-left: auto; }
+.trash-bar form { margin: 0; }
+.chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.trash-toggle { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 4px;
+  display: inline-flex; }
+.trash-toggle:hover, .trash-toggle:focus-visible { background: var(--bg-hover); color: var(--fg); }
+.trash-toggle-gap { display: inline-block; width: 20px; flex: none; }
+.trash-child td.name { padding-left: calc(10px + var(--depth, 1) * 22px); }
+.trash-child.depth-1 { --depth: 1; } .trash-child.depth-2 { --depth: 2; } .trash-child.depth-3 { --depth: 3; }
+.trash-child.depth-4 { --depth: 4; } .trash-child.depth-5 { --depth: 5; } .trash-child.depth-6 { --depth: 6; }
+.trash-child td { background: var(--bg-soft); }
+.trash-time { white-space: nowrap; }
+.trash-expiry { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; background: var(--bg-hover);
+  color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trash-expiry.is-soon { background: var(--err-bg); color: var(--danger); }
+/* Estado vacío (_ui.empty_state: la papelera, una carpeta): el dibujo, el título, una frase y lo que se puede hacer */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  margin: 0 auto; max-width: 440px; padding: 7vh 16px 24px; }
+.empty-state h2 { margin: 6px 0 0; font-size: 20px; }
+.empty-state p { margin: 0 0 6px; line-height: 1.5; }
+.empty-art { width: 160px; height: 160px; color: var(--primary); }
+.empty-halo { fill: var(--primary-soft); }
+.empty-ring { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; }
+.empty-shape path, .empty-shape circle, .empty-shape rect { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.empty-spark path { fill: none; stroke: var(--warn-bar); stroke-width: 3; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .empty-spark { animation: empty-twinkle 2.4s ease-in-out infinite; }
+  @keyframes empty-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+}
+/* Compacto: dentro de una tarjeta o una pestaña */
+.empty-state.is-compact { padding: 12px 16px 16px; gap: 6px; }
+.empty-state.is-compact .empty-art { width: 104px; height: 104px; }
+.empty-state.is-compact h2 { font-size: 16px; }
+/* Dentro de la tabla del explorador: sin el fondo de fila al pasar por encima */
+.files tr.row-empty:hover { background: transparent; }
+.files tr.row-empty td { border-bottom: 0; }
+/* En una lista (ul/ol) vacía: sin la raya ni el fondo de una línea */
+li.list-empty { display: block; border: 0; padding: 0; background: none; list-style: none; }
+
+/* Al final de cada trozo: «Mostrar más» (trash.js las pide al verla al bajar) */
+.trash-more td { text-align: center; padding: 8px; }
+.trash-more[data-loading] .trash-more-btn { opacity: .6; pointer-events: none; }
+
+/* Explorador: carpetas · contenido · detalle */
+.trash-explorer { display: grid; grid-template-columns: 220px minmax(0, 1fr) 270px; border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden; min-height: 380px; background: var(--surface); }
+.trash-explorer > * { min-width: 0; }
+.trash-side { background: var(--bg-soft); border-right: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.trash-side-item { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
+  padding: 7px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; font-size: 13px; }
+.trash-side-item:hover { background: var(--bg-hover); }
+.trash-side-item.is-on { background: var(--primary-soft); color: var(--primary-ink); }
+.trash-side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-meter { grid-column: 2 / 4; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.trash-meter-bar { display: block; height: 100%; width: 0; background: var(--primary); }
+.trash-meter-bar.is-warn { background: var(--warn-bar); }
+.trash-side p { margin: 8px 6px 0; }
+.trash-center { display: flex; flex-direction: column; min-height: 0; }
+.trash-center-head { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 44px;
+  border-bottom: 1px solid var(--line); flex: none; }
+.trash-center-head .breadcrumbs { flex: 1; min-width: 0; padding: 0; }
+.trash-tools .table-tools { margin: 0; padding: 0; }
+
+/* La lista con su propio scroll y la cabecera fija; dentro de la caja, sin el borde redondeado de las tablas */
+.trash-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+.page .trash-explorer .files { border: 0; border-radius: 0; background: transparent; }
+/* La lista, igual: una caja con su borde, su scroll y la cabecera fija */
+.trash-list-scroll { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.page .trash-list-scroll .files { border: 0; border-radius: 0; background: transparent; margin: 0; }
+.page .trash-list-scroll .files th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.page .trash-explorer .files th { position: sticky; top: 0; z-index: 1; }
+.trash-side, .trash-detail { overflow-y: auto; }
+.trash-pick tbody tr { cursor: pointer; }
+.trash-pick tbody tr.is-selected { background: var(--primary-soft); }
+.trash-hint { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line-soft); flex: none; }
+.trash-detail { border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.trash-detail > div { display: flex; flex-direction: column; gap: 10px; }
+.trash-detail h2 { margin: 0; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
+.trash-detail-icon { display: flex; justify-content: center; padding-top: 6px; }
+.trash-detail .kv dd { overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .trash-explorer { grid-template-columns: minmax(0, 1fr); }
+  .trash-side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .trash-detail { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* Sistema → Papelera → Lo que hay: el resumen */
+.trash-stats .stat-value { font-size: 20px; }
+.trash-limit { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.trash-limit .trash-meter { flex: 1; }

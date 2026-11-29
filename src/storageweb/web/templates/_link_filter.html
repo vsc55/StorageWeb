@@ -2,6 +2,7 @@
    Filtro de las listas de enlaces para compartir (Mi perfil → Enlaces y Acceso → Enlaces para compartir) y la
    tabla de los «borrados»: ya no existen, solo queda su historial. Importar «with context». #}
 {% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import empty_state with context %}
 
 {% macro link_filter(show, counts, endpoint, args) -%}
 <nav class="segmented link-filter" aria-label="{{ _('Show links') }}">
@@ -32,7 +33,7 @@
   </table>
 </div>
 {% else %}
-<p class="muted">{{ _("No deleted link keeps history.") }}</p>
+{{ empty_state('link', _("No deleted link keeps history"), _("When a link is purged (expired or removed, after the days set in Share links), its history stays here."), compact=True) }}
 {% endif %}
 {%- endmacro %}
 

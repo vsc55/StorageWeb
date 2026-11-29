@@ -13,7 +13,7 @@
   </div>
   <div class="head-actions">
     {% if group %}{{ group_actions(group, request.path) }}{% endif %}
-    <a class="btn btn-ghost" href="{{ url_for('groups.index') }}">← {{ _("Back") }}</a>
+    <a class="btn btn-ghost" href="{{ url_for('groups.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
   </div>
 </div>
 {% if group and not group['enabled'] %}
@@ -45,7 +45,7 @@
   </fieldset>
   {% endif %}
   <div class="span2 form-actions">
-    <button class="btn btn-primary" type="submit">{{ _("Save changes") if group else _("Create group") }}</button>
+    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") if group else _("Create group") }}</button>
   </div>
 </form>
 {% endif %}
@@ -67,7 +67,7 @@
 {% if not group['builtin'] %}
 {% call danger_zone(_('Delete group')) %}
   {% call danger_row(_("Delete group"), post_button(url_for('groups.delete', group_uid=group['uid']), _("Delete group"), btn='btn btn-danger',
-                                                   confirm=_('Delete the group «%(name)s»?', name=(group|group_label)))) -%}
+                                                   confirm=_('Delete the group «%(name)s»?', name=(group|group_label)), icon='delete')) -%}
     {{ _("Its members lose the access it gives. Users and files are not touched.") }}
     {% if shares %}{{ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', ')) }}{% endif %}
   {%- endcall %}

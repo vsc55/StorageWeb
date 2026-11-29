@@ -11,6 +11,7 @@ from ...core import groups as group_core
 from ...core import locations as location_core
 from ...core import quota, storage
 from ...core import shares as share_core
+from ...core import trash as trash_core
 from ...db.repositories import users
 from ...db.repositories import groups as group_repo
 from ...i18n import _, _l, format_size
@@ -75,6 +76,7 @@ def _form_share(original: dict | None) -> dict:
             "label": f.get("label", "").strip(), "location": f.get("location", "").strip(),
             "path": f.get("path", "").strip(),
             "read_only": f.get("read_only") == "on",
+            "trash": f.get("trash") == "on",
             "quota_mb": f.get("quota_mb", "").strip() or 0}  # lo valida el cargador de ajustes
     return share_core.with_entries(base, items)
 
@@ -129,6 +131,8 @@ def _render_folder(share: dict, original: str | None, status: int = 200, error: 
                            exists=location_core.local_exists(share.get("location", ""), share.get("path", "")),
                            where=location_core.where(settings(), share.get("location", ""), share.get("path", "")),
                            locations=settings()["storage"]["locations"], usage=_share_usage(original),
+                           trash_enabled=settings()["trash"]["enabled"],
+                           trash_slow=trash_core.slow_location(settings(), share.get("location", "")),
                            **_lock_context(share_core.find(_shares(), original) if original else None),
                            LEVEL_LABELS=share_core.LEVEL_LABELS,
                            ENTRY_KIND_LABELS=share_core.KIND_LABELS), status

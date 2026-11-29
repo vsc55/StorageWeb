@@ -32,14 +32,14 @@
     <div class="register-shortcut">
       <div><strong>{{ _("Let StorageWeb do it") }}</strong>
         <p class="muted small">{{ _("Sign in with Microsoft once and the application is created and filled in for you: you jump straight to step 4.") }}</p></div>
-      <a class="btn btn-primary" href="{{ url_for('settings.entra_register_page') }}">{{ _("Register in Entra ID") }}</a>
+      <a class="btn btn-primary" href="{{ url_for('settings.entra_register_page') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>
     </div>
     <h2 class="card-title">{{ _("1. Register the application in Entra ID") }}</h2>
     <p>{{ _("In the Azure portal: <strong>Entra ID → App registrations → New registration</strong>. Choose «Web» as the platform and use this redirect URI:") }}</p>
     {{ copy_field('redirect-uri', redirect_uri, 'Redirect URI') }}
     <p class="muted small">{{ _("It is computed from the address you are using now. If StorageWeb is behind a proxy, check that it is the public one; you can change it in the next step.") }}</p>
     <p class="muted small">{{ _("Optional: in «Token configuration» add the «groups» claim if you are going to use Entra ID groups in StorageWeb.") }}</p>
-    <div class="form-actions"><a class="btn btn-primary" href="{{ url_for('settings.entra_setup', step=2) }}">{{ _("Next") }}</a></div>
+    <div class="form-actions"><a class="btn btn-primary" href="{{ url_for('settings.entra_setup', step=2) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a></div>
 
   {% elif step == 2 %}
     <h2 class="card-title">{{ _("2. Copy the identifiers") }}</h2>
@@ -53,8 +53,8 @@
                placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if secret_set else '' }}">
         <small class="muted">{{ _("Certificates & secrets → New client secret. Copy the value, not the ID. It expires: note the date.") }}</small></label>
       <div class="span2 form-actions">
-        <a class="btn" href="{{ url_for('settings.entra_setup', step=1) }}">{{ _("Previous") }}</a>
-        <button class="btn btn-primary" type="submit">{{ _("Save and continue") }}</button>
+        <a class="btn" href="{{ url_for('settings.entra_setup', step=1) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
+        <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and continue") }}</button>
       </div>
     </form>
 
@@ -84,8 +84,8 @@
       </div>
       <datalist id="entra-groups"></datalist>
       <div class="span2 form-actions">
-        <a class="btn" href="{{ url_for('settings.entra_setup', step=2) }}">{{ _("Previous") }}</a>
-        <button class="btn btn-primary" type="submit">{{ _("Save and continue") }}</button>
+        <a class="btn" href="{{ url_for('settings.entra_setup', step=2) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
+        <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and continue") }}</button>
       </div>
     </form>
 
@@ -105,7 +105,7 @@
     <form method="post" action="{{ url_for('settings.entra_repair') }}" class="repair-box">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="back" value="wizard">
-      <button class="btn btn-small{% if repairable %} btn-primary{% endif %}" type="submit">{{ _("Repair automatically") if repairable else _("Repair permissions") }}</button>
+      <button class="btn btn-small{% if repairable %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") if repairable else _("Repair permissions") }}</button>
       <span class="muted small">{% if repairable %}{{ _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if repairable.new_secret else "") }}{% else %}{{ _("Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.") }}{% endif %}</span>
     </form>
     {% endif %}
@@ -116,10 +116,10 @@
     <p class="muted">{{ _("Fill in the identifiers first (step 2).") }}</p>
     {% endif %}
     <div class="form-actions">
-      <a class="btn" href="{{ url_for('settings.entra_setup', step=3) }}">{{ _("Previous") }}</a>
-      <a class="btn" href="{{ url_for('settings.entra_setup', step=4) }}">{{ _("Test again") }}</a>
+      <a class="btn" href="{{ url_for('settings.entra_setup', step=3) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
+      <a class="btn" href="{{ url_for('settings.entra_setup', step=4) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test again") }}</a>
       {{ post_button(None, _("Enable Entra ID"), btn='btn btn-primary', hidden={'step': 4}, disabled=not check,
-                     confirm=_('The check found problems. Enable Entra ID anyway?') if check_ok is sameas false else None) }}
+                     confirm=_('The check found problems. Enable Entra ID anyway?') if check_ok is sameas false else None, icon='microsoft') }}
     </div>
   {% endif %}
   </div>

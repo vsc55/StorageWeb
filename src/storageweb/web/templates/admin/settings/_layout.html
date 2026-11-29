@@ -1,6 +1,7 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind with context %}
 {% block title %}{{ SECTION_LABELS[section] }} · {{ app_name }}{% endblock %}
+{% set soft_nav = "/admin/settings/" %}
 {% block admin_content %}
 <section class="settings-main">
   <div class="settings-head">

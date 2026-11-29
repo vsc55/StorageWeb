@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -72,12 +73,31 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
     from tests.sso_helpers import entra_cfg
     app = make_app({"storage": {"page_size": 50, "listing_mode": "scroll"},
-                    "permissions": {"user": {"edit": True, "share": True}}, "auth": {"entra": entra_cfg()}})
+                    "permissions": {"user": {"edit": True, "share": True, "trash": True}}, "auth": {"entra": entra_cfg()}})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     add_user(app, "pepa")      # la de las passkeys (tests/browser/passkeys.test.mjs)
     add_user(app, "luis")      # el del modal de contraseña (tests/browser/admin.test.mjs)
+    # Eliminar varios en segundo plano (tests/browser/user.test.mjs): lento a propósito para ver la barra, dejarlo en
+    # segundo plano y cambiar de página mientras sigue
+    from storageweb.core import trash as trash_core
+    real_delete = trash_core.delete_item
+
+    def slow_delete(*args, **kwargs):
+        time.sleep(0.25)
+        return real_delete(*args, **kwargs)
+    monkeypatch.setattr(trash_core, "delete_item", slow_delete)
+    (home / "Viejo" / "sub").mkdir(parents=True)          # la papelera: una carpeta borrada que se despliega
+    (home / "Viejo" / "sub" / "recuperar.txt").write_text("r", encoding="utf-8")
+    (home / "Navegar" / "Sub").mkdir(parents=True)        # navegar sin recargar la web (softnav.js)
+    (home / "Monton").mkdir()                             # más que storage.page_size: «Mostrar más»
+    for i in range(60):
+        (home / "Monton" / f"m{i:02d}.txt").write_text("m", encoding="utf-8")
+    batch = home / "Lote"
+    batch.mkdir(parents=True)
+    for i in range(12):
+        (batch / f"l{i:02d}.txt").write_text("x", encoding="utf-8")
     many = home / "Muchos"
     many.mkdir(parents=True)
     for i in range(120):

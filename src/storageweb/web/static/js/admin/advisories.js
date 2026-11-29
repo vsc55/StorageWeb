@@ -66,7 +66,8 @@
     clearInterval(polling);
     polling = null;
     if (panel) panel.closest("dialog").close();
-    window.location.reload();      // con el resultado (y la tabla) que acaba de guardar el servidor
+    // con el resultado (y la tabla) que acaba de guardar el servidor
+    if (window.SW.nav) window.SW.nav.reload(); else window.location.reload();
   }
 
   function refresh() {
@@ -81,7 +82,10 @@
 
   function follow() {
     setBusy(true);
-    if (!polling) polling = setInterval(refresh, 1000);
+    if (!polling) {
+      polling = setInterval(refresh, 1000);
+      window.SW.onLeave(function () { clearInterval(polling); polling = null; });   // al irse sin recargar
+    }
   }
 
   form.addEventListener("submit", function (event) {
@@ -95,7 +99,7 @@
       openPanel();
     }).catch(function () {
       startBtn.disabled = false;
-      window.SW.alert(t("The check could not be started."));
+      window.SW.error(t("The check could not be started."));
     });
   });
 

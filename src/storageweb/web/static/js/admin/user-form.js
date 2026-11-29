@@ -41,8 +41,8 @@
     var label = bar.querySelector("[data-user-save-status]");
     if (label) label.textContent = t("Unsaved changes");
   };
-  document.addEventListener("input", function (e) { if (e.target.form === form) refresh(); });
-  document.addEventListener("change", function (e) { if (e.target.form === form) refresh(); });
+  window.SW.pageOn(document, "input", function (e) { if (e.target.form === form) refresh(); });
+  window.SW.pageOn(document, "change", function (e) { if (e.target.form === form) refresh(); });
   form.addEventListener("reset", function () { setTimeout(refresh, 0); });
   form.addEventListener("submit", function () { submitting = true; });
   window.SW.guardUnload(function () { return !submitting && dirty(); });

@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Overview") }} · {{ app_name }}{% endblock %}
 {% macro links(zone) -%}
 <div class="zone-card-links">{% for p in zone.pages %}<a href="{{ p.url() }}">{{ p.label }}</a>{% endfor %}</div>
@@ -7,7 +8,8 @@
 {% macro zone_card(key) -%}
 {% set zone = z[key] %}
 <section class="zone-card" aria-labelledby="zc-{{ key }}">
-  <div class="zone-card-head"><h2 id="zc-{{ key }}">{{ zone.label }}</h2><a class="small" href="{{ zone.first.url() }}">{{ _("Open") }} →</a></div>
+  <div class="zone-card-head"><h2 id="zc-{{ key }}"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ zone.icon }}"></use></svg></span>{{ zone.label }}</h2>
+    <a class="small" href="{{ zone.first.url() }}">{{ _("Open") }} →</a></div>
   {{ caller() }}
   {{ links(zone) }}
 </section>
@@ -43,7 +45,7 @@
     {% for a in urgent + notes %}
     <div class="alert alert-{{ a.level }}">
       <span class="alert-text"><strong>{{ a.title }}</strong>{% if a.detail %} <span class="muted">· {{ a.detail }}</span>{% endif %}</span>
-      <a class="btn btn-small{% if a.level == 'danger' %} btn-danger{% endif %}" href="{{ a.url }}">{{ a.action }}</a>
+      <a class="btn btn-small{% if a.level == 'danger' %} btn-danger{% endif %}" href="{{ a.url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ a.action }}</a>
     </div>
     {% endfor %}
   </section>
@@ -70,6 +72,8 @@
         <li><span>{{ _("There are no shared folders.") }}</span><a href="{{ url_for('access.folder_new') }}">{{ _("New shared folder") }}</a></li>
         {% endfor %}
         {% if shares|length > 5 %}<li><span></span><a href="{{ url_for('access.folders') }}">{{ ngettext("and %(num)s more", "and %(num)s more", shares|length - 5) }}</a></li>{% endif %}
+        <li><a href="{{ url_for('settings.section', name='sharing') }}">{{ _("Share links") }}</a>
+          <span>{{ ngettext("%(num)s active", "%(num)s active", links_active) }}</span></li>
         <li><span>{{ _("Role «User»") }}</span><span>{{ role_perms|join(', ') if role_perms else _("nothing") }}</span></li>
       </ul>
     {% endcall %}
@@ -81,6 +85,10 @@
         <li><a href="{{ url_for('settings.section', name='ips') }}">{{ _("Blocked IPs") }}</a>
           <span>{{ bans }}{% if auto_bans %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", auto_bans) }}){% endif %}</span></li>
         <li><span>{{ _("API tokens") }}</span><span>{{ tokens }}</span></li>
+        <li><a href="{{ url_for('settings.section', name='auth') }}#f-security-mfa_required">{{ _("Two-step verification") }}</a>
+          <span>{{ mfa_policy }}</span></li>
+        <li><a href="{{ url_for('settings.section', name='vulnerabilities') }}">{{ _("Vulnerabilities") }}</a>
+          <span>{% if advisories_at %}{{ _("checked %(when)s", when=advisories_at|datetime) }}{% else %}{{ _("never checked") }}{% endif %}</span></li>
       </ul>
     {% endcall %}
 
@@ -90,6 +98,13 @@
         <li><a href="{{ url_for('settings.section', name='backups') }}">{{ _("Latest backup") }}</a>
           <span>{% if newest_backup %}{{ newest_backup.created|datetime }} · {{ ngettext("%(num)s kept", "%(num)s kept", backup_count) }}{% else %}{{ _("none yet") }}{% endif %}</span></li>
         <li><span>{{ _("Database") }}</span><span>{{ db_size|filesize }}</span></li>
+        <li><a href="{{ url_for('settings.section', name='trash') }}">{{ _("Trash") }}</a>
+          <span>{% if not trash.enabled %}{{ _("off") }}{% if trash.count %} · {% endif %}{% endif %}
+            {%- if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}
+            {%- if trash.near %} · {{ ngettext("%(num)s almost full", "%(num)s almost full", trash.near) }}{% endif %}
+            {%- elif trash.enabled %}{{ _("empty") }}{% endif %}</span></li>
+        <li><a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a><span>{{ locations }}</span></li>
+        <li><span>{{ _("Operations in the background") }}</span><span>{{ ngettext("%(num)s running", "%(num)s running", jobs_running) if jobs_running else _("none") }}</span></li>
         <li><span>{{ _("Version") }}</span><span>StorageWeb {{ app_version }}</span></li>
       </ul>
     {% endcall %}
@@ -104,6 +119,8 @@
       {{ quick_action(url_for('settings.section', name='backups'), 'download', _("Create a backup now"),
                       _("latest: %(date)s", date=newest_backup.created|datetime) if newest_backup else _("none yet")) }}
       {{ quick_action(url_for('settings.section', name='ips'), 'lock', _("Block an IP address"), ngettext("%(num)s blocked", "%(num)s blocked", bans)) }}
+      {{ quick_action(url_for('trash.index'), 'delete', _("Restore something deleted"),
+                      ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty")) }}
     </div>
   </section>
 
@@ -115,7 +132,7 @@
       <li><span><code>{{ r['action'] }}</code> {{ r['target'] or '' }} <span class="muted">· {{ r['username'] or '—' }}</span></span>
         <span class="nowrap">{{ r['ts']|datetime }}</span></li>
       {% else %}
-      <li class="muted">{{ _("No activity yet.") }}</li>
+      <li class="list-empty">{{ empty_state('list', _("No activity yet"), None, compact=True) }}</li>
       {% endfor %}
     </ul>
   </section>

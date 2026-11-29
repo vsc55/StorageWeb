@@ -1,3 +1,4 @@
+{% from "_ui.html" import empty_state with context %}
 {# Piezas comunes de las vistas de grupos y de la matriz de accesos. La cabecera y la búsqueda de Lista y Paneles son
    las de admin/_panels.html, con lo propio de grupos #}
 {% import "admin/_panels.html" as panels with context %}
@@ -23,9 +24,9 @@
   {% if group['builtin'] %}
   {% elif group['enabled'] %}
   {{ post_button(url_for('groups.set_status', group_uid=group['uid']), _("Disable"), btn='btn btn-small', next=next, hidden={'enabled': '0'},
-                 confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label))) }}
+                 confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), icon='ban') }}
   {% else %}
-  {{ post_button(url_for('groups.set_status', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next=next, hidden={'enabled': '1'}) }}
+  {{ post_button(url_for('groups.set_status', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next=next, hidden={'enabled': '1'}, icon='check') }}
   {% endif %}
   {{ caller() if caller else '' }}
 </div>
@@ -121,7 +122,7 @@
     <input type="hidden" name="next" value="{{ next }}">
     <label class="sr-only" for="add-member-{{ group['uid'] }}">{{ _("Add user") }}</label>
     <input type="text" id="add-member-{{ group['uid'] }}" name="username" required placeholder="{{ _('User name…') }}">
-    <button class="btn" type="submit">{{ _("Add") }}</button>
+    <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
   </form>
 </div>
 <div class="table-scroll">
@@ -139,12 +140,12 @@
       <td class="actions">
         {% if m['origin'] in ('manual', 'role') and not (m['origin'] == 'role' and m['id'] == current_user['id']) %}
         {{ post_button(url_for('groups.member_remove', group_uid=group['uid'], user_uid=m['uid']), _("Remove"), btn='btn btn-small btn-danger', next=next,
-                       confirm=_('Remove the administrator role from «%(name)s»?', name=m['username']) if m['origin'] == 'role' else None) }}
+                       confirm=_('Remove the administrator role from «%(name)s»?', name=m['username']) if m['origin'] == 'role' else None, icon='x') }}
         {% elif m['origin'] == 'sync' %}<span class="muted small">{{ _("Managed in %(source)s", source=GROUP_SOURCE_LABELS[group['source']]) }}</span>{% endif %}
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="5" class="muted">{{ _("No members yet.") }}{% if group['source'] != 'local' %} {{ _("Synchronized members appear when they sign in.") }}{% endif %}</td></tr>
+    <tr class="row-empty"><td colspan="5">{{ empty_state('users', _("No members yet"), _("Synchronized members appear when they sign in.") if group['source'] != 'local' else None, compact=True) }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -180,10 +181,10 @@
       {% if from_provider %}
       {{ post_button(url_for('groups.register_detected'), ngettext("Register it", "Register all (%(num)s)", from_provider|length), btn='btn btn-small',
                      next=request.full_path,
-                     confirm=ngettext('Register %(num)s group with the data from its provider?', 'Register %(num)s groups with the data from their provider?', from_provider|length)) }}
+                     confirm=ngettext('Register %(num)s group with the data from its provider?', 'Register %(num)s groups with the data from their provider?', from_provider|length), icon='microsoft') }}
       {% endif %}
     </div>
-    <div class="table-scroll detected-scroll">
+    <div class="table-scroll detected-scroll" data-fit-window data-fit-gap="40">
     <table class="files detected-table">
       <thead><tr><th>{{ _("Group") }}</th><th>{{ _("Source") }}</th><th>{{ _("Users") }}</th><th>{{ _("Shared folders") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
       <tbody>
@@ -194,7 +195,7 @@
           <td>{{ d.users if d.source else '' }}</td>
           <td class="muted small">{{ d.shares|join(', ') }}</td>
           {# Los de un proveedor rellenan nombre, descripción e identificador desde su directorio al abrir el alta #}
-          <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=d.source, external_id=d.id) if d.source else url_for('groups.new', name=d.id) }}">{{ _("Register") }}</a></td>
+          <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=d.source, external_id=d.id) if d.source else url_for('groups.new', name=d.id) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register") }}</a></td>
         </tr>
       {% endfor %}
       </tbody>

@@ -14,12 +14,12 @@
           {% if p.warning %}<span class="badge posture-badge-warn" title="{{ p.warning }}">{{ _("cannot sign in") }}</span>
           <br><span class="muted small">{{ p.warning }}</span>{% endif %}</td>
         <td class="actions">
-          {% if row.imported %}<a class="btn btn-small" href="{{ url_for('admin.user_edit', user_uid=row.imported['uid']) }}">{{ _("Open") }}</a>
+          {% if row.imported %}<a class="btn btn-small" href="{{ url_for('admin.user_edit', user_uid=row.imported['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
           {% elif row.conflict %}<a class="btn btn-small" href="{{ url_for('admin.user_edit', user_uid=row.conflict['uid']) }}"
-               title="{{ _('There is already an account called «%(name)s» from another sign-in method.', name=p.username) }}">{{ _("See that account") }}</a>
+               title="{{ _('There is already an account called «%(name)s» from another sign-in method.', name=p.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("See that account") }}</a>
           {% else %}
           {{ post_button(url_for('admin.user_import'), _("Import"), btn='btn btn-small btn-primary',
-                         hidden={'source': method.key, 'q': query, 'external_id': p.external_id}) }}
+                         hidden={'source': method.key, 'q': query, 'external_id': p.external_id}, icon='download') }}
           {% endif %}
         </td>
       </tr>

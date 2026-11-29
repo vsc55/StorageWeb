@@ -105,7 +105,7 @@ def test_unreachable_location_only_breaks_its_folder(make_app, s3, nas):
 def test_admin_manages_locations(make_app, s3, nas):
     app = make_app({"storage": {"create_shares": True}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
-    assert "No hay ubicaciones de almacenamiento" in client.get("/admin/storage/").get_data(as_text=True)
+    assert "No hay almacenamiento externo" in client.get("/admin/storage/").get_data(as_text=True)
     # Sin ubicaciones, la carpeta nueva ya ofrece dónde guardar (solo el disco) y cómo añadir una
     page = client.get("/admin/access/folders/new").get_data(as_text=True)
     assert 'name="location"' in page and "Disco del servidor" in page and "añade una ubicación" in page

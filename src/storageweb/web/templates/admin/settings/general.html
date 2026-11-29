@@ -37,9 +37,9 @@
       </span>
       <label class="sr-only" for="logo-file">{{ _("Logo") }}</label>
       <input{{ lock('branding.logo') }} type="file" id="logo-file" name="logo" form="logo-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
-      <button{{ lock('branding.logo') }} class="btn" type="submit" form="logo-upload">{{ _("Upload") }}</button>
+      <button{{ lock('branding.logo') }} class="btn" type="submit" form="logo-upload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
       {% if brand.logo %}
-      <button{{ lock('branding.logo') }} class="btn btn-ghost" type="submit" form="logo-delete">{{ _("Remove logo") }}</button>
+      <button{{ lock('branding.logo') }} class="btn btn-ghost" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>
       {% endif %}
     </div>
     <small class="muted">{{ _("PNG, JPEG, WebP or SVG up to 512 KB, square works best. It replaces the icon of the side bar, the sign-in page and the browser tab.") }}</small>
@@ -56,7 +56,7 @@
       <div class="art-custom-text">
         <strong>{{ _("Your own image") }}</strong> {{ origin('branding.login_image') }}
         <span class="muted small">{{ _("It is shown instead of the illustrations.") }}</span>
-        <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-delete">{{ _("Remove it and use an illustration") }}</button>
+        <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove it and use an illustration") }}</button>
       </div>
     </div>
     {% endif %}
@@ -77,7 +77,7 @@
     <div class="art-upload">
       <label for="login-image-file">{{ _("Upload your own image") }}</label>
       <input{{ lock('branding.login_image') }} type="file" id="login-image-file" name="login_image" form="login-image-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
-      <button{{ lock('branding.login_image') }} class="btn" type="submit" form="login-image-upload">{{ _("Upload") }}</button>
+      <button{{ lock('branding.login_image') }} class="btn" type="submit" form="login-image-upload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
     </div>
     <small class="muted">{{ _("A JPEG or WebP photo up to 3 MB, at least 1000 pixels high. It takes the place of the illustrations and is cropped to fill the side (on phones, a strip at the top).") }}</small>
   </div>

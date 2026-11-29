@@ -1,3 +1,4 @@
+{% from "_ui.html" import empty_state with context %}
 {# Piezas comunes de las vistas de usuarios (importar «with context»). La cabecera y la búsqueda de Lista y Paneles
    son las de admin/_panels.html, con lo propio de usuarios #}
 {% import "admin/_panels.html" as panels with context %}
@@ -83,7 +84,7 @@
     <option value="">{{ _("Add to a group…") }}</option>
     {% for gr in addable_groups %}<option value="{{ gr['uid'] }}">{{ (gr|group_label) }} ({{ gr['name'] }})</option>{% endfor %}
   </select>
-  <button class="btn" type="submit">{{ _("Add") }}</button>
+  <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
 </form>
 {% endif %}
 {%- endmacro %}
@@ -116,7 +117,7 @@
   {% endfor %}
 </ol>
 {% else %}
-<p class="muted small">{{ _("No activity yet.") }}</p>
+{{ empty_state('list', _("No activity yet"), None, compact=True) }}
 {% endif %}
 <a class="small" href="{{ url_for('admin.audit_log', user=user['username']) }}">{{ _("See it in the audit log") }}</a>
 {%- endmacro %}
@@ -135,7 +136,7 @@
       {{ post_button(url_for('admin.user_favorite_remove', user_uid=user['uid']), _("Remove"), btn='link-btn small', next=next,
                      hidden={'root': f.root, 'rel': f.rel}) }}</li>
     {% else %}
-    <li class="muted small">{{ _("No favorites.") }}</li>
+    <li class="list-empty">{{ empty_state('folder-plain', _("No favorites"), None, compact=True) }}</li>
     {% endfor %}
   </ul>
   {% if user['enabled'] and favorite_roots %}
@@ -181,7 +182,7 @@
     {% if mfa.enrolled and user['id'] != current_user['id'] %}
     {{ post_button(url_for('admin.user_mfa_reset', user_uid=user['uid']), _("Remove two-step verification"), btn='btn btn-small btn-danger',
                    next=next, confirm=_('Remove the two-step verification of «%(name)s»?', name=user['username']),
-                   title=_('For someone who lost their phone, their passkeys and their recovery codes. It removes all of them: they will sign in with just their password (or set it up again if it is required). Only they can turn it on again: nobody can set it up for someone else.')) }}
+                   title=_('For someone who lost their phone, their passkeys and their recovery codes. It removes all of them: they will sign in with just their password (or set it up again if it is required). Only they can turn it on again: nobody can set it up for someone else.'), icon='reset') }}
     {% endif %}
   </div>
   {% endif %}
@@ -190,7 +191,7 @@
     <div class="user-row">
       <strong>{{ _("Sessions and API tokens") }}</strong>
       {% if user_sessions %}
-      {{ post_button(url_for('settings.user_sessions_close', user_uid=user['uid']), _("Close all their sessions"), btn='btn btn-small', next=next) }}
+      {{ post_button(url_for('settings.user_sessions_close', user_uid=user['uid']), _("Close all their sessions"), btn='btn btn-small', next=next, icon='logout') }}
       {% endif %}
     </div>
     <ul class="access-list">
@@ -200,7 +201,7 @@
           <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen']|datetime) }}</span></span>
         {{ post_button(url_for('settings.session_close', sid=s['id']), _("Close"), btn='link-btn small', next=next) }}</li>
       {% else %}
-      <li class="muted small">{{ _("No open sessions.") }}</li>
+      <li class="list-empty">{{ empty_state('users', _("No open sessions"), None, compact=True) }}</li>
       {% endfor %}
       {% for t in user_tokens %}
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
@@ -240,20 +241,21 @@
 <svg class="icon" aria-hidden="true"><use href="#{{ 'i-ban' if on else 'i-check-circle' }}"></use></svg>
 {%- endcall %}
 {% else %}
-{{- post_button(url_for('admin.user_status', user_uid=user['uid']), label, btn=btn, confirm=confirm, next=next, hidden=fields) }}
+{{- post_button(url_for('admin.user_status', user_uid=user['uid']), label, btn=btn, confirm=confirm, next=next, hidden=fields,
+                 icon=('ban' if on else 'check-circle') if 'link-btn' not in btn else None) }}
 {% endif %}
 {%- endmacro %}
 
 {# Eliminar la cuenta (pide confirmación) #}
 {% macro delete_form(user, btn, next=None) -%}
 {{ post_button(url_for('admin.user_delete', user_uid=user['uid']), _("Delete user"), btn=btn, next=next,
-               confirm=_('Delete the user «%(name)s»? Their files will not be removed.', name=user['username'])) }}
+               confirm=_('Delete the user «%(name)s»? Their files will not be removed.', name=user['username']), icon='delete') }}
 {%- endmacro %}
 
 {# Quitar todos sus favoritos (pide confirmación) #}
 {% macro favorites_clear(user, next) -%}
 {{ post_button(url_for('admin.user_favorites_clear', user_uid=user['uid']), _("Remove all"), btn='btn btn-small', next=next,
-               confirm=_('Remove all the favorites of «%(name)s»? Their files are not touched.', name=user['username'])) }}
+               confirm=_('Remove all the favorites of «%(name)s»? Their files are not touched.', name=user['username']), icon='x') }}
 {%- endmacro %}
 
 {# Nombre y correo; con ``from_provider``, de solo lectura y con su aviso (``sso_note``: el de que el nombre se

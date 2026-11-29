@@ -1,4 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import post_button with context %}
 {% block section %}
 {# Una pestaña por sección (admin/forms.js) #}
@@ -9,7 +10,7 @@
   <h3 class="card-title" id="bans-title">{{ _("Blocked addresses") }}</h3>
   <p class="muted small">{{ _("Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all", ip=my_ip) }}</p>
   <div class="table-scroll">
-  <table class="files small">
+  <table class="files small" data-no-columns>
     <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for r in ip_bans %}
@@ -18,10 +19,10 @@
         <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ r['created_by'] }}</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         <td class="nowrap">{{ r['expires_at']|datetime if r['expires_at'] else _("indefinitely") }}</td>
-        <td class="actions">{{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Unblock"), btn='btn btn-small') }}</td>
+        <td class="actions">{{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Unblock"), btn='btn btn-small', icon='unlock') }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="5" class="muted">{{ _("No address is blocked.") }}</td></tr>
+      <tr class="row-empty"><td colspan="5">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins (Security → Blocking rules)."), compact=True) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -35,7 +36,7 @@
       <option value="10080">{{ _("1 week") }}</option><option value="0" selected>{{ _("Indefinitely") }}</option>
     </select>
     <input type="text" name="reason" placeholder="{{ _('Reason (optional)') }}" aria-label="{{ _('Reason') }}">
-    <button class="btn btn-danger" type="submit">{{ _("Block") }}</button>
+    <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Block") }}</button>
   </form>
 </section>
 </fieldset>
@@ -44,20 +45,31 @@
 <section class="card" aria-labelledby="allow-title">
   <h3 class="card-title" id="allow-title">{{ _("Allow list") }}</h3>
   <p class="muted small">{{ _("These addresses are never blocked, automatically or by hand (for example the office network or your VPN).") }}</p>
-  <ul class="changed-list">
-    {% for r in ip_allows %}
-    <li><code>{{ r['network'] }}</code> <span class="muted small">{{ r['reason'] }}</span>
-      {{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Remove"), btn='link-btn small') }}</li>
-    {% else %}
-    <li class="muted small">{{ _("Empty.") }}</li>
-    {% endfor %}
-  </ul>
+  {# Como la de bloqueadas: una tabla (tables.js: ordenar y columnas) #}
+  <div class="table-scroll">
+  <table class="files small" data-no-columns>
+    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Note") }}</th><th>{{ _("Added") }}</th>
+      <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for r in ip_allows %}
+      <tr>
+        <td><code>{{ r['network'] }}</code></td>
+        <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ r['created_by'] }}</span>{% endif %}</td>
+        <td class="nowrap">{{ r['created_at']|datetime }}</td>
+        <td class="actions">{{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Remove"), btn='btn btn-small', icon='x') }}</td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="4">{{ empty_state('check', _("The allow list is empty"), _("Add the office network or your VPN so they are never blocked."), compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
   <form method="post" action="{{ url_for('settings.ip_add') }}" class="inline search section-gap ip-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="kind" value="allow">
     <input type="text" name="network" required placeholder="10.0.0.0/8" aria-label="{{ _('Address or network') }}" class="mono">
     <input type="text" name="reason" placeholder="{{ _('Note (optional)') }}" aria-label="{{ _('Note') }}">
-    <button class="btn" type="submit">{{ _("Add") }}</button>
+    <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
   </form>
 </section>
 </fieldset>

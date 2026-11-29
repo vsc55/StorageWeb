@@ -185,6 +185,11 @@ def bucket_label(bucket: str, num: int) -> str:
     return ngettext("%(num)s active", "%(num)s active", num)
 
 
+def active_count(conn: Connection) -> int:
+    """Cuántos enlaces funcionan ahora (ni quitados, ni caducados, ni gastados): el Resumen de la administración."""
+    return sum(1 for row in repo.list_all(conn) if state(row) == "ok")
+
+
 def bucket_of(link_state: str) -> str:
     return {"ok": "active", "expired": "expired", "used_up": "expired", "revoked": "revoked"}[link_state]
 

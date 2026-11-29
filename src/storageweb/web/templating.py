@@ -1,11 +1,13 @@
 """Plantillas: i18n de Jinja, filtros y las variables comunes a todas las páginas."""
 from __future__ import annotations
 
-from flask import Flask, g
+import time
+
+from flask import Flask, g, request
 
 from .. import __version__, audit_levels, i18n
 from ..i18n import _l
-from ..core import branding, diagnostics, permissions, roles, tokens
+from ..core import branding, diagnostics, permissions, roles, tokens, trash
 from ..core.permissions import ROLE_LABELS, is_admin
 from .. import providers
 from ..providers import local
@@ -58,6 +60,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.add_extension("jinja2.ext.i18n")
     app.jinja_env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True)
     app.jinja_env.filters["datetime"] = i18n.format_datetime
+    app.jinja_env.filters["date"] = i18n.format_date
     app.jinja_env.filters["filesize"] = i18n.format_size
     app.jinja_env.filters["duration"] = i18n.format_duration
     app.jinja_env.filters["ua_summary"] = ua_summary
@@ -88,11 +91,41 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.globals["sign_in_methods"] = providers.methods
     app.jinja_env.globals["password_rules_text"] = lambda: local.describe(local.rules(settings()))
 
+    def dev_info() -> dict | None:
+        """Solo en desarrollo (``serve --dev``, Flask en depuración): lo que sabe el servidor de esta página, para la
+        consola del navegador (static/js/debug.js). En producción, nada: la versión no se enseña."""
+        if not app.debug:
+            return None
+        import platform  # noqa: PLC0415
+        from importlib.metadata import version  # noqa: PLC0415
+        user = g.get("user")
+        started = g.get("sw_started")
+        sql = g.get("sw_sql", [])
+        return {"server": {"templates": g.get("sw_templates", []), "sql_count": len(sql), "sql": sql[:150]},
+                "app_name": settings()["app_name"], "version": __version__, "python": platform.python_version(),
+                "flask": version("flask"), "method": request.method, "path": request.full_path.rstrip("?"),
+                "endpoint": request.endpoint or "", "view_args": request.view_args or {},
+                "locale": i18n.get_locale(), "theme": current_theme(), "profile": runtime().profile,
+                "server_ms": round((time.perf_counter() - started) * 1000, 1) if started else None,
+                "user": {"username": user["username"], "role": user["role"],
+                         "permissions": sorted(permissions.permissions_for(user, settings()))} if user else None}
+
+    app.jinja_env.globals["dev_info"] = dev_info
+
+    # En desarrollo, las plantillas de la petición (debug.js). app.debug se pone después (serve --dev: app.run)
+    from flask import before_render_template  # noqa: PLC0415
+
+    def note_template(sender, template, context, **_extra):
+        if sender.debug:
+            g.setdefault("sw_templates", []).append(template.name)
+    before_render_template.connect(note_template, app, weak=False)
+
     @app.context_processor
     def inject_globals():
         user = g.get("user")
         return {"csrf_token": csrf_token, "app_name": settings()["app_name"], "current_user": user,
                 "is_admin": is_admin(user), "ROLE_LABELS": ROLE_LABELS, "app_version": __version__,
+                "can_trash": user is not None and trash.can_see(settings(), user),
                 "current_locale": i18n.get_locale(),
                 "available_locales": [(code, i18n.locale_display_name(code)) for code in i18n.LOCALES],
                 "current_theme": current_theme(),

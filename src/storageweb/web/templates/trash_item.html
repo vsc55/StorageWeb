@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import entry_icon, empty_state with context %}
+{% block title %}{{ item.name }} · {{ _("Trash") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# Dentro de una carpeta borrada (trash.item): navegar y restaurar o eliminar para siempre solo algo de dentro, que
+   vuelve a donde estaba dentro de su carpeta; o la carpeta entera, con los botones de arriba #}
+<div class="page search-page">
+  <div class="page-head">
+    <h1>{{ item.name }}</h1>
+    <div class="inline">
+      {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn', next=url_for('trash.index'),
+                          title=_('Restore «%(name)s» to where it was', name=item.name)) -%}
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore the whole folder") }}
+      {%- endcall %}
+      {{ post_button(url_for('trash.purge', uid=item.uid), _("Delete for good"), btn='btn btn-danger', next=url_for('trash.index'),
+                     confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=item.name),
+                     job={'action': 'purge', 'items': [item.uid]}, icon='delete') }}
+    </div>
+  </div>
+  <p class="muted small">{{ _("Deleted from %(where)s by %(who)s, %(when)s.", where=item.folder_label ~ ((' / ' ~ item.where) if item.where else ''),
+                              who=item.deleted_by or '—', when=item.deleted_at|datetime) }}
+    {% if item.expires %}{{ _("Deleted for good on %(when)s.", when=item.expires|datetime) }}{% endif %}
+    {{ _("Restore one item to put it back where it was inside the folder; the rest stays in the trash.") }}</p>
+
+  <nav class="breadcrumbs" aria-label="{{ _('Path') }}">
+    <a href="{{ url_for('trash.index') }}">{{ _("Trash") }}</a>
+    <span class="sep" aria-hidden="true">/</span>
+    {% if crumbs %}<a href="{{ url_for('trash.item', uid=item.uid) }}">{{ item.name }}</a>{% else %}<strong aria-current="page">{{ item.name }}</strong>{% endif %}
+    {% for c in crumbs %}
+      <span class="sep" aria-hidden="true">/</span>
+      {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>
+      {% else %}<a href="{{ url_for('trash.item', uid=item.uid, p=c.sub) }}">{{ c.name }}</a>{% endif %}
+    {% endfor %}
+  </nav>
+
+  {% if entries or parent is not none %}
+  {% from "_trash_macros.html" import sort_attr with context %}
+  {% set keys = ('name', 'type', 'size') %}
+  <div class="table-scroll">
+    <table class="files small" data-table="trash-item" data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
+      <thead><tr><th{{ sort_attr('name', keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', keys) }}>{{ _("Type") }}</th>
+        <th class="num"{{ sort_attr('size', keys) }}>{{ _("Size") }}</th>
+        <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% if parent is not none and not request.args.get('offset') %}
+        <tr class="row-up"><td colspan="4"><a href="{{ url_for('trash.item', uid=item.uid, p=parent or None) }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Parent folder") }}</a></td></tr>
+        {% endif %}
+        {% include "_trash_item_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('folder-plain', _("This folder is empty"), _("It was deleted empty, or everything inside was restored or deleted for good.")) }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/trash.js') }}"></script>{% endblock %}

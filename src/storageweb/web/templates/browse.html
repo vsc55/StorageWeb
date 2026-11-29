@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_space.html" import quota_meter, space_meter with context %}
-{% from "_ui.html" import entry_icon, entry_href with context %}
+{% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
 {% block title %}{{ root.label }}{% if rel %} / {{ rel }}{% endif %} · {{ app_name }}{% endblock %}
 
 {% macro sort_th(key, label, cls="") -%}
@@ -21,7 +21,8 @@
 {% set can_delete = 'delete' in perms %}
 {% set location_label = root.label ~ ((' / ' ~ rel) if rel else '') %}
 
-<div class="explorer">
+{# data-soft: sus enlaces a otras carpetas y sus formularios van sin recargar la web entera (softnav.js) #}
+<div class="explorer" data-soft="/f/">
   {# ---------------------------------------------------------------- árbol de carpetas #}
   <aside class="tree" aria-label="{{ _('Folders') }}">
     {% if favorites %}
@@ -46,9 +47,6 @@
       {% endfor %}
     </ul>
     {% endif %}
-    <ul class="tree-list">
-      <li><a class="tree-item" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg><span class="tree-name">{{ _("Recent") }}</span></a></li>
-    </ul>
     <h2 class="panel-title">{{ _("Locations") }}</h2>
     <ul class="tree-list">
       {% for r in roots %}
@@ -98,6 +96,9 @@
                 aria-label="{{ _('Remove from favorites') if is_fav else _('Add this folder to favorites') }}">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg></button>
       </form>
+      {# Volver a pedir lo de la carpeta sin recargar la web (softnav.js); sin JavaScript, un enlace a ella #}
+      <a class="btn btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload this folder') }}"
+         aria-label="{{ _('Reload this folder') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg></a>
       <div class="toolbar-spacer"></div>
       <form class="filter-form" method="get" action="{{ url_for('files.search') }}" role="search">
         <label class="filter">
@@ -114,7 +115,7 @@
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <label>{{ _("Folder name") }}
             <input type="text" name="name" placeholder="{{ _('New folder') }}" required maxlength="255"></label>
-          <button class="btn btn-primary" type="submit">{{ _("Create") }}</button>
+          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create") }}</button>
         </form>
       </details>
       {% endif %}
@@ -132,7 +133,7 @@
           <input id="folder-input" type="file" webkitdirectory multiple hidden>
         </label>
         {% endif %}
-        <noscript><button class="btn" type="submit">{{ _("Send") }}</button></noscript>
+        <noscript><button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send") }}</button></noscript>
       </form>
       {% endif %}
     </div>
@@ -151,7 +152,7 @@
       {% if share %}<button type="button" class="btn btn-ghost" data-action="share"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ _("Share link") }}</button>{% endif %}
       {% if can_rename %}<button type="button" class="btn btn-ghost" data-action="rename"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Rename") }}</button>{% endif %}
       {% if can_delete %}<button type="button" class="btn btn-ghost btn-danger" data-action="delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endif %}
-      <button type="button" class="btn btn-ghost" data-action="clear">{{ _("Clear selection") }}</button>
+      <button type="button" class="btn btn-ghost" data-action="clear"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear selection") }}</button>
     </div>
 
     {% if can_upload %}
@@ -164,6 +165,7 @@
 
     <div class="table-scroll">
       <table class="files" id="file-table" data-plain data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
+             {% if to_trash %}data-trash="{{ 'slow' if slow_trash else '1' }}"{% endif %}{% if can_forever %} data-forever="1"{% endif %}
              data-zip="{{ url_for('files.zip_selection') }}">
         <thead>
           <tr>
@@ -181,7 +183,11 @@
           {% endif %}
           {% include "_file_rows.html" %}
           {% if not rows %}
-          <tr class="row-empty"><td></td><td colspan="4" class="muted empty">{{ _("No items match the filter.") if listing.query else _("Empty folder") }}</td></tr>
+          {# Vacía: con su dibujo y lo que se puede hacer (con filtro, solo el texto). Es una fila: lo que llegue sin
+             recargar (subir, listing.js) la quita #}
+          <tr class="row-empty">{% if listing.query %}<td></td><td colspan="4" class="muted empty">{{ _("No items match the filter.") }}</td>
+          {%- else %}<td colspan="5">{{ empty_state('folder', _("This folder is empty"),
+              _("Drag files or folders here, or use «Upload files».") if can_upload else _("There is nothing here yet.")) }}</td>{% endif %}</tr>
           {% endif %}
         </tbody>
       </table>
@@ -200,14 +206,14 @@
         {%- else %}{{ _("%(shown)s of %(total)s items", shown=listing.last, total=listing.total) }}{% endif %}</p>
       {% if listing.pages > 1 and (listing.mode != 'search' or listing.query) %}
       <nav class="listing-pager" id="listing-pager" aria-label="{{ _('Pages') }}">
-        {% if listing.prev_url %}<a class="btn btn-small" href="{{ listing.prev_url }}" rel="prev">{{ _("Previous") }}</a>
+        {% if listing.prev_url %}<a class="btn btn-small" href="{{ listing.prev_url }}" rel="prev"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
         {% else %}<span class="btn btn-small is-disabled" aria-disabled="true">{{ _("Previous") }}</span>{% endif %}
         <span class="muted small">{{ _("Page %(page)s of %(pages)s", page=listing.page, pages=listing.pages) }}</span>
-        {% if listing.next_url %}<a class="btn btn-small" href="{{ listing.next_url }}" rel="next">{{ _("Next") }}</a>
+        {% if listing.next_url %}<a class="btn btn-small" href="{{ listing.next_url }}" rel="next"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>
         {% else %}<span class="btn btn-small is-disabled" aria-disabled="true">{{ _("Next") }}</span>{% endif %}
       </nav>
       {% endif %}
-      <button type="button" class="btn load-more" id="load-more" hidden>{{ _("Load more") }}</button>
+      <button type="button" class="btn load-more" id="load-more" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</button>
     </div>
     {% endif %}
 

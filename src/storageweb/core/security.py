@@ -11,7 +11,16 @@ from pathlib import Path
 from ..i18n import _
 
 UPLOAD_TMP_PREFIX = ".sw-upload-"
+# La papelera de cada carpeta de StorageWeb (core/trash.py): nunca se lista ni se puede abrir, crear ni renombrar
+# (storage.is_hidden la trata como oculta para todos)
+TRASH_DIR = ".sw-trash"
 IS_WINDOWS = os.name == "nt"
+
+
+def internal_name(name: str) -> bool:
+    """Un nombre que usa StorageWeb para sí: una subida a medias (``.sw-upload-…``) o la papelera (``.sw-trash``).
+    No sale en ningún listado y no se puede usar."""
+    return name.startswith(UPLOAD_TMP_PREFIX) or name.casefold() == TRASH_DIR
 
 _INVALID_CHARS = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
 _WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
@@ -54,7 +63,7 @@ def safe_filename(name: str) -> str:
     name = unicodedata.normalize("NFC", name or "")
     name = name.replace("\\", "/").split("/")[-1]
     name = _INVALID_CHARS.sub("_", name).strip().rstrip(". ")
-    if name in ("", ".", "..") or name.startswith(UPLOAD_TMP_PREFIX):
+    if name in ("", ".", "..") or internal_name(name):
         raise ValueError(_("Invalid file name"))
     if IS_WINDOWS and name.split(".")[0].upper() in _WIN_RESERVED:
         raise ValueError(_("Reserved name on Windows"))

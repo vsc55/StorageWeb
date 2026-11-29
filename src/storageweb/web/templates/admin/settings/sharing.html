@@ -1,4 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% from "_link_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
 {% block section %}
@@ -36,7 +37,8 @@
     </table>
   </div>
   {% else %}
-  <p class="muted">{{ _("No link here.") if link_counts['all'] else _("Nobody has shared anything with a link.") }}</p>
+  {% if link_counts['all'] %}{{ empty_state('link', _("No link here"), _("Links move to the other tabs when they expire, run out of downloads or are removed."), compact=True) }}
+  {% else %}{{ empty_state('link', _("Nobody has shared anything yet"), _("When someone shares a file or a folder with a link, it shows here, with its activity."), compact=True) }}{% endif %}
   {% endif %}
 </div>
 </fieldset>

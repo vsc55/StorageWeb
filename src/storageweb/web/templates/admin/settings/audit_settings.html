@@ -64,7 +64,7 @@
     </p>
     {% endif %}
     <div class="span2">
-      <button class="btn" type="submit" form="siem-test-form"{% if not (au.syslog or au.file) %} disabled{% endif %}>{{ _("Send a test event") }}</button>
+      <button class="btn" type="submit" form="siem-test-form"{% if not (au.syslog or au.file) %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test event") }}</button>
       <small class="muted">{{ _("With the saved settings: save first if you changed them.") }}</small>
     </div>
   </section>

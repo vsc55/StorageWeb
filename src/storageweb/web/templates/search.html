@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import entry_icon, entry_href with context %}
+{% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
 {% block title %}{{ _("Search") }}{% if query %}: {{ query }}{% endif %} · {{ app_name }}{% endblock %}
 {% block content %}
 <div class="page search-page">
@@ -12,7 +12,7 @@
       <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Part of the name (several words: all of them)') }}" autofocus>
     </label>
-    <button class="btn btn-primary" type="submit">{{ _("Search") }}</button>
+    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
   </form>
   <p class="muted small">
     {% if scope %}{{ _("In %(where)s and its subfolders.", where=scope.root.label ~ ((' / ' ~ scope.path) if scope.path else '')) }}
@@ -44,7 +44,9 @@
     </tbody>
   </table>
   {% else %}
-  <p class="muted empty">{{ _("Nothing found with «%(query)s».", query=query) }}{% if result.truncated %} {{ _("The search stopped early (too many folders or too slow): refine it or search in one folder.") }}{% endif %}</p>
+  {{ empty_state('search', _("Nothing found with «%(query)s».", query=query),
+                  _("The search stopped early (too many folders or too slow): refine it or search in one folder.") if result.truncated
+                  else _("Try other words, a part of the name or another folder."), id='search-empty-title') }}
   {% endif %}
   {% endif %}
 </div>

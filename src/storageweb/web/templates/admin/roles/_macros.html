@@ -47,8 +47,9 @@
 {%- endmacro %}
 
 {# «Clonar»: un rol nuevo con lo de este (todos menos Administrador) #}
-{% macro clone_button(r) -%}
-{% if r.key != 'admin' %}<a class="btn btn-small" href="{{ url_for('roles.new', copy=r.key) }}" title="{{ _('A new role with the same permissions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>{% endif %}
+{% macro clone_button(r, keep_place=False) -%}
+{% if r.key != 'admin' %}<a class="btn btn-small" href="{{ url_for('roles.new', copy=r.key) }}" title="{{ _('A new role with the same permissions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
+{%- elif keep_place %}<span class="btn btn-small is-disabled" aria-disabled="true" title="{{ _('Administrators can do everything: there is nothing to copy.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</span>{% endif %}
 {%- endmacro %}
 
 {# «De serie»: un icono pequeño, con el texto al pasar el ratón y para los lectores de pantalla #}
@@ -94,7 +95,7 @@
   {% if not (role and role.builtin) %}{{ general_fields(form, _("General")) }}{% endif %}
   {{ perm_fields(form, locked, title=_("It can")) }}
   <div class="form-actions">
-    <button class="btn btn-primary" type="submit">{{ _("Save changes") if role else _("Create role") }}</button>
+    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") if role else _("Create role") }}</button>
     <a class="btn" href="{{ url_for('roles.index') }}">{{ _("Cancel") }}</a>
     {% if role %}{{ clone_button(role) }}{% endif %}
   </div>
@@ -148,5 +149,5 @@
 {# Eliminar un rol propio (pide confirmación): la zona peligrosa de la ficha y la cabecera de Paneles #}
 {% macro delete_button(role, btn) -%}
 {{ post_button(url_for('roles.delete', key=role.key), _("Delete role"), btn=btn,
-               confirm=_('Delete the role «%(name)s»? Its people are left with no permissions.', name=role.label)) }}
+               confirm=_('Delete the role «%(name)s»? Its people are left with no permissions.', name=role.label), icon='delete') }}
 {%- endmacro %}

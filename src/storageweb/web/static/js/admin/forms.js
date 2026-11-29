@@ -18,7 +18,7 @@
     });
   }
   addRows("mapping-table", "mapping-row-template", "add-mapping");
-  document.addEventListener("click", function (e) {
+  window.SW.pageOn(document, "click", function (e) {
     var btn = e.target.closest(".js-remove-row");
     if (!btn) return;
     var form = btn.closest("form");
@@ -30,6 +30,12 @@
   // algo. Lo que no se guarda queda como borrador (localStorage, por sesión) al cambiar de página: al
   // volver se recupera, y la barra de cualquier página dice qué otras tienen cambios y «Guardar» guarda
   // todas. Si una falla, se abre esa página y se reenvía para que el servidor muestre el error.
+  // Enviar un formulario de ajustes: sin recargar la web entera si la página está preparada (softnav.js)
+  function submitForm(form) {
+    if (window.SW.nav && form.closest("[data-soft]")) window.SW.nav.submit(form);
+    else form.submit();
+  }
+
   var DRAFTS_KEY = "sw-drafts:" + window.SW.csrf;
   var DRAFT_TTL = 12 * 3600 * 1000;
   var watched = [];         // {form, key, dirty, count, hasError}
@@ -179,7 +185,8 @@
     var discard = document.createElement("button");
     discard.type = "button";
     discard.className = "btn btn-ghost";
-    discard.textContent = t("Discard");
+    discard.appendChild(window.SW.icon("reset", "icon-sm"));
+    discard.appendChild(document.createTextNode(t("Discard")));
     discard.addEventListener("click", function () {
       window.SW.confirm(t("Discard the unsaved changes of the other pages?"), { ok: t("Discard"), danger: true })
         .then(function (ok) {
@@ -191,10 +198,11 @@
     var save = document.createElement("button");
     save.type = "button";
     save.className = "btn btn-primary";
-    save.textContent = t("Save all");
+    save.appendChild(window.SW.icon("save", "icon-sm"));
+    save.appendChild(document.createTextNode(t("Save all")));
     save.addEventListener("click", function () {
       globalBar.classList.add("is-busy");
-      saveDrafts(others, function () { location.reload(); });
+      saveDrafts(others, function () { if (window.SW.nav) window.SW.nav.reload(); else location.reload(); });
     });
     globalBar.appendChild(discard);
     globalBar.appendChild(save);
@@ -221,7 +229,7 @@
             location.href = k;
           }
         })
-        .catch(function () { window.SW.alert(t("Network error.")).then(function () { location.reload(); }); });
+        .catch(function () { window.SW.error(t("Network error.")).then(function () { location.reload(); }); });
     };
     next(0);
   }
@@ -354,7 +362,7 @@
         submitting = true;
         var bar = form.querySelector("[data-save-bar]");
         if (bar) bar.classList.add("is-busy");
-        saveDrafts(others, function () { form.submit(); });
+        saveDrafts(others, function () { submitForm(form); });
       }
       submitting = true;
       var all = readDrafts();
@@ -367,7 +375,7 @@
     try {
       if (sessionStorage.getItem("sw-resubmit") === w.key) {
         sessionStorage.removeItem("sw-resubmit");
-        if (draft) { submitting = true; form.submit(); }
+        if (draft) { submitting = true; submitForm(form); }
       }
     } catch (e) { /* nada */ }
   });
@@ -375,7 +383,7 @@
 
   // Restablecer un campo: pone su valor predeterminado en el formulario (se aplica al guardar). Si no
   // encuentra los controles (logo) o es un secreto, el botón envía el formulario de restablecer del servidor.
-  document.addEventListener("click", function (e) {
+  window.SW.pageOn(document, "click", function (e) {
     var btn = e.target.closest(".js-reset-field");
     if (!btn) return;
     var path = btn.value;
@@ -471,7 +479,7 @@
       start = kept >= 0 && kept < panels.length ? kept : 0;
     }
     show(start);
-    window.addEventListener("hashchange", function () {
+    window.SW.pageOn(window, "hashchange", function () {
       var i = byHash();
       if (i >= 0) {
         show(i);

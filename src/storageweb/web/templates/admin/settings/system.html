@@ -17,8 +17,8 @@
   <div class="card-title-row">
     <h3 class="card-title">{{ _("This installation") }}</h3>
     <span class="inline">
-      <a class="btn btn-small" href="{{ url_for('settings.system_report', format='txt') }}">{{ _("Download report (text)") }}</a>
-      <a class="btn btn-small" href="{{ url_for('settings.system_report', format='json') }}">JSON</a>
+      <a class="btn btn-small" data-no-soft href="{{ url_for('settings.system_report', format='txt') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download report (text)") }}</a>
+      <a class="btn btn-small" data-no-soft href="{{ url_for('settings.system_report', format='json') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>JSON</a>
     </span>
   </div>
   <p class="muted small">{{ _("What is asked first when something fails. The report has the same, without secrets, to attach to an issue.") }}</p>
@@ -194,7 +194,7 @@
   {% endif %}
   {% if origin_rows|selectattr('origin', 'equalto', 'web')|list %}
   {{ post_button(url_for('settings.reset'), _("Reset all web settings to the default values"), btn='btn btn-danger', cls='section-gap',
-                 confirm=_('Discard all the settings saved from the web and go back to the default values? What config.json and the environment set does not change.')) }}
+                 confirm=_('Discard all the settings saved from the web and go back to the default values? What config.json and the environment set does not change.'), icon='reset') }}
   {% endif %}
 </section>
 

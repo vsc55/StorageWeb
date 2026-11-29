@@ -23,7 +23,7 @@
       <td class="muted small">{% if gr['external_id'] %}{% if names.get(gr['external_id']) %}{{ names[gr['external_id']] }}<br>{% endif %}<code>{{ gr['external_id'] }}</code>{% else %}—{% endif %}</td>
       <td class="num">{{ gr['members'] }}{% if gr['source'] != 'local' and gr['manual_members'] %} <span class="muted small">({{ _("+%(num)s manual", num=gr['manual_members']) }})</span>{% endif %}</td>
       <td class="small">{{ shares_by_group[gr['id']] | map(attribute='label') | join(', ') or '—' }}</td>
-      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}">{{ _("Edit") }}</a></td>
+      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a></td>
     </tr>
     {% else %}
     <tr><td colspan="7" class="muted">{{ _("No groups.") }}</td></tr>

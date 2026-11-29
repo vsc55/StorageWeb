@@ -8,10 +8,10 @@
         <td class="muted">{{ gr.description or '' }}</td>
         <td>{% if row.imported %}<span class="badge badge-ok">{{ _("already registered") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="actions">
-          {% if row.imported %}<a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=row.imported['uid']) }}">{{ _("Open") }}</a>
+          {% if row.imported %}<a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=row.imported['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
           {% else %}
           {{ post_button(url_for('groups.import_view'), _("Import"), btn='btn btn-small btn-primary',
-                         hidden={'source': method.key, 'q': query, 'external_id': gr.id}) }}
+                         hidden={'source': method.key, 'q': query, 'external_id': gr.id}, icon='download') }}
           {% endif %}
         </td>
       </tr>

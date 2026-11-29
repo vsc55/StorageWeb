@@ -20,10 +20,10 @@
            {% if mfa.totp %}inputmode="numeric"{% endif %} required{% if not passkeys_on %} autofocus{% endif %}
            placeholder="{{ '123 456' if mfa.totp else 'XXXXX-XXXXX' }}">
   </label>
-  <button class="btn{% if passkeys_on %}{% else %} btn-primary btn-lg{% endif %}" type="submit">{{ _("Verify") }}</button>
+  <button class="btn{% if passkeys_on %}{% else %} btn-primary btn-lg{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Verify") }}</button>
 </form>
 {% if mfa.totp %}<p class="muted small">{{ _("No phone at hand? Enter one of your recovery codes instead (XXXXX-XXXXX).") }}</p>
 {% elif passkeys_on %}<p class="muted small">{{ _("Lost your passkey? Enter one of your recovery codes instead (XXXXX-XXXXX).") }}</p>{% endif %}
-{{ post_button(url_for('mfa.login_cancel'), _("Back to sign-in"), btn='btn btn-ghost') }}
+{{ post_button(url_for('mfa.login_cancel'), _("Back to sign-in"), btn='btn btn-ghost', icon='back') }}
 {% endblock %}
 {% block scripts %}{% if passkeys_on %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}{% endblock %}

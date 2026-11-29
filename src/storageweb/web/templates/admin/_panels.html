@@ -4,9 +4,9 @@
 
 {# Lista | Paneles. ``endpoints`` = (el de la lista, el de los paneles) #}
 {% macro view_switch(view, label, endpoints) -%}
-<nav class="segmented view-switch" aria-label="{{ label }}">
-  <a class="segment{% if view == 'list' %} active{% endif %}" href="{{ url_for(endpoints[0]) }}"{% if view == 'list' %} aria-current="page"{% endif %}>{{ _("List") }}</a>
-  <a class="segment{% if view == 'panel' %} active{% endif %}" href="{{ url_for(endpoints[1]) }}"{% if view == 'panel' %} aria-current="page"{% endif %}>{{ _("Panels") }}</a>
+<nav class="segmented is-views view-switch" aria-label="{{ label }}">
+  <a class="segment{% if view == 'list' %} active{% endif %}" href="{{ url_for(endpoints[0]) }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
+  <a class="segment{% if view == 'panel' %} active{% endif %}" href="{{ url_for(endpoints[1]) }}"{% if view == 'panel' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg>{{ _("Panels") }}</a>
 </nav>
 {%- endmacro %}
 
@@ -32,8 +32,8 @@
   {{ extra }}
   <input type="text" name="q" value="{{ q }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
   {{ caller() if caller else '' }}
-  <button class="btn" type="submit">{{ _("Search") }}</button>
-  {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}">{{ _("Clear") }}</a>{% endif %}
+  <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
+  {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
 </form>
 {%- endmacro %}
 

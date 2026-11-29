@@ -1,6 +1,7 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/users/_macros.html" import page_head, avatar, status as status_badge, badges, filters_form, status_form with context %}
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
+{% set soft_nav = "/admin/users$" %}
 {% block admin_content %}
 {% set summary %}{{ _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled) }}
   · <a href="{{ url_for('settings.section', name='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
@@ -30,7 +31,7 @@
     <option value="">{{ _("Group…") }}</option>
     {% for gr in all_groups %}<option value="{{ gr['uid'] }}">{{ (gr|group_label) }}</option>{% endfor %}
   </select>
-  <button class="btn" type="submit">{{ _("Apply") }}</button>
+  <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button>
 </form>
 
 <div class="table-scroll">
@@ -93,8 +94,8 @@
   <span class="muted small">{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * page_size + 1, last=[page * page_size, total]|min, total=total) }}</span>
   <span class="inline">
     {% set args = request.args.to_dict() %}
-    {% if page > 1 %}<a class="btn btn-small" href="{{ url_for('admin.users_list', **dict(args, page=page - 1)) }}">{{ _("Previous") }}</a>{% endif %}
-    {% if page < pages %}<a class="btn btn-small" href="{{ url_for('admin.users_list', **dict(args, page=page + 1)) }}">{{ _("Next") }}</a>{% endif %}
+    {% if page > 1 %}<a class="btn btn-small" href="{{ url_for('admin.users_list', **dict(args, page=page - 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>{% endif %}
+    {% if page < pages %}<a class="btn btn-small" href="{{ url_for('admin.users_list', **dict(args, page=page + 1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>{% endif %}
   </span>
 </nav>
 {% endif %}

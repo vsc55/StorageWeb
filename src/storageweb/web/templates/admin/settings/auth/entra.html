@@ -4,7 +4,7 @@
 {% set en = cfg.auth.entra %}
   {# --- Entra ID #}
   <section class="provider-card provider-entra{% if en.enabled %} is-on{% endif %}{{ err_class('auth.entra') }}" aria-labelledby="p-entra">
-    {% set test_button %}<button class="btn btn-small" type="submit" form="entra-test-form" {% if not (en.tenant_id or en.issuer) %}disabled{% endif %}>{{ _("Test connection") }}</button>{% endset %}
+    {% set test_button %}<button class="btn btn-small" type="submit" form="entra-test-form" {% if not (en.tenant_id or en.issuer) %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endset %}
     {% call provider_head('entra', 'Microsoft Entra ID', 'globe', icon_cls='provider-entra-icon', extra=test_button) %}
         <span class="small">
           {% if entra_check %}
@@ -23,11 +23,11 @@
     {% endcall %}
     {# Las demás acciones, en una fila aparte: en la cabecera no caben sin partirse #}
     <div class="provider-tools" role="group" aria-label="{{ _('Entra ID actions') }}">
-      <a class="btn btn-small btn-ghost" href="{{ url_for('settings.entra_setup') }}">{{ _("Setup assistant") }}</a>
-      <a class="btn btn-small{% if not en.client_id %} btn-primary{% endif %}" href="{{ url_for('settings.entra_register_page') }}">{{ _("Register in Entra ID") }}</a>
-      {% if en.client_id %}<button class="btn btn-small{% if secret_days is not none and secret_days <= 30 %} btn-primary{% endif %}" type="submit" form="entra-rotate-form">{{ _("Renew secret") }}</button>
-      <button class="btn btn-small{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}">{{ _("Repair permissions") }}</button>{% endif %}
-      {% if entra_portal %}<a class="btn btn-small" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}">{{ _("Open in Entra ID") }} ↗</a>{% endif %}
+      <a class="btn btn-small btn-ghost" href="{{ url_for('settings.entra_setup') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Setup assistant") }}</a>
+      <a class="btn btn-small{% if not en.client_id %} btn-primary{% endif %}" href="{{ url_for('settings.entra_register_page') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>
+      {% if en.client_id %}<button class="btn btn-small{% if secret_days is not none and secret_days <= 30 %} btn-primary{% endif %}" type="submit" form="entra-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button>
+      <button class="btn btn-small{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair permissions") }}</button>{% endif %}
+      {% if entra_portal %}<a class="btn btn-small" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
     </div>
     {{ field_error('auth.entra.enabled') }}
 
@@ -39,7 +39,7 @@
     {{ check_list(entra_check.results) }}
     {% if entra_repairable %}
     <div class="repair-box">
-      <button class="btn btn-primary btn-small" type="submit" form="entra-repair-form">{{ _("Repair automatically") }}</button>
+      <button class="btn btn-primary btn-small" type="submit" form="entra-repair-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>
       <span class="muted small">{{ _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if entra_repairable.new_secret else "") }}</span>
     </div>
     {% endif %}
@@ -129,7 +129,7 @@
             </template>
             {% if group_search %}<small class="muted">{{ _("Type part of a group name to find its Object ID.") }}</small>{% endif %}
             <datalist id="entra-groups"></datalist>
-            <button type="button" class="btn btn-small btn-ghost" id="add-mapping"{{ lock('auth.entra.role_mappings') }}>{{ _("+ Add mapping") }}</button>
+            <button type="button" class="btn btn-small btn-ghost" id="add-mapping"{{ lock('auth.entra.role_mappings') }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
             {{ field_error('auth.entra.role_mappings') }}
           </div>
           <label class="check span2"><input{{ lock('auth.entra.sync_role_on_login') }} type="checkbox" name="entra_sync_role_on_login" {% if en.sync_role_on_login %}checked{% endif %}>

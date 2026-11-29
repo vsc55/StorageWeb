@@ -80,11 +80,19 @@
       }, function () { return null; });
     }
 
-    return start().then(function (st) {
-      if (st) return;
+    // Empezar la subida, reintentando si la conexión se corta (el servidor reiniciándose, una red que va y viene)
+    function begin(tries) {
       return request("POST", api, { root: form.dataset.root, path: form.dataset.path, folders: item.folder,
                                     name: file.name, size: file.size })
-        .then(function (r) { id = r.id; chunk = r.chunk_size; received = 0; store(key, id); });
+        .then(function (r) { id = r.id; chunk = r.chunk_size; received = 0; store(key, id); }, function (err) {
+          if (err.status !== 0 || tries >= MAX_RETRIES) throw err;
+          return sleep(Math.min(30000, 1000 * Math.pow(2, tries + 1))).then(function () { return begin(tries + 1); });
+        });
+    }
+
+    return start().then(function (st) {
+      if (st) return;
+      return begin(0);
     }).then(function () {
       current.id = id;
       var retries = 0;
@@ -118,9 +126,40 @@
       return r;
     }, function (err) {
       if (err.status === 404) store(key, null);  // la subida ya no existe en el servidor
+      if (err.status === 0) report({ id: id, name: file.name, folders: item.folder, reason: errorText(err) });
       throw err;
     });
   }
+
+  // ------------------------------------------------------------------ lo que el servidor no puede saber
+  // Una subida que se cortó por la red: el servidor no se entera (lo que rechaza él ya lo apunta en la auditoría). Se
+  // le cuenta; si tampoco hay red, se guarda y se cuenta la próxima vez que se abra el explorador
+  var REPORTS = "sw.upload-reports";
+
+  function pending() {
+    try { return JSON.parse(store(REPORTS) || "[]"); } catch (e) { return []; }
+  }
+
+  function send(entry) {
+    return request("POST", form.dataset.api + "/report", entry);
+  }
+
+  function report(entry) {
+    entry = Object.assign({ root: form.dataset.root, path: form.dataset.path }, entry);
+    send(entry).catch(function () {
+      var list = pending().concat([entry]).slice(-20);
+      store(REPORTS, JSON.stringify(list));
+    });
+  }
+
+  (function flush() {
+    var list = pending();
+    if (!list.length) return;
+    store(REPORTS, null);
+    list.forEach(function (entry) {
+      send(entry).catch(function () { store(REPORTS, JSON.stringify(pending().concat([entry]).slice(-20))); });
+    });
+  })();
 
   // Archivos sueltos (File) o de una carpeta ({file, folder}); con el selector de carpetas, la subcarpeta sale
   // de webkitRelativePath («Viaje/Fotos/a.jpg» → «Viaje/Fotos»)
@@ -139,7 +178,7 @@
     var tooBig = list.filter(function (it) { return maxFile && it.file.size > maxFile; });
     if (tooBig.length) {
       list = list.filter(function (it) { return tooBig.indexOf(it) < 0; });
-      window.SW.alert(t("These files exceed the maximum size allowed (%(max)s):", {max: fmt(maxFile)}) + "\n" +
+      window.SW.error(t("These files exceed the maximum size allowed (%(max)s):", {max: fmt(maxFile)}) + "\n" +
                       tooBig.map(pathOf).join("\n"))
         .then(function () { if (list.length) startUpload(list); });
       return;
@@ -206,8 +245,9 @@
 
     chain.then(function () {
       window.onbeforeunload = null;
-      if (!errors.length) { window.location.reload(); return; }
-      window.SW.alert(t("Could not upload:") + "\n" + errors.join("\n")).then(function () { window.location.reload(); });
+      function again() { if (window.SW.nav) window.SW.nav.reload(); else window.location.reload(); }
+      if (!errors.length) { again(); return; }
+      window.SW.error(t("Could not upload:") + "\n" + errors.join("\n")).then(again);
     });
   }
 
@@ -244,19 +284,19 @@
 
   if (dropzone) {
     ["dragenter", "dragover"].forEach(function (ev) {
-      document.addEventListener(ev, function (e) {
+      window.SW.pageOn(document, ev, function (e) {
         if (!bringsFiles(e)) return;
         e.preventDefault();
         dropzone.classList.add("over");
       });
     });
     ["dragleave", "drop"].forEach(function (ev) {
-      document.addEventListener(ev, function (e) {
+      window.SW.pageOn(document, ev, function (e) {
         e.preventDefault();
         if (ev === "drop" || e.target === dropzone) dropzone.classList.remove("over");
       });
     });
-    document.addEventListener("drop", function (e) {
+    window.SW.pageOn(document, "drop", function (e) {
       if (!bringsFiles(e) || !e.dataTransfer.files.length) return;
       droppedItems(e.dataTransfer).then(uploadAll);
     });

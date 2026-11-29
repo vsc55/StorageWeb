@@ -105,12 +105,18 @@ def record(root: dict, delta: int) -> None:
 
 def size_of(backend, rel: str) -> int:
     """Lo que ocupa un archivo o una carpeta (para comprobar la cuota antes de copiarla)."""
+    return measure(backend, rel)[0]
+
+
+def measure(backend, rel: str, seconds: float = MAX_SECONDS, max_entries: int | None = MAX_ENTRIES) -> tuple[int, bool]:
+    """``(bytes, si se pudo contar todo)`` de un archivo o una carpeta con todo lo de dentro, como mucho ``seconds``
+    y ``max_entries`` (``None``: sin límite de entradas; la papelera termina de medir en segundo plano)."""
     entry = backend.stat(rel)
     if entry is None:
-        return 0
+        return 0, True
     if not entry.is_dir:
-        return max(int(entry.size or 0), 0)
-    return _walk(backend, rel)[0]
+        return max(int(entry.size or 0), 0), True
+    return _walk(backend, rel, seconds=seconds, max_entries=max_entries if max_entries is not None else 1 << 62)
 
 
 def peek(root: dict) -> tuple[int, bool] | None:
@@ -138,7 +144,7 @@ def clear() -> None:
 
 
 def _measure(root: dict, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES) -> tuple[int, bool]:
-    return _walk(root["backend"], "", seconds, max_entries)
+    return _walk(root["backend"], "", seconds, max_entries, skip=tuple(root.get("quota_skip") or ()))
 
 
 def _store(root: dict, used: int, complete: bool) -> None:
@@ -173,7 +179,9 @@ def measuring(root: dict) -> bool:
         return _key(root) in _running
 
 
-def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES) -> tuple[int, bool]:
+def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES,
+          skip: tuple[str, ...] = ()) -> tuple[int, bool]:
+    """Lo que ocupa ``start`` con todo lo de dentro. ``skip``: carpetas de la raíz que no cuentan (la papelera)."""
     total, entries, complete = 0, 0, True
     deadline = time.monotonic() + seconds
     pending = [start]
@@ -189,6 +197,8 @@ def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = 
         for entry in items:
             entries += 1
             if not backends.is_safe_name(entry.name):
+                continue
+            if not rel and entry.name in skip:
                 continue
             if entry.is_dir:
                 pending.append(backends.join_rel(rel, entry.name))

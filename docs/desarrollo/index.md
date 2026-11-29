@@ -19,6 +19,13 @@
 
 `config/config.dev.json` guarda todo en `.dev/` (ignorado por git), funciona con HTTP y crea las carpetas compartidas.
 
+Con `--dev`, cada página deja en la **consola del navegador** un grupo plegado «StorageWeb <versión> · <vista>»
+(`static/js/debug.js`): la aplicación y su versión (también Python y Flask), la vista y la ruta, la persona con su rol y
+sus permisos, el idioma, el tema y el perfil de ajustes, lo que tardó el servidor y los tiempos del navegador (primer
+byte, DOM listo, carga completa) y una tabla con cada script y hoja de estilos (tiempo, tamaño, si vino de la caché).
+Queda en `SW.debug` para mirarlo a mano. La respuesta lleva además `Server-Timing` (en *Red → Tiempos*). Sin `--dev`
+no se añade nada: la versión no se enseña.
+
 ## Estructura
 
 ```

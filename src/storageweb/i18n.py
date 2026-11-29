@@ -23,6 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from babel import Locale
+from babel.dates import format_date as _babel_format_date
 from babel.dates import format_datetime as _babel_format_datetime
 from babel.dates import format_timedelta as _babel_format_timedelta
 from babel.messages.mofile import write_mo
@@ -145,6 +146,19 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
         except ValueError:
             return value
     return _babel_format_datetime(value, fmt, locale=get_locale())
+
+
+def format_date(value: datetime | str | None, fmt: str = "long") -> str:
+    """Solo la fecha («28 de noviembre de 2026»), en el formato del idioma activo. Acepta ISO 8601 (también solo la
+    fecha, «2026-11-28»)."""
+    if not value:
+        return "—"
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return value
+    return _babel_format_date(value, fmt, locale=get_locale())
 
 
 def format_age(seconds: float) -> str:

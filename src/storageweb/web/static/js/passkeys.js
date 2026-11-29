@@ -47,7 +47,7 @@
   }
 
   function say(message) {
-    if (window.SW && SW.alert) SW.alert(message);
+    if (window.SW && SW.error) SW.error(message);
   }
 
   // {redirect} o {error}: true si hay que seguir (llegaron las opciones de la ceremonia)

@@ -172,7 +172,7 @@ def test_part_files_hidden_in_listing(logged):
     client, token = logged
     init(client, token, name="en-curso.bin", size=10)
     html = client.get("/f/home/").get_data(as_text=True)
-    assert ".sw-upload" not in html and "Carpeta vacía" in html
+    assert ".sw-upload" not in html and "Esta carpeta está vacía" in html
 
 
 def test_stale_uploads_cleaned(app, logged, home):

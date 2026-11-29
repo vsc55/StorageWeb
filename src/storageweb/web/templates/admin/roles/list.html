@@ -19,8 +19,11 @@
       <td>{{ perm_summary(r) }}</td>
       <td class="num">{{ r.users }}</td>
       <td class="num">{{ r.groups if r.key not in ('admin', 'none') else '—' }}</td>
-      <td class="cell-end"><span class="inline">{{ clone_button(r) }}
-        {% if not r.builtin or r.key == 'user' %}<a class="btn btn-small" href="{{ url_for('roles.edit', key=r.key) }}">{{ _("Edit") }}</a>{% endif %}</span></td>
+      {# Siempre en el mismo sitio (Editar, Clonar): lo que no se puede, desactivado, para que no se descoloquen #}
+      <td class="cell-end"><span class="inline">
+        {% if not r.builtin or r.key == 'user' %}<a class="btn btn-small" href="{{ url_for('roles.edit', key=r.key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
+        {%- else %}<span class="btn btn-small is-disabled" aria-disabled="true" title="{{ _('Built-in role: it cannot be changed.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</span>{% endif %}
+        {{ clone_button(r, keep_place=True) }}</span></td>
     </tr>
     {% else %}
     <tr><td colspan="5" class="muted">{{ _("No role matches.") }}</td></tr>

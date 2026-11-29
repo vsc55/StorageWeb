@@ -226,6 +226,10 @@ FIELDS: dict[str, Field] = {
         page="folders"),
     "storage.shares[].quota_mb": Field(
         doc="Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa.", page="folders"),
+    "storage.shares[].trash": Field(
+        doc=("Papelera en esta carpeta (con `trash.enabled`): lo borrado se puede restaurar. `false` = lo que se "
+             "borra aquí se elimina para siempre al momento. Por defecto, `true`."),
+        page="folders"),
     "storage.shares[].read_only": Field(
         doc="Solo lectura: únicamente se permite descargar, también a los administradores.",
         page="folders"),
@@ -249,6 +253,11 @@ FIELDS: dict[str, Field] = {
     "permissions.user.delete": Field(doc="El rol `user` puede eliminar archivos y carpetas.", page="permissions"),
     "permissions.user.edit": Field(doc="El rol `user` puede editar archivos de texto en el navegador (desde el visor).",
                                    page="permissions"),
+    "permissions.user.trash": Field(
+        doc=("El rol `user` puede ver la **papelera**: lo borrado en su carpeta personal y lo que borró él mismo en "
+             "las compartidas, con restaurar y eliminar para siempre. Apagado de serie: sin él, solo los "
+             "administradores ven y restauran (la papelera funciona igual: todo borrado se puede recuperar)."),
+        page="permissions"),
     "permissions.default_role": Field(
         doc=("El rol de las **cuentas nuevas**: las que se dan de alta desde la web o con `storageweb-admin "
              "user-add` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo "
@@ -259,6 +268,45 @@ FIELDS: dict[str, Field] = {
         words="rol por defecto cuentas nuevas alta usuarios nuevos default role"),
     "permissions.user.share": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
                                          "(ver `sharing.*`). Apagado de serie."), page="permissions"),
+    "trash.enabled": Field(
+        doc=("**Papelera**: borrar (web, unidad de red, VS Code) mueve el archivo o la carpeta a la papelera de esa "
+             "carpeta de StorageWeb (`.sw-trash/`, en el mismo almacenamiento, invisible) y se puede restaurar. "
+             "Apagado, borrar elimina para siempre al momento (lo que ya estaba en la papelera se queda y caduca). "
+             "Quién la ve: el permiso *Ver la papelera* del rol; los administradores, todas."),
+        label=_l("Trash"),
+        page="trash",
+        words="papelera borrar recuperar restaurar deshacer eliminados recycle bin trash undelete"),
+    "trash.home": Field(
+        doc=("Papelera en las carpetas personales. Cada carpeta compartida tiene la suya en su ficha "
+             "(`storage.shares[].trash`)."),
+        label=_l("Trash in personal folders"),
+        page="trash",
+        words="papelera carpeta personal home"),
+    "trash.counts_quota": Field(
+        doc=("Lo que está en la papelera cuenta para la cuota de la carpeta. Apagado de serie: borrar libera la "
+             "cuota al momento y restaurar necesita que quepa."),
+        label=_l("The trash counts for the quota"),
+        page="trash",
+        words="papelera cuota espacio contar quota"),
+    "trash.keep_days": Field(
+        doc=("Días que se conserva lo borrado antes de que la limpieza (cada hora) lo elimine para siempre; `0` = sin "
+             "límite de días."),
+        label=_l("Keep deleted items (days)"),
+        page="trash",
+        words="papelera días conservar retención caducar limpieza"),
+    "trash.max_percent": Field(
+        doc=("Tamaño máximo de la papelera de cada carpeta, en % de su cuota (sin cuota, del tamaño de su "
+             "almacenamiento si se sabe: no en S3 ni Azure). Al pasarse, la limpieza elimina lo más antiguo. `0` = sin "
+             "este límite."),
+        label=_l("Largest trash (percent)"),
+        page="trash",
+        words="papelera tamaño máximo porcentaje límite espacio"),
+    "trash.max_mb": Field(
+        doc=("Tamaño máximo de la papelera de cada carpeta en MB; al pasarse, la limpieza elimina lo más antiguo. "
+             "`0` = sin este límite. Con los tres límites a `0`, no se elimina nada solo."),
+        label=_l("Largest trash (MB)"),
+        page="trash",
+        words="papelera tamaño máximo mb límite espacio"),
     "sharing.links": Field(
         doc=("Enlaces para compartir un archivo o una carpeta con gente sin cuenta (`/s/<token>`): con caducidad, "
              "contraseña opcional y límite de descargas, o un **buzón** para que suban archivos. Los crea quien tenga "

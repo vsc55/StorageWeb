@@ -31,7 +31,7 @@
     <div class="form-actions">
       <form method="post" action="{{ url_for('settings.entra_register_poll') }}" class="inline" id="register-poll-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button class="btn btn-primary" type="submit">{{ _("I have signed in: continue") }}</button>
+        <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("I have signed in: continue") }}</button>
       </form>
       {{ post_button(url_for('settings.entra_register_cancel'), _("Cancel"), btn='btn btn-ghost') }}
     </div>
@@ -63,8 +63,8 @@
       {{ _("an application for your organization only, with the permissions openid, profile, email and User.Read and admin consent, a client secret valid for 24 months and its enterprise application. Tenant, client and secret are saved in the settings; Entra ID is enabled in the last step, after checking it.") }}
     </div>
     <div class="span2 form-actions">
-      <a class="btn" href="{{ url_for('settings.entra_setup') }}">{{ _("Do it by hand instead") }}</a>
-      <button class="btn btn-primary" type="submit" {% if not https_ok %}disabled{% endif %}>{{ _("Sign in with Microsoft and register") }}</button>
+      <a class="btn" href="{{ url_for('settings.entra_setup') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
+      <button class="btn btn-primary" type="submit" {% if not https_ok %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
   </form>
   <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that token.") }}</p>

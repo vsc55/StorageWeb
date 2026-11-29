@@ -13,12 +13,19 @@
 //   ordenada con data-sort-key y data-sort-order.
 // * No se ordenan la columna de las casillas, la de las acciones (cabecera vacía o solo para lectores de pantalla) ni
 //   las <th data-no-sort>. Las cabeceras pasan a ser botones (teclado y lectores de pantalla) y llevan aria-sort.
+// * table[data-dirs-first]: como en el explorador, las carpetas (filas con data-dir="1") van siempre antes que los
+//   archivos, se ordene por la columna que se ordene.
 //
 // Columnas
 // * Con 3 o más columnas que se puedan quitar, un botón «Columnas» encima abre la lista para enseñar u ocultar cada
 //   una (la primera, las casillas y las acciones siempre se ven). Se recuerda por tabla en este navegador
 //   (SW.store; la tabla se identifica por data-table o, si no lo trae, por la página y su posición en ella).
 //   Ocultar es una clase en la tabla (hide-col-N, admin.css): vale también para las filas que lleguen después.
+//   Una <th data-hidden> empieza oculta hasta que la persona elija otra cosa (columnas que están ahí por si acaso).
+//   El botón (solo el icono) va en la última cabecera, a la derecha (la de las acciones; si no hay, la última columna,
+//   que entonces no se puede quitar), sin gastar una línea encima; su lista se abre fija sobre la página (dentro del
+//   scroll de la tabla se recortaría) y se cierra al desplazar. Con table[data-tools="#selector"], dentro de ese
+//   elemento (una barra que ya está ahí: la papelera, la paginación de la auditoría), con su texto.
 //
 // No se tocan: table[data-plain] (el explorador de archivos, la matriz de accesos, formularios en tabla).
 (function () {
@@ -100,7 +107,9 @@
     var body = table.tBodies[0];
     var rows = Array.prototype.slice.call(body.rows).filter(function (r) { return r.cells.length > 1 || !r.cells[0] || r.cells[0].colSpan <= 1; });
     if (rows.length < 2) return setSorted(table, th, descending);
+    var dirsFirst = table.hasAttribute("data-dirs-first");
     rows.sort(function (r1, r2) {
+      if (dirsFirst && (r1.dataset.dir === "1") !== (r2.dataset.dir === "1")) return r1.dataset.dir === "1" ? -1 : 1;
       var a = cellValue(r1, index), b = cellValue(r2, index);
       var blank = isEmpty(a) || isEmpty(b);
       if (blank) return isEmpty(a) === isEmpty(b) ? 0 : (isEmpty(a) ? 1 : -1);   // lo vacío, al final (también en descendente)
@@ -159,7 +168,10 @@
       }
       button.addEventListener("click", function () {
         var descending = th.getAttribute("aria-sort") === "ascending";   // la primera vez, ascendente; luego alterna
-        if (server) location.href = serverUrl(th.dataset.sortServer, descending);
+        if (server) {
+          var to = serverUrl(th.dataset.sortServer, descending);
+          if (window.SW.nav && window.SW.nav.softFor(to, table)) window.SW.nav.go(to); else location.href = to;
+        }
         else sortBy(table, th, descending);
       });
     });
@@ -172,8 +184,16 @@
     return "sw-cols:" + location.pathname + ":" + Math.max(all.indexOf(table), 0);
   }
 
-  function readHidden(key) {
-    try { return JSON.parse(window.SW.store(key) || "[]"); } catch (e) { return []; }
+  // Lo elegido en este navegador o, si no se ha tocado, las columnas <th data-hidden>
+  function readHidden(key, defaults) {
+    var stored = window.SW.store(key);
+    if (stored === null || stored === undefined) return defaults.slice();
+    try { return JSON.parse(stored); } catch (e) { return defaults.slice(); }
+  }
+
+  function saveHidden(key, hidden, defaults) {
+    var same = hidden.length === defaults.length && hidden.every(function (h) { return defaults.indexOf(h) >= 0; });
+    window.SW.store(key, same ? null : JSON.stringify(hidden));
   }
 
   function applyHidden(table, columns, hidden) {
@@ -188,16 +208,22 @@
     if (table.hasAttribute("data-no-columns")) return;
     var cells = Array.prototype.slice.call(table.tHead.rows[0].cells);
     if (cells.length > MAX_COLUMNS) return;
+    var slot = table.dataset.tools ? document.querySelector(table.dataset.tools) : null;
+    var host = slot ? null : cells[cells.length - 1];          // la última cabecera: ahí va el botón
     var columns = cells.filter(function (th, i) {
-      return i > 0 && !isCheckColumn(th) && !isActionsColumn(th) && !(i === 1 && isCheckColumn(cells[0]));
+      return i > 0 && th !== host && !isCheckColumn(th) && !isActionsColumn(th) && !(i === 1 && isCheckColumn(cells[0]));
     }).map(function (th) { return { th: th, label: label(th) }; });
     if (columns.length < 3) return;                           // tablas pequeñas: no hace falta
     var key = tableKey(table);
+    var defaults = columns.filter(function (c) { return c.th.hasAttribute("data-hidden"); }).map(function (c) { return c.label; });
 
-    var menu = window.SW.el("details", "popover table-columns");
-    var summary = window.SW.el("summary", "btn btn-small");
+    var menu = window.SW.el("details", "popover table-columns" + (host ? " in-head" : ""));
+    var summary = window.SW.el("summary", "btn btn-small" + (host ? " btn-icon" : ""));
     summary.appendChild(window.SW.icon("list", "icon-sm"));
-    summary.appendChild(document.createTextNode(t("Columns")));
+    if (host) {
+      summary.title = t("Columns");
+      summary.setAttribute("aria-label", t("Columns"));
+    } else summary.appendChild(document.createTextNode(t("Columns")));
     menu.appendChild(summary);
     var body = window.SW.el("div", "popover-body table-columns-body");
     body.setAttribute("role", "group");
@@ -212,24 +238,72 @@
       body.appendChild(row);
       col.box.addEventListener("change", function () {
         var hidden = columns.filter(function (c) { return !c.box.checked; }).map(function (c) { return c.label; });
-        window.SW.store(key, hidden.length ? JSON.stringify(hidden) : null);
+        saveHidden(key, hidden, defaults);
         applyHidden(table, columns, hidden);
       });
     });
-    var reset = window.SW.el("button", "btn btn-small btn-ghost", t("Show all columns"));
+    var reset = window.SW.el("button", "btn btn-small btn-ghost");
+    reset.appendChild(window.SW.icon("eye", "icon-sm"));
+    reset.appendChild(document.createTextNode(t("Show all columns")));
     reset.type = "button";
     reset.addEventListener("click", function () {
-      window.SW.store(key, null);
+      saveHidden(key, [], defaults);
       applyHidden(table, columns, []);
     });
     body.appendChild(reset);
     menu.appendChild(body);
 
-    var bar = window.SW.el("div", "table-tools");
-    bar.appendChild(menu);
-    var anchor = table.closest(".table-scroll") || table;
-    anchor.parentNode.insertBefore(bar, anchor);
-    applyHidden(table, columns, readHidden(key));
+    // Recargar (data-reload, softnav.js): junto a Columnas, salvo en lo que llega dentro de un diálogo o lo marcado
+    var reloadBtn = null;
+    if (!table.closest("dialog") && !table.hasAttribute("data-no-reload")) {
+      reloadBtn = window.SW.el("button", "btn btn-small btn-icon table-reload");
+      reloadBtn.type = "button";
+      reloadBtn.setAttribute("data-reload", "");
+      reloadBtn.title = t("Reload");
+      reloadBtn.setAttribute("aria-label", t("Reload"));
+      reloadBtn.appendChild(window.SW.icon("sync", "icon-sm"));
+      // Sin softnav.js (páginas sin sesión), como F5
+      reloadBtn.addEventListener("click", function () { if (!window.SW.nav) location.reload(); });
+    }
+    if (slot) {
+      // En una barra, del tamaño de lo que tiene al lado (normales en la de la papelera, pequeños en la paginación)
+      var near = Array.prototype.filter.call((slot.parentElement || slot).querySelectorAll(".btn"),
+                                             function (b) { return !slot.contains(b); })[0];
+      if (near && !near.classList.contains("btn-small")) {
+        summary.classList.remove("btn-small");
+        if (reloadBtn) reloadBtn.classList.remove("btn-small");
+      }
+      var bar = window.SW.el("div", "table-tools");
+      if (reloadBtn) bar.appendChild(reloadBtn);
+      bar.appendChild(menu);
+      slot.appendChild(bar);
+    } else {
+      // En la celda, una fila: lo que ya tenía (su título, el botón de ordenar) a la izquierda y los botones a la
+      // derecha, alineados (con un float y cosas en línea, cada uno quedaba a una altura)
+      host.classList.add("has-columns");
+      var split = window.SW.el("div", "th-split");
+      var caption = window.SW.el("span", "th-split-label");
+      while (host.firstChild) caption.appendChild(host.firstChild);
+      split.appendChild(caption);
+      var tools = window.SW.el("span", "table-head-tools");
+      if (reloadBtn) tools.appendChild(reloadBtn);
+      tools.appendChild(menu);
+      split.appendChild(tools);
+      host.appendChild(split);
+      // Su lista, fija junto al botón (dentro del scroll de la tabla se recortaría); al desplazar se cierra
+      menu.addEventListener("toggle", function () {
+        if (!menu.open) return;
+        var r = summary.getBoundingClientRect();
+        body.style.top = Math.round(r.bottom + 6) + "px";
+        body.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
+        body.style.left = "auto";            // common.js le pone popover-start (left: 0): aquí, a la derecha del botón
+        // Si algún contenedor cambia la referencia de «fixed» (transform, filter…), se corrige lo que se haya movido
+        var b = body.getBoundingClientRect();
+        body.style.right = (parseFloat(body.style.right) + (b.right - r.right)) + "px";
+        body.style.top = (parseFloat(body.style.top) - (b.top - (r.bottom + 6))) + "px";
+      });
+    }
+    applyHidden(table, columns, readHidden(key, defaults));
   }
 
   // ------------------------------------------------------------------ todas
@@ -240,6 +314,20 @@
     wireSort(table);
     wireColumns(table);
   }
+
+  // Las listas de columnas abiertas en una cabecera se cierran al desplazar o cambiar el tamaño (van fijas)
+  function closeHeadMenus(e) {
+    Array.prototype.forEach.call(document.querySelectorAll(".table-columns.in-head[open]"), function (d) {
+      if (!e || !e.target || !e.target.nodeType || !d.contains(e.target)) d.open = false;
+    });
+  }
+  window.addEventListener("scroll", closeHeadMenus, true);
+  window.addEventListener("resize", closeHeadMenus);
+  document.addEventListener("click", function (e) {
+    Array.prototype.forEach.call(document.querySelectorAll(".table-columns.in-head[open]"), function (d) {
+      if (!d.contains(e.target)) d.open = false;
+    });
+  });
 
   window.SW.onWire(function (root) {
     Array.prototype.forEach.call(root.querySelectorAll("table.files"), wire);

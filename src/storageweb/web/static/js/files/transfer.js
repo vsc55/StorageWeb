@@ -10,6 +10,11 @@
   var here = files.here;
 
   function submitTransfer(action, items, destRoot, destPath) {
+    // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, el formulario de siempre
+    if (window.SW.jobs) {
+      window.SW.jobs.start({ action: action, root: here.root, items: items, dest_root: destRoot, dest_path: destPath });
+      return;
+    }
     var f = document.getElementById("transfer-form");
     if (!f) return;
     f.querySelector('input[name="action"]').value = action;
@@ -109,7 +114,10 @@
     document.getElementById("pick-title").textContent = action === "move"
       ? (n === 1 ? t("Move «%(name)s» to…", { name: sel[0].dataset.name }) : t("Move %(num)s items to…", { num: n }))
       : (n === 1 ? t("Copy «%(name)s» to…", { name: sel[0].dataset.name }) : t("Copy %(num)s items to…", { num: n }));
-    document.getElementById("pick-ok").textContent = action === "move" ? t("Move here") : t("Copy here");
+    var ok = document.getElementById("pick-ok");
+    ok.textContent = "";
+    ok.appendChild(window.SW.icon("check", "icon-sm"));
+    ok.appendChild(document.createTextNode(action === "move" ? t("Move here") : t("Copy here")));
     var load = pick.roots ? Promise.resolve(pick.roots)
       : window.SW.getJSON(picker.dataset.roots).then(function (d) { pick.roots = d.roots || []; return pick.roots; });
     load.then(function (roots) {
@@ -167,7 +175,7 @@
     document.querySelectorAll(".drop-target").forEach(function (x) { x.classList.remove("drop-target"); });
   }
 
-  document.addEventListener("dragover", function (e) {
+  window.SW.pageOn(document, "dragover", function (e) {
     if (!dragging) return;
     var target = dropTarget(e.target);
     clearTargets();
@@ -178,10 +186,10 @@
     e.dataTransfer.dropEffect = copy ? "copy" : "move";
     target.el.classList.add("drop-target");
   });
-  document.addEventListener("dragleave", function (e) {
+  window.SW.pageOn(document, "dragleave", function (e) {
     if (dragging && e.target.classList && e.target.classList.contains("drop-target")) e.target.classList.remove("drop-target");
   });
-  document.addEventListener("drop", function (e) {
+  window.SW.pageOn(document, "drop", function (e) {
     if (!dragging) return;
     var target = dropTarget(e.target);
     clearTargets();

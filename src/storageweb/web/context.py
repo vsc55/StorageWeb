@@ -18,7 +18,15 @@ from ..settings import RuntimeSettings
 def get_db() -> Connection:
     if "db" not in g:
         g.db = connect(current_app.config["SW"]["database"])
+        if current_app.debug:
+            g.db.set_trace_callback(_note_sql)      # en desarrollo, las consultas de la petición (debug.js)
     return g.db
+
+
+def _note_sql(statement: str) -> None:
+    found = g.setdefault("sw_sql", [])
+    if len(found) < 300:
+        found.append(" ".join(statement.split())[:400])
 
 
 def close_db(_exc=None) -> None:

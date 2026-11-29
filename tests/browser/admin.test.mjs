@@ -374,18 +374,44 @@ test("alta de usuario y probador de contraseñas: el medidor con el nombre que s
   noErrors(page);
 });
 
+test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear una IP, cambiar de página", async () => {
+  await page.go(`${BASE}/admin/settings/ips`);
+  await page.evaluate("window.__misma = 1");
+  await page.evaluate(`(() => { const f = document.querySelector('form.ip-form input[name=kind][value=ban]').form;
+    f.querySelector('input[name=network]').value = '198.51.100.77';
+    f.querySelector('button[type=submit]').click(); })()`);
+  const row = "[...document.querySelectorAll('#ip-rules tbody tr')].find((r) => r.textContent.includes('198.51.100.77'))";
+  await page.waitFor(`!!(${row}) && !!document.querySelector('.toast')`);
+  assert.equal(await page.evaluate("window.__misma"), 1, "bloquear: sin recargar");
+  await page.evaluate(`${row}.querySelector('td.actions button').click()`);
+  await page.waitFor(`!(${row})`);
+  // El menú de la zona: otra página de ajustes, igual
+  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => /Reglas de bloqueo/.test(a.textContent)).click()");
+  await page.waitFor("location.pathname === '/admin/settings/security' && /Reglas de bloqueo/.test(document.querySelector('h1').textContent)");
+  assert.equal(await page.evaluate("window.__misma"), 1, "cambiar de página: sin recargar");
+  assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/security\"]')"), "el menú marca la nueva");
+  noErrors(page);
+});
+
 test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas) y elegir columnas, que se recuerdan", async () => {
   // Usuarios va por páginas: ordena el servidor (?sort=&order=)
   await page.go(`${BASE}/admin/users`);
   const names = () => page.evaluate("[...document.querySelectorAll('table.users-table tbody td.name strong')].map((s) => s.textContent.trim())");
   const before = await names();
   assert.equal(await page.evaluate("document.querySelector('th[data-sort-server=user]').getAttribute('aria-sort')"), "ascending");
-  await page.navigating("document.querySelector('th[data-sort-server=user] .sort-btn').click()");
-  assert.match(await page.evaluate("location.search"), /sort=user&order=desc/);
+  // En el servidor y sin recargar la web entera (softnav.js): la tabla nueva, la misma página
+  await page.evaluate("window.__misma = 1; document.querySelector('th[data-sort-server=user] .sort-btn').click()");
+  await page.waitFor("/sort=user&order=desc/.test(location.search) && document.querySelector('table.users-table').dataset.sortOrder === 'desc'");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
   assert.deepEqual(await names(), [...before].reverse());
   // Columnas: quitar «Origen», que se recuerda al volver; «Ver todas las columnas» la devuelve
   const sourceHidden = "getComputedStyle(document.querySelector('table.users-table thead th:nth-child(3)')).display === 'none'";
+  // El botón va en la última cabecera (sin línea encima) y su lista se abre junto a él, no en otra parte de la página
+  assert.ok(await page.evaluate("!!document.querySelector('table.users-table thead th:last-child .table-columns.in-head')"), "en la cabecera");
   await page.evaluate("document.querySelector('.table-columns summary').click()");
+  await page.waitFor("document.querySelector('.table-columns[open]')");
+  const near = await page.evaluate("(() => { const b = document.querySelector('.table-columns[open] .table-columns-body').getBoundingClientRect(); const s = document.querySelector('.table-columns[open] summary').getBoundingClientRect(); return JSON.stringify({ dx: Math.round(b.right - s.right), dy: Math.round(b.top - s.bottom) }); })()");
+  assert.ok(Math.abs(JSON.parse(near).dx) <= 2 && JSON.parse(near).dy >= 0 && JSON.parse(near).dy <= 12, "la lista junto al botón: " + near);
   await page.evaluate("[...document.querySelectorAll('.table-columns-body label')].find((l) => /Origen/.test(l.textContent)).querySelector('input').click()");
   await page.waitFor(sourceHidden);
   assert.ok(await page.evaluate("getComputedStyle(document.querySelector('table.users-table tbody tr td:nth-child(3)')).display === 'none'"));
@@ -394,6 +420,9 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   await page.evaluate("document.querySelector('.table-columns summary').click()");
   await page.evaluate("document.querySelector('.table-columns-body .btn').click()");
   await page.waitFor(`!(${sourceHidden})`);
+  // Auditoría: el botón Columnas va en la línea de la paginación de arriba, no en una línea aparte
+  await page.go(`${BASE}/admin/audit`);
+  assert.ok(await page.evaluate("!!document.querySelector('.pager-top #audit-tools .table-columns')"), "Columnas junto a la paginación");
   // En el navegador: una tabla sin páginas (Sistema → Información) se ordena y se le da la vuelta
   await page.go(`${BASE}/admin/settings/system`);
   const result = await page.evaluate(`(() => {

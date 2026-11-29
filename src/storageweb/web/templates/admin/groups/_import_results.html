@@ -16,7 +16,7 @@
   </div>
   {% if more %}
   {# Más grupos: se cargan solos al acercarse (admin/directory-import.js); sin JavaScript, el enlace #}
-  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ more|replace('rows=1', 'rows=0') }}" data-next="{{ more }}">{{ _("Load more") }}</a></p>
+  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ more|replace('rows=1', 'rows=0') }}" data-next="{{ more }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</a></p>
   {% elif not show_all and rows|length >= limit %}<p class="muted small section-gap">{{ _("Up to %(num)s results: if what you are looking for is not here, write more of the name.", num=limit) }}</p>{% endif %}
 </div>
 {% endif %}

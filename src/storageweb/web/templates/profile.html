@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_space.html" import quota_meter, space_meter with context %}
 {% from "_passkeys.html" import passkey_create, passkey_get with context %}
+{% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import post_button, copy_field, new_password_fields with context %}
 {% block title %}{{ section_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
@@ -62,7 +63,7 @@
           </div>
         </fieldset>
         <div class="span2 form-actions">
-          <button class="btn btn-primary" type="submit">{{ _("Save changes") }}</button>
+          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
         </div>
       </form>
 
@@ -85,7 +86,7 @@
               <label class="span2">{{ _("Current password") }}
                 <input type="password" name="current_password" autocomplete="current-password" required></label>
               {{ new_password_fields('new_password') }}
-              <div class="span2"><button class="btn btn-primary" type="submit">{{ _("Change password") }}</button></div>
+              <div class="span2"><button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</button></div>
             </form>
           </details>
           {% endif %}
@@ -110,7 +111,7 @@
           </div>
           {% if not mfa.enrolled %}
           <div class="mfa-actions">
-            {{ post_button(url_for('mfa.begin'), _("Use an authenticator app"), btn='btn btn-primary') }}
+            {{ post_button(url_for('mfa.begin'), _("Use an authenticator app"), btn='btn btn-primary', icon='shield') }}
             {% if passkeys_on %}{{ passkey_create(url_for('mfa.passkey_options'), url_for('mfa.passkey_register')) }}{% endif %}
           </div>
           {% endif %}
@@ -131,7 +132,7 @@
               <input type="text" name="code" class="mfa-code-small" autocomplete="one-time-code" maxlength="20" required
                      aria-label="{{ _('Code from the app (or a recovery code)') if mfa.totp else _('Recovery code') }}"
                      placeholder="{{ _('Code from the app (or a recovery code)') if mfa.totp else _('Recovery code') }}">
-              <button class="btn" type="submit">{{ _("Confirm") }}</button>
+              <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Confirm") }}</button>
             </form>
             {% if passkeys_on and mfa.passkeys %}{{ passkey_get(url_for('mfa.passkey_options'), url_for('mfa.passkey_prove'), purpose="prove") }}{% endif %}
           </div>
@@ -147,9 +148,9 @@
           {% if mfa_unlocked %}
           {% if mfa.totp %}
           {{ post_button(url_for('mfa.totp_remove'), _("Remove"),
-                         confirm=_('Remove the authenticator app? The codes it shows will stop working.')) }}
+                         confirm=_('Remove the authenticator app? The codes it shows will stop working.'), icon='x') }}
           {% else %}
-          {{ post_button(url_for('mfa.begin'), _("Set up")) }}
+          {{ post_button(url_for('mfa.begin'), _("Set up"), icon='settings') }}
           {% endif %}
           {% endif %}
         </div>
@@ -174,7 +175,7 @@
                   <form method="post" action="{{ url_for('mfa.passkey_rename', passkey_id=k.id) }}" class="mfa-confirm">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                     <input type="text" name="name" value="{{ k.name }}" maxlength="64" required aria-label="{{ _('Passkey name') }}">
-                    <button class="btn" type="submit">{{ _("Save") }}</button>
+                    <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
                   </form>
                 </details>
                 {{ post_button(url_for('mfa.passkey_remove', passkey_id=k.id), _("Remove"), btn='link-btn small text-danger',
@@ -196,9 +197,9 @@
               {{ ngettext("%(num)s recovery code left.", "%(num)s recovery codes left.", mfa.recovery_left) }}</p>
           </div>
           {{ post_button(url_for('mfa.regenerate'), _("New recovery codes"),
-                         confirm=_('Generate new recovery codes? The current ones will stop working.')) }}
+                         confirm=_('Generate new recovery codes? The current ones will stop working.'), icon='sync') }}
           {{ post_button(url_for('mfa.disable'), _("Turn off"), btn='btn btn-danger',
-                         confirm=_('Turn off two-step verification? The app, all your passkeys and the recovery codes are removed.')) }}
+                         confirm=_('Turn off two-step verification? The app, all your passkeys and the recovery codes are removed.'), icon='power') }}
         </div>
         {% endif %}
         {% endif %}
@@ -219,7 +220,7 @@
             <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}
               <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen']|datetime) }}</span></span>
             {% if s['id'] != current_sid %}
-            {{ post_button(url_for('profile.session_close', sid=s['id']), _("Close"), btn='btn btn-small') }}
+            {{ post_button(url_for('profile.session_close', sid=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
             {% endif %}
           </li>
           {% endfor %}
@@ -257,7 +258,7 @@
         </table>
       </div>
       {% else %}
-      <div class="card"><p class="muted">{{ _("You have no tokens.") }}</p></div>
+      <div class="card">{{ empty_state('key', _("You have no tokens yet"), _("A token lets a script, the network drive or VS Code use your account without your password. Create one below."), compact=True) }}</div>
       {% endif %}
       <form method="post" action="{{ url_for('profile.token_create') }}" class="card profile-inline-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -266,7 +267,7 @@
         <label>{{ _("Expires") }}<select name="days">
           {% for d in EXPIRY_DAYS %}<option value="{{ d }}" {% if d == 90 or (90 not in EXPIRY_DAYS and loop.last) %}selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", d) if d else _("never") }}</option>{% endfor %}
         </select></label>
-        <button class="btn btn-primary" type="submit">{{ _("Create token") }}</button>
+        <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
       {% if token_max_days %}<p class="muted small profile-form-note">{{ ngettext("Tokens can last at most %(num)s day: set by the administrator.", "Tokens can last at most %(num)s days: set by the administrator.", token_max_days) }}</p>{% endif %}
       </form>
 
@@ -297,9 +298,9 @@
         </table>
       </div>
       {% elif link_counts['all'] or link_counts['deleted'] %}
-      <div class="card"><p class="muted">{{ _("No link here.") }}</p></div>
+      <div class="card">{{ empty_state('link', _("No link here"), _("Links move to the other tabs when they expire, run out of downloads or are removed."), compact=True) }}</div>
       {% else %}
-      <div class="card"><p class="muted">{{ _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link».") }}</p></div>
+      <div class="card">{{ empty_state('link', _("You have not shared anything yet"), _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link»."), compact=True) }}</div>
       {% endif %}
 
 {% elif section == 'drive' %}

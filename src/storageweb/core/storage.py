@@ -17,7 +17,7 @@ from ..settings import server_paths
 from . import backends
 from .groups import ADMINS_GROUP
 from .permissions import ADMIN
-from .security import UPLOAD_TMP_PREFIX, PathError, safe_username_for_path
+from .security import TRASH_DIR, PathError, internal_name, safe_username_for_path
 from ..settings.errors import UserError
 
 
@@ -121,6 +121,8 @@ def make_root(cfg: dict, name: str, label: str, location: str, path: str, **extr
             backend = backends.UnavailableBackend(_("Invalid path: %(path)s", path=path), staging)
     if loc is not None and loc.get("quota_exempt"):
         extra["quota_mb"] = 0     # «No cuenta para la cuota»: sus carpetas no tienen
+    # Lo que no se suma al medir el uso: la papelera, salvo que cuente para la cuota (trash.counts_quota)
+    extra.setdefault("quota_skip", () if (cfg.get("trash") or {}).get("counts_quota") else (TRASH_DIR,))
     return {**extra, "name": name, "label": label, "location": location, "backend": backend,
             "path": None if location else Path(path), "where": f"{location}:{path}"}
 
@@ -255,9 +257,15 @@ def find_root(user, cfg: dict, name: str) -> dict:
 SORT_KEYS = ("name", "size", "mtime")
 
 
+def is_internal(rel: str) -> bool:
+    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``security.internal_name``."""
+    return any(internal_name(part) for part in rel.split("/") if part)
+
+
 def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
-    """¿Está oculta para todos (``storage.hidden``)? Sin saber si es carpeta, se trata como tal (lo más estricto)."""
-    return bool(rel) and patterns.of(cfg)(rel, is_dir)
+    """¿Está oculta para todos (``storage.hidden``) o es de StorageWeb (la papelera)? Sin saber si es carpeta, se
+    trata como tal (lo más estricto)."""
+    return bool(rel) and (is_internal(rel) or patterns.of(cfg)(rel, is_dir))
 
 
 def check_visible_name(cfg: dict, rel: str) -> None:
@@ -273,7 +281,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
     base_rel = backends.clean_rel(rel)
     entries = []
     for entry in root["backend"].listdir(base_rel):
-        if entry.name.startswith(UPLOAD_TMP_PREFIX):
+        if internal_name(entry.name):        # subidas a medias y la papelera
             continue
         if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
             continue

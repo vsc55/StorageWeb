@@ -11,8 +11,8 @@
     </ol>
     <textarea id="mfa-recovery-text" class="sr-only" readonly aria-hidden="true">{{ codes|join('\n') }}</textarea>
     <div class="form-actions">
-      <button type="button" class="btn js-copy" data-copy="#mfa-recovery-text">{{ _("Copy") }}</button>
-      <a class="btn btn-primary" href="{{ next_url or url_for('profile.profile') ~ '#mfa' }}">{{ _("I have saved them") }}</a>
+      <button type="button" class="btn js-copy" data-copy="#mfa-recovery-text"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button>
+      <a class="btn btn-primary" href="{{ next_url or url_for('profile.profile') ~ '#mfa' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("I have saved them") }}</a>
     </div>
   </section>
 </div>

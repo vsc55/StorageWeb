@@ -92,7 +92,7 @@ def _resolve(base_dir: Path, value: str) -> Path:
 def _field_path(field: str) -> str | None:
     """Ruta completa del ajuste a partir del nombre que usan los mensajes («storage.shares»)."""
     if field.startswith(("storage.", "security.", "auth.", "network.", "server.", "maintenance.", "branding.",
-                         "metrics.", "preview.", "audit.")):
+                         "metrics.", "preview.", "audit.", "trash.")):
         return field
     return "storage.shares" if "." in field else None
 
@@ -404,6 +404,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
             "path": _inside_location(raw_path, "storage.shares") if location else str(_resolve(base_dir, raw_path)),
             "read_only": bool(share.get("read_only", False)),
             "quota_mb": _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares"),
+            "trash": bool(share.get("trash", True)),
             "users": [u.lower() for u in _str_list(share.get("users", ["*"]), f"{name}.users")],
             "read_only_users": [u.lower() for u in _str_list(share.get("read_only_users", []),
                                                              f"{name}.read_only_users")],
@@ -506,6 +507,14 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:
         _check_audit_file(fwd["file"], cfg, cfg_path)
+
+    # --- papelera
+    trash = cfg["trash"]
+    for key in ("enabled", "home", "counts_quota"):
+        trash[key] = bool(trash.get(key, DEFAULTS["trash"][key]))
+    trash["keep_days"] = _int_range(trash.get("keep_days", 30), 0, 3650, "trash.keep_days")
+    trash["max_percent"] = _int_range(trash.get("max_percent", 0), 0, 100, "trash.max_percent")
+    trash["max_mb"] = _non_negative_int(trash.get("max_mb", 0) or 0, "trash.max_mb")
 
     # --- enlaces para compartir
     sharing = cfg["sharing"]

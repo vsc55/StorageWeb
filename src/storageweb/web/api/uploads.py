@@ -23,7 +23,7 @@ from ...core.security import PathError, safe_filename
 from ...db.repositories import uploads as repo
 from ...i18n import _
 from ..context import boot_config, get_db, settings
-from ..guards import audit_path, root_perms
+from ..guards import audit_event, audit_path, root_perms
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -33,6 +33,60 @@ json_api(bp)
 @bp.errorhandler(core.UploadError)
 def _upload_error(exc: core.UploadError):
     return {"error": exc.message, **exc.extra}, exc.status
+
+
+def _failed_target() -> str | None:
+    """Qué se estaba subiendo, para la auditoría: la subida de la dirección o lo que dice la petición."""
+    upload_id = (request.view_args or {}).get("upload_id")
+    if upload_id and g.get("user") is not None:
+        row = repo.get(get_db(), upload_id)
+        if row is not None and row["user_id"] == g.user["id"]:
+            return f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
+    data = request.get_json(silent=True) if request.is_json else None
+    if isinstance(data, dict):
+        parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
+        return f"{str(data.get('root') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
+    return None
+
+
+# Lo que no es un fallo sino el camino normal: reanudar una subida que ya no está (GET 404), «sigue desde aquí» (PUT
+# 409 con received), la sesión que terminó (401: lo cuenta guards) y la cuota llena (507: ya es quota_exceeded)
+_NORMAL = {("GET", 404), ("PUT", 409)}
+
+
+@bp.after_request
+def _audit_failure(response):
+    """Todo lo que la API de subidas rechaza queda en la auditoría (``upload_failed``, aviso): el código y el motivo."""
+    status = response.status_code
+    if status < 400 or status in (401, 507) or (request.method, status) in _NORMAL or \
+            request.endpoint == "uploads.report" or g.get("user") is None:
+        return response
+    reason = ""
+    if response.is_json:
+        body = response.get_json(silent=True) or {}
+        reason = str(body.get("error") or body.get("message") or "")
+    audit_event("upload_failed", _failed_target(), f"{status}: {reason}"[:300] if reason else str(status))
+    return response
+
+
+@bp.route("/report", methods=["POST"])
+def report():
+    """Una subida que el navegador dio por perdida sin respuesta del servidor (la conexión se cortó): el servidor no
+    lo sabe por sí mismo. Se apunta como ``upload_failed`` con el motivo que da el navegador (detalle ``client: …``)."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        abort(400)
+    target = None
+    upload_id = str(data.get("id") or "")
+    if upload_id:
+        row = repo.get(get_db(), upload_id)
+        if row is not None and row["user_id"] == g.user["id"]:
+            target = f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
+    if target is None:
+        parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
+        target = f"{str(data.get('root') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
+    audit_event("upload_failed", target, f"client: {str(data.get('reason') or '')[:200]}")
+    return "", 204
 
 
 @bp.before_request

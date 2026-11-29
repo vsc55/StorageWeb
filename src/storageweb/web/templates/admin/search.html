@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Search") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <div class="overview">
@@ -8,7 +9,7 @@
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ query }}" aria-label="{{ _('Search') }}"
              placeholder="{{ _('A setting, an action, a user or a group…') }}">
-      <button class="btn btn-small" type="submit">{{ _("Search") }}</button>
+      <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
     </form>
   </div>
   {% if results %}
@@ -24,7 +25,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="empty card">{{ _("Nothing found for «%(query)s».", query=query) }}</p>
+  {{ empty_state('search', _("Nothing found for «%(query)s».", query=query), _("Search a setting, a page, a user or a group by its name or a word of what it does.")) }}
   {% endif %}
 </div>
 {% endblock %}

@@ -26,7 +26,7 @@
   {% if status_code or status_action %}
   <div class="status-foot">
     <span class="muted small">{{ status_code or '' }}</span>
-    {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}">{{ status_action[0] }}</a>{% endif %}
+    {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ status_action[0] }}</a>{% endif %}
   </div>
   {% endif %}
 </div>

@@ -109,7 +109,7 @@
       wire();
     }).catch(function (err) {
       if (err && err.name === "AbortError") return;
-      if (mine === seq) window.SW.alert(t("Network error."));
+      if (mine === seq) window.SW.error(t("Network error."));
     }).then(function () {
       if (mine === seq) results.removeAttribute("aria-busy");
     });
@@ -172,7 +172,7 @@
           link.parentNode.remove();
         }
         paintSelection();
-      }).catch(function () { window.SW.alert(t("Network error.")); })
+      }).catch(function () { window.SW.error(t("Network error.")); })
       .then(function () {
         loadingMore = false;
         // Observarlo de nuevo da su estado de ahora: si sigue cerca (pantallas altas), otra página

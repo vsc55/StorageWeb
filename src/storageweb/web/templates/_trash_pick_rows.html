@@ -1,0 +1,35 @@
+{# Las filas del explorador de la papelera (un trozo: también solas con ?rows=1, que trash.js añade al bajar): lo de una
+   carpeta de StorageWeb o, con ``current``, lo de dentro de una carpeta borrada. Contexto: entries, current, more,
+   explore_folder, keep_days #}
+{% from "_ui.html" import entry_icon with context %}
+{% from "_trash_macros.html" import expiry, size_text, more_row with context %}
+{% if current %}
+{% for e in entries %}
+<tr tabindex="0" data-uid="{{ current.uid }}" data-sub="{{ e.sub }}" data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}"
+    data-size="{{ e.size|filesize if not e.is_dir else '—' }}" data-where="{{ current.folder_label }}{% if current.where %} / {{ current.where }}{% endif %} / {{ current.name }}{% if '/' in e.sub %} / {{ e.sub.rsplit('/', 1)[0] }}{% endif %}"
+    data-by="{{ current.deleted_by or '—' }}" data-when="{{ current.deleted_at|datetime }}" data-expires="{{ current.expires|datetime if current.expires else '' }}"
+    {% if e.is_dir %}data-open="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=current.uid, p=e.sub) }}"{% endif %}>
+  <td class="name"><span class="name-cell">{{ entry_icon(e.is_dir) }}<span>{{ e.name }}</span></span></td>
+  <td class="muted">{{ _("Folder") if e.is_dir else (e.ext or _("File")) }}</td>
+  <td class="num">{{ e.size|filesize if not e.is_dir else '—' }}</td><td class="col-date muted">{{ current.deleted_at|datetime }}</td>
+  <td class="muted">{{ current.folder_label }}{% if current.where %} / {{ current.where }}{% endif %} / {{ current.name }}{% if '/' in e.sub %} / {{ e.sub.rsplit('/', 1)[0] }}{% endif %}</td>
+  <td class="muted">{{ current.deleted_by or '—' }}</td>
+  {% if keep_days %}<td>{{ expiry(current.days_left) }}</td>{% endif %}</tr>
+{% else %}
+{% if not request.args.get('offset') %}<tr><td colspan="{{ 7 if keep_days else 6 }}" class="muted">{{ _("Empty folder") }}</td></tr>{% endif %}
+{% endfor %}
+{% else %}
+{% for i in entries %}
+<tr tabindex="0" data-uid="{{ i.uid }}" data-sub="" data-name="{{ i.name }}" data-dir="{{ '1' if i.is_dir else '0' }}"
+    data-size="{{ size_text(i.size, i.size_complete) }}" data-where="{{ i.folder_label }}{% if i.where %} / {{ i.where }}{% endif %}"
+    data-by="{{ i.deleted_by or '—' }}" data-when="{{ i.deleted_at|datetime }}" data-expires="{{ i.expires|datetime if i.expires else '' }}"
+    {% if i.is_dir %}data-open="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=i.uid) }}"{% endif %}>
+  <td class="name"><span class="name-cell">{{ entry_icon(i.is_dir) }}<span>{{ i.name }}</span></span></td>
+  <td class="muted">{{ _("Folder") if i.is_dir else (i.ext or _("File")) }}</td>
+  <td class="num">{{ size_text(i.size, i.size_complete) }}</td><td class="col-date muted">{{ i.deleted_at|datetime }}</td>
+  <td class="muted">{{ i.folder_label }}{% if i.where %} / {{ i.where }}{% endif %}</td>
+  <td class="muted">{{ i.deleted_by or '—' }}{% if i.via == 'webdav' %} <span class="pill">{{ _("network drive") }}</span>{% endif %}</td>
+  {% if keep_days %}<td>{{ expiry(i.days_left) }}</td>{% endif %}</tr>
+{% endfor %}
+{% endif %}
+{{ more_row(more, 7 if keep_days else 6) }}

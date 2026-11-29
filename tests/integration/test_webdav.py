@@ -63,7 +63,7 @@ def test_audit_says_which_token(dav):
     assert call("DELETE", "/dav/equipo/nota2.txt").status_code == 204
     with app.app_context():
         details = [(r["action"], r["detail"]) for r in audit.recent(get_db(), 3)]
-    assert details == [("delete", "webdav token=dav"), ("rename", "webdav:move:equipo:/nota2.txt token=dav"),
+    assert details == [("delete", "webdav:trash token=dav"), ("rename", "webdav:move:equipo:/nota2.txt token=dav"),
                        ("upload", "webdav:4 token=dav")]
 
 
