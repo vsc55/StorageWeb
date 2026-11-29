@@ -48,6 +48,20 @@ def test_invalid_shares(tmp_path, shares):
         load_config(_cfg(tmp_path, {"storage": {"shares": shares}}))
 
 
+@pytest.mark.parametrize("value", [4, 201, "muchos"])
+def test_recent_items_range(tmp_path, value):
+    """storage.recent_items (lo que enseña «Recientes»): de 5 a 200, y el error señala el campo."""
+    with pytest.raises(ConfigError) as err:
+        load_config(_cfg(tmp_path, {"storage": {"recent_items": value}}))
+    assert err.value.field == "storage.recent_items"
+
+
+def test_recent_items_default_and_bounds(tmp_path):
+    assert load_config(_cfg(tmp_path, {}))["storage"]["recent_items"] == 30
+    assert load_config(_cfg(tmp_path, {"storage": {"recent_items": 5}}))["storage"]["recent_items"] == 5
+    assert load_config(_cfg(tmp_path, {"storage": {"recent_items": 200}}))["storage"]["recent_items"] == 200
+
+
 S3 = {"name": "s3", "type": "s3", "bucket": "b", "secret_key": "SECRETO"}
 
 

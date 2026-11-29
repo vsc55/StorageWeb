@@ -100,6 +100,14 @@ def network_diagnosis(cfg: dict | None = None) -> dict:
     return network.diagnose(facts, headers, cfg or settings(), boot_config())
 
 
+def maintenance_state() -> dict:
+    """``maintenance_state`` (lo que guardan las tareas: última copia, vulnerabilidades…), leído una vez por petición:
+    lo usan los avisos de la administración y varias páginas a la vez."""
+    if "sw_maintenance_state" not in g:
+        g.sw_maintenance_state = maintenance.state(get_db())
+    return g.sw_maintenance_state
+
+
 def admin_alerts() -> list[dict]:
     """Avisos para los administradores, con el enlace a la página donde se resuelven.
 
@@ -107,7 +115,7 @@ def admin_alerts() -> list[dict]:
     """
     if "admin_alerts" not in g:
         from . import nav  # noqa: PLC0415 (nav necesita el contexto de la aplicación ya creado)
-        found = alerts.collect(settings(), boot_config(), maintenance.state(get_db()), runtime().locked(),
+        found = alerts.collect(settings(), boot_config(), maintenance_state(), runtime().locked(),
                                network_diagnosis())
         g.admin_alerts = [{**a, "url": nav.PAGES[a["page"]].url() + (f"#{a['anchor']}" if a["anchor"] else "")}
                           for a in found]

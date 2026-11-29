@@ -23,15 +23,21 @@ def _roots(user, cfg: dict) -> dict[str, dict]:
     return {r["name"]: r for r in storage.available_roots(user, cfg)}
 
 
-def listing(conn: Connection, user, cfg: dict) -> list[dict]:
+def rows_of(conn: Connection, user) -> list:
+    """Las filas de los favoritos del usuario, para pasarlas a :func:`listing` y :func:`keys` en la misma página
+    (el explorador usa las dos: una sola lectura)."""
+    return repo.list_for_user(conn, user["id"])
+
+
+def listing(conn: Connection, user, cfg: dict, rows: list | None = None) -> list[dict]:
     """Los favoritos del usuario en las carpetas a las que tiene acceso, listos para mostrar (los ``ok`` de
-    :func:`for_admin`)."""
-    return [item for item in for_admin(conn, user, cfg) if item["state"] == "ok"]
+    :func:`for_admin`). ``rows``: las de :func:`rows_of`, si ya se leyeron."""
+    return [item for item in for_admin(conn, user, cfg, rows) if item["state"] == "ok"]
 
 
-def keys(conn: Connection, user) -> set[tuple[str, str]]:
-    """``{(root, rel)}`` de los favoritos del usuario, para marcar las estrellas."""
-    return {(r["root"], r["rel"]) for r in repo.list_for_user(conn, user["id"])}
+def keys(conn: Connection, user, rows: list | None = None) -> set[tuple[str, str]]:
+    """``{(root, rel)}`` de los favoritos del usuario, para marcar las estrellas. ``rows``: como en :func:`listing`."""
+    return {(r["root"], r["rel"]) for r in (rows if rows is not None else rows_of(conn, user))}
 
 
 def toggle(conn: Connection, user, root: str, rel: str, is_dir: bool) -> bool:
@@ -69,12 +75,12 @@ class FavoriteError(UserError):
     """No se puede añadir ese favorito. ``message`` es para quien lo intentó."""
 
 
-def for_admin(conn: Connection, user, cfg: dict) -> list[dict]:
+def for_admin(conn: Connection, user, cfg: dict, rows: list | None = None) -> list[dict]:
     """TODOS los favoritos del usuario para la administración, también los que ya no ve: ``state`` es ``ok``,
     ``no_access`` (la carpeta de StorageWeb ya no es suya) u ``hidden`` (lo oculta ``storage.hidden``)."""
     roots = _roots(user, cfg)
     out = []
-    for row in repo.list_for_user(conn, user["id"]):
+    for row in rows if rows is not None else rows_of(conn, user):
         root = roots.get(row["root"])
         state = "no_access" if root is None else "hidden" if storage.is_hidden(cfg, row["rel"]) else "ok"
         out.append({"root": row["root"], "root_label": root["label"] if root else row["root"], "rel": row["rel"],

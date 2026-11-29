@@ -87,6 +87,7 @@ class RuntimeSettings:
         self._cfg: dict | None = None
         self._defaults: dict | None = None
         self._locked: dict[str, str] | None = None
+        self._modified: tuple[dict, set[str]] | None = None    # (ajustes, campos cambiados): modified_paths
 
     def _normalize(self, overrides: dict | None = None) -> dict:
         return normalize(self.file_cfg, self.cfg_path, overrides, self.env_cfg)
@@ -126,10 +127,17 @@ class RuntimeSettings:
         """El mensaje de bloqueo si el campo está bloqueado; vacío si se puede cambiar."""
         return self.lock_message(dotted) if self.lock_of(dotted) else ""
 
-    def modified_paths(self, conn: Connection) -> set[str]:
-        """Campos cuyo valor efectivo no es el predeterminado (las entidades tienen sus propias páginas)."""
-        return {p for p in leaf_paths(diff_overrides(self.defaults(), runtime_view(self.current(conn))))
-                if not _is_entity(p)}
+    def modified_paths(self, conn: Connection, cfg: dict | None = None) -> set[str]:
+        """Campos cuyo valor efectivo no es el predeterminado (las entidades tienen sus propias páginas). ``cfg``: los
+        ajustes que ya tiene quien llama (la petición: sin volver a la base de datos). Se calcula una vez por versión
+        de los ajustes (el menú de la administración lo pide en cada página)."""
+        cfg = cfg if cfg is not None else self.current(conn)
+        cached = self._modified
+        if cached is not None and cached[0] is cfg:
+            return cached[1]
+        found = {p for p in leaf_paths(diff_overrides(self.defaults(), runtime_view(cfg))) if not _is_entity(p)}
+        self._modified = (cfg, found)
+        return found
 
     def config_entities(self) -> dict:
         """Lo fijado en config.json o el entorno de cada entidad: ``{"shares": {nombre}, "locations": {nombre},
@@ -144,12 +152,13 @@ class RuntimeSettings:
                 found["group_quotas"] |= {str(k).strip().lower() for k in storage["group_quotas"]}
         return found
 
-    def origins(self, conn: Connection) -> dict[str, str]:
-        """Origen de cada campo que no sale de los predeterminados: ``web``, ``file`` o ``env``.
+    def origins(self, conn: Connection, cfg: dict | None = None) -> dict[str, str]:
+        """Origen de cada campo que no sale de los predeterminados: ``web``, ``file`` o ``env``. ``cfg``: como en
+        :meth:`modified_paths`.
 
         Los bloqueados aparecen siempre, aunque su valor coincida con el predeterminado.
         """
-        result = {p: "web" for p in self.modified_paths(conn)}
+        result = {p: "web" for p in self.modified_paths(conn, cfg)}
         for path in list(result):
             source = self.lock_of(path)
             if source:

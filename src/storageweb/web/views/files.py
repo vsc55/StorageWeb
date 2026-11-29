@@ -61,6 +61,9 @@ def _require(root: dict, perm: str) -> None:
 
 
 _audit = audit_path
+# «Recientes» enseña storage.recent_items y mira tantas veces más en la auditoría para llegar a ese número (lo
+# eliminado para siempre se quita; si no, unos cuantos borrados la dejaban casi vacía)
+RECENT_SCAN_FACTOR = 6
 
 
 def _viewable(name: str) -> bool:
@@ -140,8 +143,9 @@ def browse(root, sub):
     listing = _listing(entries, sort, descending)
     _audit("folder_listed", r, rel, ", ".join(f"{k}={request.args[k]}" for k in ("page", "q", "rows")
                                               if request.args.get(k)) or None)
+    starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
     rows = {"root": r, "rows": listing["rows"], "perms": _perms(r), "viewable": _viewable,
-            "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user),
+            "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user, starred),
             "to_trash": trash.enabled_for(settings(), r), "slow_trash": trash.slow(r),
             "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
     if request.args.get("rows") == "1":
@@ -158,7 +162,7 @@ def browse(root, sub):
                            space=storage.space_of(r, rel), quota_status=quota.status(r),
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending,
-                           favorites=favorites.listing(get_db(), g.user, settings()), share=_share_config(r),
+                           favorites=favorites.listing(get_db(), g.user, settings(), starred), share=_share_config(r),
                            max_file_size_mb=settings()["storage"]["max_file_size_mb"])
 
 
@@ -249,7 +253,10 @@ def favorite_toggle():
 @login_required
 def recent():
     """Lo último que el usuario abrió, descargó o subió desde la web."""
-    items = trash.recent_states(get_db(), settings(), g.user, favorites.recent(get_db(), g.user, settings()))
+    # Más candidatos de los que se enseñan: lo eliminado para siempre se quita (trash.recent_states)
+    shown = settings()["storage"]["recent_items"]
+    candidates = favorites.recent(get_db(), g.user, settings(), limit=shown * RECENT_SCAN_FACTOR)
+    items = trash.recent_states(get_db(), settings(), g.user, candidates, limit=shown)
     return render_template("recent.html", items=items,
                            favorites=favorites.listing(get_db(), g.user, settings()), viewable=_viewable)
 

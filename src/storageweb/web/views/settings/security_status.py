@@ -7,7 +7,7 @@ from __future__ import annotations
 from ....core import advisories, maintenance, posture
 from ....db.repositories import api_tokens, audit, ip_rules, sessions
 from ... import nav
-from ...context import boot_config, get_db, network_diagnosis, runtime
+from ...context import boot_config, get_db, maintenance_state, network_diagnosis, runtime
 from ....clock import iso_ago, now_iso
 
 EVENTS_SHOWN = 12
@@ -22,7 +22,7 @@ def _active_bans(conn) -> tuple[int, int]:
 
 def security_context(cfg: dict) -> dict:
     conn = get_db()
-    state = maintenance.state(conn)
+    state = maintenance_state()
     now, day_ago = now_iso(), iso_ago(hours=24)
     checks = posture.collect(posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg),
                                              runtime().secrets_key is not None))
@@ -52,5 +52,5 @@ def security_context(cfg: dict) -> dict:
 
 def vulnerabilities_context() -> dict:
     """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
-    return {"advisories": maintenance.state(get_db()).get(advisories.STATE_KEY),
+    return {"advisories": maintenance_state().get(advisories.STATE_KEY),
             "advisories_job": advisories.job_status()}

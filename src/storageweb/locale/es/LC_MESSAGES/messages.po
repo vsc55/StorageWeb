@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:52+0100\n"
+"POT-Creation-Date: 2026-11-29 12:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3338,6 +3338,11 @@ msgstr "Descartar las subidas a medias tras (horas)"
 #: storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr "Elementos que se muestran de una vez"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
+msgid "Items in Recent"
+msgstr "Elementos en Recientes"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
 msgid "Folders with many items"
@@ -9896,6 +9901,10 @@ msgstr "Solo los primeros; el resto, con el filtro"
 #: storageweb/web/templates/admin/settings/files.html
 msgid "In all three, the filter of the folder searches among all its items."
 msgstr "En los tres, el filtro de la carpeta busca entre todos sus elementos."
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid "From 5 to 200. What was deleted for good does not count: older ones fill its place."
+msgstr "De 5 a 200. Lo eliminado para siempre no cuenta: ocupan su sitio otros más antiguos."
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid ""

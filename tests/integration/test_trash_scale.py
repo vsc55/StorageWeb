@@ -227,6 +227,67 @@ def test_recent_finds_what_was_inside_a_deleted_folder(app, logged, home):
         assert repo.covering(get_db(), "home", _row(app)[0]["owner_id"], "Docs-viejos/a.txt") is None
 
 
+def test_recent_asks_the_trash_once_per_folder(app, logged, home, monkeypatch):
+    """«Recientes» con muchos elementos: una consulta a la papelera para todos los de una carpeta (no una por
+    elemento), con el último borrado de cada ruta (uno borrado dos veces: el de ahora)."""
+    client, token = logged
+    for i in range(12):
+        (home / f"r{i:02d}.txt").write_text("r")
+        client.get(f"/download/home/r{i:02d}.txt")
+    for i in (1, 5):
+        _delete(client, token, f"r{i:02d}.txt")
+    (home / "r05.txt").write_text("otra vez")                     # borrado, creado de nuevo y borrado otra vez
+    _delete(client, token, "r05.txt")
+    calls = []
+    real = repo.covering_many
+
+    def counted(*args, **kwargs):
+        calls.append(args[1])
+        return real(*args, **kwargs)
+    monkeypatch.setattr(repo, "covering_many", counted)
+    page = client.get("/recent").get_data(as_text=True)
+    assert calls == ["home"]
+    assert page.count("En la papelera") == 2 and "r00.txt" in page and "r11.txt" in page
+    newest = max((r for r in _row(app) if r["name"] == "r05.txt"), key=lambda r: r["id"])
+    assert newest["uid"] in page                                       # Restaurar, el último borrado
+
+
+def test_recent_shows_as_many_as_the_setting_says(app, logged, home):
+    """storage.recent_items: cuántos enseña «Recientes» (el rango, en tests/unit/test_settings.py)."""
+    client, _token = logged
+    for i in range(8):
+        (home / f"s{i}.txt").write_text("s")
+        client.get(f"/download/home/s{i}.txt")
+    update_settings(app, storage={"recent_items": 5})
+    page = client.get("/recent").get_data(as_text=True)
+    assert sum(f"s{i}.txt" in page for i in range(8)) == 5
+
+
+def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home):
+    """Lo eliminado para siempre sale de «Recientes»; los que se enseñan se cuentan después: 35 abiertos y los 30
+    últimos eliminados para siempre dejan ver los 5 de antes (antes salía casi vacía: se cortaba a 30 primero)."""
+    client, token = logged
+    for i in range(35):
+        (home / f"p{i:02d}.txt").write_text("p")
+        client.get(f"/download/home/p{i:02d}.txt")
+    with app.app_context():
+        conn = get_db()
+        conn.execute("UPDATE audit_log SET ts = ? WHERE target LIKE 'home:/p%'", ("2026-01-01T00:00:00+00:00",))
+        for i in range(35):                                            # en orden: p34 lo último abierto
+            conn.execute("UPDATE audit_log SET ts = ? WHERE target = ?",
+                         (f"2026-01-01T00:00:{i:02d}+00:00", f"home:/p{i:02d}.txt"))
+        conn.commit()
+    for i in range(5, 35):
+        _delete(client, token, f"p{i:02d}.txt")
+    with app.app_context():
+        conn = get_db()
+        for row in _row(app, state="trash"):
+            repo.mark_purged(conn, row["id"], "ana", "user")
+    client.get("/f/home/")                                             # los avisos de los borrados, fuera
+    page = client.get("/recent").get_data(as_text=True)
+    assert all(f"p{i:02d}.txt" in page for i in range(5)) and "p05.txt" not in page and "p34.txt" not in page
+
+
 def test_size_limit_works_by_batches_from_the_totals(app, logged, home, monkeypatch):
     """Lo que ocupa, de trash_places; lo más antiguo se va por tandas (más de una: 100 por tanda)."""
     client, token = logged

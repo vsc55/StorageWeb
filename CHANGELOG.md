@@ -6,9 +6,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Cuántos enseña *Recientes*** (`storage.recent_items`, *Sistema → Archivos y explorador*): de 5 a 200, 30 de serie.
+
 ### Cambiado
 
-- **Páginas de error nuevas** (404, 403, 500 y el resto, y el enlace para compartir que ya no funciona): centradas también en vertical y sin tarjeta, con el número grande y un dibujo en lugar del 0 (una carpeta con lupa en el 404, un candado en el 403, servidores con un rayo en el 500, un reloj de arena en el 429, una llave inglesa en mantenimiento…; los códigos sin 0 en medio, el dibujo solo), los consejos, **Atrás** (solo hacia una página de este mismo servidor) y *Volver al inicio*. Sin sesión, igual pero más pequeño, en la columna del inicio de sesión.
+- **Menos consultas a la base de datos:** *Recientes* pregunta a la papelera una vez por carpeta para toda la lista (antes, una por elemento: hasta 60), y el menú de la administración y las insignias de origen de las páginas de ajustes ya no vuelven a leer los ajustes (los campos cambiados se calculan una vez por versión de los ajustes); el explorador lee los favoritos una vez para las estrellas y la lista del lateral, y el estado del mantenimiento se lee una vez por petición. En *Recientes*, de unas 40 consultas a 9; en las páginas de ajustes, 2 menos.
+
+- **Páginas de error rediseñadas** (404, 403, 500 y el resto, y el enlace para compartir que ya no funciona): centradas también en vertical y sin tarjeta, con el número grande y un dibujo en lugar del 0 (una carpeta con lupa en el 404, un candado en el 403, servidores con un rayo en el 500, un reloj de arena en el 429, una llave inglesa en mantenimiento…; los códigos sin 0 en medio, el dibujo solo), los consejos, **Atrás** (solo hacia una página de este mismo servidor) y *Volver al inicio*. Sin sesión, igual pero más pequeño, en la columna del inicio de sesión.
+
+### Corregido
+
+- ***Recientes* casi vacía tras eliminar cosas para siempre:** se cortaba a 30 antes de quitar lo eliminado. Ahora mira en la auditoría seis veces más de los que enseña y se queda con los primeros que siguen existiendo.
 
 ## [0.3.0] - 2026-11-29
 

@@ -269,14 +269,39 @@ def purge_history(conn: Connection, before: str) -> int:
     return cur.rowcount
 
 
+COVERING_CHUNK = 500        # rutas por consulta (SQLite limita los parámetros)
+
+
 def covering(conn: Connection, root: str, owner_id: int | None, rel: str):
     """Lo último borrado que era ``rel`` o lo contenía (en la papelera o eliminado), o ``None``: ``rel`` y cada
     carpeta de su ruta, exactas (por el índice: sin recorrer lo borrado de esa carpeta)."""
-    parts = [p for p in rel.split("/") if p]
-    paths = ["/".join(parts[:n]) for n in range(1, len(parts) + 1)] or [rel]
-    marks = ", ".join("?" for _ in paths)
-    return conn.execute(f"""SELECT * FROM trash WHERE root = ? AND owner_id IS ? AND rel IN ({marks})
-                            ORDER BY deleted_at DESC, id DESC LIMIT 1""", (root, owner_id, *paths)).fetchone()
+    return covering_many(conn, root, owner_id, [rel]).get(rel)
+
+
+def covering_many(conn: Connection, root: str, owner_id: int | None, rels) -> dict:
+    """:func:`covering` de muchas rutas de la misma carpeta de StorageWeb de una vez («Recientes»: hasta 60), con una
+    consulta (por trozos de :data:`COVERING_CHUNK` rutas) en vez de una por ruta: ``{rel: fila}``, solo las que
+    tienen algo borrado. De cada ruta, solo su último borrado (``ROW_NUMBER``): las veces anteriores no se leen."""
+    wanted = {}
+    for rel in rels:
+        parts = [p for p in rel.split("/") if p]
+        wanted[rel] = ["/".join(parts[:n]) for n in range(1, len(parts) + 1)] or [rel]
+    paths = sorted({p for ps in wanted.values() for p in ps})
+    latest = {}
+    for i in range(0, len(paths), COVERING_CHUNK):
+        chunk = paths[i:i + COVERING_CHUNK]
+        marks = ", ".join("?" for _ in chunk)
+        for row in conn.execute(f"""SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY rel
+                                                   ORDER BY deleted_at DESC, id DESC) AS newest
+                                                   FROM trash WHERE root = ? AND owner_id IS ? AND rel IN ({marks}))
+                                    WHERE newest = 1""", (root, owner_id, *chunk)):
+            latest[row["rel"]] = row
+    found = {}
+    for rel, ps in wanted.items():
+        rows = [latest[p] for p in ps if p in latest]
+        if rows:
+            found[rel] = max(rows, key=lambda r: (r["deleted_at"], r["id"]))
+    return found
 
 
 # --------------------------------------------------------------------------- estrellas apartadas

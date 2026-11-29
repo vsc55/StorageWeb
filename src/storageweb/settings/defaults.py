@@ -110,6 +110,8 @@ DEFAULTS: dict = {
         # Elementos de una carpeta que el explorador pinta de una vez, y qué hace con el resto (LISTING_MODES)
         "page_size": 200,
         "listing_mode": "scroll",
+        # Lo que enseña «Recientes» (lo eliminado para siempre no cuenta: se buscan más hasta llegar)
+        "recent_items": 30,
         # Patrones (como .gitignore) de lo que no existe para nadie: ni se lista ni se abre ni se crea
         "hidden": [],
         # Tamaño máximo por archivo en MB (0 = sin límite). Las subidas se hacen por partes,

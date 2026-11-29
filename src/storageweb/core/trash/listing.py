@@ -171,14 +171,20 @@ def _plus_days(iso: str, days: int) -> str:
 def find(conn: Connection, cfg: dict, user, uid: str):
     """La fila ``uid`` de la papelera si la persona la ve; ``None`` si no (o ya no está en la papelera)."""
     row = repo.get_by_uid(conn, str(uid or ""))
+    return row if sees(cfg, user, row) else None
+
+
+def sees(cfg: dict, user, row, roots: dict | None = None) -> bool:
+    """Si la persona ve ``row`` en la papelera (:func:`find` sin leerla otra vez: «Recientes» ya la tiene).
+    ``roots``: :func:`_user_roots` ya calculado, para muchas filas."""
     if row is None or row["state"] != repo.TRASH or not can_see(cfg, user):
-        return None
+        return False
     if is_admin(user):
-        return row
-    roots = _user_roots(cfg, user)
+        return True
+    roots = roots if roots is not None else _user_roots(cfg, user)
     if row["root"] == HOME:
-        return row if HOME in roots and row["owner_id"] == user["id"] else None
-    return row if row["root"] in roots and row["deleted_by_id"] == user["id"] else None
+        return HOME in roots and row["owner_id"] == user["id"]
+    return row["root"] in roots and row["deleted_by_id"] == user["id"]
 
 
 def place_root(conn: Connection, cfg: dict, row) -> dict:

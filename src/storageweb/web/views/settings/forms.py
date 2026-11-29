@@ -17,7 +17,7 @@ from ....db.repositories import sessions as session_repo
 from ....i18n import LOCALES, _, _l, locale_display_name
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ... import nav
-from ...context import boot_config, external_url, get_db, invalidate_settings, runtime, settings
+from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
 from ...guards import admin_required, audit_event, client_ip
 from . import bp
 from . import auth_forms
@@ -141,6 +141,7 @@ def _files() -> dict:
         "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
         "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
         "listing_mode": request.form.get("listing_mode", "").strip(),
+        "recent_items": form_int("recent_items", "storage.recent_items", _("Items in Recent")),
         "hidden": split_lines("hidden"),
         "upload_stale_hours": form_int("upload_stale_hours", "storage.upload_stale_hours",
                                        _("Discard unfinished uploads after (hours)")),
@@ -281,7 +282,7 @@ def _display(draft: dict | None) -> dict:
 # --------------------------------------------------------------------------- páginas
 
 def _context(section: str, cfg: dict) -> dict:
-    origins = runtime().origins(get_db())
+    origins = runtime().origins(get_db(), cfg)
     info = runtime().info(get_db())
     return {
         "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
@@ -358,7 +359,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "backups":
         boot = boot_config()
         ctx.update(db=maintenance.db_stats(get_db(), boot["database"]), backups=maintenance.list_backups(boot),
-                   backup_folder=str(maintenance.backup_dir(boot)), maint_state=maintenance.state(get_db()),
+                   backup_folder=str(maintenance.backup_dir(boot)), maint_state=maintenance_state(),
                    offsite_where=offsite.where(settings()) if offsite.enabled(settings()) else "")
         if offsite.enabled(settings()) and request.args.get("remote") == "1":
             # Solo si se pide: listar la ubicación es una conexión (no cada vez que se abre la página)
@@ -417,7 +418,7 @@ def reset():
 def reset_field():
     path = request.form.get("path", "")
     target = next_url(nav.PAGES[nav.page_for_path(path)].url())
-    if runtime().origins(get_db()).get(path) != "web":
+    if runtime().origins(get_db(), settings()).get(path) != "web":
         return redirect(target)
     try:
         runtime().reset_path(get_db(), path, g.user["username"])

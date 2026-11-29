@@ -38,7 +38,7 @@ def _admin_nav(user) -> dict:
     if not is_admin(user):
         return {"nav_zones": (), "nav_zone": None, "nav_page": None, "admin_alert_count": 0, "banner_alert": None}
     found = [a for a in admin_alerts() if a["level"] != "info"]
-    return {**nav.context(runtime().modified_paths(get_db()), runtime().locked()), "admin_alert_count": len(found),
+    return {**nav.context(runtime().modified_paths(get_db(), settings()), runtime().locked()), "admin_alert_count": len(found),
             "nav_alert_pages": {a["page"] for a in found},
             # El secreto de Entra ID se avisa en todas las páginas (en el Resumen ya sale en la lista)
             "banner_alert": next((a for a in found if a["key"].startswith("secret_")), None)}

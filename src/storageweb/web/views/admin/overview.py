@@ -17,7 +17,7 @@ from ....db.repositories import sessions as session_repo
 from ....settings import PERMISSIONS
 from ... import nav
 from ... import search as admin_search
-from ...context import admin_alerts, boot_config, get_db, settings
+from ...context import admin_alerts, boot_config, get_db, maintenance_state, settings
 from ...guards import admin_required
 from . import bp
 from ....clock import iso_ago
@@ -40,7 +40,7 @@ def index():
                "entries": share_core.entries(s)} for s in cfg["storage"]["shares"]]
     methods = [str(m.label) for m in providers.methods() if m.enabled(cfg)]
     from ..settings.auth_forms import MFA_POLICY_LABELS  # noqa: PLC0415 (las etiquetas de la página de ajustes)
-    checked = (maintenance.state(conn).get(advisories.STATE_KEY) or {}).get("at")
+    checked = (maintenance_state().get(advisories.STATE_KEY) or {}).get("at")
     return render_template(
         "admin/overview.html", alerts=found, user_counts=users.counts(conn), groups=len(group_repo.list_all(conn)),
         online=len({r["user_id"] for r in sessions}), tokens=len(api_tokens.list_all(conn)), shares=shares,

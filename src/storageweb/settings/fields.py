@@ -147,6 +147,12 @@ FIELDS: dict[str, Field] = {
         label=_l("Items shown at once"),
         page="files",
         words="paginar paginación página miles elementos listado scroll"),
+    "storage.recent_items": Field(
+        doc="Cuántos archivos enseña *Recientes* (de 5 a 200): lo último abierto, descargado o subido desde la web. Lo "
+            "eliminado para siempre no sale ni cuenta: se buscan más en el historial hasta llegar a ese número.",
+        label=_l("Items in Recent"),
+        page="files",
+        words="recientes recent últimos abiertos historial descargados subidos"),
     "storage.listing_mode": Field(
         doc="Cómo se ve una carpeta con más de `storage.page_size` elementos: `scroll` (se cargan más al bajar), "
             "`pages` (por páginas, con *Anterior* y *Siguiente*) o `search` (solo los primeros; el resto, con el "
