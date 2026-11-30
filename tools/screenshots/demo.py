@@ -520,9 +520,13 @@ def _demo_maintenance(conn, runtime) -> None:
     from storageweb.clock import now_iso
     from storageweb.core import maintenance
     cfg = runtime.current(conn)
-    for _ in range(3):
+    for round_ in range(3):
         for task in maintenance.tasks():
-            # (las vulnerabilidades ya están, inventadas; la copia, hecha arriba)
+            # (las vulnerabilidades ya están, inventadas; la copia, hecha arriba). El espacio del almacenamiento
+            # guarda un dato por día y deja un apunte en la auditoría cada vez: una sola (si no, la actividad del
+            # Resumen sería tres veces lo mismo)
+            if round_ and task.name == "storage_usage":
+                continue
             if task.hours(cfg) and task.name not in ("dependency_check", "backup"):
                 maintenance.run_task(conn, cfg, task)
     maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
@@ -694,7 +698,11 @@ def plan(uids: dict) -> list[dict]:
               "input[type=checkbox]`).click())")
     return [
         # El Resumen, lo primero: su actividad reciente es la de la demo, no la de las capturas que vienen después
-        {"file": "admin/resumen.webp", "path": "/admin/", "as": "ana.garcia"},
+        {"file": "admin/resumen.webp", "path": "/admin/", "as": "ana.garcia", "height": 1000},
+        # El Inicio, también antes de las demás: sus Novedades y Recientes son los de la demo
+        {"file": "uso/inicio.webp", "path": "/home", "as": "ana.garcia", "height": 1000},
+        {"file": "uso/inicio-personalizar.webp", "path": "/home", "as": "ana.garcia", "height": 760,
+         "js": "document.querySelector('[data-home=toggle]').click()", "wait": 500},
         {"file": "uso/inicio-sesion.webp", "path": "/login?manual=1", "as": None},
         {"file": "uso/explorador.webp", "path": "/f/home/", "as": "ana.garcia",
          "js": f"({select})(['Informe trimestral T3.pdf'])"},

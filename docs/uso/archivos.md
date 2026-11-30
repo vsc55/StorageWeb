@@ -4,7 +4,7 @@
 
 ![El explorador: barra lateral, ubicaciones, lista de archivos y detalle del archivo seleccionado](../img/uso/explorador.webp)
 
-- **Barra de la izquierda:** *Archivos* y, si eres administrador, el *Resumen* y las zonas *Personas*, *Acceso*, *Seguridad* y *Sistema* (Ctrl+K busca en todas). Abajo, tus iniciales abren el menú de tu cuenta.
+- **Barra de la izquierda:** [*Inicio*](inicio.md) (adonde llegas al entrar), *Archivos*, *Recientes*, *Papelera* (si puedes verla) y, si eres administrador, el *Resumen* y las zonas *Personas*, *Acceso*, *Seguridad* y *Sistema* (Ctrl+K busca en todas). Abajo, tus iniciales abren el menú de tu cuenta.
 - **Ubicaciones:** *Mi carpeta*, solo tuya, y las carpetas compartidas que te haya asignado el administrador. Las marcadas *(lectura)* solo permiten descargar. Bajo la ubicación abierta se ven la ruta actual y sus subcarpetas.
 - **Lista:** pulsa el nombre de una carpeta para entrar en ella, o el de un archivo para descargarlo. Pulsa los títulos *Nombre*, *Tamaño* o *Modificado* para ordenar; la segunda pulsación invierte el orden. El cuadro *Filtrar o buscar…* oculta lo que no coincide mientras escribes; con **Intro** busca en todas tus carpetas (ver *Buscar archivos*).
 - **Las demás tablas** (en *Mi perfil*, *Recientes*, la búsqueda y toda la administración) también se ordenan al pulsar el título de una columna (otra vez, al revés); con varias columnas, el botón **Columnas** de encima deja ocultar las que no quieras ver, y se recuerda en ese navegador. Las de *Usuarios* y *Auditoría* van por páginas y se ordenan enteras, no solo la página que se ve.

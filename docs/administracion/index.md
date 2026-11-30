@@ -1,6 +1,6 @@
 # La administración
 
-La barra lateral tiene *Archivos* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas). **Esta documentación sigue el mismo orden**, y cada pantalla de la administración lleva un enlace **Ayuda** a su página.
+La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivos*, *Recientes* y *Papelera* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas). **Esta documentación sigue el mismo orden**, y cada pantalla de la administración lleva un enlace **Ayuda** a su página.
 
 El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
 
@@ -31,7 +31,7 @@ Cada página dice de qué tipo es:
 
 Las direcciones de las secciones de ajustes no cambian (`/admin/settings/auth`, `/admin/settings/ips`…); `/admin/settings/shares` redirige a *Acceso → Carpetas compartidas*.
 
-![El Resumen: avisos, una tarjeta por zona, tareas frecuentes y la actividad reciente](../img/admin/resumen.webp)
+![El Resumen en la vista Por zonas: la línea de lo que necesita atención, una tarjeta por zona con su estado, tareas frecuentes y la actividad reciente en frases](../img/admin/resumen.webp)
 
 ## Buscador
 

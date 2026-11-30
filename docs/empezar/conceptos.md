@@ -24,6 +24,9 @@ Grupo
 Rol y permisos
 :   Qué puede hacer una persona con los archivos: **subir**, **descargar**, **crear carpetas**, **renombrar**, **eliminar**, **editar** textos, **compartir** con un enlace y **ver la papelera**. De serie hay tres roles: *Administrador* (todo, y la administración), *Usuario* y *Sin permisos*; se pueden crear otros. Una persona suma los permisos de su rol y de los de sus grupos. Ver [Roles y permisos](../administracion/personas/roles.md).
 
+Inicio
+:   La primera página de cada persona al entrar: piezas con su espacio, sus carpetas compartidas, sus enlaces, lo nuevo en lo que comparte, sus favoritos y, para quien programa, la extensión de VS Code y sus tokens. Cada uno elige qué piezas ve y en qué orden. Ver [Tu Inicio](../uso/inicio.md). (El **Resumen** es otra cosa: la portada de la administración.)
+
 ## Carpetas y almacenamiento
 
 Carpeta de StorageWeb

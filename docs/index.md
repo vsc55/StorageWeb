@@ -5,6 +5,7 @@ StorageWeb es un servidor web para **subir y descargar archivos** desde el naveg
 - **Inicio de sesión:** usuarios locales, usuarios del sistema operativo (PAM) y **Microsoft Entra ID** (SSO).
 - **Roles y grupos:** *Administrador* (gestiona usuarios y ajustes desde la web), *Usuario* y roles propios con los permisos que se elijan, por persona o por grupo.
 - **Almacenamiento:** una carpeta personal por usuario y carpetas compartidas por usuario o grupo, que pueden ser de solo lectura. Pueden estar en el disco del servidor, en un montaje (NFS, SMB, rclone) o directamente en S3, SMB, SFTP, WebDAV, FTP o Azure Blob Storage ([almacenamiento externo](administracion/sistema/ubicaciones.md)).
+- **Inicio para cada persona:** su espacio, sus compartidas, sus enlaces, lo nuevo y la extensión de VS Code, en piezas que elige y ordena ([Tu Inicio](uso/inicio.md)).
 - **Archivos grandes:** subidas por partes reanudables y descargas reanudables, sin límite de tamaño.
 - **Operación:** auditoría de todas las acciones, copias de seguridad con un comando, `/healthz` para la monitorización y servicio endurecido con systemd.
 

@@ -2,6 +2,8 @@
 
 Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra lateral. Reúne en piezas lo que StorageWeb ya sabe de ti: tu carpeta y su espacio, las carpetas compartidas a las que entras, tus enlaces, lo que han cambiado otras personas en lo que compartes, tus favoritos y, si programas, la extensión de VS Code y tus tokens. Arriba tienes un buscador que busca en todas tus carpetas a la vez.
 
+![El Inicio: protege tu cuenta, VS Code y la API, tu carpeta, las compartidas, tus enlaces, las novedades y los favoritos](../img/uso/inicio.webp)
+
 ## Las piezas
 
 | Pieza | Qué enseña | Cuándo está |
@@ -27,12 +29,14 @@ De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpe
 
 Pulsa **Personalizar** (arriba a la derecha):
 
+![Personalizar: la bandeja con las piezas que se pueden añadir y, en cada pieza, mover y quitar](../img/uso/inicio-personalizar.webp)
+
 - **Quitar** una pieza: su botón *Quitar*.
 - **Añadir** una: la bandeja de arriba lista las que no tienes; pulsa la que quieras y se pone al final.
 - **Cambiar el orden**: las flechas ← → de cada pieza, o arrástrala a su sitio.
 - **Restablecer** vuelve a las de serie.
 
-Pulsa **Listo** para guardarlo. Se guarda en tu cuenta, así que lo ves igual desde cualquier equipo; nadie más lo ve.
+Pulsa **Hecho** para guardarlo (si te vas de la página sin pulsarlo, también se guarda). Se guarda en tu cuenta, así que lo ves igual desde cualquier equipo; nadie más lo ve.
 
 ## VS Code y tus scripts, desde el Inicio
 

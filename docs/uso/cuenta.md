@@ -11,6 +11,8 @@ Abre la dirección que te haya dado tu organización (por ejemplo `https://files
 
 Si tu organización usa Microsoft, su botón va primero y el usuario y la contraseña quedan plegados en **Usar una cuenta local**. Arriba a la derecha puedes elegir el tema y el idioma.
 
+Al entrar llegas a tu **[Inicio](inicio.md)**: tu espacio, tus carpetas compartidas, tus enlaces y lo nuevo, de un vistazo. Si venías de un enlace a una carpeta o un archivo, vuelves a él.
+
 Si fallas la contraseña varias veces seguidas, el acceso se bloquea unos minutos. Es una protección contra ataques; espera y vuelve a intentarlo.
 
 ## Tu cuenta: idioma, tema y perfil
