@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.7.2
+
+- **Servidores por http:** al añadir uno (o cambiar su dirección) que no sea este equipo, avisa de que el token viajaría sin cifrar y cualquiera en la red podría leerlo; solo se usa si se acepta. Mejor siempre `https://`.
+- **Un servidor que devuelve rutas raras** (de otra carpeta, con `..`) ya no las mete en la carpeta local con otro nombre: se ignoran. Nunca se pudo escribir fuera de la carpeta local (lo impedía ya la comprobación de cada ruta), y una prueba con un servidor malicioso lo confirma.
+
+## 0.7.1
+
+- **Mover o copiar sobre sí mismo** (en el servidor `caso.txt` y `CASO.txt` son el mismo archivo si está en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene: el servidor lo rechaza sin tocar nada (antes, aceptando sobrescribir, se perdía el archivo o la carpeta) y la extensión dice por qué (código `same_path`). **Ojo:** *Reemplazar* una carpeta al pegar o mover la sustituye entera (no mezcla); de serie, la que había va a la papelera del servidor.
+
 ## 0.7.0
 
 - **Entrar con la cuenta de Windows** (equipos unidos a Microsoft Entra ID), sin navegador: si el servidor lo anuncia (`GET /connect/desktop`), al añadir un servidor, en *Cambiar el token…* y en *Iniciar sesión otra vez* la primera opción es *Entrar con tu cuenta de Windows (Microsoft Entra ID)*. VS Code pide a Windows un token de Microsoft para StorageWeb (la primera vez Windows enseña su selector de cuenta; después, nada) y StorageWeb lo canjea por un token de API para el equipo. Si no sale, se dice por qué (lo que explica el servidor) y se ofrecen las otras formas, también *Entrar con otra cuenta de Windows* si la usada no vale. Solo con servidores `https://` (o el propio equipo); lo que se pide a Microsoft es siempre y solo `api://<id>/access_as_user` (un servidor no puede pedir otro permiso ni otra aplicación de VS Code) y se recuerda por servidor: si cambia, se pregunta antes.

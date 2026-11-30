@@ -1,0 +1,21 @@
+# Compartir con un enlace
+
+Si tienes el permiso *Compartir con enlaces* (lo da el administrador; los administradores lo tienen siempre),
+elige un archivo o una carpeta y pulsa **Compartir enlace** (en la barra de selección o en el panel de detalle):
+
+- **Qué pueden hacer:** *Ver y descargar* o, en una carpeta, *Solo subir (buzón)*: quien lo abra te envía archivos
+  sin ver lo que hay en ella (nunca se sobrescribe nada: si ya hay uno con ese nombre, se guarda como
+  `nombre (1).ext`).
+- **Cuándo caduca**, una **contraseña** opcional (dásela por otro medio), cuántas **descargas** como mucho y un
+  **mensaje** para quien lo abra.
+
+Al crearlo sale la dirección para copiarla. Quien la abra no necesita cuenta: ve el archivo, o el contenido de la
+carpeta (puede entrar en sus subcarpetas y descargarlo todo en un ZIP), y quién lo comparte. En **Mi perfil →
+Enlaces** están todos los tuyos: vuelve a copiar uno o **deja de compartir** (deja de funcionar al momento). Si
+renombras o mueves lo compartido desde StorageWeb, el enlace lo sigue; si lo borras, se borra con él.
+
+![Compartir enlace: qué pueden hacer, cuándo caduca, contraseña y descargas](../img/uso/compartir.webp)
+
+![Lo que ve quien abre el enlace de una carpeta: quién la comparte, su mensaje, el contenido y Descargar todo](../img/uso/enlace.webp)
+
+El administrador decide si se puede compartir, cuánto duran los enlaces y si llevan contraseña: ver [Enlaces para compartir](../administracion/acceso/enlaces.md).

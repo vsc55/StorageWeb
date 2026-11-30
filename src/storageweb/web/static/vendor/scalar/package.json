@@ -1,0 +1,173 @@
+{
+  "name": "@scalar/api-reference",
+  "description": "Generate beautiful API references from OpenAPI documents",
+  "license": "MIT",
+  "author": "Scalar (https://github.com/scalar)",
+  "homepage": "https://github.com/scalar/scalar",
+  "bugs": "https://github.com/scalar/scalar/issues/new/choose",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scalar/scalar.git",
+    "directory": "packages/api-reference"
+  },
+  "keywords": [
+    "component",
+    "documentation",
+    "openapi",
+    "reference",
+    "spec",
+    "swagger",
+    "vue",
+    "vue3"
+  ],
+  "version": "1.79.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./components": {
+      "import": "./dist/components/index.js",
+      "types": "./dist/components/index.d.ts",
+      "default": "./dist/components/index.js"
+    },
+    "./blocks": {
+      "import": "./dist/blocks/index.js",
+      "types": "./dist/blocks/index.d.ts",
+      "default": "./dist/blocks/index.js"
+    },
+    "./hooks": {
+      "import": "./dist/hooks/index.js",
+      "types": "./dist/hooks/index.d.ts",
+      "default": "./dist/hooks/index.js"
+    },
+    "./plugins": {
+      "import": "./dist/plugins/index.js",
+      "types": "./dist/plugins/index.d.ts",
+      "default": "./dist/plugins/index.js"
+    },
+    "./plugins/posthog": {
+      "import": "./dist/plugins/posthog/index.js",
+      "types": "./dist/plugins/posthog/index.d.ts",
+      "default": "./dist/plugins/posthog/index.js"
+    },
+    "./features": {
+      "import": "./dist/features/index.js",
+      "types": "./dist/features/index.d.ts",
+      "default": "./dist/features/index.js"
+    },
+    "./helpers": {
+      "import": "./dist/helpers/index.js",
+      "types": "./dist/helpers/index.d.ts",
+      "default": "./dist/helpers/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./tailwind.config.css": "./dist/styles/tailwind.config.css",
+    "./vue-styles.css": "./dist/vue-styles.css"
+  },
+  "files": [
+    "dist",
+    "esm.js",
+    "!dist/browser/webpack-stats.json",
+    "!dist/browser/webpack-stats.esm.json",
+    "!dist/examples",
+    "!dist/browser/examples",
+    "!dist/_redirects",
+    "!dist/browser/_redirects",
+    "CHANGELOG.md"
+  ],
+  "browser": "./dist/browser/standalone.js",
+  "esm.sh": {
+    "bundle": true
+  },
+  "dependencies": {
+    "@headlessui/vue": "1.7.23",
+    "@scalar/agent-chat": "0.12.53",
+    "@scalar/api-client": "3.26.0",
+    "@scalar/asyncapi-to-markdown": "0.2.9",
+    "@scalar/blocks": "0.7.2",
+    "@scalar/code-highlight": "0.4.14",
+    "@scalar/components": "0.35.0",
+    "@scalar/helpers": "0.18.0",
+    "@scalar/icons": "0.7.9",
+    "@scalar/localization": "0.2.12",
+    "@scalar/oas-utils": "0.20.22",
+    "@scalar/openapi-to-markdown": "1.7.7",
+    "@scalar/schemas": "0.18.0",
+    "@scalar/sidebar": "0.12.10",
+    "@scalar/snippetz": "0.10.18",
+    "@scalar/themes": "0.20.1",
+    "@scalar/types": "0.29.0",
+    "@scalar/use-hooks": "0.4.26",
+    "@scalar/use-toasts": "0.10.7",
+    "@scalar/validation": "0.6.8",
+    "@scalar/workspace-store": "0.72.0",
+    "@unhead/vue": "^3.4.3",
+    "@vueuse/core": "15.0.0",
+    "fuse.js": "^7.5.0",
+    "microdiff": "1.5.0",
+    "nanoid": "^5.1.16",
+    "proto-parser": "0.0.9",
+    "vue": "^3.5.44",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.6",
+    "@playwright/test": "1.62.1",
+    "@scalar/core": "0.5.52",
+    "@scalar/galaxy": "0.7.3",
+    "@storybook/addon-docs": "10.6.2",
+    "@storybook/addon-links": "10.6.2",
+    "@storybook/vue3-vite": "10.6.2",
+    "@tailwindcss/cli": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/server-renderer": "^3.5.44",
+    "@vue/test-utils": "2.5.1",
+    "hono": "^4.13.16",
+    "jsdom": "30.1.3",
+    "posthog-js": "1.438.12",
+    "rollup-plugin-webpack-stats": "^4.0.1",
+    "storybook": "10.6.2",
+    "tailwindcss": "^4.3.3",
+    "vite": "8.3.4",
+    "vite-plugin-css-injected-by-js": "^5.0.2",
+    "vitest": "5.0.5"
+  },
+  "scripts": {
+    "build": "pnpm build:default && pnpm build:styles && pnpm build:standalone && pnpm build:standalone:esm && vue-tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "build:default": "vite build",
+    "build:standalone": "vite build -c vite.standalone.config.ts",
+    "build:standalone:esm": "vite build -c vite.standalone.esm.config.ts",
+    "build:storybook": "storybook build",
+    "build:styles": "shx cp -r src/styles dist && tailwindcss --optimize -i src/style.css -o dist/style.css && cat dist/vue-styles.css >> dist/style.css",
+    "dev": "vite",
+    "dev:standalone": "vite -c vite.standalone.config.ts",
+    "dev:storybook": "storybook dev -p 6006 --ci",
+    "playground:esm": "vite ./playground/esm -c ./playground/esm/vite.config.ts",
+    "preview": "vite preview",
+    "preview:storybook": "vite preview --outDir storybook-static -c test/vite.config.ts 1>&2",
+    "test": "vitest --run",
+    "test:benchmark": "vitest bench",
+    "test:benchmark:compare": "vitest bench --run --mode benchmark-compare",
+    "test:benchmark:save": "vitest bench --run --mode benchmark-save",
+    "test:e2e": "PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5001/ playwright test",
+    "test:e2e:cdn": "PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5001/ TEST_MODE=CDN playwright test",
+    "test:e2e:cdn:ci": "TEST_MODE=CDN playwright test",
+    "test:e2e:ci": "playwright test",
+    "test:e2e:mermaid": "playwright test -c playwright.mermaid.config.ts",
+    "test:e2e:storybook": "PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:5001/ playwright test -c playwright.storybook.config.ts",
+    "test:e2e:storybook:ci": "playwright test -c playwright.storybook.config.ts",
+    "test:e2e:storybook:update-snapshots": "pnpm test:e2e:storybook --update-snapshots",
+    "test:e2e:update-snapshots": "pnpm test:e2e --update-snapshots",
+    "types:check": "vue-tsc --noEmit"
+  }
+}

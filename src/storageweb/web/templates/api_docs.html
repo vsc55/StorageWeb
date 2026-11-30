@@ -1,0 +1,19 @@
+<!doctype html>
+{# El explorador de la API (web/views/api_docs.py): una página entera para Scalar, sin el marco de la web #}
+<html lang="{{ current_locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ _("API explorer") }} · {{ app_name }}</title>
+  {% if brand.logo %}<link rel="icon" href="{{ url_for('brand.logo', v=brand.version) }}">
+  {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('brand.favicon', v=brand.version) }}">{% endif %}
+</head>
+<body>
+  <div id="api-docs" data-openapi="{{ url_for('api_docs.spec') }}" data-csrf="{{ csrf_token() }}"
+       data-theme="{{ current_theme }}" data-title="{{ app_name }}"></div>
+  <noscript>{{ _("The API explorer needs JavaScript. The same reference is in the documentation.") }}</noscript>
+  <script src="{{ url_for('static', filename='vendor/scalar/standalone.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/api-docs.js') }}"></script>
+</body>
+</html>

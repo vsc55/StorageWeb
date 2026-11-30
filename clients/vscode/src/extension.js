@@ -380,6 +380,20 @@ function serverChanged(id) {
   serversTree.refresh();
 }
 
+/**
+ * Un servidor por http que no es este equipo: el token iría sin cifrar en cada petición y cualquiera en la red
+ * (la wifi de una cafetería, un proxy) lo leería y entraría en los archivos. Se pregunta antes de usarlo.
+ * @param {string} url @returns {Promise<boolean>}
+ */
+async function acceptInsecure(url) {
+  if (secureServer(url)) return true;
+  const use = t("Use it anyway");
+  const pick = await vscode.window.showWarningMessage(
+    t("{0} does not use HTTPS: the API token would travel unencrypted and anyone on the network could read it and use your files. Use HTTPS unless it is a test server.", url),
+    { modal: true }, use);
+  return pick === use;
+}
+
 async function addServerCommand() {
   const title = t("StorageWeb: add server");
   const url = await vscode.window.showInputBox({
@@ -388,6 +402,7 @@ async function addServerCommand() {
   });
   if (!url) return undefined;
   const cleanUrl = /** @type {string} */ (normalizeUrl(url));
+  if (!(await acceptInsecure(cleanUrl))) return undefined;
   const credentials = await askCredentials(cleanUrl, title);
   if (!credentials) return undefined;
   const { username, token } = credentials;
@@ -513,6 +528,7 @@ async function editServerCommand(/** @type {any} */ node) {
     ignoreFocusOut: true, validateInput: (v) => (normalizeUrl(v) ? null : t("For example https://files.company.com")) });
   const cleanUrl = url && normalizeUrl(url);
   if (!cleanUrl || cleanUrl === profile.url) return;
+  if (!(await acceptInsecure(cleanUrl))) return;
   const token = await store.token(profile);
   if (token && !(await checkAccess(new DavClient(cleanUrl, profile.username, token)))) return;
   const linked = foldersOf(profile);

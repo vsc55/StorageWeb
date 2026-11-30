@@ -69,4 +69,4 @@ flowchart LR
 
 ## Limitaciones conocidas
 
-Sin antivirus, sin cifrado en reposo propio, sin cuotas por usuario y sin MFA para usuarios locales (usa Entra ID para MFA). Ver la [lista de producción](../administracion/seguridad.md).
+Sin antivirus, sin cifrado en reposo propio, sin cuotas por usuario y sin MFA para usuarios locales (usa Entra ID para MFA). Ver la [lista de producción](../operacion/produccion.md).

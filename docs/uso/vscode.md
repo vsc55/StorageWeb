@@ -27,7 +27,7 @@ Necesita VS Code 1.85 o posterior y que StorageWeb tenga activada la [unidad de 
 - **Desde VS Code:** *Extensiones* (`Ctrl+Shift+X`) → `⋯` (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero.
 - **Desde la consola:**
   ```bash
-  code --install-extension storageweb-sync-0.4.0.vsix
+  code --install-extension storageweb-sync-0.7.2.vsix
   ```
 
 Si VS Code ya estaba abierto al instalar desde la consola, **recarga la ventana** para que la cargue: `Ctrl+Shift+P` → *Developer: Reload Window* (*Desarrollador: Recargar ventana*), o el botón *Recargar* que aparece junto a la extensión. No hace falta cerrar VS Code. Al instalar desde la interfaz suele activarse sola; si no ves el icono de StorageWeb (una nube con una flecha) en la barra de actividad de la izquierda, recarga igual.
@@ -94,7 +94,7 @@ Si no sale, la extensión dice por qué y ofrece las otras formas de entrar:
 - Si StorageWeb no deja entrar a esa cuenta, enseña el motivo que da el servidor (por ejemplo, que no está en los grupos permitidos) y ofrece **Entrar con otra cuenta de Windows**, que vuelve a enseñar el selector.
 
 !!! note "Lo tiene que activar el administrador"
-    La opción solo aparece si el administrador la ha activado en StorageWeb (*Entrar desde VS Code con la cuenta de Windows*, en la tarjeta de Entra ID: ver [Entra ID](../administracion/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows)) y con un servidor que lo admite; si no, la extensión solo ofrece el navegador y el token. Solo va en VS Code de escritorio, no en VS Code en el navegador (vscode.dev); sin el agente de cuentas de Windows (versiones antiguas de VS Code, otro sistema), VS Code abre el inicio de sesión de Microsoft en el navegador. VS Code usa su propia aplicación de Microsoft, que StorageWeb tiene autorizada: no hay que consentir nada.
+    La opción solo aparece si el administrador la ha activado en StorageWeb (*Entrar desde VS Code con la cuenta de Windows*, en la tarjeta de Entra ID: ver [Entra ID](../administracion/personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows)) y con un servidor que lo admite; si no, la extensión solo ofrece el navegador y el token. Solo va en VS Code de escritorio, no en VS Code en el navegador (vscode.dev); sin el agente de cuentas de Windows (versiones antiguas de VS Code, otro sistema), VS Code abre el inicio de sesión de Microsoft en el navegador. VS Code usa su propia aplicación de Microsoft, que StorageWeb tiene autorizada: no hay que consentir nada.
 
 Puedes añadir varios: servidores distintos, o el mismo con otra cuenta. Con clic derecho sobre un servidor: *Editar servidor…* (el nombre que se ve o la dirección), *Cambiar el token…*, *Abrir en el navegador* y *Quitar servidor* (borra su token de este equipo; en el servidor no se borra nada). Si el servidor rechaza el token (lo revocaste o caducó), el panel lo dice y ofrece ponerlo otra vez.
 
@@ -105,7 +105,7 @@ Puedes añadir varios: servidores distintos, o el mismo con otra cuenta. Con cli
 - **Clic derecho sobre un archivo:** *Abrir*, *Descargar…*, *Renombrar…*, *Borrar* y *Abrir en el navegador*.
 - **Añadir al espacio de trabajo:** la carpeta del servidor aparece en el *Explorador* de VS Code junto a las tuyas, con lo habitual: abrir, guardar, crear, renombrar, arrastrar para copiar… Los archivos no se copian a tu equipo: cada operación va al servidor.
 
-Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor desde que lo abriste, VS Code avisa y te deja comparar o sobrescribir; y si cambia justo mientras se guarda, el servidor rechaza la escritura (`If-Match`) y te pide que lo vuelvas a abrir. Borrar en el servidor **no se puede deshacer** (StorageWeb no tiene papelera): la extensión pregunta antes.
+Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor desde que lo abriste, VS Code avisa y te deja comparar o sobrescribir; y si cambia justo mientras se guarda, el servidor rechaza la escritura (`If-Match`) y te pide que lo vuelvas a abrir. Borrar en el servidor manda lo borrado a la **papelera** de esa carpeta (si la tiene; si no, se elimina para siempre): la extensión pregunta antes. **Ojo con *Reemplazar*:** pegar o mover una carpeta encima de otra con el mismo nombre **sustituye la carpeta entera** (lo que solo estaba en la de destino se va con ella, a la papelera de serie); ver [la unidad de red](unidad-de-red.md#que-se-puede-hacer).
 
 **Lo que cambien otros en el servidor llega solo** a lo que tienes abierto: cada 30 segundos (`storageweb.refreshSeconds`, solo con la ventana de VS Code activa y enseguida al volver a ella) la extensión comprueba los archivos abiertos y las carpetas desplegadas en el *Explorador* (una consulta por cada uno). Si un archivo abierto cambió y no tienes cambios sin guardar, el editor lo recarga; si los tienes, VS Code te avisa al guardar. Las carpetas del *Explorador* muestran lo que se haya creado o borrado. En el panel *Servidores*, pulsa *Actualizar* (el botón de la sección o el de cada carpeta).
 
@@ -158,7 +158,7 @@ flowchart TD
   ```
   Este fichero **también se sincroniza**, así que vale para todos los equipos que usen la carpeta. Las líneas con `!` (excepciones) no se admiten: se ignoran y se avisa en el registro.
 - **Lo que pongas en `storageweb.exclude`** (ajustes de VS Code), solo en este equipo: por ejemplo `["dist/**", "**/*.log"]`.
-- **Lo que el administrador oculta en el servidor** (`storage.hidden`, ver [Almacenamiento](../administracion/almacenamiento.md#ocultar-archivos-para-todos)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
+- **Lo que el administrador oculta en el servidor** (`storage.hidden`, ver [Almacenamiento](../administracion/sistema/ocultos.md)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
 
 Lo más rápido: en el *Explorador*, clic derecho sobre un archivo o carpeta → **No sincronizar**. Lo añade al `.storagewebignore` (creándolo si no existe). En el panel *Sincronización*, clic derecho → **Editar exclusiones (.storagewebignore)** lo abre. Al guardarlo, la sincronización vuelve a empezar con las exclusiones nuevas. Lo que ya estaba en el servidor **se queda allí**: excluir no borra nada, ni aquí ni allí.
 

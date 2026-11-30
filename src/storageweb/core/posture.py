@@ -180,9 +180,10 @@ def _guessing(ctx: Context) -> dict:
                       _("Automatic IP blocking is off: only the per-account lockout slows down an attack."),
                       "security")
     return result("guessing", "ok", _("Protection against password guessing"),
-                  _("Locked after %(fails)s failures for %(minutes)s minutes; an address with %(offenses)s offenses "
-                    "is blocked.", fails=sec["max_login_failures"], minutes=sec["lockout_minutes"],
-                    offenses=sec["ipban_threshold"]), "security")
+                  _("An address is locked after %(fails)s failures and an account after %(account)s (waiting longer "
+                    "after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked.",
+                    fails=sec["max_login_failures"], account=sec["account_lockout_failures"],
+                    minutes=sec["lockout_minutes"], offenses=sec["ipban_threshold"]), "security")
 
 
 @check(50)

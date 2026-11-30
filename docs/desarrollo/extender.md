@@ -168,7 +168,7 @@ class WebDAVBackend(RemoteBackend):
 ## Añadir un endpoint de la API
 
 1. Añade la ruta en `web/api/` (o un blueprint nuevo registrado en `web/__init__.py` con `json_api(bp)`, para que los errores salgan en JSON).
-2. Descríbelo en `docs/referencia/openapi.yaml`. Un test compara las rutas de la aplicación con las de la especificación.
+2. Descríbelo en `src/storageweb/web/api/openapi.yaml`. Un test compara las rutas de la aplicación con las de la especificación.
 3. Ejecuta `python tools/gen_docs.py`.
 
 ## Añadir una acción auditada

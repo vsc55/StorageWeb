@@ -9,9 +9,9 @@ from flask import flash, jsonify, redirect, render_template, request, session, u
 from ....core import ipban, mfa
 from ....db.repositories import audit, users
 from ....i18n import _
-from ...context import get_db, settings
+from ...context import get_db, settings, throttle_action, throttle_message
 from ...guards import audit_event, clear_session, client_ip, safe_next, start_session, to_login
-from .common import (HOLD_SECONDS, TOO_MANY, _CHALLENGE, _PENDING, _assert, _body, _error, _issue, _issuer, _keep_codes,
+from .common import (HOLD_SECONDS, _CHALLENGE, _PENDING, _assert, _body, _error, _issue, _issuer, _keep_codes,
                      _key, _limiter, _no_passkeys, _reason, _register, _resident, _show_codes, _too_many, bp,
                      passkeys_available)
 
@@ -73,11 +73,12 @@ def _enrolling(json: bool = False):
     return user, held, None
 
 
-def _blocked(user, held: dict) -> bool:
-    if _limiter().is_blocked(client_ip(), held["name"]):
-        audit.log(get_db(), "login_blocked", username=user["username"], ip=client_ip(), detail="mfa")
-        return True
-    return False
+def _blocked(user, held: dict) -> int:
+    """Segundos que faltan para poder probar otro código (``0`` = ya; :meth:`LoginThrottle.wait`)."""
+    wait = _limiter().wait(client_ip(), held["name"])
+    if wait:
+        audit.log(get_db(), throttle_action(wait), username=user["username"], ip=client_ip(), detail=f"mfa wait={wait}")
+    return wait
 
 
 def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", notify: bool = True) -> None:
@@ -112,8 +113,8 @@ def login_verify():
         return answer
     if request.method == "POST":
         code = request.form.get("code") or ""
-        if _blocked(user, held):
-            flash(str(TOO_MANY), "error")
+        if wait := _blocked(user, held):
+            flash(throttle_message(wait), "error")
         else:
             kind = mfa.verify(get_db(), _key(), user, code)
             if kind:
@@ -171,8 +172,8 @@ def login_enrol():
         return answer
     if request.method == "POST":
         code = request.form.get("code") or ""
-        if _limiter().is_blocked(client_ip(), held["name"]):
-            flash(str(TOO_MANY), "error")
+        if wait := _limiter().wait(client_ip(), held["name"]):
+            flash(throttle_message(wait), "error")
         else:
             codes = mfa.enroll_confirm(get_db(), _key(), user, code)
             if codes is not None:

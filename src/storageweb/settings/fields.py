@@ -68,6 +68,13 @@ FIELDS: dict[str, Field] = {
         doc=("Número de proxies inversos encadenados delante del servicio (nginx = `1`; una CDN o un balanceador más"
          " nginx = `2`). Se confía en ese número de valores de `X-Forwarded-*`, incluido `X-Forwarded-Prefix` "
          "para servir bajo una subruta.")),
+    "server.trusted_proxies": Field(
+        doc=("Con `server.behind_proxy`, de qué direcciones o redes se aceptan las cabeceras `X-Forwarded-*`: las del "
+             "proxy inverso. A quien conecte directamente desde otra dirección se le quitan, así que no puede decir "
+             "que es otra IP (pasar por el propio equipo para abrir `/metrics`, o esquivar el bloqueo de intentos). "
+             "De serie, el propio equipo y las redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, "
+             "`fc00::/7`), donde suele estar el proxy, también en Docker. Si el proxy está en otra red, añádela; si "
+             "sabes su dirección exacta, pon solo esa.")),
     "network.public_url": Field(
         doc=("Nombre público (FQDN) por el que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
          " falta (`files.empresa.es/archivos`). Se asume HTTPS; escribe `http://` delante solo para pruebas en "
@@ -299,6 +306,14 @@ FIELDS: dict[str, Field] = {
         label=_l("The trash counts for the quota"),
         page="trash",
         words="papelera cuota espacio contar quota"),
+    "trash.replaced_folders": Field(
+        doc=("Una **carpeta sustituida** al mover o copiar encima de ella por la unidad de red o VS Code (*Reemplazar*, "
+             "`Overwrite: T`) va a la papelera, con todo lo que tenía dentro. Apagado, se elimina para siempre. Los "
+             "archivos que se sobrescriben (subir o guardar encima, mover o copiar un archivo encima de otro) no van "
+             "nunca. Encendido de serie."),
+        label=_l("Replaced folders go to the trash"),
+        page="trash",
+        words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
     "trash.keep_days": Field(
         doc=("Días que se conserva lo borrado antes de que la limpieza (cada hora) lo elimine para siempre; `0` = sin "
              "límite de días."),
@@ -363,10 +378,35 @@ FIELDS: dict[str, Field] = {
         page="sharing",
         words="buzón subir enlace recibir archivos upload drop box"),
     "security.max_login_failures": Field(
-        doc="Intentos fallidos (por IP o por usuario) antes de bloquear temporalmente el login.",
-        label=_l("Failed attempts before locking"),
+        doc=("Intentos fallidos desde una misma **IP** (contraseñas, códigos de la verificación en dos pasos, "
+             "contraseñas de enlaces) antes de bloquearla `security.lockout_minutes`."),
+        label=_l("Failed attempts from one address before locking it"),
         page="security",
-        words="intentos fallidos contraseña bloqueo"),
+        words="intentos fallidos contraseña bloqueo ip"),
+    "security.account_lockout_failures": Field(
+        doc=("Intentos fallidos contra una misma **cuenta** (desde cualquier IP) antes de bloquearla "
+             "`security.lockout_minutes`. Antes de llegar, los dos primeros no cuentan y desde el tercero cada uno "
+             "obliga a esperar el doble que el anterior (1 s, 2 s, 4 s… hasta 1 minuto) antes de poder intentarlo "
+             "otra vez: quien prueba contraseñas desde muchas IPs va a un intento por minuto, y nadie deja fuera a "
+             "una persona con unas pocas contraseñas malas."),
+        label=_l("Failed attempts on one account before locking it"),
+        page="security",
+        words="intentos fallidos cuenta bloqueo esperar retraso fuerza bruta lockout"),
+    "security.account_free_failures": Field(
+        doc=("Fallos contra una cuenta que **no hacen esperar** (de 0 a 100): desde el siguiente, cada uno obliga a "
+             "esperar el doble que el anterior antes de otro intento, empezando por 1 segundo. `0` = desde el "
+             "primero. 2 de serie: equivocarse un par de veces escribiendo no hace esperar a nadie."),
+        label=_l("Failed attempts on one account without waiting"),
+        page="security",
+        words="intentos fallidos cuenta libres esperar retraso"),
+    "security.account_max_wait_seconds": Field(
+        doc=("La **espera más larga** entre intentos contra una cuenta, en segundos (de 1 a 3600): las esperas se "
+             "doblan (1 s, 2 s, 4 s…) hasta llegar a ella y siguen así hasta el bloqueo "
+             "(`security.account_lockout_failures`). Es el ritmo máximo de quien prueba contraseñas de una cuenta "
+             "desde muchas IPs: con 60 (de serie), un intento por minuto."),
+        label=_l("Longest wait between attempts on one account (seconds)"),
+        page="security",
+        words="intentos fallidos cuenta espera máxima segundos retraso"),
     "security.lockout_minutes": Field(
         doc="Duración del bloqueo tras demasiados intentos fallidos, en minutos.",
         label=_l("Lockout minutes"),
@@ -404,6 +444,30 @@ FIELDS: dict[str, Field] = {
         label=_l("Network drive (WebDAV)"),
         page="clients",
         words="webdav unidad red network drive dav rclone mapear windows finder"),
+    "security.api_explorer": Field(
+        doc=("El **explorador de la API** en `/api/v1/docs`: cada operación con sus parámetros, sus respuestas, "
+             "ejemplos para copiar (curl, Python, JavaScript, PHP…) y un botón para **probarla** contra este servidor "
+             "con un token o con la propia sesión. Solo para quien ha iniciado sesión; lo que se prueba tiene los "
+             "permisos de quien lo prueba. Apagado, la dirección da 404."),
+        label=_l("API explorer"),
+        page="clients",
+        words="api explorador documentación probar swagger openapi scalar"),
+    "security.admin_tokens": Field(
+        doc=("Tokens de API de alcance **administración**: con uno, un programa usa la API de administración "
+             "(`/api/v1/admin`: usuarios, grupos, roles, carpetas compartidas, sesiones, bloqueos de IP, auditoría, "
+             "mantenimiento, copias y ajustes). **Apagado de serie.** Solo los crean administradores, duran como mucho "
+             "30 días, piden confirmar la verificación en dos pasos si la tienen, valen solo desde "
+             "`security.admin_token_networks` si se ponen redes, y el Resumen avisa mientras haya alguno. Apagarlo "
+             "deja sin valor los que existan para la administración (siguen valiendo para los archivos)."),
+        label=_l("Allow administration API tokens"),
+        page="clients",
+        words="token api administración admin automatizar scim"),
+    "security.admin_token_networks": Field(
+        doc=("Desde qué direcciones o redes (CIDR) valen los tokens de administración; vacío = desde cualquiera. Desde "
+             "otra, `403` con el motivo `network_not_allowed`. Pon aquí el servidor o la red desde la que se automatiza."),
+        label=_l("Networks allowed for administration tokens"),
+        page="clients",
+        words="token administración redes ip permitidas cidr"),
     "security.api_token_max_days": Field(
         doc=("Días como mucho que puede durar un token de API; `0` = sin límite (se pueden crear sin caducidad). "
              "Con un límite no se pueden crear sin caducidad ni más largos, al rotarlos o conectar una aplicación se "
@@ -604,7 +668,7 @@ FIELDS: dict[str, Field] = {
         words="copias conservar backup retención"),
     "maintenance.offsite_location": Field(
         doc="Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a "
-            "esta [ubicación de almacenamiento](../administracion/almacenamiento.md) (S3, SMB, SFTP…); vacío = no. "
+            "esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (S3, SMB, SFTP…); vacío = no. "
             "Si el servidor se pierde, desde *Copias de seguridad* de uno nuevo con la misma ubicación se traen "
             "y se restauran.",
         label=_l("Also send backups to"),

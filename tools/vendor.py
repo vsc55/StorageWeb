@@ -52,6 +52,19 @@ PACKAGES = {
         "sha256": {"mermaid/mermaid.min.js": "336df803d87a38b70a01e736e666c8f7601d2ce42f5e47c8fafe5d721074b9a3",
                    "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"},
     },
+    # El explorador de la API (/api/v1/docs, web/views/api_docs.py): la referencia de openapi.yaml con ejemplos y
+    # «probar». Solo el fichero para el navegador (todo en uno); su licencia (MIT) va en package.json
+    "scalar": {
+        "registry": "@scalar/api-reference",
+        "setting": "security.api_explorer",
+        "version": "1.79.0",
+        "tarball": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.79.0.tgz",
+        "integrity": "sha512-xPr3fpHk/A7TRPDR2vPO9QKRRI/f3IYH1K1kh6SuiPOr0Zm5Z3hy5ofPn0lQ5IpxynwzuBN/p4aVz+tszl7h8A==",
+        "files": {"package/dist/browser/standalone.js": "scalar/standalone.js",
+                  "package/package.json": "scalar/package.json"},
+        "sha256": {"scalar/standalone.js": "77dc08fadda089afc186306e8d742ec6340a5a0a0132261d0c595856649a2681",
+                   "scalar/package.json": "f7e24aeb03a0f8e0ee0ccf226ae5cf009e2d19575fe554122277908e7d43c1a7"},
+    },
     # Colores del código en el visor (viewer.js): el paquete preparado para el navegador, con los lenguajes comunes
     # y unos pocos más que suelen estar en un servidor de archivos
     "highlight.js": {

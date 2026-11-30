@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Explorador de la API en la web de la documentación (GitHub Pages): la misma especificación (openapi.yaml, copiada
+  aquí por tools/gen_docs.py) con Scalar, para leer cada operación y copiar ejemplos. Sin «probar»: desde aquí no se
+  puede llamar a un servidor ajeno (y StorageWeb no acepta peticiones de otros orígenes). Para probar, el explorador
+  de cada servidor: https://tu-servidor/api/v1/docs.
+
+  Scalar viene de jsDelivr con la versión fija y su huella (SRI): la misma que copia tools/vendor.py. Al actualizarla
+  allí, cambia también la versión y la huella de aquí (sha384 del fichero standalone.js).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explorador de la API · StorageWeb</title>
+  <meta name="description" content="Todas las operaciones de la API de StorageWeb, con ejemplos para copiar.">
+  <link rel="icon" href="../assets/images/favicon.png">
+</head>
+<body>
+  <div id="api-docs"></div>
+  <noscript>El explorador necesita JavaScript. La misma referencia, sin él: <a href="../api/">Referencia de la API</a>.</noscript>
+  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.79.0/dist/browser/standalone.js"
+          integrity="sha384-L1JnNDE1YhW1+DtFBec/sNUonpzUXyLvYkF21NCjmni3yu/untPXTfk5aDHn3a+h"
+          crossorigin="anonymous"></script>
+  <script>
+    Scalar.createApiReference("#api-docs", {
+      url: "openapi.yaml",
+      // Los ejemplos con la dirección de un servidor de ejemplo (en el de cada uno, la suya)
+      servers: [{ url: "https://files.midominio.com", description: "Tu servidor de StorageWeb" }],
+      hideTestRequestButton: true,
+      hideClientButton: true,
+      telemetry: false,
+      withDefaultFonts: false,
+      showDeveloperTools: "never",
+      agent: { disabled: true },
+      documentDownloadType: "yaml",
+      defaultHttpClient: { targetKey: "shell", clientKey: "curl" },
+      metaData: { title: "Explorador de la API · StorageWeb" },
+      customCss: ":root, .light-mode, .dark-mode, .scalar-app {" +
+        "--scalar-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;" +
+        "--scalar-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace !important; }",
+    });
+  </script>
+</body>
+</html>

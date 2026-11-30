@@ -26,4 +26,4 @@ Antes de la primera instalación en producción (noviembre de 2026), las doce mi
 ## Consecuencias
 
 - Las actualizaciones aplican las migraciones solas, de forma atómica.
-- No hay migraciones hacia atrás: volver a una versión anterior requiere restaurar una copia ([Copias de seguridad](../../administracion/copias-seguridad.md)). `restore` se niega a restaurar copias de un esquema más nuevo que el instalado.
+- No hay migraciones hacia atrás: volver a una versión anterior requiere restaurar una copia ([Copias de seguridad](../../administracion/sistema/copias.md)). `restore` se niega a restaurar copias de un esquema más nuevo que el instalado.

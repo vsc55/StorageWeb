@@ -28,13 +28,12 @@ from xml.sax.saxutils import escape
 from flask import Blueprint, Response, abort, g, request
 from werkzeug.exceptions import HTTPException
 
-from ... import patterns
-from ... import metrics
+from ... import patterns, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
 from ...core.security import PathError, safe_filename
-from ...core.uploads import UploadError, check_space
 from ...i18n import _
 from ..context import get_db, settings
+from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
 from ..guards import audit_path, deny, missing_reason, root_perms, transfer_guard
 
@@ -51,7 +50,7 @@ METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "
            "UNLOCK"]
 DAV_HEADERS = {"DAV": "1, 2", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
 LOCK_SECONDS = 3600
-CHUNK = 1024 * 1024
+XML_MAX_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
 
 
@@ -141,6 +140,26 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
         raise InsufficientStorage(exc.message) from exc
 
 
+def _body() -> bytes:
+    """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`XML_MAX_BYTES` es 413 (se lee
+    solo hasta ahí; ``server.max_upload_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
+    length = request.content_length
+    if length is not None and length > XML_MAX_BYTES:
+        abort(413)
+    data = request.stream.read(XML_MAX_BYTES + 1)
+    if len(data) > XML_MAX_BYTES:
+        abort(413)
+    return data
+
+
+def _parse_xml(body: bytes) -> ET.Element:
+    """El XML de una petición, o 400. Sin DTD en ninguna codificación (:func:`xmlsafe.parse`)."""
+    try:
+        return xmlsafe.parse(body)
+    except ET.ParseError:
+        abort(400)
+
+
 def _check_name(rel: str) -> None:
     """En WebDAV el nombre lo elige el cliente: si no es válido tal cual, se rechaza (no se cambia)."""
     name = backends.name_of(rel)
@@ -172,16 +191,10 @@ def _dav_on_site_root(response):
 
 def _requested_props() -> list[tuple[str, str]] | None:
     """Propiedades pedidas en un PROPFIND, o ``None`` = todas (``allprop`` o cuerpo vacío)."""
-    body = request.get_data(cache=False)
+    body = _body()
     if not body.strip():
         return None
-    if b"<!DOCTYPE" in body or b"<!ENTITY" in body:
-        abort(400)
-    try:
-        doc = ET.fromstring(body)
-    except ET.ParseError:
-        abort(400)
-    prop = doc.find("{DAV:}prop")
+    prop = _parse_xml(body).find("{DAV:}prop")
     if prop is None:
         return None
     return [(child.tag[1:].partition("}")[0], child.tag.partition("}")[2]) if child.tag.startswith("{")
@@ -316,14 +329,11 @@ def _proppatch(root: dict, rel: str) -> Response:
     _require(root, "upload")
     if _stat(root, rel) is None:
         abort(404)
-    body = request.get_data(cache=False)
+    body = _body()
     names = []
-    if body.strip() and b"<!DOCTYPE" not in body and b"<!ENTITY" not in body:
-        try:
-            for prop in ET.fromstring(body).iter("{DAV:}prop"):
-                names += [child.tag for child in prop]
-        except ET.ParseError:
-            abort(400)
+    if body.strip():
+        for prop in _parse_xml(body).iter("{DAV:}prop"):
+            names += [child.tag for child in prop]
     props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
                     if t.startswith("{") else f"<{escape(t)}/>" for t in names)
     return _multistatus([f"<d:response><d:href>{escape(_href(root['name'], rel))}</d:href><d:propstat>"
@@ -345,40 +355,15 @@ def _put(root: dict, rel: str) -> Response:
     parent = backends.parent_rel(rel)
     if not backend.is_dir(parent):
         abort(409)
-    length = request.content_length
-    limit = settings()["storage"]["max_file_size_mb"] * 1024 * 1024
-    if limit and length and length > limit:
+    try:
+        writing.write_body(root, rel, entry.size if entry is not None else 0, "webdav")  # sustituir libera lo de antes
+    except writing.TooLarge:
         deny(413, "too_large")
-    old_size = entry.size if entry is not None else 0  # sobrescribir libera lo anterior
-    _check_quota(root, rel, length or 0, old_size)
-    try:
-        if length:
-            check_space(backend, parent, length)
-    except UploadError:
-        raise InsufficientStorage()
-    tmp = backend.staging_file(parent)
-    received = 0
-    try:
-        with open(tmp, "wb") as out:
-            while True:
-                block = request.stream.read(CHUNK)
-                if not block:
-                    break
-                received += len(block)
-                if limit and received > limit:
-                    deny(413, "too_large")
-                out.write(block)
-        if not length:
-            _check_quota(root, rel, received, old_size)  # sin Content-Length: ahora se sabe cuánto es
-        backend.store(tmp, rel)
+    except writing.NoSpace as exc:
+        raise InsufficientStorage(exc.message) from exc
     except backends.BackendError:
         abort(502)
-    finally:
-        tmp.unlink(missing_ok=True)
-    _audit("upload", root, rel, f"webdav:{received}")
     stored = _stat(root, rel)
-    quota.record(root, received - old_size)
-    metrics.inc("storageweb_upload_bytes_total", received, via="webdav")
     return _empty(204 if entry is not None else 201, {"ETag": f'"{etag(stored)}"'} if stored else None)
 
 
@@ -386,7 +371,7 @@ def _mkcol(root: dict, rel: str) -> Response:
     _require(root, "mkdir")
     if not rel:
         abort(405)
-    if request.get_data(cache=False):
+    if _body():
         abort(415)
     if _stat(root, rel) is not None:
         abort(405)
@@ -443,6 +428,20 @@ def _destination() -> tuple[dict, str]:
     return _root(root_name), rel
 
 
+def _replace(root: dict, rel: str, entry) -> None:
+    """Quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE). Una carpeta va
+    a la papelera (``trash.replaced_folders``): se llevaría todo lo de dentro, también lo de otras personas, y si no,
+    eso solo lo puede eliminar para siempre quien se salta la papelera. Un archivo se sustituye sin más, como al
+    subir o guardar encima (si no, la papelera se llenaría de versiones)."""
+    if entry.is_dir and settings()["trash"]["replaced_folders"]:
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
+        _audit("delete", root, rel, "webdav:replaced:trash" if to_trash else "webdav:replaced")
+        return
+    root["backend"].delete(rel)
+    if entry.is_dir:
+        _audit("delete", root, rel, "webdav:replaced")
+
+
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
     entry = _existing(root, rel)
     dst_root, dst_rel = _destination()
@@ -450,6 +449,11 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     if storage.is_hidden(settings(), dst_rel):
         return _hidden_response(403)
     same = dst_root["name"] == root["name"]
+    backend = root["backend"]
+    if same and (backend.same_or_inside(dst_rel, rel) or backend.same_or_inside(rel, dst_rel)):
+        # En sí misma, sobre sí misma (en Windows o SMB «A.txt» es «a.txt») o encima de la carpeta que la contiene:
+        # con «Overwrite: T» se borraría el destino, y con él el origen, antes de mover o copiar
+        deny(403, "same_path")
     if move:
         _require(root, *(("rename",) if same else ("download", "delete")))
     else:
@@ -464,8 +468,6 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         _require(dst_root, "delete")
     if not dst_root["backend"].is_dir(backends.parent_rel(dst_rel)):
         abort(409)
-    if same and (dst_rel == rel or dst_rel.startswith(rel + "/")):
-        abort(403)  # en sí misma
     if not (move and same):
         try:
             size = quota.size_of(root["backend"], rel)
@@ -475,7 +477,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         _check_quota(dst_root, dst_rel, size, freed)
     try:
         if existing is not None:
-            dst_root["backend"].delete(dst_rel)
+            _replace(dst_root, dst_rel, existing)
         if move and same:
             root["backend"].move(rel, dst_rel)
         else:
@@ -499,7 +501,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
 # --------------------------------------------------------------------------- bloqueos (simulados)
 
 def _lock(root: dict, rel: str) -> Response:
-    token = request.headers.get("If", "").strip("()<> ") if not request.get_data(cache=False).strip() else ""
+    token = request.headers.get("If", "").strip("()<> ") if not _body().strip() else ""
     token = token if token.startswith("opaquelocktoken:") else f"opaquelocktoken:{uuid.uuid4()}"
     status = 200
     if _stat(root, rel) is None:

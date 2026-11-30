@@ -152,6 +152,20 @@ def test_clean_rel():
     assert backends.parent_rel("a/b/c") == "a/b" and backends.parent_rel("a") == ""
 
 
+def test_same_or_inside(tmp_path, monkeypatch):
+    """Si dos rutas son la misma cosa: sin mayúsculas donde el almacenamiento no las distingue."""
+    from storageweb.core.backends import base
+    from storageweb.core.security import internal_name
+    disk = LocalBackend(tmp_path, tmp_path)
+    for caseless in (True, False):
+        monkeypatch.setattr(base, "CASELESS_DISK", caseless)
+        assert disk.same_or_inside("a/b", "a") and disk.same_or_inside("a", "a/") and not disk.same_or_inside("ab", "a")
+        assert disk.same_or_inside("A/b", "a") is caseless
+    disk.windows_names = True  # un servidor Windows (SFTP, FTP, WebDAV) o SMB: nunca distinguen
+    assert disk.same_or_inside("A.TXT", "a.txt")
+    assert internal_name(".SW-Trash") and internal_name(".SW-UPLOAD-1.part") and not internal_name("sw-trash")
+
+
 def test_s3_paginates_and_maps_errors(tmp_path):
     s3 = FakeS3(page_size=1)
     backend = S3Backend(s3, "bucket", "", tmp_path)

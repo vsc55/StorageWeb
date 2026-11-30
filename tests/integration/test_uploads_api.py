@@ -1,4 +1,5 @@
 """Subidas por partes (chunked/reanudables) y descargas parciales (Range)."""
+import io
 import json
 from collections import namedtuple
 
@@ -289,3 +290,29 @@ def test_folder_upload_needs_mkdir_and_respects_hidden(make_app, home):
     assert api(client, token, "POST", API, {**body, "folders": "Existe/secreto"}).status_code == 400   # oculta
     (home / "Existe" / "archivo").write_bytes(b"x")
     assert api(client, token, "POST", API, {**body, "folders": "Existe/archivo"}).status_code in (403, 409)
+
+
+def test_parallel_uploads_respect_the_quota(make_app):
+    """Varias subidas a la vez: lo que ya está a medias cuenta al empezar otra, y al acabar se vuelve a mirar la
+    cuota (antes, cinco de 900 KB entraban en una carpeta de 1 MB)."""
+    app = make_app({"storage": {"home_quota_mb": 1, "quota_enforce": True}})
+    client, token = signed_in(app, "ana")
+    first = init(client, token, name="a.bin", size=600_000)
+    assert first.status_code == 201
+    assert init(client, token, name="b.bin", size=600_000).status_code == 507     # 600 KB a medias + 600 KB
+    a = first.get_json()["id"]
+    api(client, token, "PUT", f"{API}/{a}?offset=0", b"x" * 600_000)
+    # Mientras tanto la carpeta se llena por otro lado (otra pestaña, la unidad de red…)
+    client.post("/upload/home/", data={"files": [(io.BytesIO(b"y" * 600_000), "otro.bin")]},
+                headers={"X-CSRF-Token": token, "Accept": "application/json"}, content_type="multipart/form-data")
+    resp = api(client, token, "POST", f"{API}/{a}/complete")
+    assert resp.status_code == 507
+    assert api(client, token, "GET", f"{API}/{a}").status_code == 404              # la subida se descarta
+
+
+def test_unfinished_uploads_are_limited(logged):
+    client, token = logged
+    for i in range(core.MAX_PENDING):
+        assert init(client, token, name=f"p{i}.bin", size=10).status_code == 201
+    resp = init(client, token, name="una-mas.bin", size=10)
+    assert resp.status_code == 429 and "a medias" in resp.get_json()["error"]

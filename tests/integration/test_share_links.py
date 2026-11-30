@@ -315,3 +315,17 @@ def test_retention_settings_are_checked(app, admin):
     with app.app_context():
         from storageweb.web.context import settings
         assert settings()["sharing"]["keep_days"] == 15 and settings()["sharing"]["history_days"] == 90
+
+
+def test_activity_csv_has_no_formulas(make_app):
+    """El User-Agent de quien abre un enlace (sin cuenta) acaba en el CSV de la actividad: nunca como fórmula."""
+    from tests.helpers import signed_in
+    app = make_app({"permissions": {"user": {"share": True}}})
+    client, token = signed_in(app, "ana")
+    client.post("/upload/home/", data={"files": [(io.BytesIO(b"x"), "c.txt")]},
+                headers={"X-CSRF-Token": token, "Accept": "application/json"}, content_type="multipart/form-data")
+    link = client.post("/links", data={"root": "home", "path": "c.txt", "mode": "download", "days": "7"},
+                       headers={"X-CSRF-Token": token, "Accept": "application/json"}).get_json()
+    app.test_client().get("/s/" + link["url"].split("/s/")[-1] + "/download", headers={"User-Agent": "=cmd|' /C calc'!A0"})
+    text = client.get(f"/links/{link['uid']}/activity.csv").get_data(as_text=True)
+    assert "'=cmd|" in text and ",=cmd|" not in text

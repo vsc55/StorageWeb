@@ -14,6 +14,7 @@ from ...providers import local
 from ..context import external_url, get_db, runtime, settings
 from ..guards import audit_event, client_ip, login_required, require_api_tokens, safe_next, user_or_404
 from . import mfa as mfa_views
+from .mfa.profile import _proved as mfa_proved
 from .links import listing_context as link_listing
 
 bp = Blueprint("profile", __name__)
@@ -109,6 +110,13 @@ def _render(section: str):
         context.update(my_tokens=api_tokens.list_for_user(get_db(), user["id"]),
                        new_token=session.pop("new_token", None),
                        SCOPE_LABELS=tokens.SCOPE_LABELS,
+                       scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
+                               if k != "admin" or (is_admin(user) and cfg["security"]["admin_tokens"])},
+                       admin_token_days=tokens.admin_max_days(cfg["security"]["api_token_max_days"]),
+                       admin_token_proof=is_admin(user) and cfg["security"]["admin_tokens"]
+                       and mfa.enrolled(get_db(), user) and not mfa_views.proof_ok(user),
+                       admin_token_code=mfa.has_totp(get_db(), user),
+                       api_explorer=cfg["security"]["api_explorer"],
                        EXPIRY_DAYS=tokens.allowed_days(cfg["security"]["api_token_max_days"]),
                        token_max_days=cfg["security"]["api_token_max_days"])
     elif section == "drive":
@@ -259,10 +267,15 @@ def sessions_close_others():
 @login_required
 def token_create():
     require_api_tokens()
+    days = request.form.get("days", 90, type=int)
+    if request.form.get("scope") == "admin":
+        if not _admin_token_allowed():
+            return redirect(section_url("tokens"))
+        # el plazo que se elige en el formulario es el de los demás: este dura como mucho ADMIN_MAX_DAYS
+        days = tokens.clamp_days(days, tokens.admin_max_days(settings()["security"]["api_token_max_days"]))
     try:
         plain, _token_id = tokens.create(get_db(), g.user, name=request.form.get("name", ""),
-                                         scope=request.form.get("scope", "read"),
-                                         days=request.form.get("days", 90, type=int),
+                                         scope=request.form.get("scope", "read"), days=days,
                                          max_days=settings()["security"]["api_token_max_days"])
     except tokens.TokenError as exc:
         flash(str(exc), "error")
@@ -272,11 +285,31 @@ def token_create():
     return redirect(section_url("tokens"))
 
 
+def _admin_token_allowed(code_in_form: bool = True) -> bool:
+    """Crear o rotar un token de administración (con él, un programa administra todo): solo si están permitidos, y
+    quien lo hace confirma antes su segundo paso, si lo tiene (una sesión abierta en un equipo ajeno no basta): con un
+    código en el formulario (al crearlo) o confirmado hace poco en *Seguridad*."""
+    if not settings()["security"]["admin_tokens"]:
+        flash(_("Administration tokens are turned off (Security → API and network drive)."), "error")
+        return False
+    if not mfa.enrolled(get_db(), g.user):
+        return True
+    if code_in_form:
+        return mfa_proved(g.user)
+    if not mfa_views.proof_ok(g.user):
+        flash(_("Confirm your two-step verification first (Security), then try again."), "error")
+        return False
+    return True
+
+
 @bp.route("/profile/tokens/<int:token_id>/rotate", methods=["POST"])
 @login_required
 def token_rotate(token_id: int):
     """Rotar: un secreto nuevo para el mismo token (nombre, alcance y caducidad); el anterior deja de valer."""
     require_api_tokens()
+    token = api_tokens.get(get_db(), token_id)
+    if token is not None and token["user_id"] == g.user["id"] and token["scope"] == "admin"             and not _admin_token_allowed(code_in_form=False):
+        return redirect(section_url("tokens"))
     try:
         plain, _token_id = tokens.rotate(get_db(), g.user, api_tokens.get(get_db(), token_id),
                                          settings()["security"]["api_token_max_days"])

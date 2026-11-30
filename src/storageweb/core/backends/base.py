@@ -11,6 +11,7 @@ import posixpath
 import re
 import secrets
 import shutil
+import sys
 import threading
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -20,8 +21,11 @@ from typing import BinaryIO
 
 from ...i18n import _
 from ...settings.location_types import LocationSchema
-from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_windows_parts, internal_name
+from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, internal_name
 from ...settings.errors import UserError
+
+# El disco de Windows y el de macOS no distinguen mayúsculas (de serie): «A.txt» abre «a.txt»
+CASELESS_DISK = IS_WINDOWS or sys.platform == "darwin"
 
 
 def error_text(exc: Exception) -> str:
@@ -212,6 +216,7 @@ class Backend:
         cleaned = clean_rel(rel)
         if self.windows_names and cleaned:
             check_windows_parts(cleaned.split("/"))
+            check_short_names(cleaned.split("/"))
         return cleaned
 
     # ------------------------------------------------------------------ a implementar
@@ -273,6 +278,18 @@ class Backend:
         """La misma clave para el mismo archivo desde cualquier petición (sin mayúsculas en Windows o SMB)."""
         key = f"{self.kind}|{self.describe()}|{clean_rel(rel)}"
         return key.casefold() if IS_WINDOWS or self.windows_names or self.kind == "smb" else key
+
+    def path_key(self, rel: str) -> str:
+        """La ruta como la distingue el almacenamiento: sin mayúsculas donde «A.txt» y «a.txt» son el mismo archivo
+        (el disco de Windows o macOS, SMB, un servidor Windows). Para saber si dos rutas son la misma cosa."""
+        rel = clean_rel(rel)
+        caseless = self.windows_names or self.kind == "smb" or (self.kind == "local" and CASELESS_DISK)
+        return rel.casefold() if caseless else rel
+
+    def same_or_inside(self, rel: str, other: str) -> bool:
+        """``True`` si ``rel`` es ``other`` o está dentro de ``other`` (con :meth:`path_key`)."""
+        key, base = self.path_key(rel), self.path_key(other)
+        return key == base or key.startswith(base + "/")
 
     def rename(self, rel: str, new_name: str) -> str:
         """Renombra dentro de la misma carpeta y devuelve la ruta nueva."""

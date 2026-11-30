@@ -17,7 +17,7 @@ from ...i18n import _
 from ...i18n import normalize as normalize_locale
 from ...providers import SSOError
 from ...settings import runtime_view
-from ..context import external_url, get_db, login_limiter, settings
+from ..context import external_url, get_db, login_limiter, settings, throttle_action, throttle_message
 from ..guards import audit_event, client_ip, end_session, safe_next, start_session, to_login
 from . import mfa as mfa_views
 from .settings.common import save_partial
@@ -51,9 +51,9 @@ def login():
 
         if not username or not password:
             flash(_("Enter your user name and password."), "error")
-        elif limiter.is_blocked(ip, username):
-            audit.log(get_db(), "login_blocked", username=username, ip=ip)
-            flash(_("Too many failed attempts. Wait a few minutes."), "error")
+        elif wait := limiter.wait(ip, username):
+            audit.log(get_db(), throttle_action(wait), username=username, ip=ip, detail=f"wait={wait}")
+            flash(throttle_message(wait), "error")
         else:
             try:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)

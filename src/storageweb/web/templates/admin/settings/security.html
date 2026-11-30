@@ -6,13 +6,22 @@
   {# Una pestaña por sección (admin/forms.js); el formulario y la barra de guardar, para todas #}
   <div class="js-tabs">
   {% call tab(_("Failed sign-ins")) %}
-    <label class="{{ err_class('security.max_login_failures') }}"><span class="label-row">{{ _("Failed attempts before locking") }} {{ origin('security.max_login_failures') }}</span>
+    <label class="{{ err_class('security.max_login_failures') }}"><span class="label-row">{{ _("Failed attempts from one address before locking it") }} {{ origin('security.max_login_failures') }}</span>
       <input{{ lock('security.max_login_failures') }} type="number" name="max_login_failures" value="{{ sec.max_login_failures }}" min="1">
       {{ field_error('security.max_login_failures') }}</label>
+    <label class="{{ err_class('security.account_lockout_failures') }}"><span class="label-row">{{ _("Failed attempts on one account before locking it") }} {{ origin('security.account_lockout_failures') }}</span>
+      <input{{ lock('security.account_lockout_failures') }} type="number" name="account_lockout_failures" value="{{ sec.account_lockout_failures }}" min="1">
+      {{ field_error('security.account_lockout_failures') }}</label>
+    <label class="{{ err_class('security.account_free_failures') }}"><span class="label-row">{{ _("Failed attempts on one account without waiting") }} {{ origin('security.account_free_failures') }}</span>
+      <input{{ lock('security.account_free_failures') }} type="number" name="account_free_failures" value="{{ sec.account_free_failures }}" min="0" max="100">
+      {{ field_error('security.account_free_failures') }}</label>
+    <label class="{{ err_class('security.account_max_wait_seconds') }}"><span class="label-row">{{ _("Longest wait between attempts on one account (seconds)") }} {{ origin('security.account_max_wait_seconds') }}</span>
+      <input{{ lock('security.account_max_wait_seconds') }} type="number" name="account_max_wait_seconds" value="{{ sec.account_max_wait_seconds }}" min="1" max="3600">
+      {{ field_error('security.account_max_wait_seconds') }}</label>
     <label class="{{ err_class('security.lockout_minutes') }}"><span class="label-row">{{ _("Lockout minutes") }} {{ origin('security.lockout_minutes') }}</span>
       <input{{ lock('security.lockout_minutes') }} type="number" name="lockout_minutes" value="{{ sec.lockout_minutes }}" min="1">
       {{ field_error('security.lockout_minutes') }}</label>
-    <p class="muted small span2">{{ _("After that many failed attempts from the same user name and address, sign-in is blocked for those minutes.") }}</p>
+    <p class="muted small span2">{{ _("An address is blocked for those minutes after its failed attempts. An account is not blocked at once: after its failures without waiting, each one makes the next attempt wait twice as long (1 s, 2 s, 4 s… up to the longest wait), and only when it reaches its limit is it blocked for those minutes. So nobody can lock a person out with a few wrong passwords, and guessing from many addresses goes at one attempt per longest wait.") }}</p>
   {% endcall %}
   {% call tab(_("Automatic IP blocking")) %}
     <label class="check span2"><input{{ lock('security.ipban_enabled') }} type="checkbox" name="ipban_enabled" {% if sec.ipban_enabled %}checked{% endif %}>

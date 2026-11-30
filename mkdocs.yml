@@ -25,6 +25,32 @@ theme:
       primary: blue
       toggle: {icon: material/weather-sunny, name: Modo claro}
 
+# Las direcciones de antes de reordenar la documentación siguen funcionando (llevan a su sitio nuevo)
+plugins:
+  - search
+  - redirects:
+      redirect_maps:
+        administracion/instalacion.md: instalacion/index.md
+        administracion/docker.md: instalacion/docker.md
+        administracion/gentoo.md: instalacion/gentoo.md
+        administracion/windows.md: instalacion/windows.md
+        administracion/https.md: instalacion/https.md
+        administracion/actualizacion.md: instalacion/actualizacion.md
+        administracion/entra-id.md: administracion/personas/entra-id.md
+        administracion/copias-seguridad.md: administracion/sistema/copias.md
+        administracion/mantenimiento.md: administracion/sistema/mantenimiento.md
+        administracion/monitorizacion.md: administracion/sistema/monitorizacion.md
+        administracion/solucion-problemas.md: operacion/solucion-problemas.md
+        administracion/configuracion.md: instalacion/configuracion.md
+        administracion/usuarios-y-permisos.md: administracion/personas/usuarios.md
+        administracion/seguridad.md: operacion/produccion.md
+        administracion/almacenamiento.md: administracion/sistema/ubicaciones.md
+
+# Un enlace a un apartado (#…) que no existe es un error, como uno a una página que no existe
+validation:
+  links:
+    anchors: warn
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -47,38 +73,73 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
 
 nav:
-  - Inicio: index.md
-  - Uso:
+  - Empezar:
+      - Qué es StorageWeb: index.md
+      - Conceptos: empezar/conceptos.md
+      - Arranque rápido: empezar/arranque-rapido.md
+  - Guía de uso:
       - uso/index.md
+      - Entrar y tu cuenta: uso/cuenta.md
+      - Trabajar con archivos: uso/archivos.md
+      - Compartir con un enlace: uso/compartir.md
+      - La papelera: uso/papelera.md
       - Unidad de red (WebDAV): uso/unidad-de-red.md
       - Extensión de VS Code: uso/vscode.md
+      - Programas y scripts (API): uso/api.md
+  - Instalación:
+      - Requisitos y método: instalacion/index.md
+      - Docker: instalacion/docker.md
+      - Windows: instalacion/windows.md
+      - Gentoo: instalacion/gentoo.md
+      - HTTPS y proxy inverso: instalacion/https.md
+      - Primera configuración: instalacion/configuracion.md
+      - Actualizar: instalacion/actualizacion.md
   - Administración:
-      - Instalación: administracion/instalacion.md
-      - Docker: administracion/docker.md
-      - Gentoo: administracion/gentoo.md
-      - HTTPS con nginx, Apache o Caddy: administracion/https.md
-      - Windows: administracion/windows.md
-      - Configuración: administracion/configuracion.md
-      - Microsoft Entra ID: administracion/entra-id.md
-      - Usuarios, roles y permisos: administracion/usuarios-y-permisos.md
-      - Almacenamiento externo: administracion/almacenamiento.md
-      - Copias de seguridad: administracion/copias-seguridad.md
-      - Tareas de mantenimiento: administracion/mantenimiento.md
-      - Monitorización: administracion/monitorizacion.md
-      - Actualización: administracion/actualizacion.md
-      - Seguridad en producción: administracion/seguridad.md
-      - Solución de problemas: administracion/solucion-problemas.md
+      - administracion/index.md
+      - Personas:
+          - Usuarios: administracion/personas/usuarios.md
+          - Grupos: administracion/personas/grupos.md
+          - Roles y permisos: administracion/personas/roles.md
+          - Sesiones y tokens: administracion/personas/sesiones.md
+          - Usuarios del sistema (PAM): administracion/personas/pam.md
+          - Microsoft Entra ID: administracion/personas/entra-id.md
+      - Acceso:
+          - Carpetas compartidas: administracion/acceso/carpetas.md
+          - Enlaces para compartir: administracion/acceso/enlaces.md
+          - Cuotas: administracion/acceso/cuotas.md
+      - Seguridad:
+          - Estado de la seguridad: administracion/seguridad/estado.md
+          - Contraseñas: administracion/seguridad/contrasenas.md
+          - Verificación en dos pasos: administracion/seguridad/verificacion.md
+          - Intentos fallidos y bloqueo de IPs: administracion/seguridad/intentos.md
+          - Secretos guardados: administracion/seguridad/secretos.md
+          - Auditoría y SIEM: administracion/seguridad/auditoria.md
+          - Vulnerabilidades: administracion/seguridad/vulnerabilidades.md
+      - Sistema:
+          - General y marca: administracion/sistema/general.md
+          - Almacenamiento y ubicaciones: administracion/sistema/ubicaciones.md
+          - Carpetas del servidor: administracion/sistema/carpetas-del-servidor.md
+          - Archivos ocultos: administracion/sistema/ocultos.md
+          - Papelera: administracion/sistema/papelera.md
+          - Copias de seguridad: administracion/sistema/copias.md
+          - Mantenimiento: administracion/sistema/mantenimiento.md
+          - Monitorización: administracion/sistema/monitorizacion.md
+  - Operación:
+      - Lista para producción: operacion/produccion.md
+      - Solución de problemas: operacion/solucion-problemas.md
   - Referencia:
-      - Configuración: referencia/configuracion.md
+      - Ajustes: referencia/configuracion.md
       - CLI: referencia/cli.md
       - API HTTP: referencia/api.md
-      - Auditoría: referencia/auditoria.md
+      - Explorador de la API: referencia/explorador.html
+      - Códigos de error: referencia/codigos-de-error.md
+      - Acciones de la auditoría: referencia/auditoria.md
       - Rutas y variables de entorno: referencia/rutas.md
   - Arquitectura:
       - arquitectura/index.md
       - Flujos: arquitectura/flujos.md
       - Datos: arquitectura/datos.md
-      - Modelo de seguridad: arquitectura/seguridad.md
+      - Modelo de amenazas: arquitectura/seguridad.md
       - Decisiones (ADR):
           - arquitectura/decisiones/index.md
           - 0001 Python, Flask y Waitress: arquitectura/decisiones/0001-python-flask-waitress.md
@@ -100,6 +161,7 @@ nav:
           - 0017 Ajustes web por campo: arquitectura/decisiones/0017-ajustes-web-por-campo.md
           - 0018 Carpetas y ubicaciones como entidades: arquitectura/decisiones/0018-carpetas-y-ubicaciones-como-entidades.md
           - 0019 Servicio de Windows y Caddy: arquitectura/decisiones/0019-windows-servicio-y-caddy.md
+          - 0020 API REST versionada: arquitectura/decisiones/0020-api-rest-versionada.md
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md
@@ -109,6 +171,6 @@ nav:
   - Proyecto:
       - Cambios: proyecto/changelog.md
       - Hoja de ruta: proyecto/hoja-de-ruta.md
-      - Política de seguridad: proyecto/seguridad.md
+      - Informar de una vulnerabilidad: proyecto/seguridad.md
       - Contribuir: proyecto/contribuir.md
       - Licencia: proyecto/licencia.md

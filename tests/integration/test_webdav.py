@@ -179,6 +179,83 @@ def test_destination_outside(dav):
     assert not list(tmp.rglob("fuera.txt"))
 
 
+def test_overwrite_never_takes_the_source(dav):
+    """Con «Overwrite: T» el destino se borra antes de mover o copiar: nunca puede ser el origen ni contenerlo (se
+    perdía todo: la carpeta madre con el origen dentro, o el archivo al cambiarle solo las mayúsculas en Windows)."""
+    from storageweb.core.backends.base import CASELESS_DISK
+    _app, _client, call, tmp = dav
+    home = tmp / "data" / "homes" / "ana"
+    assert call("MKCOL", "/dav/home/a").status_code == 201
+    assert call("MKCOL", "/dav/home/a/b").status_code == 201
+    assert call("PUT", "/dav/home/a/b/dato.txt", b"importante").status_code == 201
+    for method in ("MOVE", "COPY"):
+        resp = call(method, "/dav/home/a/b", extra={"Destination": "/dav/home/a", "Overwrite": "T"})
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "same_path"
+    assert (home / "a" / "b" / "dato.txt").read_bytes() == b"importante"
+    # El mismo archivo con otras mayúsculas: en el disco de Windows o macOS (y SMB) es él mismo
+    assert call("PUT", "/dav/home/caso.txt", b"caso").status_code == 201
+    for method in ("COPY", "MOVE"):
+        resp = call(method, "/dav/home/caso.txt", extra={"Destination": "/dav/home/CASO.txt", "Overwrite": "T"})
+        assert resp.status_code == (403 if CASELESS_DISK else 201)
+    assert [p.read_bytes() for p in home.iterdir() if p.name.lower() == "caso.txt"] == [b"caso"]
+
+
+def test_replaced_folder_goes_to_the_trash(dav):
+    """«Reemplazar» una carpeta (Overwrite: T) la elimina entera: va a la papelera (trash.replaced_folders, de serie)
+    para que lo que solo estaba en ella se pueda recuperar; un archivo sustituido, no."""
+    from tests.helpers import last_audit, update_settings
+    app, _client, call, tmp = dav
+    home = tmp / "data" / "homes" / "ana"
+    for path in ("/dav/home/viejo", "/dav/home/nuevo"):
+        assert call("MKCOL", path).status_code == 201
+    call("PUT", "/dav/home/viejo/A.txt", b"solo aqui")
+    call("PUT", "/dav/home/nuevo/B.txt", b"b")
+    resp = call("COPY", "/dav/home/nuevo", extra={"Destination": "/dav/home/viejo", "Overwrite": "T"})
+    assert resp.status_code == 204
+    assert [p.name for p in (home / "viejo").iterdir()] == ["B.txt"]
+    assert [p.read_bytes() for p in (home / ".sw-trash").rglob("A.txt")] == [b"solo aqui"]
+    assert last_audit(app, "delete")["detail"].startswith("webdav:replaced:trash")
+    # Un archivo sustituido no va a la papelera (como subir o guardar encima)
+    call("PUT", "/dav/home/f1.txt", b"1")
+    call("PUT", "/dav/home/f2.txt", b"2")
+    assert call("COPY", "/dav/home/f1.txt", extra={"Destination": "/dav/home/f2.txt"}).status_code == 204
+    assert (home / "f2.txt").read_bytes() == b"1" and not list((home / ".sw-trash").rglob("f2.txt"))
+    # Apagado: se elimina para siempre, pero queda en la auditoría
+    update_settings(app, trash={"replaced_folders": False})
+    call("PUT", "/dav/home/viejo/C.txt", b"c")
+    resp = call("MOVE", "/dav/home/nuevo", extra={"Destination": "/dav/home/viejo", "Overwrite": "T"})
+    assert resp.status_code == 204 and not list((home / ".sw-trash").rglob("C.txt"))
+    assert last_audit(app, "delete")["detail"].startswith("webdav:replaced ")
+
+
+def test_xml_bodies(dav):
+    """Los cuerpos XML: sin DTD en ninguna codificación (bombas de entidades, entidades externas) y cortos."""
+    _app, _client, call, _tmp = dav
+    bomb = ('<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE d [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;">]>'
+            '<d:propfind xmlns:d="DAV:"><d:prop><d:displayname>&b;</d:displayname></d:prop></d:propfind>')
+    for body in (bomb.encode("utf-16"), bomb.replace("UTF-16", "UTF-8").encode()):
+        assert call("PROPFIND", "/dav/home/", body, {"Depth": "0"}).status_code == 400
+    call("PUT", "/dav/home/a.txt", b"1")
+    patch = bomb.replace("propfind", "propertyupdate").encode("utf-16")
+    assert call("PROPPATCH", "/dav/home/a.txt", patch).status_code == 400
+    big = b" " * (2 * 1024 * 1024)  # se leía entero en memoria (hasta server.max_upload_mb)
+    for method, path in (("PROPFIND", "/dav/home/"), ("PROPPATCH", "/dav/home/a.txt"), ("LOCK", "/dav/home/a.txt"),
+                         ("MKCOL", "/dav/home/x")):
+        assert call(method, path, big, {"Depth": "0"}).status_code == 413
+    assert call("PROPFIND", "/dav/home/", PROPFIND, {"Depth": "0"}).status_code == 207
+
+
+def test_internal_names_any_case(dav):
+    """La papelera y las subidas a medias con otras mayúsculas (en Windows y SMB abren las de verdad)."""
+    _app, _client, call, _tmp = dav
+    for name in (".SW-TRASH", ".Sw-Trash", ".SW-UPLOAD-abc.part"):
+        assert call("PUT", f"/dav/home/{name}", b"x").status_code in (400, 403, 404)
+        assert call("MKCOL", f"/dav/home/{name}").status_code in (400, 403, 404)
+    # Una ruta que el disco rechaza (flujo de NTFS, nombre de dispositivo…) responde en texto, como el resto
+    resp = call("GET", "/dav/equipo/leeme.txt::$DATA")
+    assert resp.status_code in (400, 404) and resp.mimetype == "text/plain"
+
+
 def test_our_webdav_client_against_our_server(dav, tmp_path):
     """El backend WebDAV de StorageWeb como cliente de este servidor: la misma batería que los demás."""
     from storageweb.core.backends.webdav import Response, WebDAVBackend, WebDAVClient

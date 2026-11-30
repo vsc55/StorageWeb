@@ -96,7 +96,7 @@ def _purge(now: float) -> None:
 def issue(user_id: int, client: Client, device: str, challenge: str, *, scope: str, days: int,
           max_days: int = 0) -> str:
     """El usuario aceptó: devuelve el código de un solo uso para la vuelta."""
-    if scope not in tokens.SCOPES or days not in tokens.allowed_days(max_days):
+    if scope not in tokens.APP_SCOPES or days not in tokens.allowed_days(max_days):
         raise ConnectError(_("Invalid scope or expiry."))
     code = secrets.token_urlsafe(32)
     now = time.monotonic()

@@ -9,7 +9,7 @@
 #
 # El nombre tiene que apuntar a este equipo y los puertos 80 y 443 tienen que llegar desde internet (Let's
 # Encrypt lo comprueba). El Caddyfile va dentro de este fichero (configs: content, Docker Compose 2.23.1 o
-# posterior). Explicación: docs/administracion/docker.md, sección «Con Caddy». Plantilla comentada, con las
+# posterior). Explicación: docs/instalacion/docker.md, sección «Con Caddy». Plantilla comentada, con las
 # opciones del certificado para una red interna: packaging/caddy/Caddyfile del repositorio.
 services:
   caddy:

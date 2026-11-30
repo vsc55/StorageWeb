@@ -5,8 +5,8 @@ import os
 import shutil
 from pathlib import Path
 
-from ..security import UPLOAD_TMP_PREFIX, resolve_entry, resolve_inside
-from .base import Backend, Entry, clean_rel, name_of, parent_rel
+from ..security import UPLOAD_TMP_PREFIX, PathError, resolve_entry, resolve_inside
+from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
 
 
 class LocalBackend(Backend):
@@ -39,6 +39,8 @@ class LocalBackend(Backend):
             for item in it:
                 if item.name.startswith(UPLOAD_TMP_PREFIX):
                     continue
+                if self._link_outside(item, rel):
+                    continue
                 try:
                     is_dir = item.is_dir()
                     st = item.stat()
@@ -46,6 +48,19 @@ class LocalBackend(Backend):
                     continue
                 entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime))
         return entries
+
+    def _link_outside(self, item: os.DirEntry, rel: str) -> bool:
+        """Un enlace simbólico o un *junction* de Windows (creados fuera de StorageWeb) que lleva fuera de la raíz:
+        no se lista. No se podría abrir (:func:`resolve_inside`), y una carpeta que no se puede leer cortaba a medias
+        el ZIP de la carpeta que la contiene."""
+        is_junction = getattr(item, "is_junction", lambda: False)
+        if not (item.is_symlink() or is_junction()):
+            return False
+        try:
+            self._path(join_rel(rel, item.name))
+        except (PathError, OSError):
+            return True
+        return False
 
     def open(self, rel: str):
         path = self._path(rel)

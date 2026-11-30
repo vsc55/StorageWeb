@@ -16,12 +16,18 @@ from ..db.repositories import api_tokens as repo
 from ..db.repositories import users
 from ..i18n import _, _l, ngettext
 from .alerts import alert, source
+from .permissions import is_admin
 from ..clock import iso_in, now_iso
 from ..text import offered_days, sha256_hex
 
 PREFIX = "sw_"
-SCOPES = ("read", "write")
-SCOPE_LABELS = {"read": _l("Read (list and download)"), "write": _l("Read and write")}
+SCOPES = ("read", "write", "admin")
+# Los que puede pedir una aplicación al conectarse desde el navegador (core/connect.py): nunca el de administración
+APP_SCOPES = ("read", "write")
+SCOPE_LABELS = {"read": _l("Read (list and download)"), "write": _l("Read and write"),
+                "admin": _l("Administration (and read and write)")}
+# Un token de administración (la API /api/v1/admin) dura como mucho esto, aunque la política general sea más larga
+ADMIN_MAX_DAYS = 30
 EXPIRY_DAYS = (30, 90, 365, 0)
 READ_PERMISSIONS = frozenset({"download"})
 
@@ -67,6 +73,10 @@ def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days
         raise TokenError(_("Give the token a name (up to 80 characters)."))
     if scope not in SCOPES:
         raise TokenError(_("Invalid scope: %(scope)s", scope=scope))
+    if scope == "admin":
+        if not is_admin(user):
+            raise TokenError(_("Only administrators can create administration tokens."))
+        max_days = admin_max_days(max_days)
     if days not in allowed_days(max_days):
         if max_days and (not days or days > max_days):
             raise TokenError(_("Tokens can last at most %(num)s days.", num=max_days))
@@ -78,6 +88,17 @@ def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days
     token_id = repo.create(conn, user_id=user["id"], name=name, token_hash=hash_token(plain),
                            prefix=plain[:len(PREFIX) + 6], scope=scope, expires_at=expires)
     return plain, token_id
+
+
+def admin_max_days(max_days: int = 0) -> int:
+    """Lo más que dura un token de administración: :data:`ADMIN_MAX_DAYS`, o menos si la política general es más
+    corta."""
+    return min(max_days, ADMIN_MAX_DAYS) if max_days else ADMIN_MAX_DAYS
+
+
+def max_days_of(token, max_days: int = 0) -> int:
+    """La política de caducidad de ``token``: la general o, si es de administración, :func:`admin_max_days`."""
+    return admin_max_days(max_days) if token["scope"] == "admin" else max_days
 
 
 def original_days(token) -> int:
@@ -114,7 +135,7 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
     token = repo.get_by_hash(conn, hash_token(plain))
     if token is None:
         return None, "token_invalid"
-    expires = effective_expiry(token, max_days)
+    expires = effective_expiry(token, max_days_of(token, max_days))
     if expires and expires < now_iso():
         return None, "token_expired"
     user = users.get_by_id(conn, token["user_id"])
@@ -138,15 +159,38 @@ def still_valid(conn: Connection, token_id: int, max_days: int = 0) -> bool:
     token = repo.get(conn, token_id)
     if token is None:
         return False
-    expires = effective_expiry(token, max_days)
+    expires = effective_expiry(token, max_days_of(token, max_days))
     return not (expires and expires < now_iso())
 
 
 def restrict(permissions: frozenset[str], token) -> frozenset[str]:
     """Permisos de una petición hecha con token: los del rol, recortados al alcance del token."""
-    if token is None or token["scope"] == "write":
+    if token is None or token["scope"] in ("write", "admin"):
         return permissions
     return permissions & READ_PERMISSIONS
+
+
+@source("admin_tokens", order=59)
+def _admin_tokens(ctx):
+    """Mientras haya tokens de administración que valgan, el Resumen lo dice: con uno de ellos se administra todo."""
+    security = ctx.cfg.get("security") or {}
+    if not security.get("api_tokens") or not security.get("admin_tokens") or not ctx.cfg.get("database"):
+        return []
+    try:
+        conn = connect(ctx.cfg["database"])
+        try:
+            count = repo.count_admin(conn, now_iso())
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return []
+    if not count:
+        return []
+    return [alert("warn", "admin_tokens",
+                  ngettext("%(num)s administration API token is valid", "%(num)s administration API tokens are valid",
+                           count),
+                  _("With one of them, a program can administer everything. Revoke the ones not in use."),
+                  "sessions", _("See the tokens"))]
 
 
 @source("tokens", order=60)

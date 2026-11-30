@@ -98,3 +98,16 @@ def test_settings_in_the_monitoring_page(app):
         assert settings()["metrics"]["token"] == TOKEN
     html = admin.post("/admin/settings/monitoring", data={**form, "metrics_allowed_networks": "no-es-una-red"})
     assert "no es una dirección IP ni una red" in html.get_data(as_text=True)
+
+
+def test_metrics_with_task_results_stored(app):
+    """El estado del mantenimiento guarda más que fechas (los resultados de cada tarea, las vulnerabilidades…):
+    /metrics daba 500 en cuanto una tarea guardaba su resultado."""
+    from storageweb.core import maintenance
+    with app.app_context():
+        maintenance._put_state(get_db(), "task_results", {"trash_check": {"figures": []}})
+        maintenance._put_state(get_db(), "advisories", {"at": "x"})
+        maintenance._put_state(get_db(), "trash_check", "2026-11-30T10:00:00Z")
+    body = app.test_client().get("/metrics").get_data(as_text=True)
+    assert 'storageweb_maintenance_last_run_timestamp_seconds{task="trash_check"}' in body
+    assert "task_results" not in body and 'task="advisories"' not in body

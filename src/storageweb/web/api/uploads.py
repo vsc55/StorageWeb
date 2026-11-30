@@ -181,13 +181,14 @@ def init():
     except ValueError as exc:
         abort(400, description=str(exc))
     size = core.validate_size(data.get("size"), settings()["storage"]["max_file_size_mb"])
-    try:
-        quota.check(root, settings(), size)  # al empezar: no se sube lo que no va a caber
-    except quota.QuotaExceeded as exc:
-        audit_path("quota_exceeded", root, backends.join_rel(dir_rel, filename), f"api:{size}")
-        raise core.UploadError(exc.message, 507) from exc
-    core.check_space(root["backend"], dir_rel, size)
     core.discard_stale(get_db(), settings()["storage"]["upload_stale_hours"])
+    pending = repo.of_user(get_db(), g.user["id"])
+    if len(pending) >= core.MAX_PENDING:
+        raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
+    # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
+    waiting = sum(row["size"] for row in pending if row["root"] == root["name"])
+    _check_quota(root, backends.join_rel(dir_rel, filename), size, waiting)
+    core.check_space(root["backend"], dir_rel, size)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
@@ -217,9 +218,25 @@ def put_chunk(upload_id: str):
     return {"received": new_size}
 
 
+def _check_quota(root: dict, rel: str, size: int, waiting: int = 0) -> None:
+    """507 si ``size`` (más ``waiting``, lo que la persona tiene a medias en la carpeta) no cabe en la cuota."""
+    try:
+        quota.check(root, settings(), size + waiting)
+    except quota.QuotaExceeded as exc:
+        audit_path("quota_exceeded", root, rel, f"api:{size}")
+        raise core.UploadError(exc.message, 507) from exc
+
+
 @bp.route("/<upload_id>/complete", methods=["POST"])
 def complete(upload_id: str):
     row, root, dir_rel, part = _load(upload_id)
+    try:
+        # Otra vez al acabar: mientras subía, otras subidas (suyas o de otra persona en una compartida) pudieron llenarla
+        _check_quota(root, backends.join_rel(dir_rel, row["filename"]), row["size"])
+    except core.UploadError:
+        core.discard(part)
+        repo.delete(get_db(), upload_id)
+        raise
     final = core.finalize(part, root["backend"], dir_rel, row["filename"], row["size"])
     quota.record(root, row["size"])
     metrics.inc("storageweb_upload_bytes_total", row["size"], via="api" if g.get("api_token") else "web")

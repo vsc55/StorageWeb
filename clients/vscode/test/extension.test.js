@@ -382,6 +382,7 @@ test("mensajes según el motivo del servidor (paneles y archivos storageweb://)"
   assert.equal(describe(e(401, "")), "The server rejected the user or the token.");
   assert.equal(describe(e(403, "ip_banned")), "The server has blocked the IP address of this computer: ask an administrator.");
   assert.equal(describe(e(403, "token_read_only")), "Not allowed: the API token only allows reading.");
+  assert.match(describe(e(403, "same_path")), /^A file or folder cannot be moved or copied onto itself/);
   assert.equal(describe(e(503, "maintenance")), "The server is in maintenance (restoring a backup): try again in a moment.");
   assert.equal(describe(e(0, "interrupted")), "The transfer was interrupted before it finished: nothing was saved. Try again.");
   assert.equal(describe(translate(e(404, ""), "compartida/x")),
@@ -524,10 +525,25 @@ test("cuenta de Windows: por http no se ofrece (quien esté en medio cambiaría 
   const env = windowsEnv((method) => json(200, { methods: method === "GET" ? [ENTRA] : [] }));
   try {
     env.vscode.window.showInputBox = async () => "http://files.example.com/";
+    const warned = [];
+    env.vscode.window.showWarningMessage = async (text, _options, ...buttons) => { warned.push(text); return buttons[0]; };
     env.choose(undefined);
     await env.registered.commands.get("storageweb.addServer")();
+    assert.match(warned[0], /does not use HTTPS/, "por http, primero se avisa de que el token iría sin cifrar");
     assert.deepEqual(env.picks, [["browser", "token"]]);
     assert.ok(!env.calls.includes("GET /connect/desktop"));
+  } finally {
+    env.done();
+  }
+});
+
+test("un servidor por http (no este equipo): si no se acepta el aviso, no se añade", async () => {
+  const env = windowsEnv(() => json(200, { methods: [] }));
+  try {
+    env.vscode.window.showInputBox = async () => "http://files.example.com/";
+    await env.registered.commands.get("storageweb.addServer")();
+    assert.deepEqual(env.picks, [], "ni se pregunta cómo entrar");
+    assert.ok(env.registered.messages.some((m) => /does not use HTTPS/.test(m.text)));
   } finally {
     env.done();
   }

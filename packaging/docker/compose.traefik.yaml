@@ -9,7 +9,7 @@
 #   3. docker compose -f compose.traefik.yaml up -d
 #
 # El nombre tiene que apuntar a este equipo y los puertos 80 y 443 tienen que llegar desde internet (Let's
-# Encrypt lo comprueba). Explicación de cada línea: docs/administracion/docker.md, sección «Con Traefik».
+# Encrypt lo comprueba). Explicación de cada línea: docs/instalacion/docker.md, sección «Con Traefik».
 services:
   traefik:
     image: traefik:v3   # 3.6.4 o posterior: las opciones de encodedCharacters no existen antes

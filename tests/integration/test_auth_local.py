@@ -110,6 +110,10 @@ def test_login_next_redirect_is_safe(app, client):
     assert login(client, "ana", next_url="/f/home/").location == "/f/home/"
     client.post("/logout", data={"_csrf": get_csrf(client, "/f/home/")})
     assert login(client, "ana", next_url="//evil.example").location == "/"
+    # El navegador quita tabuladores y saltos de línea: «/<TAB>/evil» sería «//evil» (otro sitio)
+    for evil in ("/\t/evil.example", "/\n/evil.example", "/\r/evil.example", " //evil.example", "/x\x00", "/\\evil.example"):
+        client.post("/logout", data={"_csrf": get_csrf(client, "/f/home/")})
+        assert login(client, "ana", next_url=evil).location == "/", repr(evil)
 
 
 def test_disabled_user_cannot_login(app, client):
@@ -174,6 +178,31 @@ def test_throttle_blocks_after_failures(make_app):
         login(client, "ana", "mal")
     resp = login(client, "ana")  # contraseña correcta, pero bloqueado
     assert "Demasiados" in resp.get_data(as_text=True)
+
+
+def test_account_waits_longer_from_many_addresses(make_app, monkeypatch):
+    """Contra una cuenta desde muchas IPs: no se bloquea a la primera, cada fallo hace esperar más (y lo que llega
+    antes de tiempo ni se mira ni cuenta) y al llegar a security.account_lockout_failures, bloqueo."""
+    from storageweb.core import security
+    now = [1000.0]
+    monkeypatch.setattr(security.time, "monotonic", lambda: now[0])
+    app = make_app({"security": {"account_lockout_failures": 4, "ipban_enabled": False}})
+    add_user(app, "ana")
+
+    def attempt(ip, password="mal"):
+        client = app.test_client()
+        client.environ_base["REMOTE_ADDR"] = ip
+        return login(client, "ana", password)
+    attempt("10.0.0.1"), attempt("10.0.0.2"), attempt("10.0.0.3")
+    page = attempt("10.0.0.4", PASSWORD).get_data(as_text=True)      # la buena, un segundo antes de tiempo
+    assert "inténtalo de nuevo en 1 segundo" in page
+    now[0] += 1
+    assert attempt("10.0.0.5", PASSWORD).status_code == 302          # esperó: entra (y borra la espera)
+    for i in range(4):
+        now[0] += 60
+        attempt(f"10.0.1.{i}")
+    now[0] += 60
+    assert "Espera unos minutos" in attempt("10.0.2.1", PASSWORD).get_data(as_text=True)  # al cuarto, bloqueada
 
 
 def test_audit_records_login(app, client):

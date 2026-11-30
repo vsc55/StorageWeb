@@ -27,14 +27,20 @@ def test_generated_reference_is_up_to_date():
 
 
 def test_openapi_matches_routes(app):
+    """openapi.yaml describe exactamente la API (/api/v1 y /api/v1/admin, el estado del servicio y el canje de /connect): una ruta
+    nueva ahí sin documentar, o una documentada que ya no existe, hace fallar esto. Las rutas de la web (/f/…,
+    /download/…, /api/uploads del navegador) no son la API."""
     spec = gen_docs.load_openapi()
     documented = {(path, method.upper()) for path, item in spec["paths"].items()
-                  for method in item if method in ("get", "post", "put", "delete")}
+                  for method in item if method in gen_docs.METHODS}
     actual = set()
     for rule in app.url_map.iter_rules():
-        if rule.rule.startswith("/api/") or rule.rule in ("/healthz", "/connect/token"):  # las rutas JSON
-            path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", r"{\1}", rule.rule)
-            actual |= {(path, m) for m in rule.methods - {"HEAD", "OPTIONS"}}
+        if rule.endpoint.partition(".")[0] not in ("api_v1", "api_v1_admin", "health") and rule.rule != "/connect/token":
+            continue
+        path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", r"{\1}", rule.rule.replace("<path:sub>", "{path}"))
+        if path.endswith("/{root}/"):            # /files/<root>/ es la raíz de /files/<root>/<path>
+            path += "{path}"
+        actual |= {(path, m) for m in rule.methods - {"HEAD", "OPTIONS"}}
     assert actual == documented
 
 
@@ -72,5 +78,34 @@ def test_all_pages_in_nav():
     config = yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=_Loader)
     in_nav = _nav_files(config["nav"])
     pages = {p.relative_to(DOCS).as_posix() for p in DOCS.rglob("*.md")}
+    # Páginas HTML propias (el explorador de la API): mkdocs las copia tal cual y la navegación las enlaza
+    pages |= {p.relative_to(DOCS).as_posix() for p in DOCS.rglob("*.html") if "overrides" not in p.parts}
     assert pages - in_nav == set(), "páginas fuera de la navegación"
     assert in_nav - pages == set(), "la navegación apunta a páginas que no existen"
+
+
+def test_every_admin_page_has_its_help_page():
+    """La documentación de la administración sigue sus zonas y páginas: cada pantalla tiene su página (el enlace
+    «Ayuda»), que existe, y si apunta a un apartado, el apartado existe."""
+    import unicodedata
+
+    from storageweb.web import nav
+
+    def slugify(text: str, sep: str) -> str:      # la de Markdown (toc), que da los anclajes: sin depender de ella
+        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+        return re.sub(rf"[{sep}\s]+", sep, re.sub(r"[^\w\s-]", "", text).strip().lower())
+
+    keys = {nav.OVERVIEW.key, *nav.PAGES}
+    assert keys - set(nav.HELP) == set(), "páginas de la administración sin su página en la documentación (nav.HELP)"
+    assert set(nav.HELP) - keys == set(), "nav.HELP tiene páginas que ya no existen"
+    for key, doc in nav.HELP.items():
+        path, _sep, anchor = doc.partition("#")
+        page = DOCS / path
+        assert page.is_file(), f"{key}: {path} no existe"
+        if anchor:
+            titles = re.findall(r"^#{2,6} (.+)$", page.read_text(encoding="utf-8"), re.M)
+            slugs = {slugify(re.sub(r"[`*_]", "", t), "-") for t in titles}
+            assert anchor in slugs, f"{key}: {path} no tiene el apartado #{anchor}"
+    assert nav.help_url("users") == nav.DOCS_URL + "administracion/personas/usuarios/"
+    assert nav.help_url("overview") == nav.DOCS_URL + "administracion/"
+    assert nav.help_url("ips").endswith("administracion/seguridad/intentos/#bloqueo-de-ips")

@@ -4,15 +4,28 @@ La documentación se trata como código: vive en el repositorio (`docs/`), se re
 
 ## Organización
 
-Sigue el modelo [Diátaxis](https://diataxis.fr/): cada página tiene un único propósito.
+Dos ejes: **para quién** es cada página y **para qué** la abre (el modelo [Diátaxis](https://diataxis.fr/): aprender, hacer algo concreto, consultar un dato, entender por qué).
 
-| Sección | Tipo | Para quién |
+| Sección | Para qué | Para quién |
 |---|---|---|
-| Uso | Guía | Usuarios finales |
-| Administración | Guías prácticas (*cómo hacer X*) | Quien instala y opera |
-| Referencia | Descripción exhaustiva y exacta | Consulta puntual |
-| Arquitectura | Explicación: el porqué (ADR) | Desarrolladores, revisores |
-| Desarrollo | Guías para contribuir | Desarrolladores |
+| Empezar | Aprender: qué es, los conceptos y un arranque rápido | Quien llega nuevo |
+| Guía de uso | Hacer algo con los archivos, por tareas | Quien usa StorageWeb |
+| Instalación | Instalar, poner HTTPS, la primera configuración, actualizar | Quien lo instala |
+| Administración | Cómo se configura y se controla cada cosa | Quien lo administra |
+| Operación | Ponerlo en producción y resolver problemas | Quien responde del servidor |
+| Referencia | Consultar un dato exacto (casi todo generado del código) | Todos |
+| Arquitectura | Entender el porqué (ADR) | Desarrolladores, revisores |
+| Desarrollo | Contribuir | Desarrolladores |
+
+### Reglas
+
+- **La administración es un espejo de la aplicación:** las mismas zonas (Personas, Acceso, Seguridad, Sistema) y páginas, en el mismo orden. Cada página de la administración tiene su página de ayuda en `HELP` (`web/nav.py`), que sale como el enlace **Ayuda** de esa pantalla; un test exige que todas la tengan y que exista. Una página nueva en la administración necesita su página aquí (o un apartado de otra, con su anclaje).
+- **Un tema, una página, un sitio.** Lo demás enlaza, no copia. La guía de uso cuenta *cómo se usa*; la administración, *cómo se configura, se controla y por qué es seguro*; la referencia, *el dato exacto*. Si algo se explica en dos sitios, acabará diciendo dos cosas distintas.
+- **Una página de la administración** sigue, cuando le toca, este orden: para qué sirve → cómo se usa en la pantalla → sus ajustes → qué deja en la auditoría → problemas frecuentes.
+- **Los ajustes y sus valores de serie** están en la [referencia generada](../referencia/configuracion.md): las páginas los explican y enlazan, no copian tablas que luego se quedan viejas.
+- **Términos:** los de [Conceptos](../empezar/conceptos.md). Si hace falta uno nuevo, se define allí.
+- **Mover una página** deja su dirección vieja en `redirect_maps` (`mkdocs.yml`, plugin `mkdocs-redirects`): la documentación es pública y hay enlaces a ella por ahí.
+- **Enlaces:** siempre relativos entre páginas (`../acceso/cuotas.md#como-se-mide-el-uso`). `mkdocs build --strict` falla con un enlace roto **y con un anclaje que no existe** (`validation.links.anchors`).
 
 ## Referencia generada
 
@@ -22,7 +35,7 @@ Estas páginas **no se editan a mano**. Se generan desde el código con `tools/g
 |---|---|
 | `referencia/configuracion.md` | `DEFAULTS` de `settings/defaults.py`, `FIELDS` de `settings/fields.py` y las variables de `settings/env.py` |
 | `referencia/cli.md` | `build_parser()` de `cli/__init__.py` |
-| `referencia/api.md` | `docs/referencia/openapi.yaml` |
+| `referencia/api.md` y `referencia/openapi.yaml` | `src/storageweb/web/api/openapi.yaml` |
 
 ```bash
 python tools/gen_docs.py           # regenerar

@@ -17,6 +17,18 @@
       <input{{ lock('security.api_token_unused_days') }} type="number" name="api_token_unused_days" value="{{ sec.api_token_unused_days }}" min="0" max="3650">
       <small class="muted">{{ _("The Overview warns about valid tokens nobody has used for that long: better revoke them. 0 = no warning.") }}</small>
       {{ field_error('security.api_token_unused_days') }}</label>
+    <label class="check span2"><input{{ lock('security.api_explorer') }} type="checkbox" name="api_explorer" {% if sec.api_explorer %}checked{% endif %}>
+      <span>{{ _("API explorer") }} {{ origin('security.api_explorer') }}
+        <small class="muted">{{ _("Every operation of the API with examples to copy and a button to try it against this server, at /api/v1/docs. Only for signed-in people, and what they try runs with their own permissions.") }}</small></span></label>
+  {% endcall %}
+  {% call tab(_("Administration API")) %}
+    <label class="check span2"><input{{ lock('security.admin_tokens') }} type="checkbox" name="admin_tokens" {% if sec.admin_tokens %}checked{% endif %}>
+      <span>{{ _("Allow administration API tokens") }} {{ origin('security.admin_tokens') }}
+        <small class="muted">{{ _("With one, a program administers StorageWeb through the API: people, groups, roles, shared folders, sessions, IP blocks, the audit log, maintenance, backups and settings. Only administrators create them, they last at most 30 days and the Overview warns while one is valid.") }}</small></span></label>
+    <label class="span2 {{ err_class('security.admin_token_networks') }}"><span class="label-row">{{ _("Networks allowed for administration tokens") }} {{ origin('security.admin_token_networks') }}</span>
+      <textarea{{ lock('security.admin_token_networks') }} name="admin_token_networks" rows="3" placeholder="10.0.0.5&#10;192.168.10.0/24">{{ sec.admin_token_networks|join('\n') }}</textarea>
+      <small class="muted">{{ _("One address or network (CIDR) per line. Empty = from anywhere. From any other address the token is refused.") }}</small>
+      {{ field_error('security.admin_token_networks') }}</label>
   {% endcall %}
   <fieldset class="tab-panel">
     <legend>{{ _("Network drive") }}</legend>

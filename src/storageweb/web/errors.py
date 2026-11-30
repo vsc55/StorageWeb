@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
-from flask import Flask, Response, g, render_template, request
+from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from ..core.security import PathError
@@ -98,6 +98,11 @@ def _audit_denied(exc: HTTPException) -> None:
         pass
 
 
+def _from_program() -> bool:
+    """La petición la hace un programa con un token de API (``Authorization: Bearer``), valga o no."""
+    return g.get("api_token") is not None or request.headers.get("Authorization", "")[:7].lower() == "bearer "
+
+
 def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(HTTPException)
     def handle_http_error(exc: HTTPException):
@@ -111,10 +116,17 @@ def register_error_handlers(app: Flask) -> None:
         description = exc.description
         if description == type(exc).description:
             description = ERROR_DESCRIPTIONS.get(exc.code, description)
+        if _from_program():  # un programa con su token (bueno o no): el error en JSON, no la página
+            headers = {k: v for k, v in exc.get_headers() if k.lower() != "content-type"}  # Retry-After, Allow…
+            return jsonify(error=str(description)), exc.code, headers
         return _render_error(exc.code, ERROR_NAMES.get(exc.code, exc.name), description)
 
     @app.errorhandler(PathError)
     @app.errorhandler(RootNotFound)
     def handle_not_found(exc):
+        if request.blueprint == "dav":  # como los demás errores de WebDAV: en texto
+            return Response("404 Not Found", 404, mimetype="text/plain")
+        if _from_program():
+            return jsonify(error=_("The requested path does not exist.")), 404
         message = str(exc) if isinstance(exc, RootNotFound) and str(exc) else _("The requested path does not exist.")
         return _render_error(404, ERROR_NAMES[404], message)

@@ -243,7 +243,11 @@ class DavClient {
     while (pending.length) {
       const dir = /** @type {string} */ (pending.shift());
       for (const entry of await this.list(dir)) {
+        // Solo lo que está dentro de la carpeta pedida, con una ruta limpia: un servidor que devuelva otra cosa
+        // (otra carpeta, «..») no la mete en la carpeta local (LocalFs.abs ya impide salir de ella)
+        if (prefix && !entry.path.startsWith(`${prefix}/`)) continue;
         const rel = entry.path.slice(prefix.length).replace(/^\/+/, "");
+        if (!rel || rel.split("/").some((p) => p === "" || p === "." || p === ".." || p.includes("\\"))) continue;
         if (skip && skip(rel, entry.isDir)) continue;
         if (entry.isDir) pending.push(entry.path);
         else files.set(rel, { ...entry, path: rel });

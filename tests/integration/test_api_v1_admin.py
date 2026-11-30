@@ -1,0 +1,423 @@
+"""API v1 de administración (``/api/v1/admin``) y los tokens de alcance administración (docs/uso/api.md, ADR 0020)."""
+import json
+
+import pytest
+
+from storageweb import create_app
+from storageweb.core import tokens
+from tests.helpers import add_user, api_token, get_user, last_audit, signed_in, update_settings, U
+
+A = "/api/v1/admin"
+
+
+def _bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def api(make_app):
+    """Un administrador (``root``) con un token de administración; ``call(method, url, js=..., token=...)``."""
+    app = make_app({"security": {"admin_tokens": True}})
+    add_user(app, "root", role="admin")
+    add_user(app, "ana")
+    client = app.test_client()
+    token = api_token(app, "root", scope="admin", name="automatizar", days=30)
+
+    def call(method, url, js=None, token=token, **kw):
+        if js is not None:
+            kw.update(data=json.dumps(js), content_type="application/json")
+        return client.open(A + url, method=method, headers=_bearer(token) if token else {}, **kw)
+    call.app, call.token = app, token
+    return call
+
+
+# --------------------------------------------------------------------------- quién entra
+
+def test_only_admin_tokens_of_admins_enter(make_app):
+    app = make_app()
+    add_user(app, "root", role="admin")
+    add_user(app, "ana")
+    client = app.test_client()
+    files_token = api_token(app, "root", scope="write")
+    admin_token = api_token(app, "root", scope="admin", days=30)
+    # Apagados de serie: ni el de administración entra; uno de archivos, nunca
+    for token in (files_token, admin_token):
+        resp = client.get(A + "/users", headers=_bearer(token))
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "admin_token_required"
+    assert client.get(A + "/users").status_code == 401
+    update_settings(app, security={"admin_tokens": True})
+    assert client.get(A + "/users", headers=_bearer(admin_token)).status_code == 200
+    assert client.get(A + "/users", headers=_bearer(files_token)).status_code == 403
+    # El de administración vale también para los archivos (como uno de escritura)
+    assert client.get("/api/v1/roots", headers=_bearer(admin_token)).status_code == 200
+    # Solo los administradores lo crean; si deja de serlo, no entra
+    with app.app_context():
+        from storageweb.web.context import get_db
+        with pytest.raises(tokens.TokenError):
+            tokens.create(get_db(), get_user(app, "ana"), name="x", scope="admin", days=30)
+        with pytest.raises(tokens.TokenError):            # 30 días como mucho
+            tokens.create(get_db(), get_user(app, "root"), name="x", scope="admin", days=90)
+        get_db().execute("UPDATE users SET role = 'user' WHERE username = 'root'")
+        get_db().commit()
+    resp = client.get(A + "/users", headers=_bearer(admin_token))
+    assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "no_permission"
+
+
+def test_admin_session_needs_csrf_and_non_admins_are_out(make_app):
+    app = make_app()
+    client, csrf = signed_in(app, "root", role="admin")
+    assert client.get(A + "/users").status_code == 200       # con la sesión, aunque los tokens estén apagados
+    resp = client.post(A + "/roles", data=json.dumps({"label": "Sin CSRF"}), content_type="application/json")
+    assert resp.status_code in (400, 403)
+    resp = client.post(A + "/roles", data=json.dumps({"label": "Con CSRF", "permissions": ["download"]}),
+                       content_type="application/json", headers={"X-CSRF-Token": csrf})
+    assert resp.status_code == 201
+    other, _csrf = signed_in(app, "ana")
+    resp = other.get(A + "/users")
+    assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "no_permission"
+
+
+def test_admin_token_networks_and_expiry(make_app):
+    app = make_app({"security": {"admin_tokens": True, "admin_token_networks": ["10.0.0.0/8"]}})
+    add_user(app, "root", role="admin")
+    client = app.test_client()
+    token = api_token(app, "root", scope="admin", days=30)
+    resp = client.get(A + "/users", headers=_bearer(token))                 # el cliente de pruebas es 127.0.0.1
+    assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed"
+    update_settings(app, security={"admin_tokens": True, "admin_token_networks": ["127.0.0.0/8"]})
+    assert client.get(A + "/users", headers=_bearer(token)).status_code == 200
+    # Uno de antes de que existiera el límite (o con la fecha tocada): caduca a los 30 días de crearlo
+    with app.app_context():
+        from storageweb.web.context import get_db
+        get_db().execute("UPDATE api_tokens SET created_at = '2020-01-01T00:00:00+00:00', expires_at = NULL")
+        get_db().commit()
+    resp = client.get(A + "/users", headers=_bearer(token))
+    assert resp.status_code == 401 and resp.headers["X-StorageWeb-Reason"] == "token_expired"
+
+
+def test_overview_warns_while_an_admin_token_is_valid(make_app):
+    app = make_app({"security": {"admin_tokens": True}})
+    client, _csrf = signed_in(app, "root", role="admin")
+    with app.test_request_context():
+        from storageweb.web.context import admin_alerts
+        assert "admin_tokens" not in {a["key"] for a in admin_alerts()}
+    api_token(app, "root", scope="admin", days=30)
+    with app.test_request_context():
+        from storageweb.web.context import admin_alerts
+        assert "admin_tokens" in {a["key"] for a in admin_alerts()}
+
+
+def test_profile_creates_admin_tokens_only_when_allowed(make_app):
+    app = make_app()
+    client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
+    assert 'value="admin"' not in client.get("/profile/tokens").get_data(as_text=True)    # apagados: ni se ofrece
+    form = {"_csrf": csrf, "name": "auto", "scope": "admin", "days": "90"}
+    client.post("/profile/tokens", data=form)
+    with app.app_context():
+        from storageweb.web.context import get_db
+        assert get_db().execute("SELECT COUNT(*) FROM api_tokens").fetchone()[0] == 0
+    update_settings(app, security={"admin_tokens": True})
+    assert 'value="admin"' in client.get("/profile/tokens").get_data(as_text=True)
+    client.post("/profile/tokens", data=form)                     # 90 días pedidos: se queda en 30
+    with app.app_context():
+        from storageweb.web.context import get_db
+        row = get_db().execute("SELECT scope, created_at, expires_at FROM api_tokens").fetchone()
+    assert row["scope"] == "admin" and row["expires_at"][:10] > row["created_at"][:10]
+    from datetime import datetime
+    assert (datetime.fromisoformat(row["expires_at"]) - datetime.fromisoformat(row["created_at"])).days == 30
+    # Quien no es administrador no lo ve ni lo crea
+    other, other_csrf = signed_in(app, "ana", csrf_url="/profile/tokens")
+    assert 'value="admin"' not in other.get("/profile/tokens").get_data(as_text=True)
+    other.post("/profile/tokens", data={**form, "_csrf": other_csrf})
+    with app.app_context():
+        from storageweb.web.context import get_db
+        assert get_db().execute("SELECT COUNT(*) FROM api_tokens WHERE scope = 'admin'").fetchone()[0] == 1
+
+
+def test_profile_admin_token_asks_for_the_second_step(make_app):
+    from tests.mfa_helpers import code, enrol
+    app = make_app({"security": {"admin_tokens": True}})
+    client, csrf = signed_in(app, "root", role="admin", csrf_url="/profile/tokens")
+    secret, _codes = enrol(app, "root")
+    assert 'name="code"' in client.get("/profile/tokens").get_data(as_text=True)
+    form = {"_csrf": csrf, "name": "auto", "scope": "admin", "days": "30"}
+    client.post("/profile/tokens", data=form)                      # sin código: no
+    with app.app_context():
+        from storageweb.web.context import get_db
+        assert get_db().execute("SELECT COUNT(*) FROM api_tokens").fetchone()[0] == 0
+    client.post("/profile/tokens", data={**form, "code": code(secret, 1)})
+    with app.app_context():
+        from storageweb.web.context import get_db
+        assert get_db().execute("SELECT COUNT(*) FROM api_tokens WHERE scope = 'admin'").fetchone()[0] == 1
+
+
+def test_connect_never_offers_admin(make_app):
+    app = make_app({"security": {"admin_tokens": True}})
+    client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
+    page = client.get("/connect/vscode", query_string={
+        "redirect_uri": "vscode://storageweb.storageweb-sync/auth", "challenge": "a" * 43,
+        "state": "estado-de-prueba-123", "device": "PORTATIL-01"}).get_data(as_text=True)
+    assert 'value="write"' in page and 'value="admin"' not in page
+
+
+# --------------------------------------------------------------------------- personas
+
+def test_users(api):
+    resp = api("POST", "/users", js={"username": "beto", "password": "Una-clave-larga-9", "role": "user",
+                                     "email": "beto@example.com", "groups": ["obra"]})
+    assert resp.status_code == 201, resp.get_json()
+    beto = resp.get_json()
+    assert beto["source"] == "local" and beto["groups"] == ["obra"] and beto["mfa"] is False
+    assert resp.headers["Location"].endswith(f"/users/{beto['uid']}")
+    detail = last_audit(api.app, "user_created")
+    assert detail["username"] == "root" and "automatizar" in detail["detail"]           # el nombre del token
+    assert api("POST", "/users", js={"username": "beto", "password": "Una-clave-larga-9"}).status_code == 400
+    listing = api("GET", "/users?q=bet").get_json()
+    assert listing["total"] == 1 and listing["users"][0]["username"] == "beto"
+    assert [m["name"] for m in api("GET", f"/users/{beto['uid']}").get_json()["memberships"]] == ["obra"]
+    resp = api("PATCH", f"/users/{beto['uid']}", js={"display_name": "Beto B.", "quota_mb": 50, "enabled": False})
+    assert resp.status_code == 200
+    assert resp.get_json()["display_name"] == "Beto B." and resp.get_json()["quota_mb"] == 50
+    assert resp.get_json()["enabled"] is False and last_audit(api.app, "user_disabled") is not None
+    assert api("PATCH", f"/users/{beto['uid']}", js={"enabled": "no"}).status_code == 400
+    # El último administrador no se quita a sí mismo
+    root = U(get_user(api.app, "root"))
+    resp = api("PATCH", f"/users/{root}", js={"role": "user"})
+    assert resp.status_code == 400 and resp.get_json()["error"]
+    # Contraseña de otro: cierra sus sesiones; la propia, no aquí
+    assert api("PUT", f"/users/{beto['uid']}/password", js={"password": "Otra-clave-larga-7"}).get_json() == \
+        {"sessions_closed": 0}
+    assert api("PUT", f"/users/{root}/password", js={"password": "Otra-clave-larga-7"}).status_code == 400
+    assert api("PUT", f"/users/{beto['uid']}/password", js={"password": "corta"}).status_code == 400
+    assert api("DELETE", f"/users/{beto['uid']}/mfa").get_json() == {"removed": False}
+    assert api("GET", f"/users/{beto['uid']}/sessions").get_json() == {"sessions": []}
+    assert api("GET", f"/users/{root}/tokens").get_json()["tokens"][0]["current"] is True
+    assert api("DELETE", f"/users/{root}").status_code == 400                      # a sí mismo, no
+    assert api("DELETE", f"/users/{beto['uid']}").status_code == 204
+    assert api("GET", f"/users/{beto['uid']}").status_code == 404
+
+
+def test_groups(api):
+    resp = api("POST", "/groups", js={"name": "obra", "label": "Obra", "role": "none", "home_quota_mb": 200})
+    assert resp.status_code == 201, resp.get_json()
+    obra = resp.get_json()
+    assert obra["role"] == "none" and obra["home_quota_mb"] == 200 and obra["builtin"] is False
+    uid = obra["uid"]
+    assert api("POST", f"/groups/{uid}/members", js={"user": "ana"}).status_code == 201
+    assert [m["username"] for m in api("GET", f"/groups/{uid}/members").get_json()["members"]] == ["ana"]
+    add_user(api.app, "beto")
+    result = api("PUT", f"/groups/{uid}/members", js={"users": ["beto"]}).get_json()
+    assert result == {"added": ["beto"], "removed": ["ana"], "errors": []}
+    beto = U(get_user(api.app, "beto"))
+    assert api("DELETE", f"/groups/{uid}/members/{beto}").status_code == 204
+    resp = api("PATCH", f"/groups/{uid}", js={"label": "Obra nueva", "enabled": False, "home_quota_mb": None})
+    assert resp.get_json()["label"] == "Obra nueva" and resp.get_json()["enabled"] is False
+    assert resp.get_json()["home_quota_mb"] is None
+    assert api("PATCH", f"/groups/{uid}", js={"role": "admin"}).status_code == 400   # un grupo no hace admins
+    admins = next(g for g in api("GET", "/groups").get_json()["groups"] if g["builtin"])
+    assert api("DELETE", f"/groups/{admins['uid']}").status_code == 400
+    assert api("DELETE", f"/groups/{uid}").status_code == 204
+    assert api("GET", f"/groups/{uid}").status_code == 404
+
+
+def test_group_access_to_shares(api, tmp_path):
+    (tmp_path / "comun").mkdir()
+    assert api("POST", "/shares", js={"name": "comun", "label": "Común", "path": str(tmp_path / "comun"),
+                                      "access": [{"kind": "user", "ref": "ana", "level": "write"}]}).status_code == 201
+    uid = api("POST", "/groups", js={"name": "obra"}).get_json()["uid"]
+    resp = api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}})
+    assert resp.status_code == 200 and [(s["name"], s["level"]) for s in resp.get_json()["shares"]] == \
+        [("comun", "read")]
+    assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
+    assert {"kind": "group", "ref": "obra", "level": "read"} in api("GET", "/shares/comun").get_json()["access"]
+    assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "mucho"}}).status_code == 400
+    assert api("PUT", f"/groups/{uid}/access", js={"shares": {"otra": "read"}}).status_code == 404
+
+
+def test_roles(api):
+    resp = api("POST", "/roles", js={"label": "Lectores", "permissions": ["download"]})
+    assert resp.status_code == 201
+    key = resp.get_json()["key"]
+    assert api("POST", "/roles", js={"label": "X", "permissions": ["volar"]}).status_code == 400
+    changed = api("PATCH", f"/roles/{key}", js={"permissions": ["download", "upload"]}).get_json()
+    assert set(changed["permissions"]) == {"download", "upload"}
+    assert api("PATCH", "/roles/admin", js={"permissions": []}).status_code == 400
+    resp = api("PATCH", "/roles/user", js={"permissions": ["download"]})                # el de serie: un ajuste
+    assert resp.status_code == 200 and resp.get_json()["permissions"] == ["download"]
+    assert api("PUT", "/roles/default", js={"key": key}).get_json() == {"default": key}
+    assert api("GET", "/roles").get_json()["default"] == key
+    assert api("PUT", "/roles/default", js={"key": "no-existe"}).status_code == 404
+    api("PATCH", f"/users/{U(get_user(api.app, 'ana'))}", js={"role": key})
+    assert api("DELETE", f"/roles/{key}").get_json() == {"moved": {"users": 1, "groups": 0}}
+    assert api("DELETE", "/roles/user").status_code == 400
+
+
+def test_shares(api, tmp_path):
+    (tmp_path / "obra").mkdir()
+    body = {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"), "quota_mb": 100,
+            "access": [{"kind": "user", "ref": "ana", "level": "read"}]}
+    resp = api("POST", "/shares", js=body)
+    assert resp.status_code == 201, resp.get_json()
+    share = resp.get_json()
+    assert share["access"] == [{"kind": "user", "ref": "ana", "level": "read"}] and share["origin"] == "web"
+    assert api("POST", "/shares", js=body).status_code == 409
+    resp = api("POST", "/shares", js={**body, "name": "mala", "path": "relativa/sin/sentido", "quota_mb": -3})
+    assert resp.status_code == 400 and resp.get_json()["error"]
+    resp = api("PATCH", "/shares/obra", js={"label": "Obra 2026", "access": [{"kind": "all", "ref": "*",
+                                                                                 "level": "write"}]})
+    assert resp.get_json()["label"] == "Obra 2026" and resp.get_json()["access"][0]["kind"] == "all"
+    assert last_audit(api.app, "share_updated")["target"] == "obra"
+    resp = api("PATCH", "/shares/obra", js={"name": "obra-2026"})                         # renombrar
+    assert resp.status_code == 200 and resp.get_json()["name"] == "obra-2026"
+    assert api("GET", "/shares/obra").status_code == 404
+    assert api("DELETE", "/shares/obra-2026").status_code == 204
+    assert api("GET", "/shares").get_json() == {"shares": []}
+
+
+def test_shares_from_config_json_are_locked(write_config, tmp_path):
+    (tmp_path / "fija").mkdir()
+    app = create_app(str(write_config({"security": {"admin_tokens": True}, "storage": {"shares": [
+        {"name": "fija", "label": "Fija", "path": str(tmp_path / "fija")}]}})))
+    app.testing = True
+    add_user(app, "root", role="admin")
+    token = api_token(app, "root", scope="admin", days=30)
+    client = app.test_client()
+    share = client.get(A + "/shares/fija", headers=_bearer(token)).get_json()
+    assert share["origin"] == "file" and share["locked"] is True
+    for method, js in (("PATCH", {"label": "Otra"}), ("DELETE", None)):
+        resp = client.open(A + "/shares/fija", method=method, headers=_bearer(token),
+                           data=json.dumps(js) if js else None, content_type="application/json")
+        assert resp.status_code == 409 and resp.headers["X-StorageWeb-Reason"] == "locked"
+
+
+def test_links_of_everyone(api):
+    # ana comparte un archivo con su token de archivos (por /api/v1/links, el suyo)
+    update_settings(api.app, permissions={"user": {"upload": True, "download": True, "share": True}})
+    ana = _bearer(api_token(api.app, "ana"))
+    client = api.app.test_client()
+    client.put("/api/v1/content/home/c.txt", data=b"x", headers=ana)
+    row = client.post("/api/v1/links", json={"root": "home", "path": "c.txt", "days": 7}, headers=ana).get_json()
+    assert client.get("/api/v1/admin/links", headers=ana).status_code == 403          # su token no administra
+    listing = api("GET", "/links").get_json()["links"]
+    assert [(l["uid"], l["owner"]) for l in listing] == [(row["uid"], "ana")] and "url" not in listing[0]
+    assert api("GET", "/links?user=ana").get_json()["links"][0]["uid"] == row["uid"]
+    assert api("GET", "/links?user=root").get_json() == {"links": []}
+    assert api("GET", "/links?state=revoked").get_json() == {"links": []}
+    assert "url" not in api("GET", f"/links/{row['uid']}").get_json()                 # la dirección es de su dueño
+    assert api("GET", f"/links/{row['uid']}/activity").get_json()["events"][0]["event"] == "created"
+    # el administrador no la ve tampoco por la API de cada persona: allí solo están los suyos
+    assert api.app.test_client().get(f"/api/v1/links/{row['uid']}", headers=_bearer(api.token)).status_code == 404
+    assert api("DELETE", f"/links/{row['uid']}").status_code == 204
+    assert api("GET", f"/links/{row['uid']}").get_json()["state"] == "revoked"
+    assert api("DELETE", f"/links/{row['uid']}").status_code == 409
+    assert last_audit(api.app, "link_revoked")["detail"].startswith("owner=ana api")
+    assert api("GET", "/links/no-existe").status_code == 404
+
+
+# --------------------------------------------------------------------------- seguridad
+
+def test_sessions_and_tokens(api):
+    client, _csrf = signed_in(api.app, "ana", create=False)
+    sessions = api("GET", "/sessions").get_json()["sessions"]
+    assert [s["username"] for s in sessions] == ["ana"]
+    assert api("DELETE", f"/sessions/{sessions[0]['id']}").status_code == 204
+    assert client.get("/f/home/").status_code == 302                                  # fuera
+    assert api("DELETE", "/sessions/no-existe").status_code == 404
+    other = api_token(api.app, "ana", name="portatil")
+    listing = api("GET", "/tokens").get_json()["tokens"]
+    mine = next(t for t in listing if t["name"] == "portatil")
+    assert mine["username"] == "ana" and mine["scope"] == "write"
+    assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
+    assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
+    assert last_audit(api.app, "api_token_revoked")["detail"].startswith("portatil")
+    assert api("DELETE", "/users/" + U(get_user(api.app, "ana")) + "/sessions").get_json() == {"closed": 0}
+
+
+def test_ip_rules(api):
+    resp = api("POST", "/ip-rules", js={"kind": "ban", "network": "203.0.113.0/24", "reason": "pruebas",
+                                        "minutes": 60})
+    assert resp.status_code == 201
+    rule = resp.get_json()
+    assert rule["network"] == "203.0.113.0/24" and rule["expires_at"] and rule["automatic"] is False
+    assert api("POST", "/ip-rules", js={"kind": "ban", "network": "127.0.0.1"}).status_code == 400  # la propia
+    assert api("POST", "/ip-rules", js={"kind": "nada", "network": "10.0.0.1"}).status_code == 400
+    assert api("POST", "/ip-rules", js={"kind": "allow", "network": "10.1.2.3"}).status_code == 201
+    assert {r["kind"] for r in api("GET", "/ip-rules").get_json()["rules"]} == {"ban", "allow"}
+    assert [r["kind"] for r in api("GET", "/ip-rules?kind=allow").get_json()["rules"]] == ["allow"]
+    assert api("DELETE", f"/ip-rules/{rule['id']}").status_code == 204
+    assert api("DELETE", f"/ip-rules/{rule['id']}").status_code == 404
+    assert last_audit(api.app, "ip_unbanned")["target"] == "203.0.113.0/24"
+
+
+def test_audit(api):
+    api("POST", "/roles", js={"label": "Para auditar", "permissions": []})
+    page = api("GET", "/audit?action=role_created").get_json()
+    assert page["total"] == 1 and page["events"][0]["username"] == "root"
+    assert api("GET", "/audit?level=fatal").status_code == 400
+    assert api("GET", "/audit?sort=nada").status_code == 400
+    assert api("GET", "/audit?limit=1").get_json()["events"].__len__() == 1
+    csv = api("GET", "/audit.csv?action=role_created")
+    assert csv.status_code == 200 and "role_created" in csv.get_data(as_text=True)
+    assert last_audit(api.app, "audit_exported") is not None
+    update_settings(api.app, maintenance={"audit_retention_days": 0})
+    assert api("POST", "/audit/purge").status_code == 400
+    update_settings(api.app, maintenance={"audit_retention_days": 30})
+    assert api("POST", "/audit/purge").get_json() == {"removed": 0}
+
+
+# --------------------------------------------------------------------------- sistema
+
+def test_maintenance(api):
+    tasks = {t["name"]: t for t in api("GET", "/maintenance/tasks").get_json()["tasks"]}
+    assert "cleanup" in tasks and tasks["cleanup"]["running"] is False
+    resp = api("POST", "/maintenance/runs", js={"tasks": ["cleanup"]})
+    assert resp.status_code == 202, resp.get_json()
+    job = resp.get_json()
+    followed = api.app.test_client().get(f"/api/v1/jobs/{job['id']}", headers=_bearer(api.token))
+    assert followed.status_code == 200 and followed.get_json()["state"] == "done"
+    runs = api("GET", "/maintenance/tasks/cleanup/history").get_json()["runs"]
+    assert runs and runs[0]["by_hand"] is True and runs[0]["by"] == "root"
+    assert api("POST", "/maintenance/runs", js={"tasks": ["no-existe"]}).status_code == 404
+    assert api("GET", "/maintenance/tasks/no-existe/history").status_code == 404
+    vacuum = api("POST", "/maintenance/vacuum").get_json()
+    assert set(vacuum) == {"before", "after"}
+
+
+def test_backups(api):
+    resp = api("POST", "/backups")
+    assert resp.status_code == 201, resp.get_json()
+    name = resp.get_json()["name"]
+    assert last_audit(api.app, "backup_created")["detail"].startswith("api")
+    assert [b["name"] for b in api("GET", "/backups").get_json()["backups"]] == [name]
+    assert api("DELETE", "/backups/..%2Fstorageweb.db").status_code in (403, 404)
+    assert api("DELETE", f"/backups/{name}").status_code == 204
+    assert api("GET", "/backups").get_json() == {"backups": []}
+
+
+def test_settings(api):
+    update_settings(api.app, metrics={"enabled": True, "token": "secreto-de-metricas"})
+    data = api("GET", "/settings").get_json()
+    assert data["settings"]["metrics"]["token"] == "********" and data["settings"]["security"]["admin_tokens"]
+    assert data["origins"]["security.admin_tokens"] == "web"
+    resp = api("PATCH", "/settings", js={"app_name": "Archivo", "metrics": {"token": "********"}})
+    assert resp.status_code == 200, resp.get_json()
+    assert resp.get_json()["settings"]["app_name"] == "Archivo"
+    with api.app.test_request_context():
+        from storageweb.web.context import settings
+        assert settings()["metrics"]["token"] == "secreto-de-metricas"          # el tapado no se guarda
+    assert last_audit(api.app, "settings_updated")["detail"].startswith("api: app_name, metrics")
+    resp = api("PATCH", "/settings", js={"security": {"max_login_failures": -1}})
+    assert resp.status_code == 400 and resp.get_json()["field"] == "security.max_login_failures"
+    assert api("PATCH", "/settings", js={"storage": {"shares": []}}).status_code == 400
+
+
+def test_locked_settings_are_refused(write_config):
+    app = create_app(str(write_config({"security": {"admin_tokens": True}, "app_name": "Fijo"})))
+    app.testing = True
+    add_user(app, "root", role="admin")
+    token = api_token(app, "root", scope="admin", days=30)
+    client = app.test_client()
+    assert client.get(A + "/settings", headers=_bearer(token)).get_json()["locked"]["app_name"] == "file"
+    resp = client.patch(A + "/settings", headers=_bearer(token), data=json.dumps({"app_name": "Otro"}),
+                        content_type="application/json")
+    assert resp.status_code == 400 and resp.get_json()["field"] == "app_name"

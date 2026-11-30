@@ -19,8 +19,8 @@ from ...i18n import _, ngettext
 from ..context import boot_config, get_db, settings
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
-from ..guards import (audit_event, audit_path, client_ip, login_required, root_perms, safe_next, transfer_guard,
-                      wants_json)
+from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, root_perms, safe_next,
+                      transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -57,9 +57,10 @@ def _perms(root: dict) -> frozenset[str]:
 def _require(root: dict, perm: str) -> None:
     if perm in _perms(root):
         return
+    reason = missing_reason(root, (perm,))    # en X-StorageWeb-Reason, como en la unidad de red (read_only…)
     if root["read_only"] and perm != "download":
-        abort(403, description=_("This folder is read-only."))
-    abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[perm]).lower()))
+        deny(403, reason, _("This folder is read-only."))
+    deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[perm]).lower()))
 
 
 _audit = audit_path
@@ -97,6 +98,20 @@ def _entry_json(e: dict, **extra) -> dict:
     """Un elemento de un listado o de una búsqueda en el JSON de la API (el mismo formato en los dos)."""
     return {"name": e["name"], "type": "dir" if e["is_dir"] else "file", "size": e["bytes"],
             "modified": iso_from_ts(e["ts"]), **extra}
+
+
+def _api() -> bool:
+    """La petición es de un programa (token de API) o del JavaScript (pide JSON): la respuesta, en JSON y con su código
+    HTTP. Si no, la web: un aviso y vuelta a la carpeta."""
+    return g.get("api_token") is not None or wants_json()
+
+
+def _failed(message: str, status: int):
+    """Un fallo de una acción: JSON con su código para un programa; un aviso para la web (la página vuelve)."""
+    if _api():
+        return jsonify(error=message), status
+    flash(message, "error")
+    return None
 
 
 def _require_dir(root: dict, rel: str) -> None:
@@ -344,7 +359,7 @@ def upload(root, sub):
         metrics.inc("storageweb_upload_bytes_total", size, via="web")
         _audit("upload", r, final, detail=str(size))
 
-    if wants_json():
+    if _api():
         return jsonify(saved=saved, errors=errors), (200 if saved or not errors else 400)
     flash_outcome(ngettext("%(num)d file uploaded.", "%(num)d files uploaded.", len(saved)) if saved else None,
                   errors)
@@ -368,14 +383,18 @@ def mkdir(root, sub):
         storage.check_visible_name(settings(), new_rel)
         r["backend"].mkdir(new_rel)
         _audit("mkdir", r, new_rel)
+        if _api():
+            return jsonify(name=name, path=new_rel), 201
         flash(_("Folder «%(name)s» created.", name=name), "info")
     except ValueError as exc:
-        flash(str(exc), "error")
+        answer = _failed(str(exc), 400)
     except FileExistsError:
-        flash(_("An item with that name already exists."), "error")
+        answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        flash(_("Could not create the folder: %(error)s", error=_reason(exc)), "error")
-    return _back(r, rel)
+        answer = _failed(_("Could not create the folder: %(error)s", error=_reason(exc)), 502)
+    else:
+        answer = None
+    return answer or _back(r, rel)
 
 
 @bp.route("/rename/<root>/<path:sub>", methods=["POST"])
@@ -393,14 +412,18 @@ def rename(root, sub):
         r["backend"].rename(rel, new_name)
         files_core.path_moved(get_db(), g.user, r["name"], rel, r["name"], backends.join_rel(parent, new_name))
         _audit("rename", r, rel, detail=new_name)
+        if _api():
+            return jsonify(name=new_name, path=backends.join_rel(parent, new_name))
         flash(_("Renamed."), "info")
     except ValueError as exc:
-        flash(str(exc), "error")
+        answer = _failed(str(exc), 400)
     except FileExistsError:
-        flash(_("An item with that name already exists."), "error")
+        answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        flash(_("Could not rename: %(error)s", error=_reason(exc)), "error")
-    return _back(r, parent)
+        answer = _failed(_("Could not rename: %(error)s", error=_reason(exc)), 502)
+    else:
+        answer = None
+    return answer or _back(r, parent)
 
 
 @bp.route("/delete/<root>/<path:sub>", methods=["POST"])
@@ -421,11 +444,13 @@ def delete(root, sub):
     try:
         to_trash = trash.discard(get_db(), settings(), r, rel, g.user, forever=forever)
         _audit("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
+        if _api():
+            return jsonify(path=rel, trash=to_trash)
         flash(_("«%(name)s» moved to the trash.", name=backends.name_of(rel)) if to_trash
               else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
               else _("«%(name)s» deleted.", name=backends.name_of(rel)), "info")
     except (OSError, backends.BackendError, PathError) as exc:
-        flash(_("Could not delete: %(error)s", error=_reason(exc)), "error")
+        return _failed(_("Could not delete: %(error)s", error=_reason(exc)), 502) or _back(r, parent)
     return _back(r, parent)
 
 
@@ -473,7 +498,7 @@ def transfer():
             errors.append(str(exc))
             continue
         done.append(backends.name_of(new_rel))
-    if wants_json():
+    if _api():
         return jsonify(done=done, errors=errors), (200 if done or not errors else 400)
     flash_outcome((ngettext("%(num)d item moved.", "%(num)d items moved.", len(done)) if move
                    else ngettext("%(num)d item copied.", "%(num)d items copied.", len(done))) if done else None, errors)

@@ -24,5 +24,15 @@
       "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
       "mermaid/mermaid.min.js": "336df803d87a38b70a01e736e666c8f7601d2ce42f5e47c8fafe5d721074b9a3"
     }
+  },
+  "scalar": {
+    "package": "@scalar/api-reference",
+    "advisories": "@scalar/api-reference",
+    "version": "1.79.0",
+    "setting": "security.api_explorer",
+    "files": {
+      "scalar/package.json": "f7e24aeb03a0f8e0ee0ccf226ae5cf009e2d19575fe554122277908e7d43c1a7",
+      "scalar/standalone.js": "77dc08fadda089afc186306e8d742ec6340a5a0a0132261d0c595856649a2681"
+    }
   }
 }

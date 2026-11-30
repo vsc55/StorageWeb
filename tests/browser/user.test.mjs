@@ -537,3 +537,14 @@ test("sesión cerrada con la página abierta: el JavaScript avisa una vez y llev
   noErrors(page);
   await page.login(BASE, "ana", PASSWORD);                            // para lo que venga detrás
 });
+
+test("explorador de la API: Scalar carga la especificación de este servidor sin salir de él", async () => {
+  await page.go(`${BASE}/api/v1/docs`);
+  await page.waitFor("!!document.querySelector('.scalar-app') && document.body.innerText.includes('Consultar')", 20000);
+  // Nada de fuera: ni fuentes, ni telemetría, ni el asistente (la CSP lo bloquearía y la consola lo diría)
+  const external = await page.evaluate(
+    "performance.getEntriesByType('resource').map((e) => e.name).filter((u) => !u.startsWith(location.origin))");
+  assert.deepEqual(external, []);
+  assert.equal(await page.evaluate("document.body.innerText.includes('Ask AI')"), false);
+  noErrors(page);
+});

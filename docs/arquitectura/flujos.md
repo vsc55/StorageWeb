@@ -112,4 +112,4 @@ flowchart LR
 Las tareas se registran solas (`@maintenance.task` en el módulo de `core` de cada una) con su intervalo de serie
 (`minutes`, que cambia `maintenance.schedule`) o el de un ajuste de otra página (`every`), y lo que necesitan activado
 (`needs`). No se ejecuta nada desde las peticiones: solo el programador y *Ejecutar ahora*. Cómo funciona con detalle
-y lo que ve el administrador, en [Tareas de mantenimiento](../administracion/mantenimiento.md).
+y lo que ve el administrador, en [Tareas de mantenimiento](../administracion/sistema/mantenimiento.md).

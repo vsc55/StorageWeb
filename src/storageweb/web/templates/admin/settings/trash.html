@@ -17,6 +17,9 @@
     <label class="check span2"><input{{ lock('trash.counts_quota') }} type="checkbox" name="trash_counts_quota" {% if tr.counts_quota %}checked{% endif %}>
       <span>{{ _("The trash counts for the quota") }} {{ origin('trash.counts_quota') }}
         <small class="muted">{{ _("Off: deleting frees the quota at once and restoring needs it to fit.") }}</small></span></label>
+    <label class="check span2"><input{{ lock('trash.replaced_folders') }} type="checkbox" name="trash_replaced_folders" {% if tr.replaced_folders %}checked{% endif %}>
+      <span>{{ _("Replaced folders go to the trash") }} {{ origin('trash.replaced_folders') }}
+        <small class="muted">{{ _("Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) removes it with everything inside. On: it goes to the trash; off: it is deleted for good. Overwritten files never go to the trash.") }}</small></span></label>
     {% if not cfg.permissions.user.trash %}
     <p class="span2 muted small">{{ _("The «User» role cannot see the trash now: only administrators restore. Give the permission «See the trash» to a role (and that role to a group) so that its people see what they deleted.") }}
       <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>

@@ -21,18 +21,21 @@ docker run -d -p 8080:8080 -v storageweb-data:/data \
   ghcr.io/vsc55/storageweb:latest
 ```
 
-En producción, ponlo detrás de un proxy con HTTPS ([guía](docs/administracion/https.md)).
+En producción, ponlo detrás de un proxy con HTTPS ([guía](docs/instalacion/https.md)).
 
 ## Documentación
 
 La documentación completa se publica en GitHub Pages con cada release. También se puede leer en [`docs/`](docs/index.md) o servir en local con `mkdocs serve`.
 
-| | |
+| Para | Documentación |
 |---|---|
-| **Usar** | [Guía de uso](docs/uso/index.md) |
-| **Instalar y operar** | [Instalación](docs/administracion/instalacion.md) · [Docker](docs/administracion/docker.md) · [Gentoo](docs/administracion/gentoo.md) · [HTTPS](docs/administracion/https.md) · [Configuración](docs/administracion/configuracion.md) · [Entra ID](docs/administracion/entra-id.md) · [Usuarios y permisos](docs/administracion/usuarios-y-permisos.md) · [Copias de seguridad](docs/administracion/copias-seguridad.md) · [Actualización](docs/administracion/actualizacion.md) · [Seguridad](docs/administracion/seguridad.md) · [Problemas](docs/administracion/solucion-problemas.md) |
-| **Referencia** | [Configuración](docs/referencia/configuracion.md) · [CLI](docs/referencia/cli.md) · [API](docs/referencia/api.md) · [Auditoría](docs/referencia/auditoria.md) · [Rutas](docs/referencia/rutas.md) |
-| **Arquitectura** | [Visión general](docs/arquitectura/index.md) · [Flujos](docs/arquitectura/flujos.md) · [Datos](docs/arquitectura/datos.md) · [Modelo de seguridad](docs/arquitectura/seguridad.md) · [Decisiones (ADR)](docs/arquitectura/decisiones/index.md) |
+| **Empezar** | [Qué es](docs/index.md) · [Conceptos](docs/empezar/conceptos.md) · [Arranque rápido](docs/empezar/arranque-rapido.md) |
+| **Usar** | [Guía de uso](docs/uso/index.md) · [Unidad de red](docs/uso/unidad-de-red.md) · [Extensión de VS Code](docs/uso/vscode.md) |
+| **Instalar** | [Requisitos y método](docs/instalacion/index.md) · [Docker](docs/instalacion/docker.md) · [Windows](docs/instalacion/windows.md) · [Gentoo](docs/instalacion/gentoo.md) · [HTTPS](docs/instalacion/https.md) · [Primera configuración](docs/instalacion/configuracion.md) · [Actualizar](docs/instalacion/actualizacion.md) |
+| **Administrar** | [La administración](docs/administracion/index.md): personas, acceso, seguridad y sistema, en el mismo orden que la aplicación |
+| **Operar** | [Lista para producción](docs/operacion/produccion.md) · [Solución de problemas](docs/operacion/solucion-problemas.md) |
+| **Referencia** | [Ajustes](docs/referencia/configuracion.md) · [CLI](docs/referencia/cli.md) · [API](docs/referencia/api.md) · [Códigos de error](docs/referencia/codigos-de-error.md) · [Auditoría](docs/referencia/auditoria.md) · [Rutas](docs/referencia/rutas.md) |
+| **Arquitectura** | [Visión general](docs/arquitectura/index.md) · [Flujos](docs/arquitectura/flujos.md) · [Datos](docs/arquitectura/datos.md) · [Modelo de amenazas](docs/arquitectura/seguridad.md) · [Decisiones (ADR)](docs/arquitectura/decisiones/index.md) |
 | **Desarrollar** | [Entorno y convenciones](docs/desarrollo/index.md) · [Extender](docs/desarrollo/extender.md) · [Documentación](docs/desarrollo/documentacion.md) · [Releases](docs/desarrollo/releases.md) |
 
 ## Desarrollo

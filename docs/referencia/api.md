@@ -2,44 +2,526 @@
 
 # Referencia de la API
 
-API JSON de StorageWeb. La usa la propia interfaz web para las subidas por partes.
+La API REST de StorageWeb, versionada en **`/api/v1`**: lo que hacen los programas y los scripts con los
+archivos (consultar, descargar, subir, crear carpetas, renombrar, mover, copiar, eliminar, ZIP, buscar y subidas
+grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus tareas en segundo plano)
+y, en **`/api/v1/admin`**, la administración (personas, grupos, roles, carpetas compartidas, sesiones, tokens,
+bloqueos de IP, auditoría, mantenimiento, copias y ajustes). Cómo empezar, con ejemplos en `curl`, PowerShell y
+Python, en la guía [Programas y scripts](../uso/api.md).
 
-**Autenticación:** cookie de sesión (`storageweb_session`) obtenida al iniciar sesión en la web.
-Las peticiones que modifican datos (POST, PUT, DELETE) requieren además la cabecera
-`X-CSRF-Token` con el valor de `<meta name="csrf-token">` de cualquier página.
+**Autenticación:** un **token de API** personal (`sw_…`, *Mi perfil → Tokens de API*) en la cabecera
+`Authorization: Bearer sw_…`. Sin cookies ni CSRF. Un token de **lectura** solo consulta, descarga y busca; uno de
+**lectura y escritura** también cambia cosas. En todo caso, con los permisos de su dueño **ahora** (su rol, sus
+grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CSRF-Token`.
 
-**Errores:** siempre JSON, con la forma `{"error": "mensaje"}` (y campos extra en algunos casos).
+**Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
+alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens`); solo los crea un
+administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
+unas redes (`security.admin_token_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
+alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
+administrador. Cada operación hace las mismas comprobaciones que su página y queda en la auditoría con el nombre del
+token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
+web. El perfil (contraseña propia, verificación en dos pasos, tokens) nunca se usa con un token.
 
-La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).
+**Rutas:** `{root}` es una carpeta de StorageWeb (`home`, la personal, o el nombre de una compartida; las tuyas
+en `GET /api/v1/roots`) y `{path}`, la ruta dentro de ella, que puede tener barras (`Proyectos/2026/informe.pdf`),
+con cada trozo codificado en la URL (`%20` para un espacio). Hay dos recursos por ruta: **`/files/…`**, el
+elemento (sus datos, el contenido de una carpeta, crear, renombrar, mover, eliminar), y **`/content/…`**, los bytes
+de un archivo (descargar y escribir).
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| `GET` | `/healthz` | Estado del servicio |
-| `POST` | `/api/uploads` | Iniciar una subida |
-| `GET` | `/api/uploads/{upload_id}` | Estado de una subida |
-| `PUT` | `/api/uploads/{upload_id}` | Enviar una parte |
-| `DELETE` | `/api/uploads/{upload_id}` | Cancelar una subida |
-| `POST` | `/api/uploads/{upload_id}/complete` | Finalizar una subida |
-| `POST` | `/api/uploads/report` | Contar una subida perdida |
-| `POST` | `/connect/token` | Canjear la autorización de una aplicación |
+**Cuerpos:** JSON (`Content-Type: application/json`), salvo subir archivos (`multipart/form-data`) y escribir un
+archivo o una parte (los bytes tal cual). **Respuestas:** JSON, salvo las descargas. **Errores:** su código HTTP y
+`{"error": "mensaje"}`; si el motivo es de los conocidos, también la cabecera `X-StorageWeb-Reason` (ver
+[Códigos de error](codigos-de-error.md)).
 
-## `GET /healthz`
+**Versiones:** lo que cambie de forma incompatible irá a `/api/v2`, y `/api/v1` seguirá funcionando. Lo que se
+añada (un campo, un parámetro opcional) llega a `/api/v1` sin romper nada: un cliente debe ignorar los campos que no
+conozca. Las direcciones de la web (`/f/…`, `/download/…`) también aceptan un token, pero son de la web y pueden
+cambiar: un programa debe usar `/api/v1`.
 
-**Estado del servicio.** Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
+Para explorarla con ejemplos en varios lenguajes, el [explorador de la API](explorador.html); para **probar** las operaciones contra tu servidor, el de tu servidor: `https://tu-servidor/api/v1/docs`.
 
-Autenticación: ninguna
+La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1): se abre en cualquier herramienta de OpenAPI (Swagger UI, Postman, Insomnia…) y sirve para generar un cliente.
+
+## Todas las operaciones
+
+*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, además, administra). *Permiso*: el del rol y la carpeta de su dueño, ver [Roles y permisos](../administracion/personas/roles.md); «—», basta con entrar en la carpeta.
+
+**Consultar**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Mis carpetas de StorageWeb](#roots) | `GET /api/v1/roots` | lectura | — |
+| [Un archivo, o una carpeta con su contenido](#getItem) | `GET /api/v1/files/{root}/{path}` | lectura | — |
+| [Descargar un archivo](#download) | `GET /api/v1/content/{root}/{path}` | lectura | `download` |
+| [Una carpeta en ZIP](#zipFolder) | `GET /api/v1/zip/{root}/{path}` | lectura | `download` |
+| [Varios en un ZIP](#zipItems) | `POST /api/v1/zip` | lectura | `download` |
+| [Buscar por nombre](#search) | `GET /api/v1/search` | lectura | — |
+
+**Cambiar**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Crear una carpeta o subir archivos en una carpeta](#createInFolder) | `POST /api/v1/files/{root}/{path}` | escritura | mkdir (carpeta) · upload (archivos) |
+| [Renombrar o mover](#updateItem) | `PATCH /api/v1/files/{root}/{path}` | escritura | rename · mover: rename (misma carpeta) o download + delete + upload |
+| [Eliminar](#deleteItem) | `DELETE /api/v1/files/{root}/{path}` | escritura | `delete` |
+| [Escribir un archivo en una ruta](#writeFile) | `PUT /api/v1/content/{root}/{path}` | escritura | upload (y delete, si sustituye) |
+| [Mover o copiar varios](#transfer) | `POST /api/v1/transfers` | escritura | copiar: download + upload · mover: rename (misma carpeta) o download + delete + upload |
+
+**Subidas por partes**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Empezar una subida por partes](#uploadStart) | `POST /api/v1/uploads` | escritura | `upload` |
+| [Estado de una subida](#uploadStatus) | `GET /api/v1/uploads/{upload_id}` | escritura | `upload` |
+| [Enviar una parte](#uploadChunk) | `PUT /api/v1/uploads/{upload_id}` | escritura | `upload` |
+| [Cancelar una subida](#uploadCancel) | `DELETE /api/v1/uploads/{upload_id}` | escritura | `upload` |
+| [Terminar una subida](#uploadComplete) | `POST /api/v1/uploads/{upload_id}/complete` | escritura | `upload` |
+
+**Papelera**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Lo que hay en mi papelera](#trashList) | `GET /api/v1/trash` | lectura | `trash` |
+| [Un elemento de la papelera](#trashGet) | `GET /api/v1/trash/{uid}` | lectura | `trash` |
+| [Eliminar de la papelera para siempre](#trashPurge) | `DELETE /api/v1/trash/{uid}` | escritura | `trash` |
+| [Descargar algo de la papelera sin restaurarlo](#trashDownload) | `GET /api/v1/trash/{uid}/content` | lectura | trash + download |
+| [Restaurar](#trashRestore) | `POST /api/v1/trash/{uid}/restore` | escritura | `trash` |
+| [Vaciar la papelera](#trashEmpty) | `POST /api/v1/trash/empty` | escritura | `trash` |
+
+**Enlaces**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Mis enlaces para compartir](#linksList) | `GET /api/v1/links` | lectura | — |
+| [Crear un enlace para compartir](#linksCreate) | `POST /api/v1/links` | escritura | share + download (descarga) · share + upload (buzón) |
+| [Un enlace](#linksGet) | `GET /api/v1/links/{uid}` | lectura | — |
+| [Dejar de compartir](#linksRevoke) | `DELETE /api/v1/links/{uid}` | escritura | — |
+| [Lo que ha pasado con un enlace](#linksActivity) | `GET /api/v1/links/{uid}/activity` | lectura | — |
+
+**Tareas**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Mis tareas en segundo plano](#jobsList) | `GET /api/v1/jobs` | lectura | — |
+| [Cómo va una tarea](#jobsGet) | `GET /api/v1/jobs/{job_id}` | lectura | — |
+| [Cancelar una tarea](#jobsCancel) | `POST /api/v1/jobs/{job_id}/cancel` | escritura | — |
+
+**Personas**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Las cuentas](#adminUsersList) | `GET /api/v1/admin/users` | administración | — |
+| [Crear una cuenta](#adminUsersCreate) | `POST /api/v1/admin/users` | administración | — |
+| [Una cuenta](#adminUsersGet) | `GET /api/v1/admin/users/{uid}` | administración | — |
+| [Cambiar una cuenta](#adminUsersUpdate) | `PATCH /api/v1/admin/users/{uid}` | administración | — |
+| [Eliminar una cuenta](#adminUsersDelete) | `DELETE /api/v1/admin/users/{uid}` | administración | — |
+| [Poner una contraseña nueva](#adminUsersPassword) | `PUT /api/v1/admin/users/{uid}/password` | administración | — |
+| [Quitar la verificación en dos pasos](#adminUsersMfaReset) | `DELETE /api/v1/admin/users/{uid}/mfa` | administración | — |
+| [Los grupos](#adminGroupsList) | `GET /api/v1/admin/groups` | administración | — |
+| [Crear un grupo](#adminGroupsCreate) | `POST /api/v1/admin/groups` | administración | — |
+| [Un grupo](#adminGroupsGet) | `GET /api/v1/admin/groups/{uid}` | administración | — |
+| [Cambiar un grupo](#adminGroupsUpdate) | `PATCH /api/v1/admin/groups/{uid}` | administración | — |
+| [Eliminar un grupo](#adminGroupsDelete) | `DELETE /api/v1/admin/groups/{uid}` | administración | — |
+| [Los miembros de un grupo](#adminGroupsMembers) | `GET /api/v1/admin/groups/{uid}/members` | administración | — |
+| [Añadir a alguien a un grupo](#adminGroupsMemberAdd) | `POST /api/v1/admin/groups/{uid}/members` | administración | — |
+| [Dejar exactamente estos miembros](#adminGroupsMembersReplace) | `PUT /api/v1/admin/groups/{uid}/members` | administración | — |
+| [Quitar a alguien de un grupo](#adminGroupsMemberRemove) | `DELETE /api/v1/admin/groups/{uid}/members/{user_uid}` | administración | — |
+
+**Acceso**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [El acceso de un grupo a las carpetas compartidas](#adminGroupsAccess) | `PUT /api/v1/admin/groups/{uid}/access` | administración | — |
+| [Los roles](#adminRolesList) | `GET /api/v1/admin/roles` | administración | — |
+| [Crear un rol](#adminRolesCreate) | `POST /api/v1/admin/roles` | administración | — |
+| [Un rol](#adminRolesGet) | `GET /api/v1/admin/roles/{key}` | administración | — |
+| [Cambiar un rol](#adminRolesUpdate) | `PATCH /api/v1/admin/roles/{key}` | administración | — |
+| [Eliminar un rol propio](#adminRolesDelete) | `DELETE /api/v1/admin/roles/{key}` | administración | — |
+| [El rol de las cuentas nuevas](#adminRolesDefault) | `PUT /api/v1/admin/roles/default` | administración | — |
+| [Las carpetas compartidas](#adminSharesList) | `GET /api/v1/admin/shares` | administración | — |
+| [Crear una carpeta compartida](#adminSharesCreate) | `POST /api/v1/admin/shares` | administración | — |
+| [Una carpeta compartida](#adminSharesGet) | `GET /api/v1/admin/shares/{name}` | administración | — |
+| [Cambiar una carpeta compartida](#adminSharesUpdate) | `PATCH /api/v1/admin/shares/{name}` | administración | — |
+| [Dejar de compartir una carpeta](#adminSharesDelete) | `DELETE /api/v1/admin/shares/{name}` | administración | — |
+| [Los enlaces para compartir de todos](#adminLinksList) | `GET /api/v1/admin/links` | administración | — |
+| [Un enlace de quien sea](#adminLinksGet) | `GET /api/v1/admin/links/{uid}` | administración | — |
+| [Dejar de compartir el enlace de otra persona](#adminLinksRevoke) | `DELETE /api/v1/admin/links/{uid}` | administración | — |
+| [Lo que ha pasado con un enlace de quien sea](#adminLinksActivity) | `GET /api/v1/admin/links/{uid}/activity` | administración | — |
+
+**Seguridad**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Las sesiones abiertas de una cuenta](#adminUsersSessions) | `GET /api/v1/admin/users/{uid}/sessions` | administración | — |
+| [Cerrar las sesiones de una cuenta](#adminUsersSessionsClose) | `DELETE /api/v1/admin/users/{uid}/sessions` | administración | — |
+| [Los tokens de API de una cuenta](#adminUsersTokens) | `GET /api/v1/admin/users/{uid}/tokens` | administración | — |
+| [Las sesiones abiertas](#adminSessionsList) | `GET /api/v1/admin/sessions` | administración | — |
+| [Cerrar una sesión](#adminSessionsClose) | `DELETE /api/v1/admin/sessions/{sid}` | administración | — |
+| [Los tokens de API](#adminTokensList) | `GET /api/v1/admin/tokens` | administración | — |
+| [Revocar un token](#adminTokensRevoke) | `DELETE /api/v1/admin/tokens/{token_id}` | administración | — |
+| [Las IP bloqueadas y las permitidas](#adminIpRulesList) | `GET /api/v1/admin/ip-rules` | administración | — |
+| [Bloquear o permitir una IP o red](#adminIpRulesAdd) | `POST /api/v1/admin/ip-rules` | administración | — |
+| [Quitar un bloqueo o un permiso](#adminIpRulesRemove) | `DELETE /api/v1/admin/ip-rules/{rule_id}` | administración | — |
+| [El registro de auditoría](#adminAuditList) | `GET /api/v1/admin/audit` | administración | — |
+| [Exportar la auditoría en CSV](#adminAuditCsv) | `GET /api/v1/admin/audit.csv` | administración | — |
+| [Borrar lo más antiguo de la auditoría](#adminAuditPurge) | `POST /api/v1/admin/audit/purge` | administración | — |
+
+**Sistema**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Las tareas de mantenimiento](#adminMaintenanceTasks) | `GET /api/v1/admin/maintenance/tasks` | administración | — |
+| [Las últimas ejecuciones de una tarea](#adminMaintenanceHistory) | `GET /api/v1/admin/maintenance/tasks/{name}/history` | administración | — |
+| [Ejecutar tareas de mantenimiento ahora](#adminMaintenanceRun) | `POST /api/v1/admin/maintenance/runs` | administración | — |
+| [Compactar la base de datos](#adminMaintenanceVacuum) | `POST /api/v1/admin/maintenance/vacuum` | administración | — |
+| [Las copias de seguridad](#adminBackupsList) | `GET /api/v1/admin/backups` | administración | — |
+| [Hacer una copia de seguridad ahora](#adminBackupsCreate) | `POST /api/v1/admin/backups` | administración | — |
+| [Eliminar una copia de seguridad](#adminBackupsDelete) | `DELETE /api/v1/admin/backups/{name}` | administración | — |
+| [Los ajustes](#adminSettingsGet) | `GET /api/v1/admin/settings` | administración | — |
+| [Cambiar ajustes](#adminSettingsUpdate) | `PATCH /api/v1/admin/settings` | administración | — |
+
+**Servicio**
+
+| Operación | Método y ruta | Token | Permiso |
+|---|---|---|---|
+| [Estado del servicio](#health) | `GET /healthz` | no hace falta |  |
+| [Canjear la autorización de una aplicación](#connectToken) | `POST /connect/token` | no hace falta |  |
+
+
+## Consultar
+
+Carpetas, archivos, descargas, ZIP y búsqueda (basta un token de lectura).
+
+### Mis carpetas de StorageWeb {#roots}
+
+`GET /api/v1/roots`
+
+La personal (`home`) y las compartidas a las que entras, con lo que puedes hacer en cada una. Es por donde empieza un programa.
+
+Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Servicio operativo — `status` |
-| `503` | La base de datos no responde — `status`, `detail` |
+| `200` | Las carpetas — `roots` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 
-## `POST /api/uploads`
+### Un archivo, o una carpeta con su contenido {#getItem}
 
-**Iniciar una subida.** Valida el permiso de subida, el nombre, el tamaño máximo por archivo y el espacio libre, y crea
-un fichero temporal vacío. También elimina las subidas sin actividad desde hace más de 24 h.
+`GET /api/v1/files/{root}/{path}`
 
-Autenticación: `csrf`, `session`
+Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
+`/api/v1/files/{root}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
+`offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
+carpetas internas de StorageWeb (la papelera, las subidas a medias).
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+| `sort` | consulta | Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero |
+| `order` | consulta | `desc` = al revés |
+| `limit` | consulta | Cuántos elementos como mucho (de serie y como máximo, 10000) |
+| `offset` | consulta | Desde cuál (0 = el primero) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El archivo (`Entry`) o la carpeta (`Entry` y además `permissions`, `space`, `quota`, `total`, `offset` y `entries`) |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+
+### Descargar un archivo {#download}
+
+`GET /api/v1/content/{root}/{path}`
+
+Los bytes del archivo, como adjunto. Admite **`Range`** para reanudar una descarga cortada (`206`) y lleva
+`ETag` y `Last-Modified`: con `If-None-Match` (el `etag`), `304` si no ha cambiado. Una carpeta se descarga
+con `/api/v1/zip`. Si su dueño pierde el acceso o se desactiva su cuenta durante una descarga larga, se corta.
+
+Token: **lectura** · permiso: `download`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+| `Range` | cabecera | `bytes=1048576-` para seguir desde el primer MB |
+| `If-None-Match` | cabecera | El `etag` que ya tienes: `304` si no ha cambiado |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El archivo entero |
+| `206` | El trozo pedido con `Range` |
+| `304` | No ha cambiado desde ese `etag` |
+| `400` | Es una carpeta |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `416` | El `Range` está fuera del archivo |
+
+### Una carpeta en ZIP {#zipFolder}
+
+`GET /api/v1/zip/{root}/{path}`
+
+La carpeta (o el archivo) y todo lo que tiene dentro, en un ZIP que se genera mientras se descarga (sin
+límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{root}/` comprime la carpeta entera.
+Sin lo oculto para todos.
+
+Token: **lectura** · permiso: `download`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El ZIP |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Varios en un ZIP {#zipItems}
+
+`POST /api/v1/zip`
+
+Los elementos elegidos (pueden ser de carpetas de StorageWeb distintas) en un solo ZIP.
+
+Token: **lectura** · permiso: `download`
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `items` * | lista de objetos |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El ZIP |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | Alguno de los elementos no existe |
+
+### Buscar por nombre {#search}
+
+`GET /api/v1/search`
+
+Archivos y carpetas cuyo nombre contiene todas las palabras de `q`, sin distinguir mayúsculas ni tildes, en
+todas tus carpetas o solo bajo una (`root` y `path`). Se para al llegar a `storage.search_max_results`
+resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
+entonces `truncated` es `true`.
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `q` * | consulta | El texto a buscar |
+| `root` | consulta | Solo en esta carpeta de StorageWeb |
+| `path` | consulta | Y solo bajo esta ruta (con `root`) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Lo encontrado — `query`, `truncated`, `items` |
+| `400` | Falta `q` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Cambiar
+
+Subir, escribir, crear carpetas, renombrar, mover, copiar y eliminar (token de lectura y escritura).
+
+### Crear una carpeta o subir archivos en una carpeta {#createInFolder}
+
+`POST /api/v1/files/{root}/{path}`
+
+En la carpeta `{path}` (`/api/v1/files/{root}/` = la raíz), según lo que se mande:
+
+- **JSON `{"folder": "Nombre"}`**: crea una subcarpeta. `201` con sus datos y `Location`; `409` si ya existe.
+- **`multipart/form-data`** con uno o varios archivos en campos `files`: los sube. **Nunca sobrescribe**: si
+  ya hay uno con ese nombre, se guarda como `nombre (1).ext`. `201` si se subió alguno (`saved`, con sus datos
+  y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
+  ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
+
+Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `storage.max_file_size_mb` y la cuota.
+
+Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `folder` * | string | El nombre de la carpeta nueva (se sanea: sin barras ni caracteres no válidos) |
+
+Cuerpo (`multipart/form-data`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `files` * | lista de string | Los archivos, cada uno en un campo `files` |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | La carpeta creada (`Entry`, con `Location`), o lo subido: `saved` (lista de `Entry`) y `errors` (lista de `{name, error}`) |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
+| `413` | La petición supera `server.max_upload_mb` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+
+### Renombrar o mover {#updateItem}
+
+`PATCH /api/v1/files/{root}/{path}`
+
+Una de las dos cosas:
+
+- **`{"name": "nuevo.pdf"}`**: cambia el nombre, en la misma carpeta.
+- **`{"destination": {"root": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
+  StorageWeb o de otra), con todo lo de dentro si es una carpeta. Nunca sobrescribe (`409` si ya hay algo con
+  ese nombre en el destino). Cuenta la cuota del destino.
+
+Devuelve sus datos en el sitio nuevo. Sus favoritos y enlaces para compartir lo siguen.
+
+Token: **escritura** · permiso: rename · mover: rename (misma carpeta) o download + delete + upload
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `name` | string | El nombre nuevo (solo el nombre |
+| `destination` | object |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Hecho — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+
+### Eliminar {#deleteItem}
+
+`DELETE /api/v1/files/{root}/{path}`
+
+El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
+(`"trash": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
+siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `trash`) o eres
+administrador.
+
+Token: **escritura** · permiso: `delete`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+| `forever` | consulta | Eliminar para siempre, sin pasar por la papelera |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Eliminado — `root`, `path`, `trash` |
+| `400` | Una carpeta de StorageWeb entera no se elimina |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+
+### Escribir un archivo en una ruta {#writeFile}
+
+`PUT /api/v1/content/{root}/{path}`
+
+El cuerpo de la petición (los bytes tal cual) pasa a ser el archivo `{path}`: lo **crea** (`201`, con
+`Location`) o lo **sustituye** si ya existe (`200`; sustituir pide además el permiso de eliminar). La carpeta
+donde va tiene que existir (`409` si no). Para no pisar el cambio de otro:
+
+- **`If-Match: "<etag>"`**: solo si el archivo sigue siendo esa versión (`412` si cambió).
+- **`If-None-Match: *`**: solo si no existe todavía (`412` si ya existe).
+
+El archivo aparece de una vez, nunca a medias. Se comprueban el tamaño máximo (`413`) y la cuota, antes y al
+acabar (`507`). Para archivos de varios GB o conexiones que se cortan, mejor las subidas por partes.
+
+Token: **escritura** · permiso: upload (y delete, si sustituye)
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `root` * | ruta | `home` o el nombre de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+| `If-Match` | cabecera | El `etag` que conoces: solo se escribe si sigue siendo ese |
+| `If-None-Match` | cabecera | `*` = solo si no existe |
+
+Cuerpo (`application/octet-stream`): datos binarios.
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
+| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
+| `412` | No se cumple `If-Match` o `If-None-Match` |
+| `413` | Supera `storage.max_file_size_mb` o `server.max_upload_mb` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
+
+### Mover o copiar varios {#transfer}
+
+`POST /api/v1/transfers`
+
+Varios elementos (pueden ser de carpetas de StorageWeb distintas) a una carpeta. **Nunca sobrescribe**: lo que
+ya existe en el destino se queda como está y va en `errors`, igual que lo que no se pudo por otro motivo; lo
+demás se hace. Cuenta la cuota del destino. Las carpetas se mueven o copian enteras.
+
+Token: **escritura** · permiso: copiar: download + upload · mover: rename (misma carpeta) o download + delete + upload
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `action` * | string (move, copy) |  |
+| `items` * | lista de objetos | Lo que se mueve o copia: `[{"root": "home", "path": "a.txt"}, …]` |
+| `destination` * | object |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `root`, `path` y `error`), si se hizo alguno o no hubo errores — `done`, `errors` |
+| `400` | El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué) |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Subidas por partes
+
+Archivos grandes en trozos, que se pueden reanudar si se corta la conexión.
+
+### Empezar una subida por partes {#uploadStart}
+
+`POST /api/v1/uploads`
+
+Para archivos grandes o conexiones inestables: se declara el archivo, se envía en trozos (`PUT`) y se
+termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
+permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
+espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_stale_hours` sin
+moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
+
+Token: **escritura** · permiso: `upload`
 
 Cuerpo (`application/json`):
 
@@ -49,128 +531,1587 @@ Cuerpo (`application/json`):
 | `path` | string | Subcarpeta relativa dentro de `root` (vacío = raíz) |
 | `name` * | string | Nombre del archivo |
 | `size` * | integer | Tamaño total en bytes |
+| `folders` | string | Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`) |
 
 | Respuesta | Descripción |
 |---|---|
 | `201` | Subida creada — `id`, `name`, `size`, `received`, `chunk_size` |
-| `400` | Petición no válida (token CSRF, nombre, tamaño u offset) — `error` |
-| `401` | Sesión no iniciada — `error` |
-| `403` | Sin permiso de subida en esa carpeta (rol o carpeta de solo lectura) — `error` |
-| `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 | `413` | El archivo supera `storage.max_file_size_mb` — `error` |
-| `507` | No hay espacio suficiente en el servidor — `error` |
+| `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
 
-## `GET /api/uploads/{upload_id}`
+### Estado de una subida {#uploadStatus}
 
-**Estado de una subida.** Permite reanudar una subida interrumpida desde `received`.
+`GET /api/v1/uploads/{upload_id}`
 
-Autenticación: `session`
+Para reanudar una subida interrumpida desde `received`.
+
+Token: **escritura** · permiso: `upload`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `upload_id` * | path | Identificador devuelto al crear la subida |
+| `upload_id` * | ruta | Identificador devuelto al empezar la subida |
 
 | Respuesta | Descripción |
 |---|---|
 | `200` | Estado actual — `id`, `name`, `size`, `received`, `chunk_size` |
-| `401` | Sesión no iniciada — `error` |
-| `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 
-## `PUT /api/uploads/{upload_id}`
+### Enviar una parte {#uploadChunk}
 
-**Enviar una parte.** Añade el cuerpo de la petición (binario) al final del fichero temporal. `offset` debe ser igual
-a los bytes ya recibidos; si no, responde 409 con el valor correcto. El tamaño de la petición está
-limitado por `server.max_upload_mb`.
+`PUT /api/v1/uploads/{upload_id}`
 
-Autenticación: `csrf`, `session`
+Añade el cuerpo de la petición (binario) al final de lo recibido. `offset` debe ser igual a los bytes ya
+recibidos; si no, responde 409 con el valor correcto (`received`) para seguir desde ahí. Cada parte, como
+mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_upload_mb`).
+
+Token: **escritura** · permiso: `upload`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `upload_id` * | path | Identificador devuelto al crear la subida |
-| `offset` * | query | Posición en bytes donde empieza esta parte |
+| `upload_id` * | ruta | Identificador devuelto al empezar la subida |
+| `offset` * | consulta | Posición en bytes donde empieza esta parte |
 
 Cuerpo (`application/octet-stream`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
 | `200` | Parte guardada — `received` |
-| `400` | Petición no válida (token CSRF, nombre, tamaño u offset) — `error` |
-| `401` | Sesión no iniciada — `error` |
-| `403` | Sin permiso de subida en esa carpeta (rol o carpeta de solo lectura) — `error` |
-| `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
 | `413` | La parte supera `server.max_upload_mb` — `error` |
 
-## `DELETE /api/uploads/{upload_id}`
+### Cancelar una subida {#uploadCancel}
 
-**Cancelar una subida.** Borra el fichero temporal.
+`DELETE /api/v1/uploads/{upload_id}`
 
-Autenticación: `csrf`, `session`
+Borra lo recibido.
+
+Token: **escritura** · permiso: `upload`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `upload_id` * | path | Identificador devuelto al crear la subida |
+| `upload_id` * | ruta | Identificador devuelto al empezar la subida |
 
 | Respuesta | Descripción |
 |---|---|
 | `204` | Subida cancelada |
-| `401` | Sesión no iniciada — `error` |
-| `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 
-## `POST /api/uploads/{upload_id}/complete`
+### Terminar una subida {#uploadComplete}
 
-**Finalizar una subida.** Con todos los bytes recibidos, renombra de forma atómica el fichero temporal al nombre final.
+`POST /api/v1/uploads/{upload_id}/complete`
+
+Con todos los bytes recibidos, el archivo pasa a su sitio de una vez (nadie lo ve a medias). Se vuelve a
+comprobar la cuota (mientras subía, otras subidas pudieron llenarla: entonces 507 y la subida se descarta).
 Nunca sobrescribe: si el nombre existe, añade ` (1)`, ` (2)`…
 
-Autenticación: `csrf`, `session`
+Token: **escritura** · permiso: `upload`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `upload_id` * | path | Identificador devuelto al crear la subida |
+| `upload_id` * | ruta | Identificador devuelto al empezar la subida |
 
 | Respuesta | Descripción |
 |---|---|
 | `200` | Archivo guardado — `name`, `size` |
-| `401` | Sesión no iniciada — `error` |
-| `403` | Sin permiso de subida en esa carpeta (rol o carpeta de solo lectura) — `error` |
-| `404` | La subida o la carpeta no existe, o pertenece a otro usuario — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 | `409` | Faltan bytes por recibir — `error`, `received` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
 
-## `POST /api/uploads/report`
+## Papelera
 
-**Contar una subida perdida.** El cliente avisa de una subida que dio por perdida sin respuesta del servidor (la conexión se cortó): queda
-en la auditoría como `upload_failed` con detalle `client: <motivo>`. Lo que rechaza el propio servidor ya se
-audita solo. `id` (la subida, si llegó a empezar) o `root`, `path`, `folders` y `name`; `reason`, el motivo.
+Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `trash`).
 
-Autenticación: `csrf`, `session`
+### Lo que hay en mi papelera {#trashList}
+
+`GET /api/v1/trash`
+
+Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
+todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `key` para filtrar); `items`, una página
+(`more` = hay más: pide la siguiente con `offset`).
+
+Token: **lectura** · permiso: `trash`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `folder` | consulta | Solo lo de esa carpeta (la `key` de `folders`) |
+| `q` | consulta | Buscar por nombre (sin distinguir mayúsculas ni acentos) |
+| `sort` | consulta | Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero |
+| `order` | consulta | `desc` = al revés |
+| `limit` | consulta | Cuántos como mucho (de serie 100) |
+| `offset` | consulta | Desde cuál |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Las carpetas con algo borrado y una página de elementos — `folders`, `offset`, `more`, `items` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Un elemento de la papelera {#trashGet}
+
+`GET /api/v1/trash/{uid}`
+
+Sus datos y, si es una carpeta, lo que tiene dentro (`entries`; `path` para entrar en una subcarpeta).
+
+Token: **lectura** · permiso: `trash`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del elemento borrado |
+| `path` | consulta | Una subcarpeta de la carpeta borrada (vacío = ella) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Eliminar de la papelera para siempre {#trashPurge}
+
+`DELETE /api/v1/trash/{uid}`
+
+El elemento entero o, con `path`, solo algo de dentro de una carpeta borrada. No se puede deshacer.
+
+Token: **escritura** · permiso: `trash`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del elemento borrado |
+| `path` | consulta | Algo de dentro de la carpeta borrada |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Eliminado para siempre |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+
+### Descargar algo de la papelera sin restaurarlo {#trashDownload}
+
+`GET /api/v1/trash/{uid}/content`
+
+Un archivo tal cual; una carpeta, en ZIP. Con `path`, algo de dentro de una carpeta borrada.
+
+Token: **lectura** · permiso: trash + download
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del elemento borrado |
+| `path` | consulta | Algo de dentro de la carpeta borrada |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El archivo, o un ZIP (`application/zip`) |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Restaurar {#trashRestore}
+
+`POST /api/v1/trash/{uid}/restore`
+
+A su sitio o a otra carpeta:
+
+- **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
+  (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
+- **`{"destination": {"root": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
+
+Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
+
+Token: **escritura** · permiso: `trash`
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del elemento borrado |
 
 Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | string |  |
-| `root` | string |  |
-| `path` | string |  |
-| `folders` | string |  |
-| `name` | string |  |
-| `reason` | string | Hasta 200 caracteres |
+| `mode` | string (keep, replace) | Qué hacer si ya hay algo con ese nombre |
+| `destination` | object |  |
+| `path` | string | Algo de dentro de la carpeta borrada |
 
 | Respuesta | Descripción |
 |---|---|
-| `204` | Apuntado |
-| `400` | El cuerpo no es un objeto JSON |
-| `401` | Sesión no iniciada — `error` |
+| `200` | Dónde quedó — `root`, `path`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `mode` — `error` |
 
-## `POST /connect/token`
+### Vaciar la papelera {#trashEmpty}
 
-**Canjear la autorización de una aplicación.** Segundo paso de *conectar una aplicación iniciando sesión en el navegador* (OAuth con PKCE, la
+`POST /api/v1/trash/empty`
+
+Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `folder`). Puede ser mucho: es una
+**tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
+
+Token: **escritura** · permiso: `trash`
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `folder` | string | Solo lo de esa carpeta (la `key` de `GET /api/v1/trash`) |
+
+| Respuesta | Descripción |
+|---|---|
+| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
+| `400` | No hay nada que vaciar |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `429` | Ya tienes demasiadas tareas en marcha |
+
+## Enlaces
+
+Enlaces para compartir un archivo o una carpeta con quien no tiene cuenta.
+
+### Mis enlaces para compartir {#linksList}
+
+`GET /api/v1/links`
+
+Los que has creado, con su estado. Los de todos, un administrador en `GET /api/v1/admin/links`.
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `state` | consulta | Solo los de ese estado |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Los enlaces — `links` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+
+### Crear un enlace para compartir {#linksCreate}
+
+`POST /api/v1/links`
+
+Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
+**buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
+(también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
+*Acceso → Compartir* (`sharing.*`).
+
+Token: **escritura** · permiso: share + download (descarga) · share + upload (buzón)
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `root` * | string | La carpeta de StorageWeb |
+| `path` * | string | El archivo o la carpeta dentro de ella |
+| `mode` | string (download, upload) | De serie, `download` |
+| `days` | integer | Días hasta que caduca (dentro de lo que permite `sharing.max_days`) |
+| `password` | string | Contraseña para abrirlo (vacío = sin contraseña) |
+| `max_downloads` | integer | Descargas como mucho |
+| `note` | string | Una nota para ti |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | El enlace (`Link`) con su `url` — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Un enlace {#linksGet}
+
+`GET /api/v1/links/{uid}`
+
+Uno tuyo, con su dirección (`url`) si no está revocado. El de otra persona es `404` (un administrador lo ve en `/api/v1/admin/links/{uid}`).
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El enlace — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Dejar de compartir {#linksRevoke}
+
+`DELETE /api/v1/links/{uid}`
+
+El enlace deja de funcionar al momento; él y su historial se quedan (estado `revoked`).
+
+Token: **escritura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Revocado |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya estaba revocado |
+
+### Lo que ha pasado con un enlace {#linksActivity}
+
+`GET /api/v1/links/{uid}/activity`
+
+Cada vez que alguien lo abrió, falló la contraseña, descargó o subió algo, o se rechazó, con la IP y el navegador.
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Resumen y eventos — `summary`, `events` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Tareas
+
+Lo que tarda (vaciar la papelera, mantenimiento) va en segundo plano: aquí se sigue y se cancela.
+
+### Mis tareas en segundo plano {#jobsList}
+
+`GET /api/v1/jobs`
+
+Las que están en marcha y las que acabaron hace poco (vaciar la papelera, tareas de mantenimiento…). Viven en la memoria del servidor: un reinicio las borra.
+
+Token: **lectura**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Las tareas — `jobs` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+
+### Cómo va una tarea {#jobsGet}
+
+`GET /api/v1/jobs/{job_id}`
+
+Pregunta cada pocos segundos hasta que `state` deje de ser `running`; entonces `result` dice lo que hizo.
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `job_id` * | ruta | El `id` de la tarea |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cancelar una tarea {#jobsCancel}
+
+`POST /api/v1/jobs/{job_id}/cancel`
+
+Para antes del siguiente elemento (lo ya hecho, hecho está).
+
+Token: **escritura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `job_id` * | ruta | El `id` de la tarea |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Personas
+
+Administración: cuentas y grupos (token de administración).
+
+### Las cuentas {#adminUsersList}
+
+`GET /api/v1/admin/users`
+
+Todas las cuentas, por nombre, con filtros como la lista de *Personas → Usuarios*.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `q` | consulta | Buscar en el nombre de usuario, el nombre o el email |
+| `status` | consulta | Solo las activas o las desactivadas |
+| `source` | consulta | Solo las de ese origen (`local`, `pam`, `entra`…) |
+| `role` | consulta | Solo las de ese rol |
+| `group` | consulta | Solo las de ese grupo (su `uid`) |
+| `limit` | consulta | Cuántas como mucho (de serie 100) |
+| `offset` | consulta | Desde cuál |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `total`, `offset` y `users` — `total`, `offset`, `users` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Crear una cuenta {#adminUsersCreate}
+
+`POST /api/v1/admin/users`
+
+Como *Nuevo usuario*: las reglas de contraseña (*Seguridad → Contraseñas*) se aplican a las cuentas locales. `201` con la cuenta y `Location`.
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `username` * | string | Letras, cifras y `. _ @ + -` |
+| `password` | string | Solo en las cuentas que guardan contraseña (locales) |
+| `source` | string | De dónde es (de serie, el primer método de entrada: `local`) |
+| `role` | string | Su rol (de serie, `permissions.default_role`) |
+| `display_name` | string |  |
+| `email` | string |  |
+| `groups` | lista de string | Sus grupos a mano (los que no existan se crean) |
+| `home_path` | string | Carpeta personal propia (dentro de las carpetas permitidas) |
+| `enabled` | boolean | De serie, `true` |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Una cuenta {#adminUsersGet}
+
+`GET /api/v1/admin/users/{uid}`
+
+Sus datos y sus grupos (`memberships`, cada uno con `origin`: `manual` o `sync`, del proveedor).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cambiar una cuenta {#adminUsersUpdate}
+
+`PATCH /api/v1/admin/users/{uid}`
+
+Cambia lo que se mande; lo demás se queda. `enabled: false` cierra sus sesiones. `groups` sustituye sus grupos
+a mano (los que vienen del proveedor no se tocan). Las mismas reglas que la web: nadie se quita a sí mismo la
+administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el email de las
+cuentas que los toman del proveedor (Entra ID) no cambian.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `display_name` | string |  |
+| `email` | string |  |
+| `role` | string |  |
+| `enabled` | boolean |  |
+| `home_path` | string o null |  |
+| `quota_mb` | integer o null | Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie |
+| `groups` | lista de string |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Eliminar una cuenta {#adminUsersDelete}
+
+`DELETE /api/v1/admin/users/{uid}`
+
+La cuenta, sus sesiones y sus tokens. Sus archivos se quedan. No la propia ni el último administrador (`400`). Para cortar el paso a alguien de Entra ID, mejor desactivarla: si no, la vuelve a crear al entrar.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Eliminada |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Poner una contraseña nueva {#adminUsersPassword}
+
+`PUT /api/v1/admin/users/{uid}/password`
+
+Solo a otra cuenta local (la propia, en *Mi perfil*, con la actual). Cumple las reglas de contraseña y cierra sus sesiones; sus tokens siguen valiendo.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `password` * | string |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `sessions_closed`: cuántas sesiones se cerraron — `sessions_closed` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Quitar la verificación en dos pasos {#adminUsersMfaReset}
+
+`DELETE /api/v1/admin/users/{uid}/mfa`
+
+La aplicación, las passkeys y los códigos de recuperación de otra cuenta (perdió el móvil). No existe lo contrario: nadie activa la de otro.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `removed`: si tenía algo — `removed` |
+| `400` | La propia se quita en Mi perfil |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Los grupos {#adminGroupsList}
+
+`GET /api/v1/admin/groups`
+
+El de serie (`admins`) primero y luego por nombre, con cuántos miembros tiene cada uno.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `q` | consulta | Buscar en el nombre |
+| `source` | consulta | Solo los de ese origen (`local`, `entra`…) |
+| `status` | consulta |  |
+| `limit` | consulta |  |
+| `offset` | consulta |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `total`, `offset` y `groups` — `total`, `offset`, `groups` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Crear un grupo {#adminGroupsCreate}
+
+`POST /api/v1/admin/groups`
+
+Un grupo local (miembros a mano) o el de un proveedor (`source` + `external_id`, sus miembros llegan al entrar). Con `role` y `home_quota_mb` si se quiere.
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `name` * | string | En minúsculas: letras, cifras y `. _ @ + -` |
+| `label` | string |  |
+| `description` | string |  |
+| `source` | string | De serie, `local` |
+| `external_id` | string | El id del grupo en el proveedor (Entra ID: su object id) |
+| `role` | string | El rol que da a sus miembros (nunca `admin`) |
+| `home_quota_mb` | integer o null | La cuota de la carpeta personal de sus miembros |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | El grupo — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Un grupo {#adminGroupsGet}
+
+`GET /api/v1/admin/groups/{uid}`
+
+Sus datos, sus miembros y las carpetas compartidas a las que da acceso (`shares`, con `level`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El grupo — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cambiar un grupo {#adminGroupsUpdate}
+
+`PATCH /api/v1/admin/groups/{uid}`
+
+Lo que se mande. `enabled: false` lo conserva entero pero deja de dar carpetas, rol y cuota. El de serie (`admins`) no cambia.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `label` | string |  |
+| `description` | string |  |
+| `source` | string |  |
+| `external_id` | string o null |  |
+| `enabled` | boolean |  |
+| `role` | string o null | `null` o vacío = no da rol |
+| `home_quota_mb` | integer o null |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El grupo, cambiado — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Eliminar un grupo {#adminGroupsDelete}
+
+`DELETE /api/v1/admin/groups/{uid}`
+
+Las personas y los archivos no se tocan. El de serie no se elimina.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Eliminado |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Los miembros de un grupo {#adminGroupsMembers}
+
+`GET /api/v1/admin/groups/{uid}/members`
+
+Cada uno con `origin`: `manual` (puesto a mano) o `sync` (del proveedor).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Los miembros — `members` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Añadir a alguien a un grupo {#adminGroupsMemberAdd}
+
+`POST /api/v1/admin/groups/{uid}/members`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `user` * | string | Su `uid` o su nombre de usuario |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | Los miembros |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Dejar exactamente estos miembros {#adminGroupsMembersReplace}
+
+`PUT /api/v1/admin/groups/{uid}/members`
+
+Añade los que faltan y quita los que sobran, cada cambio auditado. Lo que no se puede (un miembro que viene del
+proveedor, quitarte a ti mismo de un grupo que te hace administrador) va en `errors` sin parar lo demás.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `users` * | lista de string | Sus `uid` o nombres de usuario |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Lo que cambió — `added`, `removed`, `errors` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Quitar a alguien de un grupo {#adminGroupsMemberRemove}
+
+`DELETE /api/v1/admin/groups/{uid}/members/{user_uid}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+| `user_uid` * | ruta | El `uid` de la persona |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Quitado |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Acceso
+
+Administración: roles, carpetas compartidas y quién entra en ellas, y los enlaces para compartir de todos.
+
+### El acceso de un grupo a las carpetas compartidas {#adminGroupsAccess}
+
+`PUT /api/v1/admin/groups/{uid}/access`
+
+Como la matriz de accesos: `{"shares": {"contabilidad": "read", "proyectos": "none"}}` (`none`, `read` o
+`write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
+`locked`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del grupo |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `shares` * | object |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Las carpetas a las que da acceso ahora (`shares`, con `level`) |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+
+### Los roles {#adminRolesList}
+
+`GET /api/v1/admin/roles`
+
+Los de serie (`admin`, `user`, `none`) y los propios, con sus permisos y cuántas personas y grupos los tienen; `default`, el de las cuentas nuevas.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `default` y `roles` — `default`, `roles` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Crear un rol {#adminRolesCreate}
+
+`POST /api/v1/admin/roles`
+
+
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `label` * | string |  |
+| `description` | string |  |
+| `key` | string | Su clave (de serie, sale de la etiqueta) |
+| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash` |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Un rol {#adminRolesGet}
+
+`GET /api/v1/admin/roles/{key}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `key` * | ruta | La clave del rol |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cambiar un rol {#adminRolesUpdate}
+
+`PATCH /api/v1/admin/roles/{key}`
+
+Uno propio (`label`, `description`, `permissions`) o los permisos del de serie `user` (el ajuste `permissions.user`). `admin` y `none` no cambian.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `key` * | ruta | La clave del rol |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `label` | string |  |
+| `description` | string |  |
+| `permissions` | lista de string |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El rol, cambiado — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Eliminar un rol propio {#adminRolesDelete}
+
+`DELETE /api/v1/admin/roles/{key}`
+
+Sus personas pasan a «Sin permisos» (`none`) y sus grupos dejan de dar rol: nadie gana permisos por borrar un rol.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `key` * | ruta | La clave del rol |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `moved`: cuántas personas y grupos lo tenían |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### El rol de las cuentas nuevas {#adminRolesDefault}
+
+`PUT /api/v1/admin/roles/default`
+
+
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `key` * | string |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `default` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Las carpetas compartidas {#adminSharesList}
+
+`GET /api/v1/admin/shares`
+
+Todas, con quién entra (`access`) y de dónde vienen (`origin`: `web`, o `file`/`env` = de config.json o del entorno, `locked`).
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `shares` — `shares` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Crear una carpeta compartida {#adminSharesCreate}
+
+`POST /api/v1/admin/shares`
+
+Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
+(`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
+write|read}]` (vacío = nadie salvo los administradores). Se valida como en la web: `400` con `field`.
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `name` * | string | El nombre en las rutas |
+| `label` | string |  |
+| `location` | string | Una ubicación (*Sistema → Ubicaciones*); vacío = el disco del servidor |
+| `path` * | string |  |
+| `read_only` | boolean |  |
+| `trash` | boolean | Con papelera (de serie, sí) |
+| `quota_mb` | integer | 0 = sin cuota |
+| `access` | lista de object |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | La carpeta — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `409` | Ya hay una con ese nombre |
+
+### Una carpeta compartida {#adminSharesGet}
+
+`GET /api/v1/admin/shares/{name}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `name` * | ruta | El nombre de la carpeta compartida |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La carpeta — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cambiar una carpeta compartida {#adminSharesUpdate}
+
+`PATCH /api/v1/admin/shares/{name}`
+
+Lo que se mande (los mismos campos que al crearla; `name` la renombra). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `name` * | ruta | El nombre de la carpeta compartida |
+
+Cuerpo (`application/json`): datos binarios.
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | La carpeta, cambiada — `name`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+
+### Dejar de compartir una carpeta {#adminSharesDelete}
+
+`DELETE /api/v1/admin/shares/{name}`
+
+Sus archivos se quedan en el servidor. Las de config.json, no (`409`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `name` * | ruta | El nombre de la carpeta compartida |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Quitada |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+
+### Los enlaces para compartir de todos {#adminLinksList}
+
+`GET /api/v1/admin/links`
+
+Con su dueño (`owner`) y su estado; nunca la dirección (la tiene su dueño, como en la web).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `state` | consulta | Solo los de ese estado |
+| `user` | consulta | Solo los de esa persona (su `uid` o su nombre de usuario) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `links` — `links` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Un enlace de quien sea {#adminLinksGet}
+
+`GET /api/v1/admin/links/{uid}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El enlace (sin la dirección) — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Dejar de compartir el enlace de otra persona {#adminLinksRevoke}
+
+`DELETE /api/v1/admin/links/{uid}`
+
+Deja de funcionar al momento; él y su historial se quedan (estado `revoked`, con quién lo quitó).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Revocado |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `409` | Ya estaba revocado |
+
+### Lo que ha pasado con un enlace de quien sea {#adminLinksActivity}
+
+`GET /api/v1/admin/links/{uid}/activity`
+
+Como `GET /api/v1/links/{uid}/activity`: aperturas, contraseñas fallidas, descargas, subidas y rechazos, con IP y navegador.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` del enlace |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `summary` y `events` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+## Seguridad
+
+Administración: sesiones, tokens de API, bloqueos de IP y auditoría.
+
+### Las sesiones abiertas de una cuenta {#adminUsersSessions}
+
+`GET /api/v1/admin/users/{uid}/sessions`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Sus sesiones — `sessions` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Cerrar las sesiones de una cuenta {#adminUsersSessionsClose}
+
+`DELETE /api/v1/admin/users/{uid}/sessions`
+
+Todas (si es la tuya, menos la que usas). Sus tokens siguen valiendo: para cortarle el paso, desactívala o revoca sus tokens.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `closed`: cuántas — `closed` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Los tokens de API de una cuenta {#adminUsersTokens}
+
+`GET /api/v1/admin/users/{uid}/tokens`
+
+Sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `uid` * | ruta | El `uid` de la cuenta |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Sus tokens — `tokens` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Las sesiones abiertas {#adminSessionsList}
+
+`GET /api/v1/admin/sessions`
+
+De todos, la más reciente primero.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `sessions` — `sessions` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Cerrar una sesión {#adminSessionsClose}
+
+`DELETE /api/v1/admin/sessions/{sid}`
+
+Su siguiente petición vuelve a la entrada. La que estás usando, no (`400`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `sid` * | ruta | El `id` de la sesión |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Cerrada |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Los tokens de API {#adminTokensList}
+
+`GET /api/v1/admin/tokens`
+
+De todos, sin el secreto. `current`: el que usa esta petición.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `tokens` — `tokens` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Revocar un token {#adminTokensRevoke}
+
+`DELETE /api/v1/admin/tokens/{token_id}`
+
+Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `token_id` * | ruta | El `id` del token |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Revocado |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Las IP bloqueadas y las permitidas {#adminIpRulesList}
+
+`GET /api/v1/admin/ip-rules`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `kind` | consulta | Solo las bloqueadas o las permitidas |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `rules` — `rules` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Bloquear o permitir una IP o red {#adminIpRulesAdd}
+
+`POST /api/v1/admin/ip-rules`
+
+`ban` (con `minutes`; 0 = hasta quitarlo) o `allow` (nunca se bloquea automáticamente). No te bloqueas a ti mismo (`400`).
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `kind` * | string (ban, allow) |  |
+| `network` * | string | Una IP o una red CIDR (`203.0.113.0/24`) |
+| `reason` | string |  |
+| `minutes` | integer | Solo `ban`: cuánto dura (0 = hasta quitarlo) |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | La regla — `id`, `kind`, `network`, `reason`, `automatic`, `created_by`, `created_at`, `expires_at` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Quitar un bloqueo o un permiso {#adminIpRulesRemove}
+
+`DELETE /api/v1/admin/ip-rules/{rule_id}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `rule_id` * | ruta | El `id` de la regla |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Quitado |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### El registro de auditoría {#adminAuditList}
+
+`GET /api/v1/admin/audit`
+
+Lo más reciente primero (o por `sort`), por páginas. Las acciones, en [Auditoría](auditoria.md).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `user` | consulta | Solo las de esa persona |
+| `action` | consulta | Solo esa acción (`login_failed`, `user_created`…) |
+| `level` | consulta | Ese nivel o más grave |
+| `sort` | consulta |  |
+| `order` | consulta |  |
+| `limit` | consulta |  |
+| `offset` | consulta |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `total`, `offset` y `events` — `total`, `offset`, `events` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Exportar la auditoría en CSV {#adminAuditCsv}
+
+`GET /api/v1/admin/audit.csv`
+
+Con los mismos filtros (`user`, `action`, `level`); las fechas en UTC. Queda apuntado (`audit_exported`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `user` | consulta |  |
+| `action` | consulta |  |
+| `level` | consulta |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El CSV (`text/csv`) |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Borrar lo más antiguo de la auditoría {#adminAuditPurge}
+
+`POST /api/v1/admin/audit/purge`
+
+Lo más viejo que la retención (`maintenance.audit_retention_days`). Sin retención (0), `400`.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `removed`: cuántos eventos |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+## Sistema
+
+Administración: mantenimiento, copias de seguridad y ajustes.
+
+### Las tareas de mantenimiento {#adminMaintenanceTasks}
+
+`GET /api/v1/admin/maintenance/tasks`
+
+Cada una con si está activa, cada cuántas horas, cuándo fue la última, si está en marcha y lo último que encontró (`result`).
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `tasks` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Las últimas ejecuciones de una tarea {#adminMaintenanceHistory}
+
+`GET /api/v1/admin/maintenance/tasks/{name}/history`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `name` * | ruta | El nombre de la tarea (`cleanup`, `backup`…) |
+| `limit` | consulta |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Ejecutar tareas de mantenimiento ahora {#adminMaintenanceRun}
+
+`POST /api/v1/admin/maintenance/runs`
+
+`{"tasks": ["cleanup", "quota_measure"]}` o `{"all": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`.
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `tasks` | lista de string |  |
+| `all` | boolean |  |
+
+| Respuesta | Descripción |
+|---|---|
+| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | Alguna tarea no existe |
+| `409` | Alguna ya está en marcha |
+
+### Compactar la base de datos {#adminMaintenanceVacuum}
+
+`POST /api/v1/admin/maintenance/vacuum`
+
+`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `before` y `after`, en bytes |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Las copias de seguridad {#adminBackupsList}
+
+`GET /api/v1/admin/backups`
+
+Las del servidor, la más nueva primero (`name`, `size`, `created`). Descargarlas y restaurarlas, solo desde la web.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `backups` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Hacer una copia de seguridad ahora {#adminBackupsCreate}
+
+`POST /api/v1/admin/backups`
+
+Y enviarla fuera del servidor si está configurado (`offsite_error`, si falló el envío).
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | `name`, `size` y `offsite_error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `502` | No se pudo hacer la copia |
+
+### Eliminar una copia de seguridad {#adminBackupsDelete}
+
+`DELETE /api/v1/admin/backups/{name}`
+
+
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `name` * | ruta | El nombre de la copia |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Eliminada |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+
+### Los ajustes {#adminSettingsGet}
+
+`GET /api/v1/admin/settings`
+
+Los que se cambian desde la web (las secciones de [Configuración](configuracion.md)), con los secretos
+tapados (`********`); `locked`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
+sale cada uno que no es el de serie (`web`, `file`, `env`).
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `settings`, `locked` y `origins` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+### Cambiar ajustes {#adminSettingsUpdate}
+
+`PATCH /api/v1/admin/settings`
+
+Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
+Un secreto con `********` se queda como estaba. Un valor que no vale, o un ajuste fijado en config.json o en el
+entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
+ubicaciones (con sus credenciales), solo en la web.
+
+Token: **administración**
+
+Cuerpo (`application/json`): datos binarios.
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Los ajustes, como en `GET` |
+| `400` | No vale o está fijado: `error` y `field` — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+
+## Servicio
+
+Estado del servicio y conexión de aplicaciones.
+
+### Estado del servicio {#health}
+
+`GET /healthz`
+
+Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
+
+Token: **no hace falta**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Servicio operativo — `status` |
+| `503` | La base de datos no responde — `status`, `detail` |
+
+### Canjear la autorización de una aplicación {#connectToken}
+
+`POST /connect/token`
+
+Segundo paso de *conectar una aplicación iniciando sesión en el navegador* (OAuth con PKCE, la
 extensión de VS Code): la aplicación abrió `/connect/<aplicación>?redirect_uri=…&challenge=…&state=…`
 en el navegador, el usuario aceptó y volvió a la aplicación con `code`. Aquí lo canjea con el
 `verifier` cuyo SHA-256 (base64url) era `challenge`, y recibe un token de API para ese equipo.
 El código es de un solo uso (también si el canje falla) y caduca a los 5 minutos. Sin cookies ni CSRF:
-el secreto es el verifier. Un canje fallido cuenta como infracción para el bloqueo de IPs.
+el secreto es el verifier. Un canje fallido cuenta como infracción para el bloqueo de IPs. Solo para las
+aplicaciones registradas en el servidor (`core/connect.py`).
 
-Autenticación: ninguna
+Token: **no hace falta**
 
 Cuerpo (`application/json`):
 

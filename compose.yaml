@@ -4,7 +4,7 @@
 # En producción pon delante un proxy con HTTPS (Entra ID lo exige). Listos para usar, sin el código:
 #   packaging/docker/compose.caddy.yaml     (lo más sencillo)
 #   packaging/docker/compose.traefik.yaml
-# Ver docs/administracion/docker.md.
+# Ver docs/instalacion/docker.md.
 # Para probar en http://localhost sin HTTPS: STORAGEWEB_COOKIE_SECURE=false y STORAGEWEB_BEHIND_PROXY=false
 # (solo se aplican al generar /data/config.json la primera vez).
 services:

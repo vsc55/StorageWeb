@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from ... import xmlsafe
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
@@ -108,9 +109,7 @@ class WebDAVClient:
 
 def _parse_multistatus(xml: bytes) -> list[tuple[str, Entry]]:
     """``[(ruta del href sin codificar, Entry)]`` de una respuesta ``207 Multi-Status``."""
-    if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:  # sin entidades: nada de «billion laughs» ni XXE
-        raise ET.ParseError("DOCTYPE no permitido en la respuesta WebDAV")
-    root = ET.fromstring(xml)
+    root = xmlsafe.parse(xml)  # sin DTD: nada de «billion laughs» ni XXE, tampoco en UTF-16
     found = []
     for response in root.iter(f"{DAV}response"):
         href = urllib.parse.unquote(urllib.parse.urlsplit(response.findtext(f"{DAV}href") or "").path)

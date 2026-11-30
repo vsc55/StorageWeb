@@ -7,12 +7,16 @@
 Fuentes únicas de verdad:
     docs/referencia/configuracion.md  <- storageweb.settings (DEFAULTS + fields.FIELDS)
     docs/referencia/cli.md            <- storageweb.cli.build_parser()
-    docs/referencia/api.md            <- docs/referencia/openapi.yaml
+    docs/referencia/api.md            <- src/storageweb/web/api/openapi.yaml
+    docs/referencia/openapi.yaml      <- src/storageweb/web/api/openapi.yaml (copia: la publica la documentación;
+                                         la del paquete la sirve StorageWeb en /api/v1/openapi.yaml)
 """
 from __future__ import annotations
 
 import argparse
 import json
+import posixpath
+import re
 import sys
 from pathlib import Path
 
@@ -200,10 +204,18 @@ def render_cli() -> str:
 
 # --------------------------------------------------------------------------- API
 
+# La especificación de la API va en el paquete (la sirve el explorador de /api/v1/docs); se edita ahí
+SPEC = ROOT / "src" / "storageweb" / "web" / "api" / "openapi.yaml"
+
+
+def spec_text() -> str:
+    return SPEC.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
 def load_openapi() -> dict:
     import yaml
 
-    return yaml.safe_load((REF / "openapi.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load(spec_text())
 
 
 def _resolve(spec: dict, obj: dict) -> dict:
@@ -222,55 +234,119 @@ def _schema_fields(spec: dict, schema: dict) -> list[tuple[str, str, str]]:
     for name, prop in (schema.get("properties") or {}).items():
         prop = _resolve(spec, prop)
         kind = prop.get("type", "")
+        if isinstance(kind, list):
+            kind = " o ".join(k for k in kind if k != "null") + (" o null" if "null" in kind else "")
+        if kind == "array":
+            items = _resolve(spec, prop.get("items", {}))
+            kind = "lista de " + ("objetos" if "properties" in items else items.get("type", "objetos"))
         if "enum" in prop:
             kind += " (" + ", ".join(map(str, prop["enum"])) + ")"
         out.append((f"`{name}`" + (" *" if name in required else ""), kind, prop.get("description", "")))
     return out
 
 
+SCOPES = {"read": "lectura", "write": "escritura", "admin": "administración"}
+METHODS = ("get", "post", "put", "patch", "delete")
+WHERE = {"path": "ruta", "query": "consulta", "header": "cabecera"}
+
+
+def _operations(spec: dict):
+    for path, item in spec["paths"].items():
+        for method in METHODS:
+            if method in item:
+                yield path, method, item[method], item.get("parameters", [])
+
+
+def _token(op: dict) -> str:
+    """El token que necesita la operación: de lectura, de escritura o ninguno."""
+    if op.get("security") == []:
+        return "no hace falta"
+    return SCOPES.get(op.get("x-scope", ""), "")
+
+
+def _permission(op: dict) -> str:
+    perm = op.get("x-permission", "")
+    if not perm:
+        return "—" if op.get("security") != [] else ""
+    return f"`{perm}`" if " " not in perm else perm
+
+
+# La especificación enlaza la documentación con su dirección completa (se lee también en el explorador de la app y
+# en el de GitHub Pages); en referencia/api.md esos enlaces pasan a relativos, para que mkdocs --strict los compruebe
+DOCS_URL = "https://vsc55.github.io/StorageWeb/"
+_DOCS_LINK = re.compile(re.escape(DOCS_URL) + r"([a-z0-9/_-]+?)/?(#[a-z0-9_-]+)?\)")
+
+
+def _local_links(text: str) -> str:
+    def local(m: re.Match) -> str:
+        target = posixpath.relpath(m.group(1) + ".md", "referencia")
+        return f"{target}{m.group(2) or ''})"
+    return _DOCS_LINK.sub(local, text)
+
+
 def render_api() -> str:
     spec = load_openapi()
-    lines = [HEADER, f"# Referencia de la API\n\n{spec['info']['description'].strip()}\n\n",
-             "La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1).\n\n",
-             "| Método | Ruta | Descripción |\n|---|---|---|\n"]
-    ops = []
-    for path, item in spec["paths"].items():
-        for method in ("get", "post", "put", "delete"):
-            if method in item:
-                ops.append((path, method, item[method], item.get("parameters", [])))
-                lines.append(f"| `{method.upper()}` | `{path}` | {item[method]['summary']} |\n")
-    for path, method, op, path_params in ops:
-        lines.append(f"\n## `{method.upper()} {path}`\n\n**{op['summary']}.** {op.get('description', '').strip()}\n\n")
-        security = op.get("security", spec.get("security", []))
-        schemes = sorted({k for s in security for k in s})
-        lines.append("Autenticación: " + (", ".join(f"`{s}`" for s in schemes) if schemes else "ninguna") + "\n\n")
-        params = [_resolve(spec, p) for p in path_params + op.get("parameters", [])]
-        if params:
-            lines.append("| Parámetro | En | Descripción |\n|---|---|---|\n")
-            for p in params:
-                lines.append(f"| `{p['name']}`{' *' if p.get('required') else ''} | {p['in']} | "
-                             f"{p.get('description', '')} |\n")
-            lines.append("\n")
-        body = op.get("requestBody")
-        if body:
-            for ctype, media in body["content"].items():
-                fields = _schema_fields(spec, media.get("schema", {}))
-                lines.append(f"Cuerpo (`{ctype}`)" + (":\n\n" if fields else ": datos binarios.\n\n"))
-                if fields:
-                    lines.append("| Campo | Tipo | Descripción |\n|---|---|---|\n")
-                    lines.extend(f"| {n} | {t} | {d} |\n" for n, t, d in fields)
-                    lines.append("\n")
-        lines.append("| Respuesta | Descripción |\n|---|---|\n")
-        for code, resp in op["responses"].items():
-            resp = _resolve(spec, resp)
-            detail = resp["description"]
-            content = resp.get("content", {}).get("application/json")
-            if content:
-                fields = _schema_fields(spec, content["schema"])
-                if fields:
-                    detail += " — " + ", ".join(n.replace(" *", "") for n, _, _ in fields)
-            lines.append(f"| `{code}` | {detail} |\n")
+    tags = [t["name"] for t in spec.get("tags", [])]
+    ops = list(_operations(spec))
+    lines = [HEADER, "# Referencia de la API\n\n", spec["info"]["description"].strip(), "\n\n",
+             "Para explorarla con ejemplos en varios lenguajes, el [explorador de la API](explorador.html); para "
+             "**probar** las operaciones contra tu servidor, el de tu servidor: `https://tu-servidor/api/v1/docs`.\n\n",
+             "La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1): se abre en cualquier "
+             "herramienta de OpenAPI (Swagger UI, Postman, Insomnia…) y sirve para generar un cliente.\n\n",
+             "## Todas las operaciones\n\n",
+             "*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, además, administra). *Permiso*: el del rol y la "
+             "carpeta de su dueño, ver [Roles y permisos](../administracion/personas/roles.md); «—», basta con "
+             "entrar en la carpeta.\n\n"]
+    for tag in tags:
+        lines.append(f"**{tag}**\n\n| Operación | Método y ruta | Token | Permiso |\n|---|---|---|---|\n")
+        for path, method, op, _params in ops:
+            if tag in op.get("tags", []):
+                lines.append(f"| [{op['summary']}](#{op['operationId']}) | `{method.upper()} {path}` | "
+                             f"{_token(op)} | {_permission(op)} |\n")
+        lines.append("\n")
+    for tag in tags:
+        info = next(t for t in spec["tags"] if t["name"] == tag)
+        lines.append(f"\n## {tag}\n\n{info.get('description', '')}\n")   # en blanco antes: si no, otra fila de la tabla
+        for path, method, op, path_params in ops:
+            if tag in op.get("tags", []):
+                lines.append(_render_operation(spec, path, method, op, path_params))
     lines.append("\n`*` = obligatorio.\n")
+    return _local_links("".join(lines))
+
+
+def _render_operation(spec: dict, path: str, method: str, op: dict, path_params: list) -> str:
+    lines = [f"\n### {op['summary']} {{#{op['operationId']}}}\n\n`{method.upper()} {path}`\n\n",
+             op.get("description", "").strip(), "\n\n"]
+    meta = [f"Token: **{_token(op)}**"]
+    if op.get("x-permission"):
+        meta.append(f"permiso: {_permission(op)}")
+    lines.append(" · ".join(meta) + "\n\n")
+    params = [_resolve(spec, p) for p in path_params + op.get("parameters", [])]
+    if params:
+        lines.append("| Parámetro | En | Descripción |\n|---|---|---|\n")
+        for p in params:
+            lines.append(f"| `{p['name']}`{' *' if p.get('required') else ''} | {WHERE.get(p['in'], p['in'])} | "
+                         f"{p.get('description', '')} |\n")
+        lines.append("\n")
+    body = op.get("requestBody")
+    if body:
+        for ctype, media in body["content"].items():
+            fields = _schema_fields(spec, media.get("schema", {}))
+            lines.append(f"Cuerpo (`{ctype}`)" + (":\n\n" if fields else ": datos binarios.\n\n"))
+            if fields:
+                lines.append("| Campo | Tipo | Descripción |\n|---|---|---|\n")
+                lines.extend(f"| {n} | {t} | {d} |\n" for n, t, d in fields)
+                lines.append("\n")
+    lines.append("| Respuesta | Descripción |\n|---|---|\n")
+    for code, resp in op["responses"].items():
+        resp = _resolve(spec, resp)
+        detail = resp["description"]
+        content = resp.get("content", {}).get("application/json")
+        if content:
+            fields = _schema_fields(spec, content["schema"])
+            if fields:
+                detail += " — " + ", ".join(n.replace(" *", "") for n, _, _ in fields)
+        lines.append(f"| `{code}` | {detail} |\n")
     return "".join(lines)
 
 
@@ -280,6 +356,7 @@ TARGETS = {
     REF / "configuracion.md": render_config,
     REF / "cli.md": render_cli,
     REF / "api.md": render_api,
+    REF / "openapi.yaml": spec_text,
 }
 
 

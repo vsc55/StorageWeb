@@ -137,6 +137,55 @@ ZONES: tuple[Zone, ...] = (
 )
 
 PAGES: dict[str, Page] = {p.key: p for z in ZONES for p in z.pages}
+
+# La página de la documentación de cada página de la administración (ruta en docs/, con anclaje si es un apartado): el
+# enlace «Ayuda» de su pantalla. La documentación de la administración sigue estas mismas zonas y páginas; una página
+# nueva aquí necesita la suya allí (tests/unit/test_docs.py lo comprueba).
+DOCS_URL = "https://vsc55.github.io/StorageWeb/"
+HELP = {
+    "overview": "administracion/index.md",
+    "users": "administracion/personas/usuarios.md",
+    "groups": "administracion/personas/grupos.md",
+    "sessions": "administracion/personas/sesiones.md",
+    "folders": "administracion/acceso/carpetas.md",
+    "matrix": "administracion/acceso/carpetas.md#quien-entra-y-con-que-permiso",
+    "sharing": "administracion/acceso/enlaces.md",
+    "permissions": "administracion/personas/roles.md",
+    "storage": "administracion/acceso/carpetas.md#quien-entra-y-con-que-permiso",
+    "quotas": "administracion/acceso/cuotas.md",
+    "security_status": "administracion/seguridad/estado.md",
+    "vulnerabilities": "administracion/seguridad/vulnerabilidades.md",
+    "auth": "administracion/seguridad/verificacion.md",
+    "passwords": "administracion/seguridad/contrasenas.md",
+    "security": "administracion/seguridad/intentos.md",
+    "clients": "uso/unidad-de-red.md#para-el-administrador",
+    "ips": "administracion/seguridad/intentos.md#bloqueo-de-ips",
+    "audit": "administracion/seguridad/auditoria.md",
+    "audit_settings": "administracion/seguridad/auditoria.md",
+    "general": "administracion/sistema/general.md",
+    "network": "instalacion/https.md",
+    "locations": "administracion/sistema/ubicaciones.md",
+    "server_folders": "administracion/sistema/carpetas-del-servidor.md",
+    "files": "administracion/sistema/ocultos.md",
+    "trash": "administracion/sistema/papelera.md",
+    "preview": "uso/archivos.md#ver-archivos-en-el-navegador",
+    "backups": "administracion/sistema/copias.md",
+    "maintenance": "administracion/sistema/mantenimiento.md",
+    "monitoring": "administracion/sistema/monitorizacion.md",
+    "system": "operacion/solucion-problemas.md",
+}
+
+
+def help_url(key: str) -> str | None:
+    """La dirección de la documentación publicada de la página ``key`` (``None`` si no tiene): ``x/y.md`` es
+    ``x/y/``, ``x/index.md`` es ``x/``."""
+    doc = HELP.get(key)
+    if not doc:
+        return None
+    path, _sep, anchor = doc.partition("#")
+    page = path.removesuffix(".md")
+    page = page.removesuffix("index") if page.endswith("/index") or page == "index" else page + "/"
+    return DOCS_URL + page + (f"#{anchor}" if anchor else "")
 ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 KIND_LABELS = {"config": _l("Configuration · applies when saved"), "op": _l("Operation · applies at once"),
                "info": _l("Read only")}

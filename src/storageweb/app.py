@@ -36,12 +36,14 @@ def create_app(config_path: str | None = None) -> Flask:
     app.extensions["storageweb.runtime"] = runtime
     app.extensions["storageweb.maintenance"] = {"next": 0.0, "lock": threading.Lock()}
     app.extensions["storageweb.throttle"] = LoginThrottle(cfg["security"]["max_login_failures"],
-                                                          cfg["security"]["lockout_minutes"] * 60)
+                                                          cfg["security"]["lockout_minutes"] * 60,
+                                                          cfg["security"]["account_lockout_failures"],
+                                                          cfg["security"]["account_free_failures"],
+                                                          cfg["security"]["account_max_wait_seconds"])
 
     if cfg["server"]["behind_proxy"]:
-        from werkzeug.middleware.proxy_fix import ProxyFix
-        hops = cfg["server"]["proxy_hops"]
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops, x_port=hops, x_prefix=hops)
+        from .web.proxy import TrustedProxyFix  # X-Forwarded-*, solo de server.trusted_proxies
+        app.wsgi_app = TrustedProxyFix(app.wsgi_app, cfg["server"]["proxy_hops"], cfg["server"]["trusted_proxies"])
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     applied = init_db(cfg["database"])

@@ -10,7 +10,7 @@ Una copia es un ``.tar.gz`` con:
 
 Los archivos de los usuarios (homes y carpetas compartidas) NO se incluyen: pueden ocupar mucho
 y se copian mejor con herramientas incrementales (rsync, borg, restic, snapshots del sistema de
-ficheros). Ver docs/administracion/copias-seguridad.md.
+ficheros). Ver docs/administracion/sistema/copias.md.
 """
 from __future__ import annotations
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import os
 import queue
 import socket
@@ -67,6 +68,15 @@ def _cef_value(value: str) -> str:
     return value.replace("\\", "\\\\").replace("=", "\\=").replace("\r", " ").replace("\n", " ")
 
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _one_line(text: str) -> str:
+    """Sin caracteres de control: por TCP cada mensaje acaba en un salto de línea, así que uno dentro (un usuario
+    escrito al intentar entrar con «\\n<34>1 …») inventaría otro evento en el SIEM. Se escriben como ``\\x0a``."""
+    return _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
+
+
 def _msgid(action: str) -> str:
     clean = "".join(c for c in action if 33 <= ord(c) <= 126)
     return clean[:32] or "-"
@@ -79,7 +89,7 @@ def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | N
     head = f"<{pri}>1 {stamp} {host or socket.gethostname() or '-'} storageweb {os.getpid()} {_msgid(event['action'])}"
     fields = {k: event.get(k) for k in ("level", "user", "ip", "target", "detail") if event.get(k)}
     if fmt == "json":
-        return f"{head} - {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}"
+        return _one_line(f"{head} - {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}")
     if fmt == "cef":
         ext = {"rt": stamp, "suser": event.get("user"), "src": event.get("ip"), "fname": event.get("target"),
                "msg": event.get("detail")}
@@ -87,10 +97,10 @@ def format_syslog(event: dict, fmt: str, facility: str = "local0", host: str | N
         sev = CEF_SEVERITY.get(event.get("level") or audit_levels.level_of(event["action"], event.get("detail")), 3)
         cef = (f"CEF:0|StorageWeb|StorageWeb|{_cef_header(__version__)}|{_cef_header(event['action'])}|"
                f"{_cef_header(event['action'])}|{sev}|{extension}")
-        return f"{head} - {cef}"
+        return _one_line(f"{head} - {cef}")
     sd = "[" + SD_ID + "".join(f' {k}="{_sd_value(str(v))}"' for k, v in fields.items()) + "]"
     text = " ".join(str(v) for v in (event.get("user"), event["action"], event.get("target")) if v)
-    return f"{head} {sd} {text}"
+    return _one_line(f"{head} {sd} {text}")
 
 
 def event_of(ts: str, username, action: str, target, ip, detail, level: str | None = None) -> dict:

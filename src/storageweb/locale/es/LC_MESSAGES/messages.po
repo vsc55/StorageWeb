@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 00:01+0100\n"
+"POT-Creation-Date: 2026-11-30 15:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1121,7 +1121,8 @@ msgstr "«%(name)s» ya está en esa carpeta."
 msgid "«%(name)s» cannot be moved or copied into itself."
 msgstr "«%(name)s» no se puede mover ni copiar dentro de sí misma."
 
-#: storageweb/core/files.py storageweb/core/trash/restoring.py storageweb/web/views/jobs.py
+#: storageweb/core/files.py storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py
+#: storageweb/web/views/jobs.py
 msgid "The destination folder does not exist."
 msgstr "La carpeta de destino no existe."
 
@@ -2037,11 +2038,12 @@ msgstr "El bloqueo automático de IPs está apagado: solo el bloqueo por cuenta 
 #: storageweb/core/posture.py
 #, python-format
 msgid ""
-"Locked after %(fails)s failures for %(minutes)s minutes; an address with %(offenses)s offenses is"
-" blocked."
+"An address is locked after %(fails)s failures and an account after %(account)s (waiting longer "
+"after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked."
 msgstr ""
-"Bloqueo tras %(fails)s fallos durante %(minutes)s minutos; una dirección con %(offenses)s "
-"infracciones queda bloqueada."
+"Una dirección se bloquea tras %(fails)s fallos y una cuenta tras %(account)s (esperando más tras "
+"cada uno), durante %(minutes)s minutos; una dirección con %(offenses)s infracciones queda "
+"bloqueada."
 
 #: storageweb/core/posture.py storageweb/web/templates/admin/overview.html
 #: storageweb/web/templates/admin/settings/clients.html
@@ -2416,6 +2418,10 @@ msgid "Read (list and download)"
 msgstr "Lectura (listar y descargar)"
 
 #: storageweb/core/tokens.py
+msgid "Administration (and read and write)"
+msgstr "Administración (y lectura y escritura)"
+
+#: storageweb/core/tokens.py
 msgid "Give the token a name (up to 80 characters)."
 msgstr "Ponle un nombre al token (hasta 80 caracteres)."
 
@@ -2423,6 +2429,10 @@ msgstr "Ponle un nombre al token (hasta 80 caracteres)."
 #, python-format
 msgid "Invalid scope: %(scope)s"
 msgstr "Alcance no válido: %(scope)s"
+
+#: storageweb/core/tokens.py
+msgid "Only administrators can create administration tokens."
+msgstr "Solo los administradores pueden crear tokens de administración."
 
 #: storageweb/core/tokens.py
 #, python-format
@@ -2439,6 +2449,21 @@ msgstr "No se encuentra el token."
 
 #: storageweb/core/tokens.py
 #, python-format
+msgid "%(num)s administration API token is valid"
+msgid_plural "%(num)s administration API tokens are valid"
+msgstr[0] "%(num)s token de API de administración vale"
+msgstr[1] "%(num)s tokens de API de administración valen"
+
+#: storageweb/core/tokens.py
+msgid "With one of them, a program can administer everything. Revoke the ones not in use."
+msgstr "Con uno de ellos, un programa puede administrarlo todo. Revoca los que no se usen."
+
+#: storageweb/core/tokens.py
+msgid "See the tokens"
+msgstr "Ver los tokens"
+
+#: storageweb/core/tokens.py
+#, python-format
 msgid "%(num)s API token unused for more than %(days)s days"
 msgid_plural "%(num)s API tokens unused for more than %(days)s days"
 msgstr[0] "%(num)s token de API sin usar desde hace más de %(days)s días"
@@ -2447,10 +2472,6 @@ msgstr[1] "%(num)s tokens de API sin usar desde hace más de %(days)s días"
 #: storageweb/core/tokens.py
 msgid "Tokens nobody uses are better revoked: if one leaks, it still works."
 msgstr "Los tokens que nadie usa es mejor revocarlos: si se filtra uno, sigue sirviendo."
-
-#: storageweb/core/tokens.py
-msgid "See the tokens"
-msgstr "Ver los tokens"
 
 #: storageweb/core/uploads.py
 msgid "Invalid file size"
@@ -2918,7 +2939,7 @@ msgstr "Eliminados para siempre por el límite de tamaño"
 msgid "Personal folder of %(name)s"
 msgstr "Carpeta personal de %(name)s"
 
-#: storageweb/core/trash/restoring.py storageweb/web/views/files.py
+#: storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py storageweb/web/views/files.py
 msgid "This folder is read-only."
 msgstr "Esta carpeta es de solo lectura."
 
@@ -3799,6 +3820,10 @@ msgid "The trash counts for the quota"
 msgstr "La papelera cuenta para la cuota"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+msgid "Replaced folders go to the trash"
+msgstr "Las carpetas sustituidas van a la papelera"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
 #: storageweb/web/views/settings/forms.py
 msgid "Keep deleted items (days)"
 msgstr "Conservar lo borrado (días)"
@@ -3842,8 +3867,20 @@ msgid "Allow drop boxes (upload links)"
 msgstr "Permitir buzones (enlaces para subir)"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts before locking"
-msgstr "Intentos fallidos antes de bloquear"
+msgid "Failed attempts from one address before locking it"
+msgstr "Intentos fallidos desde una dirección antes de bloquearla"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+msgid "Failed attempts on one account before locking it"
+msgstr "Intentos fallidos contra una cuenta antes de bloquearla"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+msgid "Failed attempts on one account without waiting"
+msgstr "Intentos fallidos contra una cuenta sin esperar"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+msgid "Longest wait between attempts on one account (seconds)"
+msgstr "Espera más larga entre intentos contra una cuenta (segundos)"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
 #: storageweb/web/views/settings/forms.py
@@ -3874,6 +3911,19 @@ msgstr "Permitir tokens de API personales"
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
 msgid "Network drive (WebDAV)"
 msgstr "Unidad de red (WebDAV)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/web/templates/api_docs.html
+msgid "API explorer"
+msgstr "Explorador de la API"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+msgid "Allow administration API tokens"
+msgstr "Permitir tokens de API de administración"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+msgid "Networks allowed for administration tokens"
+msgstr "Redes permitidas para los tokens de administración"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/views/settings/forms.py
@@ -4189,6 +4239,11 @@ msgstr "Ubicación de almacenamiento %(name)s: el tipo debe ser uno de: %(values
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "%(field)s: %(value)s is not an IP address or network"
+msgstr "%(field)s: %(value)s no es una dirección IP ni una red"
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "%(field)s: %(path)s is not a valid folder"
 msgstr "%(field)s: %(path)s no es una carpeta válida"
 
@@ -4373,11 +4428,6 @@ msgid "metrics.token must be at least 16 characters long"
 msgstr "metrics.token tiene que tener al menos 16 caracteres"
 
 #: storageweb/settings/loader.py
-#, python-format
-msgid "metrics.allowed_networks: %(value)s is not an IP address or network"
-msgstr "metrics.allowed_networks: %(value)s no es una dirección IP ni una red"
-
-#: storageweb/settings/loader.py
 msgid "branding.primary_color must be a color like #2563eb"
 msgstr "branding.primary_color debe ser un color como #2563eb"
 
@@ -4496,11 +4546,23 @@ msgstr "Hay un secreto cifrado pero no hay clave de los secretos (%(file)s o %(e
 msgid "A secret cannot be decrypted with this secrets key (was it changed?)."
 msgstr "Un secreto no se puede descifrar con esta clave de los secretos (¿se ha cambiado?)."
 
+#: storageweb/web/context.py storageweb/web/views/links.py storageweb/web/views/mfa/common.py
+msgid "Too many failed attempts. Wait a few minutes."
+msgstr "Demasiados intentos fallidos. Espera unos minutos."
+
+#: storageweb/web/context.py
+#, python-format
+msgid "Too many failed attempts: try again in %(num)d second."
+msgid_plural "Too many failed attempts: try again in %(num)d seconds."
+msgstr[0] "Demasiados intentos fallidos: inténtalo de nuevo en %(num)d segundo."
+msgstr[1] "Demasiados intentos fallidos: inténtalo de nuevo en %(num)d segundos."
+
 #: storageweb/web/errors.py
 msgid "Bad request"
 msgstr "Petición no válida"
 
-#: storageweb/web/api/uploads.py storageweb/web/errors.py
+#: storageweb/web/api/uploads.py storageweb/web/api/v1/admin/common.py storageweb/web/api/v1/common.py
+#: storageweb/web/errors.py
 msgid "Not signed in"
 msgstr "Sesión no iniciada"
 
@@ -4639,6 +4701,10 @@ msgid "Invalid or expired API token."
 msgstr "Token de API no válido o caducado."
 
 #: storageweb/web/guards.py
+msgid "Administration tokens are not accepted from this address."
+msgstr "Los tokens de administración no se aceptan desde esta dirección."
+
+#: storageweb/web/guards.py
 msgid "API tokens can only be used to list, download and upload files."
 msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
 
@@ -4646,7 +4712,7 @@ msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
 msgid "Your session has ended. Sign in again."
 msgstr "Tu sesión ha terminado. Vuelve a entrar."
 
-#: storageweb/web/guards.py storageweb/web/views/jobs.py
+#: storageweb/web/api/v1/admin/common.py storageweb/web/guards.py storageweb/web/views/jobs.py
 msgid "This section is for administrators only."
 msgstr "Esta sección es solo para administradores."
 
@@ -5671,11 +5737,11 @@ msgstr "Error"
 msgid "Critical"
 msgstr "Crítico"
 
-#: storageweb/web/api/uploads.py
+#: storageweb/web/api/uploads.py storageweb/web/api/v1/common.py storageweb/web/api/v1/mine.py
 msgid "Folder not found"
 msgstr "Carpeta no encontrada"
 
-#: storageweb/web/api/uploads.py storageweb/web/views/trash.py
+#: storageweb/web/api/uploads.py storageweb/web/api/v1/mine.py storageweb/web/views/trash.py
 msgid "You are not allowed to upload files here"
 msgstr "No tienes permiso para subir archivos aquí"
 
@@ -5697,8 +5763,275 @@ msgid "Upload not found"
 msgstr "Subida no encontrada"
 
 #: storageweb/web/api/uploads.py
+msgid "Too many unfinished uploads: finish or cancel some first."
+msgstr "Demasiadas subidas a medias: termina o cancela alguna antes."
+
+#: storageweb/web/api/uploads.py
 msgid "The offset parameter is missing"
 msgstr "Falta el parámetro offset"
+
+#: storageweb/web/api/v1/common.py
+msgid "This API token can only read."
+msgstr "Este token de API solo puede leer."
+
+#: storageweb/web/api/v1/common.py storageweb/web/api/v1/mine.py storageweb/web/views/files.py
+#: storageweb/web/views/jobs.py storageweb/web/views/trash.py
+#, python-format
+msgid "You are not allowed to: %(action)s."
+msgstr "No tienes permiso para: %(action)s."
+
+#: storageweb/web/api/v1/common.py
+msgid "The body must be a JSON object."
+msgstr "El cuerpo tiene que ser un objeto JSON."
+
+#: storageweb/web/api/v1/common.py
+#, python-format
+msgid "«%(field)s» must be an object with «root» and «path»."
+msgstr "«%(field)s» tiene que ser un objeto con «root» y «path»."
+
+#: storageweb/web/api/v1/common.py
+#, python-format
+msgid "«%(name)s» must be a number."
+msgstr "«%(name)s» tiene que ser un número."
+
+#: storageweb/web/api/v1/admin/security.py storageweb/web/api/v1/files.py storageweb/web/api/v1/mine.py
+#, python-format
+msgid "«sort» must be one of: %(keys)s."
+msgstr "«sort» tiene que ser uno de estos: %(keys)s."
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/files.py
+msgid "The service is not allowed to read this folder."
+msgstr "El servicio no tiene permisos para leer esta carpeta."
+
+#: storageweb/web/api/v1/files.py
+msgid "«q» is required."
+msgstr "Falta «q»."
+
+#: storageweb/web/api/v1/files.py
+msgid "It is a folder: download it with /api/v1/zip."
+msgstr "Es una carpeta: descárgala con /api/v1/zip."
+
+#: storageweb/web/api/v1/files.py
+msgid "The file changed (or does not exist): read it again."
+msgstr "El archivo ha cambiado (o no existe): vuelve a leerlo."
+
+#: storageweb/web/api/v1/files.py
+msgid "It already exists."
+msgstr "Ya existe."
+
+#: storageweb/web/api/v1/files.py
+msgid "Give the path of the file."
+msgstr "Falta la ruta del archivo."
+
+#: storageweb/web/api/v1/files.py
+#, python-format
+msgid "Invalid name: %(name)s"
+msgstr "Nombre no válido: %(name)s"
+
+#: storageweb/web/api/v1/files.py
+msgid "There is a folder with that name."
+msgstr "Hay una carpeta con ese nombre."
+
+#: storageweb/web/api/v1/files.py
+msgid "The folder does not exist: create it first."
+msgstr "La carpeta no existe: créala antes."
+
+#: storageweb/web/api/v1/files.py
+msgid "The file is larger than the maximum allowed."
+msgstr "El archivo es más grande de lo permitido."
+
+#: storageweb/web/api/v1/files.py
+msgid "There is not enough space."
+msgstr "No hay espacio suficiente."
+
+#: storageweb/web/api/v1/files.py
+msgid "It is not a folder."
+msgstr "No es una carpeta."
+
+#: storageweb/web/api/v1/files.py
+#, python-brace-format
+msgid "Send JSON {\"folder\": name} or the files as multipart/form-data."
+msgstr "Manda JSON {\"folder\": nombre} o los archivos como multipart/form-data."
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/files.py
+msgid "An item with that name already exists."
+msgstr "Ya existe un elemento con ese nombre."
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/files.py
+#, python-format
+msgid "Could not create the folder: %(error)s"
+msgstr "No se pudo crear la carpeta: %(error)s"
+
+#: storageweb/web/api/v1/files.py
+msgid "No files: send them as multipart/form-data in «files»."
+msgstr "No hay archivos: mándalos como multipart/form-data en «files»."
+
+#: storageweb/web/api/v1/files.py
+msgid "A folder of StorageWeb cannot be renamed or moved."
+msgstr "Una carpeta de StorageWeb no se puede renombrar ni mover."
+
+#: storageweb/web/api/v1/files.py
+msgid "Send «name» (rename) or «destination» (move), one of the two."
+msgstr "Manda «name» (renombrar) o «destination» (mover), uno de los dos."
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/files.py
+#, python-format
+msgid "Could not rename: %(error)s"
+msgstr "No se pudo renombrar: %(error)s"
+
+#: storageweb/web/api/v1/files.py
+msgid "A folder of StorageWeb cannot be deleted."
+msgstr "Una carpeta de StorageWeb no se puede eliminar."
+
+#: storageweb/web/api/v1/files.py
+msgid "You are not allowed to delete for good (only who can see the trash)."
+msgstr "No puedes eliminar para siempre (solo quien ve la papelera)."
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/files.py storageweb/web/views/trash.py
+#, python-format
+msgid "Could not delete: %(error)s"
+msgstr "No se pudo eliminar: %(error)s"
+
+#: storageweb/web/api/v1/files.py
+msgid "«action» must be «move» or «copy»."
+msgstr "«action» tiene que ser «move» o «copy»."
+
+#: storageweb/web/api/v1/files.py
+msgid "«items» must be a non-empty list."
+msgstr "«items» tiene que ser una lista con algo."
+
+#: storageweb/web/api/v1/files.py
+#, python-format
+msgid "«%(path)s» does not exist."
+msgstr "«%(path)s» no existe."
+
+#: storageweb/web/api/v1/mine.py
+msgid "That folder has nothing in the trash."
+msgstr "Esa carpeta no tiene nada en la papelera."
+
+#: storageweb/web/api/v1/mine.py
+msgid "«mode» must be «keep» or «replace»."
+msgstr "«mode» tiene que ser «keep» o «replace»."
+
+#: storageweb/web/api/v1/mine.py
+#, python-format
+msgid ""
+"There is already something called «%(name)s» there: send «mode» «keep» (restore it with another "
+"name) or «replace»."
+msgstr "Ya hay algo llamado «%(name)s» ahí: manda «mode» «keep» (restaurarlo con otro nombre) o «replace»."
+
+#: storageweb/web/api/v1/mine.py storageweb/web/views/links.py
+msgid "Write whole numbers for the days and the downloads."
+msgstr "Escribe números enteros en los días y las descargas."
+
+#: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/mine.py
+msgid "It was already removed."
+msgstr "Ya estaba quitado."
+
+#: storageweb/web/api/v1/admin/common.py
+msgid "The administration API needs an administration token (and administration tokens turned on)."
+msgstr ""
+"La API de administración necesita un token de administración (y los tokens de administración "
+"activados)."
+
+#: storageweb/web/api/v1/admin/common.py
+#, python-format
+msgid "«%(field)s» must be true or false."
+msgstr "«%(field)s» tiene que ser true o false."
+
+#: storageweb/web/api/v1/admin/common.py
+msgid "User not found"
+msgstr "Usuario no encontrado"
+
+#: storageweb/web/api/v1/admin/common.py
+#, python-format
+msgid "User not found: %(name)s"
+msgstr "Usuario no encontrado: %(name)s"
+
+#: storageweb/web/api/v1/admin/groups.py
+msgid "Group not found"
+msgstr "Grupo no encontrado"
+
+#: storageweb/web/api/v1/admin/groups.py
+msgid "«home_quota_mb» must be a whole number of MB or null."
+msgstr "«home_quota_mb» tiene que ser un número entero de MB o null."
+
+#: storageweb/web/api/v1/admin/groups.py
+msgid "«users» must be a list."
+msgstr "«users» tiene que ser una lista."
+
+#: storageweb/web/api/v1/admin/groups.py
+#, python-brace-format
+msgid "«shares» must be an object: {share: none|read|write}."
+msgstr "«shares» tiene que ser un objeto: {carpeta: none|read|write}."
+
+#: storageweb/web/api/v1/admin/groups.py storageweb/web/api/v1/admin/shares.py
+#, python-format
+msgid "Shared folder not found: %(name)s"
+msgstr "Carpeta compartida no encontrada: %(name)s"
+
+#: storageweb/web/api/v1/admin/roles.py
+msgid "Role not found"
+msgstr "Rol no encontrado"
+
+#: storageweb/web/api/v1/admin/roles.py
+#, python-format
+msgid "«permissions» must be a list of: %(names)s."
+msgstr "«permissions» tiene que ser una lista de: %(names)s."
+
+#: storageweb/web/api/v1/admin/roles.py
+msgid "This role comes with StorageWeb and cannot be changed."
+msgstr "Este rol viene con StorageWeb y no se puede cambiar."
+
+#: storageweb/web/api/v1/admin/security.py
+msgid "That is the session you are using."
+msgstr "Esa es la sesión que estás usando."
+
+#: storageweb/web/api/v1/admin/security.py
+msgid "«kind» must be «ban» or «allow»."
+msgstr "«kind» tiene que ser «ban» o «allow»."
+
+#: storageweb/web/api/v1/admin/security.py
+msgid "«minutes» must be a whole number (0 = until removed)."
+msgstr "«minutes» tiene que ser un número entero (0 = hasta quitarlo)."
+
+#: storageweb/web/api/v1/admin/security.py
+#, python-format
+msgid "«level» must be one of: %(names)s."
+msgstr "«level» tiene que ser uno de: %(names)s."
+
+#: storageweb/web/api/v1/admin/security.py storageweb/web/views/admin/audit.py
+msgid "Set the audit retention first."
+msgstr "Define antes la retención de la auditoría."
+
+#: storageweb/web/api/v1/admin/shares.py
+#, python-brace-format
+msgid "«access» must be a list of {kind, ref, level}."
+msgstr "«access» tiene que ser una lista de {kind, ref, level}."
+
+#: storageweb/web/api/v1/admin/shares.py
+msgid "There is already a shared folder with that name."
+msgstr "Ya hay una carpeta compartida con ese nombre."
+
+#: storageweb/web/api/v1/admin/system.py
+msgid "«tasks» must be a list of task names."
+msgstr "«tasks» tiene que ser una lista de nombres de tarea."
+
+#: storageweb/web/api/v1/admin/system.py
+msgid "Shared folders go through /api/v1/admin/shares; storage locations, in the web."
+msgstr "Las carpetas compartidas van por /api/v1/admin/shares; las ubicaciones, en la web."
+
+#: storageweb/web/api/v1/admin/users.py
+msgid "«groups» must be a list of group names."
+msgstr "«groups» tiene que ser una lista de nombres de grupo."
+
+#: storageweb/web/api/v1/admin/users.py
+msgid "«quota_mb» must be a whole number of MB (0 = none) or null."
+msgstr "«quota_mb» tiene que ser un número entero de MB (0 = sin cuota) o null."
+
+#: storageweb/web/api/v1/admin/users.py storageweb/web/views/admin/users.py
+msgid "Turn off your own two-step verification in My profile."
+msgstr "Tu propia verificación en dos pasos se desactiva en Mi perfil."
 
 #: storageweb/web/templates/_file_rows.html
 #, python-format
@@ -6144,6 +6477,10 @@ msgstr "Mostrar más"
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 msgid "Empty folder"
 msgstr "Carpeta vacía"
+
+#: storageweb/web/templates/api_docs.html
+msgid "The API explorer needs JavaScript. The same reference is in the documentation."
+msgstr "El explorador de la API necesita JavaScript. La misma referencia está en la documentación."
 
 #: storageweb/web/templates/base.html storageweb/web/templates/profile.html
 msgid "Theme"
@@ -6783,10 +7120,16 @@ msgstr ""
 "alguien sepa tu contraseña, no podrá entrar."
 
 #: storageweb/web/templates/profile.html
-msgid "A token can do what you can, limited to its scope, and never gives access to administration."
+msgid ""
+"A token can do what you can, limited to its scope. Only an administration token enters the "
+"administration."
 msgstr ""
-"Un token puede hacer lo mismo que tú, limitado a su alcance, y nunca da acceso a la "
+"Un token puede lo mismo que tú, limitado a su alcance. Solo uno de administración entra en la "
 "administración."
+
+#: storageweb/web/templates/profile.html
+msgid "Explore and try the API"
+msgstr "Explorar y probar la API"
 
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users/_macros.html
@@ -7064,6 +7407,14 @@ msgid "e.g. nightly backup"
 msgstr "p. ej. copia nocturna"
 
 #: storageweb/web/templates/profile.html
+msgid "Verification code"
+msgstr "Código de verificación"
+
+#: storageweb/web/templates/profile.html
+msgid "only for administration"
+msgstr "solo para administración"
+
+#: storageweb/web/templates/profile.html
 msgid "Create token"
 msgstr "Crear token"
 
@@ -7073,6 +7424,29 @@ msgid "Tokens can last at most %(num)s day: set by the administrator."
 msgid_plural "Tokens can last at most %(num)s days: set by the administrator."
 msgstr[0] "Los tokens pueden durar como mucho %(num)s día: lo decide el administrador."
 msgstr[1] "Los tokens pueden durar como mucho %(num)s días: lo decide el administrador."
+
+#: storageweb/web/templates/profile.html
+#, python-format
+msgid ""
+"An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It "
+"lasts at most %(num)s day."
+msgid_plural ""
+"An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It "
+"lasts at most %(num)s days."
+msgstr[0] ""
+"Un token de administración permite a un programa administrar StorageWeb por la API "
+"(/api/v1/admin). Dura como mucho %(num)s día."
+msgstr[1] ""
+"Un token de administración permite a un programa administrar StorageWeb por la API "
+"(/api/v1/admin). Dura como mucho %(num)s días."
+
+#: storageweb/web/templates/profile.html
+msgid "To create one, write a code from your authenticator app (or a recovery code)."
+msgstr "Para crearlo, escribe un código de tu aplicación de autenticación (o uno de recuperación)."
+
+#: storageweb/web/templates/profile.html
+msgid "To create one, confirm it is you with your passkey first in Security."
+msgstr "Para crearlo, confirma antes que eres tú con tu passkey en Seguridad."
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile.html
@@ -7627,6 +8001,15 @@ msgid "%(num)s setting is fixed in config.json or the environment: it cannot be 
 msgid_plural "%(num)s settings are fixed in config.json or the environment: they cannot be changed here"
 msgstr[0] "%(num)s ajuste está fijado en config.json o en el entorno: no se puede cambiar aquí"
 msgstr[1] "%(num)s ajustes están fijados en config.json o en el entorno: no se pueden cambiar aquí"
+
+#: storageweb/web/templates/admin/_layout.html
+msgid "Open the documentation of this page in a new tab"
+msgstr "Abre la documentación de esta página en otra pestaña"
+
+#: storageweb/web/templates/admin/_layout.html
+#, python-format
+msgid "Help: %(page)s"
+msgstr "Ayuda: %(page)s"
 
 #: storageweb/web/templates/admin/_page.html
 #, python-format
@@ -10216,6 +10599,37 @@ msgstr ""
 "revocarlos. 0 = sin aviso."
 
 #: storageweb/web/templates/admin/settings/clients.html
+msgid ""
+"Every operation of the API with examples to copy and a button to try it against this server, at "
+"/api/v1/docs. Only for signed-in people, and what they try runs with their own permissions."
+msgstr ""
+"Cada operación de la API con ejemplos para copiar y un botón para probarla contra este servidor, "
+"en /api/v1/docs. Solo para quien ha iniciado sesión, y lo que prueba va con sus propios permisos."
+
+#: storageweb/web/templates/admin/settings/clients.html
+msgid "Administration API"
+msgstr "API de administración"
+
+#: storageweb/web/templates/admin/settings/clients.html
+msgid ""
+"With one, a program administers StorageWeb through the API: people, groups, roles, shared "
+"folders, sessions, IP blocks, the audit log, maintenance, backups and settings. Only "
+"administrators create them, they last at most 30 days and the Overview warns while one is valid."
+msgstr ""
+"Con uno, un programa administra StorageWeb por la API: personas, grupos, roles, carpetas "
+"compartidas, sesiones, bloqueos de IP, la auditoría, el mantenimiento, las copias y los ajustes. "
+"Solo los crean los administradores, duran como mucho 30 días y el Resumen avisa mientras haya "
+"alguno que valga."
+
+#: storageweb/web/templates/admin/settings/clients.html
+msgid ""
+"One address or network (CIDR) per line. Empty = from anywhere. From any other address the token "
+"is refused."
+msgstr ""
+"Una dirección o red (CIDR) por línea. Vacío = desde cualquiera. Desde cualquier otra, el token se"
+" rechaza."
+
+#: storageweb/web/templates/admin/settings/clients.html
 #, python-format
 msgid ""
 "Users connect %(url)s as a network drive (Windows, macOS, Linux) or with rclone, with their user "
@@ -11522,11 +11936,17 @@ msgstr "Inicios de sesión fallidos"
 
 #: storageweb/web/templates/admin/settings/security.html
 msgid ""
-"After that many failed attempts from the same user name and address, sign-in is blocked for those"
-" minutes."
+"An address is blocked for those minutes after its failed attempts. An account is not blocked at "
+"once: after its failures without waiting, each one makes the next attempt wait twice as long (1 "
+"s, 2 s, 4 s… up to the longest wait), and only when it reaches its limit is it blocked for those "
+"minutes. So nobody can lock a person out with a few wrong passwords, and guessing from many "
+"addresses goes at one attempt per longest wait."
 msgstr ""
-"Tras ese número de intentos fallidos con el mismo usuario y dirección, el inicio de sesión se "
-"bloquea esos minutos."
+"Una dirección se bloquea esos minutos tras sus intentos fallidos. Una cuenta no se bloquea a la "
+"primera: pasados sus fallos sin esperar, cada uno hace esperar el doble antes del siguiente "
+"intento (1 s, 2 s, 4 s… hasta la espera más larga), y solo al llegar a su límite se bloquea esos "
+"minutos. Así nadie deja fuera a una persona con unas pocas contraseñas malas, y quien prueba "
+"contraseñas desde muchas direcciones va a un intento por cada espera más larga."
 
 #: storageweb/web/templates/admin/settings/security.html
 msgid "Automatic IP blocking"
@@ -12231,6 +12651,16 @@ msgstr "Desactivado: borrar libera la cuota al momento y para restaurar tiene qu
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid ""
+"Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) "
+"removes it with everything inside. On: it goes to the trash; off: it is deleted for good. "
+"Overwritten files never go to the trash."
+msgstr ""
+"Mover o copiar encima de una carpeta con el mismo nombre y elegir Reemplazar (unidad de red, VS "
+"Code) la quita con todo lo que tiene dentro. Encendido: va a la papelera; apagado: se elimina "
+"para siempre. Los archivos sobrescritos no van nunca a la papelera."
+
+#: storageweb/web/templates/admin/settings/trash.html
+msgid ""
 "The «User» role cannot see the trash now: only administrators restore. Give the permission «See "
 "the trash» to a role (and that role to a group) so that its people see what they deleted."
 msgstr ""
@@ -12779,10 +13209,6 @@ msgstr "Carpeta compartida «%(label)s» quitada. Sus archivos siguen en el serv
 msgid "Enter your user name and password."
 msgstr "Introduce usuario y contraseña."
 
-#: storageweb/web/views/auth.py storageweb/web/views/links.py storageweb/web/views/mfa/common.py
-msgid "Too many failed attempts. Wait a few minutes."
-msgstr "Demasiados intentos fallidos. Espera unos minutos."
-
 #: storageweb/web/views/auth.py
 msgid "Wrong user name or password."
 msgstr "Usuario o contraseña incorrectos."
@@ -12808,15 +13234,6 @@ msgstr "No se pudo iniciar sesión con %(method)s."
 msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or with a WebDAV client."
 msgstr "Esta es una carpeta WebDAV de StorageWeb: conéctala como unidad de red o con un cliente WebDAV."
 
-#: storageweb/web/views/files.py storageweb/web/views/jobs.py storageweb/web/views/trash.py
-#, python-format
-msgid "You are not allowed to: %(action)s."
-msgstr "No tienes permiso para: %(action)s."
-
-#: storageweb/web/views/files.py
-msgid "The service is not allowed to read this folder."
-msgstr "El servicio no tiene permisos para leer esta carpeta."
-
 #: storageweb/web/views/files.py
 msgid "Recent cleared."
 msgstr "Recientes limpiado."
@@ -12834,22 +13251,8 @@ msgid "Folder «%(name)s» created."
 msgstr "Carpeta «%(name)s» creada."
 
 #: storageweb/web/views/files.py
-msgid "An item with that name already exists."
-msgstr "Ya existe un elemento con ese nombre."
-
-#: storageweb/web/views/files.py
-#, python-format
-msgid "Could not create the folder: %(error)s"
-msgstr "No se pudo crear la carpeta: %(error)s"
-
-#: storageweb/web/views/files.py
 msgid "Renamed."
 msgstr "Renombrado correctamente."
-
-#: storageweb/web/views/files.py
-#, python-format
-msgid "Could not rename: %(error)s"
-msgstr "No se pudo renombrar: %(error)s"
 
 #: storageweb/web/views/files.py
 #, python-format
@@ -12865,11 +13268,6 @@ msgstr "«%(name)s» eliminado para siempre."
 #, python-format
 msgid "«%(name)s» deleted."
 msgstr "«%(name)s» eliminado."
-
-#: storageweb/web/views/files.py storageweb/web/views/trash.py
-#, python-format
-msgid "Could not delete: %(error)s"
-msgstr "No se pudo eliminar: %(error)s"
 
 #: storageweb/web/views/files.py
 #, python-format
@@ -12976,10 +13374,6 @@ msgstr "Accesos guardados: %(count)s cambios."
 #: storageweb/web/views/groups.py
 msgid "There were no changes."
 msgstr "No había cambios."
-
-#: storageweb/web/views/links.py
-msgid "Write whole numbers for the days and the downloads."
-msgstr "Escribe números enteros en los días y las descargas."
 
 #: storageweb/web/views/links.py
 msgid "Link removed: it no longer works."
@@ -13093,6 +13487,14 @@ msgstr[0] "%(num)s sesión cerrada."
 msgstr[1] "%(num)s sesiones cerradas."
 
 #: storageweb/web/views/profile.py
+msgid "Administration tokens are turned off (Security → API and network drive)."
+msgstr "Los tokens de administración están desactivados (Seguridad → API y unidad de red)."
+
+#: storageweb/web/views/profile.py
+msgid "Confirm your two-step verification first (Security), then try again."
+msgstr "Confirma antes tu verificación en dos pasos (Seguridad) y vuelve a intentarlo."
+
+#: storageweb/web/views/profile.py
 #, python-format
 msgid "Token «%(name)s» rotated: copy the new one; the previous one no longer works."
 msgstr "Token «%(name)s» rotado: copia el nuevo; el anterior ya no funciona."
@@ -13168,10 +13570,6 @@ msgid "It is too large to save from here (more than %(num)s MB)."
 msgstr "Es demasiado grande para guardarlo desde aquí (más de %(num)s MB)."
 
 #: storageweb/web/views/admin/audit.py
-msgid "Set the audit retention first."
-msgstr "Define antes la retención de la auditoría."
-
-#: storageweb/web/views/admin/audit.py
 #, python-format
 msgid "%(num)s audit entry removed."
 msgid_plural "%(num)s audit entries removed."
@@ -13206,10 +13604,6 @@ msgstr "Usuario «%(name)s» activado."
 #, python-format
 msgid "User «%(name)s» disabled: they can no longer sign in."
 msgstr "Usuario «%(name)s» desactivado: ya no puede iniciar sesión."
-
-#: storageweb/web/views/admin/users.py
-msgid "Turn off your own two-step verification in My profile."
-msgstr "Tu propia verificación en dos pasos se desactiva en Mi perfil."
 
 #: storageweb/web/views/admin/users.py
 #, python-format
@@ -13732,6 +14126,10 @@ msgstr "Tamaño máximo por archivo"
 #: storageweb/web/views/settings/forms.py
 msgid "Failed attempts"
 msgstr "Intentos fallidos"
+
+#: storageweb/web/views/settings/forms.py
+msgid "Seconds"
+msgstr "Segundos"
 
 #: storageweb/web/views/settings/forms.py
 msgid "Window"

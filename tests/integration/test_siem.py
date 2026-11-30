@@ -152,3 +152,15 @@ def test_settings_are_validated(tmp_path):
                        ({"syslog_format": "xml"}, "syslog_format"), ({"syslog_facility": "kern"}, "syslog_facility")):
         with pytest.raises(ConfigError, match=field):
             load(bad)
+
+
+def test_one_event_is_one_line():
+    """Por TCP cada mensaje acaba en un salto de línea: uno dentro (un usuario escrito al intentar entrar) inventaba
+    otro evento en el SIEM."""
+    from storageweb import siem
+    event = siem.event_of("2026-11-30T10:00:00Z", "ana\n<34>1 2026-11-30T10:00:01Z h storageweb - login - ok",
+                          "login_failed", "t\r\nX", "1.2.3.4", "d\x00Y")
+    for fmt in ("rfc5424", "json", "cef"):
+        message = siem.format_syslog(event, fmt, host="h")
+        assert "\n" not in message and "\r" not in message and "\x00" not in message, fmt
+    assert "ana\\x0a<34>1" in siem.format_syslog(event, "rfc5424", host="h")

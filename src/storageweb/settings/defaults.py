@@ -87,6 +87,9 @@ DEFAULTS: dict = {
         "behind_proxy": True,
         # Número de proxies encadenados delante (nginx = 1; CDN + nginx = 2)
         "proxy_hops": 1,
+        # De quién se aceptan las cabeceras X-Forwarded-* (web/proxy.py): el propio equipo y las redes privadas (donde
+        # suele estar el proxy, también en Docker). A quien conecte directamente desde otra dirección se le quitan
+        "trusted_proxies": ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_upload_mb": 2048,
     },
@@ -170,6 +173,9 @@ DEFAULTS: dict = {
         "home": True,
         # Lo que está en la papelera cuenta para la cuota de la carpeta
         "counts_quota": False,
+        # Una carpeta sustituida al mover o copiar encima («Overwrite: T» de WebDAV, «Reemplazar» en VS Code) va a la
+        # papelera (se llevaría todo lo de dentro); los archivos sobrescritos nunca
+        "replaced_folders": True,
         # Limpieza (tarea trash_cleanup): lo borrado hace más de tantos días, y lo más antiguo mientras la papelera de
         # una carpeta ocupe más de tanto por ciento (de su cuota; sin cuota, del almacenamiento) o de tantos MB.
         # 0 = sin ese límite; todo a 0 = no se borra nada solo
@@ -197,7 +203,13 @@ DEFAULTS: dict = {
     # proveedor en providers/<método>/ y se añaden aquí al registrarlo (settings/auth_methods.py)
     "auth": {},
     "security": {
+        # Por IP: fallos antes de bloquearla lockout_minutes
         "max_login_failures": 5,
+        # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/security.LoginThrottle)
+        "account_lockout_failures": 20,
+        # Por cuenta, antes del bloqueo: fallos sin espera y la espera más larga (segundos; se dobla desde 1 s)
+        "account_free_failures": 2,
+        "account_max_wait_seconds": 60,
         "lockout_minutes": 15,
         # Bloqueo de IPs tras muchas infracciones (contraseñas erróneas, CSRF, tokens no válidos)
         "ipban_enabled": True,
@@ -206,6 +218,12 @@ DEFAULTS: dict = {
         "ipban_minutes": 60,
         # Tokens de API personales (Authorization: Bearer sw_…)
         "api_tokens": True,
+        # El explorador de la API (/api/v1/docs: la referencia con ejemplos y «probar», para quien ha entrado)
+        "api_explorer": True,
+        # Tokens de alcance administración (la API /api/v1/admin): apagados de serie; y desde qué redes valen (vacío =
+        # desde cualquiera)
+        "admin_tokens": False,
+        "admin_token_networks": [],
         # Días como mucho que puede durar un token; 0 = sin límite (se pueden crear sin caducidad). También se
         # aplica a los que ya existen: dejan de valer al cumplir ese tiempo desde que se crearon
         "api_token_max_days": 0,

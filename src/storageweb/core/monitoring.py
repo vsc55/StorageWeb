@@ -100,7 +100,7 @@ def _refresh(conn: Connection, cfg: dict, run) -> None:
 def _ts(iso: str | None) -> float | None:
     try:
         return datetime.fromisoformat(iso).timestamp() if iso else None
-    except ValueError:
+    except (TypeError, ValueError):
         return None
 
 
@@ -152,10 +152,13 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
             checked.samples.append(({"location": loc["name"]}, state["at"]))
     out += [up, checked]
 
+    # En el estado del mantenimiento hay más que la última vez de cada tarea (sus resultados, las vulnerabilidades,
+    # la copia fuera del servidor…): solo las tareas, y solo si es una fecha
     state = maintenance.state(conn)
+    names = {t.name for t in maintenance.tasks()}
     runs = F("storageweb_maintenance_last_run_timestamp_seconds", "gauge", "When each maintenance task last ran.")
     for task, iso in sorted(state.items()):
-        when = _ts(iso)
+        when = _ts(iso) if task in names and isinstance(iso, str) else None
         if when is not None:
             runs.samples.append(({"task": task}, when))
     out.append(runs)

@@ -171,6 +171,7 @@ def _trash() -> dict:
         "enabled": checked("trash_enabled"),
         "home": checked("trash_home"),
         "counts_quota": checked("trash_counts_quota"),
+        "replaced_folders": checked("trash_replaced_folders"),
         "keep_days": form_int("trash_keep_days", "trash.keep_days", _("Keep deleted items (days)")),
         "max_percent": form_int("trash_max_percent", "trash.max_percent", _("Largest trash (percent)")),
         "max_mb": form_int("trash_max_mb", "trash.max_mb", _("Largest trash (MB)")),
@@ -184,6 +185,12 @@ def _network() -> dict:
 def _security() -> dict:
     return {"security": {
         "max_login_failures": form_int("max_login_failures", "security.max_login_failures", _("Failed attempts")),
+        "account_lockout_failures": form_int("account_lockout_failures", "security.account_lockout_failures",
+                                             _("Failed attempts")),
+        "account_free_failures": form_int("account_free_failures", "security.account_free_failures",
+                                          _("Failed attempts")),
+        "account_max_wait_seconds": form_int("account_max_wait_seconds", "security.account_max_wait_seconds",
+                                             _("Seconds")),
         "lockout_minutes": form_int("lockout_minutes", "security.lockout_minutes", _("Lockout minutes")),
         "ipban_enabled": checked("ipban_enabled"),
         "ipban_threshold": form_int("ipban_threshold", "security.ipban_threshold", _("Offenses")),
@@ -195,12 +202,15 @@ def _security() -> dict:
 def _clients() -> dict:
     return {"security": {
         "api_tokens": checked("api_tokens"),
+        "api_explorer": checked("api_explorer"),
         "api_token_max_days": form_int("api_token_max_days", "security.api_token_max_days",
                                        _("Longest API token lifetime (days)")),
         "api_token_unused_days": form_int("api_token_unused_days", "security.api_token_unused_days",
                                           _("Warn about tokens unused for (days)")),
         "webdav": checked("webdav"),
         "webdav_passwords": checked("webdav_passwords"),
+        "admin_tokens": checked("admin_tokens"),
+        "admin_token_networks": split_lines("admin_token_networks"),
     }}
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import ipaddress
 import binascii
 import hashlib
 import hmac
@@ -32,7 +33,8 @@ def client_ip() -> str:
 # Por qué se deniega algo, para los programas (extensión de VS Code, scripts, unidad de red): un código fijo en esta
 # cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,
-# no_permission; 413 too_large; 503 maintenance). La pone set_security_headers.
+# no_permission, same_path, network_not_allowed, admin_token_required; 409 locked; 413 too_large; 503 maintenance).
+# La pone set_security_headers.
 REASON_HEADER = "X-StorageWeb-Reason"
 
 
@@ -125,7 +127,7 @@ def end_session() -> None:
 
 TOUCH_SECONDS = 60
 DAV_BLUEPRINT = "dav"
-TOKEN_BLUEPRINTS = ("files", "uploads", "health", DAV_BLUEPRINT)
+TOKEN_BLUEPRINTS = ("api_v1", "api_v1_admin", "files", "uploads", "health", DAV_BLUEPRINT)
 # Canjes de las aplicaciones (sin cookies, no hay CSRF posible): el código del navegador con su verifier
 # (/connect/token) y el token de Microsoft de la cuenta de Windows (/connect/desktop)
 CONNECT_ENDPOINTS = frozenset({"connect.token", "connect.desktop"})
@@ -199,8 +201,23 @@ def _load_token_user(plain: str) -> None:
         deny(401, why, _("Your account is disabled.") if why == "account_disabled"
              else _("Invalid or expired API token."))
     g.user, g.api_token = found
+    if found[1]["scope"] == "admin" and not admin_token_network_ok(cfg, client_ip()):
+        deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
     if request.blueprint not in TOKEN_BLUEPRINTS:
         abort(403, description=_("API tokens can only be used to list, download and upload files."))
+
+
+def admin_token_network_ok(cfg: dict, ip: str) -> bool:
+    """Si un token de administración vale desde ``ip`` (``security.admin_token_networks``; vacío = desde cualquiera)."""
+    nets = cfg["security"].get("admin_token_networks") or []
+    if not nets:
+        return True
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr.version == ipaddress.ip_network(n, strict=False).version and addr in ipaddress.ip_network(n, strict=False)
+               for n in nets)
 
 
 # Contraseñas de cuenta ya comprobadas en WebDAV (los clientes envían las credenciales en cada petición
@@ -331,8 +348,11 @@ def admin_required(view):
 
 
 def safe_next(target: str | None) -> str:
-    """Evita open-redirects: solo se aceptan rutas relativas del propio sitio."""
-    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+    """Evita open-redirects: solo se aceptan rutas relativas del propio sitio. Sin caracteres de control ni espacios
+    en los extremos: el navegador quita los tabuladores y saltos de línea de una dirección, así que «/<TAB>/otro.sitio»
+    llegaría como «//otro.sitio» (otro servidor)."""
+    if (not target or not target.startswith("/") or target.startswith("//") or "\\" in target
+            or target != target.strip() or any(ord(c) < 0x20 or ord(c) == 0x7F for c in target)):
         return url_for("files.index")
     return target
 

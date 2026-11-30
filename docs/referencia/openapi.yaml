@@ -3,25 +3,85 @@ info:
   title: StorageWeb API
   version: "1"
   description: |
-    API JSON de StorageWeb. La usa la propia interfaz web para las subidas por partes.
+    La API REST de StorageWeb, versionada en **`/api/v1`**: lo que hacen los programas y los scripts con los
+    archivos (consultar, descargar, subir, crear carpetas, renombrar, mover, copiar, eliminar, ZIP, buscar y subidas
+    grandes por partes), con lo de cada persona (su papelera, sus enlaces para compartir y sus tareas en segundo plano)
+    y, en **`/api/v1/admin`**, la administración (personas, grupos, roles, carpetas compartidas, sesiones, tokens,
+    bloqueos de IP, auditoría, mantenimiento, copias y ajustes). Cómo empezar, con ejemplos en `curl`, PowerShell y
+    Python, en la guía [Programas y scripts](https://vsc55.github.io/StorageWeb/uso/api/).
 
-    **Autenticación:** cookie de sesión (`storageweb_session`) obtenida al iniciar sesión en la web.
-    Las peticiones que modifican datos (POST, PUT, DELETE) requieren además la cabecera
-    `X-CSRF-Token` con el valor de `<meta name="csrf-token">` de cualquier página.
+    **Autenticación:** un **token de API** personal (`sw_…`, *Mi perfil → Tokens de API*) en la cabecera
+    `Authorization: Bearer sw_…`. Sin cookies ni CSRF. Un token de **lectura** solo consulta, descarga y busca; uno de
+    **lectura y escritura** también cambia cosas. En todo caso, con los permisos de su dueño **ahora** (su rol, sus
+    grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CSRF-Token`.
 
-    **Errores:** siempre JSON, con la forma `{"error": "mensaje"}` (y campos extra en algunos casos).
+    **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
+    alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens`); solo los crea un
+    administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
+    unas redes (`security.admin_token_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
+    alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
+    administrador. Cada operación hace las mismas comprobaciones que su página y queda en la auditoría con el nombre del
+    token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
+    web. El perfil (contraseña propia, verificación en dos pasos, tokens) nunca se usa con un token.
+
+    **Rutas:** `{root}` es una carpeta de StorageWeb (`home`, la personal, o el nombre de una compartida; las tuyas
+    en `GET /api/v1/roots`) y `{path}`, la ruta dentro de ella, que puede tener barras (`Proyectos/2026/informe.pdf`),
+    con cada trozo codificado en la URL (`%20` para un espacio). Hay dos recursos por ruta: **`/files/…`**, el
+    elemento (sus datos, el contenido de una carpeta, crear, renombrar, mover, eliminar), y **`/content/…`**, los bytes
+    de un archivo (descargar y escribir).
+
+    **Cuerpos:** JSON (`Content-Type: application/json`), salvo subir archivos (`multipart/form-data`) y escribir un
+    archivo o una parte (los bytes tal cual). **Respuestas:** JSON, salvo las descargas. **Errores:** su código HTTP y
+    `{"error": "mensaje"}`; si el motivo es de los conocidos, también la cabecera `X-StorageWeb-Reason` (ver
+    [Códigos de error](https://vsc55.github.io/StorageWeb/referencia/codigos-de-error/)).
+
+    **Versiones:** lo que cambie de forma incompatible irá a `/api/v2`, y `/api/v1` seguirá funcionando. Lo que se
+    añada (un campo, un parámetro opcional) llega a `/api/v1` sin romper nada: un cliente debe ignorar los campos que no
+    conozca. Las direcciones de la web (`/f/…`, `/download/…`) también aceptan un token, pero son de la web y pueden
+    cambiar: un programa debe usar `/api/v1`.
 servers:
   - url: /
+security:
+  - bearer: []
+tags:
+  - name: Consultar
+    description: Carpetas, archivos, descargas, ZIP y búsqueda (basta un token de lectura).
+  - name: Cambiar
+    description: Subir, escribir, crear carpetas, renombrar, mover, copiar y eliminar (token de lectura y escritura).
+  - name: Subidas por partes
+    description: Archivos grandes en trozos, que se pueden reanudar si se corta la conexión.
+  - name: Papelera
+    description: "Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `trash`)."
+  - name: Enlaces
+    description: Enlaces para compartir un archivo o una carpeta con quien no tiene cuenta.
+  - name: Tareas
+    description: "Lo que tarda (vaciar la papelera, mantenimiento) va en segundo plano: aquí se sigue y se cancela."
+  - name: Personas
+    description: "Administración: cuentas y grupos (token de administración)."
+  - name: Acceso
+    description: "Administración: roles, carpetas compartidas y quién entra en ellas, y los enlaces para compartir de todos."
+  - name: Seguridad
+    description: "Administración: sesiones, tokens de API, bloqueos de IP y auditoría."
+  - name: Sistema
+    description: "Administración: mantenimiento, copias de seguridad y ajustes."
+  - name: Servicio
+    description: Estado del servicio y conexión de aplicaciones.
 components:
   securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "Token de API personal: `Authorization: Bearer sw_…`"
     session:
       type: apiKey
       in: cookie
       name: storageweb_session
+      description: La sesión de la web (el JavaScript de las páginas)
     csrf:
       type: apiKey
       in: header
       name: X-CSRF-Token
+      description: Con la sesión, en lo que cambia algo
   schemas:
     Error:
       type: object
@@ -42,59 +102,593 @@ components:
         size: {type: integer, description: Tamaño total declarado en bytes}
         received: {type: integer, description: Bytes recibidos hasta ahora}
         chunk_size: {type: integer, description: Tamaño de parte recomendado en bytes}
+    Root:
+      type: object
+      properties:
+        name: {type: string, description: "El nombre para las rutas (`home`, `equipo`…)"}
+        label: {type: string, description: El nombre que se ve en la web}
+        read_only: {type: boolean, description: Solo lectura para ti}
+        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash`"}
+    Entry:
+      type: object
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [file, dir]}
+        size: {type: integer, description: Bytes (0 en las carpetas)}
+        modified: {type: string, format: date-time, description: Última modificación (ISO 8601, UTC)}
+        root: {type: string, description: Su carpeta de StorageWeb}
+        path: {type: string, description: Su ruta dentro de ella}
+        etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo"}
+    Folder:
+      type: object
+      description: "Una carpeta: sus datos (como `Entry`) y además…"
+      properties:
+        permissions: {type: array, items: {type: string}, description: Lo que puedes hacer en esta carpeta de StorageWeb}
+        space: {type: [object, "null"], description: "`total` y `free` en bytes del almacenamiento (o `unlimited`), si se saben"}
+        quota: {type: [object, "null"], description: "`used` y `limit` en bytes y si la medida está `complete`, si la carpeta tiene cuota"}
+        total: {type: integer, description: Cuántos elementos tiene en total}
+        offset: {type: integer, description: Desde cuál empieza `entries`}
+        entries: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: Su contenido, las carpetas primero}
+    TrashItem:
+      type: object
+      properties:
+        uid: {type: string}
+        name: {type: string}
+        type: {type: string, enum: [file, dir]}
+        size: {type: integer}
+        size_complete: {type: boolean, description: "`false` = aún se está midiendo (es al menos `size`)"}
+        root: {type: string, description: La carpeta de StorageWeb donde estaba}
+        path: {type: string, description: Dónde estaba dentro de ella}
+        folder: {type: string, description: El nombre de esa carpeta}
+        owner: {type: [string, "null"]}
+        deleted_at: {type: string, format: date-time}
+        deleted_by: {type: [string, "null"]}
+        expires: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
+    Link:
+      type: object
+      properties:
+        uid: {type: string}
+        root: {type: string}
+        path: {type: string}
+        type: {type: string, enum: [file, dir]}
+        mode: {type: string, enum: [download, upload]}
+        state: {type: string, enum: [ok, expired, used_up, revoked]}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: [string, "null"]}
+        max_downloads: {type: [integer, "null"]}
+        downloads: {type: integer}
+        uploads: {type: integer}
+        password: {type: boolean, description: Pide contraseña}
+        note: {type: string}
+        last_used_at: {type: [string, "null"]}
+        owner: {type: string, description: Su dueño}
+        url: {type: string, description: "La dirección pública (solo al crearlo y a su dueño)"}
+    Job:
+      type: object
+      properties:
+        id: {type: string}
+        action: {type: string, description: "`empty`, `maintenance`, `delete`, `move`, `copy`…"}
+        state: {type: string, enum: [running, done, cancelled, stopped, failed]}
+        total: {type: integer}
+        done: {type: integer}
+        percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta"}
+        current: {type: string, description: Lo que está haciendo ahora}
+        failed: {type: integer}
+        errors: {type: array, items: {type: object}}
+        cancellable: {type: boolean}
+        result: {type: [object, "null"], description: "Al acabar una de mantenimiento: titular, tono y cifras"}
+        started: {type: string}
+        finished: {type: [string, "null"]}
+        elapsed: {type: integer, description: Segundos}
+    User:
+      type: object
+      properties:
+        uid: {type: string}
+        username: {type: string}
+        display_name: {type: [string, "null"]}
+        email: {type: [string, "null"]}
+        source: {type: string, description: "`local`, `pam`, `entra`…"}
+        role: {type: string}
+        enabled: {type: boolean}
+        disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio"}
+        groups: {type: array, items: {type: string}, description: Sus grupos efectivos (a mano y del proveedor)}
+        quota_mb: {type: [integer, "null"]}
+        home_path: {type: [string, "null"]}
+        created_at: {type: string}
+        last_login: {type: [string, "null"]}
+        mfa: {type: boolean, description: Tiene verificación en dos pasos}
+    Group:
+      type: object
+      properties:
+        uid: {type: string}
+        name: {type: string}
+        label: {type: string}
+        description: {type: string}
+        source: {type: string}
+        external_id: {type: [string, "null"]}
+        builtin: {type: boolean, description: "El de serie (`admins`)"}
+        enabled: {type: boolean}
+        role: {type: [string, "null"]}
+        home_quota_mb: {type: [integer, "null"]}
+        members: {description: "En la lista, cuántos; en uno, la lista"}
+    Role:
+      type: object
+      properties:
+        key: {type: string}
+        label: {type: string}
+        description: {type: string}
+        builtin: {type: boolean}
+        permissions: {type: array, items: {type: string}}
+        users: {type: integer}
+        groups: {type: integer}
+    Share:
+      type: object
+      properties:
+        name: {type: string}
+        label: {type: string}
+        location: {type: string}
+        path: {type: string}
+        read_only: {type: boolean}
+        trash: {type: boolean}
+        quota_mb: {type: integer}
+        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, level: write|read}`"}
+        origin: {type: string, enum: [web, file, env]}
+        locked: {type: boolean, description: "De config.json o del entorno: no se cambia por la API"}
+    Session:
+      type: object
+      properties:
+        id: {type: string}
+        username: {type: string}
+        created_at: {type: string}
+        last_seen: {type: string}
+        ip: {type: [string, "null"]}
+        user_agent: {type: [string, "null"]}
+        current: {type: boolean, description: La que usa esta petición}
+    Token:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        prefix: {type: string, description: "El principio del token (`sw_abc123`), para reconocerlo"}
+        scope: {type: string, enum: [read, write, admin]}
+        username: {type: string}
+        created_at: {type: string}
+        last_used_at: {type: [string, "null"]}
+        expires_at: {type: [string, "null"]}
+        current: {type: boolean}
+    IpRule:
+      type: object
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [ban, allow]}
+        network: {type: string}
+        reason: {type: string}
+        automatic: {type: boolean, description: La puso el bloqueo automático}
+        created_by: {type: [string, "null"]}
+        created_at: {type: string}
+        expires_at: {type: [string, "null"]}
+    AuditEvent:
+      type: object
+      properties:
+        id: {type: integer}
+        ts: {type: string}
+        level: {type: string}
+        username: {type: [string, "null"]}
+        action: {type: string}
+        target: {type: [string, "null"]}
+        ip: {type: [string, "null"]}
+        detail: {type: [string, "null"]}
+    Place:
+      type: object
+      required: [root]
+      properties:
+        root: {type: string, description: Una carpeta de StorageWeb}
+        path: {type: string, description: Una ruta dentro de ella (vacío = la raíz)}
   parameters:
+    Root:
+      name: root
+      in: path
+      required: true
+      schema: {type: string}
+      description: "`home` o el nombre de una carpeta compartida (`GET /api/v1/roots`)"
+    Path:
+      name: path
+      in: path
+      required: true
+      schema: {type: string}
+      description: Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz)
     UploadId:
       name: upload_id
       in: path
       required: true
       schema: {type: string}
-      description: Identificador devuelto al crear la subida
+      description: Identificador devuelto al empezar la subida
   responses:
     Unauthorized:
-      description: Sesión no iniciada
+      description: "Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`)"
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     NotFound:
-      description: La subida o la carpeta no existe, o pertenece a otro usuario
+      description: No existe, o no es tuya (no se dice cuál de las dos)
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Forbidden:
-      description: Sin permiso de subida en esa carpeta (rol o carpeta de solo lectura)
+      description: "Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`)"
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     BadRequest:
-      description: Petición no válida (token CSRF, nombre, tamaño u offset)
+      description: Petición no válida (el cuerpo, un nombre, un parámetro)
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Conflict:
+      description: Ya hay algo con ese nombre, o falta la carpeta donde iría
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    StorageError:
+      description: El almacenamiento (disco, S3, SMB…) falló
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NoSpace:
+      description: No cabe en la cuota de la carpeta o en el almacenamiento
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    AdminForbidden:
+      description: "No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`)"
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Locked:
+      description: "Está en config.json o en el entorno: se cambia allí (`locked`)"
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
 
 paths:
-  /healthz:
+  /api/v1/roots:
     get:
-      summary: Estado del servicio
-      description: Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
-      security: []
+      operationId: roots
+      tags: [Consultar]
+      x-scope: read
+      summary: Mis carpetas de StorageWeb
+      description: La personal (`home`) y las compartidas a las que entras, con lo que puedes hacer en cada una. Es por donde empieza un programa.
       responses:
         "200":
-          description: Servicio operativo
+          description: Las carpetas
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, enum: [ok]}
-        "503":
-          description: La base de datos no responde
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: {type: string, enum: [error]}
-                  detail: {type: string}
+                  roots: {type: array, items: {$ref: "#/components/schemas/Root"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
-  /api/uploads:
-    post:
-      summary: Iniciar una subida
+  /api/v1/files/{root}/{path}:
+    parameters:
+      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Path"
+    get:
+      operationId: getItem
+      tags: [Consultar]
+      x-scope: read
+      summary: Un archivo, o una carpeta con su contenido
       description: |
-        Valida el permiso de subida, el nombre, el tamaño máximo por archivo y el espacio libre, y crea
-        un fichero temporal vacío. También elimina las subidas sin actividad desde hace más de 24 h.
-      security: [{session: [], csrf: []}]
+        Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
+        `/api/v1/files/{root}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
+        `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
+        carpetas internas de StorageWeb (la papelera, las subidas a medias).
+      parameters:
+        - {name: sort, in: query, schema: {type: string, enum: [name, size, mtime]}, description: "Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero"}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 10000}, description: "Cuántos elementos como mucho (de serie y como máximo, 10000)"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál (0 = el primero)}
+      responses:
+        "200":
+          description: "El archivo (`Entry`) o la carpeta (`Entry` y además `permissions`, `space`, `quota`, `total`, `offset` y `entries`)"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/Entry"}
+                  - {$ref: "#/components/schemas/Folder"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/StorageError"}
+    post:
+      operationId: createInFolder
+      tags: [Cambiar]
+      x-scope: write
+      x-permission: "mkdir (carpeta) · upload (archivos)"
+      summary: Crear una carpeta o subir archivos en una carpeta
+      description: |
+        En la carpeta `{path}` (`/api/v1/files/{root}/` = la raíz), según lo que se mande:
+
+        - **JSON `{"folder": "Nombre"}`**: crea una subcarpeta. `201` con sus datos y `Location`; `409` si ya existe.
+        - **`multipart/form-data`** con uno o varios archivos en campos `files`: los sube. **Nunca sobrescribe**: si
+          ya hay uno con ese nombre, se guarda como `nombre (1).ext`. `201` si se subió alguno (`saved`, con sus datos
+          y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
+          ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
+
+        Cada petición está limitada por `server.max_upload_mb`; cada archivo, por `storage.max_file_size_mb` y la cuota.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folder]
+              properties:
+                folder: {type: string, description: "El nombre de la carpeta nueva (se sanea: sin barras ni caracteres no válidos)"}
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: {type: array, items: {type: string, format: binary}, description: "Los archivos, cada uno en un campo `files`"}
+      responses:
+        "201":
+          description: "La carpeta creada (`Entry`, con `Location`), o lo subido: `saved` (lista de `Entry`) y `errors` (lista de `{name, error}`)"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/Entry"}
+                  - type: object
+                    properties:
+                      saved: {type: array, items: {$ref: "#/components/schemas/Entry"}}
+                      errors: {type: array, items: {type: object}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "413": {description: "La petición supera `server.max_upload_mb`"}
+        "502": {$ref: "#/components/responses/StorageError"}
+    patch:
+      operationId: updateItem
+      tags: [Cambiar]
+      x-scope: write
+      x-permission: "rename · mover: rename (misma carpeta) o download + delete + upload"
+      summary: Renombrar o mover
+      description: |
+        Una de las dos cosas:
+
+        - **`{"name": "nuevo.pdf"}`**: cambia el nombre, en la misma carpeta.
+        - **`{"destination": {"root": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
+          StorageWeb o de otra), con todo lo de dentro si es una carpeta. Nunca sobrescribe (`409` si ya hay algo con
+          ese nombre en el destino). Cuenta la cuota del destino.
+
+        Devuelve sus datos en el sitio nuevo. Sus favoritos y enlaces para compartir lo siguen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, description: El nombre nuevo (solo el nombre, sin carpeta)}
+                destination: {$ref: "#/components/schemas/Place"}
+      responses:
+        "200":
+          description: Hecho
+          content: {application/json: {schema: {$ref: "#/components/schemas/Entry"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "502": {$ref: "#/components/responses/StorageError"}
+    delete:
+      operationId: deleteItem
+      tags: [Cambiar]
+      x-scope: write
+      x-permission: delete
+      summary: Eliminar
+      description: |
+        El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
+        (`"trash": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
+        siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `trash`) o eres
+        administrador.
+      parameters:
+        - {name: forever, in: query, schema: {type: boolean}, description: "Eliminar para siempre, sin pasar por la papelera"}
+      responses:
+        "200":
+          description: Eliminado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  root: {type: string}
+                  path: {type: string}
+                  trash: {type: boolean, description: "`true` = está en la papelera y se puede restaurar"}
+        "400": {description: Una carpeta de StorageWeb entera no se elimina}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/StorageError"}
+
+  /api/v1/content/{root}/{path}:
+    parameters:
+      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Path"
+    get:
+      operationId: download
+      tags: [Consultar]
+      x-scope: read
+      x-permission: download
+      summary: Descargar un archivo
+      description: |
+        Los bytes del archivo, como adjunto. Admite **`Range`** para reanudar una descarga cortada (`206`) y lleva
+        `ETag` y `Last-Modified`: con `If-None-Match` (el `etag`), `304` si no ha cambiado. Una carpeta se descarga
+        con `/api/v1/zip`. Si su dueño pierde el acceso o se desactiva su cuenta durante una descarga larga, se corta.
+      parameters:
+        - {name: Range, in: header, schema: {type: string}, description: "`bytes=1048576-` para seguir desde el primer MB"}
+        - {name: If-None-Match, in: header, schema: {type: string}, description: "El `etag` que ya tienes: `304` si no ha cambiado"}
+      responses:
+        "200": {description: El archivo entero, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "206": {description: El trozo pedido con `Range`}
+        "304": {description: No ha cambiado desde ese `etag`}
+        "400": {description: Es una carpeta}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "416": {description: El `Range` está fuera del archivo}
+    put:
+      operationId: writeFile
+      tags: [Cambiar]
+      x-scope: write
+      x-permission: "upload (y delete, si sustituye)"
+      summary: Escribir un archivo en una ruta
+      description: |
+        El cuerpo de la petición (los bytes tal cual) pasa a ser el archivo `{path}`: lo **crea** (`201`, con
+        `Location`) o lo **sustituye** si ya existe (`200`; sustituir pide además el permiso de eliminar). La carpeta
+        donde va tiene que existir (`409` si no). Para no pisar el cambio de otro:
+
+        - **`If-Match: "<etag>"`**: solo si el archivo sigue siendo esa versión (`412` si cambió).
+        - **`If-None-Match: *`**: solo si no existe todavía (`412` si ya existe).
+
+        El archivo aparece de una vez, nunca a medias. Se comprueban el tamaño máximo (`413`) y la cuota, antes y al
+        acabar (`507`). Para archivos de varios GB o conexiones que se cortan, mejor las subidas por partes.
+      parameters:
+        - {name: If-Match, in: header, schema: {type: string}, description: "El `etag` que conoces: solo se escribe si sigue siendo ese"}
+        - {name: If-None-Match, in: header, schema: {type: string, enum: ["*"]}, description: "`*` = solo si no existe"}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        "200":
+          description: Sustituido (cabecera `ETag`)
+          content: {application/json: {schema: {$ref: "#/components/schemas/Entry"}}}
+        "201":
+          description: Creado (cabeceras `ETag` y `Location`)
+          content: {application/json: {schema: {$ref: "#/components/schemas/Entry"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "412": {description: "No se cumple `If-Match` o `If-None-Match`"}
+        "413": {description: "Supera `storage.max_file_size_mb` o `server.max_upload_mb`"}
+        "502": {$ref: "#/components/responses/StorageError"}
+        "507": {$ref: "#/components/responses/NoSpace"}
+
+  /api/v1/transfers:
+    post:
+      operationId: transfer
+      tags: [Cambiar]
+      x-scope: write
+      x-permission: "copiar: download + upload · mover: rename (misma carpeta) o download + delete + upload"
+      summary: Mover o copiar varios
+      description: |
+        Varios elementos (pueden ser de carpetas de StorageWeb distintas) a una carpeta. **Nunca sobrescribe**: lo que
+        ya existe en el destino se queda como está y va en `errors`, igual que lo que no se pudo por otro motivo; lo
+        demás se hace. Cuenta la cuota del destino. Las carpetas se mueven o copian enteras.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, items, destination]
+              properties:
+                action: {type: string, enum: [move, copy]}
+                items: {type: array, items: {$ref: "#/components/schemas/Place"}, description: "Lo que se mueve o copia: `[{\"root\": \"home\", \"path\": \"a.txt\"}, …]`"}
+                destination: {$ref: "#/components/schemas/Place"}
+      responses:
+        "200":
+          description: "Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `root`, `path` y `error`), si se hizo alguno o no hubo errores"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  done: {type: array, items: {$ref: "#/components/schemas/Entry"}}
+                  errors: {type: array, items: {type: object}}
+        "400": {description: "El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué)"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/zip/{root}/{path}:
+    parameters:
+      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Path"
+    get:
+      operationId: zipFolder
+      tags: [Consultar]
+      x-scope: read
+      x-permission: download
+      summary: Una carpeta en ZIP
+      description: |
+        La carpeta (o el archivo) y todo lo que tiene dentro, en un ZIP que se genera mientras se descarga (sin
+        límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{root}/` comprime la carpeta entera.
+        Sin lo oculto para todos.
+      responses:
+        "200": {description: El ZIP, content: {application/zip: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/zip:
+    post:
+      operationId: zipItems
+      tags: [Consultar]
+      x-scope: read
+      x-permission: download
+      summary: Varios en un ZIP
+      description: Los elementos elegidos (pueden ser de carpetas de StorageWeb distintas) en un solo ZIP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: {type: array, items: {$ref: "#/components/schemas/Place"}}
+      responses:
+        "200": {description: El ZIP, content: {application/zip: {schema: {type: string, format: binary}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {description: Alguno de los elementos no existe}
+
+  /api/v1/search:
+    get:
+      operationId: search
+      tags: [Consultar]
+      x-scope: read
+      summary: Buscar por nombre
+      description: |
+        Archivos y carpetas cuyo nombre contiene todas las palabras de `q`, sin distinguir mayúsculas ni tildes, en
+        todas tus carpetas o solo bajo una (`root` y `path`). Se para al llegar a `storage.search_max_results`
+        resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
+        entonces `truncated` es `true`.
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}, description: El texto a buscar}
+        - {name: root, in: query, schema: {type: string}, description: Solo en esta carpeta de StorageWeb}
+        - {name: path, in: query, schema: {type: string}, description: Y solo bajo esta ruta (con `root`)}
+      responses:
+        "200":
+          description: Lo encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: {type: string}
+                  truncated: {type: boolean, description: Se paró antes de mirarlo todo}
+                  items: {type: array, items: {$ref: "#/components/schemas/Entry"}}
+        "400": {description: Falta `q`}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/uploads:
+    post:
+      operationId: uploadStart
+      tags: [Subidas por partes]
+      x-scope: write
+      x-permission: upload
+      summary: Empezar una subida por partes
+      description: |
+        Para archivos grandes o conexiones inestables: se declara el archivo, se envía en trozos (`PUT`) y se
+        termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
+        permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
+        espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `storage.upload_stale_hours` sin
+        moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
       requestBody:
         required: true
         content:
@@ -107,6 +701,7 @@ paths:
                 path: {type: string, description: Subcarpeta relativa dentro de `root` (vacío = raíz)}
                 name: {type: string, description: Nombre del archivo}
                 size: {type: integer, minimum: 0, description: Tamaño total en bytes}
+                folders: {type: string, description: "Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`)"}
       responses:
         "201":
           description: Subida creada
@@ -118,17 +713,21 @@ paths:
         "413":
           description: El archivo supera `storage.max_file_size_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
-        "507":
-          description: No hay espacio suficiente en el servidor
+        "429":
+          description: Ya tienes 20 subidas a medias; termina o cancela alguna
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "507": {$ref: "#/components/responses/NoSpace"}
 
-  /api/uploads/{upload_id}:
+  /api/v1/uploads/{upload_id}:
     parameters:
       - $ref: "#/components/parameters/UploadId"
     get:
+      operationId: uploadStatus
+      tags: [Subidas por partes]
+      x-scope: write
+      x-permission: upload
       summary: Estado de una subida
-      description: Permite reanudar una subida interrumpida desde `received`.
-      security: [{session: []}]
+      description: Para reanudar una subida interrumpida desde `received`.
       responses:
         "200":
           description: Estado actual
@@ -136,12 +735,15 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
     put:
+      operationId: uploadChunk
+      tags: [Subidas por partes]
+      x-scope: write
+      x-permission: upload
       summary: Enviar una parte
       description: |
-        Añade el cuerpo de la petición (binario) al final del fichero temporal. `offset` debe ser igual
-        a los bytes ya recibidos; si no, responde 409 con el valor correcto. El tamaño de la petición está
-        limitado por `server.max_upload_mb`.
-      security: [{session: [], csrf: []}]
+        Añade el cuerpo de la petición (binario) al final de lo recibido. `offset` debe ser igual a los bytes ya
+        recibidos; si no, responde 409 con el valor correcto (`received`) para seguir desde ahí. Cada parte, como
+        mucho `chunk_size` (lo dice el servidor al empezar; lo limita `server.max_upload_mb`).
       parameters:
         - name: offset
           in: query
@@ -173,23 +775,30 @@ paths:
           description: La parte supera `server.max_upload_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     delete:
+      operationId: uploadCancel
+      tags: [Subidas por partes]
+      x-scope: write
+      x-permission: upload
       summary: Cancelar una subida
-      description: Borra el fichero temporal.
-      security: [{session: [], csrf: []}]
+      description: Borra lo recibido.
       responses:
         "204": {description: Subida cancelada}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
-  /api/uploads/{upload_id}/complete:
+  /api/v1/uploads/{upload_id}/complete:
     parameters:
       - $ref: "#/components/parameters/UploadId"
     post:
-      summary: Finalizar una subida
+      operationId: uploadComplete
+      tags: [Subidas por partes]
+      x-scope: write
+      x-permission: upload
+      summary: Terminar una subida
       description: |
-        Con todos los bytes recibidos, renombra de forma atómica el fichero temporal al nombre final.
+        Con todos los bytes recibidos, el archivo pasa a su sitio de una vez (nadie lo ve a medias). Se vuelve a
+        comprobar la cuota (mientras subía, otras subidas pudieron llenarla: entonces 507 y la subida se descarta).
         Nunca sobrescribe: si el nombre existe, añade ` (1)`, ` (2)`…
-      security: [{session: [], csrf: []}]
       responses:
         "200":
           description: Archivo guardado
@@ -206,32 +815,1452 @@ paths:
         "409":
           description: Faltan bytes por recibir
           content: {application/json: {schema: {$ref: "#/components/schemas/OffsetError"}}}
-  /api/uploads/report:
-    post:
-      summary: Contar una subida perdida
+        "507": {$ref: "#/components/responses/NoSpace"}
+
+  /api/v1/trash:
+    get:
+      operationId: trashList
+      tags: [Papelera]
+      x-scope: read
+      x-permission: trash
+      summary: Lo que hay en mi papelera
       description: |
-        El cliente avisa de una subida que dio por perdida sin respuesta del servidor (la conexión se cortó): queda
-        en la auditoría como `upload_failed` con detalle `client: <motivo>`. Lo que rechaza el propio servidor ya se
-        audita solo. `id` (la subida, si llegó a empezar) o `root`, `path`, `folders` y `name`; `reason`, el motivo.
-      security: [{session: [], csrf: []}]
+        Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
+        todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `key` para filtrar); `items`, una página
+        (`more` = hay más: pide la siguiente con `offset`).
+      parameters:
+        - {name: folder, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (la `key` de `folders`)"}
+        - {name: q, in: query, schema: {type: string}, description: Buscar por nombre (sin distinguir mayúsculas ni acentos)}
+        - {name: sort, in: query, schema: {type: string, enum: [name, deleted, size, type, where, by]}, description: "Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (de serie 100)"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál}
+      responses:
+        "200":
+          description: Las carpetas con algo borrado y una página de elementos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  folders: {type: array, items: {type: object}, description: "`key`, `label`, `count` y `size` de cada carpeta"}
+                  offset: {type: integer}
+                  more: {type: boolean, description: Hay más después de esta página}
+                  items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/trash/{uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del elemento borrado"}
+    get:
+      operationId: trashGet
+      tags: [Papelera]
+      x-scope: read
+      x-permission: trash
+      summary: Un elemento de la papelera
+      description: "Sus datos y, si es una carpeta, lo que tiene dentro (`entries`; `path` para entrar en una subcarpeta)."
+      parameters:
+        - {name: path, in: query, schema: {type: string}, description: "Una subcarpeta de la carpeta borrada (vacío = ella)"}
+      responses:
+        "200":
+          description: "El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`)"
+          content: {application/json: {schema: {$ref: "#/components/schemas/TrashItem"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: trashPurge
+      tags: [Papelera]
+      x-scope: write
+      x-permission: trash
+      summary: Eliminar de la papelera para siempre
+      description: "El elemento entero o, con `path`, solo algo de dentro de una carpeta borrada. No se puede deshacer."
+      parameters:
+        - {name: path, in: query, schema: {type: string}, description: Algo de dentro de la carpeta borrada}
+      responses:
+        "204": {description: Eliminado para siempre}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/StorageError"}
+
+  /api/v1/trash/{uid}/content:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del elemento borrado"}
+    get:
+      operationId: trashDownload
+      tags: [Papelera]
+      x-scope: read
+      x-permission: "trash + download"
+      summary: Descargar algo de la papelera sin restaurarlo
+      description: Un archivo tal cual; una carpeta, en ZIP. Con `path`, algo de dentro de una carpeta borrada.
+      parameters:
+        - {name: path, in: query, schema: {type: string}, description: Algo de dentro de la carpeta borrada}
+      responses:
+        "200": {description: "El archivo, o un ZIP (`application/zip`)"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/trash/{uid}/restore:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del elemento borrado"}
+    post:
+      operationId: trashRestore
+      tags: [Papelera]
+      x-scope: write
+      x-permission: trash
+      summary: Restaurar
+      description: |
+        A su sitio o a otra carpeta:
+
+        - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
+          (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
+        - **`{"destination": {"root": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
+
+        Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                id: {type: string}
-                root: {type: string}
-                path: {type: string}
-                folders: {type: string}
-                name: {type: string}
-                reason: {type: string, description: Hasta 200 caracteres}
+                mode: {type: string, enum: [keep, replace], description: Qué hacer si ya hay algo con ese nombre}
+                destination: {$ref: "#/components/schemas/Place"}
+                path: {type: string, description: Algo de dentro de la carpeta borrada}
       responses:
-        "204": {description: Apuntado}
-        "400": {description: El cuerpo no es un objeto JSON}
+        "200":
+          description: Dónde quedó
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  root: {type: string}
+                  path: {type: string}
+                  name: {type: string}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: "Ya hay algo con ese nombre (`error` y `name`): repite con `mode`"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  /api/v1/trash/empty:
+    post:
+      operationId: trashEmpty
+      tags: [Papelera]
+      x-scope: write
+      x-permission: trash
+      summary: Vaciar la papelera
+      description: |
+        Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `folder`). Puede ser mucho: es una
+        **tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder: {type: string, description: "Solo lo de esa carpeta (la `key` de `GET /api/v1/trash`)"}
+      responses:
+        "202":
+          description: La tarea, empezada
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+        "400": {description: No hay nada que vaciar}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {description: Ya tienes demasiadas tareas en marcha}
+
+  /api/v1/links:
+    get:
+      operationId: linksList
+      tags: [Enlaces]
+      x-scope: read
+      summary: Mis enlaces para compartir
+      description: "Los que has creado, con su estado. Los de todos, un administrador en `GET /api/v1/admin/links`."
+      parameters:
+        - {name: state, in: query, schema: {type: string, enum: [ok, expired, used_up, revoked]}, description: Solo los de ese estado}
+      responses:
+        "200":
+          description: Los enlaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  links: {type: array, items: {$ref: "#/components/schemas/Link"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: linksCreate
+      tags: [Enlaces]
+      x-scope: write
+      x-permission: "share + download (descarga) · share + upload (buzón)"
+      summary: Crear un enlace para compartir
+      description: |
+        Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
+        **buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
+        (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
+        *Acceso → Compartir* (`sharing.*`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [root, path]
+              properties:
+                root: {type: string, description: La carpeta de StorageWeb}
+                path: {type: string, description: El archivo o la carpeta dentro de ella}
+                mode: {type: string, enum: [download, upload], description: "De serie, `download`"}
+                days: {type: integer, description: "Días hasta que caduca (dentro de lo que permite `sharing.max_days`)"}
+                password: {type: string, description: Contraseña para abrirlo (vacío = sin contraseña)}
+                max_downloads: {type: integer, description: Descargas como mucho}
+                note: {type: string, description: Una nota para ti}
+      responses:
+        "201":
+          description: "El enlace (`Link`) con su `url`"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/links/{uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del enlace"}
+    get:
+      operationId: linksGet
+      tags: [Enlaces]
+      x-scope: read
+      summary: Un enlace
+      description: "Uno tuyo, con su dirección (`url`) si no está revocado. El de otra persona es `404` (un administrador lo ve en `/api/v1/admin/links/{uid}`)."
+      responses:
+        "200":
+          description: El enlace
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: linksRevoke
+      tags: [Enlaces]
+      x-scope: write
+      summary: Dejar de compartir
+      description: El enlace deja de funcionar al momento; él y su historial se quedan (estado `revoked`).
+      responses:
+        "204": {description: Revocado}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {description: Ya estaba revocado}
+
+  /api/v1/links/{uid}/activity:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del enlace"}
+    get:
+      operationId: linksActivity
+      tags: [Enlaces]
+      x-scope: read
+      summary: Lo que ha pasado con un enlace
+      description: "Cada vez que alguien lo abrió, falló la contraseña, descargó o subió algo, o se rechazó, con la IP y el navegador."
+      responses:
+        "200":
+          description: Resumen y eventos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary: {type: object, description: Cuántos de cada tipo}
+                  events: {type: array, items: {type: object}, description: "`at`, `event`, `path`, `ip`, `user_agent`, `detail`"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/jobs:
+    get:
+      operationId: jobsList
+      tags: [Tareas]
+      x-scope: read
+      summary: Mis tareas en segundo plano
+      description: "Las que están en marcha y las que acabaron hace poco (vaciar la papelera, tareas de mantenimiento…). Viven en la memoria del servidor: un reinicio las borra."
+      responses:
+        "200":
+          description: Las tareas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs: {type: array, items: {$ref: "#/components/schemas/Job"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v1/jobs/{job_id}:
+    parameters:
+      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` de la tarea"}
+    get:
+      operationId: jobsGet
+      tags: [Tareas]
+      x-scope: read
+      summary: Cómo va una tarea
+      description: "Pregunta cada pocos segundos hasta que `state` deje de ser `running`; entonces `result` dice lo que hizo."
+      responses:
+        "200":
+          description: La tarea
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/jobs/{job_id}/cancel:
+    parameters:
+      - {name: job_id, in: path, required: true, schema: {type: string}, description: "El `id` de la tarea"}
+    post:
+      operationId: jobsCancel
+      tags: [Tareas]
+      x-scope: write
+      summary: Cancelar una tarea
+      description: Para antes del siguiente elemento (lo ya hecho, hecho está).
+      responses:
+        "200":
+          description: La tarea (acabará como `cancelled`)
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/users:
+    get:
+      operationId: adminUsersList
+      tags: [Personas]
+      x-scope: admin
+      summary: Las cuentas
+      description: Todas las cuentas, por nombre, con filtros como la lista de *Personas → Usuarios*.
+      parameters:
+        - {name: q, in: query, schema: {type: string}, description: "Buscar en el nombre de usuario, el nombre o el email"}
+        - {name: status, in: query, schema: {type: string, enum: [active, disabled]}, description: Solo las activas o las desactivadas}
+        - {name: source, in: query, schema: {type: string}, description: "Solo las de ese origen (`local`, `pam`, `entra`…)"}
+        - {name: role, in: query, schema: {type: string}, description: Solo las de ese rol}
+        - {name: group, in: query, schema: {type: string}, description: "Solo las de ese grupo (su `uid`)"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántas como mucho (de serie 100)"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál}
+      responses:
+        "200":
+          description: "`total`, `offset` y `users`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  offset: {type: integer}
+                  users: {type: array, items: {$ref: "#/components/schemas/User"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminUsersCreate
+      tags: [Personas]
+      x-scope: admin
+      summary: Crear una cuenta
+      description: "Como *Nuevo usuario*: las reglas de contraseña (*Seguridad → Contraseñas*) se aplican a las cuentas locales. `201` con la cuenta y `Location`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: {type: string, description: "Letras, cifras y `. _ @ + -`"}
+                password: {type: string, description: Solo en las cuentas que guardan contraseña (locales)}
+                source: {type: string, description: "De dónde es (de serie, el primer método de entrada: `local`)"}
+                role: {type: string, description: "Su rol (de serie, `permissions.default_role`)"}
+                display_name: {type: string}
+                email: {type: string}
+                groups: {type: array, items: {type: string}, description: Sus grupos a mano (los que no existan se crean)}
+                home_path: {type: string, description: "Carpeta personal propia (dentro de las carpetas permitidas)"}
+                enabled: {type: boolean, description: "De serie, `true`"}
+      responses:
+        "201":
+          description: La cuenta
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/users/{uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    get:
+      operationId: adminUsersGet
+      tags: [Personas]
+      x-scope: admin
+      summary: Una cuenta
+      description: "Sus datos y sus grupos (`memberships`, cada uno con `origin`: `manual` o `sync`, del proveedor)."
+      responses:
+        "200":
+          description: La cuenta
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      operationId: adminUsersUpdate
+      tags: [Personas]
+      x-scope: admin
+      summary: Cambiar una cuenta
+      description: |
+        Cambia lo que se mande; lo demás se queda. `enabled: false` cierra sus sesiones. `groups` sustituye sus grupos
+        a mano (los que vienen del proveedor no se tocan). Las mismas reglas que la web: nadie se quita a sí mismo la
+        administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el email de las
+        cuentas que los toman del proveedor (Entra ID) no cambian.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: {type: string}
+                email: {type: string}
+                role: {type: string}
+                enabled: {type: boolean}
+                home_path: {type: [string, "null"]}
+                quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie"}
+                groups: {type: array, items: {type: string}}
+      responses:
+        "200":
+          description: La cuenta, cambiada
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminUsersDelete
+      tags: [Personas]
+      x-scope: admin
+      summary: Eliminar una cuenta
+      description: "La cuenta, sus sesiones y sus tokens. Sus archivos se quedan. No la propia ni el último administrador (`400`). Para cortar el paso a alguien de Entra ID, mejor desactivarla: si no, la vuelve a crear al entrar."
+      responses:
+        "204": {description: Eliminada}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/users/{uid}/password:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    put:
+      operationId: adminUsersPassword
+      tags: [Personas]
+      x-scope: admin
+      summary: Poner una contraseña nueva
+      description: "Solo a otra cuenta local (la propia, en *Mi perfil*, con la actual). Cumple las reglas de contraseña y cierra sus sesiones; sus tokens siguen valiendo."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string}
+      responses:
+        "200":
+          description: "`sessions_closed`: cuántas sesiones se cerraron"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions_closed: {type: integer}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/users/{uid}/mfa:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    delete:
+      operationId: adminUsersMfaReset
+      tags: [Personas]
+      x-scope: admin
+      summary: Quitar la verificación en dos pasos
+      description: "La aplicación, las passkeys y los códigos de recuperación de otra cuenta (perdió el móvil). No existe lo contrario: nadie activa la de otro."
+      responses:
+        "200":
+          description: "`removed`: si tenía algo"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  removed: {type: boolean}
+        "400": {description: La propia se quita en Mi perfil}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/users/{uid}/sessions:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    get:
+      operationId: adminUsersSessions
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Las sesiones abiertas de una cuenta
+      responses:
+        "200":
+          description: Sus sesiones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminUsersSessionsClose
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Cerrar las sesiones de una cuenta
+      description: "Todas (si es la tuya, menos la que usas). Sus tokens siguen valiendo: para cortarle el paso, desactívala o revoca sus tokens."
+      responses:
+        "200":
+          description: "`closed`: cuántas"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  closed: {type: integer}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/users/{uid}/tokens:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la cuenta"}
+    get:
+      operationId: adminUsersTokens
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Los tokens de API de una cuenta
+      description: "Sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas."
+      responses:
+        "200":
+          description: Sus tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/groups:
+    get:
+      operationId: adminGroupsList
+      tags: [Personas]
+      x-scope: admin
+      summary: Los grupos
+      description: "El de serie (`admins`) primero y luego por nombre, con cuántos miembros tiene cada uno."
+      parameters:
+        - {name: q, in: query, schema: {type: string}, description: Buscar en el nombre, la etiqueta o la descripción}
+        - {name: source, in: query, schema: {type: string}, description: "Solo los de ese origen (`local`, `entra`…)"}
+        - {name: status, in: query, schema: {type: string, enum: [all, active, disabled]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
+      responses:
+        "200":
+          description: "`total`, `offset` y `groups`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  offset: {type: integer}
+                  groups: {type: array, items: {$ref: "#/components/schemas/Group"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminGroupsCreate
+      tags: [Personas]
+      x-scope: admin
+      summary: Crear un grupo
+      description: "Un grupo local (miembros a mano) o el de un proveedor (`source` + `external_id`, sus miembros llegan al entrar). Con `role` y `home_quota_mb` si se quiere."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, description: "En minúsculas: letras, cifras y `. _ @ + -`"}
+                label: {type: string}
+                description: {type: string}
+                source: {type: string, description: "De serie, `local`"}
+                external_id: {type: string, description: "El id del grupo en el proveedor (Entra ID: su object id)"}
+                role: {type: string, description: "El rol que da a sus miembros (nunca `admin`)"}
+                home_quota_mb: {type: [integer, "null"], description: La cuota de la carpeta personal de sus miembros}
+      responses:
+        "201":
+          description: El grupo
+          content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/groups/{uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del grupo"}
+    get:
+      operationId: adminGroupsGet
+      tags: [Personas]
+      x-scope: admin
+      summary: Un grupo
+      description: "Sus datos, sus miembros y las carpetas compartidas a las que da acceso (`shares`, con `level`)."
+      responses:
+        "200":
+          description: El grupo
+          content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      operationId: adminGroupsUpdate
+      tags: [Personas]
+      x-scope: admin
+      summary: Cambiar un grupo
+      description: "Lo que se mande. `enabled: false` lo conserva entero pero deja de dar carpetas, rol y cuota. El de serie (`admins`) no cambia."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: {type: string}
+                description: {type: string}
+                source: {type: string}
+                external_id: {type: [string, "null"]}
+                enabled: {type: boolean}
+                role: {type: [string, "null"], description: "`null` o vacío = no da rol"}
+                home_quota_mb: {type: [integer, "null"]}
+      responses:
+        "200":
+          description: El grupo, cambiado
+          content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminGroupsDelete
+      tags: [Personas]
+      x-scope: admin
+      summary: Eliminar un grupo
+      description: Las personas y los archivos no se tocan. El de serie no se elimina.
+      responses:
+        "204": {description: Eliminado}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/groups/{uid}/members:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del grupo"}
+    get:
+      operationId: adminGroupsMembers
+      tags: [Personas]
+      x-scope: admin
+      summary: Los miembros de un grupo
+      description: "Cada uno con `origin`: `manual` (puesto a mano) o `sync` (del proveedor)."
+      responses:
+        "200":
+          description: Los miembros
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members: {type: array, items: {type: object}, description: "`uid`, `username`, `display_name`, `origin`"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    post:
+      operationId: adminGroupsMemberAdd
+      tags: [Personas]
+      x-scope: admin
+      summary: Añadir a alguien a un grupo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user: {type: string, description: "Su `uid` o su nombre de usuario"}
+      responses:
+        "201":
+          description: Los miembros
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    put:
+      operationId: adminGroupsMembersReplace
+      tags: [Personas]
+      x-scope: admin
+      summary: Dejar exactamente estos miembros
+      description: |
+        Añade los que faltan y quita los que sobran, cada cambio auditado. Lo que no se puede (un miembro que viene del
+        proveedor, quitarte a ti mismo de un grupo que te hace administrador) va en `errors` sin parar lo demás.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [users]
+              properties:
+                users: {type: array, items: {type: string}, description: "Sus `uid` o nombres de usuario"}
+      responses:
+        "200":
+          description: Lo que cambió
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  added: {type: array, items: {type: string}}
+                  removed: {type: array, items: {type: string}}
+                  errors: {type: array, items: {type: object}, description: "`user` y `error`"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/groups/{uid}/members/{user_uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del grupo"}
+      - {name: user_uid, in: path, required: true, schema: {type: string}, description: "El `uid` de la persona"}
+    delete:
+      operationId: adminGroupsMemberRemove
+      tags: [Personas]
+      x-scope: admin
+      summary: Quitar a alguien de un grupo
+      responses:
+        "204": {description: Quitado}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/groups/{uid}/access:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del grupo"}
+    put:
+      operationId: adminGroupsAccess
+      tags: [Acceso]
+      x-scope: admin
+      summary: El acceso de un grupo a las carpetas compartidas
+      description: |
+        Como la matriz de accesos: `{"shares": {"contabilidad": "read", "proyectos": "none"}}` (`none`, `read` o
+        `write`); las carpetas que no se nombran no cambian. Una carpeta de config.json no se cambia aquí (`409`,
+        `locked`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shares]
+              properties:
+                shares: {type: object, additionalProperties: {type: string, enum: [none, read, write]}}
+      responses:
+        "200":
+          description: "Las carpetas a las que da acceso ahora (`shares`, con `level`)"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Locked"}
+
+  /api/v1/admin/roles:
+    get:
+      operationId: adminRolesList
+      tags: [Acceso]
+      x-scope: admin
+      summary: Los roles
+      description: "Los de serie (`admin`, `user`, `none`) y los propios, con sus permisos y cuántas personas y grupos los tienen; `default`, el de las cuentas nuevas."
+      responses:
+        "200":
+          description: "`default` y `roles`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  default: {type: string}
+                  roles: {type: array, items: {$ref: "#/components/schemas/Role"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminRolesCreate
+      tags: [Acceso]
+      x-scope: admin
+      summary: Crear un rol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label: {type: string}
+                description: {type: string}
+                key: {type: string, description: "Su clave (de serie, sale de la etiqueta)"}
+                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share`, `trash`"}
+      responses:
+        "201":
+          description: El rol
+          content: {application/json: {schema: {$ref: "#/components/schemas/Role"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/roles/{key}:
+    parameters:
+      - {name: key, in: path, required: true, schema: {type: string}, description: La clave del rol}
+    get:
+      operationId: adminRolesGet
+      tags: [Acceso]
+      x-scope: admin
+      summary: Un rol
+      responses:
+        "200":
+          description: El rol
+          content: {application/json: {schema: {$ref: "#/components/schemas/Role"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      operationId: adminRolesUpdate
+      tags: [Acceso]
+      x-scope: admin
+      summary: Cambiar un rol
+      description: "Uno propio (`label`, `description`, `permissions`) o los permisos del de serie `user` (el ajuste `permissions.user`). `admin` y `none` no cambian."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: {type: string}
+                description: {type: string}
+                permissions: {type: array, items: {type: string}}
+      responses:
+        "200":
+          description: El rol, cambiado
+          content: {application/json: {schema: {$ref: "#/components/schemas/Role"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminRolesDelete
+      tags: [Acceso]
+      x-scope: admin
+      summary: Eliminar un rol propio
+      description: "Sus personas pasan a «Sin permisos» (`none`) y sus grupos dejan de dar rol: nadie gana permisos por borrar un rol."
+      responses:
+        "200":
+          description: "`moved`: cuántas personas y grupos lo tenían"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/roles/default:
+    put:
+      operationId: adminRolesDefault
+      tags: [Acceso]
+      x-scope: admin
+      summary: El rol de las cuentas nuevas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key: {type: string}
+      responses:
+        "200":
+          description: "`default`"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/shares:
+    get:
+      operationId: adminSharesList
+      tags: [Acceso]
+      x-scope: admin
+      summary: Las carpetas compartidas
+      description: "Todas, con quién entra (`access`) y de dónde vienen (`origin`: `web`, o `file`/`env` = de config.json o del entorno, `locked`)."
+      responses:
+        "200":
+          description: "`shares`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shares: {type: array, items: {$ref: "#/components/schemas/Share"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminSharesCreate
+      tags: [Acceso]
+      x-scope: admin
+      summary: Crear una carpeta compartida
+      description: |
+        Una carpeta del disco del servidor (`path` absoluto, dentro de las carpetas permitidas) o de una ubicación
+        (`location` + `path` relativo a ella). `access`: quién entra, `[{kind: all|user|group, ref, level:
+        write|read}]` (vacío = nadie salvo los administradores). Se valida como en la web: `400` con `field`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, path]
+              properties:
+                name: {type: string, description: El nombre en las rutas}
+                label: {type: string}
+                location: {type: string, description: "Una ubicación (*Sistema → Ubicaciones*); vacío = el disco del servidor"}
+                path: {type: string}
+                read_only: {type: boolean}
+                trash: {type: boolean, description: "Con papelera (de serie, sí)"}
+                quota_mb: {type: integer, description: "0 = sin cuota"}
+                access: {type: array, items: {type: object}}
+      responses:
+        "201":
+          description: La carpeta
+          content: {application/json: {schema: {$ref: "#/components/schemas/Share"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "409": {description: Ya hay una con ese nombre}
+
+  /api/v1/admin/shares/{name}:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}, description: El nombre de la carpeta compartida}
+    get:
+      operationId: adminSharesGet
+      tags: [Acceso]
+      x-scope: admin
+      summary: Una carpeta compartida
+      responses:
+        "200":
+          description: La carpeta
+          content: {application/json: {schema: {$ref: "#/components/schemas/Share"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      operationId: adminSharesUpdate
+      tags: [Acceso]
+      x-scope: admin
+      summary: Cambiar una carpeta compartida
+      description: "Lo que se mande (los mismos campos que al crearla; `name` la renombra). `access`, si va, sustituye la lista entera. Las de config.json, no (`409`)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200":
+          description: La carpeta, cambiada
+          content: {application/json: {schema: {$ref: "#/components/schemas/Share"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Locked"}
+    delete:
+      operationId: adminSharesDelete
+      tags: [Acceso]
+      x-scope: admin
+      summary: Dejar de compartir una carpeta
+      description: Sus archivos se quedan en el servidor. Las de config.json, no (`409`).
+      responses:
+        "204": {description: Quitada}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Locked"}
+
+  /api/v1/admin/links:
+    get:
+      operationId: adminLinksList
+      tags: [Acceso]
+      x-scope: admin
+      summary: Los enlaces para compartir de todos
+      description: "Con su dueño (`owner`) y su estado; nunca la dirección (la tiene su dueño, como en la web)."
+      parameters:
+        - {name: state, in: query, schema: {type: string, enum: [ok, expired, used_up, revoked]}, description: Solo los de ese estado}
+        - {name: user, in: query, schema: {type: string}, description: "Solo los de esa persona (su `uid` o su nombre de usuario)"}
+      responses:
+        "200":
+          description: "`links`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  links: {type: array, items: {$ref: "#/components/schemas/Link"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/links/{uid}:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del enlace"}
+    get:
+      operationId: adminLinksGet
+      tags: [Acceso]
+      x-scope: admin
+      summary: Un enlace de quien sea
+      responses:
+        "200":
+          description: El enlace (sin la dirección)
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: adminLinksRevoke
+      tags: [Acceso]
+      x-scope: admin
+      summary: Dejar de compartir el enlace de otra persona
+      description: Deja de funcionar al momento; él y su historial se quedan (estado `revoked`, con quién lo quitó).
+      responses:
+        "204": {description: Revocado}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {description: Ya estaba revocado}
+
+  /api/v1/admin/links/{uid}/activity:
+    parameters:
+      - {name: uid, in: path, required: true, schema: {type: string}, description: "El `uid` del enlace"}
+    get:
+      operationId: adminLinksActivity
+      tags: [Acceso]
+      x-scope: admin
+      summary: Lo que ha pasado con un enlace de quien sea
+      description: "Como `GET /api/v1/links/{uid}/activity`: aperturas, contraseñas fallidas, descargas, subidas y rechazos, con IP y navegador."
+      responses:
+        "200":
+          description: "`summary` y `events`"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/sessions:
+    get:
+      operationId: adminSessionsList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Las sesiones abiertas
+      description: De todos, la más reciente primero.
+      responses:
+        "200":
+          description: "`sessions`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/sessions/{sid}:
+    parameters:
+      - {name: sid, in: path, required: true, schema: {type: string}, description: "El `id` de la sesión"}
+    delete:
+      operationId: adminSessionsClose
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Cerrar una sesión
+      description: "Su siguiente petición vuelve a la entrada. La que estás usando, no (`400`)."
+      responses:
+        "204": {description: Cerrada}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/tokens:
+    get:
+      operationId: adminTokensList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Los tokens de API
+      description: "De todos, sin el secreto. `current`: el que usa esta petición."
+      responses:
+        "200":
+          description: "`tokens`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/tokens/{token_id}:
+    parameters:
+      - {name: token_id, in: path, required: true, schema: {type: integer}, description: "El `id` del token"}
+    delete:
+      operationId: adminTokensRevoke
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Revocar un token
+      description: Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`).
+      responses:
+        "204": {description: Revocado}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/ip-rules:
+    get:
+      operationId: adminIpRulesList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Las IP bloqueadas y las permitidas
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [ban, allow]}, description: Solo las bloqueadas o las permitidas}
+      responses:
+        "200":
+          description: "`rules`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules: {type: array, items: {$ref: "#/components/schemas/IpRule"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminIpRulesAdd
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Bloquear o permitir una IP o red
+      description: "`ban` (con `minutes`; 0 = hasta quitarlo) o `allow` (nunca se bloquea automáticamente). No te bloqueas a ti mismo (`400`)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, network]
+              properties:
+                kind: {type: string, enum: [ban, allow]}
+                network: {type: string, description: "Una IP o una red CIDR (`203.0.113.0/24`)"}
+                reason: {type: string}
+                minutes: {type: integer, description: "Solo `ban`: cuánto dura (0 = hasta quitarlo)"}
+      responses:
+        "201":
+          description: La regla
+          content: {application/json: {schema: {$ref: "#/components/schemas/IpRule"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/ip-rules/{rule_id}:
+    parameters:
+      - {name: rule_id, in: path, required: true, schema: {type: integer}, description: "El `id` de la regla"}
+    delete:
+      operationId: adminIpRulesRemove
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Quitar un bloqueo o un permiso
+      responses:
+        "204": {description: Quitado}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/audit:
+    get:
+      operationId: adminAuditList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: El registro de auditoría
+      description: "Lo más reciente primero (o por `sort`), por páginas. Las acciones, en [Auditoría](https://vsc55.github.io/StorageWeb/referencia/auditoria/)."
+      parameters:
+        - {name: user, in: query, schema: {type: string}, description: Solo las de esa persona}
+        - {name: action, in: query, schema: {type: string}, description: "Solo esa acción (`login_failed`, `user_created`…)"}
+        - {name: level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
+        - {name: sort, in: query, schema: {type: string, enum: [ts, user, action, target, ip, level]}}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
+      responses:
+        "200":
+          description: "`total`, `offset` y `events`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  offset: {type: integer}
+                  events: {type: array, items: {$ref: "#/components/schemas/AuditEvent"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/audit.csv:
+    get:
+      operationId: adminAuditCsv
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Exportar la auditoría en CSV
+      description: "Con los mismos filtros (`user`, `action`, `level`); las fechas en UTC. Queda apuntado (`audit_exported`)."
+      parameters:
+        - {name: user, in: query, schema: {type: string}}
+        - {name: action, in: query, schema: {type: string}}
+        - {name: level, in: query, schema: {type: string}}
+      responses:
+        "200": {description: "El CSV (`text/csv`)"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/audit/purge:
+    post:
+      operationId: adminAuditPurge
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Borrar lo más antiguo de la auditoría
+      description: "Lo más viejo que la retención (`maintenance.audit_retention_days`). Sin retención (0), `400`."
+      responses:
+        "200":
+          description: "`removed`: cuántos eventos"
+          content: {application/json: {schema: {type: object}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/maintenance/tasks:
+    get:
+      operationId: adminMaintenanceTasks
+      tags: [Sistema]
+      x-scope: admin
+      summary: Las tareas de mantenimiento
+      description: "Cada una con si está activa, cada cuántas horas, cuándo fue la última, si está en marcha y lo último que encontró (`result`)."
+      responses:
+        "200":
+          description: "`tasks`"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/maintenance/tasks/{name}/history:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}, description: "El nombre de la tarea (`cleanup`, `backup`…)"}
+    get:
+      operationId: adminMaintenanceHistory
+      tags: [Sistema]
+      x-scope: admin
+      summary: Las últimas ejecuciones de una tarea
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 200}}
+      responses:
+        "200":
+          description: "`runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/maintenance/runs:
+    post:
+      operationId: adminMaintenanceRun
+      tags: [Sistema]
+      x-scope: admin
+      summary: Ejecutar tareas de mantenimiento ahora
+      description: "`{\"tasks\": [\"cleanup\", \"quota_measure\"]}` o `{\"all\": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tasks: {type: array, items: {type: string}}
+                all: {type: boolean}
+      responses:
+        "202":
+          description: La tarea en segundo plano
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {description: Alguna tarea no existe}
+        "409": {description: Alguna ya está en marcha}
+
+  /api/v1/admin/maintenance/vacuum:
+    post:
+      operationId: adminMaintenanceVacuum
+      tags: [Sistema]
+      x-scope: admin
+      summary: Compactar la base de datos
+      description: "`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura."
+      responses:
+        "200":
+          description: "`before` y `after`, en bytes"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/backups:
+    get:
+      operationId: adminBackupsList
+      tags: [Sistema]
+      x-scope: admin
+      summary: Las copias de seguridad
+      description: "Las del servidor, la más nueva primero (`name`, `size`, `created`). Descargarlas y restaurarlas, solo desde la web."
+      responses:
+        "200":
+          description: "`backups`"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminBackupsCreate
+      tags: [Sistema]
+      x-scope: admin
+      summary: Hacer una copia de seguridad ahora
+      description: "Y enviarla fuera del servidor si está configurado (`offsite_error`, si falló el envío)."
+      responses:
+        "201":
+          description: "`name`, `size` y `offsite_error`"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "502": {description: No se pudo hacer la copia}
+
+  /api/v1/admin/backups/{name}:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}, description: El nombre de la copia}
+    delete:
+      operationId: adminBackupsDelete
+      tags: [Sistema]
+      x-scope: admin
+      summary: Eliminar una copia de seguridad
+      responses:
+        "204": {description: Eliminada}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v1/admin/settings:
+    get:
+      operationId: adminSettingsGet
+      tags: [Sistema]
+      x-scope: admin
+      summary: Los ajustes
+      description: |
+        Los que se cambian desde la web (las secciones de [Configuración](https://vsc55.github.io/StorageWeb/referencia/configuracion/)), con los secretos
+        tapados (`********`); `locked`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
+        sale cada uno que no es el de serie (`web`, `file`, `env`).
+      responses:
+        "200":
+          description: "`settings`, `locked` y `origins`"
+          content: {application/json: {schema: {type: object}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+    patch:
+      operationId: adminSettingsUpdate
+      tags: [Sistema]
+      x-scope: admin
+      summary: Cambiar ajustes
+      description: |
+        Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
+        Un secreto con `********` se queda como estaba. Un valor que no vale, o un ajuste fijado en config.json o en el
+        entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
+        ubicaciones (con sus credenciales), solo en la web.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200":
+          description: Los ajustes, como en `GET`
+          content: {application/json: {schema: {type: object}}}
+        "400":
+          description: "No vale o está fijado: `error` y `field`"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /healthz:
+    get:
+      operationId: health
+      tags: [Servicio]
+      summary: Estado del servicio
+      description: Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
+      security: []
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [ok]}
+        "503":
+          description: La base de datos no responde
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [error]}
+                  detail: {type: string}
+
   /connect/token:
     post:
+      operationId: connectToken
+      tags: [Servicio]
       summary: Canjear la autorización de una aplicación
       description: |
         Segundo paso de *conectar una aplicación iniciando sesión en el navegador* (OAuth con PKCE, la
@@ -239,7 +2268,8 @@ paths:
         en el navegador, el usuario aceptó y volvió a la aplicación con `code`. Aquí lo canjea con el
         `verifier` cuyo SHA-256 (base64url) era `challenge`, y recibe un token de API para ese equipo.
         El código es de un solo uso (también si el canje falla) y caduca a los 5 minutos. Sin cookies ni CSRF:
-        el secreto es el verifier. Un canje fallido cuenta como infracción para el bloqueo de IPs.
+        el secreto es el verifier. Un canje fallido cuenta como infracción para el bloqueo de IPs. Solo para las
+        aplicaciones registradas en el servidor (`core/connect.py`).
       security: []
       requestBody:
         required: true

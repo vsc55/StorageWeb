@@ -70,6 +70,7 @@ def init_templating(app: Flask) -> None:
     # Niveles de la auditoría (audit_levels): la lista y su nombre en el idioma de la página
     app.jinja_env.globals["audit_levels"] = audit_levels.LEVELS
     app.jinja_env.globals["level_label"] = lambda level: str(LEVEL_LABELS.get(level, level))
+    app.jinja_env.globals["help_url"] = nav.help_url  # el enlace «Ayuda» de cada página de la administración
     app.jinja_env.globals["location_type"] = location_types.get  # esquema de un tipo de ubicación (S3, SMB…)
     app.jinja_env.globals["auth_method"] = providers.get  # método de inicio de sesión de un origen (local, entra…)
     # Cuándo deja de valer un token: su fecha o, con la política security.api_token_max_days, antes

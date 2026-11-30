@@ -109,12 +109,24 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     return attachment(stream_with_context(body), "application/zip", files_core.zip_name(items))
 
 
+# Lo que Excel o LibreOffice tomarían por una fórmula al abrir el CSV. Hay textos que vienen de fuera (el usuario que
+# alguien escribió al intentar entrar, el User-Agent de quien abre un enlace): «=HYPERLINK(…)» o «=cmd|…» se
+# ejecutarían en el equipo de quien revisa la auditoría. Con un apóstrofo delante se ven como texto.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_cell(value):
+    """``value`` tal cual, salvo un texto que empiece como una fórmula: con ``'`` delante."""
+    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_START) else value
+
+
 def csv_response(header: list[str], rows: Iterable[list], filename: str) -> Response:
-    """Una tabla en CSV para descargar, con BOM para que Excel respete los acentos."""
+    """Una tabla en CSV para descargar, con BOM para que Excel respete los acentos y sin fórmulas
+    (:func:`csv_cell`)."""
     out = io.StringIO()
     out.write("\ufeff")
     writer = csv.writer(out)
     writer.writerow(header)
-    writer.writerows(rows)
+    writer.writerows([csv_cell(value) for value in row] for row in rows)
     return attachment(out.getvalue(), "text/csv; charset=utf-8", filename)
 

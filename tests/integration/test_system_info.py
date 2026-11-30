@@ -31,7 +31,7 @@ def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     assert body.startswith(f"StorageWeb {__version__}") and "[database]" in body and "[folders]" in body
     data = client.get("/admin/settings/system/report?format=json").get_json(force=True)
     assert set(data) == {"generated", "system", "database", "folders", "components", "javascript", "network"}
-    assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js"}
+    assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js", "scalar"}
     assert all(lib["status"] == "ok" and lib["version"] for lib in data["javascript"])
     assert data["database"]["schema"] == available_migrations()[-1][0]
     assert last_audit(app, "system_report")["detail"] == "json"

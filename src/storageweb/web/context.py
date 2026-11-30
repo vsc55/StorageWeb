@@ -11,6 +11,7 @@ from flask import current_app, g, request
 
 from ..core import alerts, maintenance, network
 from ..core.security import LoginThrottle
+from ..i18n import _, ngettext
 from ..db import connect
 from ..settings import RuntimeSettings
 
@@ -62,11 +63,29 @@ def throttle() -> LoginThrottle:
 
 def login_limiter() -> LoginThrottle:
     """El limitador de intentos (contraseñas, códigos, contraseñas de enlaces, la unidad de red) con los ajustes de
-    ahora: ``security.max_login_failures`` fallos y ``security.lockout_minutes`` de bloqueo."""
+    ahora: ``security.max_login_failures`` fallos por IP, ``security.account_lockout_failures`` por cuenta y
+    ``security.lockout_minutes`` de bloqueo."""
     sec = settings()["security"]
     limiter = throttle()
-    limiter.configure(sec["max_login_failures"], sec["lockout_minutes"] * 60)
+    limiter.configure(sec["max_login_failures"], sec["lockout_minutes"] * 60, sec["account_lockout_failures"],
+                      sec["account_free_failures"], sec["account_max_wait_seconds"])
     return limiter
+
+
+def throttle_action(wait: int) -> str:
+    """La acción de la auditoría de un intento que llega antes de tiempo: ``login_wait`` (aviso) si es la espera de
+    la cuenta tras unos fallos (alguien que se equivoca y vuelve a probar enseguida), ``login_blocked`` (crítico) si
+    es un bloqueo."""
+    return "login_blocked" if wait > throttle().max_delay else "login_wait"
+
+
+def throttle_message(wait: int) -> str:
+    """Qué decir a quien lo intenta antes de tiempo (``wait`` de :meth:`LoginThrottle.wait`): los segundos que faltan
+    si es la espera de la cuenta; si es un bloqueo, que espere unos minutos."""
+    if wait > throttle().max_delay:
+        return _("Too many failed attempts. Wait a few minutes.")
+    return ngettext("Too many failed attempts: try again in %(num)d second.",
+                    "Too many failed attempts: try again in %(num)d seconds.", wait)
 
 
 def external_url(endpoint: str, **values) -> str:

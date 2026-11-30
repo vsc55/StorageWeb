@@ -1,0 +1,26 @@
+# Códigos de error
+
+Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-de-red.md), la [extensión de VS Code](../uso/vscode.md), un script con un token de API), la respuesta lleva la cabecera **`X-StorageWeb-Reason`** con uno de estos códigos, para que el programa diga el motivo en vez de un error genérico. Los códigos no cambian de una versión a otra (los programas dependen de ellos); los nuevos se añaden al final. La extensión de VS Code los traduce en `clients/vscode/src/messages.js`.
+
+| Código | Respuesta | Qué significa |
+|---|---|---|
+| `account_disabled` | 401 | El token o la contraseña son buenos, pero la cuenta está desactivada |
+| `token_expired` | 401 | El token ha caducado (por su fecha o por `security.api_token_max_days`) |
+| `token_invalid` | 401 | El token no existe (revocado, borrado o mal copiado) |
+| `tokens_disabled` | 401 | El servidor no admite tokens de API (`security.api_tokens`) |
+| `password_not_allowed` | 401 | Se usó la contraseña de la cuenta y no se admite (`security.webdav_passwords`) |
+| `mfa_requires_token` | 401 | La cuenta tiene verificación en dos pasos: solo valen tokens |
+| `throttled` | 401 | Demasiados intentos fallidos: hay que esperar unos minutos |
+| `signed_out` | 401 | (El JavaScript de la web) la sesión ha terminado |
+| `ip_banned` | 403 | La IP está bloqueada |
+| `read_only` | 403 | La carpeta es de solo lectura para esa persona |
+| `token_read_only` | 403 | El token solo permite leer |
+| `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
+| `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens`) |
+| `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks` |
+| `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
+| `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
+| `too_large` | 413 | Supera el tamaño máximo de archivo (`storage.max_file_size_mb`) |
+| `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
+
+Una ruta a la que no se tiene acceso, o que no existe, es un 404 sin motivo (no se dice cuál de las dos). Una descarga larga que se corta a mitad (ver [Desactivar en lugar de eliminar](../administracion/personas/usuarios.md#desactivar-en-lugar-de-eliminar)) cierra la conexión antes de enviar todo el `Content-Length`.

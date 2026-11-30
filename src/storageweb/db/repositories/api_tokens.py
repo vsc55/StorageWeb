@@ -56,3 +56,11 @@ def delete_for_user(conn: Connection, user_id: int) -> int:
     cur = conn.execute("DELETE FROM api_tokens WHERE user_id = ?", (user_id,))
     conn.commit()
     return cur.rowcount
+
+
+def count_admin(conn: Connection, now: str) -> int:
+    """Cuántos tokens de administración valen (no han caducado por su fecha) y son de cuentas activas."""
+    return conn.execute(
+        """SELECT COUNT(*) FROM api_tokens t JOIN users u ON u.id = t.user_id
+           WHERE t.scope = 'admin' AND u.enabled = 1 AND (t.expires_at IS NULL OR t.expires_at > ?)""",
+        (now,)).fetchone()[0]

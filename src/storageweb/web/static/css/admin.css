@@ -407,6 +407,8 @@ a.chip-detected:hover, .wizard-step:hover, .folder-row:hover, .quick-action:hove
 .zone-link.active { background: var(--surface); border-color: var(--line); color: var(--primary-ink); font-weight: 600; }
 .zone-link .pill { margin-left: 0; }
 .zone-hint { margin: 16px 10px 0; }
+.zone-help { display: inline-flex; align-items: center; gap: 6px; margin: 14px 10px 0; color: var(--muted); }
+.zone-help:hover { color: var(--primary); }
 .zone-layout > .page { flex: 1 1 auto; min-width: 0; }
 .dot-danger { background: var(--danger); }
 .rail-item { position: relative; }
@@ -420,7 +422,7 @@ a.chip-detected:hover, .wizard-step:hover, .folder-row:hover, .quick-action:hove
   .zone-nav { flex: 0 0 auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .zone-nav ul { flex-direction: row; overflow-x: auto; gap: 4px; }
   .zone-link { white-space: nowrap; }
-  .zone-title, .zone-hint { display: none; }
+  .zone-title, .zone-hint, .zone-help { display: none; }
 }
 
 /* el campo al que lleva el buscador (#f-auth-entra-client_id) */

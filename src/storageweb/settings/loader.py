@@ -241,6 +241,18 @@ def _locations(items) -> list[dict]:
     return result
 
 
+def _networks(value, field: str) -> list[str]:
+    """Una lista de direcciones IP o redes CIDR, normalizadas (``10.0.0.1`` → ``10.0.0.1/32``)."""
+    networks = []
+    for item in _str_list(value, field):
+        try:
+            networks.append(str(ipaddress.ip_network(item, strict=False)))
+        except ValueError as exc:
+            raise ConfigError(_("%(field)s: %(value)s is not an IP address or network", field=field, value=item),
+                              field) from exc
+    return networks
+
+
 def _str_list(value, field: str) -> list[str]:
     return checks.str_list(value, field, field=_field_path(field))
 
@@ -512,10 +524,19 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     net = cfg["network"]
     net["public_url"] = _public_url(net.get("public_url"))
     cfg["server"]["proxy_hops"] = _positive_int(cfg["server"].get("proxy_hops", 1), "server.proxy_hops")
+    cfg["server"]["trusted_proxies"] = _networks(cfg["server"].get("trusted_proxies") or [], "server.trusted_proxies")
 
     # --- seguridad
     sec = cfg["security"]
     sec["max_login_failures"] = _positive_int(sec["max_login_failures"], "security.max_login_failures")
+    sec["admin_tokens"] = bool(sec.get("admin_tokens"))
+    sec["api_explorer"] = bool(sec.get("api_explorer"))
+    sec["admin_token_networks"] = _networks(sec.get("admin_token_networks") or [], "security.admin_token_networks")
+    sec["account_lockout_failures"] = _positive_int(sec["account_lockout_failures"],
+                                                    "security.account_lockout_failures")
+    sec["account_free_failures"] = _int_range(sec["account_free_failures"], 0, 100, "security.account_free_failures")
+    sec["account_max_wait_seconds"] = _int_range(sec["account_max_wait_seconds"], 1, 3600,
+                                                 "security.account_max_wait_seconds")
     sec["lockout_minutes"] = _positive_int(sec["lockout_minutes"], "security.lockout_minutes")
     sec["ipban_enabled"] = bool(sec["ipban_enabled"])
     sec["ipban_threshold"] = _positive_int(sec["ipban_threshold"], "security.ipban_threshold")
@@ -585,7 +606,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     # --- papelera
     trash = cfg["trash"]
-    for key in ("enabled", "home", "counts_quota"):
+    for key in ("enabled", "home", "counts_quota", "replaced_folders"):
         trash[key] = bool(trash.get(key, DEFAULTS["trash"][key]))
     trash["keep_days"] = _int_range(trash.get("keep_days", 30), 0, 3650, "trash.keep_days")
     trash["max_percent"] = _int_range(trash.get("max_percent", 0), 0, 100, "trash.max_percent")
@@ -633,14 +654,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     metrics["token"] = str(metrics.get("token") or "").strip()
     if metrics["token"] and len(metrics["token"]) < 16:
         raise ConfigError(_("metrics.token must be at least 16 characters long"), "metrics.token")
-    networks = []
-    for item in _str_list(metrics.get("allowed_networks") or [], "metrics.allowed_networks"):
-        try:
-            networks.append(str(ipaddress.ip_network(item, strict=False)))
-        except ValueError as exc:
-            raise ConfigError(_("metrics.allowed_networks: %(value)s is not an IP address or network", value=item),
-                              "metrics.allowed_networks") from exc
-    metrics["allowed_networks"] = networks
+    metrics["allowed_networks"] = _networks(metrics.get("allowed_networks") or [], "metrics.allowed_networks")
 
     # --- marca
     brand = cfg["branding"]

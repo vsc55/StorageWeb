@@ -210,7 +210,11 @@ def _walk_files(cfg: dict, root: dict, rel: str, base: str):
     pending = [(rel, base)]
     while pending:
         dir_rel, dir_base = pending.pop()
-        for child in storage.list_directory(root, dir_rel, show_dot, hidden=hidden):
+        try:
+            children = storage.list_directory(root, dir_rel, show_dot, hidden=hidden)
+        except (PathError, OSError, backends.BackendError):
+            continue  # una carpeta que ya no está o no se puede leer: el resto del ZIP sigue
+        for child in children:
             arc = f"{dir_base}/{child['name']}"
             if child["is_dir"]:
                 yield None, arc + "/", child["ts"]
