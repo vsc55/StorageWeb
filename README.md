@@ -4,11 +4,10 @@
 [![Plataforma](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-0078D6)](docs/instalacion/index.md)
 [![Release](https://img.shields.io/github/v/release/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb/releases)
 [![Descargas](https://img.shields.io/github/downloads/vsc55/StorageWeb/total)](https://github.com/vsc55/StorageWeb/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/vsc55/StorageWeb/ci.yml?branch=main&label=CI&logo=github)](https://github.com/vsc55/StorageWeb/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/vsc55/StorageWeb/ci.yml?branch=master&label=CI&logo=github)](https://github.com/vsc55/StorageWeb/actions/workflows/ci.yml)
 [![Último commit](https://img.shields.io/github/last-commit/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb/commits)
 [![Tamaño del código](https://img.shields.io/github/languages/code-size/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb)
 [![Licencia](https://img.shields.io/github/license/vsc55/StorageWeb)](LICENSE)
-
 [![Lenguaje principal](https://img.shields.io/github/languages/top/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/vsc55/StorageWeb/pkgs/container/storageweb)
 [![Documentación](https://img.shields.io/badge/docs-GitHub%20Pages-blue?logo=materialformkdocs&logoColor=white)](https://vsc55.github.io/StorageWeb/)
