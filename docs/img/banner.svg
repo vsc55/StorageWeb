@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="t d">
+  <title id="t">StorageWeb</title>
+  <desc id="d">Servidor de archivos propio: web, unidad de red, VS Code y API</desc>
+  <defs>
+    <!-- Una tarjeta con las esquinas redondeadas: sobre un fondo claro no parece un recorte pegado -->
+    <clipPath id="card"><rect x="1" y="1" width="1278" height="358" rx="22"/></clipPath>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05d9e8"/>
+      <stop offset=".5" stop-color="#7b2cff"/>
+      <stop offset="1" stop-color="#ff2a6d"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05010f"/>
+      <stop offset=".55" stop-color="#14022b"/>
+      <stop offset="1" stop-color="#021a24"/>
+    </linearGradient>
+    <radialGradient id="glowM" cx=".82" cy=".1" r=".55">
+      <stop offset="0" stop-color="#ff2a6d" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ff2a6d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx=".12" cy=".95" r=".6">
+      <stop offset="0" stop-color="#05d9e8" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#05d9e8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gridFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="gridMask"><rect x="0" y="236" width="1280" height="124" fill="url(#gridFade)"/></mask>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e8fdff"/>
+      <stop offset=".5" stop-color="#7df9ff"/>
+      <stop offset="1" stop-color="#ff5fa2"/>
+    </linearGradient>
+    <linearGradient id="horizon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#05d9e8" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ff2a6d"/>
+      <stop offset="1" stop-color="#05d9e8" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000" fill-opacity=".35"/>
+    </pattern>
+    <filter id="neon" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="b2"/>
+      <feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- El del cubo, en sus unidades (va escalado ×7,2) y con margen: si no, el brillo se corta en un recuadro -->
+    <filter id="neonLogo" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="0.3" result="b2"/>
+      <feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .t { font-family: 'Orbitron', 'Rajdhani', 'Segoe UI Black', 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+           font-weight: 900; font-size: 112px; letter-spacing: 2px; }
+      .m { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace; }
+      .gl1 { animation: g1 5s infinite steps(1); }
+      .gl2 { animation: g2 5s infinite steps(1); }
+      .bars { opacity: 0; animation: bars 5s infinite steps(1); }
+      .cursor { animation: blink 1.1s infinite steps(1); }
+      .sweep { transform: translateY(-60px); animation: sweep 6s linear infinite; }
+      .pulse { animation: pulse 3.2s ease-in-out infinite; }
+      @keyframes g1 { 0%,86%,100% { transform: translate(-4px,0) } 88% { transform: translate(-14px,-3px) }
+                      90% { transform: translate(9px,2px) } 92% { transform: translate(-6px,0) } }
+      @keyframes g2 { 0%,86%,100% { transform: translate(4px,0) } 88% { transform: translate(13px,3px) }
+                      90% { transform: translate(-10px,-2px) } 92% { transform: translate(6px,0) } }
+      @keyframes bars { 0%,86%,94%,100% { opacity: 0 } 88%,92% { opacity: 1 } }
+      @keyframes blink { 0%,50% { opacity: 1 } 51%,100% { opacity: 0 } }
+      @keyframes sweep { from { transform: translateY(-60px) } to { transform: translateY(380px) } }
+      @keyframes pulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+      @media (prefers-reduced-motion: reduce) {
+        .gl1, .gl2, .bars, .cursor, .sweep, .pulse { animation: none }
+        .sweep { display: none }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+  <!-- Fondo y resplandores -->
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <rect width="1280" height="360" fill="url(#glowM)"/>
+  <rect width="1280" height="360" fill="url(#glowC)"/>
+
+  <!-- Rejilla en perspectiva (synthwave) -->
+  <g mask="url(#gridMask)" stroke="#ff2a6d" stroke-opacity=".55" stroke-width="1.2" fill="none">
+    <path d="M0 252H1280M0 262H1280M0 276H1280M0 294H1280M0 318H1280M0 348H1280"/>
+    <path d="M640 240 -560 360M640 240 -200 360M640 240 80 360M640 240 300 360M640 240 480 360M640 240 640 360
+             M640 240 800 360M640 240 980 360M640 240 1200 360M640 240 1480 360M640 240 1840 360"/>
+  </g>
+  <rect x="0" y="238" width="1280" height="2" fill="url(#horizon)" filter="url(#soft)" class="pulse"/>
+
+  <!-- Circuitos -->
+  <g fill="none" stroke="#05d9e8" stroke-opacity=".35" stroke-width="1.5">
+    <path d="M28 70h90l20 20h70"/><circle cx="210" cy="90" r="3" fill="#05d9e8"/>
+    <path d="M1252 290h-110l-18-18h-90"/><circle cx="1032" cy="272" r="3" fill="#05d9e8"/>
+    <path d="M1100 36h120v40"/><circle cx="1220" cy="78" r="3" fill="#ff2a6d" stroke="#ff2a6d"/>
+  </g>
+
+  <!-- Esquinas tipo HUD -->
+  <g fill="none" stroke="#05d9e8" stroke-width="3" filter="url(#soft)">
+    <path d="M26 58V26h32M1222 26h32v32M26 302v32h32M1254 302v32h-32"/>
+  </g>
+
+  <!-- Logo: el cubo de StorageWeb en neón -->
+  <g transform="translate(118 74) scale(7.2)" filter="url(#neonLogo)">
+    <path d="M12 2.8 20 7.3 12 11.8 4 7.3z" fill="#05d9e8" fill-opacity=".9"/>
+    <path d="M4 8.4l7.4 4.2v8.6L4 17z" fill="#ff2a6d" fill-opacity=".85"/>
+    <path d="M20 8.4l-7.4 4.2v8.6L20 17z" fill="#7b2cff" fill-opacity=".9"/>
+  </g>
+
+  <!-- Título con glitch: capas magenta y cian desplazadas, y el texto encima -->
+  <g transform="translate(330 184) skewX(-8)">
+    <text class="t gl1" fill="#ff2a6d" fill-opacity=".85">StorageWeb</text>
+    <text class="t gl2" fill="#05d9e8" fill-opacity=".85">StorageWeb</text>
+    <text class="t" fill="url(#title)" filter="url(#neon)">StorageWeb</text>
+    <!-- Cortes del glitch -->
+    <g class="bars">
+      <rect x="-10" y="-72" width="420" height="9" fill="#05d9e8" fill-opacity=".85"/>
+      <rect x="380" y="-38" width="300" height="6" fill="#ff2a6d" fill-opacity=".9"/>
+      <rect x="120" y="-12" width="520" height="4" fill="#f9f871" fill-opacity=".8"/>
+    </g>
+  </g>
+
+  <!-- Subtítulo de terminal -->
+  <text class="m" x="336" y="228" font-size="22" fill="#7df9ff" letter-spacing="3">&gt; SERVIDOR DE ARCHIVOS PROPIO<tspan class="cursor" fill="#ff2a6d">_</tspan></text>
+  <g class="m" font-size="15" letter-spacing="2">
+    <rect x="336" y="262" width="74" height="28" rx="2" fill="#05d9e8" fill-opacity=".12" stroke="#05d9e8" stroke-opacity=".7"/>
+    <text x="373" y="281" text-anchor="middle" fill="#bffcff">WEB</text>
+    <rect x="420" y="262" width="122" height="28" rx="2" fill="#ff2a6d" fill-opacity=".12" stroke="#ff2a6d" stroke-opacity=".7"/>
+    <text x="481" y="281" text-anchor="middle" fill="#ffc2d8">WEBDAV</text>
+    <rect x="552" y="262" width="118" height="28" rx="2" fill="#7b2cff" fill-opacity=".18" stroke="#a77bff" stroke-opacity=".8"/>
+    <text x="611" y="281" text-anchor="middle" fill="#e1d2ff">VS CODE</text>
+    <rect x="680" y="262" width="124" height="28" rx="2" fill="#05d9e8" fill-opacity=".12" stroke="#05d9e8" stroke-opacity=".7"/>
+    <text x="742" y="281" text-anchor="middle" fill="#bffcff">REST API</text>
+    <rect x="814" y="262" width="96" height="28" rx="2" fill="#f9f871" fill-opacity=".1" stroke="#f9f871" stroke-opacity=".7"/>
+    <text x="862" y="281" text-anchor="middle" fill="#fdfcc4">2FA</text>
+  </g>
+
+  <!-- Líneas de barrido y la que recorre la imagen -->
+  <rect width="1280" height="360" fill="url(#scan)"/>
+  <rect class="sweep" x="0" y="0" width="1280" height="40" fill="#05d9e8" fill-opacity=".05"/>
+  </g>
+
+  <!-- El borde de neón de la tarjeta -->
+  <rect x="1.5" y="1.5" width="1277" height="357" rx="22" fill="none" stroke="url(#edge)" stroke-width="3"/>
+</svg>

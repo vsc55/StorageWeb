@@ -1,12 +1,45 @@
-# StorageWeb
+# ![StorageWeb](docs/img/banner.svg)
 
-Servidor web para **subir y descargar archivos** desde el navegador. Está escrito en Python (Flask + Waitress), funciona en Linux, Windows y macOS, y se despliega en Ubuntu/Debian, RHEL/Fedora, Gentoo o Docker.
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Plataforma](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-0078D6)](docs/instalacion/index.md)
+[![Release](https://img.shields.io/github/v/release/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb/releases)
+[![Descargas](https://img.shields.io/github/downloads/vsc55/StorageWeb/total)](https://github.com/vsc55/StorageWeb/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/vsc55/StorageWeb/ci.yml?branch=main&label=CI&logo=github)](https://github.com/vsc55/StorageWeb/actions/workflows/ci.yml)
+[![Último commit](https://img.shields.io/github/last-commit/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb/commits)
+[![Tamaño del código](https://img.shields.io/github/languages/code-size/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb)
+[![Licencia](https://img.shields.io/github/license/vsc55/StorageWeb)](LICENSE)
 
-- **Inicio de sesión:** usuarios locales, usuarios del sistema (PAM) y **Microsoft Entra ID** (SSO por OAuth2/OIDC propio o MSAL).
-- **Roles:** `admin` y `user`, con permisos configurables y un panel web de usuarios, ajustes y auditoría.
-- **Almacenamiento:** carpeta personal por usuario y carpetas compartidas por usuario o grupo (también de solo lectura), en el disco del servidor, en montajes (NFS, SMB, rclone) o directamente en S3, SMB, SFTP, WebDAV, FTP o Azure Blob Storage.
-- **Archivos grandes:** subidas por partes reanudables y descargas con `Range`, sin límite de tamaño.
-- **Operación:** auditoría completa, `storageweb backup`/`restore`, `/healthz` y servicio systemd endurecido.
+[![Lenguaje principal](https://img.shields.io/github/languages/top/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb)
+[![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/vsc55/StorageWeb/pkgs/container/storageweb)
+[![Documentación](https://img.shields.io/badge/docs-GitHub%20Pages-blue?logo=materialformkdocs&logoColor=white)](https://vsc55.github.io/StorageWeb/)
+[![Mantenido](https://img.shields.io/badge/maintained-yes-brightgreen)](https://github.com/vsc55/StorageWeb/commits)
+[![Autor](https://img.shields.io/badge/author-VSC55-lightgrey)](https://github.com/vsc55)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/vsc55/StorageWeb)
+[![Stars](https://img.shields.io/github/stars/vsc55/StorageWeb?style=social)](https://github.com/vsc55/StorageWeb/stargazers)
+
+Servidor de archivos propio: cada persona tiene su carpeta y las carpetas compartidas que le tocan, y las usa desde el **navegador**, como **unidad de red** (WebDAV), desde **VS Code** o con la **API**. Está escrito en Python (Flask + Waitress), funciona en Linux, Windows y macOS, y se despliega en Ubuntu/Debian, RHEL/Fedora, Gentoo, Windows (como servicio) o Docker.
+
+- **Archivos:** explorador web con subidas por partes reanudables y descargas con `Range` (sin límite de tamaño), mover y copiar entre carpetas, ZIP, búsqueda, favoritos y recientes, **papelera** para deshacer un borrado, visor (texto con colores, Markdown con diagramas, imágenes, PDF, vídeo y audio) con miniaturas y editor de texto, y un **Inicio** para cada persona.
+- **Compartir:** **enlaces** para quien no tiene cuenta (con caducidad, contraseña y límite de descargas, o como buzón para recibir archivos), con el historial de cada acceso.
+- **Fuera del navegador:** **unidad de red** (WebDAV, con tokens), la **extensión de VS Code** (abrir y sincronizar carpetas, entrar con el navegador o con la cuenta de Windows) y una **API REST** (`/api/v1`, también para la administración) con su explorador en cada servidor.
+- **Cuentas:** usuarios locales, del sistema (PAM) y de **Microsoft Entra ID** (SSO por OAuth2/OIDC propio o MSAL, con importación y revisión contra el directorio); **verificación en dos pasos** (app de códigos o passkeys, también para entrar sin contraseña); grupos y roles con los permisos que se quieran, y acceso a cada carpeta compartida por persona o grupo (también de solo lectura).
+- **Almacenamiento:** en el disco del servidor, en montajes (NFS, SMB, rclone) o directamente en S3, SMB, SFTP, WebDAV, FTP o Azure Blob Storage, con cuotas por persona, grupo o carpeta.
+- **Administración y operación:** panel web por zonas (personas, acceso, seguridad y sistema) con un resumen de lo que necesita atención, auditoría completa (también hacia un SIEM por syslog), bloqueo de IPs, copias de seguridad automáticas (también fuera del servidor), tareas de mantenimiento programadas, métricas de Prometheus, `/healthz` y servicio systemd endurecido.
+
+![El explorador de archivos: carpetas en la barra lateral, la lista con la selección y el detalle del archivo elegido](docs/img/uso/explorador.webp)
+
+<table>
+  <tr>
+    <td width="33%"><a href="docs/img/uso/inicio.webp"><img src="docs/img/uso/inicio.webp" alt="El Inicio de cada persona"></a></td>
+    <td width="33%"><a href="docs/img/uso/visor-markdown.webp"><img src="docs/img/uso/visor-markdown.webp" alt="El visor de Markdown con un diagrama"></a></td>
+    <td width="33%"><a href="docs/img/admin/resumen.webp"><img src="docs/img/admin/resumen.webp" alt="El Resumen de la administración"></a></td>
+  </tr>
+  <tr>
+    <td align="center">El <b>Inicio</b> de cada persona</td>
+    <td align="center">El <b>visor</b> (Markdown con diagramas)</td>
+    <td align="center">El <b>Resumen</b> de la administración</td>
+  </tr>
+</table>
 
 ## Instalación rápida
 
@@ -30,7 +63,7 @@ La documentación completa se publica en GitHub Pages con cada release. También
 | Para | Documentación |
 |---|---|
 | **Empezar** | [Qué es](docs/index.md) · [Conceptos](docs/empezar/conceptos.md) · [Arranque rápido](docs/empezar/arranque-rapido.md) |
-| **Usar** | [Guía de uso](docs/uso/index.md) · [Unidad de red](docs/uso/unidad-de-red.md) · [Extensión de VS Code](docs/uso/vscode.md) |
+| **Usar** | [Guía de uso](docs/uso/index.md) · [Compartir](docs/uso/compartir.md) · [Papelera](docs/uso/papelera.md) · [Unidad de red](docs/uso/unidad-de-red.md) · [Extensión de VS Code](docs/uso/vscode.md) · [Programas y scripts (API)](docs/uso/api.md) |
 | **Instalar** | [Requisitos y método](docs/instalacion/index.md) · [Docker](docs/instalacion/docker.md) · [Windows](docs/instalacion/windows.md) · [Gentoo](docs/instalacion/gentoo.md) · [HTTPS](docs/instalacion/https.md) · [Primera configuración](docs/instalacion/configuracion.md) · [Actualizar](docs/instalacion/actualizacion.md) |
 | **Administrar** | [La administración](docs/administracion/index.md): personas, acceso, seguridad y sistema, en el mismo orden que la aplicación |
 | **Operar** | [Lista para producción](docs/operacion/produccion.md) · [Solución de problemas](docs/operacion/solucion-problemas.md) |
@@ -41,11 +74,13 @@ La documentación completa se publica en GitHub Pages con cada release. También
 ## Desarrollo
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e ".[dev,docs]"
+python -m venv .venv && .venv/bin/pip install -e ".[dev,docs]"     # en Windows: .venv\Scripts\pip
 storageweb --config config/config.dev.json user-add admin --role admin
 storageweb --config config/config.dev.json serve --dev     # http://127.0.0.1:8080, con recarga automática
-python -m pytest -q
+python -m pytest -q                                        # todas las pruebas (unos minutos); tests/unit, las rápidas
 ```
+
+Antes de proponer un cambio: las pruebas, `python tools/gen_docs.py --check`, `python tools/i18n.py check` y `mkdocs build --strict` (detalles en [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 En VS Code hay tareas para todo esto (*Tasks: Run Task → StorageWeb: …*) y **Ctrl+Shift+B** lanza el servidor de pruebas.
 
