@@ -416,6 +416,10 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     # --- rutas (las relativas se resuelven respecto al directorio del config.json)
     cfg["server"]["max_upload_mb"] = _positive_int(cfg["server"]["max_upload_mb"], "server.max_upload_mb")
+    cfg["session"]["lifetime_hours"] = _positive_int(cfg["session"]["lifetime_hours"], "session.lifetime_hours")
+    cfg["session"]["max_hours"] = _int_range(cfg["session"].get("max_hours", DEFAULTS["session"]["max_hours"]), 0,
+                                             8760, "session.max_hours")
+    _check_secret_key(cfg.get("secret_key"), "secret_key")
     data_dir = _resolve(base_dir, cfg["data_dir"])
     cfg["data_dir"] = str(data_dir)
     cfg["database"] = str(_resolve(base_dir, cfg.get("database") or str(data_dir / "storageweb.db")))
@@ -714,6 +718,16 @@ def _all_strings(value):
             yield from _all_strings(item)
 
 
+SECRET_KEY_MIN = 32   # caracteres: con una clave corta se podrían adivinar y falsificar las cookies de sesión
+
+
+def _check_secret_key(key, where: str) -> None:
+    """:class:`ConfigError` si ``key`` (no vacía) es demasiado corta para firmar las cookies de sesión."""
+    if key and len(str(key)) < SECRET_KEY_MIN:
+        raise ConfigError(_("%(where)s: the secret key must have at least %(num)s characters (leave it empty and "
+                            "one is generated).", where=where, num=SECRET_KEY_MIN), "secret_key")
+
+
 def ensure_secret_key(cfg: dict) -> str:
     if cfg.get("secret_key"):
         return cfg["secret_key"]
@@ -721,7 +735,9 @@ def ensure_secret_key(cfg: dict) -> str:
     data_dir.mkdir(parents=True, exist_ok=True)
     key_file = data_dir / "secret_key"
     if key_file.exists():
-        return key_file.read_text(encoding="utf-8").strip()
+        key = key_file.read_text(encoding="utf-8").strip()
+        _check_secret_key(key, str(key_file))
+        return key
     key = secrets.token_hex(32)
     write_private(key_file, key)
     return key

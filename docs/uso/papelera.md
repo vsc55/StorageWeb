@@ -21,7 +21,7 @@ Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [exte
 - **Dentro de una carpeta borrada:** pulsa su nombre para ver lo que tenía y navegar por sus carpetas. Ahí puedes
   **restaurar un solo archivo o una subcarpeta** (vuelve a donde estaba dentro de la carpeta, que se crea si hace falta)
   o eliminarlo para siempre; lo demás sigue en la papelera. *Restaurar la carpeta entera* la devuelve completa.
-- **Restaurar** lo devuelve a su sitio (si su carpeta ya no existe, se vuelve a crear). Si ahí ya hay algo con ese nombre, se pregunta: **Conservar los dos** (el restaurado se llama `informe (restaurado).txt`) o **Reemplazar** (el que hay ahora va a la papelera, así que tampoco se pierde). Si no cabe en la cuota, no se restaura hasta que haya sitio.
+- **Restaurar** lo devuelve a su sitio (si su carpeta ya no existe, se vuelve a crear). Si ahí ya hay algo con ese nombre, se pregunta: **Conservar los dos** (el restaurado se llama `informe (restaurado).txt`) o **Reemplazar** (el que hay ahora va a la papelera, así que tampoco se pierde). Si no cabe en la cuota, no se restaura hasta que haya sitio. Restaurar es escribir en esa carpeta: hace falta poder **subir** en ella (y **crear carpetas** si hay que volver a crear la suya), y *Reemplazar* solo aparece si puedes **eliminar** ahí. Si la carpeta ya no está donde estaba cuando se borró (un administrador cambió la ruta de la compartida, por ejemplo), solo se puede *Restaurar en otra carpeta…*.
 - **Muchos elementos:** la tabla trae un trozo y, al bajar, el siguiente (*Mostrar más*); buscar y ordenar miran toda
   la papelera, no solo lo que se ve. Una carpeta muy grande puede salir con su tamaño como «≥ …» un rato: se termina de
   medir en segundo plano.

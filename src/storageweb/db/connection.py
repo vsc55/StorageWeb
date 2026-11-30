@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from .. import clock
 
@@ -54,6 +55,26 @@ def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, 
     sets = ", ".join(f"{k} = ?" for k in fields)  # claves validadas contra ``allowed``
     conn.execute(f"UPDATE {table} SET {sets} WHERE id = ?", (*fields.values(), row_id))  # noqa: S608
     conn.commit()
+
+
+@contextmanager
+def write_lock(conn: sqlite3.Connection):
+    """Una transacción de escritura desde ya (``BEGIN IMMEDIATE``): nadie más escribe en la base de datos hasta el
+    primer ``commit`` de dentro (el de los repositorios), así que lo que se comprueba antes de él sigue valiendo al
+    escribir (p. ej. que queda otro administrador: dos que se quitan el rol a la vez). Si algo falla antes, se
+    deshace. Dentro de una transacción ya abierta no hace nada."""
+    if conn.in_transaction:
+        yield
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    if conn.in_transaction:
+        conn.commit()
 
 
 def connect(db_path: str) -> sqlite3.Connection:

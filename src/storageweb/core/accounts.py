@@ -15,7 +15,7 @@ from collections.abc import Callable
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.connection import now_iso
+from ..db.connection import now_iso, write_lock
 from ..db.repositories import audit, sessions, users
 from ..db.repositories import settings as settings_repo
 from ..i18n import _
@@ -29,11 +29,14 @@ from . import storage
 from . import uploads
 from .alerts import alert, source
 from .permissions import ADMIN, USER, default_role
+from .security import safe_username_for_path
 from ..settings.errors import UserError
 
 _log = logging.getLogger(__name__)
 
-USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@+-]{0,127}$")
+# Sin punto al final: la carpeta personal (``security.safe_username_for_path``) se lo quita, y «ana.» acabaría en la
+# carpeta de «ana» (además, Windows no deja crear una carpeta así)
+USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 
 
 class AccountError(UserError):
@@ -110,6 +113,7 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
     if identity is None:
         return None
     if user is None:
+        check_folder(conn, username, code="conflict")
         user = users.get_by_id(conn, users.create(conn, username=username, source=used.key,
                                                   role=identity.role or default_role(cfg), home_path=identity.home))
     if not user["enabled"]:
@@ -181,6 +185,10 @@ def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str 
         _log.warning("Account %s cannot be renamed to %s: the name is taken", old, username)
         audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: taken")
         return user
+    if folder_owner(conn, username, user["id"]) is not None:
+        _log.warning("Account %s cannot be renamed to %s: it would share another account's folder", old, username)
+        audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: folder")
+        return user
     fields, home = storage.home_after_rename(user, username, cfg)
     users.rename(conn, user["id"], username)
     if fields:
@@ -208,8 +216,9 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
     user = users.get_by_external(conn, key, identity.external_id)
     if user is None:
         existing = users.get_by_username(conn, username)
-        if existing is not None and existing["source"] == key and not existing["external_id"]:
-            # Cuenta dada de alta previamente por un admin: se vincula en el primer login
+        if existing is not None and existing["source"] == key and not existing["external_id"]                 and identity.links_by_name:
+            # Cuenta dada de alta previamente por un admin: se vincula en el primer login (si el proveedor responde del
+            # nombre: con Entra ID multi-tenant, otra organización podría traer el mismo)
             users.update(conn, existing["id"], external_id=identity.external_id)
             user = users.get_by_id(conn, existing["id"])
             audit.log(conn, "user_linked", username=username, ip=ip, detail=key)
@@ -221,6 +230,7 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
             raise AccountError(_("Your account is not registered in the application. Contact the administrator."),
                                "not_provisioned")
         else:
+            check_folder(conn, username, code="conflict")
             uid = users.create(conn, username=username, source=key, external_id=identity.external_id,
                                role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=identity.display_name,
                                email=identity.email)
@@ -321,11 +331,12 @@ def create_account(conn: Connection, *, username: str, source: str, role: str = 
     if m.lowercase_usernames:
         username = username.lower()
     if not USERNAME_RE.match(username):
-        raise AccountError(_("Invalid user name (letters, digits and . _ @ + -)."))
+        raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."))
     _check_role(conn, role)
     check_home_path(cfg, home_path)
     if users.get_by_username(conn, username) is not None:
         raise AccountError(_("A user with that name already exists."))
+    check_folder(conn, username)
     password_hash = None
     if m.stores_password:
         password_hash = _hash(password, username, password_rules)
@@ -342,6 +353,35 @@ def _set_groups(conn: Connection, user_id: int, groups: list[str]) -> None:
         group_core.set_manual_groups(conn, user_id, groups)
     except group_core.GroupError as exc:
         raise AccountError(exc.message) from exc
+
+
+def folder_owner(conn: Connection, username: str, exclude_id: int | None = None):
+    """La cuenta (otra que ``exclude_id``) cuya carpeta personal de la plantilla (``{username}`` saneado) sería la
+    misma que la de ``username``, o ``None``. Al sanear se cambia lo que no vale en un nombre de carpeta por ``_`` y
+    se quitan los puntos de los extremos, así que dos nombres distintos pueden dar la misma («a+b» y «a_b»): esa
+    cuenta vería y cambiaría los archivos de la otra. Se mira con todas, también con las que tienen ruta propia (se
+    la pueden quitar)."""
+    try:
+        mine = safe_username_for_path(username)
+    except ValueError:
+        return None
+    for row in users.names(conn):
+        if row["id"] == exclude_id:
+            continue
+        try:
+            if safe_username_for_path(row["username"]) == mine:
+                return row
+        except ValueError:
+            continue
+    return None
+
+
+def check_folder(conn: Connection, username: str, exclude_id: int | None = None, code: str = "error") -> None:
+    """:class:`AccountError` si ``username`` compartiría la carpeta personal de otra cuenta (:func:`folder_owner`)."""
+    other = folder_owner(conn, username, exclude_id)
+    if other is not None:
+        raise AccountError(_("The user name «%(name)s» would have the same personal folder as «%(other)s».",
+                             name=username, other=other["username"]), code)
 
 
 KEEP = object()  # parámetro que no se cambia
@@ -372,7 +412,6 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
             raise AccountError(str(group_core.NOT_YOURSELF))
         if not enabled:
             raise AccountError(_("You cannot disable your own account."))
-    _guard_last_admin(conn, user, role, enabled)
     if (home_path or None) != user["home_path"]:
         check_home_path(cfg, home_path)     # la que ya tenía no se vuelve a mirar: se puede editar lo demás
     fields = {"role": role, "enabled": enabled, "home_path": home_path or None}
@@ -384,7 +423,9 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
         if quota_mb is not None and (not isinstance(quota_mb, int) or quota_mb < 0):
             raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."))
         fields["quota_mb"] = quota_mb
-    users.update(conn, user["id"], **fields)
+    with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
+        _guard_last_admin(conn, user, role, enabled)
+        users.update(conn, user["id"], **fields)
     if groups is not None:
         _set_groups(conn, user["id"], groups)
     if not enabled:
@@ -414,7 +455,10 @@ def set_role(conn: Connection, user, actor, role: str) -> None:
     if actor is not None:
         if user["id"] == actor["id"] and role != ADMIN:
             raise AccountError(str(group_core.NOT_YOURSELF))
-        _guard_last_admin(conn, user, role, bool(user["enabled"]))
+        with write_lock(conn):
+            _guard_last_admin(conn, user, role, bool(user["enabled"]))
+            users.update(conn, user["id"], role=role)
+        return
     users.update(conn, user["id"], role=role)
 
 
@@ -428,8 +472,10 @@ def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
     if actor is not None:
         if user["id"] == actor["id"] and not enabled:
             raise AccountError(_("You cannot disable your own account."))
-        _guard_last_admin(conn, user, user["role"], enabled)
-    users.update(conn, user["id"], enabled=enabled, disabled_reason=None)
+    with write_lock(conn):
+        if actor is not None:
+            _guard_last_admin(conn, user, user["role"], enabled)
+        users.update(conn, user["id"], enabled=enabled, disabled_reason=None)
     if not enabled:
         sessions.delete_for_user(conn, user["id"])
         uploads.discard_for_user(conn, user["id"])   # sus subidas a medias: ya no puede seguirlas
@@ -439,6 +485,10 @@ def delete_account(conn: Connection, user, actor) -> None:
     if actor is not None:
         if user["id"] == actor["id"]:
             raise AccountError(_("You cannot delete your own account."))
-        _guard_last_admin(conn, user, USER, False)
+        with write_lock(conn):
+            # Desactivada a la vez que se comprueba: desde ya no cuenta como administradora (la eliminación de
+            # abajo hace antes otras escrituras)
+            _guard_last_admin(conn, user, USER, False)
+            users.update(conn, user["id"], enabled=False)
     uploads.discard_for_user(conn, user["id"])
     users.delete(conn, user["id"])

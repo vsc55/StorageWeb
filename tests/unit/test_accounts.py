@@ -87,3 +87,104 @@ def test_login_sso_provisions(db_conn):
     with pytest.raises(AuthDenied) as exc:
         identity_from_claims(ecfg, {**claims, "tid": "otro"})
     assert exc.value.code == "tenant"
+
+
+# --------------------------------------------------------------------------- una carpeta personal por cuenta
+
+@pytest.mark.parametrize("name", ["ana.", "ana..", "a.b."])
+def test_username_cannot_end_in_a_dot(db_conn, name):
+    """La carpeta personal pierde el punto final («ana.» → «ana»): un nombre así no se acepta."""
+    with pytest.raises(AccountError, match="sin un punto al final"):
+        accounts.create_account(db_conn, username=name, source="local", password="contraseña-larga")
+
+
+@pytest.mark.parametrize("first, second", [("a_b", "a+b"), ("a+b", "a_b"), ("Ana_B", "ana+b")])
+def test_two_accounts_never_share_a_personal_folder(db_conn, first, second):
+    """Dos nombres que dan la misma carpeta (``+`` → ``_``) no pueden ser de dos cuentas: una vería los archivos de la
+    otra."""
+    accounts.create_account(db_conn, username=first, source="local", password="contraseña-larga")
+    with pytest.raises(AccountError):
+        accounts.create_account(db_conn, username=second, source="local", password="contraseña-larga")
+    assert accounts.folder_owner(db_conn, "a.b") is None   # nombres distintos con carpetas distintas: sin problema
+    accounts.create_account(db_conn, username="a.b", source="local", password="contraseña-larga")
+
+
+def test_sso_never_provisions_into_another_accounts_folder(db_conn):
+    """El alta automática del SSO (el nombre lo pone el proveedor) tampoco crea una cuenta con la carpeta de otra."""
+    accounts.create_account(db_conn, username="a_b@x.com", source="local", password="contraseña-larga")
+    ecfg = {**load_config(None)["auth"]["entra"], "tenant_id": "t1"}
+    claims = {"tid": "t1", "oid": "o9", "preferred_username": "a+b@x.com"}
+    with pytest.raises(AccountError) as exc:
+        accounts.login_sso(db_conn, {"auth": {"entra": ecfg}}, "entra", identity_from_claims(ecfg, claims))
+    assert exc.value.code == "conflict" and users.get_by_username(db_conn, "a+b@x.com") is None
+
+
+def test_rename_never_moves_into_another_accounts_folder(db_conn, cfg):
+    """Un cambio de nombre en el proveedor (UPN) que daría la carpeta de otra cuenta no se aplica."""
+    accounts.create_account(db_conn, username="a_b@x.com", source="local", password="contraseña-larga")
+    uid = accounts.create_account(db_conn, username="eva@x.com", source="entra")
+    user = accounts.rename_account(db_conn, cfg, users.get_by_id(db_conn, uid), "a+b@x.com")
+    assert user["username"] == "eva@x.com"
+    assert audit.recent(db_conn, 1)[0]["action"] == "user_rename_failed"
+
+
+def test_a_multi_tenant_sign_in_never_takes_over_an_account_made_by_hand(db_conn):
+    """Con Entra ID de varias organizaciones (``organizations``/``common``), el nombre lo pone cada organización:
+    alguien de otra con el mismo nombre no se queda con la cuenta dada de alta a mano (sin identificador). Con un solo
+    tenant sí se vincula (el nombre es de esa organización)."""
+    accounts.create_account(db_conn, username="juan@contoso.com", source="entra", role="admin")
+    multi = {**load_config(None)["auth"]["entra"], "tenant_id": "organizations"}
+    claims = {"tid": "otro-tenant", "oid": "oid-atacante", "preferred_username": "juan@contoso.com"}
+    with pytest.raises(AccountError) as exc:
+        accounts.login_sso(db_conn, {"auth": {"entra": multi}}, "entra", identity_from_claims(multi, claims))
+    assert exc.value.code == "conflict"
+    assert users.get_by_username(db_conn, "juan@contoso.com")["external_id"] is None
+    single = {**multi, "tenant_id": "t1"}
+    user = accounts.login_sso(db_conn, {"auth": {"entra": single}}, "entra",
+                              identity_from_claims(single, {**claims, "tid": "t1", "oid": "oid-juan"}))
+    assert user["external_id"] == "oid-juan" and user["role"] == "admin"
+
+
+def test_two_admins_demoting_each_other_at_once_leave_one(tmp_path, monkeypatch):
+    """La comprobación del último administrador y el cambio van juntos (``BEGIN IMMEDIATE``): si dos se quitan el rol
+    el uno al otro a la vez, el segundo espera, cuenta otra vez y se rechaza. Se fuerza el peor orden con una pausa
+    justo después de comprobar."""
+    import threading
+    import time
+
+    from storageweb.core import groups as group_core
+    from storageweb.db import connect, migrate
+
+    path = str(tmp_path / "carrera.db")
+    setup = connect(path)
+    migrate(setup)
+    a1 = accounts.create_account(setup, username="a1", source="entra", role="admin")
+    a2 = accounts.create_account(setup, username="a2", source="entra", role="admin")
+    setup.close()
+    real = group_core.is_last_admin
+
+    def slow(conn, user):
+        found = real(conn, user)
+        time.sleep(0.3)            # el otro hilo llega aquí mientras tanto (sin el bloqueo, los dos pasarían)
+        return found
+    monkeypatch.setattr(group_core, "is_last_admin", slow)
+    results = {}
+
+    def demote(me, other, key):
+        conn = connect(path)
+        try:
+            accounts.set_role(conn, users.get_by_id(conn, other), users.get_by_id(conn, me), "user")
+            results[key] = "ok"
+        except AccountError:
+            results[key] = "refused"
+        finally:
+            conn.close()
+    threads = [threading.Thread(target=demote, args=(a1, a2, "a1->a2")),
+               threading.Thread(target=demote, args=(a2, a1, "a2->a1"))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(30)
+    check = connect(path)
+    assert users.count_admins(check) == 1 and sorted(results.values()) == ["ok", "refused"]
+    check.close()

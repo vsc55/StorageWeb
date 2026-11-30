@@ -23,7 +23,7 @@ from ...core.security import PathError, safe_filename
 from ...db.repositories import uploads as repo
 from ...i18n import _
 from ..context import boot_config, get_db, settings
-from ..guards import audit_event, audit_path, root_perms
+from ..guards import audit_event, audit_path, require_write, root_perms
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -247,6 +247,7 @@ def complete(upload_id: str):
 
 @bp.route("/<upload_id>", methods=["DELETE"])
 def cancel(upload_id: str):
+    require_write()          # un token de solo lectura no borra lo que se está subiendo
     row = _owned(upload_id)
     core.discard(core.part_path(Path(row["dir_path"]), upload_id))
     repo.delete(get_db(), upload_id)

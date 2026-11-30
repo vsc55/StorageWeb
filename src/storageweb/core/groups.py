@@ -22,6 +22,7 @@ from sqlite3 import Connection
 from typing import Iterable
 
 from .. import providers
+from ..db.connection import write_lock
 from ..db.repositories import groups as repo
 from ..db.repositories import users
 from ..i18n import _, _l
@@ -265,8 +266,9 @@ def add_member(conn: Connection, group, user) -> None:
 def remove_member(conn: Connection, group, user, actor=None) -> None:
     if group["builtin"]:
         if user["role"] == ADMIN:
-            _guard_admin_removal(conn, user, actor)
-            users.update(conn, user["id"], role=USER)
+            with write_lock(conn):     # comprobar que queda otro administrador y quitárselo, sin nadie entre medias
+                _guard_admin_removal(conn, user, actor)
+                users.update(conn, user["id"], role=USER)
         return
     membership = repo.get_membership(conn, user["id"], group["id"])
     if membership is None:

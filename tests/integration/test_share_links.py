@@ -329,3 +329,30 @@ def test_activity_csv_has_no_formulas(make_app):
     app.test_client().get("/s/" + link["url"].split("/s/")[-1] + "/download", headers={"User-Agent": "=cmd|' /C calc'!A0"})
     text = client.get(f"/links/{link['uid']}/activity.csv").get_data(as_text=True)
     assert "'=cmd|" in text and ",=cmd|" not in text
+
+
+def test_the_history_of_a_purged_link_belongs_to_its_account_not_its_name(app, sharer):
+    """El historial de un enlace que la limpieza ya borró (con las IPs y los navegadores de quien lo abrió) es de la
+    cuenta que lo creó, por su id: una cuenta nueva con el mismo nombre que otra ya eliminada no lo ve (ni en su
+    perfil, ni su actividad, ni sus descargas en el Inicio). La dueña, mientras exista, sí."""
+    from storageweb.core import accounts
+    from tests.helpers import add_user
+    client, token = sharer
+    _code, data = _share(client, token, "Docs/plan.txt")
+    app.test_client().get(f"/s/{_token(data['url'])}")                     # alguien lo abre
+    uid = data["uid"]
+    with app.app_context():
+        conn = get_db()
+        repo.revoke(conn, repo.get_by_uid(conn, uid)["id"], "ana", "owner")
+        conn.execute("UPDATE share_links SET revoked_at = '2000-01-01T00:00:00+00:00' WHERE uid = ?", (uid,))
+        conn.commit()
+        repo.purge_old(conn, "2001-01-01T00:00:00+00:00")                  # la limpieza borra su fila
+    assert client.get(f"/links/{uid}/activity").status_code == 200        # la dueña sigue viéndolo
+    assert uid[:8] in client.get("/profile/links?show=deleted").get_data(as_text=True)
+    with app.app_context():
+        accounts.delete_account(get_db(), users.get_by_username(get_db(), "ana"), None)
+    add_user(app, "ana")                                                   # otra persona, el mismo nombre
+    other, _token2 = signed_in(app, "ana", create=False, csrf_url=None)
+    assert other.get(f"/links/{uid}/activity").status_code == 404
+    assert other.get(f"/links/{uid}/activity.csv").status_code == 404
+    assert uid[:8] not in other.get("/profile/links?show=deleted").get_data(as_text=True)

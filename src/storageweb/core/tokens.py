@@ -86,8 +86,13 @@ def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days
     if days:
         expires = iso_in(days=days)
     token_id = repo.create(conn, user_id=user["id"], name=name, token_hash=hash_token(plain),
-                           prefix=plain[:len(PREFIX) + 6], scope=scope, expires_at=expires)
+                           prefix=prefix_of(plain), scope=scope, expires_at=expires)
     return plain, token_id
+
+
+def prefix_of(plain: str) -> str:
+    """El principio del token que se guarda para reconocerlo en las listas (``sw_`` y 6 caracteres)."""
+    return plain[:len(PREFIX) + 6]
 
 
 def admin_max_days(max_days: int = 0) -> int:
@@ -161,6 +166,13 @@ def still_valid(conn: Connection, token_id: int, max_days: int = 0) -> bool:
         return False
     expires = effective_expiry(token, max_days_of(token, max_days))
     return not (expires and expires < now_iso())
+
+
+def administers(cfg: dict, token) -> bool:
+    """Si una petición hecha con ``token`` puede actuar como administrador: solo un token de alcance ``admin`` con
+    los tokens de administración encendidos (``security.admin_tokens``; la red ya la miró quien lo comprobó). Con
+    cualquier otro, la cuenta actúa sin esos poderes (``permissions.without_admin``)."""
+    return token is not None and token["scope"] == "admin" and bool(cfg["security"].get("admin_tokens"))
 
 
 def restrict(permissions: frozenset[str], token) -> frozenset[str]:

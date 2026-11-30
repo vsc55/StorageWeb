@@ -112,11 +112,16 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
         raise FilesError(_("The destination folder does not exist."))
     if dst_root["backend"].stat(dst_rel) is not None:
         raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name))
+    if move:
+        storage.check_nothing_hidden_inside(cfg, src_root["backend"], rel)   # ValueError, como el destino oculto
     try:
         if move and same:
             src_root["backend"].move(rel, dst_rel)
         else:
-            backends.copy_between(src_root["backend"], rel, dst_root["backend"], dst_rel)
+            # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
+            # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
+            backends.copy_between(src_root["backend"], rel, dst_root["backend"], dst_rel,
+                                  skip=None if move else patterns.of(cfg))
             if move:
                 src_root["backend"].delete(rel)
     except FileExistsError as exc:

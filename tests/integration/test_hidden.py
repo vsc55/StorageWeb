@@ -130,3 +130,38 @@ def test_validation_and_admin_form(admin, tmp_path):
     data["hidden"] = ["*"]
     resp = client.post("/admin/settings/files", data=data)
     assert resp.status_code == 400 and "storage.hidden" not in resp.headers.get("Location", "")
+
+
+def test_moving_a_folder_never_shows_what_its_path_hid(hidden_app):
+    """Lo oculto por su ruta (``docs/borradores/*.bak``) deja de estarlo si su carpeta va a otro sitio: copiarla lo
+    deja fuera (como el ZIP), y moverla o renombrarla no se puede (web, API, WebDAV). Lo oculto por su nombre
+    (``*.tmp``) se oculta en cualquier sitio: esa carpeta sí se mueve."""
+    app, home = hidden_app
+    dav = _dav(app)
+    resp = dav("COPY", "/dav/home/docs", extra={"Destination": "/dav/home/copia"})
+    assert resp.status_code == 201
+    assert (home / "copia" / "v1.bak").exists() and not (home / "copia" / "borradores" / "v1.bak").exists()
+    assert dav("MOVE", "/dav/home/docs", extra={"Destination": "/dav/home/movida"}).status_code == 403
+    client = app.test_client()
+    login(client, "ana")
+    token = get_csrf(client, "/f/home/")
+    client.post("/rename/home/docs", data={"_csrf": token, "name": "otra"})
+    api = app.test_client()
+    auth = {"Authorization": f"Bearer {api_token(app, name='api')}"}
+    resp = api.patch("/api/v1/files/home/docs", headers=auth, json={"name": "otra"})
+    assert resp.status_code == 400 and "ocultos para todos" in resp.get_json()["error"]
+    resp = api.patch("/api/v1/files/home/docs", headers=auth, json={"destination": {"root": "home", "path": "sub"}})
+    assert resp.status_code in (400, 409) and "ocultos para todos" in resp.get_json()["error"]
+    assert (home / "docs" / "borradores" / "v1.bak").exists() and not (home / "otra").exists()
+    assert not (home / "movida").exists() and not (home / "sub" / "docs").exists()
+    # «sub» solo tiene lo oculto por su nombre (x.TMP): se mueve, y sigue oculto en su sitio nuevo
+    assert dav("MOVE", "/dav/home/sub", extra={"Destination": "/dav/home/sub2"}).status_code == 201
+    assert (home / "sub2" / "x.TMP").exists()
+    assert "x.TMP" not in client.get("/f/home/sub2/").get_data(as_text=True)
+
+
+@pytest.mark.parametrize("line, follows", [("*.tmp", False), ("Thumbs.db", False), (".git/", False),
+                                           ("**/Thumbs.db", False), ("/privado", True), ("docs/*.bak", True),
+                                           ("**/a/b", True), ("/privado/", True)])
+def test_which_patterns_depend_on_the_path(line, follows):
+    assert patterns.follows_path(line) is follows

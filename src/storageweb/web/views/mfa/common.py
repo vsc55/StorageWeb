@@ -2,6 +2,8 @@
 ceremonias de passkeys (emitir y gastar el challenge, registrar y comprobar)."""
 from __future__ import annotations
 
+import secrets
+import threading
 import time
 
 from flask import Blueprint, jsonify, redirect, request, session, url_for
@@ -17,7 +19,7 @@ bp = Blueprint("mfa", __name__)
 HOLD_SECONDS = 300          # cuánto vive el inicio de sesión aparcado esperando el código
 PROOF_SECONDS = 300         # cuánto vale haber demostrado el segundo factor para cambiarlo en Mi perfil
 _PENDING = "mfa_pending"    # la nota en la cookie
-_CODES = "mfa_new_recovery" # los códigos de recuperación recién generados, para enseñarlos una vez
+_CODES = "mfa_new_recovery" # la referencia a los códigos de recuperación recién generados (se enseñan una vez)
 _CHALLENGE = "mfa_challenge"
 _PROOF = "mfa_proof"
 
@@ -131,9 +133,35 @@ def _back():
     return redirect(_back_url())
 
 
+# Los códigos de recuperación recién generados, hasta que se enseñan: en la memoria del servidor, no en la cookie (va
+# firmada pero no cifrada: cualquiera con una copia de ella los leería). En la cookie, solo una referencia de un
+# uso, de la misma cuenta y que caduca. Si el servidor se reinicia entre medias, se generan otros en Mi perfil.
+CODES_SECONDS = 600
+_SHOWN: dict[str, tuple[int | None, dict, float]] = {}    # referencia → (cuenta, {codes, next}, hasta)
+_SHOWN_LOCK = threading.Lock()
+
+
 def _keep_codes(codes: list[str], next_url: str | None = None) -> None:
-    if codes:
-        session[_CODES] = {"codes": codes, "next": next_url or ""}
+    if not codes:
+        return
+    ref, now = secrets.token_urlsafe(24), time.monotonic()
+    with _SHOWN_LOCK:
+        for old in [k for k, (_uid, _data, until) in _SHOWN.items() if until < now]:
+            del _SHOWN[old]
+        _SHOWN[ref] = (session.get("uid"), {"codes": codes, "next": next_url or ""}, now + CODES_SECONDS)
+    session[_CODES] = ref
+
+
+def _take_codes() -> dict | None:
+    """Los códigos guardados por :func:`_keep_codes` para esta sesión (``{codes, next}``), una sola vez."""
+    ref = session.pop(_CODES, None)
+    if not isinstance(ref, str):
+        return None
+    with _SHOWN_LOCK:
+        found = _SHOWN.pop(ref, None)
+    if found is None or found[0] != session.get("uid") or found[2] < time.monotonic():
+        return None
+    return found[1]
 
 
 def _show_codes(codes: list[str], next_url: str | None = None):

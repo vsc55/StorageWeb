@@ -130,7 +130,7 @@ def _render(section: str):
                  "url": (lambda t: external_url("links.public", token=t) if t else "")(links.token_of(row, key))}
                 for row in links.for_user(get_db(), user)]
         # Filtro: activos de entrada; «borrados» son los que ya no existen y solo conservan su historial
-        shown, extra = link_listing(rows, "links_show", user["username"])
+        shown, extra = link_listing(rows, "links_show", user["id"])
         context.update(my_links=shown, **extra)
     return render_template("profile.html", **context)
 

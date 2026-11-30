@@ -22,7 +22,7 @@ El bloqueo está en memoria: un reinicio del servicio lo vacía. Si ves a todo e
 
 *Seguridad → Reglas de bloqueo* e *IPs bloqueadas*:
 
-- **Automático:** con `security.ipban_threshold` infracciones (contraseña errónea, CSRF no válido, token de API no válido) en `ipban_window_minutes`, la IP queda bloqueada `ipban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1.
+- **Automático:** con `security.ipban_threshold` infracciones (contraseña errónea, CSRF no válido, token de API no válido) en `ipban_window_minutes`, la IP queda bloqueada `ipban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1. Una IPv4 que llega como IPv6 (`::ffff:203.0.113.7`, un servidor que escucha en `::` con doble pila) cuenta como su IPv4: los bloqueos, la lista blanca, las redes permitidas y la auditoría la ven igual.
 - **Manual:** bloquea una IP o una red CIDR, con duración. No puedes bloquear la dirección que estás usando.
 - **Lista blanca:** redes que nunca se bloquean (la oficina, la VPN).
 - **Rescate** si te bloqueas: `sudo storageweb-admin ip-unban --all` (o `ip-unban <ip>`); `ip-list` muestra las reglas.

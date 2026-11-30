@@ -31,6 +31,17 @@ def no_leftover_jobs():
 
 
 @pytest.fixture(autouse=True)
+def no_leftover_connect():
+    """Los códigos de /connect y los canjes de /connect/desktop viven en la memoria del proceso (core/connect.py): los
+    de un test no deben verse en el siguiente, cuya base de datos repite los ids."""
+    from storageweb.core import connect
+
+    connect.clear()
+    yield
+    connect.clear()
+
+
+@pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
     """Las consultas de core/advisories (PyPI, npm, OSV.dev) no salen nunca de los tests: contestan «inalcanzable»
     salvo que un test ponga sus respuestas (tests/unit/test_advisories.py)."""

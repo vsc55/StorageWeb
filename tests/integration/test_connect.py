@@ -145,3 +145,14 @@ def test_device_name_is_cleaned():
     assert connect.clean_device("  PC <script>  de\nAna  ") == "PC script de Ana"
     assert len(connect.clean_device("x" * 200)) == 40
     assert connect.clean_device(None) == ""
+
+
+def test_one_person_cannot_use_up_the_pending_codes(monkeypatch):
+    """Cada persona tiene como mucho ``MAX_PENDING_PER_PERSON`` autorizaciones sin canjear (las más antiguas se
+    descartan): una sola cuenta no llena el máximo de todos y deja a los demás sin poder conectar una aplicación."""
+    monkeypatch.setattr(connect, "MAX_PENDING", 8)
+    client = connect.CLIENTS["vscode"]
+    codes = [connect.issue(1, client, "PC", _pkce()[1], scope="write", days=90) for _ in range(20)]
+    assert len(connect._PENDING) == connect.MAX_PENDING_PER_PERSON
+    assert set(connect._PENDING) == set(codes[-connect.MAX_PENDING_PER_PERSON:])    # se quedan los últimos
+    assert connect.issue(2, client, "PC", _pkce()[1], scope="write", days=90)          # otra persona, sí

@@ -16,6 +16,8 @@ docs/borradores/*.bak
 
 Se aplican a la ruta dentro de cada carpeta de StorageWeb (la personal o cada compartida). No se admiten excepciones (`!`), ni patrones que lo ocultarían todo (`*`).
 
+Los patrones de un nombre (`*.tmp`, `.git/`) ocultan en cualquier sitio. Los que llevan una ruta (`docs/borradores/*.bak`) solo ocultan ahí: si la carpeta que lo contiene fuera a otro sitio, dejaría de estar oculto. Por eso, al **copiar** una carpeta (web, API, unidad de red) lo oculto se queda fuera, como en un ZIP; y **mover o renombrar** una carpeta que tiene dentro algo oculto por su ruta no se puede (se avisa: cópiala en su lugar). Lo mismo al *Restaurar en otra carpeta…* desde la papelera.
+
 !!! warning "No es un control de acceso"
     Sirve para **no mostrar** lo que estorba (basura del sistema, carpetas técnicas), no para proteger datos: para que alguien no vea algo, usa los permisos de las carpetas. La lista de patrones no se envía nunca a los clientes. Pero, si alguien pide una ruta concreta que está oculta, la respuesta de WebDAV lo indica (`X-StorageWeb-Hidden: 1`), para que la extensión de VS Code no borre ese archivo del equipo creyendo que se borró en el servidor.
 

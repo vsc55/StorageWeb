@@ -421,3 +421,40 @@ def test_locked_settings_are_refused(write_config):
     resp = client.patch(A + "/settings", headers=_bearer(token), data=json.dumps({"app_name": "Otro"}),
                         content_type="application/json")
     assert resp.status_code == 400 and resp.get_json()["field"] == "app_name"
+
+
+def test_a_token_cannot_lift_its_own_limits(api):
+    """Con un token no se cambian los ajustes que limitan a los propios tokens de administración ni la verificación en
+    dos pasos (403 ``session_required``, sin guardar nada); el resto sí. Con la sesión de la web, todo."""
+    app = api.app
+    update_settings(app, security={"admin_tokens": True, "admin_token_networks": ["127.0.0.0/8"]})
+    for change in ({"admin_token_networks": []}, {"admin_tokens": False}, {"mfa_required": "off"},
+                   {"max_login_failures": 9, "admin_token_networks": ["0.0.0.0/0"]}):
+        resp = api("PATCH", "/settings", js={"security": change})
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "session_required", change
+    sec = api("GET", "/settings").get_json()["settings"]["security"]
+    assert sec["admin_token_networks"] == ["127.0.0.0/8"] and sec["admin_tokens"] is True
+    assert sec["max_login_failures"] != 9
+    assert api("PATCH", "/settings", js={"security": {"max_login_failures": 9}}).status_code == 200
+    root, csrf = signed_in(app, "root", create=False, csrf_url="/admin/")
+    resp = root.patch(A + "/settings", json={"security": {"admin_token_networks": []}}, headers={"X-CSRF-Token": csrf})
+    assert resp.status_code == 200 and resp.get_json()["settings"]["security"]["admin_token_networks"] == []
+
+
+def test_an_admin_token_as_a_network_drive_password_respects_its_networks(make_app):
+    """Un token de administración como contraseña de la unidad de red (``Basic usuario:token``) solo vale desde sus
+    redes, como con ``Bearer``."""
+    from tests.helpers import basic_auth
+    app = make_app({"security": {"admin_tokens": True, "admin_token_networks": ["10.20.30.0/24"]}})
+    add_user(app, "root", role="admin")
+    token = api_token(app, "root", scope="admin", days=30)
+    client = app.test_client()
+    for method in ("PROPFIND", "PUT"):
+        resp = client.open("/dav/home/x.txt" if method == "PUT" else "/dav/", method=method, data=b"x",
+                           headers={**basic_auth("root", token), "Depth": "1"})
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed", method
+    assert last_audit(app, "login_failed")["detail"] == "webdav:network_not_allowed"
+    inside = {"REMOTE_ADDR": "10.20.30.4"}
+    resp = client.open("/dav/", method="PROPFIND", headers={**basic_auth("root", token), "Depth": "1"},
+                       environ_base=inside)
+    assert resp.status_code == 207

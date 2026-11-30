@@ -167,3 +167,21 @@ def test_no_csrf_and_no_session_needed(app):
     """La extensión no tiene cookies: el canje no pide token CSRF (el secreto es el token de Microsoft, firmado)."""
     client = app.test_client()
     assert _redeem(client, token()).status_code == 200
+
+
+def test_redeeming_the_same_microsoft_token_again_replaces_the_api_token(app):
+    """El token de Microsoft vale ~1 h: canjearlo otra vez (*Volver a entrar*, o quien lo haya copiado) da un token de
+    API nuevo y revoca el anterior; nunca quedan dos vivos por uno de Microsoft. Otro token de Microsoft, sí suma."""
+    http = app.test_client()
+    tok = token()
+    first = _redeem(http, tok).get_json()["token"]
+    second = _redeem(http, tok).get_json()["token"]
+    assert first != second
+    dav = {"Depth": "1"}
+    assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", first), **dav}).status_code == 401
+    assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", second), **dav}).status_code == 207
+    assert last_audit(app, "api_token_revoked")["detail"] == "connect-desktop"
+    _redeem(http, token(uti="otro-token"))
+    with app.app_context():
+        user = users.get_by_username(get_db(), "juan@contoso.com")
+        assert len(api_tokens.list_for_user(get_db(), user["id"])) == 2

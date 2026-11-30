@@ -72,6 +72,10 @@ class Identity:
     # Permisos (scopes) que el proveedor dice haber concedido en este inicio de sesión; None si no lo dice.
     # Se guarda el último por método para que la comprobación de la conexión pueda decir si faltan.
     granted_scopes: list[str] | None = None
+    # Si el proveedor responde del nombre: entonces una cuenta dada de alta a mano con ese nombre (sin identificador
+    # externo) se vincula a esta persona en su primer inicio de sesión. No, si puede venir de otra organización
+    # (Entra ID multi-tenant: el nombre lo pone cada organización) y quedarse con la cuenta de otro.
+    links_by_name: bool = True
 
 
 @dataclass(frozen=True)

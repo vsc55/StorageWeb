@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from flask import g, redirect, request, url_for
 
+from ....core import mfa
 from ....i18n import _
 from ....settings import ConfigError, merge_overrides, runtime_view
 from ...context import get_db, invalidate_settings, network_diagnosis, runtime, settings
@@ -30,11 +31,24 @@ def save_partial(partial_builder, strict: bool = False, actor: str | None = None
     try:
         base = runtime_view(settings())  # lo que había en pantalla: solo se guarda lo que cambia sobre esto
         draft = merge_overrides(base, partial_builder())
+        if actor is None:
+            _own_second_step(base, draft)
         runtime().save(get_db(), draft, actor or g.user["username"], strict=strict, base=base)
     except ConfigError as exc:
         return draft, exc
     invalidate_settings()
     return draft, None
+
+
+def _own_second_step(base: dict, draft: dict) -> None:
+    """Hacer obligatoria la verificación en dos pasos para quien la guarda, que no la tiene: primero la suya. Si no,
+    su sesión se cerraría al momento (``guards._session_over``) y tendría que configurarla al entrar otra vez."""
+    policy = (draft.get("security") or {}).get("mfa_required")
+    if g.get("user") is None or policy == (base.get("security") or {}).get("mfa_required"):
+        return
+    if mfa.required({"security": {"mfa_required": policy}}, g.user) and not mfa.enrolled(get_db(), g.user):
+        raise ConfigError(_("Set up your own two-step verification first (My profile → Security): this policy would "
+                            "require it of you too."), "security.mfa_required")
 
 
 def network_context(cfg: dict) -> dict:

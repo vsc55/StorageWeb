@@ -109,6 +109,13 @@ def matcher(patterns: Iterable[str]) -> Callable[[str, bool], bool]:
     return hidden
 
 
+def follows_path(line: str) -> bool:
+    """Si lo que oculta el patrón depende de dónde está (``/privado``, ``docs/*.bak``), y no solo de su nombre
+    (``*.tmp``, ``.git/``, ``**/Thumbs.db``): lo que oculta deja de estarlo si se mueve la carpeta de encima."""
+    line = line.rstrip("/")
+    return "/" in (line[3:] if line.startswith("**/") else line)
+
+
 def of(cfg: dict) -> Callable[[str, bool], bool]:
     """El matcher de la configuración (``storage.hidden``)."""
     return matcher(cfg["storage"].get("hidden") or ())

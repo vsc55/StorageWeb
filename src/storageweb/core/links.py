@@ -209,8 +209,8 @@ def split(rows, show: str, deleted_count: int = 0) -> tuple[list, dict]:
     return picked, counts
 
 
-def deleted_history(conn: Connection, owner: str | None = None) -> list:
-    return repo.deleted_history(conn, owner)
+def deleted_history(conn: Connection, owner_id: int | None = None) -> list:
+    return repo.deleted_history(conn, owner_id)
 
 
 def history_link(conn: Connection, uid: str) -> dict | None:
@@ -227,7 +227,7 @@ def history_link(conn: Connection, uid: str) -> dict | None:
     parts = ((created["detail"] or "") if created else "").split(": ", 1)[-1].split(", ")
     mode = parts[0] if parts[0] in MODE_LABELS else "download"
     reason, _sep, by = ((revoked["detail"] or "") if revoked else "").partition(":")
-    return {"uid": uid, "owner": first["owner"], "user_id": None, "root": root, "rel": rel, "mode": mode,
+    return {"uid": uid, "owner": first["owner"], "user_id": first["owner_id"], "root": root, "rel": rel, "mode": mode,
             "password_hash": "password" in parts, "created_at": created["at"] if created else first["at"],
             "expires_at": None, "max_downloads": None, "revoked_at": revoked["at"] if revoked else None,
             "revoked_by": by or None, "revoke_reason": reason or None, "deleted": True}

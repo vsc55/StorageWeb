@@ -14,26 +14,31 @@ from urllib.parse import urlsplit
 
 from flask import Response, abort, g, jsonify, redirect, request, session, url_for
 
+from .. import providers
 from ..core import accounts, ipban, maintenance, mfa, recent, storage, tokens
-from ..core.permissions import effective_for_root, is_admin, permissions_for
+from ..core.permissions import effective_for_root, is_admin, permissions_for, without_admin
 from ..db.connection import now_iso
 from ..db.repositories import audit
 from ..db.repositories import sessions as session_repo
 from ..db.repositories import users
-from ..clock import zone_of
+from ..clock import iso_ago, zone_of
 from ..i18n import LOCALES, _, reset_locale, reset_timezone, set_locale, set_timezone
 from ..i18n import normalize as normalize_locale
 from .context import get_db, login_limiter, settings
 
 
 def client_ip() -> str:
-    return request.remote_addr or "-"
+    """La IP de quien pide (detrás de un proxy de confianza, la que él dice). Una IPv4 vista como IPv6
+    (``::ffff:a.b.c.d``: un servidor que escucha en ``::`` con doble pila) se da como IPv4, para que los bloqueos, las
+    redes permitidas y los intentos fallidos escritos para ella la reconozcan (``ipban.canonical_ip``)."""
+    return ipban.canonical_ip(request.remote_addr) or "-"
 
 
 # Por qué se deniega algo, para los programas (extensión de VS Code, scripts, unidad de red): un código fijo en esta
 # cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,
-# no_permission, same_path, network_not_allowed, admin_token_required; 409 locked; 413 too_large; 503 maintenance).
+# no_permission, same_path, network_not_allowed, admin_token_required, session_required; 409 locked; 413 too_large;
+# 503 maintenance).
 # La pone set_security_headers.
 REASON_HEADER = "X-StorageWeb-Reason"
 
@@ -181,11 +186,32 @@ def load_current_user() -> None:
         clear_session()  # cerrada por un admin, por cambio de contraseña o caducada
         g.session_ended = True
         return
+    why = _session_over(row, user)
+    if why:
+        session_repo.delete(get_db(), sid)
+        audit.log(get_db(), "session_closed", user["username"], username=user["username"], ip=client_ip(), detail=why)
+        clear_session()
+        g.session_ended = True
+        return
     now = now_iso()
     if row["last_seen"][:16] < now[:16] or row["ip"] != client_ip():  # como mucho una escritura por minuto
         session_repo.touch(get_db(), sid, client_ip())
     g.user = user
     g.session_id = sid
+
+
+def _session_over(row, user) -> str:
+    """Por qué el servidor cierra una sesión válida, o ``""``: ``max_age`` (lleva abierta más de
+    ``session.max_hours``, aunque se haya usado sin parar) o ``mfa_required`` (la política le exige ahora el segundo
+    paso y no lo tiene: la abrió antes de la política o de que la hicieran administradora; al entrar otra vez se lo
+    configurará)."""
+    cfg = settings()
+    max_hours = cfg["session"].get("max_hours") or 0
+    if max_hours and row["created_at"] < iso_ago(hours=max_hours):
+        return "max_age"
+    if mfa.required(cfg, user) and not mfa.enrolled(get_db(), user):
+        return "mfa_required"
+    return ""
 
 
 def _load_token_user(plain: str) -> None:
@@ -203,6 +229,8 @@ def _load_token_user(plain: str) -> None:
     g.user, g.api_token = found
     if found[1]["scope"] == "admin" and not admin_token_network_ok(cfg, client_ip()):
         deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
+    if not tokens.administers(cfg, g.api_token):
+        g.user = without_admin(g.user)   # un token de lectura o escritura nunca da la administración
     if request.blueprint not in TOKEN_BLUEPRINTS:
         abort(403, description=_("API tokens can only be used to list, download and upload files."))
 
@@ -262,6 +290,10 @@ def _load_dav_user(header: str) -> None:
         found, why = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"])
         if found and found[0]["username"].lower() == username.lower():
             user, token = found
+            if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):
+                # Como con «Bearer»: un token de administración solo vale desde sus redes, también como contraseña
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="webdav:network_not_allowed")
+                deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
         elif found is None and why in ("token_expired", "account_disabled"):
             # Un token que fue bueno: un programa legítimo que reintenta solo, no un intento de adivinar
             g.deny_reason = why
@@ -278,7 +310,7 @@ def _load_dav_user(header: str) -> None:
         with _DAV_CACHE_LOCK:
             cached = _DAV_CACHE.get(key)
         user = users.get_by_id(get_db(), cached[0]) if cached and cached[2] > time.monotonic() else None
-        if user is None or not user["enabled"] or user["password_hash"] != cached[1]:
+        if user is None or not user["enabled"] or user["password_hash"] != cached[1] or not _password_method_on(cfg, user):
             try:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
             except accounts.AccountError:  # contraseña buena, cuenta desactivada
@@ -303,6 +335,15 @@ def _load_dav_user(header: str) -> None:
         return
     limiter.success(ip, username, DAV_BLUEPRINT)
     g.user, g.api_token = user, token
+    if token is not None and not tokens.administers(cfg, token):
+        g.user = without_admin(user)
+
+
+def _password_method_on(cfg: dict, user) -> bool:
+    """Si la cuenta sigue pudiendo entrar con contraseña: su método (local, PAM) existe y está activado. La caché de
+    WebDAV lo mira cada vez: apagar el método corta al momento, no a los ``DAV_CACHE_SECONDS``."""
+    method = providers.get(user["source"])
+    return method is not None and method.password and method.enabled(cfg)
 
 
 def needs_sign_in():
@@ -437,6 +478,13 @@ def root_perms(root: dict) -> frozenset[str]:
     """Lo que el usuario de la petición puede hacer en ``root``: lo de sus roles, recortado por la carpeta (solo
     lectura) y, si entró con un token, por su alcance."""
     return tokens.restrict(effective_for_root(permissions_for(g.user, settings()), root), g.get("api_token"))
+
+
+def require_write() -> None:
+    """Lo que cambia algo: con un token, que no sea de solo lectura (``token_read_only``)."""
+    token = g.get("api_token")
+    if token is not None and token["scope"] == "read":
+        deny(403, "token_read_only", _("This API token can only read."))
 
 
 def wants_json() -> bool:

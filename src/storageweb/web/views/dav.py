@@ -468,6 +468,11 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         _require(dst_root, "delete")
     if not dst_root["backend"].is_dir(backends.parent_rel(dst_rel)):
         abort(409)
+    if move:
+        try:
+            storage.check_nothing_hidden_inside(settings(), backend, rel)
+        except ValueError as exc:
+            abort(403, description=str(exc))      # lo oculto para todos de dentro dejaría de estarlo
     if not (move and same):
         try:
             size = quota.size_of(root["backend"], rel)
@@ -481,7 +486,9 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         if move and same:
             root["backend"].move(rel, dst_rel)
         else:
-            backends.copy_between(root["backend"], rel, dst_root["backend"], dst_rel)
+            # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
+            backends.copy_between(root["backend"], rel, dst_root["backend"], dst_rel,
+                                  skip=None if move else patterns.of(settings()))
             if move:
                 root["backend"].delete(rel)
     except FileExistsError:

@@ -18,6 +18,7 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
 | `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens`) |
 | `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks` |
+| `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens`, `security.admin_token_networks` y `security.mfa_required` |
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `too_large` | 413 | Supera el tamaño máximo de archivo (`storage.max_file_size_mb`) |

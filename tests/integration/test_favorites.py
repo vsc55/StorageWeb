@@ -106,3 +106,20 @@ def test_remove_from_the_list(app, logged, home):
     assert _favs(app) == []
     assert client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home",
                                            "path": "../otro"}).status_code == 404
+
+
+def test_a_read_token_changes_nothing_in_the_account(app, logged, home):
+    """Con un token de solo lectura, ningún envío del explorador cambia nada (403 ``token_read_only``): ni favoritos
+    ni «Recientes», tampoco una ruta nueva (la comprobación es de todo el blueprint). Descargar varios en un ZIP, que
+    solo lee, sí."""
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "a.txt").write_text("a")
+    api = app.test_client()
+    reader = {"Authorization": f"Bearer {api_token(app, 'ana', scope='read', name='lectura')}"}
+    for url, data in (("/favorites", {"root": "home", "path": "a.txt"}), ("/recent/remove", {"root": "home",
+                      "path": "a.txt"}), ("/recent/clear", {}), ("/mkdir/home/", {"name": "nueva"})):
+        resp = api.post(url, data=data, headers=reader)
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "token_read_only", url
+    assert _favs(app) == [] and not (home / "nueva").exists()
+    resp = api.post("/zip", data={"root": "home", "items": ["a.txt"]}, headers=reader)
+    assert resp.status_code == 200 and resp.data[:2] == b"PK"

@@ -7,10 +7,17 @@ from ...db.repositories import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
 from .. import backends, quota, recent, storage
+from ..permissions import effective_for_root, permissions_for
 from ..security import PathError
 from . import deleting, listing
 from .common import (KEEP, REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
                      counts_quota)
+
+
+def can_replace(cfg: dict, user, root: dict) -> bool:
+    """Si la persona puede restaurar sustituyendo lo que haya con ese nombre en ``root`` (mandarlo a la papelera):
+    quien puede eliminar en esa carpeta."""
+    return "delete" in effective_for_root(permissions_for(user, cfg), root)
 
 
 def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip: str | None = None,
@@ -21,8 +28,16 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
     lectura, cuota, la carpeta de encima es un archivo…)."""
     sub = listing.clean_sub(cfg, row, sub)
     root = listing.place_root(conn, cfg, row)
+    if not root.get("in_place"):
+        # La carpeta ya no está donde estaba al borrarlo (se cambió la ruta de la compartida, la carpeta personal…):
+        # en esa ruta puede haber ahora la de otra persona
+        raise TrashError(_("The folder «%(name)s» is no longer where it was when this was deleted: restore it to "
+                           "another folder.", name=root["label"]))
     if root.get("read_only"):
         raise TrashError(_("This folder is read-only."))
+    perms = effective_for_root(permissions_for(user, cfg), root)
+    if "upload" not in perms:
+        raise TrashError(_("You are not allowed to upload files here, so it cannot be restored here."))
     backend = root["backend"]
     source = _inner(row, sub)
     name = backends.name_of(source)
@@ -39,12 +54,16 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
             if mode == KEEP:
                 target = _restored_name(backend, target)
             elif mode == REPLACE:
+                if not can_replace(cfg, user, root):
+                    # Sustituir es borrar lo que hay (quizá de otra persona): hace falta poder eliminar ahí
+                    raise TrashError(_("You cannot delete «%(name)s» here, so it cannot be replaced.",
+                                       name=backends.name_of(target)))
                 deleting.discard(conn, cfg, root, target, user, via="restore")
             else:
                 raise TrashConflict(_("There is already an item called «%(name)s» there.", name=name), name)
         size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(backend, source)
-        _make_parents(backend, backends.parent_rel(target))
+        _make_parents(backend, backends.parent_rel(target), "mkdir" in perms)
         if not counts_quota(cfg):
             quota.check(root, cfg, size)
         backend.move(source, target)
@@ -94,6 +113,11 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
         target = backends.join_rel(dst_dir, name)
         if storage.is_hidden(cfg, target):
             raise TrashError(_("«%(name)s» is not allowed here.", name=name))
+        original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
+        if storage.hidden_inside(cfg, src_backend, source, original) is not None:
+            # En otra carpeta, lo oculto para todos de dentro (oculto en su sitio de antes) dejaría de estarlo
+            raise TrashError(_("«%(name)s» has items hidden for everyone inside: it can only go back where it was.",
+                               name=name))
         if dst_backend.stat(target) is not None:
             target = _restored_name(dst_backend, target)
         size, complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
@@ -152,13 +176,17 @@ def _restored_name(backend, rel: str) -> str:
     raise TrashError(_("There is already an item called «%(name)s» there.", name=name))
 
 
-def _make_parents(backend, rel: str) -> None:
-    """Las carpetas de ``rel`` que falten (se borraron después); un archivo donde iba una carpeta, error."""
+def _make_parents(backend, rel: str, may_create: bool = True) -> None:
+    """Las carpetas de ``rel`` que falten (se borraron después); un archivo donde iba una carpeta, error. Sin
+    ``may_create`` (sin el permiso de crear carpetas), que falte alguna también es error."""
     done = ""
     for part in [p for p in rel.split("/") if p]:
         done = backends.join_rel(done, part)
         entry = backend.stat(done)
         if entry is None:
+            if not may_create:
+                raise TrashError(_("The folder «%(name)s» no longer exists and you are not allowed to create folders "
+                                   "here: restore it to another folder.", name=part))
             backend.mkdir(done)
         elif not entry.is_dir:
             raise TrashError(_("«%(name)s» is a file now: the item cannot go back inside it.", name=part))

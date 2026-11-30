@@ -95,8 +95,11 @@ def desktop():
         audit.log(get_db(), "login_denied", username=identity.username, ip=ip,
                   detail=f"{method.key}:desktop:{exc.code}")
         return jsonify(error="denied", message=exc.message), 403
-    plain, name, days = connect.desktop_token(get_db(), user, data["client"], str(data.get("device") or ""),
-                                              max_days=cfg["security"]["api_token_max_days"])
+    plain, name, days, replaced = connect.desktop_token(
+        get_db(), user, data["client"], str(data.get("device") or ""),
+        max_days=cfg["security"]["api_token_max_days"], proof=str(data.get("access_token") or ""))
+    if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
+        audit.log(get_db(), "api_token_revoked", replaced, username=user["username"], ip=ip, detail="connect-desktop")
     label = connect.CLIENTS[data["client"]].label
     audit.log(get_db(), "app_authorized", label, username=user["username"], ip=ip, detail=f"{method.key}:desktop")
     audit.log(get_db(), "api_token_created", name, username=user["username"], ip=ip, detail="connect-desktop")

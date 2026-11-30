@@ -358,3 +358,27 @@ def test_no_repair_button_when_nothing_can_be_fixed(entra_admin, monkeypatch):
     assert "Reparar automáticamente" not in html
     assert "Reparar permisos" in html and 'form="entra-repair-form"' in html  # siempre a mano con una aplicación
     assert "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/c1" in html
+
+
+def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):
+    """Con un servidor que escucha en «::» con doble pila, una IPv4 llega como «::ffff:a.b.c.d»: es la misma dirección
+    para los bloqueos, las listas blancas y el contador de intentos fallidos (y así se apunta en la auditoría)."""
+    app = make_app({"security": {"ipban_threshold": 2, "max_login_failures": 50}})
+    add_user(app, "ana")
+    mapped = {"REMOTE_ADDR": "::ffff:203.0.113.60"}
+    plain = {"REMOTE_ADDR": "203.0.113.60"}
+    client = app.test_client()
+    for env in (plain, mapped):                       # un fallo con cada forma: dos de la misma IP
+        token = get_csrf(client)
+        client.post("/login", data={"username": "ana", "password": "mala", "_csrf": token}, environ_base=env)
+    assert client.get("/login", environ_base=mapped).status_code == 403
+    assert client.get("/login", environ_base=plain).status_code == 403
+    with app.app_context():
+        assert {r["ip"] for r in get_db().execute("SELECT ip FROM audit_log WHERE action = 'login_failed'")} == \
+            {"203.0.113.60"}
+    with app.app_context():
+        ipban.ban(get_db(), "198.51.100.8", by="root")
+    ipban.invalidate()
+    assert app.test_client().get("/login", environ_base={"REMOTE_ADDR": "::ffff:198.51.100.8"}).status_code == 403
+    assert ipban.canonical_ip("::ffff:10.0.0.1") == "10.0.0.1" and ipban.canonical_ip("2001:db8:0::1") == "2001:db8::1"
+    assert ipban.canonical_ip("no-es-una-ip") == "no-es-una-ip"

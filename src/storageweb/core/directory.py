@@ -15,7 +15,7 @@ from ..db.repositories import audit, sessions, users
 from ..i18n import N_, _, _l
 from . import groups as group_core
 from . import maintenance, uploads
-from .accounts import AccountError, refresh_group_details, resolve_role
+from .accounts import AccountError, check_folder, refresh_group_details, resolve_role
 from .permissions import default_role
 
 _log = logging.getLogger(__name__)
@@ -55,6 +55,7 @@ def import_account(conn: Connection, cfg: dict, key: str, external_id: str) -> t
             users.update(conn, existing["id"], external_id=person.external_id)
             return users.get_by_id(conn, existing["id"]), "linked", person.warning
         raise AccountError(_("There is already an account called «%(name)s».", name=person.username), "conflict")
+    check_folder(conn, person.username, code="conflict")
     groups = person.groups or []
     uid = users.create(conn, username=person.username, source=key, external_id=person.external_id,
                        role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=person.display_name or None,

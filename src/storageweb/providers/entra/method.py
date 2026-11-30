@@ -36,6 +36,11 @@ def _validate(section: dict, cfg: dict) -> None:
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, "auth.entra.secret_warn_days")
     section["auto_login"] = bool(section.get("auto_login"))
     section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
+    if section.get("strip_domain") and (section.get("tenant_id") or "").lower() in MULTI_TENANT:
+        # Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»
+        raise ConfigError(_("«Remove the domain» cannot be used with a multi-organization tenant (%(tenant)s): people "
+                            "of different organizations would share a user name.", tenant=section["tenant_id"]),
+                          "auth.entra.strip_domain")
     if section["enabled"]:
         required = ["client_id", "client_secret"]
         custom_endpoints = all(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
@@ -116,7 +121,8 @@ CONFIG = AuthConfig(
                                 label=_l("User name claim"), page="auth", words="entra claim usuario"),
         "strip_domain": Field(
             doc=("Quitar el dominio del nombre de usuario (`juan@contoso.com` → `juan`). Cuidado con las colisiones "
-                 "con usuarios locales."),
+                 "con usuarios locales. No se admite con un tenant de varias organizaciones (`common`, "
+                 "`organizations`)."),
             label=_l("Remove the domain from the user name (juan@contoso.com → juan)"), page="auth"),
         "allowed_groups": Field(doc="Grupos (Object ID) o App Roles permitidos; vacío = cualquier usuario del tenant.",
                                 label=_l("Allowed groups / App Roles"), page="auth",
@@ -299,7 +305,8 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
     return Identity(username=username, external_id=oid, display_name=claims.get("name"),
                     email=claims.get("email") or raw_username, groups=groups,
                     granted_scopes=granted_scopes(claims.get(GRANTED_KEY)),
-                    session_id=str(claims["sid"]) if claims.get("sid") else None)
+                    session_id=str(claims["sid"]) if claims.get("sid") else None,
+                    links_by_name=tenant not in MULTI_TENANT)
 
 
 class EntraMethod(AuthMethod):

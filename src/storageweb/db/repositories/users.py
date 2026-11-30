@@ -40,6 +40,11 @@ def get_by_external(conn: Connection, source: str, external_id: str):
                         (source, external_id)).fetchone()
 
 
+def names(conn: Connection) -> list:
+    """El id y el nombre de todas las cuentas (para comprobar que dos no comparten carpeta personal)."""
+    return conn.execute("SELECT id, username FROM users").fetchall()
+
+
 def rename(conn: Connection, user_id: int, username: str) -> None:
     conn.execute("UPDATE users SET username = ? WHERE id = ?", (username, user_id))
     conn.commit()

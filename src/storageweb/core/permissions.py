@@ -26,8 +26,25 @@ PERMISSION_LABELS = {
 assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS)
 
 
+class WithoutAdmin(dict):
+    """Una cuenta de administración tal como actúa con un token de API que no es de administración (lectura o
+    escritura): con sus carpetas y sus permisos sobre los archivos, pero sin los poderes de administrador
+    (:func:`is_admin` es falso): no ve ni toca lo de los demás (la papelera de todos…). Un token así nunca da la
+    administración, aunque su dueño sea administrador; para eso están los de administración, con sus controles."""
+
+
+def without_admin(user):
+    """``user`` sin los poderes de administrador (:class:`WithoutAdmin`); una cuenta que no es de administración, tal
+    cual."""
+    if user is None or isinstance(user, WithoutAdmin) or user["role"] != ADMIN:
+        return user
+    return WithoutAdmin(dict(user))
+
+
 def is_admin(user) -> bool:
-    return user is not None and user["role"] == ADMIN
+    """Si la cuenta tiene los poderes de administrador: rol ``admin`` y no actúa con un token que no es de
+    administración (:func:`without_admin`)."""
+    return user is not None and user["role"] == ADMIN and not isinstance(user, WithoutAdmin)
 
 
 def role_permissions(cfg: dict, key: str) -> frozenset[str]:
@@ -60,7 +77,7 @@ def permissions_for(user, cfg: dict) -> frozenset[str]:
     grupos."""
     if user is None:
         return frozenset()
-    if is_admin(user):
+    if user["role"] == ADMIN:   # también con un token que no es de administración: sus archivos, igual
         return frozenset(PERMISSIONS)
     found: set[str] = set()
     for key in roles_of(user, cfg):

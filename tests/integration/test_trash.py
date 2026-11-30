@@ -724,3 +724,101 @@ def test_recent_and_trash_in_the_rail_and_hidden_columns(make_app, tmp_path):
     trash_page = admin.get("/trash?view=explorer").get_data(as_text=True)
     assert 'rail-item active" href="/trash"' in trash_page
     assert trash_page.count("data-hidden") == 3 and 'data-table="trash-explorer"' in trash_page
+
+
+# --------------------------------------------------------------------------- auditoría de seguridad: regresiones
+
+def test_an_admins_read_or_write_token_does_not_reach_other_peoples_trash(app, logged, home):
+    """Un token de lectura o escritura nunca da la administración: con el de un admin no se ve, descarga, restaura,
+    purga ni vacía lo que borraron otros (sí con su sesión, y con un token de administración)."""
+    client, token = logged
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "nomina.txt").write_text("secreta")
+    _delete(client, token, "home", "nomina.txt")
+    [item] = _items(app, state="trash")
+    add_user(app, "root", role="admin")
+    api = app.test_client()
+    for scope in ("read", "write"):
+        auth = {"Authorization": f"Bearer {api_token(app, 'root', scope=scope, name=scope)}"}
+        listed = api.get("/api/v1/trash", headers=auth).get_json()["items"]
+        assert all(i["uid"] != item["uid"] for i in listed)
+        assert api.get(f"/api/v1/trash/{item['uid']}", headers=auth).status_code == 404
+        assert api.get(f"/api/v1/trash/{item['uid']}/content", headers=auth).status_code == 404
+    write = {"Authorization": f"Bearer {api_token(app, 'root', scope='write', name='otro')}"}
+    assert api.post(f"/api/v1/trash/{item['uid']}/restore", headers=write,
+                    json={"destination": {"root": "home", "path": ""}}).status_code == 404
+    assert api.delete(f"/api/v1/trash/{item['uid']}", headers=write).status_code == 404
+    api.post("/api/v1/trash/empty", headers=write, json={})
+    assert [i["uid"] for i in _items(app, state="trash")] == [item["uid"]]      # sigue ahí, intacto
+    # Con la sesión de la web, el administrador sí (como siempre)
+    admin_client, _csrf = signed_in(app, "root", create=False, csrf_url=None)
+    assert "nomina.txt" in admin_client.get("/trash").get_data(as_text=True)
+    # Y con un token de administración, con esos tokens encendidos
+    update_settings(app, security={"admin_tokens": True})
+    admin = {"Authorization": f"Bearer {api_token(app, 'root', scope='admin', name='adm', days=30)}"}
+    assert any(i["uid"] == item["uid"] for i in api.get("/api/v1/trash", headers=admin).get_json()["items"])
+
+
+def test_replacing_on_restore_needs_the_delete_permission(app, shared):
+    """Restaurar sustituyendo lo que hay manda eso a la papelera (puede ser de otra persona): sin el permiso
+    «Eliminar» en esa carpeta no se puede, ni desde la web ni desde la API (y la página no lo ofrece)."""
+    luis, luis_csrf = signed_in(app, "luis")
+    (shared / "informe.txt").write_text("de luis")
+    _delete(luis, luis_csrf, SHARE, "informe.txt")
+    [item] = _items(app, state="trash")
+    (shared / "informe.txt").write_text("de ana")          # otra persona deja su versión en el mismo sitio
+    update_settings(app, permissions={"user": {"upload": True, "download": True, "mkdir": True, "rename": True,
+                                               "delete": False, "trash": True}})
+    page = luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf})
+    assert page.status_code == 409 and 'value="replace"' not in page.get_data(as_text=True)
+    resp = luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "mode": "replace"},
+                     follow_redirects=True)
+    assert "no se puede reemplazar" in resp.get_data(as_text=True)
+    api = app.test_client()
+    auth = {"Authorization": f"Bearer {api_token(app, 'luis', scope='write')}"}
+    resp = api.post(f"/api/v1/trash/{item['uid']}/restore", headers=auth, json={"mode": "replace"})
+    assert resp.status_code == 409 and "no se puede reemplazar" in resp.get_json()["error"]
+    assert (shared / "informe.txt").read_text() == "de ana"
+    assert [i["uid"] for i in _items(app, state="trash")] == [item["uid"]]
+    # «Conservar los dos» sí: no borra nada
+    luis.post(f"/trash/{item['uid']}/restore", data={"_csrf": luis_csrf, "mode": "keep"})
+    assert (shared / "informe.txt").read_text() == "de ana" and not _items(app, state="trash")
+
+
+def test_nothing_goes_back_to_a_folder_that_is_no_longer_there(app, logged, shared, tmp_path):
+    """Si la carpeta compartida cambió de ruta después de borrar algo, en la ruta de antes puede haber ahora otra
+    carpeta (de otra persona): no se restaura allí, solo «en otra carpeta»."""
+    client, token = logged
+    (shared / "doc.txt").write_text("de ana")
+    _delete(client, token, SHARE, "doc.txt")
+    [item] = _items(app, state="trash")
+    (tmp_path / "nueva").mkdir()
+    update_settings(app, storage={"shares": [
+        {"name": SHARE, "label": "Equipo", "path": str(tmp_path / "nueva"), "users": ["*"]},
+        {"name": "archivo", "label": "Archivo", "path": str(shared), "users": ["root"]}]})
+    resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
+    assert "ya no está donde estaba" in resp.get_data(as_text=True)
+    assert not (shared / "doc.txt").exists() and not (tmp_path / "nueva" / "doc.txt").exists()
+    resp = client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_root": "home", "dest_path": ""})
+    assert resp.status_code == 302 and not _items(app, state="trash")
+
+
+def test_restoring_needs_the_upload_permission_and_mkdir_for_missing_folders(app, logged, home):
+    """Restaurar es escribir: sin «Subir» en esa carpeta no se puede; y si hay que volver a crear las carpetas de
+    encima (se borraron después), hace falta «Crear carpetas»."""
+    client, token = logged
+    (home / "docs").mkdir(parents=True)
+    (home / "docs" / "a.txt").write_text("a")
+    _delete(client, token, "home", "docs/a.txt")
+    [item] = _items(app, state="trash")
+    all_but = lambda *off: {p: p not in off for p in ("upload", "download", "mkdir", "rename", "delete", "trash")}  # noqa: E731
+    update_settings(app, permissions={"user": all_but("upload")})
+    resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
+    assert "No puedes subir archivos aquí" in resp.get_data(as_text=True) and _items(app, state="trash")
+    (home / "docs").rmdir()
+    update_settings(app, permissions={"user": all_but("mkdir")})
+    resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
+    assert "no puedes crear carpetas aquí" in resp.get_data(as_text=True) and not (home / "docs").exists()
+    update_settings(app, permissions={"user": all_but()})
+    client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token})
+    assert (home / "docs" / "a.txt").read_text() == "a" and not _items(app, state="trash")

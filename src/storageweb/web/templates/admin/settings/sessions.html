@@ -11,7 +11,8 @@
     <div>
       <h3 class="card-title" id="sessions-title">{{ _("Open sessions") }}</h3>
       <p class="muted small">{{ ngettext("%(num)s session", "%(num)s sessions", sessions|length) }} · {{ ngettext("%(num)s user", "%(num)s users", session_users) }} ·
-        {{ _("A session ends after %(hours)s hours without activity (session.lifetime_hours in config.json).", hours=lifetime_hours) }}</p>
+        {{ _("A session ends after %(hours)s hours without activity (session.lifetime_hours in config.json).", hours=lifetime_hours) }}
+        {% if max_hours %}{{ _("And, however much it is used, %(hours)s hours after it started (session.max_hours).", hours=max_hours) }}{% endif %}</p>
     </div>
     {% if sessions|length > 1 %}
     {{ post_button(url_for('settings.sessions_close_all'), _("Close all except mine"), btn='btn btn-danger',

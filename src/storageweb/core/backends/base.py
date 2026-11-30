@@ -479,18 +479,21 @@ def remove_tree(rel: str, list_dir, remove_file, remove_dir) -> None:
     remove_dir(rel)
 
 
-def copy_between(src: Backend, src_rel: str, dst: Backend, dst_rel: str) -> None:
+def copy_between(src: Backend, src_rel: str, dst: Backend, dst_rel: str,
+                 skip: Callable[[str, bool], bool] | None = None) -> None:
     """Copia de un backend a otro (o al mismo): un archivo, o una carpeta con todo su contenido.
 
     Los archivos pasan por la zona local del destino (``staging_dir``) y se guardan con ``store``, así
-    que funciona entre cualquier par de almacenamientos (disco, S3, SFTP…).
+    que funciona entre cualquier par de almacenamientos (disco, S3, SFTP…). ``skip(ruta de origen, es carpeta)``:
+    lo de dentro que no se copia (lo oculto para todos, ``patterns.of(cfg)``: en otro sitio podría dejar de estarlo).
     """
     src_rel, dst_rel, entry = _check_transfer(src, src_rel, dst, dst_rel)
     if entry.is_dir:
         dst.mkdir(dst_rel)
         for child in src.listdir(src_rel):
-            if is_safe_name(child.name) and not internal_name(child.name):
-                copy_between(src, join_rel(src_rel, child.name), dst, join_rel(dst_rel, child.name))
+            child_rel = join_rel(src_rel, child.name)
+            if is_safe_name(child.name) and not internal_name(child.name) and                     not (skip is not None and skip(child_rel, child.is_dir)):
+                copy_between(src, child_rel, dst, join_rel(dst_rel, child.name), skip)
         return
     tmp = dst.staging_file(parent_rel(dst_rel))
     try:

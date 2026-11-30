@@ -25,11 +25,14 @@ from .....settings.defaults import is_secret
 from .....settings.layers import runtime_view
 from .....settings.loader import mask_secrets
 from ....context import boot_config, get_db, runtime, settings
-from ....guards import audit_event, client_ip
+from ....guards import audit_event, client_ip, deny
 from ..common import _int_arg, _json
 from .common import MASK, _save, admin_bp
 
 NOT_HERE = ("storage.shares", "storage.locations")   # las carpetas, por /admin/shares; las ubicaciones, en la web
+# Lo que limita a los propios tokens de administración y el segundo paso: solo con la sesión de la web (un token no
+# puede quitarse sus límites, encender los suyos ni rebajar la verificación en dos pasos)
+SESSION_ONLY = ("security.admin_tokens", "security.admin_token_networks", "security.mfa_required")
 
 
 # --------------------------------------------------------------------------- mantenimiento
@@ -144,6 +147,11 @@ def settings_update():
     _flat("", data, flat)
     if any(p == n or p.startswith(n + ".") for p in flat for n in NOT_HERE):
         abort(400, description=_("Shared folders go through /api/v1/admin/shares; storage locations, in the web."))
+    if g.get("api_token") is not None:
+        held = sorted(p for p in flat if p in SESSION_ONLY)
+        if held:
+            deny(403, "session_required", _("«%(field)s» can only be changed from the web, signed in, not with a "
+                                            "token.", field=held[0]))
     failed = _save(_drop_masked(data))
     if failed:
         return failed

@@ -51,8 +51,11 @@ def delete_all(conn: Connection) -> int:
     return cur.rowcount
 
 
-def delete_idle(conn: Connection, before_iso: str) -> int:
-    cur = conn.execute("DELETE FROM sessions WHERE last_seen < ?", (before_iso,))
+def delete_idle(conn: Connection, before_iso: str, started_before: str | None = None) -> int:
+    """Borra las sesiones sin actividad desde ``before_iso`` y, con ``started_before``, las iniciadas antes de eso
+    (``session.max_hours``)."""
+    cur = conn.execute("DELETE FROM sessions WHERE last_seen < ? OR created_at < ?",
+                       (before_iso, started_before or ""))
     conn.commit()
     return cur.rowcount
 

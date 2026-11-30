@@ -37,6 +37,10 @@
     sudo storageweb-admin user-list
     ```
 
+### Nombres de usuario
+
+Un nombre de usuario lleva letras, números y `. _ @ + -`, empieza por letra o número y **no acaba en punto**. Con la plantilla de las carpetas personales (`storage.home_template`, `{username}`), el nombre se convierte en el de la carpeta: en minúsculas, con `_` en lugar de lo que no vale en un nombre de carpeta (como `+`) y sin puntos al final. Por eso dos nombres distintos podrían dar la misma carpeta («a+b» y «a_b»), y una cuenta vería y cambiaría los archivos de la otra. StorageWeb no lo permite por ninguna vía: al crear una cuenta (web, API o CLI), al importarla del directorio, en el alta automática de Entra ID o PAM y cuando el proveedor cambia el nombre de alguien, un nombre que daría la carpeta de otra cuenta se rechaza (`user_rename_failed` en la auditoría si era un cambio de nombre).
+
 Los campos de ruta de la administración (la carpeta personal, los favoritos, la ruta de una carpeta compartida y la carpeta de las copias fuera del servidor) tienen un botón **Examinar** para ir por las carpetas y elegir, y se autocompletan mientras se escribe con lo que hay en la carpeta escrita. Miran a donde corresponde: las carpetas de esa persona, la ubicación de almacenamiento elegida o, sin ella, el disco del servidor (ahí, solo carpetas y, si las hay, solo dentro de las [carpetas del servidor permitidas](../sistema/carpetas-del-servidor.md)). Solo lo usan administradores y solo desde la propia página (pide el token CSRF en una cabecera); en las carpetas de una persona y en una ubicación no se sale de ellas (ni con `..` ni siguiendo un enlace simbólico) ni enseña lo oculto para todos, y en el disco nunca lista rutas de red (`\\equipo\recurso`) ni de dispositivo: el servidor se conectaría a otro equipo con su cuenta.
 
 ![Examinar en los favoritos de una persona: sus carpetas y archivos para elegir](../../img/admin/examinar.webp)

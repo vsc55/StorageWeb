@@ -156,12 +156,13 @@ def _audit(action: str, link, root: dict, rel: str, detail: str = "") -> None:
                 " ".join(filter(None, [f"link={link['uid'][:8]}", f"owner={link['owner']}", detail])))
 
 
-def listing_context(rows: list, session_key: str, owner: str | None = None) -> tuple[list, dict]:
-    """La lista de enlaces de *Mi perfil* (``owner``: los suyos) o de *Acceso → Enlaces para compartir* (todos): el
+def listing_context(rows: list, session_key: str, owner_id: int | None = None) -> tuple[list, dict]:
+    """La lista de enlaces de *Mi perfil* (``owner_id``: los de esa cuenta) o de *Acceso → Enlaces para compartir*
+    (todos): el
     filtro recordado en ``session_key``, los enlaces de la pestaña elegida y lo que usan las plantillas
     (``_link_filter.html``)."""
     show = remembered("show", session_key, links.BUCKETS, "active")
-    deleted = links.deleted_history(get_db(), owner)
+    deleted = links.deleted_history(get_db(), owner_id)
     shown, counts = links.split(rows, show, len(deleted))
     return shown, {"link_show": show, "link_counts": counts, "deleted_links": deleted if show == "deleted" else [],
                    "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
@@ -351,11 +352,12 @@ def public_upload(token: str):
 
 def _own_link(uid: str):
     """El enlace ``uid`` si es de quien pregunta o si es administrador; si no, 404. Uno que la limpieza ya borró
-    se reconstruye desde su historial (:func:`links.history_link`) y es de quien figura como dueño en él."""
+    se reconstruye desde su historial (:func:`links.history_link`) y es de la cuenta que figura como dueña en él, por
+    su id (no por el nombre: otra cuenta creada después con el mismo nombre no es su dueña)."""
     link = links.get(get_db(), uid)
     if link is None:
         link = links.history_link(get_db(), uid)
-        if link is None or (link["owner"] != g.user["username"] and not is_admin(g.user)):
+        if link is None or ((link["user_id"] is None or link["user_id"] != g.user["id"]) and not is_admin(g.user)):
             abort(404)
         return link
     if link["user_id"] != g.user["id"] and not is_admin(g.user):

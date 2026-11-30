@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 17:23+0100\n"
+"POT-Creation-Date: 2026-11-30 21:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -798,12 +798,17 @@ msgid "Invalid source: %(source)s"
 msgstr "Origen no válido: %(source)s"
 
 #: storageweb/core/accounts.py
-msgid "Invalid user name (letters, digits and . _ @ + -)."
-msgstr "Nombre de usuario no válido (letras, números y . _ @ + -)."
+msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
+msgstr "Nombre de usuario no válido (letras, números y . _ @ + -, sin un punto al final)."
 
 #: storageweb/core/accounts.py
 msgid "A user with that name already exists."
 msgstr "Ya existe un usuario con ese nombre."
+
+#: storageweb/core/accounts.py
+#, python-format
+msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
+msgstr "El nombre de usuario «%(name)s» tendría la misma carpeta personal que «%(other)s»."
 
 #: storageweb/core/accounts.py
 #, python-format
@@ -2704,6 +2709,15 @@ msgstr "carpeta de solo lectura"
 msgid "The configured folder does not exist on the server."
 msgstr "La carpeta configurada no existe en el servidor."
 
+#: storageweb/core/storage.py
+#, python-format
+msgid ""
+"«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. Copy it "
+"instead (they are left out)."
+msgstr ""
+"«%(name)s» tiene dentro elementos ocultos para todos: al moverla o renombrarla se verían. Cópiala"
+" en su lugar (se quedan fuera)."
+
 #: storageweb/core/storage.py storageweb/core/trash/restoring.py
 #, python-format
 msgid "«%(name)s» is not allowed here."
@@ -3264,9 +3278,25 @@ msgstr "Eliminados para siempre por el límite de tamaño"
 msgid "Personal folder of %(name)s"
 msgstr "Carpeta personal de %(name)s"
 
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid ""
+"The folder «%(name)s» is no longer where it was when this was deleted: restore it to another "
+"folder."
+msgstr "La carpeta «%(name)s» ya no está donde estaba cuando se eliminó esto: restáuralo en otra carpeta."
+
 #: storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py storageweb/web/views/files.py
 msgid "This folder is read-only."
 msgstr "Esta carpeta es de solo lectura."
+
+#: storageweb/core/trash/restoring.py
+msgid "You are not allowed to upload files here, so it cannot be restored here."
+msgstr "No puedes subir archivos aquí, así que no se puede restaurar aquí."
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid "You cannot delete «%(name)s» here, so it cannot be replaced."
+msgstr "No puedes eliminar «%(name)s» aquí, así que no se puede reemplazar."
 
 #: storageweb/core/trash/restoring.py
 #, python-format
@@ -3274,8 +3304,20 @@ msgid "There is already an item called «%(name)s» there."
 msgstr "Ya hay un elemento llamado «%(name)s» ahí."
 
 #: storageweb/core/trash/restoring.py
+#, python-format
+msgid "«%(name)s» has items hidden for everyone inside: it can only go back where it was."
+msgstr "«%(name)s» tiene dentro elementos ocultos para todos: solo puede volver a donde estaba."
+
+#: storageweb/core/trash/restoring.py
 msgid "restored"
 msgstr "restaurado"
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid ""
+"The folder «%(name)s» no longer exists and you are not allowed to create folders here: restore it"
+" to another folder."
+msgstr "La carpeta «%(name)s» ya no existe y no puedes crear carpetas aquí: restáuralo en otra carpeta."
 
 #: storageweb/core/trash/restoring.py
 #, python-format
@@ -3457,6 +3499,15 @@ msgid ""
 msgstr ""
 "El id_token no incluye el claim de la sesión (sid): cerrar sesión en Microsoft no cerrará "
 "StorageWeb (último inicio de sesión: %(when)s)."
+
+#: storageweb/providers/entra/method.py
+#, python-format
+msgid ""
+"«Remove the domain» cannot be used with a multi-organization tenant (%(tenant)s): people of "
+"different organizations would share a user name."
+msgstr ""
+"«Quitar el dominio» no se puede usar con un tenant de varias organizaciones (%(tenant)s): "
+"personas de organizaciones distintas compartirían nombre de usuario."
 
 #: storageweb/providers/entra/method.py
 #, python-format
@@ -4763,6 +4814,13 @@ msgstr "settings_profile solo puede tener letras, números, _ y -"
 msgid "default_locale must be one of: %(values)s"
 msgstr "default_locale debe ser uno de: %(values)s"
 
+#: storageweb/settings/loader.py
+#, python-format
+msgid ""
+"%(where)s: the secret key must have at least %(num)s characters (leave it empty and one is "
+"generated)."
+msgstr "%(where)s: la clave secreta debe tener al menos %(num)s caracteres (déjala vacía y se genera una)."
+
 #: storageweb/settings/location_types.py
 #, python-format
 msgid "%(where)s: %(field)s must be a port number (1-65535)"
@@ -5032,6 +5090,10 @@ msgstr "Esta sección es solo para administradores."
 #: storageweb/web/guards.py
 msgid "A backup is being restored. Try again in a moment."
 msgstr "Se está restaurando una copia de seguridad. Vuelve a intentarlo en un momento."
+
+#: storageweb/web/guards.py
+msgid "This API token can only read."
+msgstr "Este token de API solo puede leer."
 
 #: storageweb/web/js_messages.py
 msgid "Are you sure?"
@@ -6095,10 +6157,6 @@ msgstr "Demasiadas subidas a medias: termina o cancela alguna antes."
 msgid "The offset parameter is missing"
 msgstr "Falta el parámetro offset"
 
-#: storageweb/web/api/v1/common.py
-msgid "This API token can only read."
-msgstr "Este token de API solo puede leer."
-
 #: storageweb/web/api/v1/common.py storageweb/web/api/v1/mine.py storageweb/web/views/files.py
 #: storageweb/web/views/jobs.py storageweb/web/views/trash.py
 #, python-format
@@ -6345,6 +6403,11 @@ msgstr "«tasks» tiene que ser una lista de nombres de tarea."
 #: storageweb/web/api/v1/admin/system.py
 msgid "Shared folders go through /api/v1/admin/shares; storage locations, in the web."
 msgstr "Las carpetas compartidas van por /api/v1/admin/shares; las ubicaciones, en la web."
+
+#: storageweb/web/api/v1/admin/system.py
+#, python-format
+msgid "«%(field)s» can only be changed from the web, signed in, not with a token."
+msgstr "«%(field)s» solo se cambia desde la web, con la sesión iniciada, no con un token."
 
 #: storageweb/web/api/v1/admin/users.py
 msgid "«groups» must be a list of group names."
@@ -13125,6 +13188,11 @@ msgid "A session ends after %(hours)s hours without activity (session.lifetime_h
 msgstr "Una sesión termina tras %(hours)s horas sin actividad (session.lifetime_hours en config.json)."
 
 #: storageweb/web/templates/admin/settings/sessions.html
+#, python-format
+msgid "And, however much it is used, %(hours)s hours after it started (session.max_hours)."
+msgstr "Y, por mucho que se use, %(hours)s horas después de iniciarse (session.max_hours)."
+
+#: storageweb/web/templates/admin/settings/sessions.html
 msgid "Close all except mine"
 msgstr "Cerrar todas menos la mía"
 
@@ -14758,6 +14826,10 @@ msgid "Confirmed: for the next few minutes you can change your two-step verifica
 msgstr "Confirmado: durante unos minutos puedes cambiar la verificación en dos pasos."
 
 #: storageweb/web/views/mfa/profile.py
+msgid "Confirm it is you first (a code or a passkey)."
+msgstr "Confirma antes que eres tú (con un código o una passkey)."
+
+#: storageweb/web/views/mfa/profile.py
 msgid "The code is not valid. Check that the phone's clock is right and try again."
 msgstr "El código no es válido. Comprueba que la hora del móvil es correcta y vuelve a intentarlo."
 
@@ -14780,10 +14852,6 @@ msgstr "Verificación en dos pasos desactivada."
 #: storageweb/web/views/mfa/profile.py
 msgid "The authenticator app was removed. Your passkeys still protect the account."
 msgstr "Se ha quitado la aplicación de autenticación. Tus passkeys siguen protegiendo la cuenta."
-
-#: storageweb/web/views/mfa/profile.py
-msgid "Confirm it is you first (a code or a passkey)."
-msgstr "Confirma antes que eres tú (con un código o una passkey)."
 
 #: storageweb/web/views/mfa/profile.py
 #, python-format
@@ -14912,6 +14980,14 @@ msgstr "Elige una imagen."
 #, python-format
 msgid "%(field)s must be a number"
 msgstr "%(field)s debe ser un número"
+
+#: storageweb/web/views/settings/common.py
+msgid ""
+"Set up your own two-step verification first (My profile → Security): this policy would require it"
+" of you too."
+msgstr ""
+"Configura primero tu propia verificación en dos pasos (Mi perfil → Seguridad): esta política "
+"también te la exigiría a ti."
 
 #: storageweb/web/views/settings/entra.py
 #, python-format

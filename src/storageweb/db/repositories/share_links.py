@@ -105,9 +105,10 @@ def purge_old(conn: Connection, before: str) -> int:
 
 def log_event(conn: Connection, link, event: str, *, path: str | None = None, ip: str | None = None,
               user_agent: str | None = None, detail: str | None = None) -> None:
-    conn.execute("""INSERT INTO share_link_events (link_uid, owner, target, event, path, ip, user_agent, detail, at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                 (link["uid"], link["owner"], f"{link['root']}:/{link['rel']}", event, path, ip,
+    conn.execute("""INSERT INTO share_link_events (link_uid, owner, owner_id, target, event, path, ip, user_agent,
+                                                   detail, at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                 (link["uid"], link["owner"], link["user_id"], f"{link['root']}:/{link['rel']}", event, path, ip,
                   (user_agent or "")[:400] or None, detail, now_iso()))
     conn.commit()
 
@@ -136,11 +137,12 @@ def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
     return out
 
 
-def deleted_history(conn: Connection, owner: str | None = None) -> list:
+def deleted_history(conn: Connection, owner_id: int | None = None) -> list:
     """Los enlaces que ya no existen (la limpieza borró su fila) pero conservan historial: uno por enlace, con su
-    dueño, lo que compartía, el primer y el último suceso y cuántos hay. Con ``owner``, solo los suyos."""
-    where = " AND owner = ?" if owner else ""
-    args = (owner,) if owner else ()
+    dueño, lo que compartía, el primer y el último suceso y cuántos hay. Con ``owner_id``, solo los de esa cuenta
+    (por su id: otra con el mismo nombre, creada después, no los ve)."""
+    where = " AND owner_id = ?" if owner_id is not None else ""
+    args = (owner_id,) if owner_id is not None else ()
     return conn.execute(f"""SELECT link_uid, MAX(owner) AS owner, MAX(target) AS target, MIN(at) AS first_at,
                                    MAX(at) AS last_at, COUNT(*) AS events
                             FROM share_link_events
@@ -154,17 +156,18 @@ def purge_events(conn: Connection, before: str) -> int:
     return cur.rowcount
 
 
-def owner_counts(conn: Connection, owner: str, since_iso: str) -> dict[str, int]:
-    """``{suceso: cuántos}`` de los enlaces de ``owner`` desde ``since_iso`` (descargas, ZIP y subidas)."""
+def owner_counts(conn: Connection, owner_id: int, since_iso: str) -> dict[str, int]:
+    """``{suceso: cuántos}`` de los enlaces de la cuenta ``owner_id`` desde ``since_iso`` (descargas, ZIP y
+    subidas)."""
     return {row[0]: row[1] for row in conn.execute(
-        """SELECT event, COUNT(*) FROM share_link_events WHERE owner = ? AND at >= ?
-           AND event IN ('download', 'zip', 'upload') GROUP BY event""", (owner, since_iso))}
+        """SELECT event, COUNT(*) FROM share_link_events WHERE owner_id = ? AND at >= ?
+           AND event IN ('download', 'zip', 'upload') GROUP BY event""", (owner_id, since_iso))}
 
 
-def downloads_by_link(conn: Connection, owner: str, since_iso: str, limit: int) -> list:
-    """Las descargas de cada enlace de ``owner`` desde ``since_iso``: ``link_uid``, ``target``, ``n`` y ``ts`` (la
-    última), lo más nuevo primero."""
+def downloads_by_link(conn: Connection, owner_id: int, since_iso: str, limit: int) -> list:
+    """Las descargas de cada enlace de la cuenta ``owner_id`` desde ``since_iso``: ``link_uid``, ``target``, ``n`` y
+    ``ts`` (la última), lo más nuevo primero."""
     return conn.execute(
         """SELECT link_uid, MAX(target) AS target, COUNT(*) AS n, MAX(at) AS ts FROM share_link_events
-           WHERE owner = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
-           ORDER BY ts DESC LIMIT ?""", (owner, since_iso, limit)).fetchall()
+           WHERE owner_id = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
+           ORDER BY ts DESC LIMIT ?""", (owner_id, since_iso, limit)).fetchall()

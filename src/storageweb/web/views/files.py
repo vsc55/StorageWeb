@@ -19,11 +19,21 @@ from ...i18n import _, ngettext
 from ..context import boot_config, get_db, settings
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
-from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, root_perms, safe_next,
-                      transfer_guard, wants_json)
+from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_write,
+                      root_perms, safe_next, transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
+# Los envíos que solo leen (descargar varios en un ZIP): un token de solo lectura sí puede
+READING_POSTS = frozenset({"files.zip_selection"})
+
+
+@bp.before_request
+def _read_tokens_only_read():
+    """Con un token de solo lectura, nada de lo que cambia algo: ni los archivos (eso ya lo recortan los permisos)
+    ni lo de la cuenta (favoritos, «Recientes»). Para todo el blueprint: una ruta nueva no puede olvidarlo."""
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.endpoint not in READING_POSTS:
+        require_write()
 
 
 def _root(name: str) -> dict:
@@ -409,6 +419,7 @@ def rename(root, sub):
     try:
         new_name = safe_filename(request.form.get("name", ""))
         storage.check_visible_name(settings(), backends.join_rel(parent, new_name))
+        storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
         r["backend"].rename(rel, new_name)
         files_core.path_moved(get_db(), g.user, r["name"], rel, r["name"], backends.join_rel(parent, new_name))
         _audit("rename", r, rel, detail=new_name)

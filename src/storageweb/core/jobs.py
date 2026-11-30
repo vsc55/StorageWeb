@@ -34,7 +34,7 @@ from ..db.repositories import audit
 from ..db.repositories import users as users_repo
 from ..i18n import _, get_locale, ngettext, reset_locale, reset_timezone, set_locale, set_timezone
 from . import backends, maintenance, storage, trash
-from .permissions import effective_for_root, is_admin, permissions_for
+from .permissions import effective_for_root, is_admin, permissions_for, without_admin
 from . import files as files_core
 
 _log = logging.getLogger(__name__)
@@ -74,6 +74,7 @@ class Job:
     cancel: bool = False
     ended_at: float = 0.0
     forever: bool = False      # eliminar sin pasar por la papelera (comprobado al empezar: trash.can_skip)
+    admin: bool = False        # quien la empezó actuaba como administrador (no con un token de lectura o escritura)
     runs: list = field(default_factory=list)       # mantenimiento: una maintenance.Run por tarea, en orden
     labels: list = field(default_factory=list)     # … y su nombre (para la ventana y el resultado)
     stoppable: set = field(default_factory=set)    # … las que saben parar a medias
@@ -188,6 +189,13 @@ def dismiss(job_id: str, user_id: int) -> bool:
     return True
 
 
+def _account(conn, job: Job):
+    """La cuenta de quien empezó ``job``, leída otra vez, y como actuaba: sin los poderes de administrador si la
+    empezó con un token de lectura o escritura (``permissions.without_admin``)."""
+    user = users_repo.get_by_id(conn, job.user_id)
+    return user if job.admin else without_admin(user)
+
+
 def create(user, action: str, items: list[str], src_label: str, dest_label: str = "", total: int | None = None) -> Job:
     """Reserva una tarea nueva (:class:`JobError` si la acción no vale, no hay nada o ya tiene demasiadas).
     ``total``: cuántos son si no es la lista (vaciar)."""
@@ -203,7 +211,8 @@ def create(user, action: str, items: list[str], src_label: str, dest_label: str 
             raise JobError(_("You already have %(num)s operations running: wait for one to finish.", num=MAX_RUNNING),
                            429)
         job = Job(id=uuid.uuid4().hex, user_id=user["id"], action=action,
-                  total=len(items) if total is None else total, src_label=src_label, dest_label=dest_label)
+                  total=len(items) if total is None else total, src_label=src_label, dest_label=dest_label,
+                  admin=is_admin(user))
         _JOBS[job.id] = job
     return job
 
@@ -236,7 +245,7 @@ def _maintenance(conn, cfg: dict, job: Job) -> None:
             job.state = CANCELLED
             break
         job.at = i
-        user = users_repo.get_by_id(conn, job.user_id)
+        user = _account(conn, job)
         if user is None or not user["enabled"] or not is_admin(user):
             job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
             break
@@ -271,7 +280,7 @@ def _needed(action: str, same: bool) -> tuple[tuple[str, ...], tuple[str, ...]]:
 def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tuple[object | None, str]:
     """La cuenta de la tarea, leída otra vez (nunca la de otra petición), y si sigue pudiendo: activa, con esas
     carpetas y con los permisos de la acción en ellas. ``(fila, "")`` o ``(None, motivo)``."""
-    user = users_repo.get_by_id(conn, job.user_id)
+    user = _account(conn, job)
     if user is None or not user["enabled"]:
         return None, _("Your account is disabled.")
     roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
@@ -288,7 +297,7 @@ def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tupl
 def _trash_allowed(conn, cfg: dict, job: Job) -> tuple[object | None, str]:
     """Restaurar o eliminar de la papelera: la cuenta, activa y viendo la papelera (cada elemento se busca otra vez
     con ``trash.find``, que mira si lo sigue viendo)."""
-    user = users_repo.get_by_id(conn, job.user_id)
+    user = _account(conn, job)
     if user is None or not user["enabled"]:
         return None, _("Your account is disabled.")
     if not trash.can_see(cfg, user):
@@ -321,7 +330,7 @@ def _empty(conn, cfg: dict, job: Job, folder: str, ip: str | None) -> None:
         state["user"], state["reason"] = _trash_allowed(conn, cfg, job)
         return state["user"]
 
-    first = users_repo.get_by_id(conn, job.user_id)
+    first = _account(conn, job)
     who = first["username"] if first is not None else None
     root_of = trash.roots_cache(conn, cfg)
     try:

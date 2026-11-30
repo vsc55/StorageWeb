@@ -11,7 +11,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 
 | Tarea | Qué hace | De serie | Solo si… | Lo que encuentra se ve en |
 |---|---|---|---|---|
-| Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración (`session.lifetime_hours`) | cada hora | | *Personas → Sesiones y tokens* |
+| Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.lifetime_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_list_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |

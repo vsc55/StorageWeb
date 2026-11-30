@@ -108,6 +108,8 @@ DEFAULTS: dict = {
     },
     "session": {
         "lifetime_hours": 8,
+        # Lo más que dura una sesión desde que se inicia, aunque se use sin parar (0 = sin límite)
+        "max_hours": 24,
         # Debe ser True en producción (HTTPS). False solo para pruebas en http://localhost
         "cookie_secure": True,
     },

@@ -14,7 +14,7 @@ from ....clock import iso_from_ts
 from ....i18n import _
 from ...context import settings
 from ...downloads import etag
-from ...guards import deny, missing_reason, root_perms
+from ...guards import deny, missing_reason, require_write, root_perms  # noqa: F401 (require_write: lo usan los módulos)
 from .. import json_api, uploads
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -42,13 +42,6 @@ def _upload_error(exc: uploads_core.UploadError):
 
 
 # --------------------------------------------------------------------------- utilidades
-
-def require_write() -> None:
-    """Lo que cambia algo: con un token, que no sea de solo lectura (``token_read_only``)."""
-    token = g.get("api_token")
-    if token is not None and token["scope"] == "read":
-        deny(403, "token_read_only", _("This API token can only read."))
-
 
 def _root(name: str) -> dict:
     try:

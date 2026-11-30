@@ -396,7 +396,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         rows = session_repo.list_all(get_db())
         ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=token_repo.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
-                   lifetime_hours=boot_config()["session"]["lifetime_hours"])
+                   lifetime_hours=boot_config()["session"]["lifetime_hours"],
+                   max_hours=boot_config()["session"]["max_hours"])
     if section == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=users.count_by_source(get_db()))
     return render_template(f"admin/settings/{section}.html", error=error,

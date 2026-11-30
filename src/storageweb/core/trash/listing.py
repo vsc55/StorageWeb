@@ -189,18 +189,21 @@ def sees(cfg: dict, user, row, roots: dict | None = None) -> bool:
 
 def place_root(conn: Connection, cfg: dict, row) -> dict:
     """La carpeta de StorageWeb donde está ``row`` de verdad (su ubicación y su ruta al borrarlo), con la cuota y el
-    «solo lectura» de ahora si sigue siendo la misma carpeta."""
-    extra = {"read_only": False, "quota_mb": 0}
+    «solo lectura» de ahora si sigue siendo la misma carpeta. ``in_place``: si lo sigue siendo (la carpeta personal de
+    su dueño o la compartida con ese nombre siguen ahí); si no, en esa ruta puede haber ahora otra cosa (la carpeta de
+    otra persona) y solo se restaura en otra carpeta."""
+    extra = {"read_only": False, "quota_mb": 0, "in_place": False}
     if row["root"] == HOME:
         owner = users_repo.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
         extra["owner"] = owner if owner is not None else {"id": row["owner_id"], "username": row["owner"]}
         if owner is not None and storage.home_path_for(owner, cfg) == row["base"] and \
                 (cfg["storage"].get("home_location") or "") == row["location"]:
-            extra["quota_mb"] = storage.home_quota_mb(owner, cfg)
+            extra.update(quota_mb=storage.home_quota_mb(owner, cfg), in_place=True)
     else:
         share = next((s for s in cfg["storage"]["shares"] if s["name"] == row["root"]), None)
         if share is not None and share["path"] == row["base"] and (share.get("location") or "") == row["location"]:
-            extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True))
+            extra.update(read_only=share["read_only"], quota_mb=share.get("quota_mb", 0), trash=share.get("trash", True),
+                         in_place=True)
     return storage.make_root(cfg, row["root"], folder_label(cfg, row), row["location"], row["base"], **extra)
 
 

@@ -16,7 +16,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 |---|---|---|---|---|---|
 | `app_name` | texto | `"StorageWeb"` | Sí | `STORAGEWEB_APP_NAME` | Nombre que se muestra en la cabecera y en el título de las páginas. |
 | `default_locale` | texto | `"en"` | Sí | `STORAGEWEB_DEFAULT_LOCALE` | Idioma por defecto de la interfaz (`en` o `es`) cuando el usuario no ha elegido uno y el navegador no indica ninguno disponible. |
-| `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
+| `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
 | `data_dir` | texto | `"data"` | No | `STORAGEWEB_DATA_DIR` | Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad). |
 | `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Ruta del fichero SQLite. Vacía = `<data_dir>/storageweb.db`. |
 | `settings_profile` | texto | `"default"` | No | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes distintos. |
@@ -56,7 +56,8 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |
 |---|---|---|---|---|---|
-| `session.lifetime_hours` | entero | `8` | No | `STORAGEWEB_SESSION__LIFETIME_HOURS` | Duración de la sesión iniciada, en horas. |
+| `session.lifetime_hours` | entero | `8` | No | `STORAGEWEB_SESSION__LIFETIME_HOURS` | Duración de la sesión iniciada, en horas sin actividad. |
+| `session.max_hours` | entero | `24` | No | `STORAGEWEB_SESSION__MAX_HOURS` | Lo más que dura una sesión desde que se inicia, en horas, aunque se use sin parar (1–8760; `0` = sin límite). Pasado ese tiempo hay que volver a entrar. |
 | `session.cookie_secure` | booleano | `true` | No | `STORAGEWEB_SESSION__COOKIE_SECURE`<br>`STORAGEWEB_COOKIE_SECURE` | Enviar la cookie de sesión solo por HTTPS. Debe ser `true` en producción; `false` solo para pruebas en `http://localhost`. |
 
 ## Almacenamiento (`storage`)
@@ -154,7 +155,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `auth.entra.scopes` | lista | `["User.Read"]` | Sí | `STORAGEWEB_AUTH__ENTRA__SCOPES` | Scopes adicionales a `openid profile email`. |
 | `auth.entra.button_label` | texto | `""` | Sí | `STORAGEWEB_AUTH__ENTRA__BUTTON_LABEL` | Texto del botón de inicio de sesión. Vacío = texto por defecto en el idioma del usuario. |
 | `auth.entra.username_claim` | texto | `"preferred_username"` | Sí | `STORAGEWEB_AUTH__ENTRA__USERNAME_CLAIM` | Claim del id_token que se usa como nombre de usuario. |
-| `auth.entra.strip_domain` | booleano | `false` | Sí | `STORAGEWEB_AUTH__ENTRA__STRIP_DOMAIN` | Quitar el dominio del nombre de usuario (`juan@contoso.com` → `juan`). Cuidado con las colisiones con usuarios locales. |
+| `auth.entra.strip_domain` | booleano | `false` | Sí | `STORAGEWEB_AUTH__ENTRA__STRIP_DOMAIN` | Quitar el dominio del nombre de usuario (`juan@contoso.com` → `juan`). Cuidado con las colisiones con usuarios locales. No se admite con un tenant de varias organizaciones (`common`, `organizations`). |
 | `auth.entra.allowed_groups` | lista | `[]` | Sí | `STORAGEWEB_AUTH__ENTRA__ALLOWED_GROUPS` | Grupos (Object ID) o App Roles permitidos; vacío = cualquier usuario del tenant. |
 | `auth.entra.auto_provision` | booleano | `true` | Sí | `STORAGEWEB_AUTH__ENTRA__AUTO_PROVISION` | Crear el usuario automáticamente en su primer inicio de sesión. Si es `false`, solo entran los usuarios dados de alta antes por un administrador. |
 | `auth.entra.default_role` | texto | `""` | Sí | `STORAGEWEB_AUTH__ENTRA__DEFAULT_ROLE` | Rol de los usuarios nuevos cuando no aplica ningún mapeo: `user`, `admin` o la clave de un rol propio; vacío = el de las cuentas nuevas de StorageWeb (`permissions.default_role`). |

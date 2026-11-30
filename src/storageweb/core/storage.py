@@ -268,6 +268,60 @@ def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
     return bool(rel) and (is_internal(rel) or patterns.of(cfg)(rel, is_dir))
 
 
+# Cuántas cosas se miran como mucho al buscar algo oculto dentro de una carpeta que se mueve o se renombra: más allá
+# no se puede asegurar que no haya nada, y no se hace (solo con patrones que dependen de la ruta)
+HIDDEN_SCAN_LIMIT = 20000
+
+
+def hidden_follows_path(cfg: dict) -> bool:
+    """Si algún patrón de ``storage.hidden`` depende de dónde está algo (``/dir/clave.txt``, ``a/b``,
+    ``patterns.follows_path``): lo que oculta deja de estar oculto si se mueve o se renombra la carpeta que lo
+    contiene. Los de un nombre (``*.tmp``, ``Thumbs.db``, ``.git/``) ocultan en cualquier sitio."""
+    # «/privado» (un solo nivel desde la raíz) nunca está dentro de una carpeta que se mueve: no obliga a mirar
+    return any(patterns.follows_path(p) and "/" in p.strip("/") for p in cfg["storage"].get("hidden") or ())
+
+
+def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> str | None:
+    """Lo primero oculto para todos que hay dentro de la carpeta ``rel`` de ``backend`` y que dejaría de estarlo al
+    moverla o renombrarla (solo con patrones que dependen de la ruta, :func:`hidden_follows_path`), o ``None``.
+    ``logical``: la ruta de la carpeta dentro de su carpeta de StorageWeb si ``rel`` es otra (en la papelera). Si
+    tiene más de :data:`HIDDEN_SCAN_LIMIT` cosas, la propia carpeta (no se puede asegurar)."""
+    if not hidden_follows_path(cfg):
+        return None
+    entry = backend.stat(rel)
+    if entry is None or not entry.is_dir:
+        return None
+    logical = rel if logical is None else logical
+    hidden = patterns.of(cfg)
+    # Lo oculto por su nombre lo sigue estando en cualquier sitio: eso no cuenta (ni lo de dentro de una carpeta así)
+    by_name = patterns.matcher([p for p in cfg["storage"].get("hidden") or () if not patterns.follows_path(p)])
+    pending, seen = [""], 0
+    while pending:
+        sub = pending.pop()
+        for child in backend.listdir(backends.join_rel(rel, sub) if sub else rel):
+            seen += 1
+            if seen > HIDDEN_SCAN_LIMIT:
+                return logical
+            child_sub = backends.join_rel(sub, child.name) if sub else child.name
+            if internal_name(child.name):
+                continue
+            if by_name(child.name, child.is_dir):
+                continue
+            if hidden(backends.join_rel(logical, child_sub), child.is_dir):
+                return backends.join_rel(logical, child_sub)
+            if child.is_dir:
+                pending.append(child_sub)
+    return None
+
+
+def check_nothing_hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> None:
+    """Para mover o renombrar una carpeta: ``ValueError`` si dentro hay algo oculto para todos que dejaría de estarlo
+    (:func:`hidden_inside`; copiarla sí se puede: se copia sin eso)."""
+    if hidden_inside(cfg, backend, rel, logical) is not None:
+        raise ValueError(_("«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. "
+                           "Copy it instead (they are left out).", name=backends.name_of(logical or rel)))
+
+
 def check_visible_name(cfg: dict, rel: str) -> None:
     """Para crear o renombrar: un nombre oculto para todos no se puede usar. Lanza ValueError."""
     if is_hidden(cfg, rel):

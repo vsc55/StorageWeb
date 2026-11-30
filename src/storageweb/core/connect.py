@@ -25,13 +25,17 @@ from dataclasses import dataclass
 from sqlite3 import Connection
 from urllib.parse import urlencode
 
+from ..db.repositories import api_tokens as token_repo
 from ..db.repositories import users
 from ..i18n import _
 from . import tokens
-from ..text import pkce_challenge
+from ..text import pkce_challenge, sha256_hex
 
 CODE_SECONDS = 300
 MAX_PENDING = 1000
+# Los de una misma persona: más allá, el más antiguo se descarta (nadie aprueba tantos a la vez); así una sola cuenta
+# no llena MAX_PENDING y deja sin conectar al resto
+MAX_PENDING_PER_PERSON = 5
 
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")          # base64url de un SHA-256, sin «=»
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")      # RFC 7636
@@ -102,6 +106,9 @@ def issue(user_id: int, client: Client, device: str, challenge: str, *, scope: s
     now = time.monotonic()
     with _LOCK:
         _purge(now)
+        mine = sorted((g.expires, c) for c, g in _PENDING.items() if g.user_id == user_id)
+        for _expires, old in mine[:max(0, len(mine) - MAX_PENDING_PER_PERSON + 1)]:
+            del _PENDING[old]
         if len(_PENDING) >= MAX_PENDING:
             raise ConnectError(_("Too many pending authorizations. Try again in a few minutes."))
         _PENDING[code] = Grant(user_id, client.key, device, challenge, scope, days, now + CODE_SECONDS)
@@ -127,7 +134,8 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
     user = users.get_by_id(conn, grant.user_id)
     if user is None or not user["enabled"]:
         raise ConnectError("invalid_grant")
-    plain, name, days = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope, grant.days, max_days)
+    plain, name, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
+                                              grant.days, max_days)
     return user, plain, name, days
 
 
@@ -137,25 +145,52 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
 DESKTOP_DAYS = 90
 
 
-def desktop_token(conn: Connection, user, client: str, device: str, max_days: int = 0) -> tuple[str, str, int]:
+# Los tokens de API que dio /connect/desktop, por la huella del token de Microsoft con el que se pidieron: canjear
+# otra vez el mismo (vale ~1 h) sustituye al anterior en vez de sumar otro de 90 días. Se recuerdan algo más de lo
+# que vive un token de acceso de Microsoft (60–90 min).
+DESKTOP_REPLAY_SECONDS = 2 * 3600
+_DESKTOP: dict[str, tuple[int, str, float]] = {}   # huella → (id del token de API, su prefijo, hasta)
+
+
+def desktop_token(conn: Connection, user, client: str, device: str, max_days: int = 0, *,
+                  proof: str = "") -> tuple[str, str, int, str | None]:
     """El token de API de una aplicación que entró con la cuenta del sistema (``/connect/desktop``): de lectura y
-    escritura, para el equipo ``device``. Devuelve (token en claro, nombre, días). :class:`ConnectError` si
-    ``client`` no es una aplicación conocida."""
+    escritura, para el equipo ``device``. ``proof``: el token del proveedor que se canjea; si ya se canjeó antes, el
+    token de API que dio entonces se revoca (uno vivo por cada uno del proveedor, aunque alguien lo repita). Devuelve
+    (token en claro, nombre, días, nombre del revocado o ``None``). :class:`ConnectError` si ``client`` no es una
+    aplicación conocida."""
     app = CLIENTS.get(client)
     if app is None:
         raise ConnectError("unknown_client")
-    return _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days)
+    key = sha256_hex(proof) if proof else ""
+    replaced = None
+    if key:
+        now = time.monotonic()
+        with _LOCK:
+            for k in [k for k, (_id, _prefix, until) in _DESKTOP.items() if until < now]:
+                del _DESKTOP[k]
+            previous = _DESKTOP.pop(key, None)
+        old = token_repo.get(conn, previous[0]) if previous else None
+        if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
+            token_repo.delete(conn, old["id"])
+            replaced = old["name"]
+    plain, name, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days)
+    if key:
+        with _LOCK:
+            _DESKTOP[key] = (token_id, tokens.prefix_of(plain), time.monotonic() + DESKTOP_REPLAY_SECONDS)
+    return plain, name, days, replaced
 
 
 def _token_for(conn: Connection, user, app: Client, device: str, scope: str, days: int, max_days: int):
     """El token de API de una aplicación conectada, con su nombre («Visual Studio Code (PC-ANA)»)."""
     name = (f"{app.label} ({device})" if device else app.label)[:80]
     days = tokens.clamp_days(days, max_days)   # la política pudo cambiar entre medias
-    plain, _token_id = tokens.create(conn, user, name=name, scope=scope, days=days, max_days=max_days)
-    return plain, name, days
+    plain, token_id = tokens.create(conn, user, name=name, scope=scope, days=days, max_days=max_days)
+    return plain, name, days, token_id
 
 
 def clear() -> None:
     """Para los tests."""
     with _LOCK:
         _PENDING.clear()
+        _DESKTOP.clear()

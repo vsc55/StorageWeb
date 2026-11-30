@@ -88,14 +88,18 @@ FIELDS: dict[str, Field] = {
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
          "limita el tamaño de los archivos (ver `storage.max_file_size_mb`).")),
     "secret_key": Field(
-        doc="Clave para firmar las cookies de sesión. Vacía = se genera y guarda en `<data_dir>/secret_key`."),
+        doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
+             "`<data_dir>/secret_key`.")),
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
     "database": Field(doc="Ruta del fichero SQLite. Vacía = `<data_dir>/storageweb.db`."),
     "settings_profile": Field(
         doc=("Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta "
          "instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes "
          "distintos.")),
-    "session.lifetime_hours": Field(doc="Duración de la sesión iniciada, en horas."),
+    "session.lifetime_hours": Field(doc="Duración de la sesión iniciada, en horas sin actividad."),
+    "session.max_hours": Field(
+        doc=("Lo más que dura una sesión desde que se inicia, en horas, aunque se use sin parar (1–8760; `0` = sin "
+             "límite). Pasado ese tiempo hay que volver a entrar.")),
     "session.cookie_secure": Field(
         doc=("Enviar la cookie de sesión solo por HTTPS. Debe ser `true` en producción; `false` solo para pruebas en"
          " `http://localhost`.")),

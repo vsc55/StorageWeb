@@ -644,7 +644,9 @@ def run_due(conn: Connection, cfg: dict) -> list[str]:
       label=_l("Close expired sessions"),
       hint=_l("Removes the sessions that went past their lifetime."))
 def _close_idle_sessions(conn: Connection, cfg: dict, run: Run) -> None:
-    closed = sessions.delete_idle(conn, iso_ago(hours=cfg["session"]["lifetime_hours"]))
+    max_hours = cfg["session"].get("max_hours") or 0
+    closed = sessions.delete_idle(conn, iso_ago(hours=cfg["session"]["lifetime_hours"]),
+                                  iso_ago(hours=max_hours) if max_hours else None)
     run.figure("closed", closed, N_("Expired sessions closed"), "fixed")
 
 

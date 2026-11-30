@@ -198,6 +198,8 @@ El nombre de usuario es el UPN (`juan@contoso.com`) y su carpeta personal es `ho
 !!! warning "Cuentas con el mismo nombre"
     Una cuenta de Entra **nunca** se vincula automáticamente con un usuario local o PAM del mismo nombre: el login se rechaza para evitar suplantaciones. Si `strip_domain` está activo, `juan@contoso.com` se convierte en `juan`, lo que facilita estas colisiones.
 
+    Con un tenant de **varias organizaciones** (`tenant_id` `organizations` o `common`), el nombre lo pone cada organización, así que alguien de otra podría traer el mismo: entonces una cuenta de Entra dada de alta a mano (sin identificador) **no** se vincula por su nombre en el primer inicio de sesión (se rechaza como un conflicto); impórtala del directorio, que la enlaza a su identificador. Y `strip_domain` no se admite con esos tenants: `juan@otra.com` y `juan@contoso.com` serían la misma cuenta `juan`.
+
 ## Entrar directamente con Microsoft
 
 Con *Entrar directamente con Microsoft* (`auth.entra.auto_login`), la página de inicio de sesión no se muestra: `/login` va directamente a Microsoft. En los equipos unidos a Entra ID (Intune), Edge y Chrome ya tienen la sesión de Windows, así que el usuario entra **sin escribir nada** (con el MFA y el acceso condicional de la organización).

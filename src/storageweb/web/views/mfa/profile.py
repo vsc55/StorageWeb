@@ -10,9 +10,9 @@ from ....core import ipban, mfa
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import audit_event, client_ip, login_required, safe_next
-from .common import (PROOF_SECONDS, TOO_MANY, _CHALLENGE, _CODES, _PROOF, _assert, _back, _back_url, _body, _error,
-                     _issue, _issuer, _keep_codes, _key, _limiter, _no_passkeys, _reason, _register, _resident,
-                     _show_codes, _too_many, bp)
+from .common import (PROOF_SECONDS, TOO_MANY, _CHALLENGE, _PROOF, _assert, _back, _back_url, _body, _error, _issue,
+                     _issuer, _keep_codes, _key, _limiter, _no_passkeys, _reason, _register, _resident, _show_codes,
+                     _take_codes, _too_many, bp)
 
 
 # --------------------------------------------------------------------------- Mi perfil
@@ -103,6 +103,11 @@ def begin():
 @login_required
 def setup():
     user = _own_account()
+    if user is not None and not _may_add(user):
+        # Un alta a medias en una cuenta que ya tiene un factor: la semilla y terminarla piden la prueba reciente
+        # (con la sesión sola no se añade una forma de entrar)
+        flash(_("Confirm it is you first (a code or a passkey)."), "error")
+        return _back()
     setup_data = mfa.pending_setup(get_db(), _key(), user, _issuer()) if user else None
     if setup_data is None:
         return _back()
@@ -114,6 +119,9 @@ def setup():
 def confirm():
     user = _own_account()
     if user is None:
+        return _back()
+    if not _may_add(user):
+        flash(_("Confirm it is you first (a code or a passkey)."), "error")
         return _back()
     code = request.form.get("code") or ""
     codes = mfa.enroll_confirm(get_db(), _key(), user, code)
@@ -286,7 +294,7 @@ def passkey_remove(passkey_id: int):
 @bp.route("/profile/mfa/codes")
 @login_required
 def codes():
-    shown = session.pop(_CODES, None)
+    shown = _take_codes()
     if not shown:
         return _back()
     return render_template("mfa_codes.html", codes=shown["codes"], next_url=safe_next(shown.get("next")) or "")

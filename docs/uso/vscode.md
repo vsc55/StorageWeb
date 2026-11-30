@@ -85,7 +85,7 @@ En un equipo **unido a Microsoft Entra ID** (el de la empresa, con la sesión de
 
 1. Al añadir el servidor (o en *Cambiar el token…*), elige **Entrar con tu cuenta de Windows (Microsoft Entra ID)**.
 2. VS Code pide a Windows (su agente de cuentas, el mismo que usan Office o Teams) un token de Microsoft para StorageWeb. **La primera vez Windows enseña su selector de cuenta**: elige tu cuenta del trabajo. Después ya no pregunta.
-3. StorageWeb comprueba ese token y que tu cuenta puede entrar (las mismas reglas que en la web: grupos permitidos, alta automática, cuenta activa) y lo cambia por un token de API para este equipo, «Visual Studio Code (*nombre del equipo*)», que dura 90 días: se ve y se revoca en *Mi perfil → Tokens de API*.
+3. StorageWeb comprueba ese token y que tu cuenta puede entrar (las mismas reglas que en la web: grupos permitidos, alta automática, cuenta activa) y lo cambia por un token de API para este equipo, «Visual Studio Code (*nombre del equipo*)», que dura 90 días: se ve y se revoca en *Mi perfil → Tokens de API*. Si el mismo token de Microsoft se canjea otra vez (por ejemplo, *Volver a entrar* antes de que caduque), el token de API nuevo sustituye al anterior: nunca quedan dos vivos por uno de Microsoft.
 
 Solo se ofrece con servidores `https://` (o el propio equipo), y la extensión solo pide a Windows el permiso de entrar en StorageWeb, nunca otro. Recuerda qué aplicación de Microsoft pidió cada servidor la primera vez: si luego pide otra, pregunta antes de usar tu cuenta (acéptalo solo si el administrador cambió la aplicación). Añade solo servidores de confianza: uno falso podría, la primera vez, pedir el token de otro StorageWeb.
 

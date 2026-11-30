@@ -227,6 +227,7 @@ def _patch(root_name: str, sub: str):
             new_name = safe_filename(str(data["name"]))
             new_rel = backends.join_rel(parent, new_name)
             storage.check_visible_name(settings(), new_rel)
+            storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
             r["backend"].rename(rel, new_name)
         except ValueError as exc:
             abort(400, description=str(exc))

@@ -114,3 +114,23 @@ def test_links_outside_the_root_are_not_listed_and_zip_goes_on(tmp_path):
     cfg = {"storage": {"show_hidden": True, "hidden": []}}
     data = b"".join(files_core.zip_stream(cfg, [(root, "")]))   # antes se cortaba a medias
     assert b"a.txt" in data and b"SECRETO" not in data
+
+
+def test_an_admin_acting_with_a_file_token_keeps_its_files_but_not_the_administration(db_conn):
+    """``permissions.without_admin``: con un token de lectura o escritura, la cuenta de un admin conserva sus permisos
+    sobre los archivos (y sus carpetas), pero no los poderes de administrador; ``tokens.administers`` dice cuándo
+    un token sí los da."""
+    from storageweb.core import tokens
+    from storageweb.core.permissions import WithoutAdmin, is_admin, permissions_for, without_admin
+    from storageweb.db.repositories import users
+    from storageweb.settings.defaults import PERMISSIONS
+
+    admin = users.get_by_id(db_conn, users.create(db_conn, username="root", source="local", role="admin"))
+    person = users.get_by_id(db_conn, users.create(db_conn, username="ana", source="local"))
+    acting = without_admin(admin)
+    assert isinstance(acting, WithoutAdmin) and not is_admin(acting) and is_admin(admin)
+    assert permissions_for(acting, {}) == frozenset(PERMISSIONS) and acting["username"] == "root"
+    assert without_admin(person) is person and without_admin(acting) is acting and without_admin(None) is None
+    on, off = {"security": {"admin_tokens": True}}, {"security": {"admin_tokens": False}}
+    assert tokens.administers(on, {"scope": "admin"}) and not tokens.administers(off, {"scope": "admin"})
+    assert not tokens.administers(on, {"scope": "write"}) and not tokens.administers(on, None)

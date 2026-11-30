@@ -298,3 +298,41 @@ def test_unused_tokens_alert(make_app):
         from storageweb.web.context import settings
         found = [a for a in alerts.collect(settings(), app.config["SW"], {}) if a["key"] == "tokens_unused"]
     assert found and found[0]["level"] == "info"
+
+
+def test_a_session_ends_after_max_hours_even_if_used(make_app):
+    """``session.max_hours``: una sesión dura como mucho eso desde que se inició, aunque no deje de usarse (una cookie
+    robada no se mantiene viva para siempre); la tarea de limpieza también las cierra. 0 = sin límite."""
+    from storageweb.core import maintenance
+    from storageweb.web.context import settings
+    from tests.helpers import last_audit
+
+    app = make_app({"session": {"max_hours": 24}})
+    client, _csrf = signed_in(app, "ana")
+    other, _csrf = signed_in(app, "luis")
+
+    def age(username, hours):
+        from storageweb.clock import iso_ago
+        with app.app_context():
+            get_db().execute("UPDATE sessions SET created_at = ? WHERE user_id = (SELECT id FROM users WHERE "
+                             "username = ?)", (iso_ago(hours=hours), username))
+            get_db().commit()
+
+    age("ana", 23)
+    assert client.get("/f/home/").status_code == 200
+    age("ana", 25)
+    assert client.get("/f/home/").status_code == 302 and not _sessions(app, "ana")
+    assert last_audit(app, "session_closed")["detail"] == "max_age"
+    age("luis", 25)
+    with app.app_context():
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("cleanup"))
+    assert not _sessions(app, "luis")
+
+
+def test_without_max_hours_only_inactivity_ends_a_session(make_app):
+    app = make_app({"session": {"max_hours": 0}})
+    client, _csrf = signed_in(app, "ana")
+    with app.app_context():
+        get_db().execute("UPDATE sessions SET created_at = '2000-01-01T00:00:00+00:00'")
+        get_db().commit()
+    assert client.get("/f/home/").status_code == 200

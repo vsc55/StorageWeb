@@ -567,10 +567,15 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
       verificación en dos pasos, la confirma (un código de su aplicación) al crearlo o rotarlo.
     - Duran **como mucho 30 días**.
     - Se pueden limitar a unas redes (`security.admin_token_networks`, p. ej. el servidor que automatiza): desde otra
-      dirección, `403` `network_not_allowed`.
+      dirección, `403` `network_not_allowed` (también usado como contraseña de la unidad de red).
     - El *Resumen* de la administración avisa mientras haya alguno que valga.
     - Un token de lectura o de escritura **nunca** entra aquí, aunque sea de un administrador
       (`403` `admin_token_required`); y si su dueño deja de ser administrador, el suyo tampoco (`no_permission`).
+      Tampoco da poderes de administrador en el resto de la API: con él, un administrador solo ve y toca lo suyo,
+      como cualquiera (en la papelera, solo lo que borró él).
+    - Un token de administración no cambia los ajustes que lo limitan a él ni la verificación en dos pasos
+      (`security.admin_tokens`, `security.admin_token_networks`, `security.mfa_required`: `403` `session_required`);
+      esos, desde la web con la sesión.
 
     Guárdalo en el gestor de secretos del sistema que automatiza, revócalo al acabar y no lo uses para lo que basta
     un token de archivos.

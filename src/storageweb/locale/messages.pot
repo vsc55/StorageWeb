@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 17:23+0100\n"
+"POT-Creation-Date: 2026-11-30 21:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -776,11 +776,16 @@ msgid "Invalid source: %(source)s"
 msgstr ""
 
 #: storageweb/core/accounts.py
-msgid "Invalid user name (letters, digits and . _ @ + -)."
+msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
 msgstr ""
 
 #: storageweb/core/accounts.py
 msgid "A user with that name already exists."
+msgstr ""
+
+#: storageweb/core/accounts.py
+#, python-format
+msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
 msgstr ""
 
 #: storageweb/core/accounts.py
@@ -2646,6 +2651,13 @@ msgstr ""
 msgid "The configured folder does not exist on the server."
 msgstr ""
 
+#: storageweb/core/storage.py
+#, python-format
+msgid ""
+"«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. Copy it "
+"instead (they are left out)."
+msgstr ""
+
 #: storageweb/core/storage.py storageweb/core/trash/restoring.py
 #, python-format
 msgid "«%(name)s» is not allowed here."
@@ -3196,8 +3208,24 @@ msgstr ""
 msgid "Personal folder of %(name)s"
 msgstr ""
 
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid ""
+"The folder «%(name)s» is no longer where it was when this was deleted: restore it to another "
+"folder."
+msgstr ""
+
 #: storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py storageweb/web/views/files.py
 msgid "This folder is read-only."
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+msgid "You are not allowed to upload files here, so it cannot be restored here."
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid "You cannot delete «%(name)s» here, so it cannot be replaced."
 msgstr ""
 
 #: storageweb/core/trash/restoring.py
@@ -3206,7 +3234,19 @@ msgid "There is already an item called «%(name)s» there."
 msgstr ""
 
 #: storageweb/core/trash/restoring.py
+#, python-format
+msgid "«%(name)s» has items hidden for everyone inside: it can only go back where it was."
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
 msgid "restored"
+msgstr ""
+
+#: storageweb/core/trash/restoring.py
+#, python-format
+msgid ""
+"The folder «%(name)s» no longer exists and you are not allowed to create folders here: restore it"
+" to another folder."
 msgstr ""
 
 #: storageweb/core/trash/restoring.py
@@ -3368,6 +3408,13 @@ msgstr ""
 msgid ""
 "The ID token does not include the session (sid) claim: signing out of Microsoft will not close "
 "StorageWeb (last sign-in: %(when)s)."
+msgstr ""
+
+#: storageweb/providers/entra/method.py
+#, python-format
+msgid ""
+"«Remove the domain» cannot be used with a multi-organization tenant (%(tenant)s): people of "
+"different organizations would share a user name."
 msgstr ""
 
 #: storageweb/providers/entra/method.py
@@ -4643,6 +4690,13 @@ msgstr ""
 msgid "default_locale must be one of: %(values)s"
 msgstr ""
 
+#: storageweb/settings/loader.py
+#, python-format
+msgid ""
+"%(where)s: the secret key must have at least %(num)s characters (leave it empty and one is "
+"generated)."
+msgstr ""
+
 #: storageweb/settings/location_types.py
 #, python-format
 msgid "%(where)s: %(field)s must be a port number (1-65535)"
@@ -4907,6 +4961,10 @@ msgstr ""
 
 #: storageweb/web/guards.py
 msgid "A backup is being restored. Try again in a moment."
+msgstr ""
+
+#: storageweb/web/guards.py
+msgid "This API token can only read."
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -5969,10 +6027,6 @@ msgstr ""
 msgid "The offset parameter is missing"
 msgstr ""
 
-#: storageweb/web/api/v1/common.py
-msgid "This API token can only read."
-msgstr ""
-
 #: storageweb/web/api/v1/common.py storageweb/web/api/v1/mine.py storageweb/web/views/files.py
 #: storageweb/web/views/jobs.py storageweb/web/views/trash.py
 #, python-format
@@ -6216,6 +6270,11 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/system.py
 msgid "Shared folders go through /api/v1/admin/shares; storage locations, in the web."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/system.py
+#, python-format
+msgid "«%(field)s» can only be changed from the web, signed in, not with a token."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/users.py
@@ -12626,6 +12685,11 @@ msgid "A session ends after %(hours)s hours without activity (session.lifetime_h
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
+#, python-format
+msgid "And, however much it is used, %(hours)s hours after it started (session.max_hours)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions.html
 msgid "Close all except mine"
 msgstr ""
 
@@ -14178,6 +14242,10 @@ msgid "Confirmed: for the next few minutes you can change your two-step verifica
 msgstr ""
 
 #: storageweb/web/views/mfa/profile.py
+msgid "Confirm it is you first (a code or a passkey)."
+msgstr ""
+
+#: storageweb/web/views/mfa/profile.py
 msgid "The code is not valid. Check that the phone's clock is right and try again."
 msgstr ""
 
@@ -14197,10 +14265,6 @@ msgstr ""
 
 #: storageweb/web/views/mfa/profile.py
 msgid "The authenticator app was removed. Your passkeys still protect the account."
-msgstr ""
-
-#: storageweb/web/views/mfa/profile.py
-msgid "Confirm it is you first (a code or a passkey)."
 msgstr ""
 
 #: storageweb/web/views/mfa/profile.py
@@ -14327,6 +14391,12 @@ msgstr ""
 #: storageweb/web/views/settings/common.py
 #, python-format
 msgid "%(field)s must be a number"
+msgstr ""
+
+#: storageweb/web/views/settings/common.py
+msgid ""
+"Set up your own two-step verification first (My profile → Security): this policy would require it"
+" of you too."
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py

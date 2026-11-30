@@ -148,8 +148,9 @@ def test_secret_key_generated_once(tmp_path):
 
 
 def test_secret_key_from_config(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"secret_key": "fija"}))
-    assert ensure_secret_key(cfg) == "fija"
+    key = "fija-" + "0" * 32
+    cfg = load_config(_cfg(tmp_path, {"secret_key": key}))
+    assert ensure_secret_key(cfg) == key
 
 
 def test_file_wins_over_web_settings(tmp_path):
@@ -277,3 +278,38 @@ def test_runtime_locks_and_strict_save(tmp_path, db_conn):
         rt.save(db_conn, view, "root", strict=True)
     rt.save(db_conn, view, "root")                     # sin strict, el campo bloqueado se ignora
     assert rt.current(db_conn)["auth"]["entra"]["client_id"] == "env" and rt.overrides(db_conn) == {}
+
+
+@pytest.mark.parametrize("key", ["corta", "x" * 31])
+def test_a_short_secret_key_is_refused(tmp_path, key):
+    """Con una clave corta se podrían adivinar y falsificar las cookies de sesión: al menos 32 caracteres, venga de
+    config.json o del fichero ``<data_dir>/secret_key``."""
+    with pytest.raises(ConfigError) as err:
+        load_config(_cfg(tmp_path, {"secret_key": key}))
+    assert err.value.field == "secret_key"
+    assert load_config(_cfg(tmp_path, {"secret_key": "x" * 32}))["secret_key"] == "x" * 32
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "secret_key").write_text(key, encoding="utf-8")
+    with pytest.raises(ConfigError):
+        ensure_secret_key({"data_dir": str(tmp_path / "data")})
+
+
+@pytest.mark.parametrize("session, ok", [({"max_hours": 0}, True), ({"max_hours": 8760}, True),
+                                         ({"max_hours": -1}, False), ({"max_hours": 8761}, False),
+                                         ({"lifetime_hours": 0}, False), ({"lifetime_hours": "x"}, False)])
+def test_session_durations_are_checked(tmp_path, session, ok):
+    if ok:
+        assert load_config(_cfg(tmp_path, {"session": session}))["session"]["max_hours"] == session["max_hours"]
+    else:
+        with pytest.raises(ConfigError):
+            load_config(_cfg(tmp_path, {"session": session}))
+
+
+@pytest.mark.parametrize("tenant", ["organizations", "common", "Organizations"])
+def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
+    """Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»."""
+    with pytest.raises(ConfigError) as err:
+        load_config(_cfg(tmp_path, {"auth": {"entra": {"tenant_id": tenant, "strip_domain": True}}}))
+    assert err.value.field == "auth.entra.strip_domain"
+    assert load_config(_cfg(tmp_path, {"auth": {"entra": {"tenant_id": "contoso.onmicrosoft.com",
+                                                          "strip_domain": True}}}))["auth"]["entra"]["strip_domain"]

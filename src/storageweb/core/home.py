@@ -167,7 +167,7 @@ def my_links(conn: Connection, user) -> dict:
     soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
     soon = [{"name": backends.name_of(r["rel"]) or r["root"], "expires_at": r["expires_at"]}
             for r in active if r["expires_at"] and r["expires_at"] <= soon_at]
-    counts = link_repo.owner_counts(conn, user["username"], iso_ago(days=NEWS_DAYS))
+    counts = link_repo.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
     return {"active": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
             "downloads": counts.get("download", 0) + counts.get("zip", 0), "uploads": counts.get("upload", 0)}
 
@@ -187,7 +187,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
             out.append({"kind": row["action"], "who": row["username"], "ts": row["ts"], "root": root,
                         "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
-    for row in link_repo.downloads_by_link(conn, user["username"], since, limit):
+    for row in link_repo.downloads_by_link(conn, user["id"], since, limit):
         out.append({"kind": "link", "who": None, "ts": row["ts"], "count": row["n"], "uid": row["link_uid"],
                     "name": backends.name_of((row["target"] or "").partition(":/")[2]) or row["target"] or ""})
     out.sort(key=lambda e: e["ts"] or "", reverse=True)

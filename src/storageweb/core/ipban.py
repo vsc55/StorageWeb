@@ -47,9 +47,19 @@ def normalize_network(text: str) -> str:
 
 def _ip(value: str):
     try:
-        return ipaddress.ip_address((value or "").split("%")[0])
+        addr = ipaddress.ip_address((value or "").split("%")[0])
     except ValueError:
         return None
+    # «::ffff:203.0.113.7» (un servidor que escucha en «::» con doble pila) es la IPv4 203.0.113.7: si no, ni sus
+    # bloqueos ni sus reglas la reconocerían, y sus intentos fallidos contarían aparte
+    return addr.ipv4_mapped if addr.version == 6 and addr.ipv4_mapped else addr
+
+
+def canonical_ip(value: str | None) -> str | None:
+    """La dirección tal como se guarda y se compara: una IPv4 vista como IPv6 (``::ffff:a.b.c.d``), como IPv4; una
+    IPv6, en su forma corta. Lo que no es una dirección, tal cual."""
+    addr = _ip(value or "")
+    return str(addr) if addr is not None else value
 
 
 def invalidate() -> None:

@@ -155,6 +155,13 @@ def test_policy_setting(app, admin):
     data = settings_form(client, "auth")
     assert data["mfa_required"] == ["off"]
     data["mfa_required"] = ["all"]
+    # Quien la hace obligatoria sin tenerla: primero la suya (si no, su sesión se cerraría al momento)
+    page = client.post("/admin/settings/auth", data=data).get_data(as_text=True)
+    assert "Configura primero tu propia verificación en dos pasos" in page
+    with app.app_context():
+        from storageweb.web.context import settings
+        assert settings()["security"]["mfa_required"] == "off"
+    enrol(app, "root")
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.app_context():
         from storageweb.web.context import settings
@@ -180,3 +187,88 @@ def test_only_password_accounts(app):
     with app.app_context():
         assert mfa.applies(users.get_by_username(get_db(), "ana"))
         assert not mfa.applies(users.get_by_username(get_db(), "juan@contoso.com"))   # usa el MFA de Microsoft
+
+
+def test_a_session_that_now_owes_the_second_step_is_closed(app):
+    """La política se mira en cada petición, no solo al entrar: con ``mfa_required=admins``, la sesión abierta de
+    quien pasa a ser administrador sin segundo paso se cierra (al entrar otra vez se lo configura); la de quien ya lo
+    tiene sigue; y con ``all``, las de todos los que no lo tienen."""
+    from tests.helpers import signed_in, update_settings
+    update_settings(app, security={"mfa_required": "admins"})
+    ana, _csrf = signed_in(app, "ana")
+    eva, _csrf = signed_in(app, "eva")
+    luis, _csrf = signed_in(app, "luis")
+    enrol(app, "eva")
+    with app.app_context():
+        for name in ("ana", "eva"):
+            users.update(get_db(), users.get_by_username(get_db(), name)["id"], role="admin")
+    assert ana.get("/admin/").status_code == 302                     # a entrar otra vez
+    assert last_audit(app, "session_closed")["detail"] == "mfa_required"
+    assert eva.get("/admin/").status_code == 200                     # ya lo tenía: sigue
+    resp = login(ana, "ana")
+    assert resp.status_code == 302 and resp.location.endswith("/login/mfa/enrol")
+    assert luis.get("/f/home/").status_code == 200                   # no es administrador: nada
+    update_settings(app, security={"mfa_required": "all"})
+    assert luis.get("/f/home/").status_code == 302                   # ahora sí se le exige
+    assert eva.get("/f/home/").status_code == 200
+
+
+def test_a_half_done_app_setup_needs_a_fresh_proof_to_finish(app, monkeypatch):
+    """Una cuenta que ya tiene un factor (una passkey) y deja a medias el alta de la app: pasados los 5 minutos de la
+    prueba, con la sesión sola ni se ve la semilla ni se confirma (sería añadir una forma de entrar sin demostrar
+    nada). Con la prueba otra vez, sí."""
+    import time as real_time
+    from storageweb.db.repositories import mfa as mfa_repo
+    from storageweb.web.views.mfa import profile
+    from tests.helpers import signed_in
+
+    client, _csrf = signed_in(app, "ana", csrf_url=None)
+    with app.app_context():
+        user = users.get_by_username(get_db(), "ana")
+        mfa_repo.add_passkey(get_db(), user["id"], credential_id="Y3JlZC0x", public_key="x", alg=-7, sign_count=0,
+                             name="Llave", aaguid="")
+        recovery = mfa._new_recovery(get_db(), user)
+    token = get_csrf(client, "/profile/security")
+    assert client.post("/profile/mfa/prove", data={"_csrf": token, "code": recovery[0]}).status_code == 302
+    assert client.post("/profile/mfa/begin", data={"_csrf": token}).location.endswith("/profile/mfa")
+    with app.app_context():
+        secret = mfa.pending_setup(get_db(), secrets_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
+    later = real_time.time() + 600
+    monkeypatch.setattr(profile.time, "time", lambda: later)
+    page = client.get("/profile/mfa")
+    assert page.status_code == 302 and secret not in re.sub(r"\s", "", client.get(page.location).get_data(as_text=True))
+    client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)})
+    with app.app_context():
+        assert not mfa.has_totp(get_db(), users.get_by_username(get_db(), "ana"))
+    assert client.post("/profile/mfa/prove", data={"_csrf": token, "code": recovery[1]}).status_code == 302
+    assert client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)}).status_code == 302
+    with app.app_context():
+        assert mfa.has_totp(get_db(), users.get_by_username(get_db(), "ana"))
+
+
+def test_new_recovery_codes_never_travel_in_the_cookie(app):
+    """La cookie de sesión va firmada pero no cifrada: los códigos de recuperación recién generados se guardan en el
+    servidor hasta que se enseñan (una vez); en la cookie solo va una referencia."""
+    import base64
+    import json
+    import zlib
+    from tests.helpers import signed_in
+
+    def readable(cookie: str) -> str:
+        compressed = cookie.startswith(".")
+        data = cookie.split(".")[1 if compressed else 0]
+        raw = base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+        return (zlib.decompress(raw) if compressed else raw).decode()
+
+    client, _csrf = signed_in(app, "ana", csrf_url=None)
+    token = get_csrf(client, "/profile/security")
+    client.post("/profile/mfa/begin", data={"_csrf": token})
+    with app.app_context():
+        secret = mfa.pending_setup(get_db(), secrets_key(app), users.get_by_username(get_db(), "ana"), "x")["secret"]
+    assert client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(secret)}).location.endswith(
+        "/profile/mfa/codes")
+    cookie = readable(client.get_cookie("storageweb_session").value)
+    shown = re.findall(r"[A-Z0-9]{5}-[A-Z0-9]{5}", client.get("/profile/mfa/codes").get_data(as_text=True))
+    assert len(set(shown)) == 10 and not any(c in cookie for c in shown)
+    assert client.get("/profile/mfa/codes").status_code == 302           # una sola vez
+    assert json.loads(readable(client.get_cookie("storageweb_session").value)).get("mfa_new_recovery") is None

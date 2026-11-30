@@ -2069,7 +2069,9 @@ Token: **administración**
 Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
 Un secreto con `********` se queda como estaba. Un valor que no vale, o un ajuste fijado en config.json o en el
 entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
-ubicaciones (con sus credenciales), solo en la web.
+ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens`,
+`security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
+quitarse sus propios límites; esos, desde la web con la sesión.
 
 Token: **administración**
 
@@ -2080,7 +2082,7 @@ Cuerpo (`application/json`): datos binarios.
 | `200` | Los ajustes, como en `GET` |
 | `400` | No vale o está fijado: `error` y `field` — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `403` | Como en el resto de la API de administración (`no_permission`, `admin_token_required`, `network_not_allowed`), o un ajuste que con un token no se cambia (`session_required`) — `error` |
 
 ## Servicio
 

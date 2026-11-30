@@ -316,3 +316,20 @@ def test_unfinished_uploads_are_limited(logged):
         assert init(client, token, name=f"p{i}.bin", size=10).status_code == 201
     resp = init(client, token, name="una-mas.bin", size=10)
     assert resp.status_code == 429 and "a medias" in resp.get_json()["error"]
+
+
+def test_a_read_token_cannot_cancel_an_upload(app, logged):
+    """Cancelar una subida a medias borra lo recibido: un token de solo lectura no puede (403 ``token_read_only``),
+    ni por ``/api/uploads`` ni por ``/api/v1/uploads``; uno de escritura sí."""
+    from tests.helpers import api_token
+    client, token = logged
+    uid = init(client, token).get_json()["id"]
+    reader = {"Authorization": f"Bearer {api_token(app, 'ana', scope='read', name='lectura')}"}
+    other = app.test_client()
+    for url in (f"{API}/{uid}", f"/api/v1/uploads/{uid}"):
+        resp = other.delete(url, headers=reader)
+        assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "token_read_only"
+    with app.app_context():
+        assert repo.get(get_db(), uid) is not None
+    writer = {"Authorization": f"Bearer {api_token(app, 'ana', scope='write', name='escritura')}"}
+    assert other.delete(f"/api/v1/uploads/{uid}", headers=writer).status_code == 204

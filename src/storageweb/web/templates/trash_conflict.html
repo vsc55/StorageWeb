@@ -10,12 +10,14 @@
     <div class="form-actions">
       {{ post_button(url_for('trash.restore', uid=item.uid), _("Keep both"), btn='btn btn-primary', next=next, hidden={'mode': 'keep', 'sub': sub},
                      title=_("The restored one gets another name"), icon='copy') }}
+      {% if can_replace %}
       {{ post_button(url_for('trash.restore', uid=item.uid), _("Replace"), btn='btn btn-danger', next=next, hidden={'mode': 'replace', 'sub': sub},
                      title=_("The current one goes to the trash"), icon='sync') }}
+      {% endif %}
       <a class="btn" href="{{ next or url_for('trash.index') }}">{{ _("Cancel") }}</a>
     </div>
     <p class="muted small">{{ _("Keep both: the restored one is called «%(name)s».", name=restored) }}
-      {{ _("Replace: the one there now goes to the trash.") }}</p>
+      {% if can_replace %}{{ _("Replace: the one there now goes to the trash.") }}{% endif %}</p>
   </div>
 </div>
 {% endblock %}
