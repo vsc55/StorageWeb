@@ -13,7 +13,7 @@
 [![Documentación](https://img.shields.io/badge/docs-GitHub%20Pages-blue?logo=materialformkdocs&logoColor=white)](https://vsc55.github.io/StorageWeb/)
 [![Mantenido](https://img.shields.io/badge/maintained-yes-brightgreen)](https://github.com/vsc55/StorageWeb/commits)
 [![Autor](https://img.shields.io/badge/author-VSC55-lightgrey)](https://github.com/vsc55)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/vsc55/StorageWeb)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1f6feb?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDVoMTZ2MTFIOWwtNSA0eiIvPjxwYXRoIGQ9Ik0xMCA5YTIgMiAwIDEgMSAyLjYgMS45Yy0uNC4xLS42LjUtLjYuOXYuNCIvPjxwYXRoIGQ9Ik0xMiAxNC41aC4wMSIvPjwvc3ZnPg%3D%3D)](https://deepwiki.com/vsc55/StorageWeb)
 [![Stars](https://img.shields.io/github/stars/vsc55/StorageWeb?style=social)](https://github.com/vsc55/StorageWeb/stargazers)
 
 Servidor de archivos propio: cada persona tiene su carpeta y las carpetas compartidas que le tocan, y las usa desde el **navegador**, como **unidad de red** (WebDAV), desde **VS Code** o con la **API**. Está escrito en Python (Flask + Waitress), funciona en Linux, Windows y macOS, y se despliega en Ubuntu/Debian, RHEL/Fedora, Gentoo, Windows (como servicio) o Docker.
