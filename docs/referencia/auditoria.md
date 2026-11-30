@@ -86,7 +86,9 @@ ecurso`) |
 | `location_tested` | `info` (`warning` si falla) | Prueba de conexión de una ubicación | `ok` o el error |
 | `location_deleted` | `info` | Ubicación quitada (los archivos se quedan donde estaban) | Dirección |
 | `profile_updated` | `info` | El usuario guarda su perfil | Campos guardados |
-| `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar) | `theme=<tema>` o `locale=<idioma>` |
+| `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar) o de las piezas del Inicio | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*) |
+| `alert_snoozed` | `debug` | Un administrador pospuso un aviso del Resumen (vista *Pendientes*); *target* la clave del aviso | Cuántos días (`7d`) |
+| `alert_unsnoozed` | `debug` | Un administrador volvió a enseñar un aviso que había pospuesto; *target* la clave del aviso | |
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=<n>` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta | |
@@ -137,7 +139,7 @@ ecurso`) |
 | `system_report` | `info` | Informe de *Sistema → Información* descargado (versión, máquina, base de datos, carpetas y componentes; sin secretos) | Formato: `txt` o `json` |
 | `dependencies_checked` | `info` | Comprobadas las bibliotecas instaladas contra PyPI, npm y OSV.dev (*Seguridad → Vulnerabilidades*: el botón *Comprobar ahora* o la comprobación automática, con *usuario* `system`; sale a internet) | `packages=N vulnerable=N advisories=N behind=N`, y `error=…` si OSV.dev no contestó |
 | `upload` | `info` | Archivo subido (también al copiar por la unidad de red) | Tamaño en bytes; por la unidad de red, `webdav:<bytes>` o `webdav:copy:<destino>` |
-| `download` | `info` (`debug` en el visor) | Archivo descargado | Por la unidad de red, `webdav`; abierto en el visor, `view` |
+| `download` | `info` (`debug` en el visor) | Archivo descargado | Por la unidad de red, `webdav`; abierto en el visor, `view`; la extensión de VS Code desde el Inicio, `vscode-extension:<fichero>.vsix` (sin objetivo) |
 | `link_created` | `info` | Se creó un enlace para compartir (*Compartir enlace* en el explorador); *target* `carpeta:/ruta` | Tipo (`download` o `upload`), días, `password` y `max=N` si los tiene |
 | `link_revoked` | `info` | Se quitó un enlace: su dueño (*Mi perfil → Enlaces*) o un administrador (*Acceso → Enlaces para compartir*). No se borra: deja de funcionar y conserva su historial | `owner=<dueño>` |
 | `link_download` | `info` | Alguien descargó con un enlace (sin cuenta: sin usuario) | `link=<inicio del identificador> owner=<dueño>`, y `zip` si fue una carpeta entera |

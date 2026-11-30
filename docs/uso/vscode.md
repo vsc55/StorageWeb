@@ -14,6 +14,7 @@ Necesita VS Code 1.85 o posterior y que StorageWeb tenga activada la [unidad de 
 
 ### 1. Conseguir el fichero `.vsix`
 
+- **Desde tu Inicio:** la pieza *Para desarrolladores* del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) lo descarga del propio servidor (viene con StorageWeb), con la orden para instalarlo lista para copiar.
 - **De una versión publicada:** en la *release* de GitHub, el fichero `storageweb-sync-<versión>.vsix` (la extensión tiene su propia versión, distinta de la de StorageWeb).
 - **De la última versión en desarrollo:** en GitHub, *Actions → CI →* la última ejecución de la rama principal → artefacto **storageweb-vscode** (es un `.zip` con el `.vsix` dentro).
 - **Generarlo** desde el repositorio:
@@ -51,6 +52,8 @@ En el panel, sección *Servidores*, botón **+** (*Añadir servidor…*). Escrib
 - **Entrar con tu cuenta de Windows (Microsoft Entra ID)**, la primera opción si tu StorageWeb lo tiene activado: sin navegador y sin escribir nada (ver [Entrar con la cuenta de Windows](#entrar-con-la-cuenta-de-windows)).
 - **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con `auth.entra.auto_login`, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*.
 - **Usuario y token de API**, como antes: crea el token en StorageWeb, *Mi perfil → Tokens de API*, con alcance **lectura y escritura** (o **solo lectura** si solo vas a mirar y descargar), y escribe tu usuario y el token.
+
+Desde el navegador también se puede empezar al revés: el botón **Abrir en VS Code** del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) abre VS Code con la dirección de este servidor ya puesta (`vscode://storageweb.storageweb-sync/connect?server=…`, desde la extensión 0.7.3) y sigue como *Iniciar sesión en el navegador*; si ese servidor ya está añadido, solo lo dice.
 
 En todos los casos la extensión comprueba que funcionan antes de guardarlo. *Cambiar el token…* pregunta lo mismo; con la cuenta de Windows o el navegador tienes que entrar con el mismo usuario del servidor (otra cuenta es otro servidor).
 

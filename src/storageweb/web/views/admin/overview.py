@@ -1,59 +1,198 @@
-"""Resumen de la administración y buscador (Ctrl+K)."""
+"""Resumen de la administración y buscador (Ctrl+K).
+
+    GET  /admin/[?view=zones|pending|trends|space|security][&days=7|30]   el Resumen, en la vista elegida
+    POST /admin/alerts/<key>/snooze          posponer un aviso (``days``: 1, 7 o 30) para quien lo pide
+    POST /admin/alerts/<key>/wake            dejar de posponerlo
+    GET  /admin/search                       el buscador (JSON para el diálogo o una página sin JavaScript)
+
+Cinco vistas (``core.overview.VIEWS``), la elegida se recuerda en la sesión (``forms.remembered``): *Por zonas* (la
+de serie: el estado de cada zona), *Pendientes* (los avisos como tareas, con «Posponer»), *Tendencias* (la actividad
+por días, de la auditoría), *Espacio* (discos, ubicaciones, cuotas, copias) y *Seguridad* (la lista de
+comprobación de *Estado de la seguridad* y quién intenta entrar). Cada vista calcula solo lo suyo.
+"""
 from __future__ import annotations
 
-
-from flask import jsonify, render_template, request
+from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import providers
-from ....core import advisories, jobs, links, trash
-from ....core import locations as location_core
-from ....core import maintenance
-from ....core import shares as share_core
-from ....core.permissions import PERMISSION_LABELS
+from ....clock import iso_ago, utcnow
+from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, trash
+from ....core.permissions import PERMISSION_LABELS, default_role
+from ....core.roles import label_of as role_label
 from ....db.repositories import api_tokens, audit, users
 from ....db.repositories import groups as group_repo
-from ....db.repositories import ip_rules as ip_repo
 from ....db.repositories import sessions as session_repo
+from ....i18n import _, _l
 from ....settings import PERMISSIONS
 from ... import nav
 from ... import search as admin_search
-from ...context import admin_alerts, boot_config, get_db, maintenance_state, settings
-from ...guards import admin_required
+from ...background import scheduler_status
+from ...context import admin_alerts, admin_alerts_snoozed, boot_config, get_db, maintenance_state, settings
+from ...forms import remembered
+from ...guards import admin_required, audit_event
 from . import bp
-from ....clock import iso_ago
+
+VIEW_LABELS = {"zones": _l("By zone"), "pending": _l("To do"), "trends": _l("Trends"), "space": _l("Space"),
+               "security": _l("Security")}
+VIEW_HINTS = {
+    "zones": _l("State of %(app)s by zone and what needs your attention."),
+    "pending": _l("What there is to do, from the most urgent."),
+    "trends": _l("How %(app)s is being used."),
+    "space": _l("Where the files are, how much they take and whether they are safe."),
+    "security": _l("Whether it is well protected, and who tries to get in."),
+}
+RECENT = 5
 
 
-# --------------------------------------------------------------------------- Resumen y buscador
+def _zone_states(found: list[dict]) -> dict[str, str]:
+    """El estado de cada zona por sus avisos: ``bad`` (alguno urgente), ``warn`` o ``ok``."""
+    zone_of = {page.key: zone.key for zone in nav.ZONES for page in zone.pages}
+    out = {zone.key: "ok" for zone in nav.ZONES}
+    for a in found:
+        zone = zone_of.get(a["page"])
+        if zone is None or a["level"] == "info":
+            continue
+        if a["level"] == "danger":
+            out[zone] = "bad"
+        elif out[zone] == "ok":
+            out[zone] = "warn"
+    return out
+
+
+def _posture(conn, cfg) -> dict:
+    from ..settings.security_status import security_context  # noqa: PLC0415 (la misma que la página)
+    return security_context(cfg)
+
+
+def _scheduler() -> dict:
+    status = scheduler_status(current_app._get_current_object())
+    status["jobs"] = jobs.running()
+    return status
+
+
+def _backups(cfg, state) -> dict:
+    found = maintenance.list_backups(boot_config())
+    task = maintenance.find_task("backup")
+    upcoming = task.next_run(cfg, state.get("backup"), utcnow()) if task and task.available(cfg) else None
+    return {"newest": found[0] if found else None, "count": len(found), "offsite": state.get("offsite"),
+            "offsite_on": offsite.enabled(cfg), "next": upcoming.isoformat() if upcoming else None}
+
+
+def _recent(conn) -> list[dict]:
+    return [overview.sentence(r) for r in audit.recent(conn, RECENT, min_level="info")]   # sin lo de depuración
+
+
+# --------------------------------------------------------------------------- cada vista
+
+def _zones(conn, cfg, state, posture) -> dict:
+    counts = users.counts(conn)
+    sessions = session_repo.list_all(conn)
+    shares = cfg["storage"]["shares"]
+    disks = overview.local_disks(cfg)
+    return {
+        "zone_state": _zone_states(admin_alerts()), "user_counts": counts,
+        "groups": len(group_repo.list_all(conn)), "online": len({r["user_id"] for r in sessions}),
+        "default_role": role_label(cfg, default_role(cfg)), "directory_at": state.get("directory_sync"),
+        "shares": len(shares), "quotas": overview.quotas(conn, cfg, limit=3), "links_active": links.active_count(conn),
+        "role_perms": [PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],
+        "methods": [str(m.label) for m in providers.methods() if m.enabled(cfg)],
+        "failed_logins": audit.count_since(conn, "login_failed", iso_ago(days=1)),
+        "posture": posture, "tokens": len(api_tokens.list_all(conn)),
+        "disk": disks[0] if disks else None, "backups": _backups(cfg, state), "scheduler": _scheduler(),
+        "trash": trash.overview(conn, cfg), "locations": len(cfg["storage"].get("locations") or []),
+        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer"],
+    }
+
+
+def _pending(conn, cfg, state, posture) -> dict:
+    found = admin_alerts()
+    return {"now": [a for a in found if a["level"] == "danger"],
+            "week": [a for a in found if a["level"] == "warn"],
+            "later": [a for a in found if a["level"] == "info"],
+            "snoozed": admin_alerts_snoozed(), "scheduler": _scheduler(), "backups": _backups(cfg, state),
+            "snooze_days": alert_core.SNOOZE_DAYS}
+
+
+def _trends(conn, cfg, state, posture) -> dict:
+    days = int(remembered("days", "overview_days", tuple(str(d) for d in overview.PERIODS), "7"))
+    disks = overview.local_disks(cfg)
+    sample = state.get(overview.STATE_KEY) or {}
+    history = sample.get("history") or []
+    return {"t": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
+            "used": sum(d["used"] for d in disks), "free": sum(d["free"] for d in disks),
+            "grew": overview.growth(history, days), "used_points": overview.sparkline(
+                [h["used"] for h in history[-days:]]) if len(history) > 1 else ""}
+
+
+def _space(conn, cfg, state, posture) -> dict:
+    return {"s": overview.space(conn, cfg, state), "backups": _backups(cfg, state), "trash": trash.overview(conn, cfg),
+            "links_active": links.active_count(conn)}
+
+
+def _security(conn, cfg, state, posture) -> dict:
+    sec = cfg["security"]
+    admins = users.list_all(conn, status="active", role="admin")
+    enrolled = {u["id"] for u in admins} & posture_enrolled(conn)
+    week = iso_ago(days=7)
+    return {"posture": posture, "admins": len(admins), "admins_mfa": len(enrolled),
+            "mfa_policy": sec["mfa_required"], "passkeys": sec.get("passkeys"),
+            "failed_week": audit.count_since(conn, "login_failed", week),
+            "warnings_week": conn.execute("SELECT COUNT(*) FROM audit_log WHERE ts >= ? "
+                                          "AND level IN ('warning', 'error', 'critical')", (week,)).fetchone()[0],
+            "api": {"tokens": sec["api_tokens"], "admin_tokens": sec["admin_tokens"], "explorer": sec["api_explorer"],
+                    "webdav": sec["webdav"], "webdav_passwords": sec["webdav_passwords"]},
+            "retention": cfg["maintenance"]["audit_retention_days"], "syslog": cfg["audit"]["syslog"],
+            "audit_file": bool(cfg["audit"]["file"])}
+
+
+def posture_enrolled(conn) -> set[int]:
+    from ....core import posture as posture_core  # noqa: PLC0415
+    return posture_core.enrolled_ids(conn)
+
+
+VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security}
 
 
 @bp.route("/")
 @admin_required
 def index():
-    conn, cfg = get_db(), settings()
+    view = remembered("view", "overview_view", overview.VIEWS, overview.DEFAULT_VIEW)
+    conn, cfg, state = get_db(), settings(), maintenance_state()
     found = admin_alerts()
-    sessions = session_repo.list_all(conn)
-    bans = ip_repo.list_rules(conn, "ban")
-    backups = maintenance.list_backups(boot_config())
-    day_ago = iso_ago(days=1)
-    shares = [{"share": s, "exists": location_core.local_exists(s["location"], s["path"]) is not False
-                         or cfg["storage"]["create_shares"],
-               "entries": share_core.entries(s)} for s in cfg["storage"]["shares"]]
-    methods = [str(m.label) for m in providers.methods() if m.enabled(cfg)]
-    from ..settings.auth_forms import MFA_POLICY_LABELS  # noqa: PLC0415 (las etiquetas de la página de ajustes)
-    checked = (maintenance_state().get(advisories.STATE_KEY) or {}).get("at")
+    posture = _posture(conn, cfg) if view in ("zones", "security") else None
+    bad = posture["posture_summary"]["bad"] if posture else None
+    tabs = [{"key": key, "label": VIEW_LABELS[key], "url": url_for("admin.index", view=key),
+             "count": alert_core.count(found) if key == "pending" else (bad if key == "security" else 0),
+             "tone": "danger" if key == "security" or any(a["level"] == "danger" for a in found) else "warn"}
+            for key in overview.VIEWS]
     return render_template(
-        "admin/overview.html", alerts=found, user_counts=users.counts(conn), groups=len(group_repo.list_all(conn)),
-        online=len({r["user_id"] for r in sessions}), tokens=len(api_tokens.list_all(conn)), shares=shares,
-        role_perms=[PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],
-        methods=methods, failed_logins=audit.count_since(conn, "login_failed", day_ago),
-        bans=len(bans), auto_bans=sum(1 for b in bans if b["automatic"]),
-        public_url=cfg["network"]["public_url"], newest_backup=backups[0] if backups else None,
-        backup_count=len(backups), db_size=maintenance.db_stats(conn, boot_config()["database"])["size"],
-        recent=audit.recent(conn, 6), z={zone.key: zone for zone in nav.ZONES},
-        trash=trash.overview(conn, cfg), links_active=links.active_count(conn),
-        locations=len(cfg["storage"].get("locations") or []), jobs_running=jobs.running(),
-        mfa_policy=MFA_POLICY_LABELS.get(cfg["security"]["mfa_required"], cfg["security"]["mfa_required"]),
-        advisories_at=checked)
+        "admin/overview.html", view=view, tabs=tabs, alerts=found, hint=VIEW_HINTS[view] % {"app": cfg["app_name"]},
+        checked=(state.get(advisories.STATE_KEY) or {}).get("at"), z={zone.key: zone for zone in nav.ZONES},
+        **VIEW_DATA[view](conn, cfg, state, posture))
+
+
+@bp.route("/alerts/<key>/snooze", methods=["POST"])
+@admin_required
+def alert_snooze(key: str):
+    """Pospone un aviso para quien lo pide (los urgentes no se posponen). Vuelve a *Pendientes*."""
+    found = next((a for a in admin_alerts() + admin_alerts_snoozed() if a["key"] == key), None)   # o cambiar el plazo
+    if found is None or not alert_core.snoozable(found):
+        abort(404)
+    days = request.form.get("days", 7, type=int)
+    if days not in alert_core.SNOOZE_DAYS:
+        abort(400)
+    alert_core.snooze(get_db(), g.user["id"], key, days)
+    audit_event("alert_snoozed", key, f"{days}d")
+    flash(_("Postponed: «%(title)s».", title=found["title"]), "info")
+    return redirect(url_for("admin.index", view="pending"))
+
+
+@bp.route("/alerts/<key>/wake", methods=["POST"])
+@admin_required
+def alert_wake(key: str):
+    if alert_core.wake(get_db(), g.user["id"], key):
+        audit_event("alert_unsnoozed", key)
+    return redirect(url_for("admin.index", view="pending"))
 
 
 @bp.route("/search")

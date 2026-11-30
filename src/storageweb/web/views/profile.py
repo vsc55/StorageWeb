@@ -267,10 +267,12 @@ def sessions_close_others():
 @login_required
 def token_create():
     require_api_tokens()
+    # Desde el Inicio (la pieza «Para desarrolladores»): se vuelve allí y el token se enseña en ella
+    back = url_for("home.index") + "#w-dev" if request.form.get("back") == "home" else section_url("tokens")
     days = request.form.get("days", 90, type=int)
     if request.form.get("scope") == "admin":
         if not _admin_token_allowed():
-            return redirect(section_url("tokens"))
+            return redirect(back)
         # el plazo que se elige en el formulario es el de los demás: este dura como mucho ADMIN_MAX_DAYS
         days = tokens.clamp_days(days, tokens.admin_max_days(settings()["security"]["api_token_max_days"]))
     try:
@@ -282,7 +284,7 @@ def token_create():
     else:
         session["new_token"] = plain  # se muestra una sola vez
         _audit("api_token_created", request.form.get("name", "").strip())
-    return redirect(section_url("tokens"))
+    return redirect(back)
 
 
 def _admin_token_allowed(code_in_form: bool = True) -> bool:

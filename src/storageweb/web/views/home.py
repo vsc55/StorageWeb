@@ -1,0 +1,104 @@
+"""El Inicio de cada persona (core/home.py): piezas con lo suyo, que quita, añade y ordena a su gusto.
+
+    GET  /home                     el Inicio
+    POST /home/widgets             guardar las piezas y su orden (JSON ``{widgets: [...]}`` o ``{reset: true}``)
+    GET  /home/vscode-extension    el .vsix de la extensión de VS Code (el del paquete, o construido desde el código)
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from urllib.parse import quote
+
+from flask import Blueprint, abort, g, jsonify, render_template, request, send_file, session, url_for
+
+from ... import vsix
+from ...core import home, tokens
+from ...i18n import _
+from ..context import external_url, get_db, settings
+from ..guards import audit_event, login_required
+from .files import _viewable as viewable
+
+bp = Blueprint("home", __name__)
+
+
+def _vscode_link() -> str:
+    """El enlace que abre VS Code con este servidor ya puesto (la extensión lo añade y pide entrar en el navegador)."""
+    server = external_url("files.index").rstrip("/")
+    return f"vscode://{vsix.EXTENSION_ID}/connect?server={quote(server, safe='')}"
+
+
+def _extension() -> dict:
+    """El .vsix que se ofrece: su nombre y versión (sin construirlo: eso, al pedirlo) o, si no hay, la página de
+    versiones de GitHub."""
+    bundled = sorted(vsix.BUNDLED.glob(f"{vsix.NAME}-*.vsix")) if vsix.BUNDLED.is_dir() else []
+    version = bundled[-1].stem[len(vsix.NAME) + 1:] if bundled else vsix.source_version()
+    if not version:
+        return {"url": vsix.RELEASES, "file": "", "version": "", "external": True}
+    return {"url": url_for("home.vscode_extension"), "file": f"{vsix.NAME}-{version}.vsix", "version": version,
+            "external": False}
+
+
+@bp.route("/home")
+@login_required
+def index():
+    conn, cfg, user = get_db(), settings(), g.user
+    available = home.offered(conn, cfg, user)
+    chosen = home.chosen(conn, cfg, user, available)
+    data = {}
+    if "account" in available:
+        data["account"] = home.account(conn, cfg, user)
+    if "space" in available:
+        data["space"] = home.space(conn, cfg, user)
+    if "shares" in available:
+        data["shares"] = home.shares(cfg, user)
+    if "links" in available:
+        data["links"] = home.my_links(conn, user)
+    if "news" in available:
+        data["news"] = home.news(conn, cfg, user)
+    if "recent" in available:
+        data["recent"] = home.recent_files(conn, cfg, user)
+    if "fav" in available:
+        data["fav"] = home.favorite_list(conn, cfg, user)
+    if "trash" in available:
+        data["trash"] = home.my_trash(conn, cfg, user)
+    if "devices" in available:
+        data["devices"] = home.devices(conn, cfg, user)
+    if "dev" in available or "connect" in available:
+        security = cfg["security"]
+        data["dev"] = dict(
+            home.vscode(conn, cfg, user), extension=_extension(), vscode_link=_vscode_link(),
+            new_token=session.pop("new_token", None), api_url=external_url("api_v1.roots"),
+            scopes={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
+            days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],
+            webdav=security["webdav"] and (security["api_tokens"] or security["webdav_passwords"]),
+            tokens_on=security["api_tokens"])
+    widgets = [home.WIDGETS[key] for key in chosen] + [home.WIDGETS[k] for k in available if k not in chosen]
+    return render_template(
+        "home.html", widgets=widgets, chosen=chosen, data=data, user=user,
+        defaults=home.defaults(available),
+        session_id=g.get("session_id"), viewable=viewable)
+
+
+@bp.route("/home/widgets", methods=["POST"])
+@login_required
+def save_widgets():
+    body = request.get_json(silent=True) or {}
+    keys = None if body.get("reset") else body.get("widgets")
+    if keys is not None and not isinstance(keys, list):
+        return jsonify(error=_("The list of pieces is not valid.")), 400
+    saved = home.save(get_db(), settings(), g.user, keys)
+    audit_event("preference_changed", None, "home=" + ",".join(saved) if keys is not None else "home=default")
+    return jsonify(widgets=saved)
+
+
+@bp.route("/home/vscode-extension")
+@login_required
+def vscode_extension():
+    """El paquete de la extensión de VS Code para instalarlo a mano (*Extensiones → ⋯ → Instalar desde VSIX…*)."""
+    if not settings()["security"]["api_tokens"]:
+        abort(404)
+    path = vsix.available(Path(settings()["data_dir"]) / "vsix")
+    if path is None:
+        abort(404)
+    audit_event("download", None, f"vscode-extension:{path.name}")
+    return send_file(path, mimetype="application/vsix", as_attachment=True, download_name=path.name, max_age=0)

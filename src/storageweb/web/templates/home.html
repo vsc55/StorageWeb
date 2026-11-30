@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% from "_ui.html" import entry_icon, entry_href with context %}
+{% from "_forms.html" import copy_field with context %}
+{% from "admin/overview/_macros.html" import meter with context %}
+{% block title %}{{ _("Home") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# El Inicio de cada persona (web/views/home.py, core/home.py): piezas con lo suyo. Se ven las elegidas (chosen), en
+   su orden; las demás que puede tener van ocultas y salen en la bandeja de «Personalizar» (static/js/home.js: quitar,
+   añadir, mover con las flechas o arrastrando, Restablecer; «Listo» lo guarda). Sin JavaScript, las elegidas. #}
+{% set display = user['display_name'] or user['username'] %}
+<div class="page home-page" id="home" data-save="{{ url_for('home.save_widgets') }}">
+  <header class="home-head">
+    <div>
+      <h1>{{ _("Hello, %(name)s", name=display.split(' ')[0]) }}</h1>
+      <p class="muted home-hint" data-normal="{{ _('Your files, what you share and your account at a glance.') }}"
+         data-editing="{{ _('Remove, add and move the pieces. It is saved only for you.') }}">{{ _("Your files, what you share and your account at a glance.") }}</p>
+    </div>
+    <div class="home-actions">
+      <a class="btn home-normal" href="{{ url_for('files.browse', root='home', sub='') }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open my files") }}</a>
+      <button type="button" class="btn home-editing" data-home="reset">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Reset") }}</button>
+      <button type="button" class="btn" data-home="toggle" aria-pressed="false" hidden
+              data-normal="{{ _('Customize') }}" data-editing="{{ _('Done') }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-grid"></use></svg><span>{{ _("Customize") }}</span></button>
+    </div>
+  </header>
+
+  <form class="home-search" method="get" action="{{ url_for('files.search') }}" role="search">
+    <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+    <input type="search" name="q" aria-label="{{ _('Search in all my folders') }}" placeholder="{{ _('Search in all my folders…') }}" autocomplete="off">
+  </form>
+
+  {# La bandeja: las piezas ocultas que se pueden añadir (solo al personalizar) #}
+  <section class="home-tray home-editing" aria-labelledby="home-tray-title">
+    <h2 id="home-tray-title" class="section-label">{{ _("Add pieces to your Home") }}</h2>
+    <div class="home-tray-list">
+      {% for w in widgets %}
+      <button type="button" class="btn btn-small home-add" data-add="{{ w.key }}"{% if w.key in chosen %} hidden{% endif %}>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ w.title }} <span class="muted">· {{ w.note }}</span></button>
+      {% endfor %}
+      <span class="muted small home-tray-empty"{% if widgets|length > chosen|length %} hidden{% endif %}>{{ _("You already have all of them on your Home.") }}</span>
+    </div>
+  </section>
+
+  <div class="home-grid" data-defaults="{{ defaults|join(',') }}">
+    {% for w in widgets %}
+    {% set quiet = w.key == 'account' and not data.account.missing %}
+    <section class="home-w home-span-{{ w.span }}{% if quiet %} is-quiet{% endif %}{% if w.key == 'account' and not quiet %} is-notice{% endif %}"
+             id="w-{{ w.key }}" data-key="{{ w.key }}" aria-labelledby="w-{{ w.key }}-title"{% if w.key not in chosen %} hidden{% endif %}>
+      <div class="home-w-head">
+        <h2 id="w-{{ w.key }}-title"><svg class="icon icon-sm home-grip home-editing" aria-hidden="true"><use href="#i-grid"></use></svg>
+          <svg class="icon icon-sm home-w-icon" aria-hidden="true"><use href="#i-{{ w.icon }}"></use></svg>{{ w.title }}</h2>
+        <span class="home-edit home-editing">
+          <button type="button" class="btn btn-small btn-icon" data-move="-1" title="{{ _('Move before') }}" aria-label="{{ _('Move «%(name)s» before', name=w.title) }}">←</button>
+          <button type="button" class="btn btn-small btn-icon" data-move="1" title="{{ _('Move after') }}" aria-label="{{ _('Move «%(name)s» after', name=w.title) }}">→</button>
+          <button type="button" class="btn btn-small" data-remove aria-label="{{ _('Remove «%(name)s»', name=w.title) }}">{{ _("Remove") }}</button>
+        </span>
+        {% set more = {
+          'account': (url_for('profile.section', section='security'), _("My account")),
+          'dev': (url_for('profile.section', section='tokens'), _("My tokens")),
+          'space': (url_for('files.browse', root='home', sub=''), _("Open")),
+          'links': (url_for('profile.section', section='links'), _("See all")),
+          'recent': (url_for('files.recent'), _("See all")),
+          'trash': (url_for('trash.index') if 'trash' in data else '', _("Open")),
+          'devices': (url_for('profile.section', section='security') + '#sessions', _("Sessions")),
+        }.get(w.key) %}
+        {% if more and more[0] %}<a class="home-more home-normal" href="{{ more[0] }}">{{ more[1] }} →</a>{% endif %}
+      </div>
+
+      {% if w.key == 'account' %}{% set a = data.account %}
+      {% if a.missing %}
+      <div class="home-account">
+        <span class="home-steps" aria-hidden="true">{% for c in a.checks %}<span class="{{ 'is-ok' if c.ok else 'is-missing' }}"></span>{% endfor %}</span>
+        <p><strong>{{ _("%(ok)s of %(total)s in order.", ok=a.ok, total=a.total) }}</strong>
+          {{ _("Missing:") }} <strong>{{ a.missing.fix }}</strong> <span class="muted">· {{ a.missing.why }}</span></p>
+        <a class="btn btn-primary" href="{{ url_for('profile.section', section='tokens') if a.missing.key == 'tokens' else url_for('profile.section', section='security') + '#mfa' }}">
+          {{ _("Fix it") }}</a>
+      </div>
+      {% else %}
+      <p class="muted home-empty">{{ _("All in order: this piece only shows when something is missing.") }}</p>
+      {% endif %}
+
+      {% elif w.key == 'dev' %}{% set d = data.dev %}
+      <div class="home-dev">
+        <div class="home-step">
+          <span class="home-step-title"><span class="home-num" aria-hidden="true">1</span><strong>{{ _("Install the VS Code extension") }}</strong></span>
+          <span class="muted small">{{ _("Your folders inside the editor, and a folder of your computer kept in sync with the server.") }}</span>
+          {% if d.extension.external %}
+          <a class="btn" href="{{ d.extension.url }}" rel="noopener" target="_blank">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download it from the releases page") }}</a>
+          {% else %}
+          <a class="btn" href="{{ d.extension.url }}" download data-no-soft>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download %(file)s", file=d.extension.file) }}</a>
+          <span class="muted small">{{ _("or from the console, once downloaded:") }}</span>
+          {{ copy_field('home-install', 'code --install-extension ' ~ d.extension.file, _('Command to install the extension'), small=True) }}
+          {% endif %}
+        </div>
+        <div class="home-step">
+          <span class="home-step-title"><span class="home-num" aria-hidden="true">2</span><strong>{{ _("Connect it to this server") }}</strong></span>
+          <span class="muted small">{{ _("VS Code opens with this server already filled in; you confirm here, in the browser, and that is it. No token to copy.") }}</span>
+          <a class="btn btn-primary" href="{{ d.vscode_link }}" data-no-soft>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in VS Code") }}</a>
+          {% if d.connected %}
+          <span class="home-ok small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+            {% set names = d.connected|map(attribute='device')|select|list %}
+            {% if names %}{{ _("Already connected on %(devices)s", devices=names|join(', ')) }}{% else %}{{ _("Already connected") }}{% endif %}</span>
+          {% else %}
+          <span class="muted small">{{ _("Not connected yet.") }}</span>
+          {% endif %}
+        </div>
+        <div class="home-step">
+          <span class="home-step-title"><span class="home-num" aria-hidden="true">+</span><strong>{{ _("Or a token for your scripts") }}</strong></span>
+          {% if d.new_token %}
+          <span class="home-warn small">{{ _("Copy it now: it is not shown again.") }}</span>
+          {{ copy_field('home-token', d.new_token, _('Your new token'), small=True) }}
+          <span class="muted small">{{ _("Try it:") }}</span>
+          {{ copy_field('home-curl', 'curl -H "Authorization: Bearer ' ~ d.new_token ~ '" ' ~ d.api_url, _('Command to try the token'), small=True) }}
+          <a class="btn btn-small" href="{{ url_for('home.index') }}#w-dev">{{ _("Create another") }}</a>
+          {% else %}
+          <form method="post" action="{{ url_for('profile.token_create') }}" class="home-token-form" data-no-soft>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="back" value="home">
+            <label>{{ _("Name") }}<input type="text" name="name" maxlength="80" required value="{{ _('My script') }}"></label>
+            <span class="home-token-row">
+              <label>{{ _("Scope") }}<select name="scope">{% for k, v in d.scopes.items() %}<option value="{{ k }}"{% if k == 'write' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+              <label>{{ _("Expires") }}<select name="days">
+                {% for n in d.days %}<option value="{{ n }}"{% if n == 90 or (90 not in d.days and loop.last) %} selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", n) }}</option>{% endfor %}
+              </select></label>
+            </span>
+            <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Create token") }}</button>
+          </form>
+          {% endif %}
+          <span class="small home-dev-links">
+            {% if d.api_explorer %}<a href="{{ url_for('api_docs.explorer') }}">{{ _("API explorer") }}</a> · {% endif %}
+            <a href="https://vsc55.github.io/StorageWeb/uso/api/" rel="noopener" target="_blank">{{ _("Guide for scripts") }}</a> ·
+            <a href="{{ url_for('profile.section', section='tokens') }}">{{ ngettext("My tokens (%(num)s)", "My tokens (%(num)s)", d.tokens) }}</a></span>
+        </div>
+      </div>
+
+      {% elif w.key == 'space' %}{% set s = data.space %}
+      <div class="home-space">
+        {% if s.quota %}
+        <p><strong class="home-big">{{ s.quota.used_text }}</strong> <span class="muted">{{ _("of %(limit)s", limit=s.quota.limit_text) }}</span></p>
+        {{ meter(s.quota.percent, s.quota.level, _("Space used in my folder")) }}
+        {% elif s.space and not s.space.unlimited %}
+        <p><strong class="home-big">{{ s.space.free_text }}</strong> <span class="muted">{{ _("free of %(total)s", total=s.space.total_text) }}</span></p>
+        {{ meter(s.space.percent, s.space.level, _("Disk space used")) }}
+        {% else %}
+        <p class="muted">{{ _("No quota on your folder.") }}</p>
+        {% endif %}
+        {% if s.trash['items'] %}
+        <p class="muted small">{{ ngettext("%(num)s item in the trash, %(size)s", "%(num)s items in the trash, %(size)s", s.trash['items'], size=s.trash['size']|filesize) }}{% if s.quota and not s.trash_counts %} {{ _("(it does not count)") }}{% endif %}</p>
+        {% endif %}
+      </div>
+
+      {% elif w.key == 'shares' %}
+      <ul class="home-list">
+        {% for r in data.shares %}
+        <li><a href="{{ url_for('files.browse', root=r.name, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
+          <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
+        {% endfor %}
+      </ul>
+
+      {% elif w.key == 'links' %}{% set l = data.links %}
+      <div class="home-links">
+        <p><strong class="home-big">{{ l.active }}</strong> <span class="muted">{{ ngettext("active", "active", l.active) }}{% if l.downloads %} · {{ ngettext("%(num)s download this week", "%(num)s downloads this week", l.downloads) }}{% endif %}</span></p>
+        {% for s in l.soon %}<p class="home-warn small">{{ _("«%(name)s» expires %(when)s", name=s.name, when=s.expires_at|datetime) }}</p>{% endfor %}
+        {% if l.uploads %}<p class="muted small">{{ ngettext("Drop boxes: %(num)s file received this week", "Drop boxes: %(num)s files received this week", l.uploads) }}</p>{% endif %}
+        {% if not l.total %}<p class="muted small">{{ _("Share a file or a folder from its menu (Share) to get a link.") }}</p>{% endif %}
+      </div>
+
+      {% elif w.key == 'news' %}
+      {% if data.news %}
+      <ul class="home-list home-news">
+        {% for e in data.news %}
+        <li>
+          {% if e.kind == 'link' %}
+          <span class="home-news-text"><span class="home-av home-av-link" aria-hidden="true">↓</span>
+            <span>{{ ngettext("Your link to «%(name)s» was downloaded %(num)s time", "Your link to «%(name)s» was downloaded %(num)s times", e.count, name=e.name) }}</span></span>
+          {% else %}
+          <span class="home-news-text"><span class="home-av" aria-hidden="true">{{ e.who[:2]|upper }}</span>
+            <span><strong>{{ e.who }}</strong>
+            {% if e.kind == 'upload' %}{{ _("uploaded") }}{% elif e.kind == 'edit' %}{{ _("changed") }}{% elif e.kind == 'mkdir' %}{{ _("created the folder") }}{% elif e.kind == 'rename' %}{{ _("renamed or moved") }}{% else %}{{ _("deleted") }}{% endif %}
+            {% if e.gone %}<span>{{ e.root_label }} / {{ e.rel }}</span>
+            {% else %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>
+          {% endif %}
+          <span class="muted small nowrap">{{ e.ts|datetime }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted home-empty">{{ _("Nothing new in the last %(num)s days in the folders you share.", num=7) }}</p>
+      {% endif %}
+
+      {% elif w.key == 'recent' %}
+      {% if data.recent %}
+      <ul class="home-list">
+        {% for i in data.recent %}
+        <li>{% if i.trash %}<span>{{ entry_icon(False, 'sm') }}{{ i.name }} <span class="pill">{{ _("In the trash") }}</span></span>
+          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ entry_icon(False, 'sm') }}{{ i.name }}</a>{% endif %}
+          <span class="muted small home-where">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %} · {{ i.ts|datetime }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted home-empty">{{ _("The files you open, download or upload from the web will appear here.") }}</p>
+      {% endif %}
+
+      {% elif w.key == 'fav' %}
+      {% if data.fav %}
+      <ul class="home-list">
+        {% for f in data.fav %}
+        <li><a href="{{ entry_href(f.root, f.rel, f.name, f.is_dir) }}">{{ entry_icon(f.is_dir, 'sm') }}{{ f.name }}</a>
+          <span class="muted small home-where">{{ f.root_label }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted home-empty">{{ _("Mark a folder or a file with the star to have it at hand here.") }}</p>
+      {% endif %}
+
+      {% elif w.key == 'trash' %}{% set t = data.trash %}
+      <div class="home-links">
+        <p><strong class="home-big">{{ t['items'] }}</strong> <span class="muted">{{ ngettext("item", "items", t['items']) }}{% if t['items'] %} · {{ t['size']|filesize }}{% endif %}</span></p>
+        {% if t.keep_days %}<p class="muted small">{{ ngettext("It is emptied on its own after %(num)s day.", "It is emptied on its own after %(num)s days.", t.keep_days) }}</p>{% endif %}
+      </div>
+
+      {% elif w.key == 'devices' %}{% set v = data.devices %}
+      <ul class="home-list">
+        {% for s in v.sessions %}
+        <li><span>{{ s['user_agent']|ua_summary }}{% if s['id'] == session_id %} <span class="pill pill-web">{{ _("this one") }}</span>{% endif %}</span>
+          <span class="muted small nowrap">{{ s['last_seen']|datetime }}</span></li>
+        {% endfor %}
+        {% for t in v.tokens %}
+        <li><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg> {{ t['name'] }}</span>
+          <span class="muted small nowrap">{{ t['last_used_at']|datetime }}</span></li>
+        {% endfor %}
+      </ul>
+      {% if v.session_count > v.sessions|length %}<p class="muted small">{{ ngettext("and %(num)s more session", "and %(num)s more sessions", v.session_count - v.sessions|length) }}</p>{% endif %}
+
+      {% elif w.key == 'connect' %}{% set d = data.dev %}
+      <div class="home-connect">
+        {% if d.webdav %}
+        <a class="home-mini" href="{{ url_for('profile.section', section='drive') }}"><strong>{{ _("Network drive") }}</strong>
+          <span class="muted small">{{ _("In the Windows Explorer, the Finder or Linux") }}</span></a>
+        {% endif %}
+        {% if d.tokens_on %}
+        <a class="home-mini" href="{{ d.vscode_link }}" data-no-soft><strong>{{ _("Visual Studio Code") }}</strong>
+          <span class="muted small">{% if d.connected %}{{ _("Connected") }}{% else %}{{ _("Open it with this server filled in") }}{% endif %}</span></a>
+        <a class="home-mini" href="{{ url_for('profile.section', section='tokens') }}"><strong>{{ _("Programs and scripts") }}</strong>
+          <span class="muted small">{{ _("API tokens and the API explorer") }}</span></a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}"></script>{% endblock %}

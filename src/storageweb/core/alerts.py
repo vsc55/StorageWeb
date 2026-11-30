@@ -69,6 +69,49 @@ def count(alerts: list[dict]) -> int:
     return sum(1 for a in alerts if a["level"] != "info")
 
 
+# --------------------------------------------------------------------------- posponer (vista «Pendientes»)
+
+SNOOZE_DAYS = (1, 7, 30)
+
+
+def snoozable(alert_row: dict) -> bool:
+    """Lo urgente no se pospone: un aviso ``danger`` sale hasta que se resuelve."""
+    return alert_row["level"] != "danger"
+
+
+def split_snoozed(found: list[dict], snoozed: dict[str, str]) -> tuple[list[dict], list[dict]]:
+    """(los que se ven, los pospuestos con ``until``) según las claves pospuestas de un administrador."""
+    shown, later = [], []
+    for a in found:
+        if snoozable(a) and a["key"] in snoozed:
+            later.append({**a, "until": snoozed[a["key"]]})
+        else:
+            shown.append(a)
+    return shown, later
+
+
+def snooze(conn, user_id: int, key: str, days: int) -> str:
+    """Pospone el aviso ``key`` para ``user_id`` ``days`` días (uno de :data:`SNOOZE_DAYS`). Devuelve hasta cuándo."""
+    from ..clock import iso_in  # noqa: PLC0415
+    from ..db.repositories import alert_snoozes  # noqa: PLC0415
+    if days not in SNOOZE_DAYS:
+        raise ValueError(days)
+    until = iso_in(days=days)
+    alert_snoozes.put(conn, user_id, key, until)
+    return until
+
+
+def snoozed(conn, user_id: int) -> dict[str, str]:
+    from ..clock import now_iso  # noqa: PLC0415
+    from ..db.repositories import alert_snoozes  # noqa: PLC0415
+    return alert_snoozes.active(conn, user_id, now_iso())
+
+
+def wake(conn, user_id: int, key: str) -> bool:
+    from ..db.repositories import alert_snoozes  # noqa: PLC0415
+    return alert_snoozes.delete(conn, user_id, key)
+
+
 @source("locked", order=90)
 def _locked(ctx: Context):
     """Ajustes fijados en config.json o en el entorno (no se pueden cambiar desde la web)."""

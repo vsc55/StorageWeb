@@ -61,6 +61,8 @@ python3 "$PKG/gentoo/make_overlay.py" --version "$VERSION" --homepage "$HOMEPAGE
 log "Construyendo el wheel"
 # Se construye desde una copia para no dejar build/ ni *.egg-info en las fuentes empaquetadas
 cp -r "$SRC" "$BUILD/wheel-src"
+# La extensión de VS Code va dentro: el Inicio de cada persona la ofrece para descargar
+python3 "$ROOT/tools/build_vsix.py" --out "$BUILD/wheel-src/src/storageweb/web/static/downloads"
 python3 -m pip wheel -q --disable-pip-version-check --no-deps --wheel-dir "$DIST" "$BUILD/wheel-src"
 # PEP 440 normaliza la versión (1.2.0-rc1 -> 1.2.0rc1), así que se busca por patrón
 APP_WHEEL="$(ls "$DIST"/storageweb-*-py3-none-any.whl)"

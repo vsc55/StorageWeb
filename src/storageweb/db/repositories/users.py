@@ -9,7 +9,8 @@ from ..connection import now_iso, update_row
 from ...text import clean_names, csv_names
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
-              "external_id", "last_login", "locale", "theme", "external_groups", "quota_mb", "disabled_reason"}
+              "external_id", "last_login", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
+              "home_widgets"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 
 

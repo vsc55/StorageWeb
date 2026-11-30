@@ -123,7 +123,7 @@ def _require_dir(root: dict, rel: str) -> None:
 @bp.route("/")
 @login_required
 def index():
-    return redirect(url_for("files.browse", root="home", sub=""))
+    return redirect(url_for("home.index"))
 
 
 @bp.route("/f/<root>/", defaults={"sub": ""})

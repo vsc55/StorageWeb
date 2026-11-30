@@ -2,7 +2,15 @@
 
 La barra lateral tiene *Archivos* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas). **Esta documentación sigue el mismo orden**, y cada pantalla de la administración lleva un enlace **Ayuda** a su página.
 
-El **Resumen** reúne los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red), una tarjeta por zona, tareas frecuentes y la actividad reciente. El número rojo de la barra lateral cuenta los avisos.
+El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
+
+- **Por zonas** (la de serie): una tarjeta por zona con su estado (*En orden*, *A revisar*, *Atención*), lo que más se hace y la actividad reciente contada en frases («ana subió Proyectos/plan.pdf»).
+- **Pendientes**: cada aviso como algo por hacer, de lo urgente (*Ahora*) a las *Sugerencias*, con su botón. Lo que no es urgente se puede **posponer** 1, 7 o 30 días: deja de salir para ti (en el número de la barra lateral también) hasta entonces, no para los demás administradores. Al lado, el programador de mantenimiento y lo pospuesto, que se puede volver a enseñar.
+- **Tendencias**: la actividad de los últimos 7 o 30 días, día a día, sacada de la auditoría: entradas, lo subido, las entradas fallidas, el espacio usado en el servidor, los archivos subidos por día y quién más trabaja con archivos.
+- **Espacio**: cada disco del servidor que usa StorageWeb y cada [ubicación](sistema/ubicaciones.md) con lo que le queda (y, con unos días de historia, cuántos días quedan al ritmo de ahora), las cuotas de más llena a menos, las copias de seguridad (también la de fuera del servidor y la próxima), la papelera y los enlaces activos.
+- **Seguridad**: la lista de comprobación de [*Estado de la seguridad*](seguridad/estado.md) (lo que falta y lo que está en orden), quién intenta entrar, la verificación en dos pasos, la API y la unidad de red, y la auditoría.
+
+Las ubicaciones remotas no se consultan al abrir el Resumen: lo hace una vez al día la tarea [*Espacio del almacenamiento*](sistema/mantenimiento.md), que también guarda la historia del espacio usado. Los discos del servidor sí se miran al momento.
 
 | Zona | Páginas de la aplicación | Documentación |
 |---|---|---|

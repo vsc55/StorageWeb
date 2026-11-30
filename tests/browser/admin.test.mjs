@@ -689,3 +689,17 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   assert.notDeepEqual(result.up, result.down);
   noErrors(page);
 });
+
+test("Resumen: las cinco vistas se abren desde su selector, con las barras pintadas y sin errores", async () => {
+  for (const [view, text] of [["pending", "Pospuestos"], ["trends", "Archivos subidos por día"],
+                              ["space", "Cuotas, de más llena a menos"], ["security", "Quién intenta entrar"],
+                              ["zones", "Lo que más se hace"]]) {
+    await page.go(`${BASE}/admin/`);
+    await page.navigating(`document.querySelector('.ov-tabs a[href$="view=${view}"]').click()`);
+    assert.ok(await page.evaluate(`document.body.textContent.includes(${JSON.stringify(text)})`), view);
+    assert.equal(await page.evaluate("document.querySelector('.ov-tab.active').getAttribute('aria-current')"), "page");
+    // las barras: la anchura la pone common.js (data-percent), nunca un style="" de la plantilla
+    assert.ok(await page.evaluate("[...document.querySelectorAll('.overview [data-percent]')].every((s) => s.style.width !== '')"));
+    noErrors(page);
+  }
+});

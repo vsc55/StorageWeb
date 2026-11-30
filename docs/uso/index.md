@@ -4,6 +4,7 @@ Esta guía es para las personas que usan StorageWeb para subir y descargar archi
 
 | Quiero… | Página |
 |---|---|
+| Ver de un vistazo mi espacio, mis compartidas, mis enlaces y lo nuevo; elegir qué sale al entrar | [Tu Inicio](inicio.md) |
 | Entrar, cambiar el idioma o el tema, activar la verificación en dos pasos, crear un token | [Entrar y tu cuenta](cuenta.md) |
 | Ver, editar, subir, descargar, mover o buscar archivos | [Trabajar con archivos](archivos.md) |
 | Dar un archivo o una carpeta a alguien sin cuenta, o recibir archivos suyos | [Compartir con un enlace](compartir.md) |

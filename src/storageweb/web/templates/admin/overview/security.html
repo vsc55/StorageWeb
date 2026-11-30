@@ -1,0 +1,72 @@
+{# Resumen · Seguridad: la lista de comprobación de «Estado de la seguridad» (core/posture.py), quién intenta entrar,
+   la verificación en dos pasos, la API y la auditoría #}
+{% from "admin/overview/_macros.html" import ring with context %}
+{% set sum = posture.posture_summary %}
+{% set checks = sum.ok + sum.warn + sum.bad %}
+{% set tiles = posture.tiles %}
+{% set failing = posture.posture|selectattr('state', 'in', ['bad', 'warn'])|list %}
+{% set fine = posture.posture|selectattr('state', 'equalto', 'ok')|list %}
+
+<div class="ov-two ov-two-wide">
+  <section class="ov-card ov-posture-card" aria-labelledby="se-pos">
+    <div class="ov-posture-ring">
+      {{ ring(sum.ok, checks, 132) }}
+      <strong class="ov-big">{{ _("%(ok)s of %(total)s", ok=sum.ok, total=checks) }}</strong>
+      <a class="small" href="{{ url_for('settings.section', name='security_status') }}">{{ _("Security status") }} →</a>
+    </div>
+    <div class="ov-posture-list">
+      <h2 class="ov-h3" id="se-pos">{{ _("What is missing to be well protected") if failing else _("Everything checked is in order") }}</h2>
+      {% for row in failing %}
+      <a class="ov-check ov-check-{{ row.state }}" href="{{ row.url }}">
+        <span><strong>{{ row.title }}</strong>{% if row.detail %} <span class="muted">· {{ row.detail }}</span>{% endif %}</span>
+        <span class="ov-check-state">{{ _("Bad") if row.state == 'bad' else _("Could be better") }}</span></a>
+      {% endfor %}
+      {% if fine %}<p class="muted small">{{ ngettext("And %(num)s in order: %(names)s.", "And %(num)s in order: %(names)s.", fine|length, names=fine|map(attribute='title')|join(', ')) }}</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="ov-card" aria-labelledby="se-in">
+    <h2 class="ov-h3" id="se-in">{{ _("Who tries to get in") }}</h2>
+    <dl class="ov-kv">
+      <dt>{{ _("Failed sign-ins (24 h)") }}</dt><dd>{{ tiles.failed.value }}</dd>
+      <dt>{{ _("Failed sign-ins (7 days)") }}</dt><dd>{{ failed_week }}</dd>
+      <dt>{{ _("Blocked sign-ins (24 h)") }}</dt><dd>{{ tiles.failed.blocked }}</dd>
+      <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}{% if tiles.bans.automatic %} · {{ ngettext("%(num)s automatic", "%(num)s automatic", tiles.bans.automatic) }}{% endif %}</dd>
+      <dt>{{ _("Open sessions") }}</dt><dd>{{ tiles.sessions.value }}{% if tiles.sessions.admins %} · {{ ngettext("%(num)s of an administrator", "%(num)s of administrators", tiles.sessions.admins) }}{% endif %}</dd>
+    </dl>
+    <a class="small" href="{{ url_for('settings.section', name='ips') }}">{{ _("Blocked IPs") }} →</a>
+  </section>
+</div>
+
+<div class="ov-grid3">
+  <section class="ov-card" aria-labelledby="se-mfa">
+    <h2 class="ov-h3" id="se-mfa">{{ _("Two-step verification") }}</h2>
+    <span><strong class="ov-big">{{ _("%(num)s of %(total)s", num=tiles.mfa.value, total=tiles.mfa.total) }}</strong> <span class="muted small">{{ _("accounts with a password have it") }}</span></span>
+    <div class="space-bar space-ok" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (tiles.mfa.value * 100 / tiles.mfa.total)|round|int if tiles.mfa.total else 0 }}">
+      <span data-percent="{{ (tiles.mfa.value * 100 / tiles.mfa.total)|round|int if tiles.mfa.total else 0 }}"></span></div>
+    <dl class="ov-kv">
+      <dt>{{ _("Administrators with it") }}</dt><dd>{{ _("%(num)s of %(total)s", num=admins_mfa, total=admins) }}</dd>
+      <dt>{{ _("Required for") }}</dt><dd>{{ {'off': _("nobody"), 'admins': _("administrators"), 'all': _("everybody")}.get(mfa_policy, mfa_policy) }}</dd>
+    </dl>
+    <a class="small" href="{{ url_for('settings.section', name='auth') }}#f-security-mfa_required">{{ _("Sign-in") }} →</a>
+  </section>
+  <section class="ov-card" aria-labelledby="se-api">
+    <h2 class="ov-h3" id="se-api">{{ _("API and network drive") }}</h2>
+    <dl class="ov-kv">
+      <dt>{{ _("API tokens") }}</dt><dd>{{ _("%(num)s valid", num=tiles.tokens.value) if api.tokens else _("off") }}</dd>
+      <dt>{{ _("Administration tokens") }}</dt><dd>{{ _("on") if api.admin_tokens else _("off") }}</dd>
+      <dt>{{ _("API explorer") }}</dt><dd>{{ _("on") if api.explorer else _("off") }}</dd>
+      <dt>{{ _("Network drive") }}</dt><dd>{% if not api.webdav %}{{ _("off") }}{% elif api.webdav_passwords %}{{ _("tokens or password") }}{% else %}{{ _("tokens only") }}{% endif %}</dd>
+    </dl>
+    <a class="small" href="{{ url_for('settings.section', name='clients') }}">{{ _("API and network drive") }} →</a>
+  </section>
+  <section class="ov-card" aria-labelledby="se-aud">
+    <h2 class="ov-h3" id="se-aud">{{ _("Audit log") }}</h2>
+    <dl class="ov-kv">
+      <dt>{{ _("Warnings or worse (7 days)") }}</dt><dd>{{ warnings_week }}</dd>
+      <dt>{{ _("Kept for") }}</dt><dd>{{ ngettext("%(num)s day", "%(num)s days", retention) if retention else _("ever") }}</dd>
+      <dt>{{ _("Forwarded to") }}</dt><dd>{% if syslog %}syslog{% if audit_file %} · {{ _("a file") }}{% endif %}{% elif audit_file %}{{ _("a file") }}{% else %}{{ _("nowhere") }}{% endif %}</dd>
+    </dl>
+    <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("Audit log") }} →</a>
+  </section>
+</div>

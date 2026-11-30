@@ -1,0 +1,106 @@
+{# Resumen · Por zonas (la de serie): el estado de cada zona, lo que más se hace y lo último que ha pasado #}
+{% from "admin/overview/_macros.html" import state_pill, meter, ring, event_line with context %}
+{% from "_ui.html" import empty_state with context %}
+{% set sum = posture.posture_summary %}
+{% set checks = sum.ok + sum.warn + sum.bad %}
+{% set tiles = posture.tiles %}
+
+<div class="ov-zones">
+  <section class="ov-card" aria-labelledby="zc-people">
+    <div class="ov-card-head"><h2 id="zc-people"><a href="{{ z.people.first.url() }}">{{ _("People") }}</a></h2>{{ state_pill(zone_state.people) }}</div>
+    <div class="ov-tiles">
+      <a class="ov-tile" href="{{ url_for('admin.users_index') }}"><strong>{{ user_counts.all }}</strong><span>{{ _("accounts") }}</span></a>
+      <a class="ov-tile" href="{{ url_for('settings.section', name='sessions') }}"><strong>{{ online }}</strong><span>{{ _("signed in now") }}</span></a>
+      <a class="ov-tile" href="{{ url_for('groups.index') }}"><strong>{{ groups }}</strong><span>{{ _("Groups") }}</span></a>
+    </div>
+    <dl class="ov-kv">
+      <dt>{{ _("Disabled") }}</dt><dd>{{ user_counts.disabled }}</dd>
+      <dt>{{ _("Sign-in") }}</dt><dd>{{ methods|join(' · ') if methods else _("no method enabled") }}</dd>
+      <dt>{{ _("Role of new accounts") }}</dt><dd>{{ default_role }}</dd>
+      {% if directory_at %}<dt>{{ _("Directory") }}</dt><dd>{{ _("checked %(when)s", when=directory_at|datetime) }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="ov-card" aria-labelledby="zc-access">
+    <div class="ov-card-head"><h2 id="zc-access"><a href="{{ z.access.first.url() }}">{{ _("Access") }}</a></h2>{{ state_pill(zone_state.access) }}</div>
+    {% if quotas %}
+    <ul class="ov-quota-list">
+      {% for q in quotas %}
+      <li><a href="{{ url_for('settings.section', name='quotas') }}">{{ q.label }}</a>
+        {% if q.percent is not none %}{{ meter(q.percent, q.level, _("Quota used: %(percent)s%%", percent=q.percent)) }}
+        <span class="ov-percent{% if q.level != 'ok' %} ov-percent-warn{% endif %}">{{ q.percent }} %</span>
+        {% else %}<span class="muted small">{{ _("not measured yet") }}</span><span></span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <dl class="ov-kv">
+      <dt>{{ _("Shared folders") }}</dt><dd><a href="{{ url_for('access.folders') }}">{{ shares }}</a></dd>
+      <dt>{{ _("Share links") }}</dt><dd>{{ ngettext("%(num)s active", "%(num)s active", links_active) }}</dd>
+      <dt>{{ _("Role «User»") }}</dt><dd title="{{ role_perms|join(', ') }}">{{ ngettext("%(num)s permission", "%(num)s permissions", role_perms|length) if role_perms else _("nothing") }}</dd>
+    </dl>
+  </section>
+
+  <section class="ov-card" aria-labelledby="zc-security">
+    <div class="ov-card-head"><h2 id="zc-security"><a href="{{ z.security.first.url() }}">{{ _("Security") }}</a></h2>{{ state_pill(zone_state.security) }}</div>
+    <a class="ov-posture" href="{{ url_for('settings.section', name='security_status') }}">{{ ring(sum.ok, checks) }}
+      <span><strong>{{ _("%(ok)s of %(total)s", ok=sum.ok, total=checks) }}</strong><br><span class="muted small">{{ _("checks in order") }}</span></span></a>
+    <dl class="ov-kv">
+      <dt>{{ _("Failed sign-ins (24 h)") }}</dt><dd>{{ tiles.failed.value }}</dd>
+      <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}</dd>
+      <dt>{{ _("Two-step verification") }}</dt><dd>{{ _("%(num)s of %(total)s", num=tiles.mfa.value, total=tiles.mfa.total) }}</dd>
+      <dt>{{ _("API tokens") }}</dt><dd>{{ tiles.tokens.value }}</dd>
+    </dl>
+  </section>
+
+  <section class="ov-card" aria-labelledby="zc-system">
+    <div class="ov-card-head"><h2 id="zc-system"><a href="{{ z.system.first.url() }}">{{ _("System") }}</a></h2>{{ state_pill(zone_state.system) }}</div>
+    {% if disk %}
+    <div class="ov-disk">
+      <span class="ov-disk-line"><span class="muted">{{ _("Server disk") }}</span><strong>{{ _("%(free)s free", free=disk.free|filesize) }}</strong></span>
+      {{ meter(disk.percent, disk.level, _("%(percent)s%% used", percent=disk.percent)) }}
+    </div>
+    {% endif %}
+    <dl class="ov-kv">
+      <dt>{{ _("Latest backup") }}</dt><dd>{% if backups.newest %}{{ backups.newest.created|datetime }}{% if backups.offsite and backups.offsite.ok %} · {{ _("also off-site") }}{% endif %}{% else %}{{ _("none yet") }}{% endif %}</dd>
+      <dt>{{ _("Scheduler") }}</dt><dd>{{ _("running") if scheduler.running else _("stopped") }}{% if scheduler.jobs %} · {{ ngettext("%(num)s job", "%(num)s jobs", scheduler.jobs) }}{% endif %}</dd>
+      <dt>{{ _("Trash") }}</dt><dd>{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</dd>
+      <dt>{{ _("Storage locations") }}</dt><dd>{{ locations }}</dd>
+      <dt>{{ _("Version") }}</dt><dd>{{ app_version }}</dd>
+    </dl>
+  </section>
+</div>
+
+<div class="ov-two">
+  <section aria-labelledby="qa-title">
+    <h2 class="section-label" id="qa-title">{{ _("Frequent tasks") }}</h2>
+    <div class="ov-actions">
+      <a class="ov-action" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+        <span><strong>{{ _("New user") }}</strong><small>{{ _("a local account") }}</small></span></a>
+      <a class="ov-action" href="{{ url_for('access.folders') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
+        <span><strong>{{ _("Give access to a folder") }}</strong><small>{{ _("to a group or a user") }}</small></span></a>
+      <a class="ov-action" href="{{ url_for('settings.section', name='backups') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>
+        <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest %}{{ _("latest: %(date)s", date=backups.newest.created|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
+      <a class="ov-action" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>
+        <span><strong>{{ _("Restore something deleted") }}</strong><small>{{ ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty") }}</small></span></a>
+      <a class="ov-action" href="{{ url_for('settings.section', name='ips') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
+        <span><strong>{{ _("Block an IP address") }}</strong><small>{{ ngettext("%(num)s blocked", "%(num)s blocked", tiles.bans.value) }}</small></span></a>
+      {% if explorer %}
+      <a class="ov-action" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>
+        <span><strong>{{ _("Explore the API") }}</strong><small>/api/v1/docs</small></span></a>
+      {% else %}
+      <a class="ov-action" href="{{ url_for('settings.section', name='sessions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>
+        <span><strong>{{ _("Who is signed in") }}</strong><small>{{ ngettext("%(num)s user now", "%(num)s users now", online) }}</small></span></a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section aria-labelledby="recent-title">
+    <div class="ov-section-head"><h2 class="section-label" id="recent-title">{{ _("Recent activity") }}</h2>
+      <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("All the audit log") }} →</a></div>
+    <ul class="ov-events">
+      {% for e in recent %}{{ event_line(e) }}{% else %}
+      <li class="list-empty">{{ empty_state('list', _("No activity yet"), None, compact=True) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>

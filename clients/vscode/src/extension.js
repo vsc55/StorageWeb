@@ -210,6 +210,10 @@ async function signInWithBrowser(url) {
 
 /** La vuelta del navegador: vscode://storageweb.storageweb-sync/auth?code=…&state=… @param {vscode.Uri} uri */
 function handleUri(uri) {
+  if (uri.path === "/connect") {
+    connectFromLink(uri.query);
+    return;
+  }
   if (uri.path !== "/auth") return;
   const { code, state, error } = parseCallback(uri.query);
   const pending = signIns.get(state);
@@ -394,10 +398,29 @@ async function acceptInsecure(url) {
   return pick === use;
 }
 
-async function addServerCommand() {
+/**
+ * «Abrir en VS Code» desde el Inicio de StorageWeb: ``vscode://storageweb.storageweb-sync/connect?server=<dirección>``.
+ * Nunca añade el servidor solo: abre el alta con la dirección puesta para confirmarla (un enlace de cualquier web
+ * podría traer otro servidor) y sigue como siempre (el navegador, sin copiar tokens). Si ya está, lo dice.
+ * @param {string} query
+ */
+async function connectFromLink(query) {
+  const url = normalizeUrl(new URLSearchParams(query || "").get("server") || "");
+  if (!url) return undefined;
+  const existing = store.list().find((p) => p.url === url);
+  if (existing) {
+    vscode.window.showInformationMessage(t("StorageWeb: {0} is already added.", store.title(existing)));
+    return existing;
+  }
+  return addServerCommand(url);
+}
+
+/** @param {string} [prefill] la dirección ya puesta (desde un enlace de StorageWeb), para confirmarla */
+async function addServerCommand(prefill) {
   const title = t("StorageWeb: add server");
   const url = await vscode.window.showInputBox({
-    title, prompt: t("Address of StorageWeb"), value: "https://", ignoreFocusOut: true,
+    title, prompt: t("Address of StorageWeb"), value: typeof prefill === "string" ? prefill : "https://",
+    ignoreFocusOut: true,
     validateInput: (v) => (normalizeUrl(v) ? null : t("For example https://files.company.com")),
   });
   if (!url) return undefined;

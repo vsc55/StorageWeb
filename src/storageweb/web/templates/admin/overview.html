@@ -1,30 +1,13 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Overview") }} · {{ app_name }}{% endblock %}
-{% macro links(zone) -%}
-<div class="zone-card-links">{% for p in zone.pages %}<a href="{{ p.url() }}">{{ p.label }}</a>{% endfor %}</div>
-{%- endmacro %}
-{# La tarjeta de una zona: su nombre con «Abrir», lo que diga el cuerpo del «{% call %}» y los enlaces a sus páginas #}
-{% macro zone_card(key) -%}
-{% set zone = z[key] %}
-<section class="zone-card" aria-labelledby="zc-{{ key }}">
-  <div class="zone-card-head"><h2 id="zc-{{ key }}"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ zone.icon }}"></use></svg></span>{{ zone.label }}</h2>
-    <a class="small" href="{{ zone.first.url() }}">{{ _("Open") }} →</a></div>
-  {{ caller() }}
-  {{ links(zone) }}
-</section>
-{%- endmacro %}
-{# Una tarea frecuente: icono, título y una línea de contexto #}
-{% macro quick_action(href, icon, title, note) -%}
-<a class="quick-action" href="{{ href }}"><span class="icon-box"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
-  <span><strong>{{ title }}</strong><small>{{ note }}</small></span></a>
-{%- endmacro %}
 {% block admin_content %}
+{# El Resumen (web/views/admin/overview.py): la cabecera, el selector de vistas y la línea de avisos son de todas; lo
+   de cada vista, en admin/overview/<vista>.html #}
 <div class="overview">
   <div class="overview-head">
     <div>
       <h1>{{ _("Overview") }}</h1>
-      <p class="muted small">{{ _("State of %(app)s and what needs your attention.", app=app_name) }}</p>
+      <p class="muted small">{{ hint }}</p>
     </div>
     <form class="search-box" method="get" action="{{ url_for('admin.search') }}" role="search" data-open-search>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
@@ -33,108 +16,28 @@
     </form>
   </div>
 
-  {% set urgent = alerts|rejectattr('level', 'equalto', 'info')|list %}
-  {% set notes = alerts|selectattr('level', 'equalto', 'info')|list %}
-  <section class="alert-list" aria-labelledby="alerts-title">
-    {% if urgent %}
-    <h2 class="section-label" id="alerts-title">{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</h2>
-    {% else %}
-    <h2 class="sr-only" id="alerts-title">{{ _("Notices") }}</h2>
-    <p class="all-good">{{ _("Everything is in order: nothing needs your attention.") }}</p>
-    {% endif %}
-    {% for a in urgent + notes %}
-    <div class="alert alert-{{ a.level }}">
-      <span class="alert-text"><strong>{{ a.title }}</strong>{% if a.detail %} <span class="muted">· {{ a.detail }}</span>{% endif %}</span>
-      <a class="btn btn-small{% if a.level == 'danger' %} btn-danger{% endif %}" href="{{ a.url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ a.action }}</a>
-    </div>
+  <nav class="ov-tabs" aria-label="{{ _('Overview view') }}">
+    {% for t in tabs %}
+    <a class="ov-tab{% if t.key == view %} active{% endif %}" href="{{ t.url }}"{% if t.key == view %} aria-current="page"{% endif %}>{{ t.label }}
+      {%- if t.count %} <span class="ov-count ov-count-{{ t.tone }}">{{ t.count }}</span>{% endif %}</a>
     {% endfor %}
+  </nav>
+
+  {% if view != 'pending' %}
+  {% set urgent = alerts|rejectattr('level', 'equalto', 'info')|list %}
+  {% if urgent %}
+  <section class="ov-strip ov-strip-{{ 'danger' if urgent|selectattr('level', 'equalto', 'danger')|list else 'warn' }}" aria-labelledby="alerts-title">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <h2 class="sr-only" id="alerts-title">{{ _("Notices") }}</h2>
+    <span><strong>{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</strong>
+      {%- for a in urgent[:3] %} · <a href="{{ a.url }}">{{ a.title }}</a>{% endfor %}{% if urgent|length > 3 %} …{% endif %}</span>
+    <a class="ov-strip-more" href="{{ url_for('admin.index', view='pending') }}">{{ _("See them in To do") }} →</a>
   </section>
+  {% else %}
+  <p class="all-good">{{ _("Everything is in order: nothing needs your attention.") }}</p>
+  {% endif %}
+  {% endif %}
 
-  <div class="zone-cards">
-    {% call zone_card('people') %}
-      <div class="stat-row">
-        <a class="stat" href="{{ url_for('admin.users_index') }}"><strong>{{ user_counts.all }}</strong>
-          <span>{{ _("Users") }}{% if user_counts.disabled %} · {{ ngettext("%(num)s disabled", "%(num)s disabled", user_counts.disabled) }}{% endif %}</span></a>
-        <a class="stat" href="{{ url_for('settings.section', name='sessions') }}"><strong>{{ online }}</strong>
-          <span>{{ _("signed in now") }}</span></a>
-        <a class="stat" href="{{ url_for('groups.index') }}"><strong>{{ groups }}</strong>
-          <span>{{ _("Groups") }}</span></a>
-      </div>
-    {% endcall %}
-
-    {% call zone_card('access') %}
-      <ul class="kv-list">
-        {% for row in shares[:5] %}
-        <li><a href="{{ url_for('access.folder', name=row.share.name) }}">{{ row.share.label }}</a>
-          {% if not row.exists %}<span class="text-danger">{{ _("does not exist") }}</span>
-          {% else %}<span>{{ ngettext("%(num)s entry", "%(num)s entries", row.entries|length) }}{% if row.share.read_only %} · {{ _("read only") }}{% endif %}</span>{% endif %}</li>
-        {% else %}
-        <li><span>{{ _("There are no shared folders.") }}</span><a href="{{ url_for('access.folder_new') }}">{{ _("New shared folder") }}</a></li>
-        {% endfor %}
-        {% if shares|length > 5 %}<li><span></span><a href="{{ url_for('access.folders') }}">{{ ngettext("and %(num)s more", "and %(num)s more", shares|length - 5) }}</a></li>{% endif %}
-        <li><a href="{{ url_for('settings.section', name='sharing') }}">{{ _("Share links") }}</a>
-          <span>{{ ngettext("%(num)s active", "%(num)s active", links_active) }}</span></li>
-        <li><span>{{ _("Role «User»") }}</span><span>{{ role_perms|join(', ') if role_perms else _("nothing") }}</span></li>
-      </ul>
-    {% endcall %}
-
-    {% call zone_card('security') %}
-      <ul class="kv-list">
-        <li><span>{{ _("Sign-in") }}</span><span>{{ methods|join(' · ') if methods else _("no method enabled") }}</span></li>
-        <li><span>{{ _("Failed sign-ins (24 h)") }}</span><span>{{ failed_logins }}</span></li>
-        <li><a href="{{ url_for('settings.section', name='ips') }}">{{ _("Blocked IPs") }}</a>
-          <span>{{ bans }}{% if auto_bans %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", auto_bans) }}){% endif %}</span></li>
-        <li><span>{{ _("API tokens") }}</span><span>{{ tokens }}</span></li>
-        <li><a href="{{ url_for('settings.section', name='auth') }}#f-security-mfa_required">{{ _("Two-step verification") }}</a>
-          <span>{{ mfa_policy }}</span></li>
-        <li><a href="{{ url_for('settings.section', name='vulnerabilities') }}">{{ _("Vulnerabilities") }}</a>
-          <span>{% if advisories_at %}{{ _("checked %(when)s", when=advisories_at|datetime) }}{% else %}{{ _("never checked") }}{% endif %}</span></li>
-      </ul>
-    {% endcall %}
-
-    {% call zone_card('system') %}
-      <ul class="kv-list">
-        <li><span>{{ _("Public address") }}</span><span>{{ public_url or _("not set") }}</span></li>
-        <li><a href="{{ url_for('settings.section', name='backups') }}">{{ _("Latest backup") }}</a>
-          <span>{% if newest_backup %}{{ newest_backup.created|datetime }} · {{ ngettext("%(num)s kept", "%(num)s kept", backup_count) }}{% else %}{{ _("none yet") }}{% endif %}</span></li>
-        <li><span>{{ _("Database") }}</span><span>{{ db_size|filesize }}</span></li>
-        <li><a href="{{ url_for('settings.section', name='trash') }}">{{ _("Trash") }}</a>
-          <span>{% if not trash.enabled %}{{ _("off") }}{% if trash.count %} · {% endif %}{% endif %}
-            {%- if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}
-            {%- if trash.near %} · {{ ngettext("%(num)s almost full", "%(num)s almost full", trash.near) }}{% endif %}
-            {%- elif trash.enabled %}{{ _("empty") }}{% endif %}</span></li>
-        <li><a href="{{ url_for('locations.index') }}">{{ _("Storage locations") }}</a><span>{{ locations }}</span></li>
-        <li><span>{{ _("Operations in the background") }}</span><span>{{ ngettext("%(num)s running", "%(num)s running", jobs_running) if jobs_running else _("none") }}</span></li>
-        <li><span>{{ _("Version") }}</span><span>StorageWeb {{ app_version }}</span></li>
-      </ul>
-    {% endcall %}
-  </div>
-
-  <section aria-labelledby="qa-title">
-    <h2 class="section-label" id="qa-title">{{ _("Frequent tasks") }}</h2>
-    <div class="quick-actions section-gap">
-      {{ quick_action(url_for('admin.user_new'), 'plus', _("New user"), _("a local user; Entra ID users are created on first sign-in")) }}
-      {{ quick_action(url_for('access.folders'), 'share', _("Give access to a folder"), _("to a group or a user")) }}
-      {{ quick_action(url_for('settings.section', name='sessions'), 'users', _("Who is signed in"), ngettext("%(num)s user now", "%(num)s users now", online)) }}
-      {{ quick_action(url_for('settings.section', name='backups'), 'download', _("Create a backup now"),
-                      _("latest: %(date)s", date=newest_backup.created|datetime) if newest_backup else _("none yet")) }}
-      {{ quick_action(url_for('settings.section', name='ips'), 'lock', _("Block an IP address"), ngettext("%(num)s blocked", "%(num)s blocked", bans)) }}
-      {{ quick_action(url_for('trash.index'), 'delete', _("Restore something deleted"),
-                      ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty")) }}
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="recent-title">
-    <div class="zone-card-head"><h2 class="section-label" id="recent-title">{{ _("Recent activity") }}</h2>
-      <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("All the audit log") }} →</a></div>
-    <ul class="kv-list section-gap">
-      {% for r in recent %}
-      <li><span><code>{{ r['action'] }}</code> {{ r['target'] or '' }} <span class="muted">· {{ r['username'] or '—' }}</span></span>
-        <span class="nowrap">{{ r['ts']|datetime }}</span></li>
-      {% else %}
-      <li class="list-empty">{{ empty_state('list', _("No activity yet"), None, compact=True) }}</li>
-      {% endfor %}
-    </ul>
-  </section>
+  {% include "admin/overview/" ~ view ~ ".html" %}
 </div>
 {% endblock %}

@@ -28,13 +28,13 @@ def test_overview_shows_alerts_and_zones(admin):
 
 
 def test_overview_has_the_trash_links_jobs_and_security(admin, tmp_path):
-    """Lo que se añadió después también sale en el Resumen: la papelera (cuánto hay y cuánto ocupa), los enlaces
-    activos, las ubicaciones, las tareas en marcha, la verificación en dos pasos y la última comprobación de
-    vulnerabilidades; y la tarea frecuente de restaurar algo borrado."""
+    """Lo que se añadió después también sale en el Resumen (vista Por zonas): la papelera (cuánto hay y cuánto
+    ocupa), los enlaces activos, las ubicaciones, el programador, la verificación en dos pasos y las comprobaciones
+    de la seguridad; y la tarea frecuente de restaurar algo borrado."""
     client, token = admin
-    html = visible(client.get("/admin/").get_data(as_text=True))
+    html = visible(client.get("/admin/?view=zones").get_data(as_text=True))
     for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Almacenamiento externo",
-                 "Tareas en segundo plano", "Verificación en dos pasos", "Vulnerabilidades", "nunca comprobado",
+                 "Programador", "Verificación en dos pasos", "comprobaciones en orden",
                  "Restaurar algo borrado", "la papelera está vacía"):
         assert text in html, text
     home = tmp_path / "data" / "homes" / "root"

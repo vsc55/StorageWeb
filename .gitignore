@@ -16,3 +16,6 @@ site/
 
 # Ajustes personales de VS Code (tasks.json, launch.json y extensions.json sí se comparten)
 .vscode/settings.json
+
+# El .vsix que el empaquetado mete en el paquete (packaging/build.sh, Dockerfile)
+src/storageweb/web/static/downloads/

@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.7.3
+
+- **«Abrir en VS Code» desde el Inicio de StorageWeb:** el enlace `vscode://storageweb.storageweb-sync/connect?server=<dirección>` abre el alta de servidor con la dirección ya puesta (para confirmarla: nunca se añade sola) y sigue como siempre, con el inicio de sesión en el navegador. Si el servidor ya estaba añadido, lo dice.
+
 ## 0.7.2
 
 - **Servidores por http:** al añadir uno (o cambiar su dirección) que no sea este equipo, avisa de que el token viajaría sin cifrar y cualquiera en la red podría leerlo; solo se usa si se acepta. Mejor siempre `https://`.

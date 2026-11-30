@@ -682,3 +682,18 @@ test("«Iniciar sesión otra vez» en un servidor donde nunca se entró con Wind
     env.done();
   }
 });
+
+test("enlace «Abrir en VS Code» (vscode://…/connect?server=…): el alta con la dirección puesta, nunca sola", async () => {
+  const { vscode, registered, extension } = load();
+  const asked = [];
+  vscode.window.showInputBox = async (options) => { asked.push(options.value); return undefined; };
+  registered.uriHandler.handleUri(vscode.Uri.parse(
+    "vscode://storageweb.storageweb-sync/connect?server=" + encodeURIComponent("https://files.example.com/")));
+  for (let i = 0; i < 5 && !asked.length; i++) await new Promise((r) => setImmediate(r));
+  assert.deepEqual(asked, ["https://files.example.com"], "se pregunta, con la dirección ya puesta");
+  // Sin dirección o con una que no lo es: nada
+  registered.uriHandler.handleUri(vscode.Uri.parse("vscode://storageweb.storageweb-sync/connect?server=javascript%3Aalert(1)"));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(asked.length, 1);
+  extension.deactivate();
+});

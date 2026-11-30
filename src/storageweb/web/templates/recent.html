@@ -87,7 +87,7 @@
   {% endcall %}
   {% else %}
   {% call empty_state('recent', _("Nothing recent yet"), _("The files you open, download or upload from the web will appear here."), id='recent-empty-title') %}
-    <a class="btn" href="{{ url_for('files.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
+    <a class="btn" href="{{ url_for('files.browse', root='home', sub='') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
   {% endcall %}
   {% endif %}
 </div>

@@ -1,0 +1,78 @@
+{# Resumen · Espacio: los discos del servidor (al momento), cada ubicación (lo que anotó la tarea storage_usage), las
+   cuotas de más llena a menos, las copias, la papelera y los enlaces #}
+{% from "admin/overview/_macros.html" import meter, state_pill with context %}
+{% set sp = s %}
+
+<section aria-labelledby="sp-where">
+  <div class="ov-section-head"><h2 class="section-label" id="sp-where">{{ _("Storage") }}</h2>
+    {% if sp.measured %}<span class="muted small">{{ _("Locations measured %(when)s", when=sp.measured|datetime) }}</span>{% endif %}</div>
+  <div class="ov-grid3">
+    {% for d in sp.disks %}
+    <div class="ov-card">
+      <div class="ov-card-head"><strong>{{ _("Server disk") }} <span class="muted small">{{ d.mount }}</span></strong>{{ state_pill('warn' if d.level == 'warn' else 'ok') }}</div>
+      <span><strong class="ov-big">{{ d.free|filesize }}</strong> <span class="muted small">{{ _("free of %(total)s", total=d.total|filesize) }}</span></span>
+      {{ meter(d.percent, d.level, _("%(percent)s%% used", percent=d.percent)) }}
+      <span class="muted small">{{ d.uses|join(', ') }}{% if loop.first and sp.days_left %} · {{ ngettext("about %(num)s day left at this rate", "about %(num)s days left at this rate", sp.days_left) }}{% endif %}</span>
+    </div>
+    {% endfor %}
+    {% for loc in sp.locations %}
+    <div class="ov-card">
+      <div class="ov-card-head"><strong>{{ loc.label }} <span class="muted small">{{ loc.type|upper }}</span></strong>
+        {% if loc.ok is not defined %}<span class="ov-pill ov-pill-info">{{ _("Not measured yet") }}</span>
+        {% elif loc.ok %}{{ state_pill(loc.level or 'ok') }}{% else %}<span class="ov-pill ov-pill-bad">{{ _("Did not answer") }}</span>{% endif %}</div>
+      {% if loc.total %}
+      <span><strong class="ov-big">{{ loc.free|filesize }}</strong> <span class="muted small">{{ _("free of %(total)s", total=loc.total|filesize) }}</span></span>
+      {{ meter(loc.percent, loc.level, _("%(percent)s%% used", percent=loc.percent)) }}
+      {% elif loc.unlimited %}<span class="muted small">{{ _("Storage without a fixed size (object storage).") }}</span>
+      {% elif loc.error %}<span class="small text-danger">{{ loc.error }}</span>
+      {% else %}<span class="muted small">{{ _("It does not say how much space it has.") }}</span>{% endif %}
+      <span class="muted small">{{ loc.where }}{% if loc.uses %} · {{ loc.uses|join(', ') }}{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="ov-two ov-two-wide">
+  <section class="ov-card" aria-labelledby="sp-quota">
+    <div class="ov-section-head"><h2 class="ov-h3" id="sp-quota">{{ _("Quotas, from the fullest") }}</h2>
+      <a class="small" href="{{ url_for('settings.section', name='quotas') }}">{{ _("Quotas") }} →</a></div>
+    {% if sp.quotas %}
+    <div class="table-wrap"><table class="files" data-plain>
+      <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("Usage") }}</th><th class="num">{{ _("Used") }}</th></tr></thead>
+      <tbody>
+        {% for q in sp.quotas[:8] %}
+        <tr><td>{{ q.label }}{% if q.home %} <span class="muted small">· {{ _("personal") }}</span>{% endif %}</td>
+          <td>{% if q.percent is not none %}<span class="ov-meter-row">{{ meter(q.percent, q.level) }}<span class="ov-percent{% if q.level != 'ok' %} ov-percent-warn{% endif %}">{{ q.percent }} %</span></span>
+            {% else %}<span class="muted small">{{ _("not measured yet") }}</span>{% endif %}</td>
+          <td class="num nowrap">{% if q.used is not none %}{{ q.used|filesize }} / {% endif %}{{ q.limit|filesize }}</td></tr>
+        {% endfor %}
+      </tbody></table></div>
+    {% if sp.quotas|length > 8 %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", sp.quotas|length - 8) }}</p>{% endif %}
+    {% else %}
+    <p class="muted small">{{ _("No folder has a quota.") }}</p>
+    {% endif %}
+  </section>
+
+  <div class="ov-aside">
+    <section class="ov-card" aria-labelledby="sp-bk">
+      <div class="ov-section-head"><h2 class="ov-h3" id="sp-bk">{{ _("Backups") }}</h2><a class="small" href="{{ url_for('settings.section', name='backups') }}">{{ _("Open") }} →</a></div>
+      {% if backups.newest %}
+      <p class="small">{{ _("Latest: %(when)s · %(size)s", when=backups.newest.created|datetime, size=backups.newest.size|filesize) }}</p>
+      {% else %}<p class="small text-danger">{{ _("There is no backup yet.") }}</p>{% endif %}
+      {% if backups.offsite_on %}
+      <p class="small">{% if backups.offsite and backups.offsite.ok %}{{ _("Copied off-site %(when)s", when=backups.offsite.at|datetime) }}
+        {% elif backups.offsite %}<span class="text-danger">{{ _("The off-site copy failed: %(error)s", error=backups.offsite.error) }}</span>
+        {% else %}{{ _("Not copied off-site yet") }}{% endif %}</p>
+      {% else %}<p class="small muted">{{ _("No off-site copy configured.") }}</p>{% endif %}
+      {% if backups.next %}<p class="small muted">{{ _("Next backup: %(when)s", when=backups.next|datetime) }}</p>{% endif %}
+    </section>
+    <section class="ov-card" aria-labelledby="sp-tr">
+      <div class="ov-section-head"><h2 class="ov-h3" id="sp-tr">{{ _("Trash") }}</h2><a class="small" href="{{ url_for('trash.index') }}">{{ _("Open") }} →</a></div>
+      <p class="small">{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</p>
+    </section>
+    <section class="ov-card" aria-labelledby="sp-ln">
+      <div class="ov-section-head"><h2 class="ov-h3" id="sp-ln">{{ _("Shared outside") }}</h2><a class="small" href="{{ url_for('settings.section', name='sharing') }}">{{ _("Share links") }} →</a></div>
+      <p class="small">{{ ngettext("%(num)s active link", "%(num)s active links", links_active) }}</p>
+    </section>
+  </div>
+</div>

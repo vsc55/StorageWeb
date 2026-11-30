@@ -22,6 +22,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento externo* |
 | Uso de las cuotas | Vuelve a medir cuánto usa cada carpeta con cuota (las que llevan más sin medirse primero, como mucho 5 minutos por vez), para recoger lo que otros cambien directamente en el almacenamiento; su intervalo es también cuándo una medida se considera vieja | cada hora | | *Acceso → Cuotas* |
 | Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | *Sistema → Vista previa* |
+| Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda la historia de lo usado para el Resumen | cada día | | *Resumen → Espacio* |
 | Enlaces para compartir | Purga los enlaces revocados y caducados, y su historial antiguo | cada día | | *Acceso → Enlaces para compartir* |
 | Limpieza de la papelera | Elimina para siempre lo que pasa de los días o del tamaño de la papelera | cada hora | | *Sistema → Papelera* |
 | Comprobar la papelera | Saca de la papelera lo que ya no está en el almacenamiento y recupera lo huérfano de `.sw-trash` | cada hora | | *Sistema → Papelera* |

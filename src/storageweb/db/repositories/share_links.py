@@ -152,3 +152,19 @@ def purge_events(conn: Connection, before: str) -> int:
     cur = conn.execute("DELETE FROM share_link_events WHERE at < ?", (before,))
     conn.commit()
     return cur.rowcount
+
+
+def owner_counts(conn: Connection, owner: str, since_iso: str) -> dict[str, int]:
+    """``{suceso: cuántos}`` de los enlaces de ``owner`` desde ``since_iso`` (descargas, ZIP y subidas)."""
+    return {row[0]: row[1] for row in conn.execute(
+        """SELECT event, COUNT(*) FROM share_link_events WHERE owner = ? AND at >= ?
+           AND event IN ('download', 'zip', 'upload') GROUP BY event""", (owner, since_iso))}
+
+
+def downloads_by_link(conn: Connection, owner: str, since_iso: str, limit: int) -> list:
+    """Las descargas de cada enlace de ``owner`` desde ``since_iso``: ``link_uid``, ``target``, ``n`` y ``ts`` (la
+    última), lo más nuevo primero."""
+    return conn.execute(
+        """SELECT link_uid, MAX(target) AS target, COUNT(*) AS n, MAX(at) AS ts FROM share_link_events
+           WHERE owner = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
+           ORDER BY ts DESC LIMIT ?""", (owner, since_iso, limit)).fetchall()

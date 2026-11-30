@@ -130,12 +130,22 @@ def maintenance_state() -> dict:
 def admin_alerts() -> list[dict]:
     """Avisos para los administradores, con el enlace a la página donde se resuelven.
 
-    Se calculan una vez por petición; los usan el Resumen, el número de la barra lateral y el banner.
+    Se calculan una vez por petición; los usan el Resumen, el número de la barra lateral y el banner. Los que este
+    administrador ha pospuesto (vista «Pendientes») no están: van en :func:`admin_alerts_snoozed`.
     """
     if "admin_alerts" not in g:
         from . import nav  # noqa: PLC0415 (nav necesita el contexto de la aplicación ya creado)
         found = alerts.collect(settings(), boot_config(), maintenance_state(), runtime().locked(),
                                network_diagnosis())
-        g.admin_alerts = [{**a, "url": nav.PAGES[a["page"]].url() + (f"#{a['anchor']}" if a["anchor"] else "")}
-                          for a in found]
+        found = [{**a, "url": nav.PAGES[a["page"]].url() + (f"#{a['anchor']}" if a["anchor"] else "")}
+                 for a in found]
+        user = g.get("user")
+        snoozed = alerts.snoozed(get_db(), user["id"]) if user is not None else {}
+        g.admin_alerts, g.admin_alerts_snoozed = alerts.split_snoozed(found, snoozed)
     return g.admin_alerts
+
+
+def admin_alerts_snoozed() -> list[dict]:
+    """Los avisos que el administrador de la petición ha pospuesto, con ``until``."""
+    admin_alerts()
+    return g.admin_alerts_snoozed

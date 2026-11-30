@@ -548,3 +548,34 @@ test("explorador de la API: Scalar carga la especificación de este servidor sin
   assert.equal(await page.evaluate("document.body.innerText.includes('Ask AI')"), false);
   noErrors(page);
 });
+
+test("inicio: personalizar quita, añade y ordena las piezas; «Hecho» lo guarda y «Restablecer» vuelve a las de serie", async () => {
+  await page.go(`${BASE}/home`);
+  const shown = "Array.from(document.querySelectorAll('.home-w')).filter((w) => !w.hidden && getComputedStyle(w).display !== 'none').map((w) => w.dataset.key).join(',')";
+  const before = await page.evaluate(shown);
+  assert.ok(before.includes("space") && before.includes("fav"), before);
+  await page.evaluate("document.querySelector('[data-home=toggle]').click()");
+  await page.waitFor("document.getElementById('home').classList.contains('is-editing')");
+  // Quitar «Favoritos», añadir «Dónde has entrado» (al final) y subir «Mi carpeta» un puesto
+  await page.evaluate("document.querySelector('#w-fav [data-remove]').click()");
+  await page.evaluate("document.querySelector('.home-add[data-add=devices]').click()");
+  await page.evaluate("document.querySelector('#w-space [data-move=\"-1\"]').click()");
+  assert.equal(await page.evaluate("!!document.querySelector('.home-add[data-add=fav]:not([hidden])')"), true);
+  await page.evaluate("document.querySelector('[data-home=toggle]').click()");
+  await page.waitFor("!!document.querySelector('.toast')");
+  await page.go(`${BASE}/home`);
+  const after = (await page.evaluate(shown)).split(",");
+  assert.ok(!after.includes("fav") && after[after.length - 1] === "devices", after.join(","));
+  const order = before.split(",").filter((k) => k !== "fav");
+  const i = order.indexOf("space");
+  [order[i - 1], order[i]] = [order[i], order[i - 1]];
+  assert.deepEqual(after.slice(0, -1), order);
+  // Restablecer: las de serie, y se guarda como tales
+  await page.evaluate("document.querySelector('[data-home=toggle]').click()");
+  await page.evaluate("document.querySelector('[data-home=reset]').click()");
+  await page.evaluate("document.querySelector('[data-home=toggle]').click()");
+  await page.waitFor("!!document.querySelector('.toast')");
+  await page.go(`${BASE}/home`);
+  assert.equal(await page.evaluate(shown), before);
+  noErrors(page);
+});

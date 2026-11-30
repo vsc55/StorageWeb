@@ -43,7 +43,7 @@ def test_locked_fields_are_shown_disabled(locked_app):
     html = client.get("/admin/settings/system").get_data(as_text=True)
     assert "<code>STORAGEWEB_AUTH__ENTRA__CLIENT_ID</code>" in html
     assert "Carpetas compartidas</a>" not in html          # las carpetas no son ajustes: se bloquea cada una
-    html = client.get("/admin/").get_data(as_text=True)
+    html = client.get("/admin/?view=pending").get_data(as_text=True)      # un aviso informativo: en Pendientes
     assert "2 ajustes están bloqueados" in html
 
 

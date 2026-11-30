@@ -186,5 +186,6 @@
   "Use the new one": "Usar la nueva",
   "StorageWeb: {0} now asks for a different Microsoft application to sign in with your Windows account. Use it only if the administrator changed the application; otherwise, sign in with the browser.": "StorageWeb: {0} pide ahora otra aplicación de Microsoft para entrar con tu cuenta de Windows. Úsala solo si el administrador cambió la aplicación; si no, entra con el navegador.",
   "Use it anyway": "Usarlo igualmente",
-  "{0} does not use HTTPS: the API token would travel unencrypted and anyone on the network could read it and use your files. Use HTTPS unless it is a test server.": "{0} no usa HTTPS: el token de API viajaría sin cifrar y cualquiera en la red podría leerlo y entrar en tus archivos. Usa HTTPS salvo que sea un servidor de pruebas."
+  "{0} does not use HTTPS: the API token would travel unencrypted and anyone on the network could read it and use your files. Use HTTPS unless it is a test server.": "{0} no usa HTTPS: el token de API viajaría sin cifrar y cualquiera en la red podría leerlo y entrar en tus archivos. Usa HTTPS salvo que sea un servidor de pruebas.",
+  "StorageWeb: {0} is already added.": "StorageWeb: {0} ya está añadido."
 }

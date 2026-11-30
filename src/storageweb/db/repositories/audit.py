@@ -83,3 +83,18 @@ def count(conn: Connection, username: str | None = None, action: str | None = No
 def count_since(conn: Connection, action: str, since_iso: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = ? AND ts >= ?",
                         (action, since_iso)).fetchone()[0]
+
+
+def by_others_in_roots(conn: Connection, roots, actions, since_iso: str, username: str, limit: int) -> list:
+    """Lo último que han hecho otras personas (no ``username`` ni el sistema) con ``actions`` en las carpetas de
+    StorageWeb ``roots`` (objetivo ``<raíz>:/…``) desde ``since_iso``, lo más nuevo primero (el Inicio, core/home)."""
+    roots, actions = list(roots), list(actions)
+    if not roots or not actions:
+        return []
+    likes = " OR ".join("target LIKE ?" for _ in roots)       # «_» casa con cualquiera: quien llama mira la raíz
+    marks = ", ".join("?" for _ in actions)
+    return conn.execute(
+        f"""SELECT ts, username, action, target FROM audit_log
+            WHERE ts >= ? AND action IN ({marks}) AND username IS NOT NULL AND username <> ? AND ({likes})
+            ORDER BY id DESC LIMIT ?""",  # noqa: S608 (solo marcadores)
+        [since_iso, *actions, username, *(f"{name}:/%" for name in roots), limit]).fetchall()

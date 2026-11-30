@@ -79,6 +79,7 @@ nav:
       - Arranque rápido: empezar/arranque-rapido.md
   - Guía de uso:
       - uso/index.md
+      - Tu Inicio: uso/inicio.md
       - Entrar y tu cuenta: uso/cuenta.md
       - Trabajar con archivos: uso/archivos.md
       - Compartir con un enlace: uso/compartir.md

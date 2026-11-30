@@ -16,11 +16,15 @@ FROM python:${PYTHON_VERSION}-slim AS build
 ARG VERSION=""
 ARG EXTRAS
 WORKDIR /src
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
+# La extensión de VS Code, empaquetada dentro (el Inicio de cada persona la ofrece para descargar)
+COPY clients/vscode ./clients/vscode
 RUN if [ -n "$VERSION" ]; then \
         sed -i "s/^__version__ = .*/__version__ = \"$VERSION\"/" src/storageweb/__init__.py; \
     fi \
+ && python -c "import importlib.util as u; s = u.spec_from_file_location('vsix', 'src/storageweb/vsix.py'); \
+m = u.module_from_spec(s); s.loader.exec_module(m); print(m.build(m.BUNDLED))" \
  && pip wheel --no-cache-dir --disable-pip-version-check --wheel-dir /wheels ".${EXTRAS:+[$EXTRAS]}"
 
 # --------------------------------------------------------------------------- runtime

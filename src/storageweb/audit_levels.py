@@ -17,7 +17,8 @@ LEVELS = ("debug", "info", "warning", "error", "critical")
 RANK = {level: i for i, level in enumerate(LEVELS)}
 
 DEBUG = frozenset({"favorite_added", "favorite_removed", "preference_changed", "folder_listed", "search",
-                   "mfa_enrol_started", "upload_started", "recent_removed", "recent_cleared"})
+                   "mfa_enrol_started", "upload_started", "recent_removed", "recent_cleared", "alert_snoozed",
+                   "alert_unsnoozed"})
 WARNING = frozenset({"login_failed", "login_wait", "link_password_failed", "mfa_failed", "login_denied", "password_change_failed", "user_rename_failed",
                      "entra_app_register_failed", "access_denied", "csrf_rejected", "mfa_disabled", "passkey_removed", "password_reset_by_admin",
                      "quota_exceeded", "download_cut", "trash_missing", "upload_failed"})

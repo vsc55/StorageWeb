@@ -1,0 +1,60 @@
+{# Resumen · Tendencias: la actividad de los últimos 7 o 30 días, día a día (core.overview.trends, de la auditoría) #}
+{% from "admin/overview/_macros.html" import spark with context %}
+<div class="ov-period">
+  <nav class="ov-seg" aria-label="{{ _('Period') }}">
+    {% for d in periods %}<a href="{{ url_for('admin.index', view='trends', days=d) }}"{% if d == t.days %} class="active" aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", d) }}</a>{% endfor %}
+  </nav>
+</div>
+
+<div class="ov-kpis">
+  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='login') }}">
+    <span class="muted small">{{ _("Sign-ins") }}</span>
+    <span class="ov-kpi-row"><strong>{{ t.logins.total }}</strong>{{ spark(t.logins.points, _("Sign-ins per day")) }}</span>
+    <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", t.logins.people) }}
+      {%- if t.logins.change is not none %} · {{ _("%(change)s%% than the previous period", change=('+' if t.logins.change > 0 else '') ~ t.logins.change) }}{% endif %}</span>
+  </a>
+  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='upload') }}">
+    <span class="muted small">{{ _("Uploaded") }}</span>
+    <span class="ov-kpi-row"><strong>{{ t.uploads.bytes|filesize }}</strong>{{ spark(t.uploads.points, _("Uploaded per day")) }}</span>
+    <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", t.uploads.total) }} · {{ ngettext("%(num)s download", "%(num)s downloads", t.downloads.total) }}</span>
+  </a>
+  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='login_failed') }}">
+    <span class="muted small">{{ _("Failed sign-ins") }}</span>
+    <span class="ov-kpi-row"><strong>{{ t.failed.total }}</strong>{{ spark(t.failed.points, _("Failed sign-ins per day")) }}</span>
+    <span class="muted small">{{ _("at most %(num)s in a day", num=t.failed.worst) }}</span>
+  </a>
+  <a class="ov-card ov-kpi" href="{{ url_for('admin.index', view='space') }}">
+    <span class="muted small">{{ _("Space used on the server") }}</span>
+    <span class="ov-kpi-row"><strong>{{ used|filesize }}</strong>{{ spark(used_points, _("Space used per day")) }}</span>
+    <span class="muted small">{% if grew is not none %}{{ _("%(sign)s%(size)s in %(num)s days", sign='+' if grew >= 0 else '−', size=(grew|abs)|filesize, num=t.days) }} · {% endif %}{{ _("%(free)s free", free=free|filesize) }}</span>
+  </a>
+</div>
+
+<div class="ov-two ov-two-wide">
+  <section class="ov-card" aria-labelledby="tr-up">
+    <div class="ov-section-head"><h2 class="ov-h3" id="tr-up">{{ _("Files uploaded per day") }}</h2>
+      {% if t.uploads.busiest %}<span class="muted small">{{ _("busiest day: %(day)s", day=t.uploads.busiest|date('medium')) }}</span>{% endif %}</div>
+    {% set n = t.uploads.bars|length %}
+    <svg class="ov-bars" viewBox="0 0 {{ n * 10 }} 100" preserveAspectRatio="none" role="img"
+         aria-label="{{ _('Files uploaded per day, %(total)s in total', total=t.uploads.total) }}">
+      {% for h in t.uploads.bars %}<rect x="{{ loop.index0 * 10 + 1.5 }}" width="7" y="{{ 100 - h }}" height="{{ h }}"><title>{{ t.labels[loop.index0]|date('medium') }}: {{ t.uploads['values'][loop.index0] }}</title></rect>{% endfor %}
+    </svg>
+    <div class="ov-bar-labels" aria-hidden="true">{% for d in t.labels %}<span>{{ d[8:10]|int }}</span>{% endfor %}</div>
+  </section>
+
+  <section class="ov-card" aria-labelledby="tr-top">
+    <h2 class="ov-h3" id="tr-top">{{ _("Who uses it most") }}</h2>
+    {% if t.top %}
+    <ol class="ov-top">
+      {% for row in t.top %}
+      <li><a href="{{ url_for('admin.audit_log', user=row.username) }}" title="{{ row.username }}">{{ row.username }}</a>
+        <span class="muted">{{ row.count }}</span>
+        <div class="space-bar space-ok" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></div></li>
+      {% endfor %}
+    </ol>
+    <p class="muted small">{{ _("Actions with files (upload, download, rename, delete…) in the period.") }}</p>
+    {% else %}
+    <p class="muted small">{{ _("No activity with files in the period.") }}</p>
+    {% endif %}
+  </section>
+</div>

@@ -1,0 +1,42 @@
+{# Piezas de las vistas del Resumen #}
+
+{# El estado de una zona o de algo: ok | warn | bad #}
+{% macro state_pill(state) -%}
+<span class="ov-pill ov-pill-{{ state }}">{% if state == 'ok' %}{{ _("In order") }}{% elif state == 'warn' %}{{ _("To review") }}{% else %}{{ _("Attention") }}{% endif %}</span>
+{%- endmacro %}
+
+{# Una barra de porcentaje (la anchura la pone common.js: la CSP no deja style="") #}
+{% macro meter(percent, level='ok', label='') -%}
+<div class="space-bar space-{{ 'danger' if level in ('over', 'bad') else ('warn' if level == 'warn' else 'ok') }}" role="meter"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [percent or 0, 100]|min }}"{% if label %} aria-label="{{ label }}"{% endif %}>
+  <span data-percent="{{ [percent or 0, 100]|min }}"></span></div>
+{%- endmacro %}
+
+{# Un anillo con cuántas comprobaciones están en orden (r = 17: la circunferencia, 106,8) #}
+{% macro ring(ok, total, size=44) -%}
+{% set dash = (106.8 * ok / total) if total else 0 %}
+<svg class="ov-ring" width="{{ size }}" height="{{ size }}" viewBox="0 0 44 44" role="img"
+     aria-label="{{ _('%(ok)s of %(total)s checks in order', ok=ok, total=total) }}">
+  <circle cx="22" cy="22" r="17" fill="none" class="ov-ring-track" stroke-width="6"></circle>
+  <circle cx="22" cy="22" r="17" fill="none" class="ov-ring-fill" stroke-width="6" stroke-linecap="round"
+          stroke-dasharray="{{ '%.1f'|format(dash) }} 107" transform="rotate(-90 22 22)"></circle>
+</svg>
+{%- endmacro %}
+
+{# Una línea pequeña (los puntos, de core.overview.sparkline) #}
+{% macro spark(points, label) -%}
+{% if points %}<svg class="ov-spark" width="120" height="32" viewBox="0 0 120 32" role="img" aria-label="{{ label }}">
+  <polyline points="{{ points }}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>{% endif %}
+{%- endmacro %}
+
+{# Un suceso de la auditoría en una frase (core.overview.sentence) #}
+{% macro event_line(e) -%}
+<li class="ov-event ov-event-{{ e.level }}">
+  <span class="ov-dot" aria-hidden="true"></span>
+  <span class="ov-event-text">
+    {%- if e.who %}<strong>{{ e.who }}</strong> {% endif -%}
+    {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif -%}
+  </span>
+  <span class="muted nowrap">{{ e.ts|datetime }}</span>
+</li>
+{%- endmacro %}

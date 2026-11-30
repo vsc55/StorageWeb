@@ -60,8 +60,13 @@
       {{ brand_logo() }}
       <span class="sr-only">{{ app_name }}</span>
     </a>
+    {# Inicio (web/views/home.py): lo de cada persona en piezas; «/» lleva aquí #}
+    <a class="rail-item{% if request.blueprint == 'home' %} active{% endif %}" href="{{ url_for('home.index') }}"
+       {% if request.blueprint == 'home' %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span class="rail-label">{{ _("Home") }}</span>
+    </a>
     {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' %}
-    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.index') }}"
+    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.browse', root='home', sub='') }}"
        {% if on_files %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="rail-label">{{ _("Files") }}</span>
     </a>
@@ -81,7 +86,7 @@
       {% set on_overview = nav_page and nav_page.key == 'overview' %}
       <a class="rail-item{% if on_overview %} active{% endif %}" href="{{ url_for('admin.index') }}"
          {% if on_overview %}aria-current="page"{% endif %}>
-        <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span class="rail-label">{{ _("Overview") }}</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg><span class="rail-label">{{ _("Overview") }}</span>
         {% if admin_alert_count %}<span class="rail-badge" title="{{ ngettext('%(num)s notice', '%(num)s notices', admin_alert_count) }}">{{ admin_alert_count }}</span>{% endif %}
       </a>
       {% for zone in nav_zones %}

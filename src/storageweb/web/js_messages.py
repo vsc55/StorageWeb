@@ -10,6 +10,8 @@ from ..i18n import N_, gettext
 
 JS_MESSAGES = [
     N_("Are you sure?"),
+    N_("Your Home is saved."),
+    N_("Could not save your Home: try again."),
     N_("Added: %(name)s"),
     N_("You cannot write in this folder."),
     N_("A folder cannot go inside itself."),
