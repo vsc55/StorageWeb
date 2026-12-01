@@ -3,12 +3,23 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Callable
 from sqlite3 import Connection
 
 from ..connection import now_iso
 from ... import audit_levels, metrics, siem
 
 _log = logging.getLogger(__name__)
+
+# Quien quiere enterarse de cada evento ya guardado (las notificaciones, core/notify/): ``fn(conn, event)`` con el
+# diccionario de ``siem.event_of``. Lo registra el módulo que escucha al importarse; aquí no se sabe quién es.
+LISTENERS: list[Callable[[Connection, dict], None]] = []
+
+
+def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict], None]:
+    if fn not in LISTENERS:
+        LISTENERS.append(fn)
+    return fn
 
 
 def log(conn: Connection, action: str, target: str | None = None, *, username: str | None = None,
@@ -22,7 +33,8 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
     if not audit_levels.recorded(level):
         return
     ts = now_iso()
-    siem.emit(siem.event_of(ts, username, action, target, ip, detail, level))   # a la cola del SIEM, si lo hay
+    event = siem.event_of(ts, username, action, target, ip, detail, level)
+    siem.emit(event)   # a la cola del SIEM, si lo hay
     try:
         conn.execute(
             "INSERT INTO audit_log (ts, username, action, target, ip, detail, level) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -31,6 +43,11 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         conn.commit()
     except sqlite3.Error:
         _log.exception("No se pudo escribir en audit_log")
+    for listener in LISTENERS:
+        try:
+            listener(conn, event)
+        except Exception:  # noqa: BLE001 (quien escucha nunca rompe la operación auditada)
+            _log.exception("Audit listener failed")
 
 
 def for_user(conn: Connection, username: str, limit: int = 10) -> list:

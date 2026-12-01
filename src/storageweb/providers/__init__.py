@@ -4,6 +4,7 @@
 * ``pam/``   — usuarios del sistema operativo
 * ``entra/`` — Microsoft Entra ID: SSO (``oauth2`` propio, por defecto, y ``msal``), comprobación,
   directorio de grupos y registro de la aplicación
+* ``telegram/`` — no es un método de inicio de sesión: la API de Telegram (el bot de las notificaciones)
 
 Cada carpeta define una subclase de :class:`AuthMethod` (``base.py``) con su configuración.
 :func:`discover` importa el paquete y registra cada una (también su configuración en

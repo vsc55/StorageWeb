@@ -70,8 +70,11 @@ def _main(argv: list[str] | None) -> int:
 def _forward_audit(cfg, conn, args) -> None:
     """La auditoría de la CLI (``username = cli``) también va al SIEM, con los ajustes guardados desde la web."""
     try:
-        audit_cfg = effective(cfg, conn, args)["audit"]
+        full = effective(cfg, conn, args)
+        audit_cfg = full["audit"]
         siem.configure(audit_cfg)
         audit_levels.configure(audit_cfg["min_level"])
+        from ..core import notify  # noqa: PLC0415
+        notify.configure(full)     # lo que pase aquí se apunta en la cola; lo envía el servicio
     except Exception:  # noqa: BLE001 (la orden se hace igual)
         pass

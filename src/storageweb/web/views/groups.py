@@ -22,7 +22,7 @@ from ...db.repositories import groups as repo
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
-from ..forms import back, choice, flash_outcome, last_view, pick, query_arg, use_view
+from ..forms import MAX_QUERY, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view
 from ..guards import admin_required, audit_event, user_or_404
 from .. import search
 from .settings.common import save_partial
@@ -99,12 +99,14 @@ def directory_names(ids, only: str | None = None) -> dict[str, str]:
     return {ref: name for ref, (_key, name) in directory_lookup(ids, only).items()}
 
 
-@bp.route("/directory/<method>/search")
+@bp.route("/directory/<method>/search", methods=["POST"])
 @admin_required
 def directory_search(method: str):
-    """Buscador de grupos por nombre en el directorio de un método, para el formulario de alta (JSON)."""
+    """Buscador de grupos por nombre en el directorio de un método (el alta de grupo, los grupos de los ajustes de
+    Entra ID): JSON. Lo buscado llega en el cuerpo (``{"q": …}``), nunca en la URL."""
+    text = str((request.get_json(silent=True) or {}).get("q") or "")[:MAX_QUERY]
     for _m, directory in _directories(method):
-        found = directory.search(request.args.get("q", ""))
+        found = directory.search(text)
         for item in found or []:  # identificador que se propondría al darlo de alta
             item["suggested_name"] = group_core.suggest_name(get_db(), item.get("name"), item.get("id"))
         # readable: si se pudo leer (sin permiso o sin red, None: el buscador de los ajustes lo dice)
@@ -514,9 +516,9 @@ def import_view():
     key = request.values.get("source") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
     directory = method.directory(method.section(settings()))
-    query = query_arg(source=request.values)
+    query, searching = posted_search("group_import_q")
     show_all = request.values.get("all") == "1" and not query
-    if request.method == "POST":
+    if request.method == "POST" and not searching:
         single = request.form.get("external_id", "")
         wanted = [single] if single else list(dict.fromkeys(request.form.getlist("ids")))[:IMPORT_MAX]
         infos = directory.details([w.lower() for w in wanted]) if wanted else {}
@@ -538,7 +540,8 @@ def import_view():
                                names=", ".join(created)) if created else None, errors)
         if not wanted:
             flash(_("Select at least one group."), "error")
-        return redirect(url_for("groups.import_view", source=method.key, q=query or None,
+        keep_search("group_import_q", query)
+        return redirect(url_for("groups.import_view", source=method.key,
                                 all="1" if request.form.get("all") == "1" else None))
     found, following = None, ""
     if show_all:
@@ -556,7 +559,7 @@ def import_view():
         resp = make_response(render_template("admin/groups/_import_rows.html", **context))
         resp.headers["X-Next"] = more
         return resp
-    if request.args.get("partial") == "1":
+    if request.values.get("partial") == "1":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
         return render_template("admin/groups/_import_results.html", **context)
     return render_template("admin/groups/import.html", **context)

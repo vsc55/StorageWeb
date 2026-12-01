@@ -180,9 +180,8 @@ def browse(root, sub):
         resp.headers["X-Total"] = str(listing["total"])
         resp.headers["X-Next"] = listing["next_rows"] or ""
         return resp
-    parent = backends.parent_rel(rel) if rel else None
     return render_template("browse.html", roots=storage.available_roots(g.user, settings()),
-                           rel=rel, crumbs=storage.breadcrumbs(rel), parent=parent, entries=entries,
+                           rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_hidden"], hidden, entries),
                            space=storage.space_of(r, rel), quota_status=quota.status(r),

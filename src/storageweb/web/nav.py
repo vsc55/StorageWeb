@@ -14,7 +14,8 @@ from dataclasses import dataclass, field
 from flask import request, url_for
 
 from ..i18n import _l
-from ..settings import fields
+from ..settings import fields, get_path
+from ..settings.defaults import DEFAULTS
 
 
 @dataclass(frozen=True)
@@ -131,6 +132,9 @@ ZONES: tuple[Zone, ...] = (
                         "comprobar papelera huérfanos medir base datos compactar vacuum auditoría"),
         _settings("monitoring", _l("Monitoring"), hint=_l("Metrics for Prometheus"),
                   words="monitorización métricas prometheus grafana metrics token"),
+        _settings("notifications", _l("Notifications"), hint=_l("Email, Microsoft Teams, Telegram and webhooks: what is notified and to whom"),
+                  also=("settings.notifications_*",),
+                  words="notificaciones avisos alertas correo email smtp microsoft 365 graph teams telegram bot webhook enviar personales notifications"),
         _settings("system", _l("Information"), "info", _l("Startup settings and where each value comes from"),
                   words="sistema información versión config.json system info"),
     ), _l("The server itself: name, network, storage, files, backups and monitoring.")),
@@ -172,6 +176,7 @@ HELP = {
     "backups": "administracion/sistema/copias.md",
     "maintenance": "administracion/sistema/mantenimiento.md",
     "monitoring": "administracion/sistema/monitorizacion.md",
+    "notifications": "administracion/sistema/notificaciones.md",
     "system": "operacion/solucion-problemas.md",
 }
 
@@ -207,14 +212,17 @@ def current() -> tuple[Zone | None, Page | None]:
     return None, None
 
 
-def context(modified_paths, locked: dict[str, str] | None = None) -> dict:
+def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict | None = None) -> dict:
     """Variables de plantilla: zona y página actuales, valores no predeterminados por página y los ajustes
     bloqueados (fijados en config.json o en el entorno) de cada página: ``{página: [{path, label, origin}]}``."""
     zone, page = current()
+    defaults = DEFAULTS if defaults is None else defaults
     per_page: dict[str, int] = {}
     for path in modified_paths:
         if path in (locked or {}):
             continue        # bloqueado: su valor web no se usa (manda config.json o el entorno); va en el candado
+        if not fields.is_change(path, get_path(defaults, path)):
+            continue        # lo guarda StorageWeb, o su valor de serie es vacío: no se cuenta como cambio
         key = page_for_path(path)
         per_page[key] = per_page.get(key, 0) + 1
     locked_fields: dict[str, list[dict]] = {}

@@ -1,6 +1,6 @@
 // Las tablas de la aplicación (table.files): ordenar al pulsar una cabecera y elegir qué columnas se ven. Lo hace este
 // script para todas (se carga en todas las páginas, después de common.js), sin que cada plantilla tenga que hacer
-// nada; también con las que llegan después sin recargar (paneles, resultados de importar…: SW.onWire).
+// nada; también con las que llegan después sin recargar (paneles, resultados de importar…: SW.component).
 //
 // Ordenar
 // * En el navegador, ascendente y descendente. El tipo de cada columna sale de su <th data-sort> («text», «number»,
@@ -170,7 +170,10 @@
         var descending = th.getAttribute("aria-sort") === "ascending";   // la primera vez, ascendente; luego alterna
         if (server) {
           var to = serverUrl(th.dataset.sortServer, descending);
-          if (window.SW.nav && window.SW.nav.softFor(to, table)) window.SW.nav.go(to); else location.href = to;
+          // Solo las filas (softnav.js); la página entera si la tabla lo pide o no hay navegación sin recargar
+          if (window.SW.nav && window.SW.nav.rows && !table.hasAttribute("data-reload-page")) window.SW.nav.rows(table, to);
+          else if (window.SW.nav && window.SW.nav.softFor(to, table)) window.SW.nav.go(to);
+          else location.href = to;
         }
         else sortBy(table, th, descending);
       });
@@ -258,7 +261,10 @@
     if (!table.closest("dialog") && !table.hasAttribute("data-no-reload")) {
       reloadBtn = window.SW.el("button", "btn btn-small btn-icon table-reload");
       reloadBtn.type = "button";
-      reloadBtn.setAttribute("data-reload", "");
+      // Solo sus filas (y la paginación), sin tocar lo demás de la página (softnav.js); con data-reload-page, la
+      // página entera (scripts que preparan fila a fila)
+      reloadBtn.setAttribute("data-reload", table.hasAttribute("data-reload-page") ? "" : "rows");
+      reloadBtn.swTable = table;
       reloadBtn.title = t("Reload");
       reloadBtn.setAttribute("aria-label", t("Reload"));
       reloadBtn.appendChild(window.SW.icon("sync", "icon-sm"));
@@ -353,8 +359,24 @@
     });
   });
 
-  window.SW.onWire(function (root) {
-    Array.prototype.forEach.call(root.querySelectorAll("table.files"), wire);
+  // Un componente de la base: cada tabla, la de la página y las que lleguen después (paneles, importar, modales…)
+  window.SW.component("table.files", wire, { global: true });
+  // Filas nuevas de una tabla ya preparada (recargar o paginar solo las filas, softnav.js): ordenadas como estaban
+  // (en el navegador) o con la cabecera al día (en el servidor: data-sort-key/order de la página nueva)
+  document.addEventListener("sw:content", function (e) {
+    var body = e.detail;
+    var table = body && body.tagName === "TBODY" ? body.parentElement : null;
+    if (!table || table.dataset.tableReady !== "1" || !table.tHead) return;
+    var server = table.querySelector("th[data-sort-server]") !== null;
+    Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
+      if (server && th.dataset.sortServer) {
+        var on = th.dataset.sortServer === table.dataset.sortKey;
+        th.setAttribute("aria-sort", on ? (table.dataset.sortOrder === "desc" ? "descending" : "ascending") : "none");
+      }
+    });
+    if (server) return;
+    var sorted = table.querySelector("thead th[aria-sort=ascending], thead th[aria-sort=descending]");
+    if (sorted) sortBy(table, sorted, sorted.getAttribute("aria-sort") === "descending");
   });
   // Lo de antes (Personas → Importar lo llama con los resultados que llegan mientras se escribe)
   window.SW.sortable = function (root) {

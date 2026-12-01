@@ -26,7 +26,7 @@ ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed
 CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "restore", "settings_reset",
                       "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_purged"})
 # Pruebas: «ok» es info; cualquier otro resultado, aviso
-TESTS = frozenset({"location_tested", "audit_forward_test", "entra_tested"})
+TESTS = frozenset({"location_tested", "audit_forward_test", "entra_tested", "notification_test"})
 
 _minimum = "debug"
 

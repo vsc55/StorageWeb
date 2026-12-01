@@ -51,7 +51,7 @@
       <td><code>{{ r['action'] }}</code></td>
       <td class="name">{{ r['target'] or '' }}</td>
       <td>{{ r['ip'] or '' }}</td>
-      <td class="muted">{{ r['detail'] or '' }}</td>
+      <td class="muted audit-cell"><span>{{ r['detail'] or '' }}</span></td>
     </tr>
     {% else %}
     <tr class="row-empty"><td colspan="7">{{ empty_state('list', _("No entries"), _("Nothing matches these filters: widen the dates or remove a filter."), compact=True) }}</td></tr>

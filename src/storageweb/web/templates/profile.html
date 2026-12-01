@@ -325,10 +325,104 @@
         {{ quota_meter(home_quota) }}
         {{ space_meter(home_space) }}
       </div>
+{% elif section == 'notifications' %}
+      {# Por dónde (una ficha por canal: encendido, su estado, su prueba) y, por temas, qué te llega por cada uno #}
+      <form method="post" action="{{ url_for('profile.notifications_save') }}" class="notify-personal">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <section class="card" aria-labelledby="notify-via-title">
+          <h3 class="card-title" id="notify-via-title">{{ _("Where they arrive") }}</h3>
+          <div class="notify-channels">
+          {% if 'email' in notify_channels %}
+            <div class="notify-channel{% if notify_reach.email and 'email' in notify_via %} is-on{% endif %}">
+              <div class="notify-channel-head">
+                <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>
+                <strong>{{ channel_labels.email }}</strong>
+                <label class="check"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+              </div>
+              {% if notify_reach.email %}
+              <p class="small muted">{{ _("To %(email)s", email=user['email']) }}{% if editable %} · <a href="{{ url_for('profile.profile') }}">{{ _("Change it in Account") }}</a>{% endif %}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small" type="submit" form="notify-test-form" name="channel" value="email"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
+              </div>
+              {% else %}
+              <p class="small"><span class="text-danger">{{ _("Your account has no email address.") }}</span>
+                {% if editable %}<a href="{{ url_for('profile.profile') }}">{{ _("Add one in Account") }}</a>{% else %}<span class="muted">{{ _("It comes from your sign-in provider: ask the administrator.") }}</span>{% endif %}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if 'telegram' in notify_channels %}
+            <div class="notify-channel{% if notify_reach.telegram and 'telegram' in notify_via %} is-on{% endif %}">
+              <div class="notify-channel-head">
+                <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+                <strong>Telegram</strong>
+                <label class="check"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+              </div>
+              {% if notify_reach.telegram %}
+              <p class="small muted notify-linked"><span class="dot dot-on" aria-hidden="true"></span>{{ _("Linked") }}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small" type="submit" form="notify-test-form" name="channel" value="telegram"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
+                <button class="btn btn-small btn-danger" type="submit" form="telegram-unlink-form">{{ _("Unlink") }}</button>
+              </div>
+              {% elif telegram_link %}
+              {# Vinculando: el enlace al bot; la página pregunta sola si ya pulsó Iniciar (profile-telegram.js) #}
+              <div class="telegram-link-wait" id="telegram-wait" data-poll="{{ url_for('profile.telegram_poll') }}">
+                <ol class="small">
+                  <li>{{ _("Open the bot @%(bot)s:", bot=telegram_link.bot) }} <a class="btn btn-small btn-primary" href="{{ telegram_link.url }}" target="_blank" rel="noopener">{{ _("Open Telegram") }} ↗</a></li>
+                  <li>{{ _("Press «Start» there.") }}</li>
+                  <li>{{ _("Come back here: it links by itself.") }} <span class="muted" role="status">{{ _("Waiting…") }}</span></li>
+                </ol>
+                <div class="notify-channel-actions">
+                  <button class="btn btn-small" type="submit" form="telegram-poll-form">{{ _("I pressed Start") }}</button>
+                  <button class="btn btn-small btn-ghost" type="submit" form="telegram-cancel-form">{{ _("Cancel") }}</button>
+                </div>
+              </div>
+              {% else %}
+              <p class="small muted">{{ _("Not linked: link it to get your notices there too.") }}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small btn-primary" type="submit" form="telegram-link-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Link Telegram") }}</button>
+              </div>
+              {% endif %}
+            </div>
+          {% endif %}
+          </div>
+        </section>
+
+        {% for topic, label, events in notify_topics %}
+        <section class="card" aria-labelledby="notify-topic-{{ topic }}">
+          <h3 class="card-title" id="notify-topic-{{ topic }}">{{ label }}</h3>
+          <table class="notify-pick">
+            <thead><tr><th scope="col"><span class="sr-only">{{ _("Notification") }}</span></th>
+              {% for c in notify_channels %}<th scope="col" class="notify-col-{{ c }}">{{ channel_labels[c] }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for ev in events %}
+              <tr><th scope="row"><span>{{ ev.label }}</span><small class="muted">{{ ev.hint }}</small></th>
+                {% for c in notify_channels %}
+                <td class="notify-col-{{ c }}"><input type="checkbox" name="n_{{ ev.key }}_{{ c }}" aria-label="{{ ev.label }}: {{ channel_labels[c] }}"
+                  {% if c in notify_choice[ev.key] %}checked{% endif %}{% if not notify_reach[c] %} disabled title="{{ _('Link your Telegram first.') if c == 'telegram' else _('Your account has no email address.') }}"{% endif %}></td>
+                {% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </section>
+        {% endfor %}
+        <div class="form-actions notify-personal-save">
+          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
+        </div>
+      </form>
+      <form id="notify-test-form" method="post" action="{{ url_for('profile.notifications_test') }}" hidden data-quiet>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      </form>
+      {% for id, endpoint in (('telegram-link-form', 'profile.telegram_link'), ('telegram-poll-form', 'profile.telegram_poll'),
+                              ('telegram-cancel-form', 'profile.telegram_cancel'), ('telegram-unlink-form', 'profile.telegram_unlink')) %}
+      <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id == 'telegram-unlink-form' %} class="js-confirm" data-confirm="{{ _('Unlink your Telegram? Your personal notices stop going there.') }}"{% endif %}>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      </form>
+      {% endfor %}
 {% endif %}
     </section>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}
-{% if section == 'security' %}<script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>{% endif %}{% endblock %}
+{% if section == 'security' %}<script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>{% endif %}
+{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile-telegram.js') }}"></script>{% endif %}{% endblock %}

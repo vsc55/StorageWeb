@@ -6,7 +6,7 @@
 {% macro pager(where, endpoint, page, pages, total, size, sizes, keep={}, tools_id=None) %}
 {% set args = request.args.to_dict() %}
 <nav class="pager pager-{{ where }}" aria-label="{{ _('Pages') }}">
-  <span class="muted small">{% if total %}{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * size + 1, last=[page * size, total]|min, total=total) }}{% endif %}</span>
+  <span class="muted small" id="pager-{{ where }}-count" data-reload-part>{% if total %}{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * size + 1, last=[page * size, total]|min, total=total) }}{% endif %}</span>
   <span class="inline">
     <form method="get" class="inline small" action="{{ url_for(endpoint) }}">
       {% for name, value in keep.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -16,6 +16,7 @@
         </select></label>
       <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button></noscript>
     </form>
+    <span class="inline pager-pages" id="pager-{{ where }}-pages" data-reload-part>
     {% if pages > 1 %}
     {% if page > 1 %}
     <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, page=1)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</a>
@@ -33,6 +34,7 @@
     <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</button>
     {% endif %}
     {% endif %}
+    </span>
     {% if tools_id and where == 'top' %}<span id="{{ tools_id }}" class="table-tools-slot"></span>{% endif %}
   </span>
 </nav>

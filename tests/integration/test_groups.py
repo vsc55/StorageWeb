@@ -458,9 +458,12 @@ def test_import_groups_from_entra(entra_app, groups_directory):
     app = entra_app()
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/groups/list")
     assert "/admin/groups/import?source=entra" in client.get("/admin/groups/list").get_data(as_text=True)
-    page = client.get("/admin/groups/import?source=entra&q=ven").get_data(as_text=True)
+    def find(text, **extra):         # lo buscado, por POST: nunca en la URL
+        return client.post("/admin/groups/import", data={"_csrf": token, "source": "entra", "q": text, "search": "1",
+                                                         **extra}).get_data(as_text=True)
+    page = find("ven")
     assert "Ventas España" in page and "Permitir Instalación" not in page and "directory-import.js" in page
-    assert "Permitir" in client.get("/admin/groups/import?source=entra&q=per&partial=1").get_data(as_text=True)
+    assert "Permitir" in find("per", partial="1")
     # Todos, por páginas (uno por página aquí): la siguiente se pide sola con ?rows=1
     page = client.get("/admin/groups/import?source=entra&all=1").get_data(as_text=True)
     assert "Permitir Instalación" in page and 'id="import-more"' in page
@@ -471,7 +474,7 @@ def test_import_groups_from_entra(entra_app, groups_directory):
     with app.app_context():
         sales = repo.get_by_external(get_db(), "entra", G_SALES)
     assert (sales["name"], sales["label"], sales["description"]) == ("ventas-espana", "Ventas España", "Equipo comercial")
-    assert "ya dado de alta" in client.get("/admin/groups/import?source=entra&q=ven").get_data(as_text=True)
+    assert "ya dado de alta" in find("ven")
     client.post("/admin/groups/import", data={"_csrf": token, "source": "entra", "ids": [G_SALES, G_IT, "no-existe"]})
     with app.app_context():
         assert repo.get_by_external(get_db(), "entra", G_IT)["name"] == "permitir-instalacion"

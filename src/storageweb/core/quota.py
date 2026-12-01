@@ -304,6 +304,9 @@ def _measure_task(conn: Connection, cfg: dict, run) -> None:
             over += 1
         elif used * 100 >= limit * _warn_percent:
             near += 1
+        if root["name"] == "home" and used * 100 >= limit * _warn_percent:
+            from .notify.tasks import quota_near  # noqa: PLC0415 (notify importa medio core)
+            quota_near(conn, str(root["label"]), used, limit)   # a su dueño, si lo quiere (como mucho, una vez a la semana)
     run.figure("measured", measured, N_("Folders with a quota measured"))
     run.figure("pending", len(roots) - measured, N_("Left for the next time"))
     run.figure("incomplete", incomplete, N_("Too big to count whole (at least the measure)"))

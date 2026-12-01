@@ -1,0 +1,107 @@
+"""Repositorio de las notificaciones (tabla ``notifications``, migración 019): la cola de lo que hay que enviar y su
+historial. Las reglas (qué se avisa, a quién, cómo se escribe y se envía), en ``core/notify/``."""
+from __future__ import annotations
+
+import json
+from sqlite3 import Connection
+
+from ..connection import now_iso
+
+STATES = ("pending", "sent", "failed", "skipped")
+
+
+def add(conn: Connection, event: str, channel: str, audience: str, payload: dict, *, user_id: int | None = None,
+        ref: str | None = None, commit: bool = True) -> int:
+    cur = conn.execute("""INSERT INTO notifications (created_at, event, channel, audience, user_id, ref, payload)
+                          VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                       (now_iso(), event, channel, audience, user_id, ref, json.dumps(payload, ensure_ascii=False)))
+    if commit:
+        conn.commit()
+    return cur.lastrowid
+
+
+def sent_since(conn: Connection, event: str, ref: str, since: str, user_id: int | None = None) -> bool:
+    """Si ya hay un aviso de ``event`` sobre ``ref`` (de esa persona) desde ``since``, enviado o por enviar."""
+    sql = ("SELECT 1 FROM notifications WHERE event = ? AND ref = ? AND created_at >= ? "
+           "AND state IN ('pending', 'sent')")
+    params: list = [event, ref, since]
+    if user_id is not None:
+        sql += " AND user_id = ?"
+        params.append(user_id)
+    return conn.execute(sql + " LIMIT 1", params).fetchone() is not None
+
+
+def ready(conn: Connection, now: str, limit: int = 500) -> list[dict]:
+    """Las pendientes que ya se pueden intentar (sin reintento a la espera), las más viejas primero."""
+    rows = conn.execute("""SELECT * FROM notifications WHERE state = 'pending' AND (next_try IS NULL OR next_try <= ?)
+                           ORDER BY id LIMIT ?""", (now, limit)).fetchall()
+    return [_row(r) for r in rows]
+
+
+def next_due(conn: Connection) -> str | None:
+    """Cuándo toca el reintento más cercano (para dormir hasta entonces)."""
+    row = conn.execute("SELECT MIN(next_try) FROM notifications WHERE state = 'pending' AND next_try IS NOT NULL")
+    return row.fetchone()[0]
+
+
+def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = None, recipient: str | None = None,
+         next_try: str | None = None, tried: bool = True) -> None:
+    """Deja ``ids`` en ``state`` (``pending`` con ``next_try`` = un reintento) con el último fallo y a quién fue."""
+    if not ids:
+        return
+    marks = ", ".join("?" * len(ids))
+    conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try = ?,
+                         tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END
+                     WHERE id IN ({marks})""",  # noqa: S608 (solo marcadores)
+                 (state, error, recipient, next_try, 1 if tried else 0, state, now_iso(), *ids))
+    conn.commit()
+
+
+def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | None = None) -> list[dict]:
+    """Las últimas, la más nueva primero, con la cuenta de los avisos personales."""
+    where, params = "", []
+    if state in STATES:
+        where, params = " WHERE n.state = ?", [state]
+    rows = conn.execute(f"""SELECT n.*, u.username, u.uid AS user_uid FROM notifications n
+                            LEFT JOIN users u ON u.id = n.user_id{where}
+                            ORDER BY n.id DESC LIMIT ? OFFSET ?""",  # noqa: S608 (fija)
+                        [*params, int(limit), max(int(offset), 0)]).fetchall()
+    return [_row(r) for r in rows]
+
+
+def counts(conn: Connection, since: str, audience: str | None = None) -> dict[str, int]:
+    """Cuántas hay en cada estado desde ``since`` (los números de la pestaña Historial); con ``audience``, solo las
+    de ese público (``user``: las personales)."""
+    sql = "SELECT state, COUNT(*) FROM notifications WHERE created_at >= ?"
+    args: tuple = (since,)
+    if audience:
+        sql, args = sql + " AND audience = ?", (since, audience)
+    rows = conn.execute(sql + " GROUP BY state", args)
+    found = {state: 0 for state in STATES}
+    found.update({state: num for state, num in rows.fetchall()})
+    return found
+
+
+def last_by_channel(conn: Connection) -> dict[str, dict]:
+    """El último intento terminado de cada canal (enviado o fallido): si un canal está fallando."""
+    rows = conn.execute("""SELECT channel, state, error, sent_at, created_at, tries FROM notifications
+                           WHERE id IN (SELECT MAX(id) FROM notifications
+                                        WHERE tries > 0 AND (state IN ('sent', 'failed') OR error IS NOT NULL)
+                                        GROUP BY channel)""").fetchall()
+    return {row["channel"]: dict(row) for row in rows}
+
+
+def purge(conn: Connection, before: str) -> int:
+    """Borra el historial anterior a ``before`` (nunca lo pendiente)."""
+    cur = conn.execute("DELETE FROM notifications WHERE created_at < ? AND state <> 'pending'", (before,))
+    conn.commit()
+    return cur.rowcount
+
+
+def _row(row) -> dict:
+    item = dict(row)
+    try:
+        item["payload"] = json.loads(item.get("payload") or "{}")
+    except ValueError:
+        item["payload"] = {}
+    return item

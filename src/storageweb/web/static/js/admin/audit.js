@@ -59,13 +59,17 @@
     SW.show(entry.action + " · " + entry.when, box).then(function () { row.focus(); });
   }
 
-  document.querySelectorAll("tr.audit-row").forEach(function (row) {
-    row.addEventListener("click", function (e) {
-      if (e.target.closest("a, button") || String(window.getSelection() || "")) return;   // seleccionar texto no abre
+  // La tabla es un componente (SW.component): sus escuchas van en ella, delegadas en sus filas, así que valen también
+  // para las que llegan sin recargar la página (recargar, otra página de la tabla, ordenar)
+  SW.component("table[data-table=audit]", function (table) {
+    table.addEventListener("click", function (e) {
+      var row = e.target.closest("tr.audit-row");
+      if (!row || e.target.closest("a, button") || String(window.getSelection() || "")) return;   // seleccionar texto no abre
       show(row);
     });
-    row.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(row); }
+    table.addEventListener("keydown", function (e) {
+      var row = e.target.closest("tr.audit-row");
+      if (row && e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(row); }
     });
   });
 })();

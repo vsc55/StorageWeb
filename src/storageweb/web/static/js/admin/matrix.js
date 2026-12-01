@@ -4,8 +4,7 @@
   var t = window.SW.t;
 
   // Matriz de accesos: color de cada celda según el nivel (la barra de guardar es la común)
-  var matrix = document.getElementById("access-matrix");
-  if (matrix) {
+  window.SW.component("#access-matrix", function (matrix) {
     var paint = function (sel) {
       sel.classList.remove("access-none", "access-read", "access-write");
       sel.classList.add("access-" + sel.value);
@@ -16,5 +15,5 @@
     matrix.addEventListener("swrestore", function (e) { if (e.target.classList.contains("access")) paint(e.target); });
     matrix.addEventListener("reset", function () { setTimeout(paintAll, 0); });
     paintAll();
-  }
+  });
 })();

@@ -5,6 +5,8 @@
 //   files/upload.js    subida por partes (no depende de la tabla)
 // Comparten lo de aquí a través de SW.files (solo si hay tabla): las filas, la selección y dos registros,
 // onRow (lo que se engancha a cada fila, también a las que llegan después) y actions (botones de la barra).
+// Todo son componentes (SW.component, common.js): la tabla (sus escuchas, delegadas en ella), cada fila (los ganchos
+// de onRow, también en las que llegan después) y los formularios de renombrar y de quitar un favorito.
 (function () {
   "use strict";
 
@@ -13,6 +15,8 @@
   // ------------------------------------------------------------------ acciones de la tabla
 
   function wireRename(f) {
+    if (f.swRename) return;
+    f.swRename = true;
     f.addEventListener("submit", function (e) {
       if (f.dataset.renamed === "1") { delete f.dataset.renamed; return; }
       e.preventDefault();
@@ -25,11 +29,11 @@
       });
     });
   }
-  document.querySelectorAll("form.js-rename").forEach(wireRename);
+  window.SW.component("form.js-rename", wireRename);
 
   // ------------------------------------------------------------------ favoritos: la X de la lista
   // Quita el favorito sin recargar; si es la carpeta en la que estás, el formulario sigue (y la estrella se apaga)
-  document.querySelectorAll("form.fav-remove").forEach(function (f) {
+  window.SW.component("form.fav-remove", function (f) {
     f.addEventListener("submit", function (e) {
       if (f.hasAttribute("data-here")) return;
       e.preventDefault();
@@ -59,8 +63,15 @@
 
   // ------------------------------------------------------------------ explorador: selección y detalle
 
-  var table = document.getElementById("file-table");
-  if (!table) return;
+  // Los ganchos de cada fila (onRow): una vez por fila, también en las que llegan después (el componente de abajo)
+  var rowHooks = [];
+  function wireRow(row) {
+    if (row.swRow) return;
+    row.swRow = true;
+    rowHooks.forEach(function (fn) { fn(row); });
+  }
+
+  window.SW.component("#file-table", function (table, scope) {
 
   // Las filas de la página. Es SIEMPRE el mismo array (cargar más y el filtro lo cambian en el sitio): los
   // módulos de js/files/ lo leen a través de SW.files.rows
@@ -83,7 +94,6 @@
     fav: document.getElementById("details-fav"),
     thumb: document.getElementById("details-thumb")
   };
-  var rowHooks = [];
   var actions = {};
 
   function checkbox(row) { return row.querySelector("input.row-check"); }
@@ -165,7 +175,7 @@
 
   // Favoritos desde el panel de detalle: se marca o se quita y se recarga (el panel izquierdo cambia)
   if (details.fav) {
-    details.fav.addEventListener("click", function () {
+    scope.on(details.fav, "click", function () {
       var body = new URLSearchParams({ root: details.fav.dataset.root, path: details.fav.dataset.rel || "" });
       window.SW.fetch(details.fav.dataset.favUrl, { method: "POST", body: body }).then(function (res) {
         if (!res.ok) throw new Error(String(res.status));
@@ -179,23 +189,22 @@
     update();
   }
 
-  // Eventos de una fila: las de la página y las que llegan después (cargar más, filtro en el servidor). Lo de
-  // los módulos (arrastrar, en files/transfer.js) llega por onRow
-  function wireRow(row) {
-    checkbox(row).addEventListener("change", update);
-    row.addEventListener("click", function (e) {
-      if (e.target.closest("a, button, input, label, form")) return;
-      selectOnly(row);
-    });
-    row.addEventListener("dblclick", function (e) {
-      if (e.target.closest("a, button, input, label, form")) return;
-      if (!row.dataset.href) return;
-      if (window.SW.nav && window.SW.nav.softFor(row.dataset.href, row)) window.SW.nav.go(row.dataset.href);
-      else window.location.href = row.dataset.href;
-    });
-    rowHooks.forEach(function (fn) { fn(row); });
-  }
-  rows.forEach(wireRow);
+  // Eventos de las filas, delegados en la tabla: valen para las de la página y las que llegan después (cargar más,
+  // filtro en el servidor)
+  scope.on(table, "change", function (e) {
+    if (e.target.matches && e.target.matches("tr.file-row input.row-check")) update();
+  });
+  scope.on(table, "click", function (e) {
+    var row = e.target.closest("tr.file-row");
+    if (!row || e.target.closest("a, button, input, label, form")) return;
+    selectOnly(row);
+  });
+  scope.on(table, "dblclick", function (e) {
+    var row = e.target.closest("tr.file-row");
+    if (!row || e.target.closest("a, button, input, label, form") || !row.dataset.href) return;
+    if (window.SW.nav && window.SW.nav.softFor(row.dataset.href, row)) window.SW.nav.go(row.dataset.href);
+    else window.location.href = row.dataset.href;
+  });
 
   // «Ir» de Recientes (?focus=<nombre>, fila .is-focus): el archivo, elegido (con su detalle) y a la vista
   var focused = rows.filter(function (r) { return r.classList.contains("is-focus"); })[0];
@@ -205,7 +214,7 @@
   }
 
   if (selectAll) {
-    selectAll.addEventListener("change", function () {
+    scope.on(selectAll, "change", function () {
       rows.forEach(function (r) { if (!r.hidden) checkbox(r).checked = selectAll.checked; });
       update();
     });
@@ -269,17 +278,18 @@
     if (sel.length && actions[action]) actions[action](sel);
   }
 
-  document.querySelectorAll("#selection-bar [data-action], #details [data-action]").forEach(function (b) {
-    b.addEventListener("click", function () { runAction(b.dataset.action); });
+  scope.on(document, "click", function (e) {
+    var b = e.target.closest && e.target.closest("#selection-bar [data-action], #details [data-action]");
+    if (b) runAction(b.dataset.action);
   });
 
-  window.SW.pageOn(document, "keydown", function (e) {
+  scope.on(document, "keydown", function (e) {
     if (e.key === "Escape" && selected().length && !e.target.closest("input, textarea, select")) runAction("clear");
   });
 
   // ------------------------------------------------------------------ lo que usan los módulos de js/files/
 
-  window.SW.files = {
+  var api = {
     table: table,
     here: { root: table.dataset.root, path: table.dataset.path || "" },
     rows: rows,
@@ -292,8 +302,14 @@
     wireRename: wireRename,
     actions: actions,
     // Engancha ``fn`` a cada fila: a las que ya hay y a las que lleguen después (wireRow)
-    onRow: function (fn) { rowHooks.push(fn); rows.forEach(fn); }
+    onRow: function (fn) { rowHooks.push(fn); rows.forEach(function (row) { if (row.swRow) fn(row); }); }
   };
+  window.SW.files = api;
+  scope.later(function () { if (window.SW.files === api) window.SW.files = null; });
 
   update();
+  });
+
+  // Cada fila: sus ganchos (onRow), también las que llegan después
+  window.SW.component("#file-table tr.file-row", wireRow);
 })();

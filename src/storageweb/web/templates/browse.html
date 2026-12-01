@@ -176,10 +176,6 @@
           </tr>
         </thead>
         <tbody>
-          {% if parent is not none %}
-          <tr class="row-up"><td></td><td colspan="4"><a href="{{ url_for('files.browse', root=root.name, sub=parent) }}">
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Parent folder") }}</a></td></tr>
-          {% endif %}
           {% include "_file_rows.html" %}
           {% if not rows %}
           {# Vacía: con su dibujo y lo que se puede hacer (con filtro, solo el texto). Es una fila: lo que llegue sin

@@ -88,6 +88,7 @@
 </table>
 </div>
 
+<div id="users-pager" data-reload-part>
 {% if pages > 1 %}
 <nav class="pager" aria-label="{{ _('Pages') }}">
   <span class="muted small">{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * page_size + 1, last=[page * page_size, total]|min, total=total) }}</span>
@@ -98,6 +99,7 @@
   </span>
 </nav>
 {% endif %}
+</div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/bulk.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/password-modal.js') }}"></script>

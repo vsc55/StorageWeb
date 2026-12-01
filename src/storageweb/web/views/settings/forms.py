@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from zoneinfo import available_timezones
 
-from flask import abort, flash, g, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import siem
 from ....core import branding, links, maintenance, offsite, passwords, storage, thumbnails, trash
@@ -19,7 +19,7 @@ from ....i18n import LOCALES, _, _l, locale_display_name
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ... import nav
 from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
-from ...guards import admin_required, audit_event, client_ip
+from ...guards import admin_required, audit_event, client_ip, wants_json
 from . import bp
 from . import auth_forms
 from ....settings import store as settings_store
@@ -33,7 +33,7 @@ SECTIONS = ("general", "storage", "quotas", "security_status", "vulnerabilities"
             "clients", "ips",
             "sessions", "network",
             "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
-            "system")
+            "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
     "general": _l("Name of the application, default language, time zone, tables and lists, logo and color."),
@@ -49,6 +49,8 @@ SECTION_DESCRIPTIONS = {
     "audit_settings": _l("How long the audit log is kept, from which level events are recorded and sending them to "
                          "a SIEM or syslog."),
     "monitoring": _l("Metrics for Prometheus: who can read them and how."),
+    "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
+                        "and the personal ones each person gets by email or Telegram about their own things."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
     "security": _l("Protection against password guessing and automatic IP blocking."),
     "passwords": _l("What a new password of a local account must have and which ones are rejected: common ones, "
@@ -270,7 +272,22 @@ PARSERS = {"general": _general, "storage": _storage, "quotas": _quotas, "server_
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
-           "maintenance": lambda: _maintenance_schedule()}
+           "maintenance": lambda: _maintenance_schedule(), "notifications": lambda: _notifications()}
+
+
+# Lo que hace una página después de guardarse, con los ajustes de antes y los de ahora (lo que no es un ajuste: la
+# cuenta del correo se desconecta si cambia la aplicación con la que inició sesión)
+AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before, after)}
+
+
+def _notifications_saved(before: dict, after: dict) -> None:
+    from .notifications import after_save  # noqa: PLC0415 (importa este paquete)
+    after_save(before, after)
+
+
+def _notifications() -> dict:
+    from .notifications import parse  # noqa: PLC0415 (importa este paquete)
+    return parse()
 
 
 def _maintenance_schedule() -> dict:
@@ -301,12 +318,17 @@ def _display(draft: dict | None) -> dict:
 # --------------------------------------------------------------------------- páginas
 
 def _context(section: str, cfg: dict) -> dict:
-    origins = runtime().origins(get_db(), cfg)
+    # Lo que guarda StorageWeb no sale como «cambiado» ni con Restablecer; fijado en config.json o el entorno, sí
+    defaults = runtime().defaults()
+    # «modificado» y Restablecer solo donde es un cambio (fields.is_change); un secreto guardado, su *Borrar*
+    origins = {path: source for path, source in runtime().origins(get_db(), cfg).items()
+               if not (source == "web" and not fields.is_change(path, get_path(defaults, path))
+                       and not fields.is_secret(path))}
     info = runtime().info(get_db())
     return {
         "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
         "description": SECTION_DESCRIPTIONS[section], "origins": origins,
-        "is_locked": lambda path: bool(runtime().lock_of(path)),
+        "is_locked": lambda path: bool(runtime().lock_of(path)), "is_secret": fields.is_secret,
         "default_text": lambda path: fields.display(path, get_path(runtime().defaults(), path)),
         "form_default": lambda path: fields.form_value(path, get_path(runtime().defaults(), path)),
         "profile": runtime().profile,
@@ -399,6 +421,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    max_hours=boot_config()["session"]["max_hours"])
     if section == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=users.count_by_source(get_db()))
+    if section == "notifications":
+        from .notifications import context as notifications_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(notifications_context(cfg))
     return render_template(f"admin/settings/{section}.html", error=error,
                            error_field=error.field if error else None, **ctx), status
 
@@ -419,9 +444,12 @@ def section(name: str):
     if request.method == "POST":
         if name not in PARSERS:
             abort(405)
+        before = settings()
         draft, error = save_partial(PARSERS[name])
         if error:
             return _render(name, _display(draft), 400, error)
+        if name in AFTER_SAVE:
+            AFTER_SAVE[name](before, settings())
         audit_event("settings_updated", None, name)
         flash(_("Settings saved and applied."), "info")
         return redirect(url_for("settings.section", name=name))
@@ -443,14 +471,20 @@ def reset():
 def reset_field():
     path = request.form.get("path", "")
     target = next_url(nav.PAGES[nav.page_for_path(path)].url())
-    if runtime().origins(get_db(), settings()).get(path) != "web":
+    def done(message: str = "", ok: bool = True):
+        # A admin/forms.js (data-quiet), JSON: el aviso y la parte del campo se renueva, sin recargar la página
+        if wants_json():
+            return jsonify(ok=ok, message=message)
+        if message:
+            flash(message, "info" if ok else "error")
         return redirect(target)
+    if runtime().origins(get_db(), settings()).get(path) != "web" or fields.is_managed(path):
+        return done()
     try:
         runtime().reset_path(get_db(), path, g.user["username"])
     except ConfigError as exc:
-        flash(_("It cannot be reset: %(error)s", error=exc), "error")
-        return redirect(target)
+        return done(_("It cannot be reset: %(error)s", error=exc), False)
     invalidate_settings()
     audit_event("settings_field_reset", None, path)
-    flash(_("«%(path)s» has its default value again.", path=fields.label(path)), "info")
-    return redirect(target)
+    return done(_("«%(path)s» deleted.", path=fields.label(path)) if fields.is_secret(path) else
+                _("«%(path)s» has its default value again.", path=fields.label(path)))

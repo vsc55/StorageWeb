@@ -21,6 +21,43 @@ from .permissions import default_role
 _log = logging.getLogger(__name__)
 
 
+# --------------------------------------------------------------------------- direcciones de correo
+
+ADDRESS_LIMIT = 10      # de cada sitio (las cuentas de StorageWeb y cada directorio)
+
+
+def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT) -> list[dict]:
+    """Direcciones de correo para elegir escribiendo (el remitente y los destinatarios de las notificaciones): las de
+    las cuentas activas de StorageWeb y las de las personas de los directorios de los que se puede importar (Entra
+    ID…) cuyo nombre, usuario o correo coincide con ``text``. Sin repetir (la primera gana: la cuenta), cada una
+    ``{email, name, source}``. Un directorio que no contesta se salta."""
+    text = (text or "").strip()
+    if len(text) < 2:
+        return []
+    found: list[dict] = []
+    seen: set[str] = set()
+
+    def add(email: str, name: str, source: str) -> None:
+        email = (email or "").strip()
+        if "@" not in email or email.casefold() in seen:
+            return
+        seen.add(email.casefold())
+        found.append({"email": email, "name": name or "", "source": source})
+
+    for row in users.list_all(conn, text, status="active")[:limit]:
+        add(row["email"], row["display_name"] or row["username"], _("StorageWeb account"))
+    for method in import_methods(cfg):
+        try:
+            people = method.search_people(method.section(cfg), text, limit) or []
+        except Exception:  # noqa: BLE001 — un directorio caído no deja sin las demás
+            _log.warning("No se pudo buscar en el directorio de %s", method.key, exc_info=True)
+            continue
+        for person in people:
+            if person.enabled:
+                add(person.email, person.display_name or person.username, str(method.label))
+    return found
+
+
 # --------------------------------------------------------------------------- importar
 
 def import_methods(cfg: dict) -> list:

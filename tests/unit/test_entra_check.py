@@ -45,7 +45,8 @@ def _by_key(results):
 def test_everything_ok(fake):
     results = entra_check.check(ECFG, REDIRECT)
     assert _by_key(results) == {"metadata": True, "client": True, "redirect": True, "secret": True, "groups": True,
-                                "users": True, "signin_scopes": None}  # nadie ha entrado todavía: informativo
+                                "users": True, "signin_scopes": None,  # nadie ha entrado todavía: informativo
+                                "applications": None}                  # opcional, sin conceder: una nota
     assert entra_check.summary(results) is True
     assert "prompt=none" in fake.urls[1] and "redirect_uri=https%3A%2F%2Ffiles" in fake.urls[1]
 
@@ -147,3 +148,15 @@ def test_signin_permissions_from_the_consent_given_by_storageweb(fake):
     scopes = next(r for r in results if r["key"] == "signin_scopes")
     assert scopes["ok"] is True and "registró o reparó" in scopes["message"]
     assert entra_check.summary(results) is True
+
+
+
+def test_a_permission_just_granted_is_still_applying(fake):
+    """Recién registrada o reparada (``secret_is_new``), un permiso que aún no llega a los tokens no es un fallo: se
+    está aplicando y se vuelve a comprobar solo (el modal y la página lo repiten)."""
+    fake.token = {"access_token": make_jwt(roles=[])}
+    results = entra_check.check(ECFG, REDIRECT, secret_is_new=True)
+    by_key = {r["key"]: r for r in results}
+    assert by_key["groups"]["ok"] is None and by_key["groups"].get("pending")
+    assert by_key["users"]["ok"] is None and by_key["users"].get("pending")
+    assert entra_check.summary(results) is None and entra_check.repairs(results) is None

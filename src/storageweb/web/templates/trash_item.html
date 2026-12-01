@@ -34,7 +34,7 @@
     {% endfor %}
   </nav>
 
-  {% if entries or parent is not none %}
+  {% if entries %}
   {% from "_trash_macros.html" import sort_attr with context %}
   {% set keys = ('name', 'type', 'size') %}
   <div class="table-scroll">
@@ -43,10 +43,6 @@
         <th class="num"{{ sort_attr('size', keys) }}>{{ _("Size") }}</th>
         <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
       <tbody>
-        {% if parent is not none and not request.args.get('offset') %}
-        <tr class="row-up"><td colspan="4"><a href="{{ url_for('trash.item', uid=item.uid, p=parent or None) }}">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Parent folder") }}</a></td></tr>
-        {% endif %}
         {% include "_trash_item_rows.html" %}
       </tbody>
     </table>

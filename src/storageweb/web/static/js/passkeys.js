@@ -12,8 +12,6 @@
 (function () {
   "use strict";
 
-  var forms = document.querySelectorAll("form[data-passkey]");
-  if (!forms.length) return;
 
   var t = window.SW && SW.t ? SW.t : function (s) { return s; };
 
@@ -108,7 +106,14 @@
     }, browserFailed);
   }
 
-  Array.prototype.forEach.call(forms, function (form) {
+  // Cada formulario de passkey es un componente (también el que llegue sin recargar); sin common.js, los de la página
+  function each(fn) {
+    if (window.SW && window.SW.component) window.SW.component("form[data-passkey]", fn);
+    else Array.prototype.forEach.call(document.querySelectorAll("form[data-passkey]"), fn);
+  }
+  each(function (form) {
+    if (form.swPasskey) return;
+    form.swPasskey = true;
     var note = form.nextElementSibling;
     if (!supported) {
       if (note && note.hasAttribute("data-passkey-unsupported")) note.hidden = false;

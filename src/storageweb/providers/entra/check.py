@@ -16,19 +16,14 @@ import urllib.parse
 import urllib.request
 
 from ...i18n import _, _l, format_datetime
+from ...tls import NoRedirect
 from . import oauth2
 from .common import app_token_request, custom_endpoints, endpoints, MS_LOGIN
 
 
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401, PLR0913
-        return None
-
-
 def _http_get(url: str, timeout: float) -> tuple[int, dict, str]:
     """GET sin seguir redirecciones: (estado, cabeceras, cuerpo). Lanza OSError si no hay red."""
-    opener = urllib.request.build_opener(_NoRedirect)
+    opener = urllib.request.build_opener(NoRedirect)
     request = urllib.request.Request(url, headers={"Accept": "application/json, text/html"})
     try:
         with opener.open(request, timeout=timeout) as resp:  # noqa: S310 (URL de la configuración)
@@ -50,8 +45,12 @@ APP_PERMISSIONS = {
     "Group.Read.All": _l("to show group names instead of Object IDs"),
     "User.Read.All": _l("to disable accounts removed or disabled in Entra ID, refresh groups between sign-ins and "
                         "read the groups of users in more than 200"),
+    "Application.Read.All": _l("to know whether the application requires assignment, and so who can sign in, when "
+                               "importing people"),
 }
-PERMISSION_KEYS = {"Group.Read.All": "groups", "User.Read.All": "users"}
+PERMISSION_KEYS = {"Group.Read.All": "groups", "User.Read.All": "users", "Application.Read.All": "applications"}
+# Los que mejoran algo pero no hacen falta: sin ellos, una nota (no un fallo); «Reparar la aplicación» los añade
+OPTIONAL_PERMISSIONS = {"Application.Read.All"}
 
 
 def _app_roles(access_token: str) -> set[str]:
@@ -84,6 +83,47 @@ def _signin_scopes(ecfg: dict, last_signin: dict | None) -> dict:
                                                  missing=", ".join(missing), when=when)), "fixable": True}
 
 
+def metadata_result(url: str, timeout: float) -> dict:
+    """El tenant (o el emisor) existe y responde: descarga sus metadatos OIDC. Lo usan esta comprobación y la del correo
+    de las notificaciones por Microsoft 365."""
+    try:
+        status, _headers, _body = _http_get(url, timeout)
+    except OSError as exc:
+        return _result("metadata", False, _("Could not reach %(url)s: %(error)s", url=url, error=exc))
+    if status == 200:
+        return _result("metadata", True, _("The tenant exists and answers."))
+    return _result("metadata", False, _("The tenant does not exist or does not answer (HTTP %(status)s).",
+                                        status=status))
+
+
+def applying_result(key: str, perm: str) -> dict:
+    """Un permiso de aplicación recién concedido (al registrar o reparar) que todavía no llega a los tokens de
+    Microsoft (tarda unos minutos): pendiente, no un fallo; se vuelve a comprobar solo. Lo usan esta prueba y la del
+    correo de las notificaciones."""
+    return {**_result(key, None, _("Microsoft is still applying the permission %(perm)s (it can take a few minutes). "
+                                   "It is checked again automatically.", perm=perm)), "pending": True}
+
+
+def secret_result(token: dict, secret_is_new: bool = False) -> dict:
+    """Qué dice del secreto la respuesta de Microsoft a un token de aplicación (``client_credentials``): válido,
+    caducado o incorrecto (se arreglan con un secreto nuevo: ``fixable``) o recién creado y aún activándose
+    (``pending``: se vuelve a comprobar solo)."""
+    if token.get("access_token"):
+        return _result("secret", True, _("The client secret is valid."))
+    description = str(token.get("error_description", ""))
+    if "AADSTS7000222" in description:
+        return {**_result("secret", False, _("The client secret has expired: create a new one.")), "fixable": True}
+    if "AADSTS7000215" in description and secret_is_new:
+        # Un secreto recién creado tarda en valer en todos los servidores de Microsoft: no es un error todavía
+        return {**_result("secret", None, _("Microsoft is still activating the new client secret (it can take a "
+                                            "minute). It is checked again automatically.")), "pending": True}
+    if "AADSTS7000215" in description:
+        return {**_result("secret", False, _("The client secret is not valid (copy the value, not the ID).")),
+                "fixable": True}
+    return _result("secret", False, _("The token endpoint answered: %(error)s",
+                                      error=(description.splitlines() or [token.get("error", "?")])[0]))
+
+
 def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signin: dict | None = None) -> list[dict]:
     """Devuelve una lista de resultados ``{key, ok (True/False/None), message}``."""
     timeout = float(ecfg.get("timeout_seconds") or 10)
@@ -95,15 +135,8 @@ def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signi
         metadata_url = f"{MS_LOGIN}/{ecfg.get('tenant_id', '')}/v2.0/.well-known/openid-configuration"
     else:
         metadata_url = eps["issuer"].rstrip("/") + "/.well-known/openid-configuration"
-    try:
-        status, _headers, body = _http_get(metadata_url, timeout)
-    except OSError as exc:
-        return [_result("metadata", False, _("Could not reach %(url)s: %(error)s", url=metadata_url, error=exc))]
-    if status == 200:
-        results.append(_result("metadata", True, _("The tenant exists and answers (OIDC metadata downloaded).")))
-    else:
-        results.append(_result("metadata", False, _("The tenant does not exist or does not answer (HTTP %(status)s).",
-                                                    status=status)))
+    results.append(metadata_result(metadata_url, timeout))
+    if not results[-1]["ok"]:
         return results
 
     if not _uses_microsoft(ecfg):
@@ -143,15 +176,22 @@ def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signi
     except Exception as exc:  # noqa: BLE001 (cualquier fallo de red se muestra tal cual)
         results.append(_result("secret", None, _("The secret could not be checked: %(error)s", error=exc)))
         return results
-    description = str(token.get("error_description", ""))
+    results.append(secret_result(token, secret_is_new))
     if token.get("access_token"):
-        results.append(_result("secret", True, _("The client secret is valid.")))
         from .directory import can_read_groups, can_read_users  # noqa: PLC0415 (evita un import circular)
         roles = _app_roles(token["access_token"])
         works = {"Group.Read.All": can_read_groups, "User.Read.All": can_read_users}
         # 4. permisos de aplicación: cada uno que usa StorageWeb, y si funciona de verdad
         for perm, purpose in APP_PERMISSIONS.items():
             key = PERMISSION_KEYS.get(perm, perm)
+            if perm not in roles and secret_is_new:
+                results.append(applying_result(key, perm))       # recién concedido: llega en unos minutos
+                continue
+            if perm not in roles and perm in OPTIONAL_PERMISSIONS:
+                results.append({**_result(key, None, _(
+                    "Application permission %(perm)s is not granted: it is optional (%(purpose)s); «Repair the "
+                    "application» adds it.", perm=perm, purpose=purpose)), "info": True})
+                continue
             if perm not in roles:
                 results.append({**_result(key, False,
                                           _("Application permission %(perm)s is not granted with admin consent "
@@ -169,20 +209,6 @@ def check(ecfg: dict, redirect_uri: str, secret_is_new: bool = False, last_signi
                 "The application also has application permissions that StorageWeb does not use: %(perms)s. Remove "
                 "them in the Entra admin center if nothing else needs them (least privilege).",
                 perms=", ".join(extra))), "info": True})
-    elif "AADSTS7000222" in description:
-        results.append({**_result("secret", False, _("The client secret has expired: create a new one.")),
-                        "fixable": True})
-    elif "AADSTS7000215" in description and secret_is_new:
-        # Un secreto recién creado tarda en valer en todos los servidores de Microsoft: no es un error todavía
-        results.append({**_result("secret", None, _("Microsoft is still activating the new client secret (it can "
-                                                    "take a minute). It is checked again automatically.")),
-                        "pending": True})
-    elif "AADSTS7000215" in description:
-        results.append({**_result("secret", False, _("The client secret is not valid (copy the value, not the ID).")),
-                        "fixable": True})
-    else:
-        results.append(_result("secret", False, _("The token endpoint answered: %(error)s",
-                                                  error=(description.splitlines() or [token.get("error", "?")])[0])))
     # 5. permisos de inicio de sesión (delegados) y claims del id_token, según el último inicio de sesión
     results.append(_signin_scopes(ecfg, last_signin))
     claims = _signin_claims(last_signin)

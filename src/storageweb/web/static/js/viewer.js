@@ -1,8 +1,11 @@
 // Visor (view.html): texto (ajustar líneas, que se recuerda en este navegador, y copiar todo) y diagramas Mermaid
 // de los .md, que se dibujan cada uno en un marco aislado (/diagram-frame, diagram-frame.js).
+// El visor (div.viewer) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// fuera de él (document, window) se va con él.
 (function () {
   "use strict";
   var t = window.SW.t;
+  window.SW.component("div.viewer", function (root, scope) {
 
   // ------------------------------------------------------------------ texto
   var box = document.getElementById("viewer-text");
@@ -141,7 +144,7 @@
     frames.push({ holder: holder, frame: frame, code: code.textContent });
   });
 
-  window.SW.pageOn(window, "message", function (e) {
+  scope.on(window, "message", function (e) {
     var item = null;
     for (var i = 0; i < frames.length; i++) {
       if (frames[i].frame.contentWindow === e.source) { item = frames[i]; break; }
@@ -160,5 +163,6 @@
       note.textContent = t("This diagram could not be drawn: %(error)s", { error: String(data.message || "") });
       item.holder.insertBefore(note, item.holder.firstChild);
     }
+  });
   });
 })();

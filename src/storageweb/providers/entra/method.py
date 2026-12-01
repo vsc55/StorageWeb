@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from ...i18n import _, _l, format_datetime, ngettext
 from ...settings import checks
 from ...settings.auth_methods import AuthConfig
-from ...settings.defaults import ROLES
+from ...settings.defaults import ROLES, SECRET_MONTHS_MAX
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
 from ..base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
@@ -32,7 +32,8 @@ def _validate(section: dict, cfg: dict) -> None:
     section["role_mappings"] = checks.role_mappings(section["role_mappings"], "auth.entra.role_mappings")
     section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], "auth.entra.timeout_seconds")
     section["secret_expires"] = checks.iso_datetime(section.get("secret_expires"), "auth.entra.secret_expires")
-    section["secret_months"] = checks.int_range(section.get("secret_months"), 1, 24, "auth.entra.secret_months")
+    section["secret_months"] = checks.int_range(section.get("secret_months"), 1, SECRET_MONTHS_MAX,
+                                                "auth.entra.secret_months")
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, "auth.entra.secret_warn_days")
     section["auto_login"] = bool(section.get("auto_login"))
     section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
@@ -176,14 +177,17 @@ CONFIG = AuthConfig(
         "timeout_seconds": Field(doc="Tiempo máximo de espera al endpoint de token, en segundos.",
                                  label=_l("Timeout (s)"), page="auth"),
         "secret_expires": Field(
-            doc=("Fecha de caducidad del `client_secret` (ISO 8601). La rellenan el registro automático y la "
-                 "renovación; con ella se avisa a los admins `secret_warn_days` días antes."),
+            doc=("Fecha de caducidad del `client_secret` (ISO 8601). No se escribe en la web: la guardan el registro "
+                 "automático y la renovación, y *Reparar la aplicación* la lee de Entra ID para un secreto pegado a mano "
+                 "(lo reconoce por sus tres primeros caracteres). Con ella se avisa a los admins `secret_warn_days` días "
+                 "antes."),
             label=_l("The secret expires on"), page="auth", words="entra secreto caducidad caduca expira expiry",
-            form=lambda value: str(value or "")[:10]),
+            form=lambda value: str(value or "")[:10], managed=True),
         "secret_months": Field(
             doc=("Meses que vale un `client_secret` que crea StorageWeb (registrar la aplicación, *Renovar el "
-                 "secreto*, *Reparar*), de 1 a 24. Microsoft admite hasta 24; si las directivas del tenant piden "
-                 "menos (p. ej. 6 o 12), pon ese número o Entra ID rechazará el secreto."),
+                 "secreto*, *Reparar*); 24 de serie. El portal de Entra ofrece hasta 24, pero por la API pueden "
+                 "durar más (hasta 1200 aquí); si las directivas del tenant piden menos (p. ej. 6 o 12), pon ese "
+                 "número o Entra ID rechazará el secreto. El asistente de registro lo pregunta y lo guarda."),
             label=_l("New secrets last (months)"), page="auth",
             words="entra secreto caducidad meses duración directiva policy lifetime months"),
         "secret_warn_days": Field(

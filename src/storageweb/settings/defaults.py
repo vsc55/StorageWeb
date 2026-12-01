@@ -38,12 +38,15 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "sharing", "trash")
+                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
-SECRET_FIELDS: list[tuple[str, ...]] = [("metrics", "token")]
-SECRET_PATHS: set[str] = {"metrics.token"}
+SECRET_FIELDS: list[tuple[str, ...]] = [("metrics", "token"), ("notifications", "email", "password"),
+                                        ("notifications", "email", "graph_client_secret"),
+                                        ("notifications", "teams", "url"), ("notifications", "telegram", "token"),
+                                        ("notifications", "webhook", "url"), ("notifications", "webhook", "secret")]
+SECRET_PATHS: set[str] = {".".join(path) for path in SECRET_FIELDS}
 
 
 def is_secret(path: str) -> bool:
@@ -54,7 +57,18 @@ def is_secret(path: str) -> bool:
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
 # (Los de los métodos de inicio de sesión, como auth.entra.role_mappings, los añade su proveedor.)
 LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("maintenance", "schedule"),
-                                     ("maintenance", "schedule_at")]
+                                     ("maintenance", "schedule_at"), ("notifications", "events"),
+                                     ("notifications", "telegram", "topics")]
+# Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notify/events.GROUPS)
+TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
+
+# Notificaciones (core/notify/): los canales, cómo se protege la conexión al servidor de correo y su puerto de serie
+NOTIFY_CHANNELS = ("email", "teams", "telegram", "webhook")
+SMTP_SECURITY = {"starttls": 587, "tls": 465, "none": 25}
+# Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entra: una
+# aplicación de Entra ID con su secreto (como un buzón) o la cuenta que inició sesión (como ella)
+MAIL_METHODS = ("smtp", "graph")
+GRAPH_AUTHS = ("app", "user")
 
 # Tipos de caracteres que se pueden exigir en una contraseña (security.password_require)
 PASSWORD_KINDS = ("lower", "upper", "digit", "symbol")
@@ -65,6 +79,11 @@ PASSWORD_LIST_URLS = (
     "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/"
     "Language-Specific/Spanish_Pwdb_common-password-list-top-150.txt",
 )
+# Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (auth.entra.secret_months,
+# notifications.email.graph_secret_months y los asistentes de registro). El portal de Entra ofrece hasta 24, pero la
+# API de Microsoft Graph acepta más (si las directivas del tenant no lo impiden): solo un tope técnico, 100 años
+SECRET_MONTHS_MAX = 1200
+
 DEFAULTS: dict = {
     "app_name": "StorageWeb",
     # Idioma por defecto de la interfaz y de la CLI (en | es)
@@ -321,6 +340,57 @@ DEFAULTS: dict = {
         "syslog_ca": "",                # CA del colector (tls://); vacío = las del sistema
         "tls_verify": True,
         "file": "",
+    },
+    # Avisos por correo, Microsoft Teams o un webhook (core/notify/): de lo que pasa en el servidor, a los
+    # administradores; y a cada persona de lo suyo, por correo (enlaces, inicios de sesión, cuota…)
+    "notifications": {
+        # Idioma de los avisos de administración ("" = default_locale); los personales, en el de cada persona
+        "language": "",
+        # Un aviso del Resumen que sigue pendiente se recuerda cada tantas horas (0 = nunca)
+        "remind_hours": 24,
+        "email": {
+            "enabled": False,
+            "method": "smtp",           # MAIL_METHODS: smtp | graph (Microsoft 365)
+            # Microsoft 365: graph_auth app (la aplicación de Entra ID y su secreto; envía como «sender») o user (la
+            # cuenta con la que se inició sesión en la página; envía como ella)
+            "graph_auth": "app",
+            "graph_tenant": "",
+            "graph_client_id": "",
+            "graph_user_tenant": "",    # con `user`: la aplicación propia SOLO para iniciar sesión (vacía = la de
+            "graph_user_client_id": "",  # Microsoft); aparte de la del modo `app`, que se conserva al cambiar
+            "graph_user_app_name": "",  # su nombre en Entra ID (lo guarda el registro: solo para enseñarlo)
+            "graph_client_secret": "",
+            # Caducidad del secreto (ISO 8601; la rellenan registrar, renovar y reparar; vacía = desconocida) y meses que
+            # vale uno que crea StorageWeb (Microsoft admite hasta 24; las directivas del tenant pueden pedir menos)
+            "graph_secret_expires": "",
+            "graph_secret_months": 24,  # de serie, lo que ofrece el portal; por la API, más (SECRET_MONTHS_MAX)
+            "graph_secret_warn_days": 30,  # días antes de que caduque el secreto en que avisa el Resumen
+            # SMTP
+            "host": "",
+            "port": 587,
+            "security": "starttls",     # SMTP_SECURITY: starttls | tls | none
+            "username": "",
+            "password": "",
+            "sender": "",               # la dirección del remitente: storageweb@empresa.es
+            "to": [],                   # a quién van los avisos de administración
+            "admins": True,             # y a los administradores que tengan correo en su cuenta
+            "tls_verify": True,
+        },
+        # Microsoft Teams: la dirección del flujo «Publicar en un canal cuando se recibe una solicitud de webhook» de
+        # Workflows (Power Automate)
+        "teams": {"enabled": False, "url": ""},
+        # Telegram: el token del bot (de @BotFather) y a qué chats escribe (personas, grupos o canales: su id numérico
+        # o @nombre del canal)
+        # quiet: lo que no es urgente, sin sonido; topics: el tema de cada tipo de aviso en un grupo con temas
+        # ({grupo de avisos: número}); personal: también los avisos personales, a quien vincule su Telegram
+        "telegram": {"enabled": False, "token": "", "chats": [], "quiet": True, "topics": {}, "personal": True},
+        # Un JSON por POST a una dirección propia; con secret, firmado (HMAC-SHA256 en X-StorageWeb-Signature)
+        "webhook": {"enabled": False, "url": "", "secret": "", "tls_verify": True},
+        # Qué canales reciben cada aviso de administración ({"ip_banned": ["email"]}): solo los que cambian
+        "events": {},
+        # Avisos personales (solo por correo, a la dirección de cada cuenta), y los que no se ofrecen
+        "personal": True,
+        "personal_off": [],
     },
     # Métricas para Prometheus en /metrics: con el token (Authorization: Bearer …) o desde las redes permitidas;
     # sin ninguno de los dos, solo desde el propio servidor

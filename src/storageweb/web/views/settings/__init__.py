@@ -6,8 +6,10 @@
 * ``sessions`` — cerrar sesiones y revocar tokens de API (de cualquier usuario)
 * ``backups``  — copias de seguridad, compactar la base de datos y limpiar la auditoría
 * ``entra``    — Entra ID: probar la conexión, asistente y registro con código de dispositivo
+* ``device_flow`` — los inicios de sesión con Microsoft por código de dispositivo (Entra ID y el correo), en un modal
 * ``security_status`` — Estado de la seguridad: tablero, lista de comprobación y vulnerabilidades
 * ``passwords`` — la lista de contraseñas comunes: descargarla, subir una o volver a la de serie
+* ``notifications`` — Notificaciones: probar un canal (la página y su formulario, en ``forms``)
 * ``system``   — Información: versión, proceso, máquina, base de datos, carpetas, componentes y su informe
 * ``common``   — guardar un cambio parcial, leer el formulario, diagnóstico de red de la petición
 
@@ -22,5 +24,12 @@ from flask import Blueprint
 
 bp = Blueprint("settings", __name__, url_prefix="/admin/settings")
 
-from . import backups, branding, entra, forms, ips, maintenance, passwords, security_status, sessions, system  # noqa: E402,F401  (registran sus rutas)
+from . import backups, branding, entra, forms, ips, maintenance, notifications, passwords, security_status, sessions, system  # noqa: E402,F401  (registran sus rutas)
 from .common import save_partial  # noqa: E402,F401
+
+
+@bp.app_context_processor
+def _device_flow_modal():
+    """``device_flow()`` en las plantillas: el inicio de sesión con Microsoft en marcha (su modal), o ``None``."""
+    from . import device_flow  # noqa: PLC0415
+    return {"device_flow": device_flow.modal}

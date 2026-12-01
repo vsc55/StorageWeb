@@ -5,15 +5,18 @@ from __future__ import annotations
 import threading
 import time
 
-from flask import current_app
+from flask import current_app, url_for
 
 from .. import audit_levels, i18n, siem
 from ..clock import now_iso, zone_of
-from ..core import maintenance, quota
+from ..core import maintenance, notify, quota
+from ..core.notify import delivery
 from ..db import connect
 
 SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas tocan, sin ajuste (maintenance.scheduler_seconds)
 FIRST_WAIT = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
+NOTIFY_IDLE = 60             # el hilo de las notificaciones, sin nada pendiente: mira la cola (lo de la CLI) cada tanto
+NOTIFY_BUSY = 5              # con algo esperando a juntarse o a su reintento
 
 
 def apply_process_settings() -> None:
@@ -23,6 +26,7 @@ def apply_process_settings() -> None:
     try:
         siem.configure(settings()["audit"])
         audit_levels.configure(settings()["audit"]["min_level"])
+        notify.configure(settings())
         quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
     except Exception:  # noqa: BLE001 (nunca puede tumbar una petición)
         current_app.logger.exception("Could not apply the audit forwarding settings")
@@ -57,6 +61,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     if every is None:
                         state["every"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
                     siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
+                    notify.configure(cfg)                       # y a las notificaciones
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
                     state["last_ran"] = maintenance.run_due(conn, cfg)
@@ -69,8 +74,57 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
         state["thread"], state["stop"], state["started"] = thread, stop, now_iso()
         state["every"] = every or SCHEDULER_SECONDS
+        notifier = threading.Thread(target=_notifier_loop, args=(app, stop), name="storageweb-notify", daemon=True)
+        state["notifier"] = notifier
     thread.start()
+    notifier.start()
     return thread
+
+
+def notify_links(app, cfg: dict):
+    """Cómo se enlaza una página en un aviso (``page`` de ``web/nav.py`` o ``profile:<apartado>``): la dirección
+    pública (``network.public_url``); sin ella, ``None`` (los avisos van sin enlace)."""
+    from . import nav  # noqa: PLC0415 (nav necesita la aplicación creada)
+    base = (cfg.get("network") or {}).get("public_url") or ""
+
+    def link(page: str, anchor: str = "") -> str | None:
+        if not base or not page:
+            return None
+        with app.test_request_context("/", base_url=base):
+            if page.startswith("profile:"):
+                part = page.partition(":")[2]
+                url = url_for("profile.section", section=part, _external=True)
+            elif page in nav.PAGES:
+                url = nav.PAGES[page].url(_external=True)
+            elif page == "overview":
+                url = nav.OVERVIEW.url(_external=True)
+            else:
+                return None
+        return url + (f"#{anchor}" if anchor else "")
+    return link
+
+
+def _notifier_loop(app, stop: threading.Event) -> None:
+    """El hilo que envía las notificaciones (``core/notify/delivery.deliver``): despierta al apuntarse algo en este
+    proceso y, si no, cada :data:`NOTIFY_IDLE` segundos (lo que apunta la CLI). Vive y para con el programador."""
+    runtime_settings = app.extensions["storageweb.runtime"]
+    database = app.config["SW"]["database"]
+    wait = FIRST_WAIT
+    while not stop.is_set():
+        notify.wait(wait)
+        if stop.is_set():
+            break
+        conn = connect(database)
+        try:
+            cfg = runtime_settings.current(conn)
+            notify.configure(cfg)
+            done = delivery.deliver(conn, cfg, notify_links(app, cfg), key=runtime_settings.secrets_key)
+            wait = NOTIFY_BUSY if done["waiting"] or done["retry"] else NOTIFY_IDLE
+        except Exception:  # noqa: BLE001 (un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta)
+            app.logger.exception("Sending notifications failed")
+            wait = NOTIFY_IDLE
+        finally:
+            conn.close()
 
 
 def scheduler_status(app) -> dict:
@@ -90,3 +144,4 @@ def stop_scheduler(app) -> None:
     stop = state.get("stop")
     if stop is not None:
         stop.set()
+        notify.wake()               # que el hilo de las notificaciones lo vea ya

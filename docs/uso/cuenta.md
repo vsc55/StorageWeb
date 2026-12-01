@@ -61,6 +61,29 @@ Cada token tiene dos acciones: **Rotar** te da un secreto nuevo con el mismo nom
 
 Con un token también puedes conectar tus carpetas como **unidad de red** en Windows, macOS o Linux: ver [Unidad de red](unidad-de-red.md). Y con la [extensión de VS Code](vscode.md) puedes trabajar con tus archivos desde el editor y sincronizar una carpeta del equipo; al **iniciar sesión en el navegador** desde ella, StorageWeb te pregunta si la permites y crea un token llamado «Visual Studio Code (*nombre del equipo*)», que puedes revocar aquí como cualquier otro.
 
+## Notificaciones
+
+Si el administrador las ha activado, en *Mi perfil → Notificaciones* tienes arriba una ficha por canal: **Correo** (a la dirección de tu cuenta) y **Telegram** (si el administrador lo ofrece). Cada una se enciende o se apaga entera con *Activado* y tiene su botón **Enviar una prueba**, que te manda un aviso de prueba solo por ese canal (con lo guardado). Debajo, agrupados por tema (*Tus enlaces*, *Tu cuenta*, *Tu espacio*), eliges **aviso por aviso por qué canal te llega**: por ejemplo, la seguridad de tu cuenta por los dos y los archivos recibidos solo por Telegram. Los avisos son:
+
+- **Archivos recibidos en un buzón**: alguien subió un archivo con uno de tus [enlaces de subida](compartir.md).
+- **Descargas de tus enlaces**: cada vez que alguien descarga con uno de tus enlaces (apagado de serie).
+- **Un enlace está a punto de caducar**: dos días antes de que deje de funcionar, por si hay que crear otro.
+- **Inicio de sesión desde una dirección nueva**: alguien entró en tu cuenta desde un sitio desde el que no entrabas. Si no has sido tú, cambia la contraseña y cierra las demás sesiones en *Mi perfil → Seguridad*.
+- **Cambios en la seguridad de tu cuenta**: tu contraseña, la verificación en dos pasos, tus passkeys, un token de API nuevo o la entrada bloqueada por intentos fallidos.
+- **Carpeta personal casi llena**: como mucho una vez por semana.
+
+![Mi perfil → Notificaciones: una ficha por canal (Correo y Telegram) y, por temas, por qué canal te llega cada aviso](../img/uso/perfil-notificaciones.webp)
+
+Llegan en el idioma que elegiste en *Cuenta*. Si tu cuenta no tiene correo, la página te lo dice: en las cuentas locales lo pones tú en *Cuenta*; en las de Microsoft viene de tu organización.
+
+### Recibirlas por Telegram
+
+1. Pulsa **Vincular Telegram** y luego **Abrir Telegram**: se abre el bot de StorageWeb.
+2. Pulsa **Iniciar** en el bot.
+3. Vuelve a la página: se vincula sola en unos segundos (si no, pulsa *Ya he pulsado Iniciar*) y el bot te escribe para confirmarlo.
+
+El enlace vale diez minutos y una sola vez. Con Telegram vinculado puedes quitar *Activado* en la ficha del correo y recibirlo todo solo allí. **Desvincular** lo quita: tus avisos dejan de llegar por Telegram.
+
 ## Cerrar sesión
 
 Pulsa tus iniciales, abajo en la barra de la izquierda, y **Salir**. Si entraste con Microsoft y tu organización lo ha configurado, también se cierra tu sesión de Microsoft.

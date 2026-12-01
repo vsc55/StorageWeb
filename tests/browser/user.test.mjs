@@ -397,6 +397,15 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.waitFor("location.search.includes('sort=size') && document.querySelector('#trash-table').dataset.sortKey === 'size'");
   assert.equal(await page.evaluate("document.querySelector('#trash-table tbody tr').dataset.dir"), "1", "una carpeta, la primera");
   assert.equal(await page.evaluate("window.__sinRecargar"), 1, "ordenar no recarga");
+  // Recargar cambia solo las filas: la página es la misma (su marca) y se conserva el orden de ahora
+  await page.evaluate(`(() => {
+    document.querySelector('.app-main').swMark = 'papelera';
+    window.__trashBody = document.querySelector('#trash-table tbody');
+    document.querySelector('#trash-tools [data-reload]').click();
+  })()`);
+  await page.waitFor("!document.contains(window.__trashBody) && !document.querySelector('#trash-tools [data-reload].is-busy')");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "papelera", "la página no se vuelve a montar");
+  assert.equal(await page.evaluate("document.querySelector('#trash-table').dataset.sortKey"), "size");
   // Cambiar de vista no recarga la página (solo su contenido) y Atrás vuelve a la Lista
   await page.evaluate("document.querySelector('.trash-bar .segment:not(.active)').click()");
   await page.waitFor("!!document.querySelector('.trash-explorer') && location.search.includes('view=explorer')");

@@ -49,7 +49,9 @@ def configured(ecfg: dict) -> bool:
             and not custom_endpoints(ecfg))
 
 
-def _app_token(ecfg: dict) -> str:
+def app_token(ecfg: dict) -> str:
+    """Un token de la aplicación para Graph (``client_credentials``), guardado hasta poco antes de caducar. Lo usan el
+    directorio y el correo de las notificaciones por Microsoft 365. :class:`RegisterError` si Microsoft no lo da."""
     key = hashlib.sha256(f"{ecfg['tenant_id']}|{ecfg['client_id']}|{ecfg['client_secret']}".encode()).hexdigest()
     with _lock:
         cached = _tokens.get(key)
@@ -73,7 +75,7 @@ def _graph(ecfg: dict, method: str, url: str, what: str, *, body: dict | None = 
     Microsoft caído…), ``None`` y queda en el log con ``what``. Las páginas no se rompen por el directorio."""
     log = _log.warning if warn else _log.info
     try:
-        status, data = _request(method, url, token=_app_token(ecfg), body=body)
+        status, data = _request(method, url, token=app_token(ecfg), body=body)
     except RegisterError as exc:
         log("%s: %s", what, exc)
         return None
@@ -188,7 +190,7 @@ def user_state(ecfg: dict, oid: str) -> dict | None:
         return None
     try:
         status, data = _request("GET", f"{GRAPH}/users/{urllib.parse.quote(oid, safe='')}?$select=id,accountEnabled",
-                                token=_app_token(ecfg))
+                                token=app_token(ecfg))
     except RegisterError as exc:
         _log.warning("Entra user %s could not be checked: %s", oid, exc)
         return None
@@ -314,7 +316,7 @@ def assignment(ecfg: dict) -> dict | None:
 def _read_assignment(ecfg: dict) -> dict | None:
     client = urllib.parse.quote(str(ecfg["client_id"]).replace("'", "''"))
     try:
-        token = _app_token(ecfg)
+        token = app_token(ecfg)
         status, data = _request("GET", f"{GRAPH}/servicePrincipals?$filter=appId eq '{client}'"
                                        f"&$select=id,appRoleAssignmentRequired", token=token)
         if status != 200 or not data.get("value"):

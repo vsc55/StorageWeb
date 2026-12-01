@@ -80,6 +80,12 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: [
         {"value": "Auditores", "name": "Auditores", "description": "Solo la auditoría"},
         {"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}])
+    # El inicio de sesión con Microsoft en el modal común (tests/browser/admin.test.mjs): un código que nunca se canjea
+    from storageweb.providers.entra import register as entra_register
+    monkeypatch.setattr(entra_register, "device_start", lambda *a: {
+        "device_code": "dc", "user_code": "CTHMX4422", "verification_uri": "https://microsoft.com/devicelogin",
+        "expires_in": 900, "interval": 1})
+    monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"error": "authorization_pending"})
     from tests.sso_helpers import entra_cfg
     app = make_app({"storage": {"page_size": 50, "listing_mode": "scroll"},
                     "permissions": {"user": {"edit": True, "share": True, "trash": True}}, "auth": {"entra": entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"})}})
@@ -87,7 +93,8 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     add_user(app, "ana")
     add_user(app, "root", role="admin")
     add_user(app, "pepa")      # la de las passkeys (tests/browser/passkeys.test.mjs)
-    add_user(app, "luis")      # el del modal de contraseña (tests/browser/admin.test.mjs)
+    add_user(app, "luis", email="luis@example.com", display_name="Luis Gil")   # el del modal de contraseña y el
+                                                                               # buscador de direcciones (admin.test.mjs)
     # Eliminar varios en segundo plano (tests/browser/user.test.mjs): lento a propósito para ver la barra, dejarlo en
     # segundo plano y cambiar de página mientras sigue
     from storageweb.core import trash as trash_core

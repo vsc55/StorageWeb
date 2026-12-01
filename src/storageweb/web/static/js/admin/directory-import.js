@@ -7,13 +7,15 @@
 // siguiente, con la dirección de la otra en X-Next). Las casillas son del formulario #import-bulk (form="import-bulk");
 // las seleccionadas que no están a la vista viajan en campos ocultos. Una respuesta que llega tarde (de lo que se
 // escribía antes) se descarta. Sin JavaScript: Buscar, Mostrar todos, Cargar más y las casillas de la lista a la vista.
+// El buscador de importar (#import-search) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// fuera de él (document, window) se va con él.
 (function () {
   "use strict";
 
-  var form = document.getElementById("import-search");
+  window.SW.component("#import-search", function (form, scope) {
   var results = document.getElementById("import-results");
   var bulk = document.getElementById("import-bulk");
-  if (!form || !results || !bulk) return;
+  if (!results || !bulk) return;
   var t = window.SW.t;
   var input = form.querySelector("input[name=q]");
   var source = form.querySelector("[name=source]");
@@ -91,14 +93,26 @@
     watchMore();
   }
 
-  function load(extra, address) {
-    window.history.replaceState(history.state, "", base + "?" + params(address).toString());
+  // La dirección de la página (para F5 y el historial), sin lo buscado: solo el método y «Mostrar todos»
+  function address(extra) {
+    var p = params(extra);
+    p.delete("q");
+    var text = p.toString();
+    return base + (text ? "?" + text : "");
+  }
+
+  // Lo buscado va en el cuerpo de un POST (con el token CSRF), nunca en la URL
+  function load(extra) {
+    window.history.replaceState(history.state, "", address(extra));
     var mine = ++seq;
     if (controller) controller.abort();
     controller = "AbortController" in window ? new AbortController() : null;
-    extra.partial = "1";
+    var body = params(extra);
+    body.set("partial", "1");
+    body.set("search", "1");
     results.setAttribute("aria-busy", "true");
-    window.SW.page(base + "?" + params(extra).toString(), {
+    window.SW.page(base, {
+      method: "POST", body: body, headers: { "X-CSRF-Token": window.SW.csrf },
       signal: controller ? controller.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
@@ -122,11 +136,11 @@
     if (text.length < 2) {
       ++seq;
       results.innerHTML = "";
-      window.history.replaceState(history.state, "", base + "?" + params({ q: text }).toString());
+      window.history.replaceState(history.state, "", address({}));
       paintSelection();
       return;
     }
-    load({ q: text }, { q: text });
+    load({ q: text });
   }
 
   input.addEventListener("input", function () {
@@ -146,7 +160,7 @@
       clearTimeout(timer);
       input.value = "";
       last = "";
-      load({ all: "1" }, { all: "1" });
+      load({ all: "1" });
     });
   }
 
@@ -182,7 +196,7 @@
       });
   }
 
-  window.SW.onLeave(function () { if (observer) observer.disconnect(); });
+  scope.later(function () { if (observer) observer.disconnect(); });
   function watchMore() {
     if (observer) observer.disconnect();
     var link = document.getElementById("import-more");
@@ -201,4 +215,5 @@
     if (!Object.keys(selected).length) event.preventDefault();
   });
   wire();
+  });
 })();

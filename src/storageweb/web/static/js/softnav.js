@@ -135,7 +135,11 @@
   // ``opts.replace``: la cambia; ``opts.keepScroll``: sin volver arriba; ``opts.still``: la de antes sigue a la vista
   // hasta que la nueva está montada
   function go(url, opts) {
-    opts = opts || {};
+    opts = Object.assign({}, opts || {});
+    // Ir a otra página (otra carpeta, otra sección, atrás/adelante) o a la misma con otros parámetros: la de ahora
+    // sigue a la vista hasta que la nueva está montada y se cambia de golpe; solo se ve cambiar lo que es distinto
+    // (el árbol y la lista de una carpeta), sin el parpadeo de montarla. Los envíos lo deciden en submit()
+    if (opts.still === undefined && (!opts.method || opts.method === "GET")) opts.still = true;
     var mine = ++seq;
     var timer = setTimeout(function () { if (mine === seq) root.classList.add("is-navigating"); }, 120);
     function done() {
@@ -199,6 +203,7 @@
               if (was !== undefined) d.open = was;
             });
           }
+          shownRows = false;
           if (opts.push) history.pushState({ soft: true }, "", final);
           else if (opts.replace) history.replaceState({ soft: true }, "", final);
           var target = null;
@@ -222,7 +227,9 @@
         // está montada, y entonces la cambia de golpe (View Transitions; sin animación: base.css). Si no, se veía
         // en blanco un momento, como al recargar. Sin esa API, como siempre
         if (opts.still && document.startViewTransition) {
-          document.startViewTransition(function () { return apply() || Promise.resolve(); });
+          var vt = document.startViewTransition(function () { return apply() || Promise.resolve(); });
+          // Otra navegación antes de acabar (atrás y adelante seguidos) salta esta: no es un error
+          [vt.ready, vt.finished].forEach(function (p) { if (p && p.catch) p.catch(function () { /* saltada */ }); });
         } else apply();
       })
       .catch(function () {
@@ -233,12 +240,65 @@
       .then(done, done);
   }
 
-  // Volver a pedir esta página: sin recargar la web si está preparada (sus scripts se pueden ejecutar otra vez)
+  // Volver a pedir esta página: sin recargar la web si está preparada (sus scripts se pueden ejecutar otra vez). La
+  // de ahora sigue a la vista hasta que la nueva está montada (still): sin parpadeo
   function reload() {
     if (!prepared(document)) { location.reload(); return Promise.resolve(); }
     return mayLeave().then(function (ok) {
-      if (ok) return go(location.href, { replace: true, keepScroll: true, keepOpen: true });
+      if (ok) return go(location.href, { replace: true, keepScroll: true, keepOpen: true, still: true });
     });
+  }
+
+  // Las filas de una tabla, sin volver a montar la página: el botón de recargar de tables.js, los botones de la
+  // paginación, «Por página» y ordenar en el servidor. Se pide ``url`` por detrás y se cambian el <tbody> de la tabla
+  // (la de la página nueva con el mismo data-table o, sin él, la del mismo orden) y las partes que van con él
+  // ([data-reload-part] con id: el recuento y los botones de la paginación); lo demás (filtros, columnas ocultas, lo
+  // que se está escribiendo) se queda. Las filas nuevas se preparan (SW.wire) y se anuncian (sw:content): los scripts
+  // de la página escuchan delegado; las tablas que no pueden, table[data-reload-page]. ``opts.push``: nueva entrada
+  // del historial. Si algo no cuadra (otra página, la lista vacía sin tabla), la página entera, sin parpadeo
+  var shownRows = false;                      // la entrada del historial de ahora la puso esto (atrás: solo filas)
+  function tablesOf(root) { return Array.prototype.slice.call(root.querySelectorAll(".app-main table.files")); }
+  function twinOf(doc, table) {
+    var key = table.getAttribute("data-table");
+    if (key) return doc.querySelector('.app-main table.files[data-table="' + key + '"]');
+    return tablesOf(doc)[tablesOf(document).indexOf(table)] || null;
+  }
+  function rowsTo(table, url, opts) {
+    opts = opts || {};
+    var full = function () { return opts.push ? visit(url, { push: true }) : reload(); };
+    if (!table || table.hasAttribute("data-reload-page") || !prepared(document)) return full();
+    var mine = ++seq;
+    return SW.page(url).then(function (r) {
+      if ((r.headers.get("Content-Type") || "").indexOf("text/html") < 0) throw new Error("not html");
+      return r.text().then(function (html) { return { html: html, url: r.url || url }; });
+    }).then(function (res) {
+      if (mine !== seq) return;                // ya se pidió otra cosa
+      var doc = new DOMParser().parseFromString(res.html, "text/html");
+      var fresh = twinOf(doc, table);
+      if (!prepared(doc) || !fresh || !fresh.tBodies[0] || !table.tBodies[0]) return full();
+      ["data-sort-key", "data-sort-order"].forEach(function (name) {   // cómo está ordenada (tables.js, sw:content)
+        if (fresh.hasAttribute(name)) table.setAttribute(name, fresh.getAttribute(name));
+      });
+      if (opts.push) {
+        history.pushState({ soft: true, rows: true }, "", res.url);
+        shownRows = true;
+      }
+      var dbg = doc.getElementById("sw-debug");            // en desarrollo, lo del servidor de esta petición
+      var cur = document.getElementById("sw-debug");
+      if (dbg && cur) cur.textContent = dbg.textContent;
+      SW.swap(table.tBodies[0], fresh.tBodies[0]);
+      Array.prototype.forEach.call(document.querySelectorAll(".app-main [data-reload-part][id]"), function (old) {
+        var next = doc.getElementById(old.id);
+        if (next) SW.swap(old, next);
+      });
+      if (opts.push && table.getBoundingClientRect().top < 0) table.scrollIntoView({ block: "start" });
+    }).catch(function () { if (mine === seq) return full(); });
+  }
+  // La tabla de una paginación: la de su misma sección
+  function pagerTable(pager) {
+    var box = pager.parentElement;
+    while (box && !box.querySelector("table.files")) box = box.parentElement;
+    return box ? box.querySelector("table.files") : null;
   }
 
   function visit(url, opts) {
@@ -259,6 +319,9 @@
     if (submitter && submitter.name) data.append(submitter.name, submitter.value);
     if (method === "get") {
       action.search = new URLSearchParams(data).toString();
+      // «Por página» de una paginación: solo las filas de su tabla
+      var pager = form.closest(".pager");
+      if (pager && action.pathname === location.pathname) return rowsTo(pagerTable(pager), action.href, { push: true });
       return visit(action.href, { push: true });
     }
     // Guardar un formulario que vuelve a esta misma página (los ajustes): sin otra entrada en el historial, en el
@@ -278,6 +341,9 @@
     var u = softFor(a.href, a);
     if (!u) return;
     e.preventDefault();
+    // Otra página de la misma tabla (Primera, Anterior, Siguiente, Última): solo sus filas
+    var pager = a.closest(".pager");
+    if (pager && u.pathname === location.pathname) { rowsTo(pagerTable(pager), u.href, { push: true }); return; }
     visit(u.href, { push: true });
   });
 
@@ -286,8 +352,12 @@
     var b = e.target.closest && e.target.closest("[data-reload]");
     if (!b || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    if (b.classList.contains("is-busy")) return;
     b.classList.add("is-busy");
-    reload();
+    var table = b.getAttribute("data-reload") === "rows" ? b.swTable : null;      // el de una tabla (tables.js)
+    var done = function () { b.classList.remove("is-busy"); };
+    var job = table && document.contains(table) ? rowsTo(table, location.href) : reload();
+    Promise.resolve(job).then(done, done);
   });
 
   window.addEventListener("submit", function (e) {
@@ -305,12 +375,21 @@
     if (!e.state || !e.state.soft || !prepared(document)) return;
     // Las entradas de un panel (admin/panels.js) las atiende él mientras se está en ese panel
     if (e.state.panel && SW.panelPath === location.pathname) return;
+    // Atrás o adelante entre páginas de una tabla (las puso rowsTo): solo sus filas
+    var rows = (e.state.rows || shownRows) && tablesOf(document)[0];
+    shownRows = !!e.state.rows;
+    if (rows) {
+      var pager = document.querySelector(".app-main .pager");
+      rowsTo(pager ? pagerTable(pager) : rows, location.href);
+      return;
+    }
     go(location.href, { keepScroll: true });
   });
   history.replaceState(Object.assign({}, history.state || {}, { soft: true }), "");
 
   SW.nav = {
     go: function (url) { return visit(url, { push: true }); },
+    rows: function (table, url) { return rowsTo(table, url, { push: true }); },
     submit: submit,
     reload: reload,
     softFor: softFor,

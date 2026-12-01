@@ -259,10 +259,13 @@
   };
 
   // Formularios con confirmación (class="js-confirm" data-confirm="…"): el botón de aceptar lleva el
-  // texto del botón pulsado («Eliminar», «Revocar»…). Un botón con su propio data-confirm (form_button de
+  // texto del botón pulsado («Eliminar», «Revocar»…). Con data-confirm-points (una línea por punto), la pregunta va de
+  // título y debajo, en una lista, lo que pasará (más fácil de leer que un párrafo largo). Un botón con su propio data-confirm (form_button de
   // _forms.html: varios botones que envían un mismo formulario oculto) pregunta lo suyo; sin él, no pregunta.
   // (SW.confirmForm, para los que llegan después: las filas que carga el explorador)
   function confirmForm(f) {
+    if (f.swConfirm) return;
+    f.swConfirm = true;
     f.addEventListener("submit", function (e) {
       if (f.dataset.confirmed === "1") { delete f.dataset.confirmed; return; }
       var submitter = e.submitter;
@@ -272,7 +275,14 @@
       var label = f.dataset.confirmOk || (submitter && submitter.textContent.trim());   // data-confirm-ok: su texto
       if (!label || label.length < 3) label = undefined;  // botones de icono («×»): «Aceptar»
       var forever = f.dataset.confirmForever;   // borrar: también «Eliminar para siempre», sin pasar por la papelera
-      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true,
+      var points = null;
+      if (f.dataset.confirmPoints && !own) {
+        points = window.SW.el("ul", "sw-modal-points");
+        f.dataset.confirmPoints.split(/\r?\n/).forEach(function (line) {
+          if (line.trim()) points.appendChild(window.SW.el("li", null, line.trim()));
+        });
+      }
+      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true, content: points,
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);
@@ -287,6 +297,8 @@
   // Avisos emergentes: cerrar, y los que no son de error se van solos (no mientras el ratón o el foco estén encima).
   // SW.toast(el): para los que llegan después (admin/panels.js, al cambiar de ficha sin recargar)
   function wireToast(toast) {
+    if (toast.swToast) return;
+    toast.swToast = true;
     var timer = null;
     function close() {
       toast.classList.add("is-leaving");
@@ -305,7 +317,7 @@
     schedule();
   }
   window.SW.toast = wireToast;
-  document.querySelectorAll(".toast").forEach(wireToast);
+
 
   // La caja de los avisos (abajo a la derecha); se crea si la página no trae ninguno
   window.SW.toastBox = function () {
@@ -318,11 +330,30 @@
     return box;
   };
   // Un aviso desde JavaScript, como los del servidor: SW.notify(texto, "info" | "error")
-  window.SW.notify = function (text, kind) {
+  // SW.notify(texto, tipo, puntos): con ``puntos`` ([{label, text, ok}]), el texto es el titular y debajo va una línea
+  // por punto (✓ / ✗, la etiqueta en negrita y su texto): p. ej. la prueba de Mi perfil, canal por canal
+  window.SW.notify = function (text, kind, points) {
     kind = kind || "info";
     var toast = window.SW.el("div", "toast toast-" + kind);
     toast.setAttribute("role", kind === "error" ? "alert" : "status");
-    toast.appendChild(window.SW.el("span", "toast-text", text));
+    var body = window.SW.el("div", "toast-text");
+    if (points && points.length) {
+      body.appendChild(window.SW.el("strong", "toast-title", text));
+      var list = window.SW.el("ul", "toast-points");
+      points.forEach(function (p) {
+        var li = window.SW.el("li", p.ok === false ? "is-fail" : "is-ok");
+        li.appendChild(window.SW.icon(p.ok === false ? "x" : "check-circle", "icon-sm"));
+        var line = window.SW.el("span");
+        if (p.label) line.appendChild(window.SW.el("strong", "", p.label));
+        line.appendChild(document.createTextNode((p.label ? " " : "") + (p.text || "")));
+        li.appendChild(line);
+        list.appendChild(li);
+      });
+      body.appendChild(list);
+    } else {
+      body.textContent = text;
+    }
+    toast.appendChild(body);
     var close = window.SW.el("button", "toast-close", "\u00d7");
     close.type = "button";
     close.setAttribute("aria-label", t("Close"));
@@ -368,34 +399,141 @@
 
   // Lo que se engancha a cada elemento de la página: al cargarla y, con SW.wire(raíz), al contenido que llega después
   // sin recargar (admin/panels.js, que además avisa con el evento «sw:content» para los scripts de cada página)
+
+  // ------------------------------------------------------------------ Componentes
+  // La base de todo lo que se engancha a la página. SW.component(selector, init) prepara cada elemento que coincide
+  // con ``selector``: los que ya están y los que lleguen después por cualquier vía (navegar sin recargar, recargar
+  // solo las filas, paneles, data-quiet-swap, lo que un script inserte): un MutationObserver los ve llegar, y
+  // SW.wire(raíz) los prepara al momento. Cada elemento se prepara una sola vez por componente; si ``init`` devuelve
+  // una función, se ejecuta cuando el elemento sale del documento (quitar escuchas de document/window, observadores…);
+  // más cómodo, el segundo argumento: init(el, { on, later }) — on(document, "click", fn) se quita solo.
+  // Los de un script de página se dan de baja al irse de ella (SW.leavePage), con su limpieza; los de los scripts de
+  // la base (common.js, tables.js…, que no se vuelven a ejecutar) llevan { global: true }.
+  // Así, un script de página no tiene que acordarse de nada: lo que prepara a mano al arrancar (querySelectorAll +
+  // addEventListener) se queda sin preparar en lo que llegue después; un componente, no. Escuchas: en el propio
+  // elemento (delegadas dentro de él) o, si van en document/window, quitadas en la limpieza.
+  var components = [];     // { selector, init }
+  var cleanups = [];       // { el, comp, fn }: lo que hay que hacer cuando el elemento se vaya
+
+  function mountIn(root, comp) {
+    if (!root || !root.querySelectorAll) return;
+    var found = root.nodeType === 1 && root.matches(comp.selector) ? [root] : [];
+    Array.prototype.push.apply(found, root.querySelectorAll(comp.selector));
+    found.forEach(function (el) {
+      var marks = el.swComponents || (el.swComponents = []);
+      if (marks.indexOf(comp) >= 0) return;
+      marks.push(comp);
+      // El segundo argumento de init: on(destino, tipo, fn, opciones) engancha una escucha (también en document o
+      // window) que se quita sola cuando el elemento se va; later(fn), algo más que hacer entonces
+      var offs = [];
+      var scope = {
+        on: function (target, type, fn, o) {
+          target.addEventListener(type, fn, o);
+          offs.push(function () { target.removeEventListener(type, fn, o); });
+        },
+        later: function (fn) { offs.push(fn); },
+      };
+      var fn = null;
+      try { fn = comp.init(el, scope); }
+      catch (err) { setTimeout(function () { throw err; }); }     // que se vea en la consola, sin parar a los demás
+      if (typeof fn === "function") offs.push(fn);
+      if (offs.length) cleanups.push({ el: el, comp: comp, fn: function () { offs.splice(0).forEach(run); } });
+    });
+  }
+
+  function run(fn) { try { fn(); } catch (e) { /* lo que falle al limpiar no para nada */ } }
+
+  function unregister(comp) {
+    var i = components.indexOf(comp);
+    if (i < 0) return;
+    components.splice(i, 1);
+    for (var j = cleanups.length - 1; j >= 0; j--) {
+      if (cleanups[j].comp === comp) run(cleanups.splice(j, 1)[0].fn);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(comp.selector), function (el) {
+      if (el.swComponents) el.swComponents = el.swComponents.filter(function (c) { return c !== comp; });
+    });
+  }
+
+  window.SW.component = function (selector, init, opts) {
+    var comp = { selector: selector, init: init };
+    components.push(comp);
+    if (!(opts && opts.global)) leaving.push(function () { unregister(comp); });
+    mountIn(document, comp);
+    return function () { unregister(comp); };
+  };
+  // Para las pruebas y la consola: los componentes de ahora y los elementos que coinciden sin preparar (debe ser 0)
+  window.SW.component.list = function () { return components.map(function (c) { return c.selector; }); };
+  window.SW.component.pending = function () {
+    var out = [];
+    components.forEach(function (comp) {
+      Array.prototype.forEach.call(document.querySelectorAll(comp.selector), function (el) {
+        if (!el.swComponents || el.swComponents.indexOf(comp) < 0) out.push(comp.selector);
+      });
+    });
+    return out;
+  };
+
+  // Lo que llega y lo que se va, venga de donde venga
+  new MutationObserver(function (records) {
+    var added = [];
+    var removed = false;
+    records.forEach(function (r) {
+      Array.prototype.forEach.call(r.addedNodes, function (n) { if (n.nodeType === 1) added.push(n); });
+      if (r.removedNodes.length) removed = true;
+    });
+    added.forEach(function (root) {
+      if (root.isConnected) components.slice().forEach(function (comp) { mountIn(root, comp); });
+    });
+    if (removed) {
+      for (var j = cleanups.length - 1; j >= 0; j--) {
+        if (!cleanups[j].el.isConnected) run(cleanups.splice(j, 1)[0].fn);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // Cambiar una parte de la página por otra (la de una respuesta del servidor): el único camino para hacerlo. La
+  // nueva se prepara (SW.wire: los componentes y lo de SW.onWire) y se anuncia con «sw:content» (detail = la nueva)
+  window.SW.swap = function (old, fresh) {
+    var node = fresh.ownerDocument === document ? fresh : document.importNode(fresh, true);
+    old.replaceWith(node);
+    wire(node);
+    document.dispatchEvent(new CustomEvent("sw:content", { detail: node }));
+    return node;
+  };
+
   function wire(root) {
-    // Formularios con confirmación
-    root.querySelectorAll("form.js-confirm").forEach(confirmForm);
-    // Barras de porcentaje (espacio usado…): la anchura no puede ir en un style="" (CSP), se pone aquí
-    root.querySelectorAll("[data-percent]").forEach(function (bar) {
-      var p = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-percent")) || 0));
-      bar.style.width = p + "%";
-    });
-    // Desplegables que envían su formulario al cambiar (p. ej. registros por página)
-    root.querySelectorAll("select.js-autosubmit").forEach(function (s) {
-      s.addEventListener("change", function () {
-        if (s.form) window.SW.submit(s.form);
-      });
-    });
-    // Copiar al portapapeles
-    root.querySelectorAll(".js-copy").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var src = document.querySelector(b.dataset.copy);
-        if (!src) return;
-        window.SW.copy(src.value).then(function (ok) {
-          if (!ok) return;
-          var text = b.lastChild && b.lastChild.nodeType === 3 ? b.lastChild : null;   // con icono: solo el texto
-          if (text) text.textContent = t("Copied"); else b.textContent = t("Copied");
-        });
-      });
-    });
+    components.slice().forEach(function (comp) { mountIn(root, comp); });
     wirers.forEach(function (fn) { fn(root); });
   }
+  // Los de siempre, componentes de la base
+  // Formularios con confirmación
+  window.SW.component("form.js-confirm", confirmForm, { global: true });
+  // Barras de porcentaje (espacio usado…): la anchura no puede ir en un style="" (CSP), se pone aquí
+  window.SW.component("[data-percent]", function (bar) {
+    var p = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-percent")) || 0));
+    bar.style.width = p + "%";
+  }, { global: true });
+  // Desplegables que envían su formulario al cambiar (p. ej. registros por página)
+  window.SW.component("select.js-autosubmit", function (s) {
+    s.addEventListener("change", function () {
+      if (s.form) window.SW.submit(s.form);
+    });
+  }, { global: true });
+  // Avisos emergentes: los de la página y los que lleguen después (navegar sin recargar, paneles, SW.notify)
+  window.SW.component(".toast", wireToast, { global: true });
+  // Copiar al portapapeles
+  window.SW.component(".js-copy", function (b) {
+    b.addEventListener("click", function () {
+      var src = document.querySelector(b.dataset.copy);
+      if (!src) return;
+      window.SW.copy(src.value).then(function (ok) {
+        if (!ok) return;
+        var text = b.lastChild && b.lastChild.nodeType === 3 ? b.lastChild : null;   // con icono: solo el texto
+        if (text) text.textContent = t("Copied"); else b.textContent = t("Copied");
+      });
+    });
+  }, { global: true });
   // Lo que un script de una página quiere preparar también en el contenido que llega después (un modal, los
   // paneles): SW.onWire(fn) lo hace ya con la página y luego en cada SW.wire(raíz)
   var wirers = [];
@@ -419,4 +557,90 @@
   window.addEventListener("resize", fitWindow);
   document.addEventListener("toggle", fitWindow, true);     // «toggle» no sube: en la captura
   window.SW.onWire(fitWindow);
+
+  // En todas las páginas con sesión (no solo las de administración: también Mi perfil). common.js se ejecuta una
+  // vez por carga, así que el oyente es del documento, no de la página
+  // Renueva unas partes de la página (selectores separados por comas) con las de la página tal como está ahora en el
+  // servidor, sin tocar lo demás (lo que se está escribiendo en el formulario se queda). Las nuevas se preparan
+  // (SW.wire) y se avisa con «sw:content» (detail = la parte nueva) a los scripts de la página
+  // Los selectores de una lista separada por comas, sin partir los de dentro de paréntesis (:is(a, b), :has(…))
+  function splitSelectors(text) {
+    var out = [];
+    var depth = 0;
+    var start = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (c === "(") depth++;
+      else if (c === ")") depth--;
+      else if (c === "," && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+    }
+    out.push(text.slice(start));
+    return out.map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function swapParts(selectors) {
+    return window.SW.page(location.pathname + location.search).then(function (res) { return res.text(); }).then(function (html) {
+      var fresh = new DOMParser().parseFromString(html, "text/html");
+      splitSelectors(selectors).forEach(function (sel) {
+        sel = sel.trim();
+        var now = sel && document.querySelector(sel);
+        var next = sel && fresh.querySelector(sel);
+        if (now && next) window.SW.swap(now, next);
+      });
+    });
+  }
+  window.SW.swapParts = swapParts;
+
+  // Acciones que no recargan la página (form[data-quiet]: probar, ocultar un resultado, buscar, desconectar…; norma
+  // del proyecto: una acción nunca recarga la página): se envían por detrás, su aviso sale como toast y, si fue
+  // bien, data-quiet-swap = las partes que se renuevan (swapParts) y data-quiet-remove = las que se quitan. El botón
+  // queda desactivado mientras tanto. En captura, antes que la navegación sin recarga (softnav.js). Si la respuesta
+  // no es JSON (o falla la red), el envío de siempre
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches("form[data-quiet]") || !window.fetch) return;
+    if (form.classList.contains("js-confirm") && form.dataset.confirmed !== "1") return;
+    delete form.dataset.confirmed;
+    e.preventDefault();
+    e.stopPropagation();
+    var button = e.submitter || null;
+    if (button) { if (button.disabled) return; button.disabled = true; button.setAttribute("aria-busy", "true"); }
+    var done = function () { if (button) { button.disabled = false; button.removeAttribute("aria-busy"); } };
+    var body;
+    try { body = new FormData(form, button || undefined); } catch (err) { body = new FormData(form); }   // con el botón
+    if (button && button.name && !body.has(button.name)) body.append(button.name, button.value);
+    window.SW.fetch(form.action, { method: "POST", body: body }).then(function (res) {
+      var json = (res.headers.get("content-type") || "").indexOf("json") >= 0;
+      return json ? res.json() : null;
+    }).then(function (data) {
+      done();
+      if (!data) { form.submit(); return; }
+      if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "info", data.points);
+      if (data.ok !== false && form.dataset.quietRemove) {
+        document.querySelectorAll(form.dataset.quietRemove).forEach(function (el) { el.remove(); });
+      }
+      if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
+    }).catch(function () { done(); form.submit(); });
+  }, true);
+
+  // F5 (recargar) enseña lo que manda el servidor, nunca lo que había en la página: Chrome y Firefox vuelven a poner
+  // en los controles lo escrito o elegido antes de recargar (sin guardar, y sin que la barra de guardar lo vea). Al
+  // recargar, cada control de la página vuelve al valor con el que llegó (defaultValue / defaultChecked /
+  // defaultSelected): los de los formularios y los sueltos. Solo en la carga de la web (common.js no se vuelve a
+  // ejecutar al navegar sin recargar). Lo usan también admin/forms.js (borradores) y quien lo necesite: SW.reloaded
+  function fromServer(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("input, select, textarea"), function (el) {
+      if (el.type === "file") return;
+      if (el.type === "checkbox" || el.type === "radio") el.checked = el.defaultChecked;
+      else if (el.tagName === "SELECT") Array.prototype.forEach.call(el.options, function (o) { o.selected = o.defaultSelected; });
+      else el.value = el.defaultValue;
+    });
+  }
+  var reloaded = false;
+  try {
+    var navEntry = performance.getEntriesByType("navigation")[0];
+    reloaded = Boolean(navEntry && navEntry.type === "reload");
+  } catch (e) { /* sin la API: como siempre */ }
+  window.SW.reloaded = reloaded;
+  window.SW.fromServer = fromServer;
+  if (reloaded) fromServer(document);
 })();

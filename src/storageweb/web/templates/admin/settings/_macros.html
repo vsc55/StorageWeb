@@ -2,14 +2,20 @@
 {% from "admin/_page.html" import origin_badge with context %}
 
 {# Origen del valor de un campo: «modificado» (web, con Restablecer al predeterminado) o bloqueado por
-   config.json o por una variable de entorno. Deja también un ancla (#f-auth-entra-client_id) para el buscador. #}
+   config.json o por una variable de entorno; un secreto guardado en la web, solo *Borrar* (admin/forms.js pregunta
+   antes: no se puede deshacer). Deja también un ancla (#f-auth-entra-client_id) para el buscador. #}
 {% macro origin(path) -%}
 <span class="field-anchor" id="f-{{ path|replace('.', '-') }}"></span>
-{%- set o = origins.get(path) %} {{ origin_badge(o, path) }}
+{%- set o = origins.get(path) %}
+{%- if o == 'web' and is_secret is defined and is_secret(path) %}
+<button class="link-btn small js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
+        data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}">{{ _("Delete") }}</button>
+{%- else %} {{ origin_badge(o, path) }}
 {%- if o == 'web' %}
 <button class="link-btn small js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
         data-default="{{ form_default(path)|tojson|forceescape }}"
         title="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}">{{ _("Reset") }}</button>{% endif %}
+{%- endif %}
 {%- endmacro %}
 
 {# Atributos de los controles de un campo: a qué ajuste pertenecen (para Restablecer) y, si está bloqueado
@@ -34,6 +40,15 @@
   <button class="btn btn-ghost" type="reset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Discard") }}</button>
   <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
 </div>
+{%- endmacro %}
+
+{# Cuántos meses vale el secreto que crea un asistente de registro en Entra ID (el del inicio de sesión y el del
+   correo): se guarda en su ajuste «meses que vale un secreto nuevo» (``path``) para los que se creen después
+   (renovar, reparar). Fijado en config.json o el entorno, se ve sin poder cambiarlo #}
+{% macro secret_months_input(path, value, cls='') -%}
+<label class="{{ cls }}">{{ _("The client secret lasts (months)") }}
+  <input type="number" name="secret_months" value="{{ value }}" min="1" max="1200" required{% if is_locked is defined and is_locked(path) %} disabled{% endif %}>
+  <small class="muted">{{ _("It is also kept for the secrets created later (renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.") }}</small></label>
 {%- endmacro %}
 
 {# Los resultados de una prueba de conexión (Entra ID: la tarjeta y el asistente), cada uno con ``ok`` (True, False

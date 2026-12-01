@@ -1,8 +1,11 @@
 // Listas como etiquetas (data-list, p. ej. las extensiones del visor en Sistema → Vista previa). Solo en las
 // páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
 // de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → General y marca). data-required:
-// no se guarda vacía. Un <select data-options-from="nombre de la lista"> tiene como opciones las de la lista, al
-// día: si se quita la elegida, pasa a la anterior (y si no hay, a la siguiente).
+// no se guarda vacía. data-list="telegram-chat": chats de Telegram (un número o @canal). data-list="email":
+// direcciones de correo; con data-suggest (admin/suggest.js), lo que se
+// escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select
+// data-options-from="nombre de la lista"> tiene como opciones las de la lista, al día: si se quita la elegida, pasa
+// a la anterior (y si no hay, a la siguiente).
 //
 // Cada elemento es una etiqueta. Se escribe y con Intro (o coma) se añade; la × la quita; con el campo vacío,
 // Retroceso quita la última; lo escrito filtra. El campo de texto real sigue en el formulario (oculto): es lo que
@@ -15,10 +18,12 @@
 
   var LIST_ITEM = /^[a-z0-9_+-]{1,16}$/;
   var NUMBER_ITEM = /^0*([1-9][0-9]{0,2}|1000)$/;     // data-list="number": de 1 a 1000
+  var EMAIL_ITEM = /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/;   // data-list="email"
+  var TELEGRAM_CHAT = /^(-?\d{1,20}|@[a-z][a-z0-9_]{3,31})$/;  // data-list="telegram-chat" (ya en minúsculas)
   // Los elementos de una lista escrita (separados por comas o espacios), en minúsculas y sin repetir; ``keepDot``:
   // sin quitar el punto del principio (las extensiones se guardan sin él; la comparación del diálogo, tal cual)
   function listItems(text, keepDot) {
-    return String(text || "").split(/[\s,]+/).map(function (x) {
+    return String(text || "").split(/[\s,;]+/).map(function (x) {
       x = x.trim().toLowerCase();
       return keepDot ? x : x.replace(/^\./, "");
     }).filter(function (x, i, all) { return x && all.indexOf(x) === i; });
@@ -86,9 +91,12 @@
 
   // ------------------------------------------------------------------ las etiquetas
 
-  document.querySelectorAll("[data-list]").forEach(function (source) {
+  // Un componente: cada campo con data-list, el de la página y los que lleguen después (una tarjeta renovada, un panel)
+  window.SW.component("[data-list]", function (source) {
     var locked = source.disabled;
     var numeric = source.dataset.list === "number";
+    var email = source.dataset.list === "email";
+    var telegramChat = source.dataset.list === "telegram-chat";
     var box = document.createElement("div");
     box.className = "tags" + (locked ? " is-locked" : "");
     var list = document.createElement("div");
@@ -105,6 +113,7 @@
       input.placeholder = source.getAttribute("placeholder") || t("Type to filter, Enter to add");
       var name = fieldName(source);
       if (name) input.setAttribute("aria-label", name);
+      if (source.dataset.suggest) input.dataset.suggest = source.dataset.suggest;     // admin/suggest.js
       box.appendChild(input);
     }
     source.classList.add("tags-source");
@@ -154,12 +163,14 @@
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
         var text = tag.firstChild.textContent;
-        tag.hidden = Boolean(q) && text.indexOf(q) < 0;
+        // En una de correos lo escrito es un nombre que se busca (admin/suggest.js): las demás no se esconden
+        tag.hidden = !email && Boolean(q) && text.indexOf(q) < 0;
         tag.classList.toggle("is-match", Boolean(q) && text === q);
         if (!tag.hidden) shown++;
         if (q && text === q) exact = true;
       });
-      hint.hidden = !q || (shown > 0 && !exact);
+      // En una lista de correos, lo que no es una dirección es un nombre que se busca (admin/suggest.js): sin pista
+      hint.hidden = !q || (shown > 0 && !exact) || (email && !exact && !EMAIL_ITEM.test(q));
       hint.textContent = exact ? t("It is already in the list.") : t("None matches: press Enter to add it.");
     };
     // Los desplegables que toman sus opciones de esta lista
@@ -190,9 +201,16 @@
     var add = function () {
       var typed = listItems(input.value);
       if (!typed.length) { input.value = ""; return; }
-      var bad = typed.filter(function (x) { return numeric ? !NUMBER_ITEM.test(x) : !LIST_ITEM.test(x); });
+      var valid = function (x) {
+        if (numeric) return NUMBER_ITEM.test(x);
+        if (email) return EMAIL_ITEM.test(x);
+        return telegramChat ? TELEGRAM_CHAT.test(x) : LIST_ITEM.test(x);
+      };
+      var bad = typed.filter(function (x) { return !valid(x); });
       if (bad.length) {
         input.setCustomValidity(numeric ? t("%(value)s is not a whole number from 1 to 1000", { value: bad[0] })
+          : email ? t("%(value)s is not an email address", { value: bad[0] })
+          : telegramChat ? t("%(value)s is not a chat (a number like -1001234567890 or @channel)", { value: bad[0] })
           : t("%(value)s is not a file extension", { value: bad[0] }));
         input.reportValidity();
         return;
@@ -217,9 +235,13 @@
     });
     input.addEventListener("input", function () {
       input.setCustomValidity("");
-      if (/[\s,]/.test(input.value)) add();   // pegar «md, txt log» o escribir un espacio: se añaden
+      // pegar «md, txt log» o escribir un espacio: se añaden (en una de correos, el espacio no: se busca un nombre)
+      if ((email ? /[,;]/ : /[\s,]/).test(input.value)) add();
       else filter();
     });
+    // Lo que elige un buscador (admin/suggest.js): se añade como si se hubiera escrito; y si ya está
+    input.swAdd = function (value) { input.value = value; add(); input.focus(); };
+    input.swHas = function (value) { return listItems(source.value).indexOf(String(value).toLowerCase()) >= 0; };
     box.addEventListener("click", function (e) { if (e.target === box || e.target === list) input.focus(); });
   });
 

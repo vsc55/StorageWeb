@@ -28,19 +28,18 @@
     row.setAttribute("data-sw-added", "");
     return row;
   }
-  function addRows(tableId, templateId, buttonId) {
-    var table = document.getElementById(tableId);
-    var tpl = document.getElementById(templateId);
-    var addBtn = document.getElementById(buttonId);
-    if (!table || !tpl || !addBtn) return;
+  // «Añadir» del mapeo de roles: un componente (también si la tarjeta llega después sin recargar)
+  window.SW.component("#add-mapping", function (addBtn) {
     addBtn.addEventListener("click", function () {
+      var table = document.getElementById("mapping-table");
+      var tpl = document.getElementById("mapping-row-template");
+      if (!table || !tpl) return;
       var row = newRow(tpl);
       table.querySelector("tbody").appendChild(row);
       row.querySelector("input").focus();
       row.dispatchEvent(new Event("change", { bubbles: true }));
     });
-  }
-  addRows("mapping-table", "mapping-row-template", "add-mapping");
+  });
   window.SW.pageOn(document, "click", function (e) {
     var btn = e.target.closest(".js-remove-row");
     if (!btn) return;
@@ -89,12 +88,20 @@
       else localStorage.removeItem(DRAFTS_KEY);
     } catch (e) { /* sin almacenamiento: no hay borradores */ }
   };
+  // Los controles que pertenecen al formulario (form.elements): también los de fuera con form="id", y nunca uno de
+  // dentro que es de otro formulario o de ninguno (form="…" sin formulario: una elección de la página que no se
+  // guarda, como las tarjetas del modo cuenta del correo)
+  var fieldsOf = function (form) {
+    return Array.prototype.filter.call(form.elements, function (el) {
+      return el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA";
+    });
+  };
   var formKey = function (form) {
     return new URL(form.getAttribute("action") || location.pathname, location.href).pathname;
   };
   var formState = function (form) {
     var out = [];
-    form.querySelectorAll("input, select, textarea").forEach(function (el) {
+    fieldsOf(form).forEach(function (el) {
       if (!el.name || el.name === "_csrf" || el.type === "file" || el.disabled) return;
       var checkable = el.type === "checkbox" || el.type === "radio";
       out.push([el.name, checkable ? el.checked : el.value]);
@@ -108,7 +115,7 @@
   };
   var withoutSecrets = function (form, pairs) {
     var secret = {};
-    form.querySelectorAll("input[type=password]").forEach(function (el) { if (el.name) secret[el.name] = true; });
+    fieldsOf(form).forEach(function (el) { if (el.type === "password" && el.name) secret[el.name] = true; });
     return pairs.filter(function (pair) { return !secret[pair[0]]; });
   };
   var applyState = function (form, state) {
@@ -116,9 +123,7 @@
     state.forEach(function (pair) { (wanted[pair[0]] = wanted[pair[0]] || []).push(pair[1]); });
     Object.keys(wanted).forEach(function (name) {
       var find = function () {
-        return Array.prototype.slice.call(form.querySelectorAll("[name]")).filter(function (el) {
-          return el.name === name && !el.disabled;
-        });
+        return fieldsOf(form).filter(function (el) { return el.name === name && !el.disabled; });
       };
       var els = find();
       var adder = form.querySelector("#add-mapping");  // filas del mapeo de roles que falten
@@ -132,6 +137,21 @@
         else el.value = wanted[name][i];
         el.dispatchEvent(new Event("swrestore", { bubbles: true }));
       });
+    });
+  };
+  // Lo del borrador que todavía vale: un campo que cambió en el servidor desde que se empezó el borrador (lo guardó
+  // otra pestaña, otro administrador o una acción de la página, como registrar una aplicación) se queda con lo
+  // guardado; solo se recupera lo escrito sobre el mismo valor que hay ahora. Los borradores sin «base», enteros
+  var stillValid = function (draft, now) {
+    if (!draft.base) return draft.state;
+    var group = function (pairs) {
+      var out = {};
+      pairs.forEach(function (pair) { (out[pair[0]] = out[pair[0]] || []).push(pair[1]); });
+      return out;
+    };
+    var before = group(draft.base), current = group(now);
+    return draft.state.filter(function (pair) {
+      return JSON.stringify(before[pair[0]]) === JSON.stringify(current[pair[0]]);
     });
   };
   var pageTitle = function () {
@@ -271,7 +291,7 @@
   // Campos cambiados y sin guardar: se resaltan en el formulario, y las pestañas y los apartados
   // plegados que los contienen llevan un punto (así se encuentran aunque estén ocultos)
   var controlsOf = function (form) {
-    return Array.prototype.filter.call(form.querySelectorAll("input, select, textarea"), function (el) {
+    return fieldsOf(form).filter(function (el) {
       return el.name && el.name !== "_csrf" && el.type !== "file" && el.type !== "hidden" && !el.disabled;
     });
   };
@@ -319,7 +339,9 @@
     });
   }
 
-  document.querySelectorAll("form[data-watch]").forEach(function (form) {
+  // Cada formulario vigilado es un componente: el que llegue después sin recargar también tiene su barra y su
+  // borrador; al irse, deja de contar
+  window.SW.component("form[data-watch]", function (form, scope) {
     var status = form.querySelector("[data-save-status]");
     var w = { form: form, key: formKey(form), dirty: false, count: 0, idleText: status ? status.textContent : "",
               hasError: Boolean(form.querySelector(".has-error")) ||
@@ -327,18 +349,15 @@
                   return !el.closest(".flashes");  // el aviso del secreto de Entra ID no es un error del formulario
                 }) };
     watched.push(w);
-    // F5: Firefox vuelve a poner en los campos lo que había (sin guardar); fuera: cada control, con el valor con el
-    // que llegó del servidor (no form.reset(): sería «Descartar», que pregunta por los cambios de otras páginas)
-    if (reloaded && !w.hasError) {
-      Array.prototype.forEach.call(form.elements, function (el) {
-        if (el.type === "checkbox" || el.type === "radio") el.checked = el.defaultChecked;
-        else if (el.tagName === "SELECT") Array.prototype.forEach.call(el.options, function (o) { o.selected = o.defaultSelected; });
-        else if ((el.tagName === "INPUT" || el.tagName === "TEXTAREA") && el.type !== "file") el.value = el.defaultValue;
-      });
-      renderLists(form);
-    }
+    scope.later(function () {
+      var at = watched.indexOf(w);
+      if (at >= 0) watched.splice(at, 1);
+      renderBars();
+    });
+    // F5: lo que el navegador vuelve a poner en los campos lo quita ya common.js (SW.fromServer), en toda la página
     var snapshot = function () { return formState(form).map(function (p) { return p[0] + "=" + p[1]; }); };
     var initial = snapshot();
+    var baseState = formState(form);  // lo guardado al cargar: el borrador recuerda de qué partía cada campo
     var initialValues = new Map();  // valor de cada control al cargar (antes de recuperar un borrador)
     controlsOf(form).forEach(function (el) { initialValues.set(el, valueOf(el)); });
     var submitting = false;
@@ -357,6 +376,7 @@
         if (w.dirty) {
           // Las contraseñas y secretos no se guardan en el navegador: al volver hay que escribirlos otra vez
           all[w.key] = { title: pageTitle(), state: withoutSecrets(form, formState(form)),
+                         base: withoutSecrets(form, baseState),
                          entries: withoutSecrets(form, formEntries(form)), count: count, ts: Date.now() };
         }
         else delete all[w.key];
@@ -370,6 +390,7 @@
     // en Mantenimiento → Programación): lo que hay ahora es lo de partida
     form.addEventListener("sw:rebase", function () {
       initial = snapshot();
+      baseState = formState(form);
       initialValues = new Map();
       controlsOf(form).forEach(function (el) { initialValues.set(el, valueOf(el)); });
       refresh();
@@ -431,7 +452,7 @@
       writeDrafts(kept);
       draft = null;
     }
-    if (draft && !w.hasError) { applyState(form, draft.state); renderLists(form); }
+    if (draft && !w.hasError) { applyState(form, stillValid(draft, baseState)); renderLists(form); }
     refresh();
     try {
       if (sessionStorage.getItem("sw-resubmit") === w.key) {
@@ -451,7 +472,19 @@
     var controls = Array.prototype.slice.call(document.querySelectorAll("[data-field]")).filter(function (el) {
       return el.getAttribute("data-field") === path && !el.closest("template");
     });
-    if (!controls.length || controls.some(function (el) { return el.type === "password"; })) return;
+    if (!controls.length || controls.some(function (el) { return el.type === "password"; })) {
+      // Lo restablece el servidor (form#reset-field-form, data-quiet), sin recargar: se renueva solo su campo. Un
+      // secreto no vuelve a la página, así que antes se pregunta: no se puede deshacer
+      var server = document.getElementById("reset-field-form");
+      if (!server || !server.requestSubmit) return;
+      e.preventDefault();
+      server.dataset.quietSwap = ":is(label, .field):has(#f-" + path.replace(/\./g, "-") + ")";
+      var secret = controls.some(function (el) { return el.type === "password"; });
+      var ask = secret ? window.SW.confirm(t("Delete «%(name)s»? The saved secret is deleted now and it cannot be undone.",
+        { name: labelOf(btn, path) }), { ok: t("Delete"), danger: true }) : Promise.resolve(true);
+      ask.then(function (ok) { if (ok) server.requestSubmit(btn); });
+      return;
+    }
     e.preventDefault();
     var value = JSON.parse(btn.getAttribute("data-default"));
     var form = controls[0].form || controls[0].closest("form");
@@ -502,8 +535,9 @@
     if (form) form.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  // Pestañas a partir de fieldsets: <div class="js-tabs"><fieldset class="tab-panel"><legend>…
-  document.querySelectorAll(".js-tabs").forEach(function (box) {
+  // Pestañas a partir de fieldsets: <div class="js-tabs"><fieldset class="tab-panel"><legend>… Un componente: también
+  // las que lleguen después sin recargar
+  window.SW.component(".js-tabs", function (box, scope) {
     var panels = Array.prototype.slice.call(box.children).filter(function (el) {
       return el.classList.contains("tab-panel");
     });
@@ -577,7 +611,7 @@
       start = kept >= 0 && kept < panels.length ? kept : 0;
     }
     show(start);
-    window.SW.pageOn(window, "hashchange", function () {
+    scope.on(window, "hashchange", function () {
       var i = byHash();
       if (i >= 0) {
         show(i);
@@ -585,5 +619,20 @@
       }
     });
     markSections(box);
+  });
+
+  // El nombre que se ve de un campo (el texto de su .label-row), para los avisos; si no, su ruta
+  function labelOf(el, path) {
+    var row = el.closest(".label-row");
+    return row && row.firstChild && row.firstChild.textContent.trim() ? row.firstChild.textContent.trim() : path;
+  }
+
+  // Modales de la página: [data-open-dialog="id"] abre el <dialog> con ese id; [data-close-dialog], el suyo
+  window.SW.pageOn(document, "click", function (e) {
+    var opener = e.target.closest && e.target.closest("[data-open-dialog]");
+    var dialog = opener && document.getElementById(opener.dataset.openDialog);
+    if (dialog && dialog.showModal) { e.preventDefault(); dialog.showModal(); return; }
+    var closer = e.target.closest && e.target.closest("[data-close-dialog]");
+    if (closer && closer.closest("dialog")) { e.preventDefault(); closer.closest("dialog").close(); }
   });
 })();

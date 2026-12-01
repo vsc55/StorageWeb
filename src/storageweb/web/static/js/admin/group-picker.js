@@ -13,11 +13,13 @@
 // Debajo, un buscador con secciones para añadir filas: los App Roles de la aplicación (los de StorageWeb siempre,
 // más los que tenga y se puedan leer), los grupos del directorio que empiezan por lo escrito y «usar lo escrito tal
 // cual». Con el teclado: ↑ ↓, Intro y Esc. Los datos llegan en <script type="application/json" id="group-picker-config">.
+// El buscador de grupos ([data-entra-groups]) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// fuera de él (document, window) se va con él.
 (function () {
   "use strict";
+  window.SW.component("[data-entra-groups]", function (box, scope) {
   var config = document.getElementById("group-picker-config");
-  var box = document.querySelector("[data-entra-groups]");
-  if (!config || !box) return;
+  if (!config) return;
   var cfg = JSON.parse(config.textContent);
   var t = window.SW.t;
   var el = window.SW.el;
@@ -27,7 +29,7 @@
   Object.keys(cfg.known || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known[k]; });
   var roles = (cfg.suggest || []).map(function (v) { return { value: v, name: v, description: "" }; });
   var searches = {};                    // texto → promesa con {groups, readable}
-  var menuSeq = 0;
+  var menuSeq = 0;                     // ids de lo que se crea aquí
 
   function low(s) { return String(s || "").trim().toLowerCase(); }
 
@@ -43,7 +45,10 @@
   function search(text) {
     var key = low(text);
     if (!searches[key]) {
-      searches[key] = window.SW.getJSON(cfg.search + "?q=" + encodeURIComponent(text.trim())).then(function (data) {
+      // Lo buscado en el cuerpo de un POST, nunca en la URL (quedaría en los registros del proxy y del servidor)
+      searches[key] = window.SW.getJSON(cfg.search, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: text.trim() })
+      }).then(function (data) {
         (data.groups || []).forEach(function (g) { known[low(g.id)] = { name: g.name, kind: g.kind || "group" }; });
         return { groups: data.groups || [], readable: data.readable !== false };
       }).catch(function () { return { groups: [], readable: false }; });
@@ -65,167 +70,55 @@
     return { title: v, sub: "", kind: "id", type: t("Object ID") };
   }
 
-  function icon(kind) {
-    return window.SW.icon(kind === "role" ? "shield" : kind === "unknown" ? "alert" : "users", "icon-sm");
-  }
-
-  // El texto con lo buscado resaltado (sin HTML: nodos de texto y <mark>)
-  function highlight(node, text, query) {
-    var i = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-    if (i < 0) { node.appendChild(document.createTextNode(text)); return node; }
-    node.appendChild(document.createTextNode(text.slice(0, i)));
-    node.appendChild(el("mark", null, text.slice(i, i + query.length)));
-    node.appendChild(document.createTextNode(text.slice(i + query.length)));
-    return node;
-  }
+  function iconOf(kind) { return kind === "role" ? "shield" : kind === "unknown" ? "alert" : "users"; }
+  function icon(kind) { return window.SW.icon(iconOf(kind), "icon-sm"); }
 
   function changed(target) {
     target.dispatchEvent(new Event("input", { bubbles: true }));     // la barra de guardar
     target.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  // --------------------------------------------------------------------- el desplegable
+  // --------------------------------------------------------------------- el desplegable (admin/combo.js)
 
-  // Abre el desplegable bajo ``holder`` para lo escrito en ``input``. ``taken(value)``: si ya está (se marca y no se
-  // elige); ``choose(value)``: al elegir.
-  function Menu(holder, input, taken, choose) {
-    var menu = el("div", "gp-menu");
-    menu.id = "gp-menu-" + (++menuSeq);
-    menu.setAttribute("role", "listbox");
-    menu.hidden = true;
-    holder.appendChild(menu);
-    input.setAttribute("role", "combobox");
-    input.setAttribute("aria-autocomplete", "list");
-    input.setAttribute("aria-expanded", "false");
-    input.setAttribute("aria-controls", menu.id);
-    var options = [];
-    var active = -1;
-    var timer = null;
-    var seq = 0;
-
-    function setActive(i) {
-      options.forEach(function (o, n) { o.node.classList.toggle("is-active", n === i); });
-      active = i;
-      if (options[i]) {
-        input.setAttribute("aria-activedescendant", options[i].node.id);
-        options[i].node.scrollIntoView({ block: "nearest" });
-      } else input.removeAttribute("aria-activedescendant");
-    }
-    function section(title) { menu.appendChild(el("div", "gp-sec", title)); }
-    function note(text) { menu.appendChild(el("div", "gp-note", text)); }
-    function option(value, title, sub, kind, query) {
-      var done = taken(value);
-      var node = el("div", "gp-opt" + (done ? " is-done" : ""));
-      node.id = menu.id + "-" + menu.children.length;
-      node.setAttribute("role", "option");
-      if (done) node.setAttribute("aria-disabled", "true");
-      node.appendChild(icon(kind));
-      node.appendChild(highlight(el("span", "gp-name"), title, query));
-      node.appendChild(el("span", "gp-side", done ? t("already added") : ""));
-      node.appendChild(el("span", "gp-sub", sub));
-      node.addEventListener("mousedown", function (e) { e.preventDefault(); });   // sin perder el foco
-      node.addEventListener("click", function () { if (!done) pick(value); });
-      menu.appendChild(node);
-      if (!done) options.push({ node: node, value: value });
-    }
-    function pick(value) {
-      close();
-      choose(value);
-    }
-    function render(query, found) {
-      menu.textContent = "";
-      options = [];
-      var q = query.trim();
-      var matching = roles.filter(function (r) {
-        return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.name).indexOf(low(q)) >= 0;
+  // Lo que ofrece el buscador para lo escrito: los App Roles que coinciden, los grupos del directorio que empiezan
+  // por ello (``found``, cuando llegan) y «usar lo escrito tal cual»
+  function renderMenu(query, found, ui) {
+    var q = query.trim();
+    var offered = [];
+    var option = function (value, title, sub, kind, mark) {
+      offered.push(low(value));
+      ui.option(value, title, sub, iconOf(kind), mark);
+    };
+    var matching = roles.filter(function (r) {
+      return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.name).indexOf(low(q)) >= 0;
+    });
+    if (matching.length) {
+      ui.section(t("App Roles of the application"));
+      matching.forEach(function (r) {
+        option(r.value, r.value, r.description || (r.name !== r.value ? r.name : t("App Role")), "role", q);
       });
-      if (matching.length) {
-        section(t("App Roles of the application"));
-        matching.forEach(function (r) {
-          option(r.value, r.value, r.description || (r.name !== r.value ? r.name : t("App Role")), "role", q);
-        });
-      }
-      if (cfg.search && q.length >= 2 && !GUID.test(q)) {
-        section(t("Directory groups"));
-        if (!found) note(t("Searching…"));
-        else if (!found.readable) note(t("The directory cannot be read: type the Object ID."));
-        else if (!found.groups.length) note(t("No group starts with «%(text)s».", { text: q }));
-        else found.groups.forEach(function (g) {
-          option(g.id, g.name, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
-        });
-      } else if (GUID.test(q) && known[low(q)]) {
-        section(t("Directory groups"));
-        option(q, known[low(q)].name, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
-      }
-      var exists = options.some(function (o) { return low(o.value) === low(q); });
-      if (q && !exists && !taken(q)) {
-        section(t("Other"));
-        option(q, t("Use «%(text)s» as it is", { text: q }),
-               t("An App Role, or an Object ID that is not in the directory yet"), "unknown", "");
-      }
-      menu.hidden = !menu.children.length;
-      input.setAttribute("aria-expanded", String(!menu.hidden));
-      place();
-      setActive(options.length ? 0 : -1);
     }
-    // Que no se salga de la ventana (haría crecer la página): debajo si cabe; si no, donde haya más sitio, con su
-    // propia barra de desplazamiento
-    function place() {
-      if (menu.hidden) return;
-      var room = holder.getBoundingClientRect();
-      var below = window.innerHeight - room.bottom - 12;
-      var above = room.top - 12;
-      menu.style.maxHeight = "";
-      var wanted = Math.min(menu.scrollHeight, 340);
-      var up = below < wanted && above > below;
-      menu.classList.toggle("is-up", up);
-      menu.style.maxHeight = Math.max(120, Math.min(340, up ? above : below)) + "px";
+    if (searchable(query)) {
+      ui.section(t("Directory groups"));
+      if (!found) ui.note(t("Searching…"));
+      else if (!found.readable) ui.note(t("The directory cannot be read: type the Object ID."));
+      else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
+      else found.groups.forEach(function (g) {
+        option(g.id, g.name, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
+      });
+    } else if (GUID.test(q) && known[low(q)]) {
+      ui.section(t("Directory groups"));
+      option(q, known[low(q)].name, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
     }
-    function refresh() {
-      var query = input.value;
-      var mine = ++seq;
-      render(query, null);
-      clearTimeout(timer);
-      if (!cfg.search || query.trim().length < 2 || GUID.test(query.trim())) return;
-      timer = setTimeout(function () {
-        search(query).then(function (found) { if (mine === seq && !menu.hidden) render(query, found); });
-      }, 250);
+    if (q && offered.indexOf(low(q)) < 0) {
+      ui.section(t("Other"));
+      option(q, t("Use «%(text)s» as it is", { text: q }),
+             t("An App Role, or an Object ID that is not in the directory yet"), "unknown", "");
     }
-    function open() {
-      refresh();
-      rolesLoaded.then(function () { if (document.activeElement === input && !menu.hidden) refresh(); });
-    }
-    function close() {
-      clearTimeout(timer);
-      seq++;
-      menu.hidden = true;
-      input.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-activedescendant");
-    }
-    window.SW.pageOn(window, "resize", place);
-    window.SW.pageOn(window, "scroll", place, true);
-    input.addEventListener("focus", function () { if (!input.swQuiet) open(); });
-    input.addEventListener("input", refresh);
-    // Se cierra si el foco se va a otro sitio de la página; no si lo pierde la ventana entera (Alt+Tab, otra
-    // ventana delante: el campo sigue teniendo el foco y el desplegable sigue ahí al volver)
-    input.addEventListener("blur", function () {
-      setTimeout(function () { if (document.activeElement !== input) close(); }, 120);
-    });
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (menu.hidden) { open(); return; }
-        if (!options.length) return;
-        setActive((active + (e.key === "ArrowDown" ? 1 : options.length - 1)) % options.length);
-      } else if (e.key === "Enter") {
-        e.preventDefault();                                // nunca envía el formulario desde aquí
-        if (!menu.hidden && options[active]) pick(options[active].value);
-      } else if (e.key === "Escape" && !menu.hidden) {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }
-    });
+  }
+  function searchable(query) {
+    var q = query.trim();
+    return Boolean(cfg.search) && q.length >= 2 && !GUID.test(q);
   }
 
   // --------------------------------------------------------------------- la tabla
@@ -411,9 +304,12 @@
   moveOrigin(allowed.closest("label") && allowed.closest("label").querySelector(".label-row"), who);
   moveOrigin(box.querySelector(".gp-fields .mapping > .label-row"), foot, t("Role") + ":");
   if (allowLocked && mapLocked) adder.hidden = true;
-  else Menu(adder, finder, function (value) {
-    return model().some(function (r) { return low(r.key) === low(value); });
-  }, function (value) {
+  else window.SW.combo(adder, finder, {
+    render: renderMenu, searches: searchable, search: search, ready: rolesLoaded,
+    taken: function (value) { return model().some(function (r) { return low(r.key) === low(value); }); },
+    choose: chosen
+  });
+  function chosen(value) {
     finder.value = "";
     addRow(value);
     // A lo siguiente que hay que decidir de esa fila: «Puede entrar» si se ve, si no su rol
@@ -421,7 +317,7 @@
                                   (mode === "only" && !allowLocked ? "allowed" : "role") + "']");
     if (next && !next.disabled) next.focus();
     else quietFocus();
-  });
+  }
   // El foco en el buscador sin abrir su desplegable (abrirlo es para quien entra en él)
   function quietFocus() {
     finder.swQuiet = true;
@@ -536,16 +432,16 @@
   }
   var observer = new MutationObserver(later);
   observer.observe(mapTable.querySelector("tbody"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-  window.SW.onLeave(function () { observer.disconnect(); });
+  scope.later(function () { observer.disconnect(); });
   ["input", "change", "swrestore"].forEach(function (type) {
-    window.SW.pageOn(box, type, function (e) {
+    scope.on(box, type, function (e) {
       if (e.target === allowed || mapTable.contains(e.target)) later();
     });
   });
-  window.SW.pageOn(document, "reset", function () { pending = []; before = []; later(); }, true);
+  scope.on(document, "reset", function () { pending = []; before = []; later(); }, true);
   // Guardar con «solo los marcados» y ninguno marcado: no se envía; se abre la pestaña y se dice por qué. Antes que
   // forms.js y softnav.js (en la captura del documento)
-  window.SW.pageOn(document, "submit", function (e) {
+  scope.on(document, "submit", function (e) {
     if (e.target !== allowed.form || !unfinished()) return;
     e.preventDefault();
     e.stopPropagation();
@@ -567,5 +463,6 @@
   }
   allowed.swRenderTags = later;         // forms.js la llama tras Descartar, Restablecer o un borrador
   // Restablecer de forms.js cambia el valor sin avisar al campo: se repinta tras el clic
-  window.SW.pageOn(box, "click", function (e) { if (e.target.closest(".js-reset-field")) later(); });
+  scope.on(box, "click", function (e) { if (e.target.closest(".js-reset-field")) later(); });
+  });
 })();

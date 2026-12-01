@@ -1,68 +1,24 @@
 {# Tarjeta del método «entra» en Inicio de sesión (la incluye auth.html con su contexto). #}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, check_list, provider_head with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, provider_head with context %}
+{% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
 {% from "_forms.html" import copy_field with context %}
 {% set en = cfg.auth.entra %}
   {# --- Entra ID #}
   <section class="provider-card provider-entra{% if en.enabled %} is-on{% endif %}{{ err_class('auth.entra') }}" aria-labelledby="p-entra">
-    {% set test_button %}<button class="btn btn-small" type="submit" form="entra-test-form" {% if not (en.tenant_id or en.issuer) %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endset %}
-    {% call provider_head('entra', 'Microsoft Entra ID', 'globe', icon_cls='provider-entra-icon', extra=test_button) %}
-        <span class="small">
-          {% if entra_check %}
-            {% if entra_check_ok %}<span class="status status-on">{{ _("Connection checked %(when)s", when=entra_check.at|datetime) }}</span>
-            {% elif entra_check_ok is none %}<span class="status">{{ _("Partly checked %(when)s", when=entra_check.at|datetime) }}</span>
-            {% else %}<span class="status status-off">{{ _("Problems in the last check (%(when)s)", when=entra_check.at|datetime) }}</span>{% endif %}
-          {% else %}<span class="muted">{{ _("Not checked yet") }}</span>{% endif %}
-          <span class="muted">· {{ ngettext("%(num)s user", "%(num)s users", user_counts.get('entra', 0)) }}</span>
-        </span>
-        {% if secret_days is not none %}
-        <span class="small {{ 'text-danger' if secret_days <= 30 else 'muted' }}">
-          {% if secret_days < 0 %}{{ _("The client secret expired on %(date)s.", date=en.secret_expires|datetime) }}
-          {% else %}{{ ngettext("The client secret expires on %(date)s (in %(num)s day).", "The client secret expires on %(date)s (in %(num)s days).", secret_days, date=en.secret_expires|datetime) }}{% endif %}
-        </span>
-        {% endif %}
+    {% call provider_head('entra', 'Microsoft Entra ID', 'globe', icon_cls='provider-entra-icon') %}
+        <span class="muted small">{{ ngettext("%(num)s user", "%(num)s users", user_counts.get('entra', 0)) }}</span>
     {% endcall %}
-    {# Las demás acciones, en una fila aparte: en la cabecera no caben sin partirse #}
-    <div class="provider-tools" role="group" aria-label="{{ _('Entra ID actions') }}">
-      <a class="btn btn-small{% if not en.client_id %} btn-primary{% endif %}" href="{{ url_for('settings.entra_register_page') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>
-      {% if en.client_id %}<button class="btn btn-small{% if secret_days is not none and secret_days <= 30 %} btn-primary{% endif %}" type="submit" form="entra-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button>
-      <button class="btn btn-small{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
-      {% if entra_portal %}<a class="btn btn-small" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
-    </div>
     {{ field_error('auth.entra.enabled') }}
 
-    {% if entra_registered %}
-    {# Lo que acaba de crear «Registrar en Entra ID» (se enseña una vez) #}
-    <div class="flash">
-      <p>{{ _("The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new one before that date.", client=entra_registered.client_id, date=entra_registered.secret_expires|datetime) }}
-        <a href="{{ entra_registered.portal_url }}" target="_blank" rel="noopener">{{ _("Open it in the Entra portal") }}</a></p>
-      {% for w in entra_registered.warnings %}<p class="text-danger small">{{ w }}</p>{% endfor %}
-      <p class="muted small">{{ _("When the check is right, tick Enabled and save so people can sign in with Microsoft.") }}</p>
-    </div>
-    {% endif %}
-
-    {% if entra_check and not entra_check.hidden %}
-    {# El detalle de la última prueba (en la sesión): la X lo oculta; el estado de la cabecera se queda #}
-    <div class="check-box">
-    <button class="btn btn-icon check-close" type="submit" form="entra-check-hide-form" title="{{ _('Hide the details') }}">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Hide the details") }}</span></button>
-    {{ check_list(entra_check.results) }}
-    {% if entra_repairable %}
-    <div class="repair-box">
-      <button class="btn btn-primary btn-small" type="submit" form="entra-repair-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>
-      <span class="muted small">{{ _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if entra_repairable.new_secret else "") }}</span>
-    </div>
-    {% endif %}
-    {% if entra_check_pending %}
-    {# Un secreto recién creado que Microsoft todavía no acepta: se vuelve a probar solo (admin/entra.js) #}
-    <p class="muted small" id="entra-recheck" data-recheck="8" role="status">{{ _("Checking again in a few seconds…") }}</p>
-    {% endif %}
-    <p class="muted small">{{ _("The test uses the saved settings: save before testing.") }}</p>
-    </div>
-    {% endif %}
 
     <div class="js-tabs">
       <fieldset class="tab-panel">
         <legend>{{ _("Connection") }}</legend>
+        {# Como el correo de las notificaciones: los campos a la izquierda y, a la derecha, el estado (la última prueba, el
+           secreto) y las acciones (admin/settings/_state.html); solo en esta pestaña. #entra-state se renueva sin
+           recargar al probar, ocultar la prueba, renovar o reparar #}
+        <div class="state-split">
+        <div class="state-main">
         <div class="form-grid">
           <label><span class="label-row">{{ _("Implementation") }} {{ origin('auth.entra.provider') }}</span>
             <select{{ lock('auth.entra.provider') }} name="entra_provider">
@@ -78,16 +34,12 @@
             <input{{ lock('auth.entra.client_secret') }} type="password" name="entra_client_secret" autocomplete="new-password"
                    placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if secret_set else _('Not configured') }}">
             {{ field_error('auth.entra.client_secret') }}</label>
-          <label class="{{ err_class('auth.entra.secret_expires') }}"><span class="label-row">{{ _("The secret expires on") }} {{ origin('auth.entra.secret_expires') }}</span>
-            <input{{ lock('auth.entra.secret_expires') }} type="date" name="entra_secret_expires" value="{{ (en.secret_expires or '')[:10] }}">
-            <small class="muted">{{ _("To be warned before it expires. Filled in automatically when StorageWeb creates the secret.") }}</small>
-            {{ field_error('auth.entra.secret_expires') }}</label>
           <label class="{{ err_class('auth.entra.secret_warn_days') }}"><span class="label-row">{{ _("Warn before the secret expires (days)") }} {{ origin('auth.entra.secret_warn_days') }}</span>
             <input{{ lock('auth.entra.secret_warn_days') }} type="number" name="entra_secret_warn_days" value="{{ en.secret_warn_days }}" min="1" max="365">
             {{ field_error('auth.entra.secret_warn_days') }}</label>
           <label class="{{ err_class('auth.entra.secret_months') }}"><span class="label-row">{{ _("New secrets last (months)") }} {{ origin('auth.entra.secret_months') }}</span>
-            <input{{ lock('auth.entra.secret_months') }} type="number" name="entra_secret_months" value="{{ en.secret_months }}" min="1" max="24">
-            <small class="muted">{{ _("For the secrets StorageWeb creates (register, renew, repair). Microsoft allows up to 24; if your tenant's policies ask for less, put that number.") }}</small>
+            <input{{ lock('auth.entra.secret_months') }} type="number" name="entra_secret_months" value="{{ en.secret_months }}" min="1" max="1200">
+            <small class="muted">{{ _("For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.") }}</small>
             {{ field_error('auth.entra.secret_months') }}</label>
           <div class="field span2"><span class="label">Redirect URI</span>
             {{ copy_field('entra-redirect-uri', redirect_default, 'Redirect URI') }}
@@ -101,6 +53,40 @@
           <label class="check span2"><input{{ lock('auth.entra.desktop_sign_in') }} type="checkbox" name="entra_desktop_sign_in" {% if en.desktop_sign_in %}checked{% endif %}>
             <span>{{ _("Sign in from VS Code with the Windows account") }} {{ origin('auth.entra.desktop_sign_in') }}
               <small class="muted">{{ _("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.") }}</small></span></label>
+        </div>
+        </div>
+      <aside class="state-side" id="entra-state" aria-label="{{ _('State and actions') }}">
+        <div class="state-side-head"><strong>{{ _("State") }}</strong>
+          {% if en.enabled %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Enabled") }}</span>
+          {% else %}<span class="pill">{{ _("Off") }}</span>{% endif %}</div>
+        {% if entra_check and not entra_check.hidden %}
+        {{ check_summary(entra_check.results, entra_check_ok, 'entra-check-details', 'entra-check-hide-form', 'entra-repair-form', entra_repairable,
+                         _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if entra_repairable and entra_repairable.new_secret else ""),
+                         'entra-recheck' if entra_check_pending else '') }}
+        {% elif not entra_check and (en.tenant_id or en.issuer) %}
+        <p class="small muted">{{ _("Not checked yet") }}</p>
+        {% endif %}
+        {# Cuándo caduca el secreto: solo aquí (lo guarda StorageWeb, de Entra ID); el ancla, para el buscador y el aviso #}
+        <span class="field-anchor" id="f-auth-entra-secret_expires"></span>
+        {% if secret_days is not none %}
+        {{ secret_meter(secret_days, en.secret_expires, en.secret_months, en.secret_warn_days) }}
+        {% elif secret_set and en.client_id %}
+        <p class="small muted">{{ _("It is not known when this secret expires: «Repair the application» reads it from Entra ID.") }}</p>
+        {% endif %}
+        <div class="state-actions">
+          {% if not en.client_id %}<a class="btn btn-primary" href="{{ url_for('settings.entra_register_page') }}" data-device-setup="entra-register-setup"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
+          {% if en.tenant_id or en.issuer %}<button class="btn" type="submit" form="entra-test-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+          {% if en.client_id %}
+          <button class="btn{% if secret_days is not none and secret_days <= en.secret_warn_days %} btn-primary{% endif %}" type="submit" form="entra-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button>
+          <button class="btn{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>
+          {% endif %}
+          {% if entra_portal %}<a class="btn" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
+          {# Registrar, solo sin aplicación; con una, dejar de usarla (como el modo cuenta del correo) #}
+        {% if en.client_id and not is_locked('auth.entra.client_id') %}<button class="btn" type="submit" form="entra-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+        </div>
+        <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }}
+          {{ _("Registering, renewing and repairing ask you to sign in with an administrator account of Microsoft.") }}</p>
+      </aside>
         </div>
       </fieldset>
 
@@ -180,5 +166,9 @@
             {{ field_error('auth.entra.timeout_seconds') }}</label>
         </div>
       </fieldset>
+    </div>
+    {# El detalle de la última prueba (el «Ver detalles» del estado); se renueva con él #}
+    <div id="entra-check-dialog">
+    {% if entra_check and not entra_check.hidden %}{{ check_dialog('entra-check-details', entra_check.results, entra_check.at, 'entra-repair-form', entra_repairable) }}{% endif %}
     </div>
   </section>

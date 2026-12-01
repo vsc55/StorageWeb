@@ -66,5 +66,8 @@ Ajustes y sus capas
 Auditoría
 :   El registro de todo lo que pasa: quién entró, qué subió, borró o compartió, qué cambió un administrador. Se puede enviar a un SIEM. Ver [Auditoría y SIEM](../administracion/seguridad/auditoria.md) y la [lista de acciones](../referencia/auditoria.md).
 
+Notificaciones
+:   Avisos por correo (SMTP o Microsoft 365), en un canal de Microsoft Teams, por Telegram o a un webhook cuando algo necesita atención (una IP bloqueada, una copia que falla, un aviso nuevo del Resumen), y los **personales** que cada persona recibe por correo o Telegram sobre lo suyo (archivos recibidos en un buzón, un inicio de sesión desde una dirección nueva…). Ver [Notificaciones](../administracion/sistema/notificaciones.md).
+
 Tareas de mantenimiento
 :   Lo que el servicio hace solo, cada cierto tiempo o a una hora: copias de seguridad, limpiar la papelera y los enlaces caducados, revisar las cuentas del directorio… Ver [Mantenimiento](../administracion/sistema/mantenimiento.md).

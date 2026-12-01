@@ -8,9 +8,9 @@
 (function () {
   "use strict";
 
-  var form = document.querySelector(".password-test-form");
-  if (!form) return;
   var t = window.SW.t;
+  // Un componente: el probador de la página (y el que llegue después sin recargar)
+  window.SW.component(".password-test-form", function (form, scope) {
   var box = document.querySelector(".password-test-result");
   var summary = box.querySelector(".password-test-summary");
   var list = box.querySelector(".password-checks");
@@ -20,7 +20,7 @@
   var nameRule = settingsForm && settingsForm.querySelector('input[name="password_reject_username"]');
   var nameField = form.querySelector(".js-test-username");
   if (nameRule && nameField) {
-    nameRule.addEventListener("change", function () { nameField.hidden = !nameRule.checked; });
+    scope.on(nameRule, "change", function () { nameField.hidden = !nameRule.checked; });
   }
   var button = form.querySelector(".js-try");
 
@@ -80,7 +80,7 @@
   if (nameField) nameField.querySelector("input").addEventListener("input", function () { if (password.value) later(); });
   if (settingsForm) {
     ["input", "change"].forEach(function (type) {
-      settingsForm.addEventListener(type, function () { if (password.value) later(); });
+      scope.on(settingsForm, type, function () { if (password.value) later(); });
     });
   }
   // Generar: una aleatoria con las reglas que hay en la página (guardadas o no), a la vista y ya probada
@@ -99,5 +99,7 @@
       event.preventDefault();
       run(false);
     }
+  });
+  scope.later(function () { clearTimeout(timer); });
   });
 })();

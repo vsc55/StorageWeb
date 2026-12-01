@@ -19,11 +19,11 @@ def microsoft(monkeypatch):
     """Simula Microsoft: el primer sondeo está pendiente, el segundo devuelve el token."""
     state = {"polls": 0, "registered": None}
 
-    def device_start():
+    def device_start(*args):
         return {"device_code": "dc", "user_code": "WXYZ-9876", "verification_uri": "https://microsoft.com/devicelogin",
                 "expires_in": 900, "interval": 5}
 
-    def device_poll(code):
+    def device_poll(code, *args):
         state["polls"] += 1
         return {"error": "authorization_pending"} if state["polls"] == 1 else {"access_token": "tok"}
 
@@ -47,8 +47,9 @@ def test_register_flow_end_to_end(admin_client, microsoft):
     html = client.get("/admin/settings/entra/register").get_data(as_text=True)
     assert "https://files.example.com/auth/entra/callback" in html and "Iniciar sesión con Microsoft y registrar" in html
 
+    assert 'name="secret_months" value="24"' in html             # cuánto dura el secreto: del asistente
     client.post("/admin/settings/entra/register", data={"_csrf": token, "app_name": "Archivos", "app_roles": "on",
-                                                        "group_claims": "on"})
+                                                        "group_claims": "on", "secret_months": "60"})
     html = client.get("/admin/settings/entra/register").get_data(as_text=True)
     assert 'value="WXYZ-9876"' in html and "microsoft.com/devicelogin" in html
 
@@ -59,6 +60,7 @@ def test_register_flow_end_to_end(admin_client, microsoft):
     assert data["status"] == "complete" and data["redirect"].endswith("/admin/settings/auth")
     assert microsoft["registered"]["redirect_uri"] == "https://files.example.com/auth/entra/callback"
     assert microsoft["registered"]["name"] == "Archivos" and microsoft["registered"]["group_claims"]
+    assert microsoft["registered"]["secret_months"] == 60 and "keep_months" not in microsoft["registered"]
 
     with app.test_request_context():
         en = settings()["auth"]["entra"]
@@ -67,18 +69,12 @@ def test_register_flow_end_to_end(admin_client, microsoft):
     assert en["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
                                    "StorageWeb.None": "none"} and not en["enabled"]
     assert "redirect_uri" not in en            # no se guarda: se calcula de la dirección pública
+    assert en["secret_months"] == 60           # la elegida (más de 24: por la API se puede), también para después
     assert "entra_app_registered" in client.get("/admin/audit").get_data(as_text=True)
 
-    # la tarjeta de Entra ID muestra lo creado y sus avisos (una vez)
-    from storageweb.providers.entra import check as entra_check
-    entra_check_check = entra_check.check
-    entra_check.check = lambda ecfg, uri, secret_is_new=False, **_kw: [{"key": "metadata", "ok": True, "message": "ok"}]
-    try:
-        html = client.get(data["redirect"]).get_data(as_text=True)
-        assert "client-1" in html and "Aviso de prueba" in html
-        assert "Aviso de prueba" not in client.get(data["redirect"]).get_data(as_text=True)
-    finally:
-        entra_check.check = entra_check_check
+    # Los avisos del registro y lo siguiente, en el modal (lo creado se ve en el estado de la tarjeta)
+    assert "Aviso de prueba" in data["message"] and "marca Activado" in data["message"]
+    assert "client-1" in client.get(data["redirect"]).get_data(as_text=True)
     # el código ya se canjeó
     assert client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()["status"] == "expired"
 
@@ -94,7 +90,7 @@ def test_poll_without_javascript_redirects(admin_client, microsoft):
 
 def test_declined_and_cancel(admin_client, monkeypatch, microsoft):
     _app, client, token = admin_client
-    monkeypatch.setattr(er, "device_poll", lambda code: {"error": "authorization_declined",
+    monkeypatch.setattr(er, "device_poll", lambda *a: {"error": "authorization_declined",
                                                          "error_description": "AADSTS70000: declined"})
     client.post("/admin/settings/entra/register", data={"_csrf": token, "app_name": "X"})
     data = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token}).get_json()

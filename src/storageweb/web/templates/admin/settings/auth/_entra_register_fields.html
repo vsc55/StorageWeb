@@ -1,0 +1,29 @@
+{# Cómo será la aplicación que «Registrar StorageWeb en Entra ID» crea: el primer paso del modal de la tarjeta de Entra
+   ID (entra_forms.html) y, sin JavaScript, la página del asistente (entra_register.html). Importar «with context» #}
+{% from "admin/settings/_macros.html" import secret_months_input with context %}
+
+{% macro register_fields(redirect_uri, https_ok, app_name, secret_months) -%}
+<label class="span2">{{ _("Name of the application in Entra ID") }}
+  <input type="text" name="app_name" value="{{ app_name }}" maxlength="120" required></label>
+<div class="field field-stack span2"><span class="label">Redirect URI</span><code>{{ redirect_uri }}</code>
+  {% if not https_ok %}<span class="field-error">{{ _("Entra ID only accepts HTTPS return addresses (or localhost).") }}
+    <a href="{{ url_for('settings.section', name='network') }}">{{ _("Set the public name in Network and HTTPS") }}</a></span>
+  {% else %}<small class="muted">{{ _("It comes from the public name (Network and HTTPS) or, if empty, from the address you are using now.") }}</small>{% endif %}</div>
+<label class="check span2"><input type="checkbox" name="app_roles" checked>
+  <span>{{ _("Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None") }}
+    <small class="muted">{{ _("Each one is mapped to its role (Administrator, User, No permissions) and you get StorageWeb.Admin. Assign them in Enterprise applications.") }}</small></span></label>
+<label class="check span2"><input type="checkbox" name="group_claims">
+  <span>{{ _("Send the user's groups in the token (groups claim)") }}
+    <small class="muted">{{ _("Needed to use Entra ID groups in StorageWeb.") }}</small></span></label>
+<label class="check span2"><input type="checkbox" name="group_read" checked>
+  <span>{{ _("Allow reading group names (Group.Read.All)") }}
+    <small class="muted">{{ _("So StorageWeb shows the names of your Entra ID groups instead of their Object IDs.") }}</small></span></label>
+<label class="check span2"><input type="checkbox" name="require_assignment">
+  <span>{{ _("Only assigned users can sign in") }}
+    <small class="muted">{{ _("Assignment required = yes. You are assigned automatically if the App Roles are created.") }}</small></span></label>
+{{ secret_months_input('auth.entra.secret_months', secret_months, cls='span2') }}
+<div class="span2 muted small register-summary">
+  <strong>{{ _("What will be created:") }}</strong>
+  {{ _("an application for your organization only, with the permissions openid, profile, email and User.Read and admin consent, a client secret and its enterprise application. Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you check the connection and enable it.") }}
+</div>
+{%- endmacro %}

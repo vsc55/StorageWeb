@@ -106,8 +106,7 @@
   </fieldset>
   <label class="span2">{{ _("External group") }} <small class="muted">({{ methods|map(attribute='id_help')|join(' ') }})</small>
     <input type="text" name="external_id" value="{{ form.external_id or '' }}" maxlength="200" class="mono"
-           list="directory-groups" autocomplete="off" data-directory-input>
-    <datalist id="directory-groups"></datalist>
+           autocomplete="off" data-directory-input>
     {% if methods|selectattr('search')|list %}<small class="muted js-only">{{ _("With %(sources)s you can type the start of the group name and choose it.", sources=methods|selectattr('search')|map(attribute='label')|join(', ')) }}</small>{% endif %}
     <small class="muted">{{ _("Leave it empty for local groups.") }}</small>
   </label>

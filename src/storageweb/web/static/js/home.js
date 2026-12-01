@@ -1,10 +1,11 @@
 // El Inicio (templates/home.html, web/views/home.py): «Personalizar» para quitar, añadir y mover piezas (con las
 // flechas o arrastrando) y «Restablecer» las de serie; «Listo» guarda el orden (POST /home/widgets). Todas las piezas
 // que la persona puede tener vienen en la página: las que no ha elegido, ocultas. Sin JavaScript, las elegidas.
+// El Inicio (#home) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// fuera de él (document, window) se va con él.
 (function () {
   "use strict";
-  var page = document.getElementById("home");
-  if (!page) return;
+  window.SW.component("#home", function (page, scope) {
   var grid = page.querySelector(".home-grid");
   var toggle = page.querySelector('[data-home="toggle"]');
   var hint = page.querySelector(".home-hint");
@@ -125,6 +126,7 @@
   });
 
   // Irse con cambios sin «Listo»: se guardan igual (no hay nada que perder)
-  window.SW.onLeave(function () { if (changed) save(); });
+  scope.later(function () { if (changed) save(); });
   toggle.hidden = false;
+  });
 })();

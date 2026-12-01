@@ -2,47 +2,51 @@
 // casilla de la cabecera elige todas las que no están en marcha) y cuántas en el botón, que sin ninguna no se puede
 // pulsar; y el historial de cada tarea en una ventana. Lo de ejecutarlas es jobs.js (el formulario lleva data-job y data-job-list). Se puede ejecutar otra vez (la
 // navegación sin recargar): todo cuelga de los elementos de la página, y las filas que jobs.js cambia al acabar una
-// tarea avisan con «sw:jobs-refreshed».
+// tarea avisan con «sw:jobs-refreshed». Lo que se engancha son componentes (SW.component): la casilla de elegir todas,
+// la lista de tareas (sus escuchas, delegadas en ella), la tarjeta de Programación y las marcas de su línea.
 (function () {
   "use strict";
 
   var SW = window.SW;
-  var all = document.getElementById("maintenance-all");
-  var run = document.getElementById("maintenance-run-selected");
-  if (!SW || !all || !run) return;
-  var label = run.querySelector("span");
-  var base = label.textContent;
+  if (!SW || !SW.component) return;
+  var base = null;            // el texto del botón sin el número
 
   function boxes() {
     return Array.prototype.slice.call(document.querySelectorAll("input.maintenance-check:not(:disabled)"));
   }
 
   function count() {
+    var run = document.getElementById("maintenance-run-selected");
+    var all = document.getElementById("maintenance-all");
+    if (!run) return;
+    var label = run.querySelector("span");
+    if (base === null) base = label.textContent;
     var list = boxes();
     var chosen = list.filter(function (b) { return b.checked; }).length;
     run.disabled = !chosen;
     label.textContent = chosen ? base + " (" + chosen + ")" : base;
-    all.checked = !!list.length && chosen === list.length;
-    all.indeterminate = chosen > 0 && chosen < list.length;
+    if (all) {
+      all.checked = !!list.length && chosen === list.length;
+      all.indeterminate = chosen > 0 && chosen < list.length;
+    }
   }
 
-  all.addEventListener("change", function () {
-    boxes().forEach(function (b) { b.checked = all.checked; });
+  SW.component("#maintenance-all", function (all, scope) {
+    scope.on(all, "change", function () {
+      boxes().forEach(function (b) { b.checked = all.checked; });
+      count();
+    });
     count();
   });
-  var view = document.querySelector(".maintenance-tasks-view");
-  view.addEventListener("change", function (e) {
-    if (e.target.classList && e.target.classList.contains("maintenance-check")) count();
-  });
   SW.pageOn(document, "sw:jobs-refreshed", count);
-  count();
 
   // Cambiar de vista (la barra de encima) o de tarea en «Paneles»: solo la lista, traída de la página, sin cambiar la
   // página entera (las pestañas se volverían a montar y parpadearía). La dirección queda en el historial; Atrás lo
   // hace softnav.js con la página entera.
-  var views = document.querySelector(".maintenance-views");
-
   function swapView(url) {
+    var view = document.querySelector(".maintenance-tasks-view");
+    var views = document.querySelector(".maintenance-views");
+    if (!view) { window.location.href = url; return; }
     view.classList.add("is-loading");
     SW.page(url).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
       var doc = html && new DOMParser().parseFromString(html, "text/html");
@@ -139,7 +143,12 @@
     el.showModal();
   }
 
-  view.addEventListener("click", function (e) {
+  // La lista de tareas: elegir (el número del botón), el historial de una tarea y desplegar sus cifras
+  SW.component(".maintenance-tasks-view", function (view, scope) {
+  scope.on(view, "change", function (e) {
+    if (e.target.classList && e.target.classList.contains("maintenance-check")) count();
+  });
+  scope.on(view, "click", function (e) {
     var link = e.target.closest && e.target.closest("a.task-history");
     if (link) {
       e.preventDefault();
@@ -155,22 +164,21 @@
       if (detail) detail.hidden = !open;
     }
   });
+  count();
+  });
 
   // ------------------------------------------------------------------ Programación (los diseños de prueba)
 
-  function wireSchedule(root) {
-    // Paneles: cada marca de la línea en su hora (la CSP no deja style= en el HTML)
-    root.querySelectorAll(".sched-tl [data-left]").forEach(function (el) {
-      el.style.left = el.getAttribute("data-left") + "%";
-    });
-  }
-  wireSchedule(document);
+  // Paneles: cada marca de la línea en su hora (la CSP no deja style= en el HTML)
+  SW.component(".sched-tl [data-left]", function (el) {
+    el.style.left = el.getAttribute("data-left") + "%";
+  });
 
   // Cambiar de diseño (o de tarea en «Paneles»): solo la tarjeta de la pestaña, traída de la página; recargarla entera
   // vuelve a montar las pestañas y parpadea. Con cambios sin guardar, la navegación normal (pregunta antes de irse).
-  var schedule = document.getElementById("f-maintenance-schedule");
-
   function swapSchedule(url) {
+    var schedule = document.getElementById("f-maintenance-schedule");
+    if (!schedule) { window.location.href = url; return; }
     var form = schedule.closest("form");
     if (form && form.querySelector(".is-dirty")) { window.location.href = url; return; }
     schedule.classList.add("is-loading");
@@ -182,7 +190,6 @@
       // Sin el #f-maintenance-schedule del enlace (sin JavaScript abre la pestaña): en la dirección, F5 volvería a
       // ella aunque luego se elija otra
       history.pushState({ soft: true }, "", url.split("#")[0]);
-      wireSchedule(schedule);
       if (SW.wire) SW.wire(schedule);
       schedule.dispatchEvent(new CustomEvent("sw:content", { bubbles: true, detail: schedule }));
       if (form) form.dispatchEvent(new Event("sw:rebase"));
@@ -190,8 +197,8 @@
       .then(function () { schedule.classList.remove("is-loading"); });
   }
 
-  if (schedule) {
-    schedule.addEventListener("click", function (e) {
+  SW.component("#f-maintenance-schedule", function (schedule, scope) {
+    scope.on(schedule, "click", function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var link = e.target.closest && e.target.closest(".sched-views a.segment, .sched-plist a.sched-pitem");
       if (!link) return;
@@ -199,7 +206,7 @@
       if (link.classList.contains("active") || link.classList.contains("is-on")) return;
       swapSchedule(link.href);
     });
-  }
+  });
 
   // «Restablecer» de una tarea: a la de serie, en el control que tenga ese diseño (desplegable, o botones: el suyo o,
   // si la de serie no tiene botón, «Otra…» con número y unidad); avisa al formulario para que lo cuente como cambio

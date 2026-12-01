@@ -25,19 +25,20 @@
     if (none) none.hidden = shown > 0;
     window.SW.store(FILTER_KEY, on.length ? on.join(",") : null);
   }
-  (function () {
+  // Cada casilla de filtro y su grupo, componentes (también si llegan sin recargar)
+  window.SW.component("[data-adv-filter]", function (b) {
     var saved = (window.SW.store(FILTER_KEY) || "").split(",");
-    document.querySelectorAll("[data-adv-filter]").forEach(function (b) {
-      b.checked = saved.indexOf(b.getAttribute("data-adv-filter")) >= 0;
-      b.addEventListener("change", applyFilters);
-    });
+    b.checked = saved.indexOf(b.getAttribute("data-adv-filter")) >= 0;
+    b.addEventListener("change", applyFilters);
+  });
+  window.SW.component(".adv-filters", function (box) {
     applyFilters();
-    var box = document.querySelector(".adv-filters");
-    if (box) box.setAttribute("data-ready", "");        // ya filtran (los tests lo esperan tras recargar)
-  })();
+    box.setAttribute("data-ready", "");        // ya filtran (los tests lo esperan tras recargar)
+  });
+  // Las filas nuevas (recargar solo la tabla, softnav.js), filtradas igual
+  window.SW.pageOn(document, "sw:content", applyFilters);
 
-  var form = document.getElementById("advisories-form");
-  if (!form) return;
+  window.SW.component("#advisories-form", function (form, scope) {
   var t = window.SW.t;
   var startBtn = document.getElementById("advisories-start");
   var showBtn = document.getElementById("advisories-show");
@@ -114,7 +115,7 @@
     setBusy(true);
     if (!polling) {
       polling = setInterval(refresh, 1000);
-      window.SW.onLeave(function () { clearInterval(polling); polling = null; });   // al irse sin recargar
+      scope.later(function () { clearInterval(polling); polling = null; });   // al irse sin recargar
     }
   }
 
@@ -137,4 +138,5 @@
 
   // Al llegar a la página con una en marcha (empezada antes, o por otro administrador)
   if (form.hasAttribute("data-running")) follow();
+  });
 })();

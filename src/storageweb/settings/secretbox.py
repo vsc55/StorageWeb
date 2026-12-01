@@ -191,6 +191,10 @@ def _reseal(value: str, old: bytes | None, new: bytes, what: str) -> str | None:
         return None
 
 
+# La cuenta de Microsoft 365 conectada para enviar las notificaciones (core/notify/m365.py): su refresh token, cifrado
+MAIL_ACCOUNT_KEY = "notify_m365_account"
+
+
 def rekey(conn: Connection, old: bytes | None, new: bytes) -> int:
     """Vuelve a cifrar los secretos guardados (ajustes y ubicaciones) de la clave ``old`` a ``new`` (rotación, o una
     copia restaurada de otro servidor). Lo que esté en claro también queda cifrado. Un secreto que no se pueda
@@ -209,7 +213,21 @@ def rekey(conn: Connection, old: bytes | None, new: bytes) -> int:
             store.put_doc(conn, name, sealed, "system")
             changed += 1
         changed += _locations(conn, name, convert)
-    return changed + _mfa_seeds(conn, old, new)
+    return changed + _mfa_seeds(conn, old, new) + _mail_account(conn, old, new)
+
+
+def _mail_account(conn: Connection, old: bytes | None, new: bytes) -> int:
+    """Vuelve a cifrar el refresh token de la cuenta que envía las notificaciones, si hay una conectada."""
+    from ..db.repositories import settings as settings_repo  # noqa: PLC0415
+    stored = settings_repo.get(conn, MAIL_ACCOUNT_KEY) or {}
+    token = stored.get("refresh_token")
+    if not token:
+        return 0
+    sealed = encrypt(new, token) if not is_encrypted(token) else _reseal(token, old, new, "The mail account token")
+    if sealed is None:
+        return 0
+    settings_repo.put(conn, MAIL_ACCOUNT_KEY, {**stored, "refresh_token": sealed}, "system")
+    return 1
 
 
 def _mfa_seeds(conn: Connection, old: bytes | None, new: bytes) -> int:

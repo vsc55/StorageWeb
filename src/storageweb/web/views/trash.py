@@ -275,7 +275,7 @@ def item(uid: str):
                  sort=sort if sort != "name" else None, order="desc" if descending else None) \
         if len(entries) > offset + size else None
     ctx = {"item": trash.describe(cfg, row, g.user), "sub": sub, "crumbs": _crumbs(sub),
-           "entries": entries[offset:offset + size], "parent": backends.parent_rel(sub) if sub else None,
+           "entries": entries[offset:offset + size],
            "sort": sort, "order": "desc" if descending else "asc"}
     if request.args.get("rows"):
         return _rows_response("_trash_item_rows.html", more, **ctx)

@@ -19,7 +19,8 @@ from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
-from ...forms import back, choice, flash_outcome, last_view, page_of, pick, query_arg, split_list, use_view
+from ...forms import (back, choice, flash_outcome, keep_search, last_view, page_of, pick, posted_search, split_list,
+                      use_view)
 from ...guards import admin_required, audit_event, safe_next, user_or_404, wants_json
 from ... import search
 from . import bp
@@ -269,9 +270,9 @@ def user_import():
         return redirect(url_for("admin.users_index"))
     key = request.values.get("source") or methods[0].key
     method = next((m for m in methods if m.key == key), methods[0])
-    query = query_arg(source=request.values)
+    query, searching = posted_search("user_import_q")
     show_all = request.values.get("all") == "1" and not query
-    if request.method == "POST":
+    if request.method == "POST" and not searching:
         # Una (el botón de su fila) o varias (las casillas: «Importar seleccionados»)
         single = request.form.get("external_id", "")
         wanted = [single] if single else list(dict.fromkeys(request.form.getlist("ids")))[:IMPORT_MAX]
@@ -295,7 +296,8 @@ def user_import():
             flash(ngettext("%(num)s person imported.", "%(num)s people imported.", imported), "info")
         if not wanted:
             flash(_("Select at least one person."), "error")
-        return redirect(url_for("admin.user_import", source=method.key, q=query or None,
+        keep_search("user_import_q", query)
+        return redirect(url_for("admin.user_import", source=method.key,
                                 all="1" if request.form.get("all") == "1" else None))
     people, failed, following = [], False, ""
     found = None
@@ -322,7 +324,7 @@ def user_import():
         resp = make_response(render_template("admin/_user_import_rows.html", **context))
         resp.headers["X-Next"] = more
         return resp
-    if request.args.get("partial") == "1":
+    if request.values.get("partial") == "1":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
         return render_template("admin/_user_import_results.html", **context)
     return render_template("admin/user_import.html", **context)

@@ -19,7 +19,8 @@
     }
   }
 
-  document.querySelectorAll(".md-list").forEach(reveal);
+  // La lista enseña el elegido: la de la página y la de cada panel que llega (un componente)
+  window.SW.component(".md-list", reveal);
 
   var panel = document.querySelector(".page > .master-detail[data-partial]");
   if (!panel || !window.fetch || !window.DOMParser || !history.pushState) return;
@@ -47,15 +48,13 @@
     if (!page || !fresh || !fresh.querySelector(".master-detail[data-partial]")) return false;
     var oldList = page.querySelector(".md-list");
     var scroll = oldList ? oldList.scrollTop : 0;
-    page.replaceWith(fresh);
+    fresh = window.SW.swap(page, fresh);          // preparada (componentes) y anunciada (sw:content)
     document.title = doc.title;
     var list = fresh.querySelector(".md-list");
     if (list) {
-      list.scrollTop = scroll;
+      list.scrollTop = scroll;                    // donde estaba; y el elegido, a la vista
       reveal(list);
     }
-    window.SW.wire(fresh);                                      // confirmaciones, barras de cuota… (common.js)
-    document.dispatchEvent(new CustomEvent("sw:content", { detail: fresh }));   // el selector de rutas y demás
     // Los avisos que trae la respuesta («Cambios guardados»…), abajo a la derecha como siempre
     var toasts = doc.querySelector(".toasts");
     if (toasts) {

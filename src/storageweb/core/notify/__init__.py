@@ -1,0 +1,275 @@
+"""Notificaciones por correo, Microsoft Teams o un webhook (*Sistema → Notificaciones*, ajustes ``notifications.*``).
+
+Cómo va un aviso:
+
+1. **Algo pasa.** Casi todo es una acción de la auditoría: :func:`_on_audit` la escucha (``audit.listen``) y, si
+   algún tipo de aviso (:mod:`.events`) la quiere, deja una fila en la cola (tabla ``notifications``) por cada canal
+   que la recibe; los avisos del Resumen, los enlaces que caducan y la cuota los apuntan sus tareas con
+   :func:`admin` y :func:`personal`. Apuntar es una escritura en SQLite, nunca una conexión a fuera.
+2. **Se envía.** El hilo del servicio (``web/background.start_notifier``) llama a :func:`.delivery.deliver`: lo que
+   va al mismo destino y llegó junto sale en un solo mensaje, en su idioma; lo que falla se reintenta más tarde y
+   todo queda en el historial. Lo que apunta la CLI lo envía el servicio.
+
+Qué escuchar lo decide la configuración del proceso (:func:`configure`, como el reenvío al SIEM): se aplica en cada
+petición, en cada vuelta del programador y en la CLI.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import threading
+from sqlite3 import Connection
+
+from ...clock import iso_ago
+from ...db.repositories import audit as audit_repo
+from ...db.repositories import notifications as repo
+from ...db.repositories import users as users_repo
+from .channels import CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels
+from .events import ADMIN, BY_ACTION, BY_KEY, EVENTS, PERSONAL, Event
+
+__all__ = ["CHANNELS", "EVENTS", "NotifyError", "admin", "configure", "personal", "wanted", "wants", "wake"]
+_log = logging.getLogger(__name__)
+
+_config: dict | None = None             # los ajustes efectivos que hacen falta para decidir (no los secretos)
+_wake = threading.Event()               # algo nuevo en la cola: el hilo que envía no espera a su siguiente vuelta
+NEW_ADDRESS_DAYS = 120                  # «inicio de sesión desde una dirección nueva»: no vista en tantos días
+
+
+def configure(cfg: dict | None) -> None:
+    """Toma de los ajustes efectivos lo que hace falta para decidir qué se apunta (barato: en cada petición)."""
+    global _config  # noqa: PLW0603 (ajuste del proceso, como siem.FORWARDER)
+    if not cfg:
+        _config = None
+        return
+    section = cfg.get("notifications") or {}
+    _config = {
+        "channels": [c for c in CHANNELS if enabled(cfg, c)],
+        "events": dict(section.get("events") or {}),
+        "personal": bool(section.get("personal")) and bool(personal_channels(cfg)),
+        "personal_channels": personal_channels(cfg),
+        "personal_off": set(section.get("personal_off") or []),
+    }
+
+
+def wake() -> None:
+    _wake.set()
+
+
+def wait(seconds: float) -> None:
+    """Para el hilo que envía: duerme hasta ``seconds`` o hasta que se apunte algo."""
+    _wake.wait(seconds)
+    _wake.clear()
+
+
+# --------------------------------------------------------------------------- qué canales quieren cada aviso
+
+def channels_for(cfg_or_section: dict, event: Event) -> list[str]:
+    """Los canales que de serie o por la matriz (``notifications.events``) reciben ``event`` (encendidos o no)."""
+    events = cfg_or_section.get("events") or {}
+    if event.key in events:
+        return [c for c in events[event.key] if c in CHANNELS]
+    return list(CHANNELS) if event.default else []
+
+
+def _targets(event: Event) -> list[str]:
+    """Los canales encendidos que reciben ``event`` (con la configuración del proceso)."""
+    if _config is None:
+        return []
+    return [c for c in channels_for(_config, event) if c in _config["channels"]]
+
+
+def offered(cfg: dict) -> list[Event]:
+    """Los avisos personales que se ofrecen ahora: con algún canal para ellos (el correo, Telegram) y lo personal
+    activado, los que el administrador no apagó."""
+    section = cfg.get("notifications") or {}
+    if not section.get("personal") or not personal_channels(cfg):
+        return []
+    off = set(section.get("personal_off") or [])
+    return [e for e in PERSONAL if e.key not in off]
+
+
+def channels_of(user, key: str) -> list[str]:
+    """Por qué canales quiere la persona el aviso personal ``key`` (lo suyo en ``users.notify``; si no lo eligió, el
+    de serie: todos o ninguno)."""
+    chosen = choices(user)
+    if key in chosen:
+        return chosen[key]
+    event = BY_KEY.get(key)
+    return list(PERSONAL_CHANNELS) if event and event.default else []
+
+
+def wants(user, key: str, channel: str | None = None) -> bool:
+    """Si la persona quiere el aviso personal ``key`` por ``channel`` (sin canal: por alguno)."""
+    found = channels_of(user, key)
+    return bool(found) if channel is None else channel in found
+
+
+def _stored(user) -> dict:
+    raw = user["notify"] if user is not None and "notify" in user.keys() else None
+    try:
+        found = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _channels(value) -> list[str]:
+    """Una elección guardada o recibida → los canales: una lista, o sí/no (todos / ninguno)."""
+    if isinstance(value, list):
+        return [c for c in PERSONAL_CHANNELS if c in value]
+    return list(PERSONAL_CHANNELS) if value else []
+
+
+def choices(user) -> dict[str, list[str]]:
+    """Lo que la persona eligió (solo lo que cambia respecto a lo de serie): aviso → sus canales."""
+    return {k: _channels(v) for k, v in _stored(user).items() if k in BY_KEY}
+
+
+def via(user) -> list[str]:
+    """Por dónde quiere la persona sus avisos personales (``_via`` en ``users.notify``); de serie, por todos los
+    que tenga (el correo si tiene dirección, Telegram si lo vinculó)."""
+    chosen = _stored(user).get("_via")
+    return [c for c in chosen if c in PERSONAL_CHANNELS] if isinstance(chosen, list) else list(PERSONAL_CHANNELS)
+
+
+def save_choices(conn: Connection, user, chosen: dict, channels: list[str] | None = None) -> None:
+    """Guarda lo que la persona cambió respecto a lo de serie (``None`` si es todo lo de serie): ``chosen`` = aviso →
+    sus canales (o sí/no: todos / ninguno); con ``channels``, los canales que tiene encendidos (``_via``)."""
+    clean: dict = {}
+    for event in PERSONAL:
+        if event.key in chosen:
+            found = _channels(chosen[event.key])
+            if found != (list(PERSONAL_CHANNELS) if event.default else []):
+                clean[event.key] = found
+    kept = _stored(user).get("_via") if channels is None else channels
+    if isinstance(kept, list):
+        clean["_via"] = [c for c in kept if c in PERSONAL_CHANNELS]
+    users_repo.update(conn, user["id"], notify=json.dumps(clean) if clean else None)
+
+
+def reachable(user, channel: str) -> bool:
+    """Si a la persona le puede llegar algo por ``channel``: el correo, con dirección; Telegram, vinculado."""
+    if channel == "email":
+        return bool((user["email"] or "").strip())
+    if channel == "telegram":
+        return bool("telegram_chat" in user.keys() and (user["telegram_chat"] or "").strip())
+    return False
+
+
+def people(conn: Connection, cfg: dict, limit: int = 100) -> dict:
+    """A quién pueden llegar los avisos personales (el panel de la pestaña Personales): de las cuentas habilitadas,
+    cuántas tienen correo y cuántas Telegram vinculado, y las que no tienen ninguno de los canales que se ofrecen
+    (``none``: las primeras ``limit``, ``none_count``: todas)."""
+    offered = personal_channels(cfg)
+    rows = conn.execute("SELECT uid, username, display_name, role, enabled, email, telegram_chat FROM users "
+                        "WHERE enabled = 1 ORDER BY username COLLATE NOCASE").fetchall()
+    none = [r for r in rows if not any(reachable(r, c) for c in offered)]
+    keys = ("uid", "username", "display_name", "role", "enabled")
+    return {"total": len(rows), "email": sum(1 for r in rows if reachable(r, "email")),
+            "telegram": sum(1 for r in rows if reachable(r, "telegram")),
+            "none": [{k: r[k] for k in keys} for r in none[:limit]], "none_count": len(none)}
+
+
+def wanted(cfg: dict) -> dict[str, list[str]]:
+    """La matriz efectiva: cada aviso de la administración → los canales que lo reciben (encendidos o no)."""
+    section = cfg.get("notifications") or {}
+    return {e.key: channels_for(section, e) for e in ADMIN}
+
+
+# --------------------------------------------------------------------------- apuntar
+
+def admin(conn: Connection, key: str, payload: dict, *, ref: str | None = None, commit: bool = True) -> int:
+    """Apunta el aviso de administración ``key`` en cada canal encendido que lo recibe. Devuelve cuántas filas."""
+    event = BY_KEY[key]
+    targets = _targets(event)
+    for channel in targets:
+        repo.add(conn, key, channel, "admin", payload, ref=ref, commit=False)
+    if targets:
+        if commit:
+            conn.commit()
+        wake()
+    return len(targets)
+
+
+def personal(conn: Connection, user, key: str, payload: dict, *, ref: str | None = None) -> bool:
+    """Apunta el aviso personal ``key`` para ``user`` (fila o id) si se ofrece y lo quiere: por cada canal de los
+    personales que tenga (correo con dirección, Telegram vinculado) y quiera (:func:`via`). La dirección o el chat se
+    leen al enviarlo."""
+    if _config is None or not _config["personal"] or key in _config["personal_off"]:
+        return False
+    if isinstance(user, int):
+        user = users_repo.get_by_id(conn, user)
+    if user is None or not user["enabled"]:
+        return False
+    on, wanted_here = via(user), channels_of(user, key)
+    targets = [c for c in _config["personal_channels"] if c in on and c in wanted_here and reachable(user, c)]
+    for channel in targets:
+        repo.add(conn, key, channel, "user", payload, user_id=user["id"], ref=ref, commit=False)
+    if targets:
+        conn.commit()
+        wake()
+    return bool(targets)
+
+
+def already(conn: Connection, key: str, ref: str, days: float, user_id: int | None = None) -> bool:
+    """Si ya se avisó de ``key`` sobre ``ref`` en los últimos ``days`` días (para no repetir)."""
+    return repo.sent_since(conn, key, ref, iso_ago(days=days), user_id)
+
+
+# --------------------------------------------------------------------------- la auditoría
+
+@audit_repo.listen
+def _on_audit(conn: Connection, event: dict) -> None:
+    """Cada evento guardado en la auditoría: si algún aviso lo escucha, a la cola."""
+    if _config is None:
+        return
+    for kind in BY_ACTION.get(event["action"], ()):
+        if kind.personal:
+            _personal_audit(conn, kind, event)
+        elif _targets(kind) and _admin_matches(conn, kind, event):
+            admin(conn, kind.key, {"kind": "audit", "event": event})
+
+
+def _admin_matches(conn: Connection, kind: Event, event: dict) -> bool:
+    if kind.key == "admin_sign_in":         # solo las cuentas de administrador
+        user = users_repo.get_by_username(conn, event.get("user") or "")
+        return user is not None and user["role"] == "admin"
+    return True
+
+
+def _owner_of(event: dict) -> str | None:
+    """A quién le pasa: el dueño del enlace (``owner=`` del detalle), la cuenta sobre la que actuó un administrador
+    (``target``) o quien lo hizo."""
+    action = event["action"]
+    if action in ("link_upload", "link_download"):
+        for part in (event.get("detail") or "").split():
+            if part.startswith("owner="):
+                return part[6:]
+        return None
+    if action.endswith("_by_admin"):
+        return event.get("target")
+    return event.get("user")
+
+
+def _personal_audit(conn: Connection, kind: Event, event: dict) -> None:
+    if not _config["personal"] or kind.key in _config["personal_off"]:
+        return
+    name = _owner_of(event)
+    user = users_repo.get_by_username(conn, name) if name else None
+    if user is None:
+        return
+    if kind.key == "new_sign_in" and not _new_address(conn, user["username"], event.get("ip")):
+        return
+    personal(conn, user, kind.key, {"kind": "audit", "event": event})
+
+
+def _new_address(conn: Connection, username: str, ip: str | None) -> bool:
+    """Si ``ip`` no aparece en sus inicios de sesión de los últimos :data:`NEW_ADDRESS_DAYS` días (sin contar el que
+    se acaba de apuntar). El primero de todos no cuenta: no hay con qué comparar."""
+    if not ip:
+        return False
+    since = iso_ago(days=NEW_ADDRESS_DAYS)
+    rows = conn.execute("""SELECT ip FROM audit_log WHERE action = 'login' AND username = ? AND ts >= ?
+                           ORDER BY id DESC LIMIT 500""", (username, since)).fetchall()
+    previous = [row["ip"] for row in rows[1:]]
+    return bool(previous) and ip not in previous

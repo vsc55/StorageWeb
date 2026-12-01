@@ -25,7 +25,10 @@
   {% endif %}
   <div class="page">
     {% block admin_content %}{% endblock %}
+    {# Un inicio de sesión con Microsoft en marcha (registrar, renovar, reparar…): su modal, en la página que lo empezó #}
+    {% set df = device_flow() %}{% if df %}{% include "admin/settings/_device_flow.html" %}{% endif %}
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/admin/forms.js') }}"></script>{% block page_scripts %}{% endblock %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/device-flow.js') }}"></script>{% block page_scripts %}{% endblock %}{% endblock %}

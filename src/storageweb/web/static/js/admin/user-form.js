@@ -5,8 +5,7 @@
   var t = window.SW.t;
 
   // Formulario de usuario nuevo: la contraseña solo aplica a usuarios locales
-  var source = document.getElementById("source-select");
-  if (source) {
+  window.SW.component("#source-select", function (source) {
     var pwdField = document.querySelector(".js-local-only");
     var pwdInputs = pwdField ? pwdField.querySelectorAll("input[type=password], input[data-password-new], input[data-password-repeat]") : [];
     var sync = function () {
@@ -20,13 +19,14 @@
     };
     source.addEventListener("change", sync);
     sync();
-  }
+  });
 
   // Ficha: la barra de guardar aparece solo si algo cambió, y desaparece si se deja como estaba (o con Descartar).
   // Salir con cambios (otro enlace, o un botón inmediato como añadir un grupo) avisa antes de perderlos.
-  var form = document.getElementById("user-form");
+  // Un componente: también la ficha que llega sin recargar (los paneles de Personas)
+  window.SW.component("#user-form", function (form, scope) {
   var bar = document.querySelector("[data-user-save]");
-  if (!form || !bar) return;
+  if (!bar) return;
   var state = function () {
     return Array.prototype.map.call(form.elements, function (el) {
       if (!el.name || el.name === "_csrf") return "";
@@ -41,10 +41,12 @@
     var label = bar.querySelector("[data-user-save-status]");
     if (label) label.textContent = t("Unsaved changes");
   };
-  window.SW.pageOn(document, "input", function (e) { if (e.target.form === form) refresh(); });
-  window.SW.pageOn(document, "change", function (e) { if (e.target.form === form) refresh(); });
+  scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
+  scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
   form.addEventListener("reset", function () { setTimeout(refresh, 0); });
   form.addEventListener("submit", function () { submitting = true; });
-  window.SW.guardUnload(function () { return !submitting && dirty(); });
+  // Solo mientras esta ficha esté en la página (otra que llegue después trae su propio aviso)
+  window.SW.guardUnload(function () { return form.isConnected && !submitting && dirty(); });
   refresh();
+  });
 })();

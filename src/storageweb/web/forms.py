@@ -59,6 +59,22 @@ def query_arg(arg: str = "q", source=None) -> str:
     return str(source.get(arg, "") or "").strip()[:MAX_QUERY]
 
 
+def posted_search(key: str) -> tuple[str, bool]:
+    """Lo buscado en una página que busca por POST (Importar personas, Importar grupos): lo escrito nunca va en la
+    URL, que queda en los registros del proxy y del servidor y en el historial. ``(texto, es_búsqueda)``:
+    ``es_búsqueda`` = un POST de su buscador (``search=1``, también el de ``admin/directory-import.js``), no la acción
+    de la página. Después de la acción (importar), lo buscado vuelve de la sesión (``key``, :func:`keep_search`)."""
+    if request.method == "POST":
+        return query_arg(source=request.form), request.form.get("search") == "1"
+    return str(session.pop(key, "") or "")[:MAX_QUERY], False
+
+
+def keep_search(key: str, query: str) -> None:
+    """Lo buscado, para la página a la que se vuelve tras la acción (:func:`posted_search`), sin ponerlo en la URL."""
+    if query:
+        session[key] = query
+
+
 def per_page(key: str, default: int | None = None) -> tuple[int, tuple[int, ...]]:
     """``(tamaño, opciones)`` del «Por página» de una lista: ``?per_page=`` y recordado en la sesión (``key``) hasta
     cambiarlo; las opciones son las del ajuste ``tables.page_sizes`` más ``default`` (de serie, ``tables.per_page``)

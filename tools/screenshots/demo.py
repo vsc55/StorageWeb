@@ -435,6 +435,16 @@ def build(base: Path, port: int) -> Path:
             "allowed_folders": [shown],
         },
         "security": {"password_blocklist": ["ejemplo"]},
+        # Correo, Teams y Telegram encendidos (la demo no sale del equipo: lo enviado es un historial inventado)
+        "notifications": {
+            "email": {"enabled": True, "method": "graph", "graph_auth": "app", "graph_tenant": TENANT,
+                      "graph_client_id": "5d1c7e2a-9b3f-4c8d-a6e1-2f4b8c0d9e17", "graph_client_secret": "demo-secreto",
+                      "graph_secret_expires": (NOW + timedelta(days=540)).isoformat(timespec="seconds"),
+                      "sender": "avisos@ejemplo.com", "to": ["sistemas@ejemplo.com"]},
+            "teams": {"enabled": True, "url": "https://ejemplo.webhook.office.com/workflows/demo"},
+            "telegram": {"enabled": True, "token": "7000000001:AAH-demo-token-inventado-0123456789", "chats": ["-1001234567890"]},
+            "events": {"user_created": ["teams"], "admin_sign_in": ["email"]},
+        },
         "maintenance": {"audit_retention_days": 365, "backup_keep": 7,
                         # el tenant es inventado: no se revisan las cuentas; la copia, cada día a las 03:00
                         "schedule": {"directory_sync": 0, "backup": 1440}, "schedule_at": {"backup": "03:00"}},
@@ -511,7 +521,61 @@ def build(base: Path, port: int) -> Path:
         _demo_trash(conn, runtime, ids, homes, shares)
         _demo_roles(conn, ids)
         _demo_maintenance(conn, runtime)
+        _demo_notifications(conn, ids)
     return config
+
+
+def _demo_notifications(conn, ids) -> None:
+    """El historial de *Sistema → Notificaciones*: unos envíos ya hechos (la demo no puede enviar nada)."""
+    from storageweb.core.notify.delivery import HEALTH_KEY
+    from storageweb.core import maintenance
+    from storageweb.core import notify
+    from storageweb.db.repositories import notifications as repo
+    from storageweb.db.repositories import users
+
+    # Ana tiene su Telegram vinculado y elige por dónde le llega cada aviso (Mi perfil → Notificaciones)
+    users.update(conn, ids["ana.garcia"], telegram_chat="5550001")
+    notify.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
+                        {"link_upload": ["email", "telegram"], "link_download": ["telegram"], "link_expiring": ["email"],
+                         "new_sign_in": ["email", "telegram"], "account_security": ["email", "telegram"],
+                         "quota_near": ["email"]}, ["email", "telegram"])
+
+    def audit_event(minutes, action, target, user=None, ip=None, detail=None, level="info"):
+        return {"kind": "audit", "event": {"ts": _ago(minutes=minutes), "level": level, "user": user,
+                                           "action": action, "target": target, "ip": ip, "detail": detail}}
+    rows = [
+        (2900, "user_created", "teams", "admin", None, audit_event(2900, "user_created", "carlos.diaz",
+                                                                   "ana.garcia", "192.0.2.15", "local:user"),
+         "sent", "Teams", None),
+        (1500, "alert", "email", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
+                                                 "title": "Las copias automáticas no se están haciendo",
+                                                 "level": "warn", "page": "backups"},
+         "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
+        (1500, "alert", "teams", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
+                                                 "title": "Las copias automáticas no se están haciendo",
+                                                 "level": "warn", "page": "backups"}, "sent", "Teams", None),
+        (300, "link_upload", "email", "user", ids["luis.martin"],
+         audit_event(300, "link_upload", "home:/Recibido/Factura 2026-118.pdf", None, "198.51.100.77",
+                     "link=4f2a91c0 owner=luis.martin 482133"), "sent", "luis.martin@ejemplo.com", None),
+        (95, "ip_banned", "email", "admin", None,
+         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
+         "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
+        (95, "ip_banned", "teams", "admin", None,
+         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
+         "sent", "Teams", None),
+        (40, "new_sign_in", "email", "user", ids["elena.navarro"],
+         audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "local"), "skipped", None,
+         "not wanted"),
+    ]
+    for minutes, event, channel, audience, user_id, payload, state, recipient, error in rows:
+        rid = repo.add(conn, event, channel, audience, payload, user_id=user_id)
+        conn.execute("""UPDATE notifications SET created_at = ?, state = ?, recipient = ?, error = ?, tries = ?,
+                        sent_at = ? WHERE id = ?""",
+                     (_ago(minutes=minutes), state, recipient, error, 1 if state == "sent" else 0,
+                      _ago(minutes=minutes - 0.5) if state == "sent" else None, rid))
+    conn.commit()
+    maintenance.put_state(conn, HEALTH_KEY, {"email": {"ok": True, "error": None, "at": _ago(minutes=95)},
+                                             "teams": {"ok": True, "error": None, "at": _ago(minutes=95)}})
 
 
 def _demo_maintenance(conn, runtime) -> None:
@@ -765,6 +829,26 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/red.webp", "path": "/admin/settings/network", "as": "ana.garcia"},
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},
         {"file": "admin/registro-auditoria.webp", "path": "/admin/settings/audit_settings", "as": "ana.garcia"},
+        {"file": "admin/notificaciones-correo.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "height": 1000,
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Correo')"
+               "?.click()", "wait": 600},
+        {"file": "admin/notificaciones.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "height": 1100,
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Qué se avisa')"
+               "?.click()", "wait": 600},
+        {"file": "admin/notificaciones-telegram.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "height": 1250,
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Telegram')"
+               "?.click()", "wait": 600},
+        {"file": "admin/notificaciones-personales.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Personales')"
+               "?.click()", "wait": 600},
+        {"file": "admin/notificaciones-historial.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Historial')"
+               "?.click()", "wait": 600},
+        {"file": "uso/perfil-notificaciones.webp", "path": "/profile/notifications", "as": "ana.garcia",
+         "height": 1150},
         {"file": "admin/marca.webp", "path": "/admin/settings/general", "as": "ana.garcia"},
         {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
         {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia",

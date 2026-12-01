@@ -1,15 +1,11 @@
 // Explorador: subir archivos y carpetas (botones, o arrastrando desde el equipo) por la API de subidas por partes
 // (web/api/uploads.py): reanuda tras recargar la página, reintenta con espera creciente y se puede cancelar. No
-// depende de la tabla ni del núcleo (app.js).
+// depende de la tabla ni del núcleo (app.js). El formulario (#upload-form) es un componente: lo de abajo se engancha
+// al prepararlo.
 (function () {
   "use strict";
 
-  var form = document.getElementById("upload-form");
-  var input = document.getElementById("file-input");
-  var folderInput = document.getElementById("folder-input");
-  var dropzone = document.getElementById("dropzone");
-  var panel = document.getElementById("upload-panel");
-  if (!form) return;
+  var form = null, input = null, folderInput = null, dropzone = null, panel = null;
   var csrf = window.SW.csrf;
   var t = window.SW.t;
 
@@ -152,14 +148,14 @@
     });
   }
 
-  (function flush() {
+  function flush() {
     var list = pending();
     if (!list.length) return;
     store(REPORTS, null);
     list.forEach(function (entry) {
       send(entry).catch(function () { store(REPORTS, JSON.stringify(pending().concat([entry]).slice(-20))); });
     });
-  })();
+  }
 
   // Archivos sueltos (File) o de una carpeta ({file, folder}); con el selector de carpetas, la subcarpeta sale
   // de webkitRelativePath («Viaje/Fotos/a.jpg» → «Viaje/Fotos»)
@@ -262,8 +258,20 @@
     }
   }
 
+  // Solo archivos que vienen de fuera (del equipo); arrastrar filas para mover no es subir
+  function bringsFiles(e) {
+    return !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") !== -1);
+  }
+
+  window.SW.component("#upload-form", function (el, scope) {
+  form = el;
+  input = document.getElementById("file-input");
+  folderInput = document.getElementById("folder-input");
+  dropzone = document.getElementById("dropzone");
+  panel = document.getElementById("upload-panel");
+  flush();
   if (panel) {
-    document.getElementById("upload-cancel").addEventListener("click", function () {
+    scope.on(document.getElementById("upload-cancel"), "click", function () {
       window.SW.confirm(t("Cancel the upload?"), { danger: true }).then(function (ok) {
         if (ok) cancelUpload();
       });
@@ -271,34 +279,30 @@
   }
 
   if (input) {
-    input.addEventListener("change", function () { uploadAll(input.files); });
+    scope.on(input, "change", function () { uploadAll(input.files); });
   }
   if (folderInput) {
-    folderInput.addEventListener("change", function () { uploadAll(folderInput.files); });
-  }
-
-  // Solo archivos que vienen de fuera (del equipo); arrastrar filas para mover no es subir
-  function bringsFiles(e) {
-    return !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") !== -1);
+    scope.on(folderInput, "change", function () { uploadAll(folderInput.files); });
   }
 
   if (dropzone) {
     ["dragenter", "dragover"].forEach(function (ev) {
-      window.SW.pageOn(document, ev, function (e) {
+      scope.on(document, ev, function (e) {
         if (!bringsFiles(e)) return;
         e.preventDefault();
         dropzone.classList.add("over");
       });
     });
     ["dragleave", "drop"].forEach(function (ev) {
-      window.SW.pageOn(document, ev, function (e) {
+      scope.on(document, ev, function (e) {
         e.preventDefault();
         if (ev === "drop" || e.target === dropzone) dropzone.classList.remove("over");
       });
     });
-    window.SW.pageOn(document, "drop", function (e) {
+    scope.on(document, "drop", function (e) {
       if (!bringsFiles(e) || !e.dataTransfer.files.length) return;
       droppedItems(e.dataTransfer).then(uploadAll);
     });
   }
+  });
 })();

@@ -70,6 +70,7 @@
 .file-row { cursor: default; }
 .file-row:hover { background: var(--bg-soft); }
 .file-row.selected { background: var(--primary-soft); }
+/* «Subir» de la página pública de un enlace compartido (share.html), que no tiene árbol de carpetas */
 .row-up a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .empty { text-align: center; padding: 28px 10px; }
 /* En el explorador, con JavaScript, las acciones se hacen desde la barra de selección y el panel de detalle (solo

@@ -6,6 +6,59 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Notas de actualización
+
+- **Migración 019** (se aplica sola al arrancar): la tabla `notifications` (la cola de envío y su historial) y la columna `users.notify` (los avisos personales que quiere cada persona). Sin configurar nada no se envía ningún aviso.
+- **Migración 020** (se aplica sola al arrancar): la columna `users.telegram_chat` (el Telegram que vincula cada persona en *Mi perfil → Notificaciones*).
+
+### Añadido
+
+- **Notificaciones por correo, Microsoft Teams, Telegram o un webhook** (*Sistema → Notificaciones*, ajustes `notifications.*`): avisan sin entrar en la web de una IP bloqueada, un inicio de sesión bloqueado, una cuenta deshabilitada o eliminada, una copia de seguridad o una tarea de mantenimiento que falla, una restauración y otros cambios que no se deshacen, y de **cada aviso nuevo del Resumen** (un secreto de Entra ID a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades…), con un recordatorio mientras siga pendiente (`notifications.remind_hours`) y, si se quiere, cuando se resuelve.
+  - Una **matriz** dice qué aviso va a qué canal.
+  - Cada canal tiene su botón **Enviar una notificación de prueba**, que vale también antes de activarlo.
+  - El correo va a una lista de direcciones y, si se quiere, a los administradores con correo (texto y HTML). El remitente y los destinatarios se buscan por su nombre entre las cuentas y en Entra ID, o se escriben a mano; los destinatarios, como etiquetas. Sale por:
+    - **Microsoft 365 sin SMTP** (Microsoft Graph), de dos formas:
+      - con una **aplicación de Entra ID** que envía como un buzón: *Registrar la aplicación en Entra ID* la crea con `Mail.Send` y el consentimiento en un clic (primero se elige su nombre y cuánto dura su secreto y se ve qué se va a crear; desde el modo «Cuenta», una aplicación propia opcional solo para iniciar sesión con una cuenta, sin `Mail.Send` de aplicación ni secreto), y como en la tarjeta de Entra ID del inicio de sesión se puede *Probar la conexión*, *Renovar secreto*, *Reparar la aplicación*, *Abrir en Entra ID* y *Desvincular la aplicación*; el Resumen avisa antes de que caduque su secreto (`graph_secret_warn_days`, 30 días de serie);
+      - **iniciando sesión con la cuenta** que envía: con un código de dispositivo, guardando su token cifrado. En dos pasos: con qué aplicación se inicia sesión (el cliente público de Microsoft o una aplicación propia solo para iniciar sesión, que se registra o se desvincula desde ahí; se guarda aparte, `graph_user_tenant`/`graph_user_client_id`, así que cada modo conserva su aplicación) y la cuenta que envía.
+    - o un **servidor SMTP** (STARTTLS, TLS o sin cifrar).
+  - **Telegram** con un bot, a personas, grupos o canales; *Buscar chats* encuentra sus números (y los sugiere al escribir). *Probar conexión* comprueba, sin enviar nada, el token y si el bot puede escribir en cada chat. Lo que no es urgente llega sin sonido (`notifications.telegram.quiet`) y, en un grupo con temas, cada tipo de aviso puede ir a su tema (`notifications.telegram.topics`).
+  - **Avisos personales también por Telegram** (`notifications.telegram.personal`): cada persona vincula su Telegram en *Mi perfil → Notificaciones* con un enlace al bot de un solo uso (auditoría `telegram_linked`/`telegram_unlinked`). La página tiene una ficha por canal (activado, estado, *Enviar una prueba* de ese canal) y, agrupados por tema, cada aviso con su casilla por canal: cada persona elige por dónde le llega cada uno.
+  - Teams recibe una tarjeta por un flujo de *Workflows*.
+  - El webhook recibe un JSON, firmado con HMAC-SHA256 si se pone un secreto.
+  - Lo que llega junto sale en un solo mensaje, en el idioma elegido, con un enlace a la página donde se resuelve.
+  - Lo que falla se reintenta, y la pestaña **Historial** enseña cada envío.
+  - Si un canal no entrega, lo avisa el Resumen.
+  - Las direcciones de Teams y del webhook, la contraseña SMTP, el secreto de la aplicación de Microsoft 365, el token del bot de Telegram y el secreto de firma se guardan cifrados y nunca se muestran.
+- **Avisos personales por correo** (*Mi perfil → Notificaciones*): cada persona elige si recibe los archivos que le suben a un buzón, las descargas de sus enlaces, un enlace a punto de caducar, un inicio de sesión desde una dirección nueva, los cambios en la seguridad de su cuenta (contraseña, verificación en dos pasos, passkeys, tokens de API nuevos, entrada bloqueada) y la carpeta personal casi llena. Van en su idioma y el administrador elige cuáles se ofrecen.
+
+### Cambiado
+
+- **Navegar sin recargar ya no parpadea**: al entrar en una carpeta, cambiar de sección, paginar u ordenar, la página de ahora sigue a la vista hasta que la nueva está lista y se cambia de golpe; solo se ve cambiar lo distinto (el árbol y la lista de una carpeta).
+- **Las tablas recargan, paginan y ordenan cambiando solo sus filas**: el botón de recargar, Primera/Anterior/Siguiente/Última, «Por página» y ordenar en el servidor ya no vuelven a montar la página (los filtros, lo escrito y las columnas se quedan); también Atrás y Adelante entre esas páginas.
+- **El JavaScript de las páginas son componentes** (`SW.component`, `common.js`): todo lo que se engancha a la página se prepara también en lo que llega sin recargar (filas, paneles, partes renovadas) y se limpia al irse; una prueba de navegador vigila que no quede nada sin preparar.
+- **El explorador y la papelera ya no tienen la fila «Carpeta superior»**: se sube con las migas y el árbol (la página pública de un enlace conserva «Subir»).
+- **La auditoría: el detalle largo se parte y como mucho ocupa tres líneas** (entero, en el modal de la fila); el de los avisos personales va por canal (`email=… telegram=… via=…`).
+- **Entra ID: el código para iniciar sesión con Microsoft sale en un modal**, sin recargar la página: *Renovar secreto*, *Reparar la aplicación* y *Permitir leer los nombres de los grupos* ya no llevan a la página del asistente; el registro sigue empezando en ella. Es el mismo modal del correo de las notificaciones. Al terminar enseña la lista de lo hecho y la comprobación de después (o, si algo falló, por qué) hasta que se cierra; *Cancelar* (o Esc), antes de iniciar sesión, lo cierra sin más.
+- **Entra ID: *Probar conexión* y la × del resultado ya no recargan la página**: el resultado se pone al día en su sitio y el aviso sale arriba.
+- **Entra ID: «Registrar en Entra ID» se hace en un modal sobre la tarjeta**, como en el correo: primero cómo será la aplicación (nombre, App Roles, grupos, asignación, cuánto dura el secreto), luego el código de Microsoft y la lista de lo hecho, sin salir de la página (sin JavaScript sigue la página del asistente). Solo sale sin aplicación configurada; con una, **Desvincular la aplicación** (borra tenant, cliente y secreto y desactiva Entra ID; la aplicación sigue en Entra ID).
+- **Entra ID: el asistente de registro pregunta cuántos meses dura el secreto** (24 de serie) y lo guarda en `auth.entra.secret_months` para los secretos de después; antes decía siempre 24.
+- **Entra ID: los secretos pueden durar más de 24 meses** (`auth.entra.secret_months`, y `notifications.email.graph_secret_months` del correo): el portal ofrece hasta 24, pero por la API pueden durar más (hasta 1200 meses aquí); de serie, 24.
+- **Importar personas, importar grupos y los buscadores de grupos de Entra ID mandan lo buscado por POST**, nunca en la URL (quedaba en los registros del proxy y del servidor y en el historial). El del alta de grupo usa ahora el mismo desplegable que el de los ajustes de Entra ID: antes, las sugerencias no salían hasta pulsar otra tecla.
+- **«modificado» y *Restablecer* solo donde hay un valor de serie al que volver**: en un campo vacío de serie (el remitente, «Enviar a», el tenant…) ya no salen ni cuentan como cambio de la página; se vacía en el propio campo. Un secreto guardado tiene en su lugar **Eliminar**, que pregunta antes (no se puede deshacer) y no recarga la página: se renueva solo ese campo.
+- **«Enviar a» ya no esconde las direcciones puestas mientras se escribe para buscar** (en las listas de correo lo escrito es un nombre que se busca, no un filtro).
+- **Renovar el secreto, reparar la aplicación o conectar la cuenta ya no vuelven a montar la página** al cerrar el modal: solo se renuevan el estado y la prueba de conexión.
+- **Entra ID: si el servidor se reinicia mientras esperas a iniciar sesión con Microsoft**, el modal lo dice (antes decía que el código había caducado).
+- **Entra ID: la pestaña «Conexión» tiene a la derecha el estado y las acciones, como el correo de las notificaciones**: la última prueba en una línea (con su detalle en un modal), cuánto le queda al secreto y *Probar conexión*, *Renovar secreto*, *Reparar la aplicación* y *Abrir en Entra ID*; antes estaban repartidos por la cabecera de la tarjeta y una fila de botones.
+- **Entra ID: la caducidad del secreto ya no sale dos veces**: queda en la cabecera de la tarjeta (no se escribe a mano; si no se sabe, lo dice bajo el secreto). Tampoco sale como «modificado» ni con *Restablecer*, ni cuenta en los cambios de la página: la guarda StorageWeb.
+
+### Corregido
+
+- **El buscador del Resumen funciona también al llegar sin recargar la página**, y la vista Paneles vuelve a preparar las pestañas y la barra de guardar de la ficha que llega.
+- **Entra ID: los App Roles que crea StorageWeb tienen una descripción que dice qué da cada uno** (administración incluida, sus archivos y carpetas compartidas, o entrar sin ver archivos), en el idioma de quien registra; antes solo repetía el nombre. *Reparar la aplicación* pone al día los creados con el texto antiguo sin tocar su id ni una descripción escrita a mano.
+- **Entra ID: tras registrar o reparar la aplicación, los permisos recién concedidos ya no salen como fallo en la prueba**: Microsoft tarda unos minutos en meterlos en los tokens, así que salen como «aplicándose» y la prueba se repite sola (en el modal, cada 10 segundos durante 3 minutos; luego en la página), como ya hacía el correo.
+- **Entra ID: «Reparar la aplicación» ya no falla en «Entrar desde VS Code con la cuenta de Windows»** cuando la aplicación ya exponía el permiso `access_as_user` (leía la aplicación sin su API y Entra ID se negaba a sustituir un permiso activo). Y la prueba de conexión ya no cuenta `Application.Read.All` como un permiso que StorageWeb no usa: es opcional (saber si la aplicación exige asignación al importar personas) y, si falta, lo dice como nota.
+- **Un cambio sin guardar ya no pisa lo que se guardó después.** Al volver a una página de ajustes, su borrador solo recupera los campos que no han cambiado en el servidor desde que se escribió. Si entretanto otra pestaña, otro administrador o una acción de la página guardó otro valor, se ve lo guardado. Antes, el borrador lo tapaba y lo marcaba como «sin guardar».
+
 ## [0.6.0] - 2026-12-01
 
 Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de Entra ID en una sola tabla), un **cambio de comportamiento en los roles de Entra ID** y las **dependencias fijadas con hashes** (cadena de suministro). No hay cambios en la base de datos.

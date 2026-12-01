@@ -12,7 +12,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | Capa | Dónde | Qué | En la web |
 |---|---|---|---|
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
-| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado |
+| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRA__CLIENT_ID` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 

@@ -157,12 +157,8 @@
     });
   }
 
-  // Al cargar la página y con el contenido que llega sin recargar (admin/panels.js: evento «sw:content»)
-  function wireFields(root) {
-    root.querySelectorAll("input[data-browse]").forEach(wireField);
-  }
-  window.SW.pageOn(document, "sw:content", function (e) { wireFields(e.detail); });
-  wireFields(document);
+  // Un componente: cada campo con data-browse, el de la página y los que llegan sin recargar (paneles, tarjetas)
+  window.SW.component("input[data-browse]", wireField);
 
   function wireField(input) {
     if (input.closest(".path-field")) return;              // ya tiene su botón

@@ -1,13 +1,15 @@
 // Explorador: el filtro de la carpeta y las carpetas que no caben en la página (storage.page_size /
 // listing_mode, files._listing). Con toda la carpeta en la página, el filtro esconde filas al momento; si no
 // (#listing-foot), «scroll» carga más filas al bajar y el filtro pregunta al servidor (entre todas las de la
-// carpeta), también por trozos. Las filas nuevas pasan por SW.files.wireRow. Necesita el núcleo (app.js).
+// carpeta), también por trozos. Las filas nuevas se preparan solas (componentes de app.js). Necesita el núcleo
+// (app.js): es un componente de la misma tabla, que se prepara después del suyo.
 (function () {
   "use strict";
 
-  var files = window.SW && window.SW.files;
-  if (!files) return;
   var t = window.SW.t;
+  window.SW.component("#file-table", function (table, scope) {
+  var files = window.SW.files;
+  if (!files) return;
   var rows = files.rows;                 // el array del núcleo: se cambia en el sitio, nunca se sustituye
 
   var filterInput = document.getElementById("filter-input");
@@ -62,9 +64,7 @@
     Array.prototype.forEach.call(tpl.content.querySelectorAll("tr.file-row"), function (row) {
       tbody.appendChild(row);
       rows.push(row);
-      files.wireRow(row);
-      row.querySelectorAll("form.js-rename").forEach(files.wireRename);
-      row.querySelectorAll("form.js-confirm").forEach(window.SW.confirmForm);
+      files.wireRow(row);              // sus ganchos ya (el componente de fila lo haría también, un poco después)
     });
     files.update();
   }
@@ -94,13 +94,13 @@
   if (foot) {
     if (mode === "scroll" && pager) pager.hidden = true;   // sin JavaScript, el paginador
     if (loadMoreBtn) {
-      loadMoreBtn.addEventListener("click", loadMore);
+      scope.on(loadMoreBtn, "click", loadMore);
       if ("IntersectionObserver" in window) {
         observer = new IntersectionObserver(function (entries) {
           if (entries[entries.length - 1].isIntersecting) loadMore();
         }, { rootMargin: "600px 0px" });
         observer.observe(loadMoreBtn);
-        window.SW.onLeave(function () { observer.disconnect(); });
+        scope.later(function () { observer.disconnect(); });
       }
     }
     refreshFoot();
@@ -124,7 +124,7 @@
   }
 
   if (filterInput) {
-    filterInput.addEventListener("input", function () {
+    scope.on(filterInput, "input", function () {
       if (foot) {
         query = filterInput.value.trim();
         clearTimeout(filterTimer);
@@ -143,4 +143,5 @@
       files.update();
     });
   }
+  });
 })();

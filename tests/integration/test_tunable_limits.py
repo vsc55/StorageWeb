@@ -32,7 +32,8 @@ def test_defaults_keep_the_old_values():
     ({"storage": {"search_max_results": "muchos"}}, "storage.search_max_results"),
     ({"storage": {"upload_stale_hours": 721}}, "storage.upload_stale_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
-    ({"auth": {"entra": {"secret_months": 25}}}, "auth.entra.secret_months"),
+    ({"auth": {"entra": {"secret_months": 1201}}}, "auth.entra.secret_months"),     # más de 24 sí (por la API)
+    ({"notifications": {"email": {"graph_secret_months": 1201}}}, "notifications.email.graph_secret_months"),
     ({"auth": {"entra": {"secret_warn_days": 0}}}, "auth.entra.secret_warn_days"),
 ])
 def test_out_of_range_is_refused(write_config, overrides, field):

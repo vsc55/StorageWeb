@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 11:50+0100\n"
+"POT-Creation-Date: 2026-12-02 00:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -398,6 +398,7 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "off"
 msgstr ""
 
@@ -1008,6 +1009,10 @@ msgstr ""
 
 #: storageweb/core/connect.py
 msgid "Too many pending authorizations. Try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/directory.py
+msgid "StorageWeb account"
 msgstr ""
 
 #: storageweb/core/directory.py
@@ -2192,8 +2197,9 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#: storageweb/core/permissions.py storageweb/web/templates/_file_rows.html
-#: storageweb/web/templates/admin/groups/panel.html
+#: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/admin/groups/panel.html
+#: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/browse.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Delete"
@@ -2586,7 +2592,8 @@ msgstr ""
 msgid "user"
 msgstr ""
 
-#: storageweb/core/shares.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/core/shares.py storageweb/providers/telegram/__init__.py
+#: storageweb/web/templates/admin/access/folder.html
 msgid "group"
 msgstr ""
 
@@ -2908,6 +2915,8 @@ msgid "Empty user = anonymous access."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
 msgid "Port"
 msgstr ""
 
@@ -3125,6 +3134,732 @@ msgstr ""
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr ""
 
+#: storageweb/core/notify/delivery.py
+#, python-format
+msgid ""
+"You get this because of your account %(user)s in %(app)s. Choose what you get in My profile → "
+"Notifications."
+msgstr ""
+
+#: storageweb/core/notify/delivery.py
+#, python-format
+msgid "Sent by %(app)s. What is notified, and where, is chosen in System → Notifications."
+msgstr ""
+
+#: storageweb/core/notify/delivery.py
+msgid ""
+"No one to send it to: write an address or turn on «Also to the administrators» (with an email in "
+"their account)."
+msgstr ""
+
+#: storageweb/core/notify/delivery.py
+msgid "There is nowhere to send it: choose where your notices arrive and save."
+msgstr ""
+
+#: storageweb/core/notify/delivery.py
+msgid "The channel is not set up yet: fill it in and save first."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Mail"
+msgstr ""
+
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Webhook"
+msgstr ""
+
+#: storageweb/core/notify/events.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/views/admin/overview.py storageweb/web/views/profile.py
+msgid "Security"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Accounts"
+msgstr ""
+
+#: storageweb/core/notify/events.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/views/profile.py
+msgid "System"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Overview warnings"
+msgstr ""
+
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Personal"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Your links"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Your space"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Their links"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Their account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Their space"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "IP address blocked"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An address was blocked, by hand or after too many offenses."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Sign-in blocked"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An account or an address cannot sign in for a while after too many failed attempts."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An administrator signed in"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Each sign-in of an account with the admin role."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Password or two-step verification reset"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An administrator reset the password or the two-step verification of an account."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "New account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Created by hand, imported or on its first sign-in."
+msgstr ""
+
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/user_form.html
+msgid "Account disabled"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "By an administrator or because its provider no longer lets it in."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Account deleted"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Backup failed"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An automatic backup was not made, or it could not be sent outside the server."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Maintenance task failed"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Backup restored"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Changes that cannot be undone"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Web settings discarded, the secrets key rotated or the audit log purged."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Items missing from the trash"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "The trash check found deleted items whose files are gone."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "New warning in the Overview"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid ""
+"Something needs attention: a secret about to expire, a missing shared folder, old backups, "
+"vulnerabilities… Also a reminder while it is still pending."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Warning resolved"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A warning of the Overview is gone."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Files received in a drop box"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone uploaded files with one of your links."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone uploaded files with one of their links."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Downloads of your links"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Each time someone downloads with one of your links."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Downloads of their links"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Each time someone downloads with one of their links."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A link is about to expire"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Two days before one of your links stops working."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Two days before one of their links stops working."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Sign-in from a new address"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone signed in to your account from an address not seen in the last months."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone signed in to their account from an address not seen in the last months."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Changes to the security of your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Password, two-step verification, passkeys, new API tokens and blocked sign-ins."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Changes to the security of their account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Personal folder almost full"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Your personal folder reached the warning level of its quota."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Their personal folder reached the warning level of its quota."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "IP address %(target)s blocked"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Sign-in blocked after too many failed attempts"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Administrator %(user)s signed in"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Password of %(target)s reset by an administrator"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Two-step verification of %(target)s reset by an administrator"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "New account %(target)s"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Account %(target)s imported"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "New account %(user)s on its first sign-in"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Account %(target)s disabled"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Account %(target)s deleted"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "The automatic backup failed"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A backup could not be sent outside the server"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A maintenance task failed"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A backup was restored"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "The web settings were discarded"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "The secrets key was rotated"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Audit log entries were deleted"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "An item of the trash is missing: %(target)s"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone uploaded a file with your link"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Someone downloaded with your link"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "New sign-in to your account from %(ip)s"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Your password was changed"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An administrator reset your password"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Two-step verification was turned on in your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Two-step verification was turned off in your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A passkey was added to your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A passkey was removed from your account"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "An administrator reset your two-step verification"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "A new API token was created in your account: %(target)s"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Sign-in to your account was blocked after too many failed attempts"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "If it was not you, change your password and close your other sessions in My profile → Security."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "If it was not you, contact the administrator."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "If it was not you, remove it in My profile → Security and contact the administrator."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "If it was not you, revoke it in My profile → API tokens."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "If it was not you, someone may be trying to guess your password."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Write the tenant and the client, or use «Register the application in Entra ID»."
+msgstr ""
+
+#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
+msgid "There is no client secret."
+msgstr ""
+
+#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
+#, python-format
+msgid "The secret could not be checked: %(error)s"
+msgstr ""
+
+#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
+msgid "The Client ID does not exist in this tenant."
+msgstr ""
+
+#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
+msgid "The application exists in the tenant."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Application permission Mail.Send granted with admin consent."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Application permission Mail.Send is not granted with admin consent."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid ""
+"The application also has application permissions that sending email does not use: %(perms)s. "
+"Remove them in the Entra admin center if nothing else needs them (least privilege)."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Write the mailbox it sends as in «Sender address»."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid ""
+"It sends as %(sender)s: the test notification checks that the mailbox exists and that the "
+"application may use it."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid ""
+"The expiry date of the secret is not known: write it, or renew the secret from here, to be warned"
+" in time."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid "The client secret expired on %(date)s."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid "The client secret expires on %(date)s."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "No account signed in: use «Sign in with the account»."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid "Signed in as %(account)s on %(when)s."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid "Microsoft did not renew the token: %(error)s. Sign in with the account again."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Microsoft renews the token of the account."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "The account let StorageWeb send email as it (Mail.Send)."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "The token does not allow sending email (Mail.Send): sign in with the account again and accept."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "Signed in with the public client of Microsoft Graph."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+#, python-format
+msgid "Signed in with the application %(client)s."
+msgstr ""
+
+#: storageweb/core/notify/m365.py
+msgid "The account signed in with another application than the one configured now: sign in again."
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "%(num)s notification"
+msgid_plural "%(num)s notifications"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Open in %(app)s"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "…and %(num)s more."
+msgid_plural "…and %(num)s more."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Your link to «%(name)s» expires soon"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "It stops working on %(date)s. Make a new one if it is still needed."
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/edit.html
+#: storageweb/web/templates/profile.html
+msgid "Link"
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/connect.html
+#: storageweb/web/templates/home.html storageweb/web/templates/profile.html
+msgid "Expires"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Your personal folder is %(percent)s%% full"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Delete what you no longer need, or ask the administrator for more space."
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/overview/space.html
+msgid "Used"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Quota"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "If you can read this, your notices from %(app)s arrive here."
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "If you can read this, %(app)s can send notifications through this channel."
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/security_status.html
+#: storageweb/web/templates/link_activity.html storageweb/web/templates/recent.html
+msgid "When"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Sent by"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Test notification"
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/_file_rows.html
+#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
+#: storageweb/web/templates/admin/settings/backup_restore.html
+#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "File"
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
+#: storageweb/web/templates/trash_item.html
+msgid "Size"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Token"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "IP address"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "By"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "the system"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+msgid "Item"
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/browse.html
+msgid "Details"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Resolved: %(title)s"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Still pending: %(title)s"
+msgstr ""
+
+#: storageweb/core/notify/render.py
+#, python-format
+msgid "Now urgent: %(title)s"
+msgstr ""
+
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/ips.html
+msgid "Since"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py storageweb/web/nav.py storageweb/web/views/profile.py
+msgid "Notifications"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid ""
+"Notifies the new warnings of the Overview (and reminds the pending ones) and the share links "
+"about to expire, and deletes the notification history older than 30 days."
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "New warnings notified"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "Warnings that became urgent"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "Reminders of pending warnings"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "Warnings resolved"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "Owners told that a link expires soon"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "Old notifications deleted"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+#, python-format
+msgid "Notifications are not arriving by %(channel)s"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "See the notifications"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+#, python-format
+msgid "The secret of the email application expired on %(date)s"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+msgid "No notification is sent by email until it is renewed."
+msgstr ""
+
+#: storageweb/core/notify/tasks.py storageweb/providers/entra/method.py
+msgid "Renew the secret"
+msgstr ""
+
+#: storageweb/core/notify/tasks.py
+#, python-format
+msgid "The secret of the email application expires in %(num)s day"
+msgid_plural "The secret of the email application expires in %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/notify/tasks.py
+#, python-format
+msgid "On %(date)s. Renew it from System → Notifications → Email."
+msgstr ""
+
 #: storageweb/core/trash/checking.py storageweb/web/views/settings/maintenance.py
 msgid "Check the trash"
 msgstr ""
@@ -3281,6 +4016,10 @@ msgid ""
 msgstr ""
 
 #: storageweb/providers/entra/check.py
+msgid "to know whether the application requires assignment, and so who can sign in, when importing people"
+msgstr ""
+
+#: storageweb/providers/entra/check.py
 #, python-format
 msgid "Sign-in permissions (%(scopes)s): they are checked when someone signs in with Microsoft."
 msgstr ""
@@ -3308,7 +4047,7 @@ msgid "Could not reach %(url)s: %(error)s"
 msgstr ""
 
 #: storageweb/providers/entra/check.py
-msgid "The tenant exists and answers (OIDC metadata downloaded)."
+msgid "The tenant exists and answers."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -3317,19 +4056,41 @@ msgid "The tenant does not exist or does not answer (HTTP %(status)s)."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
+#, python-format
+msgid ""
+"Microsoft is still applying the permission %(perm)s (it can take a few minutes). It is checked "
+"again automatically."
+msgstr ""
+
+#: storageweb/providers/entra/check.py
+msgid "The client secret is valid."
+msgstr ""
+
+#: storageweb/providers/entra/check.py
+msgid "The client secret has expired: create a new one."
+msgstr ""
+
+#: storageweb/providers/entra/check.py
+msgid ""
+"Microsoft is still activating the new client secret (it can take a minute). It is checked again "
+"automatically."
+msgstr ""
+
+#: storageweb/providers/entra/check.py
+msgid "The client secret is not valid (copy the value, not the ID)."
+msgstr ""
+
+#: storageweb/providers/entra/check.py
+#, python-format
+msgid "The token endpoint answered: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entra/check.py
 msgid "Custom endpoints: the application and the secret are checked on the first sign-in."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
-msgid "The application exists in the tenant."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
 msgid "The redirect URI is registered in the application."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-msgid "The Client ID does not exist in this tenant."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -3343,16 +4104,10 @@ msgid "The redirect URI could not be checked (HTTP %(status)s)."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
-msgid "There is no client secret."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
 #, python-format
-msgid "The secret could not be checked: %(error)s"
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-msgid "The client secret is valid."
+msgid ""
+"Application permission %(perm)s is not granted: it is optional (%(purpose)s); «Repair the "
+"application» adds it."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -3375,25 +4130,6 @@ msgstr ""
 msgid ""
 "The application also has application permissions that StorageWeb does not use: %(perms)s. Remove "
 "them in the Entra admin center if nothing else needs them (least privilege)."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-msgid "The client secret has expired: create a new one."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-msgid ""
-"Microsoft is still activating the new client secret (it can take a minute). It is checked again "
-"automatically."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-msgid "The client secret is not valid (copy the value, not the ID)."
-msgstr ""
-
-#: storageweb/providers/entra/check.py
-#, python-format
-msgid "The token endpoint answered: %(error)s"
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -3479,7 +4215,7 @@ msgstr ""
 msgid "Timeout (s)"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/settings/fields.py
 msgid "The secret expires on"
 msgstr ""
 
@@ -3488,8 +4224,10 @@ msgstr ""
 msgid "New secrets last (months)"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/views/settings/entra.py
+#: storageweb/providers/entra/method.py storageweb/settings/fields.py
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/notifications.py
 msgid "Warn before the secret expires (days)"
 msgstr ""
 
@@ -3541,10 +4279,6 @@ msgid "Since %(date)s nobody can sign in with Microsoft."
 msgstr ""
 
 #: storageweb/providers/entra/method.py
-msgid "Renew the secret"
-msgstr ""
-
-#: storageweb/providers/entra/method.py
 #, python-format
 msgid "The Entra ID client secret expires in %(num)s day"
 msgid_plural "The Entra ID client secret expires in %(num)s days"
@@ -3581,7 +4315,21 @@ msgstr ""
 
 #: storageweb/providers/entra/register.py
 #, python-format
-msgid "%(role)s of %(name)s"
+msgid ""
+"Administrator of %(name)s: everything, including the administration (people, access, security and"
+" system)."
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+#, python-format
+msgid ""
+"User of %(name)s: their own files and the shared folders they are given, with the permissions of "
+"the User role."
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+#, python-format
+msgid "No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder."
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3612,9 +4360,26 @@ msgstr ""
 
 #: storageweb/providers/entra/register.py
 #, python-format
+msgid "%(what)s: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "the saved secret is not among the secrets of the application"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+#, python-format
 msgid ""
 "The application %(client)s was created in Entra ID, but setting it up failed: %(error)s. Delete "
 "it in the Entra admin center (App registrations) and try again."
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Application created in Entra ID"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Client secret created"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3623,13 +4388,26 @@ msgid "Sign-in from VS Code with the Windows account could not be prepared: %(er
 msgstr ""
 
 #: storageweb/providers/entra/register.py
+msgid "Enterprise application created"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
 #, python-format
 msgid "The service principal could not be created: %(error)s"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Only assigned users can sign in"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
 #, python-format
 msgid "Could not require assignment: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Admin consent granted for signing in"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3639,9 +4417,19 @@ msgid ""
 "admin consent."
 msgstr ""
 
+#: storageweb/providers/entra/register.py storageweb/web/views/settings/entra.py
+#, python-format
+msgid "Application permission %(perm)s granted"
+msgstr ""
+
 #: storageweb/providers/entra/register.py
 #, python-format
 msgid "%(perm)s could not be granted: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+#, python-format
+msgid "You were assigned the %(role)s role"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3651,12 +4439,54 @@ msgstr ""
 
 #: storageweb/providers/entra/register.py
 #, python-format
-msgid "The application %(client)s does not exist in the tenant of the account that signed in."
+msgid "Application «%(name)s» created in Entra ID"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Admin consent granted to send as the signed-in account"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Missing Microsoft Graph permissions added to the application"
+msgstr ""
+
+#: storageweb/providers/entra/register.py storageweb/web/templates/admin/roles/list.html
+msgid "Permissions"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Public client flows allowed (to sign in with the account)"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Public client flows"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Enterprise application (service principal) created"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Admin consent"
+msgstr ""
+
+#: storageweb/providers/entra/register.py storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/notifications.py
+msgid "New client secret created"
+msgstr ""
+
+#: storageweb/providers/entra/register.py storageweb/settings/fields.py
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Client secret"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "Expiry of the client secret"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
 #, python-format
-msgid "%(what)s: %(error)s"
+msgid "The application %(client)s does not exist in the tenant of the account that signed in."
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3683,6 +4513,11 @@ msgid "App roles added: %(list)s"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
+#, python-format
+msgid "App roles described: %(list)s"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
 msgid "App roles"
 msgstr ""
 
@@ -3695,40 +4530,7 @@ msgid "Optional claims"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
-msgid "Missing Microsoft Graph permissions added to the application"
-msgstr ""
-
-#: storageweb/providers/entra/register.py storageweb/web/templates/admin/roles/list.html
-msgid "Permissions"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-msgid "Enterprise application (service principal) created"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
 msgid "Enterprise application"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-msgid "Admin consent granted for signing in"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-msgid "Admin consent"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-#, python-format
-msgid "Application permission %(perm)s granted"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-msgid "New client secret created"
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-msgid "Client secret"
 msgstr ""
 
 #: storageweb/providers/local/__init__.py
@@ -3900,6 +4702,75 @@ msgstr ""
 
 #: storageweb/providers/pam/method.py
 msgid "The python-pam package is missing on the server (pip install python-pam)."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+msgid "person"
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+msgid "channel"
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "The token of the bot does not work: %(error)s"
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "The bot @%(username)s (%(name)s) answers."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+msgid ""
+"There are no chats yet: the notifications for the administration go nowhere (the personal ones "
+"do)."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(chat)s: Telegram does not find it (%(error)s). Is the bot in it?"
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s (person): can receive them."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s: whether the bot can write could not be checked (%(error)s)."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s: the bot is not in it; add it."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s (channel): the bot can post."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s (channel): the bot must be an administrator allowed to post messages."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s: the bot is not allowed to write."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s (group with topics): the bot can write; «Topics» says where each kind of notice goes."
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
+#, python-format
+msgid "%(name)s (group): the bot can write."
 msgstr ""
 
 #: storageweb/settings/checks.py storageweb/settings/loader.py
@@ -4387,6 +5258,145 @@ msgstr ""
 msgid "Also write the audit log to a JSON file"
 msgstr ""
 
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Language of the notifications"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Remind pending warnings every (hours)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications by email"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "How the email is sent"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Microsoft 365: sign in with"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Tenant ID"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Application (client) ID"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Tenant of the sign-in application"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Sign-in application (client) ID"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Name of the sign-in application"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Months a new secret lasts"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP server"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Connection security"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP user"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP password"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Sender address"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send to"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Also to the administrators"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Check the certificate of the SMTP server"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to Microsoft Teams"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Address of the Teams workflow"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to Telegram"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Token of the bot"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Chats"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Without sound unless urgent"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Topics"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Personal notices by Telegram too"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to a webhook"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Address of the webhook"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Signing secret"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Check the certificate of the webhook"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "What is notified, and where"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Personal notifications"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Personal notifications not offered"
+msgstr ""
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/monitoring.html
 msgid "Publish metrics for Prometheus"
 msgstr ""
@@ -4565,6 +5575,98 @@ msgstr ""
 msgid ""
 "audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: use a "
 "folder for logs."
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "%(field)s must be an address that starts with https://"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "%(field)s must be an address that starts with https:// or http://"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.language must be empty or one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.email.security must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.email.%(key)s must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.email.%(key)s must be a GUID (or, the tenant, its domain)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.email.host must be a server name or address, without a port"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.email.sender must be an email address"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.email.to: %(value)s is not an email address"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.email.%(key)s is needed to send email"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.teams.url is needed to send to Microsoft Teams"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.telegram.token must be the token @BotFather gives (123456:ABC…)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.telegram.chats: %(value)s is not a chat (a number like -1001234567890 or @channel)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.telegram.topics must be a dictionary"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.telegram.topics: %(value)s is not a kind of notice (%(values)s)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.telegram.token is needed to send to Telegram"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.webhook.url is needed to send to a webhook"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-brace-format
+msgid "notifications.events must be an object like {\"ip_banned\": [\"email\"]}"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "notifications.events: %(key)s → only %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+msgid "notifications.personal_off must be a list of notification names"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -5150,11 +6252,6 @@ msgid "Could not save your Home: try again."
 msgstr ""
 
 #: storageweb/web/js_messages.py
-#, python-format
-msgid "Added: %(name)s"
-msgstr ""
-
-#: storageweb/web/js_messages.py
 msgid "You cannot write in this folder."
 msgstr ""
 
@@ -5491,12 +6588,6 @@ msgid "It has not run yet."
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/link_activity.html storageweb/web/templates/recent.html
-msgid "When"
-msgstr ""
-
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
 msgid "Who"
 msgstr ""
 
@@ -5566,7 +6657,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_state.html
 msgid "Hide"
 msgstr ""
 
@@ -5578,7 +6669,9 @@ msgstr ""
 msgid "They do not match yet."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_state.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/base.html
 #: storageweb/web/templates/profile.html
 msgid "Close"
@@ -5607,12 +6700,6 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 msgid "What they can do"
-msgstr ""
-
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/connect.html
-#: storageweb/web/templates/home.html storageweb/web/templates/profile.html
-msgid "Expires"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -5764,6 +6851,30 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 #, python-format
+msgid "%(value)s is not an email address"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(value)s is not a chat (a number like -1001234567890 or @channel)"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Delete «%(name)s»? The saved secret is deleted now and it cannot be undone."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Nothing found for «%(text)s»."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "An address written by hand"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
 msgid "%(value)s is not a whole number from 1 to 1000"
 msgstr ""
 
@@ -5784,12 +6895,41 @@ msgstr ""
 msgid "This diagram could not be drawn: %(error)s"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_device_flow.html
 msgid "Waiting for you to sign in…"
 msgstr ""
 
 #: storageweb/web/js_messages.py
 msgid "Signed in. Registering the application in Entra ID…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "What was done"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_state.html
+msgid "Connection test"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "What is still being applied is checked again by itself on the page."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "What is still being applied is checked again in a few seconds…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Next check in %(num)s s…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Added: save to keep it"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Checking…"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/search.html
@@ -5812,10 +6952,13 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/admin/_user_password_form.html
 #: storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/_device_flow.html
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
 #: storageweb/web/templates/admin/settings/backup_restore.html
-#: storageweb/web/templates/admin/settings/entra_register.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/connect.html storageweb/web/templates/edit.html
-#: storageweb/web/templates/mfa_setup.html storageweb/web/templates/trash_conflict.html
+#: storageweb/web/templates/mfa_setup.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/trash_conflict.html
 msgid "Cancel"
 msgstr ""
 
@@ -5867,6 +7010,7 @@ msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "People"
 msgstr ""
 
@@ -5955,12 +7099,6 @@ msgstr ""
 msgid "Who sees each folder and how much fits in it. Groups are created in People → Groups."
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/overview.py
-#: storageweb/web/views/profile.py
-msgid "Security"
-msgstr ""
-
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
 msgid "Security status"
 msgstr ""
@@ -6025,11 +7163,6 @@ msgstr ""
 
 #: storageweb/web/nav.py
 msgid "How users sign in and how the server defends itself."
-msgstr ""
-
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/views/profile.py
-msgid "System"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -6099,6 +7232,10 @@ msgstr ""
 
 #: storageweb/web/nav.py
 msgid "Metrics for Prometheus"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Email, Microsoft Teams, Telegram and webhooks: what is notified and to whom"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templating.py
@@ -6464,15 +7601,6 @@ msgstr ""
 msgid "%(ext)s file"
 msgstr ""
 
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_trash_item_rows.html
-#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
-#: storageweb/web/templates/_trash_rows.html
-#: storageweb/web/templates/admin/settings/backup_restore.html
-#: storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/system.html
-msgid "File"
-msgstr ""
-
 #: storageweb/web/templates/_file_rows.html storageweb/web/templates/_trash_list_rows.html
 #: storageweb/web/templates/_trash_rows.html storageweb/web/templates/admin/_user_import_rows.html
 #: storageweb/web/templates/admin/groups/_import_rows.html storageweb/web/templates/admin/users.html
@@ -6608,7 +7736,7 @@ msgstr ""
 msgid "Enter the code the app shows to finish:"
 msgstr ""
 
-#: storageweb/web/templates/_mfa_setup.html storageweb/web/templates/admin/settings/entra_register.html
+#: storageweb/web/templates/_mfa_setup.html storageweb/web/templates/admin/settings/_device_flow.html
 #: storageweb/web/templates/login_mfa.html storageweb/web/templates/view.html
 msgid "Code"
 msgstr ""
@@ -6775,21 +7903,13 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 #: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
 msgid "Name"
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
-#: storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-#: storageweb/web/templates/trash_item.html
-msgid "Size"
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
@@ -7040,10 +8160,6 @@ msgstr ""
 msgid "Modified"
 msgstr ""
 
-#: storageweb/web/templates/browse.html storageweb/web/templates/trash_item.html
-msgid "Parent folder"
-msgstr ""
-
 #: storageweb/web/templates/browse.html
 msgid "No items match the filter."
 msgstr ""
@@ -7088,10 +8204,6 @@ msgstr ""
 #: storageweb/web/templates/browse.html
 #, python-format
 msgid "Drag files or folders here to upload them (%(limit)s; interrupted uploads resume)"
-msgstr ""
-
-#: storageweb/web/templates/browse.html
-msgid "Details"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
@@ -7232,10 +8344,6 @@ msgstr ""
 
 #: storageweb/web/templates/edit.html
 msgid "Quote"
-msgstr ""
-
-#: storageweb/web/templates/edit.html storageweb/web/templates/profile.html
-msgid "Link"
 msgstr ""
 
 #: storageweb/web/templates/edit.html
@@ -7645,7 +8753,7 @@ msgstr ""
 msgid "Visual Studio Code"
 msgstr ""
 
-#: storageweb/web/templates/home.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/home.html
 msgid "Connected"
 msgstr ""
 
@@ -7730,6 +8838,7 @@ msgid "Last access"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/link_activity.html
 msgid "History"
 msgstr ""
@@ -7916,12 +9025,14 @@ msgstr ""
 msgid "Current password"
 msgstr ""
 
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "On"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "Off"
 msgstr ""
@@ -7999,7 +9110,7 @@ msgstr ""
 msgid "Remove the authenticator app? The codes it shows will stop working."
 msgstr ""
 
-#: storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/profile.html
 msgid "Set up"
 msgstr ""
 
@@ -8222,6 +9333,92 @@ msgstr ""
 
 #: storageweb/web/templates/profile.html
 msgid "Finder → Go → Connect to Server."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Where they arrive"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Turned on"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+#, python-format
+msgid "To %(email)s"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Change it in Account"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Send a test"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Your account has no email address."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Add one in Account"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "It comes from your sign-in provider: ask the administrator."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Linked"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Unlink"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+#, python-format
+msgid "Open the bot @%(bot)s:"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Open Telegram"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Press «Start» there."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Come back here: it links by itself."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Waiting…"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "I pressed Start"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Not linked: link it to get your notices there too."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Link Telegram"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/profile.html
+msgid "Notification"
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Link your Telegram first."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid "Unlink your Telegram? Your personal notices stop going there."
 msgstr ""
 
 #: storageweb/web/templates/recent.html
@@ -8740,6 +9937,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "State"
 msgstr ""
@@ -8969,16 +10168,13 @@ msgstr ""
 msgid "Recent activity"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/views/profile.py
 msgid "Account"
 msgstr ""
 
 #: storageweb/web/templates/admin/user_form.html
 msgid "Disable access"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid "Account disabled"
 msgstr ""
 
 #: storageweb/web/templates/admin/user_form.html
@@ -10090,6 +11286,7 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #, python-format
 msgid "%(num)s of %(total)s"
 msgstr ""
@@ -10198,10 +11395,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/space.html
 msgid "Usage"
-msgstr ""
-
-#: storageweb/web/templates/admin/overview/space.html
-msgid "Used"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/space.html
@@ -10612,8 +11805,9 @@ msgstr ""
 msgid "In read-only folders only downloading and sharing to download are allowed, whatever the role says."
 msgstr ""
 
-#: storageweb/web/templates/admin/roles/_macros.html storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/roles.py
+#: storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/views/roles.py
 msgid "General"
 msgstr ""
 
@@ -10869,6 +12063,44 @@ msgid ""
 " this server."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/_device_flow.html
+#, python-format
+msgid "The code expires in %(minutes)s minutes."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+msgid "Copy this code:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+msgid "Open the Microsoft page in another tab and paste it:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+#, python-format
+msgid "Open %(site)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+msgid "Then come back to this tab: it goes on by itself."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» "
+"client. The first time, Microsoft may ask you to consent to it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+#, python-format
+msgid "The sign-in uses the device code flow with the application %(client)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_device_flow.html
+msgid "I have signed in: continue"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/_layout.html
 #, python-format
 msgid "%(num)s setting of this page is fixed outside the web"
@@ -10883,6 +12115,10 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
+msgid "Delete the saved secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "Back to the default value: %(value)s"
@@ -10890,6 +12126,17 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
 msgid "Save to apply the changes."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "The client secret lasts (months)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid ""
+"It is also kept for the secrets created later (renew, repair). The Entra portal offers up to 24, "
+"but through the API they can last longer; if your tenant's policies ask for less, put that "
+"number."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
@@ -10902,6 +12149,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "Enabled"
 msgstr ""
 
@@ -11172,6 +12421,63 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 msgid "Last / next"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Connection OK"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+#, python-format
+msgid "%(num)s problem in the connection test"
+msgid_plural "%(num)s problems in the connection test"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Connection test: waiting for Microsoft"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Connection test: partly checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Show details"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Repair automatically"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Checking again in a few seconds…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+#, python-format
+msgid "Checked %(when)s with the saved settings."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+msgid "Secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+#, python-format
+msgid "expired on %(date)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+#, python-format
+msgid "%(num)s day left"
+msgid_plural "%(num)s days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_state.html
+#, python-format
+msgid "Until %(date)s."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit_settings.html
@@ -11556,40 +12862,9 @@ msgstr ""
 msgid "Sign-in settings"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Renew the client secret"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Allow reading group names"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Repair the application in Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/entra_register.html storageweb/web/views/settings/entra.py
 msgid "Register StorageWeb in Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"Sign in with Microsoft and StorageWeb creates a new secret in the application and saves it. The "
-"current one keeps working until it expires."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"Sign in with Microsoft and StorageWeb gives the application the Group.Read.All permission with "
-"admin consent, so it can show group names instead of Object IDs."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"Sign in with an account that can manage applications (Application Administrator or Global "
-"Administrator). StorageWeb checks the application and fixes what is missing: the redirect URI, "
-"the Microsoft Graph permissions with admin consent, reading group names and, if it failed, the "
-"client secret. What is already right is not touched."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
@@ -11599,101 +12874,16 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
-#, python-format
-msgid "Open %(link)s on any device."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Enter this code:"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"Sign in with an account that can register applications (Application Administrator or Global "
-"Administrator) and accept."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-#, python-format
-msgid "Waiting for you to sign in… The code expires in %(minutes)s minutes."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "I have signed in: continue"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Name of the application in Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Entra ID only accepts HTTPS return addresses (or localhost)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Set the public name in Network and HTTPS"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"It comes from the public name (Network and HTTPS) or, if empty, from the address you are using "
-"now."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"Each one is mapped to its role (Administrator, User, No permissions) and you get "
-"StorageWeb.Admin. Assign them in Enterprise applications."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Send the user's groups in the token (groups claim)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Needed to use Entra ID groups in StorageWeb."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Allow reading group names (Group.Read.All)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "So StorageWeb shows the names of your Entra ID groups instead of their Object IDs."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Only assigned users can sign in"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Assignment required = yes. You are assigned automatically if the App Roles are created."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid "What will be created:"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
-msgid ""
-"an application for your organization only, with the permissions openid, profile, email and "
-"User.Read and admin consent, a client secret valid for 24 months and its enterprise application. "
-"Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you "
-"check the connection and enable it."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_register.html
 msgid "Do it by hand instead"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
 #: storageweb/web/templates/admin/settings/entra_register.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "Sign in with Microsoft and register"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid ""
 "The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» "
@@ -11745,6 +12935,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "Application"
 msgstr ""
 
@@ -11843,10 +13034,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/ips.html
 msgid "Reason"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Since"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/ips.html
@@ -12095,12 +13282,14 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "•••••••• (configured, leave empty to keep it)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/monitoring.html
+#: storageweb/web/templates/admin/settings/notifications.html
 msgid "Not configured"
 msgstr ""
 
@@ -12216,6 +13405,601 @@ msgid ""
 "Traefik itself needs the entry points web and websecure, the certificate resolver «le», "
 "readTimeout=0 for large uploads through the network drive and the encoded characters allowed: the"
 " full file is packaging/docker/compose.traefik.yaml in the repository."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "State and actions"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Working"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Not arriving"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Not tested yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "Last sent %(when)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Send a test notification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Fill it in and save to send a test notification."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The buttons use what is saved: save first if you changed something."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"By your mail server (SMTP) or by Microsoft 365 without SMTP. It also carries the personal "
+"notifications, to the address of each account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"It sends as a mailbox with the Mail.Send permission and a client secret. Nobody has to sign in; "
+"the secret has to be renewed when it expires."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Someone signs in once with the account that sends and StorageWeb keeps its token, encrypted. It "
+"sends as that account only; nothing else to register."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"An application of Entra ID sends as a mailbox (the sender address) with a client secret: nobody "
+"has to sign in; the secret has to be renewed when it expires."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Gmail, the company relay or another provider. With Microsoft 365, better the Microsoft 365 "
+"option: Microsoft is retiring basic authentication for SMTP."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Application of Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, "
+"but through the API they can last longer; if your tenant's policies ask for less, put that "
+"number."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Which application signs in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The public client of Microsoft"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Recommended"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to "
+"consent to it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "An own application"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow "
+"the client of Microsoft or you want the consent to show the name of your organization."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Register it in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The account that sends"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "Signed in %(when)s by %(by)s. The email is sent as this account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Not connected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Nothing is sent until someone signs in with the account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "None (not encrypted)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Empty = without signing in (a relay that accepts this server)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid ""
+"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (Mail.Send and "
+"consent%(secret)s)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ", a new secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "It is not known when this secret expires: «Repair the application» reads it from Entra ID."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "To send a test notification, save the SMTP server and the sender address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "To send a test notification, save the sender address: the mailbox the application sends as."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/notifications.py
+msgid "Register the application in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Test connection"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Renew secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing: Mail.Send"
+" with admin consent, sending as the signed-in account and, if needed, a new secret. What is "
+"already right is not touched."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Repair the application"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The application in the Entra admin center (opens in a new tab)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Open in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Unlink the application"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Sign in with another account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Sign in with the account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Disconnect"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Registering, renewing and repairing ask you to sign in with an administrator account of Microsoft."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Sender and recipients"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"With SMTP, one the user may send from; with an application of Microsoft 365, the mailbox it sends"
+" as. The name shown is that of the application. Type a name to look it up among the accounts and "
+"in Entra ID, or write any address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"With an application, Mail.Send can send as any mailbox of the organization: limit it to this one "
+"with an Exchange application access policy (see the guide)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Nobody has signed in yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "With an account, the email is sent as that account: to change it, «Sign in with another account»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Type a name or an address, Enter to add"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Who gets the notifications for the administration: look them up by name among the accounts and in"
+" Entra ID, or write any address and press Enter."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Each administrator with an email address in their account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "Now they go to: %(list)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "No one gets them yet: write an address or turn on «Also to the administrators»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Each notification is a card in a channel. In Teams, in the channel: ⋯ → Workflows → «Post to a "
+"channel when a webhook request is received»; at the end it gives the address to paste here."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "Configured (%(host)s), leave empty to keep it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "It carries its own signature: it is never shown again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"A bot writes each notification to a person, a group or a channel. Create the bot with @BotFather "
+"(/newbot) and paste its token; then write to the bot (or add it to the group or channel) and use "
+"«Look for chats»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "A number or @channel, Enter to add"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"The number of a person or a group (-1001234567890), or @name of a public channel; «Look for "
+"chats» finds them."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Only what needs attention now (a blocked address, a failed backup…) rings; the rest arrives "
+"silently."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Each person links their Telegram in My profile → Notifications and gets theirs there (also "
+"without chats here)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Chats that wrote to the bot"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"To find the number of a person, group or channel: write to the bot first (or add it to the group "
+"or channel) and look for them here."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Look for chats"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Save the token of the bot to look for its chats."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Chat"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Number"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Add to «Chats»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The chats that wrote to the bot lately are all in «Chats» already."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"In a group with topics, the topic each kind of notice goes to: its number is in the link of a "
+"message of the topic (t.me/c/…/number/…). Empty = General."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"A JSON by POST to an address of yours: a program, n8n, Home Assistant, or Slack or Discord "
+"through an adapter."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "https://, or http:// only inside your network. It often carries a token: it is never shown again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Optional: each request then carries X-StorageWeb-Signature (HMAC-SHA256) to check it comes from "
+"here."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "What it receives"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "What is notified"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Notifications for the administration. A channel that is off sends nothing even if it is marked "
+"here. What arrives together goes in one message."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The default language"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The personal ones go in the language each person chose."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "A warning of the Overview still pending. 0 = never."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"What is offered to each person in My profile → Notifications: each one chooses which ones and by "
+"which channel. What you take out is sent to no one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Which ones are offered"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "off by default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "No channel"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Offer personal notifications"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Channels"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "not for personal ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "With an email address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "With Telegram linked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "With no channel"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "See who"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "%(sent)s sent · %(not)s not sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "See in the history"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid ""
+"Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent. Kept "
+"for 30 days."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Sent to"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "the recipients of the channel"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "%(num)s try"
+msgid_plural "%(num)s tries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "Next try: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Nothing sent yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Turn on a channel and send a test notification."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Register the email application in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "First how it will be; then you sign in with Microsoft and StorageWeb creates it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Name of the application in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "What will be created:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"an application for your organization only, with Mail.Send as an application and admin consent (it"
+" can send as any mailbox of the organization: limit it to its own, see the guide), Mail.Send and "
+"offline_access delegated (so it can also sign in with an account), a client secret and its "
+"enterprise application. Tenant, client and secret are saved in the settings; then you write the "
+"mailbox it sends as in «Sender address»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"an application for your organization only, with Mail.Send and offline_access delegated and their "
+"consent, without a secret, and its enterprise application. It can only send as the account that "
+"signs in. Tenant and client are saved in the settings and the email goes to «Account»; then, "
+"«Sign in with the account»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Unlink the application?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The tenant, the client and the secret are deleted."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "If email is on with it, it is turned off: it could not send."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The application stays in Entra ID: delete it there if you no longer need it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "It goes back to the public client of Microsoft."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "The connected account is disconnected: someone has to sign in again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "People with no channel"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "%(num)s enabled account: no personal notification can reach it."
+msgid_plural "%(num)s enabled accounts: no personal notification can reach them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid ""
+"Add an email address to their account or ask them to link their Telegram in My profile → "
+"Notifications."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Add an email address to their account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "No email"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Telegram not linked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "And %(num)s more."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Disconnect the account?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "StorageWeb deletes its token and stops sending as this account."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Email notices stop being sent until someone signs in with the account again."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
@@ -13243,6 +15027,58 @@ msgstr ""
 msgid "How often it is checked by itself (or only with the button): in"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Entra ID only accepts HTTPS return addresses (or localhost)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Set the public name in Network and HTTPS"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid ""
+"It comes from the public name (Network and HTTPS) or, if empty, from the address you are using "
+"now."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid ""
+"Each one is mapped to its role (Administrator, User, No permissions) and you get "
+"StorageWeb.Admin. Assign them in Enterprise applications."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Send the user's groups in the token (groups claim)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Needed to use Entra ID groups in StorageWeb."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Allow reading group names (Group.Read.All)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "So StorageWeb shows the names of your Entra ID groups instead of their Object IDs."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid "Assignment required = yes. You are assigned automatically if the App Roles are created."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
+msgid ""
+"an application for your organization only, with the permissions openid, profile, email and "
+"User.Read and admin consent, a client secret and its enterprise application. Tenant, client and "
+"secret are saved in the settings; then, in the Entra ID card of Sign-in, you check the connection"
+" and enable it."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "Configure"
@@ -13250,109 +15086,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_unavailable.html
 msgid "Not available on this server"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Test connection"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid "Connection checked %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid "Partly checked %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid "Problems in the last check (%(when)s)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Not checked yet"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid "The client secret expired on %(date)s."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid "The client secret expires on %(date)s (in %(num)s day)."
-msgid_plural "The client secret expires on %(date)s (in %(num)s days)."
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Entra ID actions"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Renew secret"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid ""
-"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
-"URI, permissions and admin consent). What is already right is not touched."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Repair the application"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "The application in the Entra admin center (opens in a new tab)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Open in Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid ""
-"The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new "
-"one before that date."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Open it in the Entra portal"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "When the check is right, tick Enabled and save so people can sign in with Microsoft."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Hide the details"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Repair automatically"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid ""
-"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
-"permissions and consent%(secret)s)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid ", a new secret"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Checking again in a few seconds…"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "The test uses the saved settings: save before testing."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13365,16 +15098,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "MSAL (Microsoft library)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "To be warned before it expires. Filled in automatically when StorageWeb creates the secret."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid ""
-"For the secrets StorageWeb creates (register, renew, repair). Microsoft allows up to 24; if your "
-"tenant's policies ask for less, put that number."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13396,6 +15119,23 @@ msgid ""
 "The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra "
 "ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic"
 " registration does it, and «Repair the application» adds it to an existing one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid ""
+"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
+"permissions and consent%(secret)s)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Not checked yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
+"URI, permissions and admin consent). What is already right is not touched."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13461,9 +15201,7 @@ msgid "Only for another OIDC provider or custom endpoints. Empty = Microsoft's f
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra_forms.html
-msgid ""
-"Create a new client secret? You will sign in with Microsoft to authorize it; the current one "
-"keeps working until it expires."
+msgid "Sign-in with Entra ID is turned off; groups, roles and the other settings stay."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/pam.html
@@ -13953,7 +15691,68 @@ msgid "What you have shared with people outside: copy a link again or stop shari
 msgstr ""
 
 #: storageweb/web/views/profile.py
+msgid ""
+"What you get by email or Telegram about your things: files received, links, sign-ins and the "
+"security of your account."
+msgstr ""
+
+#: storageweb/web/views/profile.py
 msgid "Profile saved."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "Notifications saved."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "Wait a few seconds before sending another one."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "By email"
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "By Telegram"
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "your Telegram"
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "Test notification sent."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "The test notification could not be sent everywhere."
+msgstr ""
+
+#: storageweb/web/views/profile.py storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "Telegram did not answer: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "The link expired: start again with «Link Telegram»."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "Telegram has not told yet that you pressed Start: press it in the bot and try again."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+#, python-format
+msgid "This Telegram is linked to %(app)s (%(user)s): your personal notices will arrive here."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+#, python-format
+msgid "Telegram linked: %(name)s."
+msgstr ""
+
+#: storageweb/web/views/profile.py
+msgid "Telegram unlinked: your personal notices no longer go there."
 msgstr ""
 
 #: storageweb/web/views/profile.py
@@ -14386,7 +16185,7 @@ msgstr ""
 msgid "Choose an image."
 msgstr ""
 
-#: storageweb/web/views/settings/common.py
+#: storageweb/web/views/settings/common.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "%(field)s must be a number"
 msgstr ""
@@ -14395,6 +16194,23 @@ msgstr ""
 msgid ""
 "Set up your own two-step verification first (My profile → Security): this policy would require it"
 " of you too."
+msgstr ""
+
+#: storageweb/web/views/settings/device_flow.py
+msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
+msgstr ""
+
+#: storageweb/web/views/settings/device_flow.py
+msgid "The sign-in code has expired or was cancelled. Start again."
+msgstr ""
+
+#: storageweb/web/views/settings/device_flow.py
+msgid "Saved in the settings"
+msgstr ""
+
+#: storageweb/web/views/settings/device_flow.py
+#, python-format
+msgid "Expiry of the client secret saved: %(date)s"
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
@@ -14425,10 +16241,34 @@ msgid "Connection with Entra ID checked: there are problems, see the details."
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
-msgid "Entra ID only accepts HTTPS return addresses: set the public name in Network and HTTPS."
+msgid ""
+"The application was unlinked: StorageWeb no longer uses it and sign-in with Entra ID is off. It "
+"is still in Entra ID: delete it there if you no longer need it."
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
+msgid "Renew the client secret"
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
+msgid "Repair the application in Entra ID"
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
+msgid "Allow reading group names"
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
+msgid ""
+"Sign in with an account that can register applications and grant admin consent (Application "
+"Administrator or Global Administrator), and accept."
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py
+msgid "Entra ID only accepts HTTPS return addresses: set the public name in Network and HTTPS."
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "Could not start the sign-in with Microsoft: %(error)s"
 msgstr ""
@@ -14437,20 +16277,16 @@ msgstr ""
 msgid "There is no Client ID configured."
 msgstr ""
 
-#: storageweb/web/views/settings/entra.py
-msgid "The sign-in code has expired or was cancelled. Start again."
-msgstr ""
-
-#: storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 msgid "Microsoft has not confirmed the sign-in yet."
 msgstr ""
 
-#: storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "Microsoft refused the sign-in: %(error)s"
 msgstr ""
 
-#: storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "The secret could not be renewed: %(error)s"
 msgstr ""
@@ -14459,7 +16295,7 @@ msgstr ""
 msgid "New client secret created and saved. The previous one keeps working until it expires."
 msgstr ""
 
-#: storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "The application could not be repaired: %(error)s"
 msgstr ""
@@ -14487,7 +16323,7 @@ msgstr ""
 msgid "The application can now read group names (it may take a minute)."
 msgstr ""
 
-#: storageweb/web/views/settings/entra.py
+#: storageweb/web/views/settings/entra.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "The application could not be registered: %(error)s"
 msgstr ""
@@ -14500,15 +16336,13 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
-msgid "Application registered in Entra ID and saved."
+msgid ""
+"Application registered in Entra ID and saved. When the check is right, tick Enabled and save so "
+"people can sign in with Microsoft."
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
 msgid "Renew the Entra ID secret"
-msgstr ""
-
-#: storageweb/web/views/settings/entra.py
-msgid "Register the application in Entra ID"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -14551,6 +16385,12 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid "Metrics for Prometheus: who can read them and how."
+msgstr ""
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, and the "
+"personal ones each person gets by email or Telegram about their own things."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -14661,6 +16501,11 @@ msgstr ""
 #: storageweb/web/views/settings/forms.py
 #, python-format
 msgid "It cannot be reset: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/settings/forms.py
+#, python-format
+msgid "«%(path)s» deleted."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -14856,6 +16701,163 @@ msgstr ""
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "Database compacted: %(before)s → %(after)s."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Pending"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Sent"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Failed"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Not sent"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The channel was turned off."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The account has no email."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The person no longer wants it, or it is no longer offered."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The account no longer exists or is disabled."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The person unlinked their Telegram."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"To use an own application, register it first («Register it in Entra ID»), or choose the public "
+"client of Microsoft."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"The application that signs in changed: the connected account was disconnected. Sign in with the "
+"account again."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "The test notification could not be sent: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "Test notification sent to %(to)s."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Save the token of the bot first."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"No one has written to the bot yet: send it a message (or add it to the group and write there) and"
+" look again."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Sign in with the account that sends"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"Sign in with the account (or shared mailbox with a password) the notifications will be sent as, "
+"and accept."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "%(app)s notifications"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Write the Application (client) ID first, or register the application."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"The account was disconnected: StorageWeb no longer keeps its token. Email by Microsoft 365 with "
+"the account stops until someone signs in again."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid ""
+"It signs in with the public client of Microsoft again. The application is still in Entra ID: "
+"delete it there if you no longer need it."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The application was unlinked: StorageWeb no longer uses it to send email."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Email was on with it: it is off now."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "It is still in Entra ID: delete it there if you no longer need it."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid ""
+"New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete"
+" it in Entra ID when you no longer need it."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "Application repaired: %(list)s."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "The application was already right: nothing to repair."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid ""
+"Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "
+"(«Sign in with the account»), turn the channel on and send a test."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid ""
+"Application «%(name)s» registered in Entra ID and saved. Write the mailbox it sends as in «Sender"
+" address», turn the channel on and send a test (a new secret can take a minute to work)."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid ""
+"Signed in as %(account)s: the notifications are sent as this account. Turn the channel on and "
+"send a test."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+#, python-format
+msgid "Signed in as %(account)s"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications.py
+msgid "Its token, saved encrypted"
 msgstr ""
 
 #: storageweb/web/views/settings/passwords.py

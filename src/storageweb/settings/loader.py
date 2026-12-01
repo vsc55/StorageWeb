@@ -30,6 +30,8 @@ from . import auth_methods
 from . import checks, server_paths
 from ..audit_levels import LEVELS as AUDIT_LEVELS
 from .defaults import (AUDIT_FORMATS, SYSLOG_FACILITIES, DEFAULTS, LISTING_MODES, LOGIN_ART_CHOICES, MFA_POLICIES, PAGE_SIZE_RANGE, PASSWORD_KINDS, PERMISSIONS, RUNTIME_SECTIONS)
+from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX, SMTP_SECURITY,
+                       TELEGRAM_TOPIC_GROUPS)
 from ..fsutil import write_private
 
 SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -173,7 +175,7 @@ def _timezone(value) -> str:
 def _field_path(field: str) -> str | None:
     """Ruta completa del ajuste a partir del nombre que usan los mensajes («storage.shares»)."""
     if field.startswith(("storage.", "security.", "auth.", "network.", "server.", "maintenance.", "branding.",
-                         "metrics.", "preview.", "audit.", "trash.", "tables.")):
+                         "metrics.", "preview.", "audit.", "trash.", "tables.", "notifications.")):
         return field
     return "storage.shares" if "." in field else None
 
@@ -342,6 +344,154 @@ def _check_audit_file(path: str, cfg: dict, cfg_path: Path) -> None:
     if own == server_paths.real(str(cfg_path)) or own == data or own.startswith(data.rstrip("/\\") + os.sep):
         raise ConfigError(_("audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: "
                             "use a folder for logs.", data=cfg["data_dir"]), field)
+
+
+EMAIL_RE = re.compile(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$")
+EVENT_KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+GUID_OR_DOMAIN_RE = re.compile(r"^(?:[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|[A-Za-z0-9.-]+\.[A-Za-z]{2,})$")
+TELEGRAM_TOKEN_RE = re.compile(r"^\d{3,}:[A-Za-z0-9_-]{30,}$")
+TELEGRAM_CHAT_RE = re.compile(r"^(?:-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{3,31})$")
+
+
+def secretbox_like(value: str) -> bool:
+    """Un secreto aún cifrado (``enc:v1:…``): no se valida su forma."""
+    return value.startswith("enc:v1:")
+
+
+def _url(value, field: str, https: bool) -> str:
+    """Una dirección http(s):// (``https``: solo https) sin espacios, o vacía."""
+    url = str(value or "").strip()
+    if not url:
+        return ""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in (("https",) if https else ("http", "https")) or not parts.hostname or " " in url:
+        raise ConfigError(_("%(field)s must be an address that starts with https://", field=field)
+                          if https else _("%(field)s must be an address that starts with https:// or http://",
+                                          field=field), field)
+    return url
+
+
+def _notifications(section: dict) -> dict:
+    """``notifications.*``: los canales encendidos tienen que estar completos; la matriz y los personales, claves."""
+    out = {**DEFAULTS["notifications"], **(section or {})}
+    out["language"] = str(out.get("language") or "").strip()
+    if out["language"] and out["language"] not in LOCALES:
+        raise ConfigError(_("notifications.language must be empty or one of: %(values)s", values=", ".join(LOCALES)),
+                          "notifications.language")
+    out["remind_hours"] = _int_range(out.get("remind_hours", 24), 0, 24 * 30, "notifications.remind_hours")
+    mail = {**DEFAULTS["notifications"]["email"], **(out.get("email") or {})}
+    mail["enabled"], mail["admins"] = bool(mail.get("enabled")), bool(mail.get("admins"))
+    mail["tls_verify"] = bool(mail.get("tls_verify", True))
+    mail["security"] = str(mail.get("security") or "starttls").strip().lower()
+    if mail["security"] not in SMTP_SECURITY:
+        raise ConfigError(_("notifications.email.security must be one of: %(values)s",
+                            values=", ".join(SMTP_SECURITY)), "notifications.email.security")
+    mail["port"] = _int_range(mail.get("port") or SMTP_SECURITY[mail["security"]], 1, 65535,
+                              "notifications.email.port")
+    for key, values in (("method", MAIL_METHODS), ("graph_auth", GRAPH_AUTHS)):
+        mail[key] = str(mail.get(key) or values[0]).strip().lower()
+        if mail[key] not in values:
+            raise ConfigError(_("notifications.email.%(key)s must be one of: %(values)s", key=key,
+                                values=", ".join(values)), f"notifications.email.{key}")
+    for key in ("host", "username", "password", "sender", "graph_tenant", "graph_client_id", "graph_client_secret",
+                "graph_user_tenant", "graph_user_client_id", "graph_user_app_name"):
+        mail[key] = str(mail.get(key) or "").strip()
+    mail["graph_secret_expires"] = checks.iso_datetime(mail.get("graph_secret_expires"),
+                                                       "notifications.email.graph_secret_expires")
+    mail["graph_secret_months"] = _int_range(mail.get("graph_secret_months") or 24, 1, SECRET_MONTHS_MAX,
+                                             "notifications.email.graph_secret_months")
+    mail["graph_secret_warn_days"] = _int_range(mail.get("graph_secret_warn_days") or 30, 1, 365,
+                                                "notifications.email.graph_secret_warn_days")
+    for key in ("graph_tenant", "graph_client_id", "graph_user_tenant", "graph_user_client_id"):
+        if mail[key] and not GUID_OR_DOMAIN_RE.match(mail[key]):
+            raise ConfigError(_("notifications.email.%(key)s must be a GUID (or, the tenant, its domain)", key=key),
+                              f"notifications.email.{key}")
+    if mail["host"] and not _HOST_RE.match(mail["host"]):
+        raise ConfigError(_("notifications.email.host must be a server name or address, without a port"),
+                          "notifications.email.host")
+    if mail["sender"] and not EMAIL_RE.match(mail["sender"]):
+        raise ConfigError(_("notifications.email.sender must be an email address"), "notifications.email.sender")
+    to = _str_list(mail.get("to") or [], "notifications.email.to")
+    bad = [a for a in to if not EMAIL_RE.match(a)]
+    if bad:
+        raise ConfigError(_("notifications.email.to: %(value)s is not an email address", value=bad[0]),
+                          "notifications.email.to")
+    mail["to"] = list(dict.fromkeys(to))
+    if mail["enabled"]:
+        if mail["method"] == "smtp":
+            needed = ("host", "sender")
+        elif mail["graph_auth"] == "app":
+            needed = ("graph_tenant", "graph_client_id", "graph_client_secret", "sender")
+        else:
+            needed = ()             # la cuenta conectada: se mira al enviar
+        for key in needed:
+            if not mail[key]:
+                raise ConfigError(_("notifications.email.%(key)s is needed to send email", key=key),
+                                  f"notifications.email.{key}")
+    out["email"] = mail
+    teams = {**DEFAULTS["notifications"]["teams"], **(out.get("teams") or {})}
+    teams["enabled"] = bool(teams.get("enabled"))
+    teams["url"] = _url(teams.get("url"), "notifications.teams.url", https=True)
+    if teams["enabled"] and not teams["url"]:
+        raise ConfigError(_("notifications.teams.url is needed to send to Microsoft Teams"), "notifications.teams.url")
+    out["teams"] = teams
+    bot = {**DEFAULTS["notifications"]["telegram"], **(out.get("telegram") or {})}
+    bot["enabled"] = bool(bot.get("enabled"))
+    bot["token"] = str(bot.get("token") or "").strip()
+    if bot["token"] and not secretbox_like(bot["token"]) and not TELEGRAM_TOKEN_RE.match(bot["token"]):
+        raise ConfigError(_("notifications.telegram.token must be the token @BotFather gives (123456:ABC…)"),
+                          "notifications.telegram.token")
+    chats = _str_list(bot.get("chats") or [], "notifications.telegram.chats")
+    bad = [c for c in chats if not TELEGRAM_CHAT_RE.match(c)]
+    if bad:
+        raise ConfigError(_("notifications.telegram.chats: %(value)s is not a chat (a number like -1001234567890 or "
+                            "@channel)", value=bad[0]), "notifications.telegram.chats")
+    bot["chats"] = list(dict.fromkeys(chats))
+    bot["quiet"] = bool(bot.get("quiet"))
+    bot["personal"] = bool(bot.get("personal"))
+    topics = bot.get("topics") or {}
+    if not isinstance(topics, dict):
+        raise ConfigError(_("notifications.telegram.topics must be a dictionary"), "notifications.telegram.topics")
+    clean = {}
+    for group, topic in topics.items():
+        if group not in TELEGRAM_TOPIC_GROUPS:
+            raise ConfigError(_("notifications.telegram.topics: %(value)s is not a kind of notice (%(values)s)",
+                                value=group, values=", ".join(TELEGRAM_TOPIC_GROUPS)), "notifications.telegram.topics")
+        if topic in (None, "", 0):
+            continue
+        clean[group] = _int_range(topic, 1, 2**31 - 1, "notifications.telegram.topics")
+    bot["topics"] = clean
+    # Encendido basta con el token: sin chats, los avisos de la administración no van a ninguno, pero los personales sí
+    if bot["enabled"] and not bot["token"]:
+        raise ConfigError(_("notifications.telegram.token is needed to send to Telegram"),
+                          "notifications.telegram.token")
+    out["telegram"] = bot
+    hook = {**DEFAULTS["notifications"]["webhook"], **(out.get("webhook") or {})}
+    hook["enabled"], hook["tls_verify"] = bool(hook.get("enabled")), bool(hook.get("tls_verify", True))
+    hook["url"] = _url(hook.get("url"), "notifications.webhook.url", https=False)
+    hook["secret"] = str(hook.get("secret") or "").strip()
+    if hook["enabled"] and not hook["url"]:
+        raise ConfigError(_("notifications.webhook.url is needed to send to a webhook"), "notifications.webhook.url")
+    out["webhook"] = hook
+    events = out.get("events") or {}
+    if not isinstance(events, dict):
+        raise ConfigError(_("notifications.events must be an object like {\"ip_banned\": [\"email\"]}"),
+                          "notifications.events")
+    clean = {}
+    for key, value in events.items():
+        chosen = _str_list(value if isinstance(value, list) else [value], "notifications.events")
+        if not EVENT_KEY_RE.match(str(key)) or any(c not in NOTIFY_CHANNELS for c in chosen):
+            raise ConfigError(_("notifications.events: %(key)s → only %(values)s", key=key,
+                                values=", ".join(NOTIFY_CHANNELS)), "notifications.events")
+        clean[str(key)] = [c for c in NOTIFY_CHANNELS if c in chosen]
+    out["events"] = clean
+    out["personal"] = bool(out.get("personal"))
+    off = _str_list(out.get("personal_off") or [], "notifications.personal_off")
+    if any(not EVENT_KEY_RE.match(k) for k in off):
+        raise ConfigError(_("notifications.personal_off must be a list of notification names"),
+                          "notifications.personal_off")
+    out["personal_off"] = sorted(set(off))
+    return out
 
 
 def _non_negative_int(value, field: str) -> int:
@@ -607,6 +757,8 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:
         _check_audit_file(fwd["file"], cfg, cfg_path)
+
+    cfg["notifications"] = _notifications(cfg["notifications"])
 
     # --- papelera
     trash = cfg["trash"]

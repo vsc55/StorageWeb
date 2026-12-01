@@ -325,7 +325,6 @@ a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration:
 .check-list .pending > span:first-child { color: var(--primary); }
 .field-stack { display: flex; flex-direction: column; gap: 6px; }
 .repair-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
-.provider-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .group-name { display: block; min-height: 1em; margin-top: 2px; }
 .group-name:empty { display: none; }
 .check-list .unknown > span:first-child { color: var(--muted); }
@@ -725,6 +724,11 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 
 /* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit.js) */
 .audit-row { cursor: pointer; }
+/* El detalle en la tabla: se parte donde haga falta (un texto largo sin espacios no ensancha la tabla) y, como mucho,
+   tres líneas; entero, en el modal de la fila */
+.audit-cell { min-width: 16em; }
+.audit-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  overflow-wrap: anywhere; }
 .audit-row:hover td, .audit-row:focus-visible td { background: var(--bg-hover); }
 .audit-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .audit-detail { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -1188,20 +1192,14 @@ a.sched-tag.is-ext:hover { text-decoration: underline; }
   .settings-main > .js-tabs.tabs-side > .tabs .tab,
   .settings-main > form > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 26px; }
 }
-/* Dentro de la tarjeta de un método de inicio de sesión (Entra ID), salen igual de su borde izquierdo (margen de
-   18 px de .provider-card) */
+/* Dentro de la tarjeta de un método de inicio de sesión (Entra ID), salen de su borde izquierdo (margen de 18 px de
+   .provider-card), justo por dentro: encima de él, el fondo de una pestaña al pasar el ratón tapaba ese tramo del borde */
 @media (min-width: 761px) {
-  .provider-card > .js-tabs.tabs-side > .tabs { margin-left: -19px; border-left: 0; }
+  .provider-card > .js-tabs.tabs-side > .tabs { margin-left: -18px; border-left: 0; }
   .provider-card > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 16px; }
 }
 /* El asistente de Entra ID y registrar o reparar la aplicación, dentro de su pestaña: a todo el ancho */
 .js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
-/* El detalle de la prueba de conexión de Entra ID, con su X para ocultarlo */
-.check-box { position: relative; display: flex; flex-direction: column; gap: 10px; }
-.check-box > .check-close { position: absolute; top: 8px; right: 8px; z-index: 1; width: 22px; height: 22px;
-                            min-height: 22px; border-radius: 6px; }
-.check-box > .check-close .icon { width: 12px; height: 12px; }
-.check-box > .check-list { padding-right: 36px; }
 /* Acceso → Roles: los permisos de cada rol, en pastillas */
 .perm-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .perm-chips .chip { min-height: 0; padding: 2px 10px; font-size: 12px; }
@@ -1294,23 +1292,206 @@ th.has-columns { white-space: nowrap; }
 .gp-adder input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; padding-left: 0; }
 .gp-adder input:focus { outline: none; box-shadow: none; }
 .gp-note-line { margin: 6px 0 0; }
-/* El desplegable */
-.gp-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 300px; max-height: 340px;
-           overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-           box-shadow: var(--shadow); text-align: left; }
-.gp-menu[hidden] { display: none; }
-.gp-menu.is-up { top: auto; bottom: calc(100% + 4px); }
-.gp-sec { padding: 8px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
-          color: var(--muted); }
-.gp-note { padding: 6px 8px; font-size: 12px; color: var(--muted); }
-.gp-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 7px 8px;
-          border-radius: 8px; cursor: pointer; }
-.gp-opt > .icon { grid-row: span 2; color: var(--muted); }
-.gp-name { font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis;
-           white-space: nowrap; }
-.gp-side { grid-row: span 2; font-size: 11px; color: var(--muted); }
-.gp-opt .gp-sub { grid-column: 2; }
-.gp-opt.is-active { background: var(--primary-soft); }
-.gp-opt.is-active .gp-name { color: var(--primary-ink); }
-.gp-opt.is-done { opacity: .55; cursor: default; }
-.gp-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
+/* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */
+.combo-holder { position: relative; }
+.combo-holder > input { width: 100%; }      /* un campo suelto (admin/suggest.js lo envuelve): todo el ancho */
+.combo-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 300px; max-height: 340px;
+              overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow); text-align: left; }
+.combo-menu[hidden] { display: none; }
+.combo-menu.is-up { top: auto; bottom: calc(100% + 4px); }
+.combo-sec { padding: 8px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+             color: var(--muted); }
+.combo-note { padding: 6px 8px; font-size: 12px; color: var(--muted); }
+.combo-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 7px 8px;
+             border-radius: 8px; cursor: pointer; }
+.combo-opt > .icon { grid-row: span 2; color: var(--muted); }
+.combo-name { font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis;
+              white-space: nowrap; }
+.combo-side { grid-row: span 2; font-size: 11px; color: var(--muted); }
+.combo-sub { grid-column: 2; font-family: var(--font-code); font-size: 11px; line-height: 1.4; color: var(--muted);
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo-opt.is-active { background: var(--primary-soft); }
+.combo-opt.is-active .combo-name { color: var(--primary-ink); }
+.combo-opt.is-done { opacity: .55; cursor: default; }
+.combo-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Sistema → Notificaciones: la matriz de qué se avisa (un grupo por tbody) y el ejemplo del JSON del webhook */
+.notify-matrix td.num, .notify-matrix th.num { text-align: center; width: 7.5em; }
+.notify-matrix tr.notify-group th { background: var(--surface-head); text-align: left; font-size: .8rem;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.notify-sample { white-space: pre-wrap; word-break: break-word; background: var(--surface-head); padding: 10px 12px;
+  border-radius: 6px; font-size: .78rem; margin: 8px 0 0; }
+/* Un dato que no se escribe aquí (el remitente con una cuenta: la cuenta que inició sesión) */
+.readonly-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.readonly-value { display: block; padding: 7px 0; font-size: 14px; color: var(--fg); }
+/* Un aviso bajo un campo (el remitente con una aplicación: limitar su buzón) */
+.notify-warn { font-size: 12px; color: var(--warn-bar); }
+/* El correo: SMTP o Microsoft 365 (y en ese caso, aplicación o cuenta). Se enseña solo lo de lo elegido */
+.segmented.is-radio { align-self: flex-start; width: max-content; }
+.segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
+.segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented.is-radio .segment:has(input:checked) { background: var(--bg); color: var(--fg); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.notify-mail-tab:has(input[name=email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
+.notify-mail-tab:has(input[name=email_method][value=graph]:checked) .notify-only-smtp,
+.notify-mail-tab:has(input[name=email_graph_auth][value=app]:checked) .notify-only-graph-user,
+.notify-mail-tab:has(input[name=email_graph_auth][value=user]:checked) .notify-only-graph-app,
+.notify-mail-tab:has(input[name=email_method][value=graph]:checked):has(input[name=email_graph_auth][value=user]:checked) .notify-sender { display: none; }
+.notify-pickers { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Modo cuenta, en dos pasos numerados: 1, con qué aplicación se inicia sesión (dos opciones, la elegida marcada);
+   2, la cuenta que envía */
+.notify-steps { display: flex; flex-direction: column; gap: 12px; }
+.notify-step { display: flex; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-soft); }
+.notify-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 13px; font-weight: 700; }
+.notify-step-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.notify-choice { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; }
+.notify-choice { cursor: pointer; color: var(--fg); font-size: 14px; }
+.notify-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.notify-choice:not(:has(input:checked)):hover { border-color: var(--muted); background: var(--bg-hover); }
+.notify-choice input[type=radio] { margin: 0; accent-color: var(--primary); }
+.notify-choice-title { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* La aplicación propia elegida: su nombre y su identificador, cada uno con su etiqueta */
+.notify-app-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 2px 0 0; }
+.notify-app-facts > div { display: flex; gap: 6px; }
+.notify-app-facts dt { color: var(--muted); }
+.notify-app-facts dt::after { content: ":"; }
+.notify-app-facts dd { margin: 0; }
+.notify-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.notify-account-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Tarjetas con panel de estado (el correo de las notificaciones y Entra ID del inicio de sesión;
+   admin/settings/_state.html): lo que se escribe a la izquierda (.state-main), el estado y las acciones a la
+   derecha (.state-side) */
+.notify-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.notify-head .card-title { margin: 0 0 2px; }
+.notify-head p { margin: 0; }
+.notify-head:last-child { margin-bottom: 0; }
+.notify-flow { margin: 0 0 14px; }
+.state-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+.state-main { display: flex; flex-direction: column; min-width: 0; }
+/* Una casilla con su explicación: la casilla a la altura del título y la explicación debajo (no a continuación) */
+.state-main label.check { align-items: flex-start; gap: 10px; }
+.state-main label.check > input { margin: 3px 0 0; flex: none; }
+.state-main label.check > span > small { display: block; margin-top: 2px; }
+.notify-group + .notify-group { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.notify-group > p { margin: 6px 0 0; }
+.notify-group-title { margin: 0 0 10px !important; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notify-group-title > span:first-child { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.notify-head .switch { flex: none; white-space: nowrap; }
+/* Telegram: el tema de cada grupo de avisos (un número por grupo) */
+.notify-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.notify-topics legend { padding: 0; margin-bottom: 2px; }
+.notify-topics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 4px; }
+.notify-topics-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+/* Mi perfil → Notificaciones: una ficha por canal (encendido, estado, prueba, vincular Telegram) y, por temas, una
+   tabla aviso × canal. La columna de un canal apagado se atenúa */
+.notify-personal { display: flex; flex-direction: column; gap: 18px; }
+.notify-personal > .card { margin: 0; }
+.notify-personal .card-title { margin: 0 0 14px; }
+.notify-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.notify-channel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--bg-soft); }
+.notify-channel.is-on, .notify-channel:has(input[name^=via_]:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.notify-channel:has(input[name^=via_]:not(:checked)) { border-color: var(--line); background: var(--bg-soft); }
+.notify-channel p { margin: 0; }
+.notify-channel-head { display: flex; align-items: center; gap: 10px; }
+.notify-channel-head strong { flex: 1; font-size: 15px; }
+.notify-channel-head .check { margin: 0; }
+.notify-channel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notify-linked { display: flex; align-items: center; gap: 6px; }
+.notify-pick { width: 100%; border-collapse: collapse; }
+.notify-pick th, .notify-pick td { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.notify-pick tr:last-child > * { border-bottom: 0; }
+.notify-pick thead th { padding-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom-color: var(--line); }
+.notify-pick tbody th { text-align: left; font-weight: normal; }
+.notify-pick tbody th span, .notify-pick tbody th small { display: block; }
+.notify-pick tbody th small { margin-top: 2px; }
+.notify-pick [class^=notify-col-] { width: 110px; text-align: center; }
+.notify-pick input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); }
+.notify-personal:has(input[name=via_email]:not(:checked)) .notify-col-email,
+.notify-personal:has(input[name=via_telegram]:not(:checked)) .notify-col-telegram { opacity: .45; }
+.notify-personal-save { justify-content: flex-end; margin: 0; }
+.telegram-link-wait { display: flex; flex-direction: column; gap: 8px; }
+.telegram-link-wait ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+/* La columna de los campos: de dos en dos en pantallas anchas; si no (el panel al lado le quita sitio), uno debajo de
+   otro. Con una consulta de ancho de pantalla: container-type dentro de las pestañas laterales la dejaba vacía */
+@media (max-width: 1500px) { .state-main .form-grid { grid-template-columns: minmax(0, 1fr); } .state-main .form-grid > .span2 { grid-column: auto; } }
+.state-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px;
+  background: var(--bg-soft); border: 1px solid var(--line); }
+.state-side p { margin: 0; }
+.state-side-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.state-actions { display: flex; flex-direction: column; gap: 8px; }
+/* Bloques del panel de estado (Personales: canales, personas, la última semana) */
+.state-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.state-row { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.state-row > a, .state-row > strong:last-child { margin-left: auto; }
+.state-row > a { font-size: 12px; }
+/* Personales: la leyenda alineada con los grupos; cada aviso con su casilla a la altura del título y aire entre ellos */
+.notify-offer { display: flex; flex-direction: column; margin: 14px 0 0; }
+.notify-offer > legend { padding: 0; margin-bottom: 14px; }
+.notify-offer .notify-group { display: flex; flex-direction: column; gap: 14px; }
+.notify-offer .notify-group-title { margin: 0 !important; }
+.notify-offer label.check { align-items: flex-start; gap: 10px; }
+.notify-offer label.check input { margin: 3px 0 0; flex: none; }
+.notify-offer-text { display: flex; flex-direction: column; gap: 2px; }
+.notify-offer-text .pill { margin-left: 6px; vertical-align: 1px; }
+.state-side label.check { align-items: flex-start; }
+.state-side label.check input { margin: 2px 0 0; flex: none; }
+.state-box .link-btn { align-self: flex-start; }
+/* «Ver quiénes»: una fila por persona (avatar, nombre, lo que le falta), que lleva a su ficha */
+.notify-people-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; border: 1px solid var(--line);
+  border-radius: 10px; }
+.notify-people-list li + li { border-top: 1px solid var(--line-soft); }
+.notify-people-list a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: inherit; text-decoration: none; }
+.notify-people-list a:hover, .notify-people-list a:focus-visible { background: var(--bg-hover); }
+.notify-people-list a > .icon { color: var(--muted); flex: none; }
+.notify-person { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.notify-person strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notify-person-missing { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.state-actions .btn { width: 100%; justify-content: flex-start; }
+.state-side .check-list { padding: 8px 10px; background: var(--surface); }
+.state-secret-row { display: flex; justify-content: space-between; gap: 8px; }
+.state-meter { height: 7px; border-radius: 99px; background: var(--surface-head); overflow: hidden; margin: 5px 0 4px; }
+.state-meter > span { display: block; height: 100%; background: var(--ok-dot); }
+.state-secret.is-soon .state-meter > span { background: var(--warn-bar); }
+@media (max-width: 1100px) { .state-split { grid-template-columns: minmax(0, 1fr); } .state-side { position: static; } }
+/* La comprobación de Microsoft 365: una línea (bien / con problemas) con «Ver detalles» (su modal) y «Ocultar» */
+.state-check { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface); }
+.state-check-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.state-check-verdict { display: inline-flex; align-items: center; gap: 6px; }
+.state-check-verdict .icon { color: var(--primary); flex: 0 0 auto; }
+.state-check.is-ok .state-check-verdict .icon { color: var(--ok-dot); }
+.state-check.is-fail .state-check-verdict .icon { color: var(--danger); }
+.state-check-links { display: inline-flex; gap: 10px; white-space: nowrap; }
+/* El inicio de sesión con Microsoft (código de dispositivo) en su modal: admin/settings/_device_flow.html */
+.device-modal .device-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 6px; }
+.device-modal-head { display: flex; align-items: center; gap: 12px; }
+.device-modal-head .sw-modal-title, .device-modal-head p { margin: 0; }
+.device-modal-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: var(--surface-head); }
+.device-modal .device-steps { margin: 0; padding-left: 22px; gap: 14px; }
+.device-modal .device-steps li { padding-left: 4px; line-height: 1.5; }
+.device-modal .device-step-do { margin-top: 8px; }
+.device-modal .device-code:focus { outline: none; }
+.device-modal .register-status, .device-modal .device-modal-note { margin: 0; }
+.device-modal .device-modal-actions { align-items: center; padding: 12px 24px 14px; margin-top: 10px; border-top: 1px solid var(--line); }
+/* Cada botón va en su formulario: sin el relleno que .sw-modal da a su formulario (los de confirmar) */
+.device-modal .device-modal-actions form { display: contents; padding: 0; }
+/* Su primer paso (registrar la aplicación del correo): el formulario es el modal entero; el resumen, según la opción */
+.device-modal > form.device-setup { display: block; padding: 0; }
+.device-setup .device-modal-body > label:not(.check), .device-setup .device-modal-body > .field > .label { color: var(--fg); font-weight: 600; }
+.device-setup .device-modal-body > .field code { word-break: break-all; }
+.device-setup .device-modal-body > label input { font-weight: 400; }
+.device-setup .register-summary { line-height: 1.5; font-weight: 400; color: var(--muted); }
+.device-setup .register-summary strong { color: var(--fg); }
+.device-setup[data-delegated="1"] .device-setup-app, .device-setup:not([data-delegated="1"]) .device-setup-user { display: none; }
+/* Al terminar: lo hecho y la comprobación de después, en el mismo modal (device-flow.js) */
+/* La cuenta atrás hasta la siguiente comprobación, junto a Cerrar (vacía: no ocupa) */
+.device-countdown { align-self: center; font-variant-numeric: tabular-nums; }
+.device-countdown:empty { display: none; }
+.device-done-title { margin: 4px 0 -6px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); }

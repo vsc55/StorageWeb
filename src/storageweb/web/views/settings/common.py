@@ -1,13 +1,14 @@
 """Piezas compartidas por las páginas de ajustes."""
 from __future__ import annotations
 
-from flask import g, redirect, request, url_for
+from flask import flash, g, jsonify, redirect, request, url_for
 
 from ....core import mfa
 from ....i18n import _
 from ....settings import ConfigError, merge_overrides, runtime_view
 from ...context import get_db, invalidate_settings, network_diagnosis, runtime, settings
 from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
+from ...guards import wants_json
 
 
 def form_int(name: str, field: str, label: str) -> int:
@@ -58,4 +59,16 @@ def network_context(cfg: dict) -> dict:
 def to_section(name: str, anchor: str = "", **args):
     """Vuelve a la página de ajustes ``name`` (``#anchor``: una pestaña o un apartado)."""
     return redirect(url_for("settings.section", name=name, **args) + (f"#{anchor}" if anchor else ""))
+
+
+def action_done(name: str, anchor: str = "", message: str = "", ok: bool = True, **extra):
+    """La respuesta de una acción de una página de ajustes (probar, ocultar, buscar…): la página no se recarga. A
+    ``admin/forms.js`` (``form[data-quiet]``), JSON: ``message`` sale como aviso y las partes de ``data-quiet-swap``
+    se renuevan (``extra``: más datos, p. ej. ``checks``, el resultado de una prueba para el modal que la repite);
+    sin JavaScript, el aviso y vuelta a la página."""
+    if wants_json():
+        return jsonify(ok=ok, message=message, **extra)
+    if message:
+        flash(message, "info" if ok else "error")
+    return to_section(name, anchor)
 

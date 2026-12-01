@@ -22,7 +22,7 @@ def graph(monkeypatch):
         return 404, {}
 
     monkeypatch.setattr(d, "_request", fake)
-    monkeypatch.setattr(d, "_app_token", lambda ecfg: "tok")
+    monkeypatch.setattr(d, "app_token", lambda ecfg: "tok")
     d.clear_cache()
     return asked, answers
 

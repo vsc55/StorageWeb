@@ -32,7 +32,8 @@
 </section>
 
 {# Formularios auxiliares: los botones de dentro de cada sección los usan con el atributo form= #}
-<form id="reset-field-form" method="post" action="{{ url_for('settings.reset_field') }}" hidden>
+{# Restablecer en el servidor (un secreto, el logo…): sin recargar (admin/forms.js pone qué parte se renueva) #}
+<form id="reset-field-form" method="post" action="{{ url_for('settings.reset_field') }}" hidden data-quiet>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="next" value="{{ request.path }}">
 </form>

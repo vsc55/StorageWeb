@@ -9,6 +9,9 @@
 // - Cambiar de vista o de carpeta, ordenar y entrar en una carpeta borrada no recargan la web entera: lo hace
 //   softnav.js (data-soft en .trash-page), que vuelve a ejecutar este script; por eso sus escuchas en document y
 //   window van con SW.pageOn (se quitan al irse).
+// - Lo que se engancha a la página son componentes (SW.component, common.js): el buscador, la barra de elegir varios,
+//   el explorador, el diálogo de restaurar en otra carpeta, cada «Mostrar más» y el alto; valen también para lo que
+//   llega sin recargar (recargar u ordenar solo las filas, buscar, desplegar).
 (function () {
   "use strict";
 
@@ -36,7 +39,6 @@
           SW.wire(child);
         });
         row.remove();
-        watchMore(document);
         updateSelection();
       })
       .catch(function () { delete row.dataset.loading; SW.error(t("Network error.")); });
@@ -51,13 +53,13 @@
     });
   }, { rootMargin: "300px" }) : null;
 
-  function watchMore(root) {
+  if (seen) SW.onLeave(function () { seen.disconnect(); });
+  // Cada «Mostrar más», venga de donde venga (la página, buscar, desplegar, otro trozo, recargar las filas)
+  SW.component("tr.trash-more", function (row, scope) {
     if (!seen) return;
-    root.querySelectorAll("tr.trash-more:not([data-watched])").forEach(function (row) {
-      row.dataset.watched = "1";
-      seen.observe(row);
-    });
-  }
+    seen.observe(row);
+    scope.later(function () { seen.unobserve(row); });
+  });
 
   SW.pageOn(document, "click", function (e) {
     var link = e.target.closest(".trash-more-btn");
@@ -67,13 +69,12 @@
   });
 
   // ------------------------------------------------------------------ Lista: buscar (en el servidor)
-  function wireSearch() {
-    var search = document.getElementById("trash-search");
+  SW.component("#trash-search", function (search, scope) {
     var table = document.getElementById("trash-table");
-    if (!search || !table) return;
+    if (!table) return;
     var timer = null;
     var asked = 0;            // las respuestas que llegan tarde (de una búsqueda anterior) no pisan la última
-    search.addEventListener("input", function () {
+    scope.on(search, "input", function () {
       clearTimeout(timer);
       timer = setTimeout(function () {
         var mine = ++asked;
@@ -89,14 +90,14 @@
             var body = table.tBodies[0];
             body.innerHTML = html;
             SW.wire(body);
-            watchMore(body);
             history.replaceState({ soft: true }, "", url.toString());
             updateSelection();
           })
           .catch(function () { if (mine === asked) SW.error(t("Network error.")); });
       }, 300);
     });
-  }
+    scope.later(function () { clearTimeout(timer); });
+  });
 
   // ------------------------------------------------------------------ Lista: desplegar carpetas
   function keyOf(row) { return row.dataset.sub ? row.dataset.item + "/" + row.dataset.sub : row.dataset.item; }
@@ -129,7 +130,6 @@
           after = child;
           SW.wire(child);
         });
-        watchMore(document);
         updateSelection();
       })
       .catch(function () {
@@ -162,11 +162,12 @@
     if (e.target.classList && e.target.classList.contains("trash-check")) updateSelection();
   });
 
-  function wireSelection() {
-    bulk = document.getElementById("trash-bulk");
+  SW.component("#trash-bulk", function (el, scope) {
+    bulk = el;
     all = document.getElementById("trash-all");
+    scope.later(function () { if (bulk === el) { bulk = null; all = null; } });
     if (all) {
-      all.addEventListener("change", function () {
+      scope.on(all, "change", function () {
         document.querySelectorAll(".trash-row:not(.trash-child):not([hidden]) .trash-check").forEach(function (c) {
           c.checked = all.checked;
         });
@@ -174,7 +175,7 @@
       });
     }
     if (bulk) {
-      bulk.addEventListener("click", function (e) {
+      scope.on(bulk, "click", function (e) {
         var button = e.target.closest("[data-bulk]");
         if (!button) return;
         var items = checked().map(function (c) { return c.value; });
@@ -191,7 +192,7 @@
           .then(function (ok) { if (ok) SW.jobs.start({ action: "purge", items: items }); });
       });
     }
-  }
+  });
 
   // Ordenar es en el servidor (tables.js: data-sort-server): aquí sin recargar la página; en la captura, antes de
   // que tables.js la cambie entera. Fuera de la papelera (trash_item.html), como siempre
@@ -206,7 +207,11 @@
     url.searchParams.set("sort", th.dataset.sortServer);
     url.searchParams.set("order", th.getAttribute("aria-sort") === "ascending" ? "desc" : "asc");
     url.searchParams.delete("offset");
-    if (SW.nav) SW.nav.go(url.toString()); else window.location.href = url.toString();
+    // Solo las filas de la tabla (softnav.js), como el botón de recargar
+    var table = th.closest("table");
+    if (SW.nav && SW.nav.rows) SW.nav.rows(table, url.toString());
+    else if (SW.nav) SW.nav.go(url.toString());
+    else window.location.href = url.toString();
   }, true);
 
   // ------------------------------------------------------------------ El alto de la ventana (las dos vistas)
@@ -282,28 +287,29 @@
     if (d.open) open.href = d.open;
   }
 
-  function wireExplorer() {
+  SW.component("#trash-pick", function (el, scope) {
     explorer = document.querySelector(".trash-explorer");
-    pick = document.getElementById("trash-pick");
+    pick = el;
     detail = document.getElementById("trash-detail-body");
     current = null;
+    scope.later(function () { if (pick === el) { pick = null; explorer = null; detail = null; current = null; } });
     fit();
     if (pick) {
-      pick.addEventListener("click", function (e) {
+      scope.on(pick, "click", function (e) {
         var row = e.target.closest("tr[data-uid]");
         if (row) show(row);
       });
-      pick.addEventListener("dblclick", function (e) {
+      scope.on(pick, "dblclick", function (e) {
         var row = e.target.closest("tr[data-open]");
         if (row) open(row.dataset.open);
       });
-      pick.addEventListener("keydown", function (e) {
+      scope.on(pick, "keydown", function (e) {
         var row = e.target.closest("tr[data-uid]");
         if (!row || e.key !== "Enter") return;
         if (row.dataset.open && current === row) open(row.dataset.open); else show(row);
       });
     }
-  }
+  });
 
   // ------------------------------------------------------------------ Explorador: restaurar en otra carpeta
   var dialog = null;
@@ -349,11 +355,12 @@
     }, function () { list.appendChild(SW.el("li", "text-danger small", t("Network error."))); });
   }
 
-  function wireElsewhere() {
-    dialog = document.getElementById("trash-dest");
+  SW.component("#trash-dest", function (el, scope) {
+    dialog = el;
+    scope.later(function () { if (dialog === el) dialog = null; });
     var elsewhere = document.getElementById("trash-detail-elsewhere");
     if (elsewhere && dialog) {
-      elsewhere.addEventListener("click", function () {
+      scope.on(elsewhere, "click", function () {
         if (!current) return;
         document.getElementById("trash-dest-title").textContent =
           t("Restore «%(name)s» to…", { name: current.dataset.name });
@@ -373,32 +380,42 @@
           dialog.showModal();
         }, function () { SW.error(t("Network error.")); });
       });
-      document.getElementById("trash-dest-cancel").addEventListener("click", function () { dialog.close(); });
-      document.getElementById("trash-dest-form").addEventListener("submit", function () {
+      scope.on(document.getElementById("trash-dest-cancel"), "click", function () { dialog.close(); });
+      scope.on(document.getElementById("trash-dest-form"), "submit", function () {
         var form = document.getElementById("trash-dest-form");
         form.querySelector('input[name="dest_root"]').value = dest.root;
         form.querySelector('input[name="dest_path"]').value = dest.path;
       });
     }
-  }
+  });
 
-  // ------------------------------------------------------------------ Cambiar de vista sin recargar
-  function wirePage() {
-    wireSearch();
-    wireSelection();
-    wireExplorer();
-    wireElsewhere();
+  // ------------------------------------------------------------------ Filas nuevas sin recargar
+  // Recargar, ordenar o paginar cambian solo el <tbody> (softnav.js): su «Mostrar más» se vigila, lo elegido de las
+  // filas que se fueron deja de contar y el detalle del explorador se vacía si su fila ya no está
+  SW.pageOn(document, "sw:content", function (e) {
+    var body = e.detail;
+    if (!body || body.tagName !== "TBODY" || !body.closest("table[data-table^=trash], #trash-table, #trash-pick")) return;
+    if (all) all.checked = false;
+    updateSelection();
+    if (current && !document.contains(current)) {
+      current = null;
+      if (detail) detail.hidden = true;
+      var empty = document.getElementById("trash-detail-empty");
+      if (empty) empty.hidden = false;
+    }
     fit();
-    watchMore(document);
-    // Lo de encima cambia de alto después (fuentes, botones que pone tables.js, la barra de elegir): otra vez
+  });
+
+  // ------------------------------------------------------------------ El alto, al cargar y si lo de encima cambia
+  // (fuentes, los botones que pone tables.js, la barra de elegir): un componente de la página de la papelera
+  SW.component(".trash-page", function (page, scope) {
+    fit();
     if ("ResizeObserver" in window) {
       var watch = new ResizeObserver(function () { fit(); });
-      Array.prototype.forEach.call(document.querySelectorAll(".trash-head, .trash-bar, #trash-bulk"), function (n) {
+      Array.prototype.forEach.call(page.querySelectorAll(".trash-head, .trash-bar, #trash-bulk"), function (n) {
         watch.observe(n);
       });
-      SW.onLeave(function () { watch.disconnect(); });
+      scope.later(function () { watch.disconnect(); });
     }
-  }
-
-  wirePage();
+  });
 })();

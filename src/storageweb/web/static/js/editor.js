@@ -1,11 +1,13 @@
 // Editor de texto (edit.html): Ctrl+S guarda; Tab sangra (Esc y luego Tab sale del cuadro); barra de herramientas
 // (Markdown: formato; código: comentar con Ctrl+/ e indentar); colores con highlight.js; avisa
 // al salir con cambios sin guardar.
+// El editor (#editor-form) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// fuera de él (document, window) se va con él.
 (function () {
   "use strict";
-  var form = document.getElementById("editor-form");
+  window.SW.component("#editor-form", function (form, scope) {
   var box = document.getElementById("editor-text");
-  if (!form || !box) return;
+  if (!box) return;
   var state = document.getElementById("editor-state");
   var original = box.value;
   var eolInput = document.getElementById("editor-eol-value");   // LF / CRLF con los que se guarda (barra de estado)
@@ -291,7 +293,7 @@
     showCurrent();
   }
   ["keyup", "click", "select", "input", "focus"].forEach(function (name) { box.addEventListener(name, showPosition); });
-  window.SW.pageOn(document, "selectionchange", function () { if (document.activeElement === box) showPosition(); });
+  scope.on(document, "selectionchange", function () { if (document.activeElement === box) showPosition(); });
 
   function showIndent() {
     if (indentButton) indentButton.textContent = unit === "\t" ? t("Tabs") : t("Spaces: %(num)s", { num: unit.length });
@@ -356,7 +358,7 @@
     escaped = false;
   });
 
-  window.SW.pageOn(document, "keydown", function (e) {
+  scope.on(document, "keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "s" || e.key === "S")) {
       e.preventDefault();
       window.SW.submit(form);
@@ -370,6 +372,7 @@
         version: versionInput ? versionInput.value : "", text: box.value, eol: eolInput ? eolInput.value : "" }));
     } catch (e) { /* sin almacenamiento: se guarda igual */ }
   });
-  window.SW.guardUnload(function () { return dirty && !saving; });
+  window.SW.guardUnload(function () { return form.isConnected && dirty && !saving; });
   box.focus();
+  });
 })();

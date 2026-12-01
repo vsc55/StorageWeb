@@ -24,6 +24,7 @@ class Field:
     page: str = ""
     words: str = ""
     form: object = None  # valor → texto del formulario, si no basta con el general (form_value)
+    managed: bool = False  # lo escribe StorageWeb, no la persona: en la web, solo lectura (sin «cambiado» ni Restablecer)
 
 
 FIELDS: dict[str, Field] = {
@@ -763,6 +764,248 @@ FIELDS: dict[str, Field] = {
         label=_l("Also write the audit log to a JSON file"),
         page="audit_settings",
         words="siem auditoría fichero json filebeat fluent wazuh agente"),
+    "notifications.language": Field(
+        doc="Idioma de los avisos para la administración (`en` o `es`); vacío = el idioma por defecto "
+            "(`default_locale`). Los avisos personales van en el idioma que cada persona eligió en su perfil.",
+        label=_l("Language of the notifications"),
+        page="notifications",
+        words="notificaciones avisos idioma language"),
+    "notifications.remind_hours": Field(
+        doc="Cada cuántas horas se recuerda un aviso del Resumen que sigue pendiente (de 0 a 720; 0 = nunca). De "
+            "serie, una vez al día.",
+        label=_l("Remind pending warnings every (hours)"),
+        page="notifications",
+        words="notificaciones recordatorio recordar pendiente horas reminder"),
+    "notifications.email.enabled": Field(
+        doc="Enviar avisos por **correo**, por un servidor SMTP o por Microsoft 365 "
+            "(`notifications.email.method`). También lleva los avisos personales, a la dirección de cada cuenta.",
+        label=_l("Send notifications by email"),
+        page="notifications",
+        words="notificaciones correo email smtp enviar mail"),
+    "notifications.email.method": Field(
+        doc="Cómo se envía el correo: `smtp` (de serie: un servidor de correo saliente) o `graph` (**Microsoft 365** "
+            "con Microsoft Graph, sin SMTP: lo que Microsoft recomienda ahora que retira la autenticación básica "
+            "de SMTP).",
+        label=_l("How the email is sent"),
+        page="notifications",
+        words="correo método smtp microsoft 365 office graph exchange online"),
+    "notifications.email.graph_auth": Field(
+        doc="Con Microsoft 365, con qué se entra: `app` (una aplicación de Entra ID con el permiso `Mail.Send` de "
+            "aplicación y su secreto; envía como el buzón de `notifications.email.sender`) o `user` (alguien inicia "
+            "sesión con la cuenta que envía, desde la página; StorageWeb guarda su token cifrado y envía como ella).",
+        label=_l("Microsoft 365: sign in with"),
+        page="notifications",
+        words="microsoft 365 graph aplicación cuenta iniciar sesión delegado mail.send"),
+    "notifications.email.graph_secret_warn_days": Field(
+        doc="Con Microsoft 365 y `app`: cuántos días antes de que caduque el secreto empieza el aviso del Resumen (y "
+            "la barra del secreto se pone en ámbar), de 1 a 365. Como `auth.entra.secret_warn_days` del inicio de "
+            "sesión.",
+        label=_l("Warn before the secret expires (days)"),
+        page="notifications",
+        words="microsoft 365 secreto caducidad aviso días renovar"),
+    "notifications.email.graph_tenant": Field(
+        doc="Con Microsoft 365: el tenant de Entra ID (su GUID o su dominio, `empresa.onmicrosoft.com`). Lo rellena "
+            "*Registrar la aplicación en Entra ID*.",
+        label=_l("Tenant ID"),
+        page="notifications",
+        words="microsoft 365 tenant inquilino entra"),
+    "notifications.email.graph_client_id": Field(
+        doc="Con Microsoft 365 y `app`: el *Application (client) ID* de la aplicación de Entra ID que envía. Lo "
+            "rellena *Registrar la aplicación en Entra ID*.",
+        label=_l("Application (client) ID"),
+        page="notifications",
+        words="microsoft 365 client id aplicación entra"),
+    "notifications.email.graph_user_tenant": Field(
+        doc="Con Microsoft 365 y `user`: el tenant de la aplicación propia con que se inicia sesión con la cuenta (su "
+            "GUID o su dominio). Lo rellena *Registrarla en Entra ID* del modo cuenta; aparte de `graph_tenant`.",
+        label=_l("Tenant of the sign-in application"),
+        page="notifications",
+        words="microsoft 365 tenant cuenta aplicación propia iniciar sesión"),
+    "notifications.email.graph_user_client_id": Field(
+        doc="Con Microsoft 365 y `user`: el *Application (client) ID* de la aplicación propia con que se inicia sesión "
+            "con la cuenta (solo `Mail.Send` y `offline_access` delegados, sin secreto). Vacío = el cliente público de "
+            "Microsoft («Microsoft Graph Command Line Tools»). Aparte de `graph_client_id` (la del modo `app`): cada "
+            "modo conserva la suya.",
+        label=_l("Sign-in application (client) ID"),
+        page="notifications",
+        words="microsoft 365 client id cuenta aplicación propia iniciar sesión cliente público"),
+    "notifications.email.graph_user_app_name": Field(
+        doc="El nombre en Entra ID de esa aplicación propia, para enseñarlo junto a su identificador. No se escribe en "
+            "la web: lo guarda *Registrarla en Entra ID* (una registrada a mano no lo tiene).",
+        label=_l("Name of the sign-in application"),
+        page="notifications",
+        words="microsoft 365 nombre aplicación propia iniciar sesión",
+        managed=True),
+    "notifications.email.graph_client_secret": Field(
+        doc="Con Microsoft 365 y `app`: el secreto de esa aplicación. Nunca se muestra en la web.",
+        label=_l("Client secret"),
+        page="notifications",
+        words="microsoft 365 secreto client secret"),
+    "notifications.email.graph_secret_expires": Field(
+        doc="Con Microsoft 365 y una aplicación: cuándo caduca su secreto (ISO 8601). No se escribe en la web: la "
+            "guardan *Registrar la aplicación en Entra ID* y *Renovar el secreto*, y *Reparar la aplicación* la lee de "
+            "Entra ID (el secreto pegado a mano se reconoce por sus tres primeros caracteres). Con ella se avisa en el "
+            "Resumen 30 días antes.",
+        label=_l("The secret expires on"),
+        page="notifications",
+        words="microsoft 365 secreto caducidad caduca expira renovar",
+        managed=True),
+    "notifications.email.graph_secret_months": Field(
+        doc="Meses que vale un secreto que crea StorageWeb para la aplicación de correo (registrar, renovar, "
+            "reparar); 24 de serie. El portal de Entra ofrece hasta 24, pero por la API pueden durar más (hasta 1200 "
+            "aquí); si las directivas del tenant piden menos, pon ese número. El asistente de registro lo pregunta y "
+            "lo guarda.",
+        label=_l("Months a new secret lasts"),
+        page="notifications",
+        words="microsoft 365 secreto meses duración caducidad"),
+    "notifications.email.host": Field(
+        doc="El servidor de correo saliente (SMTP): `smtp.office365.com`, `smtp.gmail.com`, el relé de la empresa…",
+        label=_l("SMTP server"),
+        page="notifications",
+        words="smtp servidor correo host relay office365 gmail"),
+    "notifications.email.port": Field(
+        doc="Puerto del servidor SMTP: 587 con STARTTLS, 465 con TLS directo, 25 sin cifrar.",
+        label=_l("Port"),
+        page="notifications",
+        words="smtp puerto port 587 465 25"),
+    "notifications.email.security": Field(
+        doc="Cómo se protege la conexión: `starttls` (de serie: se cifra tras conectar, puerto 587), `tls` (cifrada "
+            "desde el principio, puerto 465) o `none` (sin cifrar: solo a un relé de la red interna).",
+        label=_l("Connection security"),
+        page="notifications",
+        words="smtp tls starttls ssl cifrado seguridad"),
+    "notifications.email.username": Field(
+        doc="Usuario del servidor SMTP; vacío = sin autenticación (un relé que acepta por IP).",
+        label=_l("SMTP user"),
+        page="notifications",
+        words="smtp usuario login autenticación"),
+    "notifications.email.password": Field(
+        doc="Contraseña (o contraseña de aplicación) del usuario SMTP. Nunca se muestra en la web.",
+        label=_l("SMTP password"),
+        page="notifications",
+        words="smtp contraseña password clave"),
+    "notifications.email.sender": Field(
+        doc="La dirección del remitente (`storageweb@empresa.es`): con SMTP, una que el servidor deje usar a ese "
+            "usuario; con Microsoft 365 y una aplicación, el buzón como el que se envía. Con la cuenta conectada se "
+            "envía como ella. Como nombre se pone el de la aplicación (`app_name`).",
+        label=_l("Sender address"),
+        page="notifications",
+        words="remitente from sender dirección correo"),
+    "notifications.email.to": Field(
+        doc="A quién van los avisos para la administración: una lista de direcciones (un buzón compartido, una lista "
+            "de distribución…). Si son varias, cada una en copia oculta.",
+        label=_l("Send to"),
+        page="notifications",
+        words="destinatarios para to correo direcciones lista"),
+    "notifications.email.admins": Field(
+        doc="Enviar también los avisos para la administración a cada administrador (rol `admin`, cuenta habilitada) "
+            "que tenga un correo en su cuenta.",
+        label=_l("Also to the administrators"),
+        page="notifications",
+        words="administradores admins correo destinatarios"),
+    "notifications.email.tls_verify": Field(
+        doc="Comprobar el certificado del servidor SMTP. Desactivarlo solo con un servidor interno con certificado "
+            "propio.",
+        label=_l("Check the certificate of the SMTP server"),
+        page="notifications",
+        words="smtp tls certificado verificar"),
+    "notifications.teams.enabled": Field(
+        doc="Publicar los avisos en un canal de **Microsoft Teams**, como tarjetas, con un flujo de *Workflows* "
+            "(`notifications.teams.url`).",
+        label=_l("Send notifications to Microsoft Teams"),
+        page="notifications",
+        words="teams microsoft canal workflows power automate webhook"),
+    "notifications.teams.url": Field(
+        doc="La dirección del flujo *Publicar en un canal cuando se recibe una solicitud de webhook* de Workflows (en "
+            "el canal: *⋯ → Workflows*). Empieza por `https://` y lleva su firma: nunca se muestra en la web.",
+        label=_l("Address of the Teams workflow"),
+        page="notifications",
+        words="teams workflows url dirección webhook flujo"),
+    "notifications.telegram.enabled": Field(
+        doc="Enviar los avisos por **Telegram** con un bot (`notifications.telegram.token`) a los chats de "
+            "`notifications.telegram.chats`.",
+        label=_l("Send notifications to Telegram"),
+        page="notifications",
+        words="telegram bot chat grupo canal mensaje"),
+    "notifications.telegram.token": Field(
+        doc="El token del bot que da @BotFather al crearlo (`123456789:AA…`). Nunca se muestra en la web.",
+        label=_l("Token of the bot"),
+        page="notifications",
+        words="telegram bot token botfather"),
+    "notifications.telegram.chats": Field(
+        doc="A qué chats escribe el bot: el número de una persona o de un grupo (los grupos empiezan por `-`, los "
+            "supergrupos por `-100`) o `@nombre` de un canal público. El bot tiene que estar en el grupo o el canal, "
+            "y una persona tiene que haberle escrito antes. *Buscar chats* en la página enseña los que le han "
+            "escrito.",
+        label=_l("Chats"),
+        page="notifications",
+        words="telegram chat id grupo canal destinatarios"),
+    "notifications.telegram.quiet": Field(
+        doc="Los avisos que no son urgentes llegan sin sonido (``disable_notification``): solo suenan los que piden "
+            "atención ya (una IP bloqueada, una copia que falla…). Activado de serie.",
+        label=_l("Without sound unless urgent"),
+        page="notifications",
+        words="telegram sonido silencio silencioso notificación urgente"),
+    "notifications.telegram.topics": Field(
+        doc="En un grupo de Telegram con temas, a qué tema va cada tipo de aviso de la administración: "
+            "`{\"security\": 12, \"system\": 15}` (`security`, `accounts`, `system`, `overview`). El número del tema "
+            "es el que se ve en el enlace de un mensaje suyo (`t.me/c/…/<tema>/…`). Lo que no tiene tema va al "
+            "general; se aplica a los chats que son grupos con temas (con varios, los mismos números).",
+        label=_l("Topics"),
+        page="notifications",
+        words="telegram temas topics foro grupo hilo"),
+    "notifications.telegram.personal": Field(
+        doc="También los avisos personales por Telegram, a quien vincule su Telegram en *Mi perfil → "
+            "Notificaciones* (con el bot de `token`). Activado de serie.",
+        label=_l("Personal notices by Telegram too"),
+        page="notifications",
+        words="telegram personal perfil vincular avisos personales"),
+    "notifications.webhook.enabled": Field(
+        doc="Enviar los avisos como JSON por POST a una dirección propia (un programa, n8n, Home Assistant, Slack o "
+            "Discord con un adaptador…). El formato, en la guía de Notificaciones.",
+        label=_l("Send notifications to a webhook"),
+        page="notifications",
+        words="webhook json post http integración n8n slack discord"),
+    "notifications.webhook.url": Field(
+        doc="La dirección del webhook (`https://…`; `http://` solo en la red interna). Nunca se muestra en la web: "
+            "suele llevar un token.",
+        label=_l("Address of the webhook"),
+        page="notifications",
+        words="webhook url dirección endpoint"),
+    "notifications.webhook.secret": Field(
+        doc="Si se rellena, cada envío va firmado: `X-StorageWeb-Signature: sha256=<HMAC-SHA256 de «<marca>.<cuerpo>» "
+            "con este secreto>` y `X-StorageWeb-Timestamp: <marca>` (segundos Unix), para que quien lo recibe "
+            "compruebe que viene de aquí. Nunca se muestra en la web.",
+        label=_l("Signing secret"),
+        page="notifications",
+        words="webhook firma secreto hmac signature"),
+    "notifications.webhook.tls_verify": Field(
+        doc="Comprobar el certificado del webhook (`https://`). Desactivarlo solo con un servidor interno con "
+            "certificado propio.",
+        label=_l("Check the certificate of the webhook"),
+        page="notifications",
+        words="webhook tls certificado verificar"),
+    "notifications.events": Field(
+        doc="Qué canales reciben cada aviso para la administración, solo los que cambian respecto a lo de serie: "
+            "`{\"ip_banned\": [\"email\", \"teams\"], \"user_created\": []}`. Los avisos y a dónde van de serie, "
+            "en la guía de Notificaciones.",
+        label=_l("What is notified, and where"),
+        page="notifications",
+        words="notificaciones eventos avisos matriz canales qué se avisa"),
+    "notifications.personal": Field(
+        doc="Avisar a cada persona de lo suyo (archivos recibidos en sus buzones, enlaces que caducan, inicios de "
+            "sesión desde una dirección nueva, cambios en su seguridad, cuota casi llena), por correo a la dirección de "
+            "su cuenta o por Telegram si lo vinculó (`notifications.telegram.personal`). Cada una elige en *Mi perfil → "
+            "Notificaciones* cuáles y por qué canal. Necesita el correo o Telegram encendidos.",
+        label=_l("Personal notifications"),
+        page="notifications",
+        words="notificaciones personales usuarios correo perfil avisos propios"),
+    "notifications.personal_off": Field(
+        doc="Los avisos personales que no se ofrecen (sus nombres, como `link_download`): nadie los recibe ni los ve "
+            "en su perfil.",
+        label=_l("Personal notifications not offered"),
+        page="notifications",
+        words="notificaciones personales apagar ofrecer"),
     "metrics.enabled": Field(
         doc="Publicar métricas para Prometheus en `/metrics` (peticiones, subidas y descargas, inicios de sesión, IPs "
             "bloqueadas, espacio de las carpetas, ubicaciones remotas…).",
@@ -818,6 +1061,30 @@ def field(path: str) -> Field | None:
     if path.startswith("storage.shares"):
         return FIELDS["storage.shares"]
     return None
+
+
+def is_managed(path: str) -> bool:
+    """El valor lo guarda StorageWeb (p. ej. la caducidad de un secreto, leída de Entra ID): la web lo enseña pero no
+    lo marca como cambiado, no lo cuenta en la página ni deja restablecerlo."""
+    info = field(path)
+    return bool(info and info.managed)
+
+
+def is_change(path: str, default) -> bool:
+    """Si un valor distinto del de serie se enseña como un cambio («modificado», Restablecer y el contador de su
+    página). No lo que guarda StorageWeb (``managed``), ni lo escrito en un campo cuyo valor de serie es vacío (un
+    texto o una lista): Restablecer solo lo borraría, y eso se hace en el propio campo. Tampoco un secreto (vacío de
+    serie): configurado no es un cambio; tiene su propio *Borrar* (:func:`is_secret`), porque en blanco quiere decir
+    «conservar». Un diccionario vacío de serie (la matriz de avisos, la programación) no es «sin valor»: cada clave
+    tiene el suyo."""
+    if is_managed(path) or path in SECRET_PATHS:
+        return False
+    return default not in ("", None, [])
+
+
+def is_secret(path: str) -> bool:
+    """Un secreto (se guarda cifrado y nunca vuelve a la página): en vez de Restablecer, *Borrar*."""
+    return path in SECRET_PATHS
 
 
 def label(path: str) -> str:

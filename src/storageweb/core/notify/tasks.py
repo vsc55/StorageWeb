@@ -1,0 +1,158 @@
+"""Lo que las notificaciones miran solas: los avisos del Resumen (nuevos, que empeoran, que siguen pendientes o que
+se resuelven), los enlaces que caducan pronto, la cuota casi llena y el historial viejo; y el aviso del Resumen
+cuando un canal no entrega."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from posixpath import basename
+from sqlite3 import Connection
+
+from ...clock import iso_ago, iso_in, now_iso, utcnow
+from ...i18n import N_, _, _l, ngettext
+from .. import alerts, links, maintenance
+from ..alerts import alert, source
+from . import already, channels, delivery, personal, render
+from . import admin as notify_admin
+from .events import CHANNEL_LABELS
+
+# En maintenance_state: los avisos del Resumen vistos (nivel, desde, último envío). No el nombre de la tarea: con ese
+# apunta el mantenimiento cuándo corrió
+STATE_KEY = "notify_alerts_seen"
+KEEP_DAYS = 30                      # el historial de las notificaciones
+LINK_DAYS = 2                       # se avisa de un enlace que caduca en menos de tantos días
+QUOTA_DAYS = 7                      # la cuota casi llena se vuelve a avisar, como mucho, cada tantos días
+SEVERITY = {"danger": 2, "warn": 1}
+
+
+@maintenance.task("notify_alerts", minutes=5, needs=channels.any_enabled, page="notifications", order=58, icon="bell",
+                  group="monitoring", details="notifications",
+                  label=_l("Notifications"),
+                  hint=_l("Notifies the new warnings of the Overview (and reminds the pending ones) and the share links "
+                          "about to expire, and deletes the notification history older than 30 days."))
+def _watch(conn: Connection, cfg: dict, run) -> None:
+    new, worse, reminders, resolved = watch_alerts(conn, cfg)
+    expiring = expiring_links(conn)
+    purged = delivery_purge(conn)
+    run.figure("new", new, N_("New warnings notified"))
+    run.figure("worse", worse, N_("Warnings that became urgent"))
+    run.figure("reminders", reminders, N_("Reminders of pending warnings"))
+    run.figure("resolved", resolved, N_("Warnings resolved"))
+    run.figure("links", expiring, N_("Owners told that a link expires soon"))
+    run.figure("purged", purged, N_("Old notifications deleted"), "fixed")
+
+
+def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
+    """Compara los avisos del Resumen (los que piden atención: ``danger`` y ``warn``) con los de la vez anterior y
+    apunta los nuevos, los que pasan a urgentes, los recordatorios (``notifications.remind_hours``) y los resueltos.
+    Se escriben en el idioma de las notificaciones (llegan ya escritos a la cola)."""
+    with render.speaking(delivery.language(cfg), cfg):
+        found = alerts.collect(cfg, cfg, maintenance.state(conn), {}, None)
+    current: dict[str, dict] = {}
+    for item in found:
+        if item["level"] in SEVERITY and SEVERITY[item["level"]] > SEVERITY.get((current.get(item["key"]) or {})
+                                                                                .get("level"), 0):
+            current[item["key"]] = item
+    previous = dict(maintenance.state(conn).get(STATE_KEY) or {})
+    remind = int((cfg.get("notifications") or {}).get("remind_hours") or 0)
+    now, seen = now_iso(), {}
+    counts = {"new": 0, "worse": 0, "reminder": 0, "resolved": 0}
+    for key, item in current.items():
+        before = previous.get(key)
+        note = {"level": item["level"], "title": item["title"], "since": (before or {}).get("since") or now,
+                "sent": (before or {}).get("sent")}
+        state = None
+        if before is None:
+            state = "new"
+        elif SEVERITY[item["level"]] > SEVERITY.get(before.get("level"), 0):
+            state = "worse"
+        elif remind and before.get("sent") and datetime.fromisoformat(before["sent"]) <= utcnow() - timedelta(
+                hours=remind):
+            state = "reminder"
+        if state:
+            notify_admin(conn, "alert", {"kind": "alert", "state": state, "key": key, "title": item["title"],
+                                         "detail": item["detail"], "level": item["level"], "page": item["page"],
+                                         "anchor": item["anchor"], "since": note["since"], "at": now}, ref=key)
+            note["sent"] = now
+            counts[state] += 1
+        seen[key] = note
+    for key, before in previous.items():
+        if key not in current:
+            notify_admin(conn, "alert_resolved", {"kind": "alert", "state": "resolved", "key": key,
+                                                  "title": before.get("title") or key, "level": before.get("level"),
+                                                  "since": before.get("since"), "at": now}, ref=key)
+            counts["resolved"] += 1
+    if seen != previous:
+        maintenance.put_state(conn, STATE_KEY, seen)
+    return counts["new"], counts["worse"], counts["reminder"], counts["resolved"]
+
+
+def expiring_links(conn: Connection) -> int:
+    """A cada dueño, una vez, el enlace suyo que deja de funcionar en menos de :data:`LINK_DAYS` días."""
+    rows = conn.execute("""SELECT * FROM share_links WHERE revoked_at IS NULL AND expires_at IS NOT NULL
+                           AND expires_at > ? AND expires_at <= ?""", (now_iso(), iso_in(days=LINK_DAYS))).fetchall()
+    told = 0
+    for link in rows:
+        ref = f"link:{link['uid']}"
+        if links.state(link) != "ok" or already(conn, "link_expiring", ref, LINK_DAYS + 1, link["user_id"]):
+            continue
+        name = basename(link["rel"].rstrip("/")) or link["rel"] or "/"
+        told += personal(conn, link["user_id"], "link_expiring",
+                         {"kind": "link_expiring", "name": name, "expires": link["expires_at"], "uid": link["uid"],
+                          "at": now_iso()}, ref=ref)
+    return told
+
+
+def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
+    """La carpeta personal de ``username`` llegó al aviso de su cuota (lo mide la tarea ``quota_measure``): se le
+    dice, como mucho, cada :data:`QUOTA_DAYS` días."""
+    from ...db.repositories import users as users_repo  # noqa: PLC0415
+    user = users_repo.get_by_username(conn, username)
+    if user is None or not limit:
+        return False
+    ref = f"quota:{user['uid']}"
+    if already(conn, "quota_near", ref, QUOTA_DAYS, user["id"]):
+        return False
+    return personal(conn, user, "quota_near", {"kind": "quota_near", "used": used, "limit": limit,
+                                              "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, ref=ref)
+
+
+def delivery_purge(conn: Connection) -> int:
+    from ...db.repositories import notifications as repo  # noqa: PLC0415
+    return repo.purge(conn, iso_ago(days=KEEP_DAYS))
+
+
+@source("notifications", order=36)
+def _not_arriving(ctx):
+    """Un canal encendido cuyo último envío falló."""
+    found = []
+    for channel, state in delivery.health(ctx.maint_state).items():
+        if channels.enabled(ctx.cfg, channel) and not state.get("ok", True):
+            found.append(alert("warn", f"notify_{channel}", _("Notifications are not arriving by %(channel)s",
+                                                              channel=CHANNEL_LABELS[channel]),
+                               state.get("error") or "", "notifications", _("See the notifications"),
+                               "notify-history"))
+    return found
+
+
+@source("notifications_secret", order=37)
+def _mail_secret(ctx):
+    """El secreto de la aplicación de Microsoft 365 que envía el correo caduca pronto (o caducó): como el del SSO."""
+    from ...i18n import format_datetime  # noqa: PLC0415
+    from . import m365  # noqa: PLC0415
+    mail = ((ctx.cfg.get("notifications") or {}).get("email") or {})
+    if not mail.get("enabled") or mail.get("method") != "graph" or mail.get("graph_auth") == "user":
+        return []
+    days = m365.secret_days(mail)
+    if days is None or days > m365.warn_days(mail):
+        return []
+    when = format_datetime(mail["graph_secret_expires"])
+    if days < 0:
+        return [alert("danger", "notify_mail_secret", _("The secret of the email application expired on %(date)s",
+                                                        date=when),
+                      _("No notification is sent by email until it is renewed."), "notifications",
+                      _("Renew the secret"), "notify-email")]
+    return [alert("warn", "notify_mail_secret",
+                  ngettext("The secret of the email application expires in %(num)s day",
+                           "The secret of the email application expires in %(num)s days", days),
+                  _("On %(date)s. Renew it from System → Notifications → Email.", date=when), "notifications",
+                  _("Renew the secret"), "notify-email")]

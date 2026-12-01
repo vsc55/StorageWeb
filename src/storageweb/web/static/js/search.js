@@ -126,11 +126,12 @@
       open();
     }
   });
-  document.querySelectorAll("[data-open-search]").forEach(function (box) {
+  // Un componente de la base: también la caja de una página a la que se llega sin recargar (el Resumen)
+  window.SW.component("[data-open-search]", function (box) {
     var field = box.querySelector("input");
     box.addEventListener("submit", function (e) { e.preventDefault(); open(field ? field.value : ""); });
     if (field) {
       field.addEventListener("focus", function () { open(field.value); field.blur(); });
     }
-  });
+  }, { global: true });
 })();

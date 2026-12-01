@@ -133,7 +133,6 @@
     });
   }
 
-  window.SW.onWire(function (root) {
-    root.querySelectorAll(".pw-meter").forEach(wireMeter);
-  });
+  // Un componente: también los campos que llegan después (el modal de contraseña, los paneles)
+  window.SW.component(".pw-meter", wireMeter);
 })();

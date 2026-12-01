@@ -1,6 +1,7 @@
 // Explorador: mover y copiar. El selector de carpeta de destino (botones Mover/Copiar de la barra) y arrastrar
 // filas a una carpeta de la tabla o del árbol (Ctrl o Alt: copiar). Los dos acaban en el mismo formulario
-// (#transfer-form → files.transfer). Necesita el núcleo (app.js, SW.files).
+// (#transfer-form → files.transfer). Necesita el núcleo (app.js, SW.files). El selector (#pick-dest) y la tabla
+// (arrastrar, delegado en ella y en document) son componentes.
 (function () {
   "use strict";
 
@@ -26,7 +27,7 @@
 
   // ------------------------------------------------------------------ el selector de destino
 
-  var picker = document.getElementById("pick-dest");
+  var picker = null;
   var pick = { action: "move", items: [], root: here.root, path: here.path, roots: null };
 
   function encodePath(p) { return p.split("/").filter(Boolean).map(encodeURIComponent).join("/"); }
@@ -131,17 +132,19 @@
     });
   }
 
-  if (picker) {
-    document.getElementById("pick-root").addEventListener("change", function (e) {
+  window.SW.component("#pick-dest", function (dialog, scope) {
+    picker = dialog;
+    scope.later(function () { if (picker === dialog) picker = null; });
+    scope.on(dialog.querySelector("#pick-root"), "change", function (e) {
       pick.root = e.target.value; pick.path = ""; renderPicker();
     });
-    document.getElementById("pick-cancel").addEventListener("click", function () { picker.close(); });
-    document.getElementById("pick-ok").addEventListener("click", function () {
+    scope.on(dialog.querySelector("#pick-cancel"), "click", function () { dialog.close(); });
+    scope.on(dialog.querySelector("#pick-ok"), "click", function () {
       if (!pickAllowed()) return;
-      picker.close();
+      dialog.close();
       submitTransfer(pick.action, pick.items, pick.root, pick.path);
     });
-  }
+  });
 
   files.actions.move = function (sel) { openPicker("move", sel); };
   files.actions.copy = function (sel) { openPicker("copy", sel); };
@@ -151,17 +154,17 @@
   var DRAG_TYPE = "application/x-storageweb-items";
   var dragging = null;
 
-  files.onRow(function (row) {
-    if (row.getAttribute("draggable") !== "true") return;
-    row.addEventListener("dragstart", function (e) {
-      if (!files.checkbox(row).checked) files.selectOnly(row);
-      dragging = files.selected().map(function (r) { return r.dataset.rel; });
-      e.dataTransfer.effectAllowed = "copyMove";
-      e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(dragging));
-      e.dataTransfer.setData("text/plain", files.selected().map(function (r) { return r.dataset.name; }).join("\n"));
-    });
-    row.addEventListener("dragend", function () { dragging = null; });
+  window.SW.component("#file-table", function (table, scope) {
+  scope.on(table, "dragstart", function (e) {
+    var row = e.target.closest && e.target.closest('tr.file-row[draggable="true"]');
+    if (!row) return;
+    if (!files.checkbox(row).checked) files.selectOnly(row);
+    dragging = files.selected().map(function (r) { return r.dataset.rel; });
+    e.dataTransfer.effectAllowed = "copyMove";
+    e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(dragging));
+    e.dataTransfer.setData("text/plain", files.selected().map(function (r) { return r.dataset.name; }).join("\n"));
   });
+  scope.on(table, "dragend", function () { dragging = null; });
 
   function dropTarget(el) {
     var row = el.closest("tr.file-row");
@@ -175,7 +178,7 @@
     document.querySelectorAll(".drop-target").forEach(function (x) { x.classList.remove("drop-target"); });
   }
 
-  window.SW.pageOn(document, "dragover", function (e) {
+  scope.on(document, "dragover", function (e) {
     if (!dragging) return;
     var target = dropTarget(e.target);
     clearTargets();
@@ -186,10 +189,10 @@
     e.dataTransfer.dropEffect = copy ? "copy" : "move";
     target.el.classList.add("drop-target");
   });
-  window.SW.pageOn(document, "dragleave", function (e) {
+  scope.on(document, "dragleave", function (e) {
     if (dragging && e.target.classList && e.target.classList.contains("drop-target")) e.target.classList.remove("drop-target");
   });
-  window.SW.pageOn(document, "drop", function (e) {
+  scope.on(document, "drop", function (e) {
     if (!dragging) return;
     var target = dropTarget(e.target);
     clearTargets();
@@ -198,5 +201,6 @@
     var items = dragging;
     dragging = null;
     submitTransfer(e.ctrlKey || e.altKey ? "copy" : "move", items, target.root, target.path);
+  });
   });
 })();

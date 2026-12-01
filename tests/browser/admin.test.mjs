@@ -58,6 +58,81 @@ test("auditoría: pulsar una línea abre un modal con sus datos", async () => {
   noErrors(page);
 });
 
+test("auditoría: recargar cambia solo las filas de la tabla (la página no se vuelve a montar)", async () => {
+  await page.go(`${BASE}/admin/audit`);
+  await page.waitFor("!!document.querySelector('#audit-tools [data-reload=rows]')");
+  // Lo que no debe cambiar: la página (una marca en ella) y lo escrito en el filtro sin enviar
+  await page.evaluate(`(() => {
+    document.querySelector('.app-main').swMark = 'antes';
+    document.querySelector('input[name=user]').value = 'a medias';
+    window.__oldBody = document.querySelector('table[data-table=audit] tbody');
+  })()`);
+  await page.evaluate("document.querySelector('#audit-tools [data-reload=rows]').click()");
+  await page.waitFor("document.querySelector('table[data-table=audit] tbody') !== window.__oldBody && !document.querySelector('#audit-tools [data-reload].is-busy')");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "antes", "la página es la misma");
+  assert.equal(await page.evaluate("document.querySelector('input[name=user]').value"), "a medias", "el filtro se queda");
+  assert.ok(await page.evaluate("!!document.querySelector('#audit-tools .table-columns')"), "Columnas sigue en su sitio");
+  // Las filas nuevas abren su modal (escuchas delegadas)
+  await page.evaluate("document.querySelector('tr.audit-row').click()");
+  await page.waitFor("document.querySelector('dialog.sw-modal[open] .audit-fields')");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  noErrors(page);
+});
+
+test("componentes: lo que llega sin recargar queda preparado y al cambiar de página no se acumulan", async () => {
+  await page.go(`${BASE}/admin/users?view=list`);
+  await page.waitFor("SW.component.list().includes('#bulk-form')");
+  assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "todo preparado al cargar");
+  const before = await page.evaluate("SW.component.list().length");
+  // Solo las filas, como el botón de recargar: las nuevas quedan preparadas y la selección múltiple las cuenta
+  await page.evaluate(`(() => {
+    window.__usersBody = document.querySelector('table[data-table=users] tbody');
+    SW.nav.rows(document.querySelector('table[data-table=users]'), location.href);
+  })()`);
+  await page.waitFor("!document.contains(window.__usersBody)");
+  assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "las filas nuevas, preparadas");
+  await page.evaluate("document.querySelector('.bulk-check').click()");
+  await page.waitFor("document.getElementById('bulk-form').classList.contains('has-selection')");
+  assert.match(await page.evaluate("document.getElementById('bulk-count').textContent"), /1/);
+  await page.evaluate("document.querySelector('.bulk-check').click()");
+  // Otra página y vuelta, sin recargar: los componentes de una página se van con ella (no se acumulan)
+  await page.evaluate("SW.nav.go('/admin/audit')");
+  await page.waitFor("location.pathname === '/admin/audit' && SW.component.list().includes('table[data-table=audit]')");
+  assert.ok(await page.evaluate("!SW.component.list().includes('#bulk-form')"), "la barra de usuarios ya no está");
+  await page.evaluate("SW.nav.go('/admin/users')");
+  await page.waitFor("location.pathname === '/admin/users' && SW.component.list().includes('#bulk-form')");
+  assert.equal(await page.evaluate("SW.component.list().length"), before, "los mismos que al principio");
+  assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
+  // Las páginas ya convertidas: al cargar, nada sin preparar
+  for (const [path, selector] of [["/f/home/", "#file-table"], ["/trash?view=list", "#trash-search"],
+                                  ["/trash?view=explorer", "#trash-pick"], ["/admin/settings/notifications", ".js-tabs"]]) {
+    await page.go(`${BASE}${path}`);
+    await page.waitFor(`SW.component.list().includes('${selector}')`);
+    assert.deepEqual(await page.evaluate("SW.component.pending()"), [], `todo preparado en ${path}`);
+  }
+  // Paneles: el panel de otra persona llega sin recargar; sus pestañas y su lista quedan preparadas
+  await page.go(`${BASE}/admin/users/panel`);
+  await page.waitFor("!!document.querySelector('.md-list a.md-item:not(.active)')");
+  await page.evaluate(`(() => {
+    window.__oldPage = document.querySelector('.page');
+    document.querySelector('.md-list a.md-item:not(.active)').click();
+  })()`);
+  await page.waitFor("!document.contains(window.__oldPage) && !!document.querySelector('.page .md-detail')");
+  assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "el panel nuevo, preparado");
+  // Llegar sin recargar a páginas con lo suyo (el buscador del Resumen, el editor, el Inicio): preparado igual
+  for (const path of ["/admin", "/home", "/admin/settings/maintenance", "/admin/settings/vulnerabilities"]) {
+    await page.evaluate(`SW.nav.go('${path}')`);
+    await page.waitFor(`location.pathname.startsWith('${path}') && !document.documentElement.classList.contains('is-navigating')`);
+    assert.deepEqual(await page.evaluate("SW.component.pending()"), [], `todo preparado al llegar sin recargar a ${path}`);
+  }
+  await page.evaluate("SW.nav.go('/admin')");
+  await page.waitFor("location.pathname.startsWith('/admin') && !!document.querySelector('[data-open-search] input')");
+  await page.evaluate("document.querySelector('[data-open-search]').requestSubmit()");     // Enter en la caja
+  await page.waitFor("document.getElementById('admin-search').open");
+  await page.evaluate("document.getElementById('admin-search').close()");
+  noErrors(page);
+});
+
 test("ficha de usuario: la barra de guardar sale al cambiar algo y se va al descartar", async () => {
   await page.go(`${BASE}/admin/users`);
   const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
@@ -141,7 +216,7 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
     i.focus(); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   const enter = () => page.evaluate(`document.querySelector('${finder}').dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
-  const menu = "[...document.querySelectorAll('.gp-adder .gp-menu:not([hidden]) .gp-opt')].map((o) => o.textContent).join('|')";
+  const menu = "[...document.querySelectorAll('.gp-adder .combo-menu:not([hidden]) .combo-opt')].map((o) => o.textContent).join('|')";
   // Cada fila: nombre=puede entrar/rol (los campos de verdad: los grupos permitidos y el mapeo)
   const rows = `[...document.querySelectorAll('.gp-table tbody tr[data-key]')].map((r) => r.querySelector('b').textContent + '='
                   + (r.querySelector('input[type=checkbox]').checked ? 'entra' : '-') + '/' + r.querySelector('select').value).join('|')`;
@@ -202,12 +277,12 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   // Lo que ya está sale marcado en el buscador y no se elige otra vez (primero, que el desplegable tenga el grupo:
   // la búsqueda llega 250 ms después de escribir; si falla, el error dice qué había)
   await type("Sis");
-  const menuState = `JSON.stringify({ menu: ${menu}, hidden: document.querySelector('.gp-adder .gp-menu').hidden,
-    done: document.querySelectorAll('.gp-adder .gp-opt.is-done').length, value: document.querySelector('${finder}').value,
+  const menuState = `JSON.stringify({ menu: ${menu}, hidden: document.querySelector('.gp-adder .combo-menu').hidden,
+    done: document.querySelectorAll('.gp-adder .combo-opt.is-done').length, value: document.querySelector('${finder}').value,
     focus: document.activeElement === document.querySelector('${finder}') })`;
   try {
     await page.waitFor(`(${menu}).includes('Sistemas')`, 10000);
-    await page.waitFor("document.querySelector('.gp-adder .gp-menu:not([hidden]) .gp-opt.is-done')", 10000);
+    await page.waitFor("document.querySelector('.gp-adder .combo-menu:not([hidden]) .combo-opt.is-done')", 10000);
   } catch (error) {
     throw new Error(`${error.message}\n  desplegable: ${await page.evaluate(menuState)}`);
   }
@@ -215,7 +290,7 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   // cierra. Solo se cierra si el foco se va a otro sitio de la página (abajo, blur())
   await page.evaluate(`document.querySelector('${finder}').dispatchEvent(new FocusEvent('blur'))`);
   await new Promise((resolve) => setTimeout(resolve, 300));
-  assert.ok(await page.evaluate("!document.querySelector('.gp-adder .gp-menu').hidden"), "sigue abierto");
+  assert.ok(await page.evaluate("!document.querySelector('.gp-adder .combo-menu').hidden"), "sigue abierto");
   await page.evaluate(`document.querySelector('${finder}').blur()`);
   // La × quita la fila de los dos ajustes
   await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);
@@ -498,10 +573,15 @@ test("vulnerabilidades: barra de progreso, segundo plano, volver a verla y la ta
   assert.equal(await page.evaluate(names), "zeta,alfa");
   assert.equal(await page.evaluate("document.querySelector('#advisories details th[data-sort]').getAttribute('aria-sort')"),
     "descending");
-  // «Recargar» de una tabla vuelve a pedir la página: el desplegable de todas las bibliotecas sigue abierto
-  await page.evaluate("document.querySelector('#advisories details').open = true; document.querySelector('#advisories').swOld = 1");
-  await page.evaluate("document.querySelector('#advisories [data-reload]').click()");
-  await page.waitFor("!!document.querySelector('#advisories') && !document.querySelector('#advisories').swOld");
+  // «Recargar» de una tabla cambia solo sus filas: la página no se vuelve a montar y el desplegable sigue abierto
+  await page.evaluate(`(() => {
+    document.querySelector('#advisories details').open = true;
+    document.querySelector('#advisories').swOld = 1;
+    window.__advBody = document.querySelector('#advisories [data-reload]').swTable.tBodies[0];
+    document.querySelector('#advisories [data-reload]').click();
+  })()`);
+  await page.waitFor("window.__advBody && !document.contains(window.__advBody) && !document.querySelector('#advisories [data-reload].is-busy')");
+  assert.equal(await page.evaluate("document.querySelector('#advisories').swOld"), 1, "la misma página");
   assert.ok(await page.evaluate("document.querySelector('#advisories details').open"), "sigue abierto");
   // Los filtros de la lista completa: «solo con una versión más nueva» (aquí, ninguna) y quitarlo
   const rowsShown = "[...document.querySelectorAll('[data-adv-all] tbody tr')].filter((r) => !r.hidden).length";
@@ -520,7 +600,7 @@ test("importar de Entra ID: la lista se forma mientras se escribe, sin pulsar Bu
                                i.value = 'ju'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await page.waitFor("[...document.querySelectorAll('#import-results tbody tr')].some((r) => r.textContent.includes('Juan Pérez'))");
   assert.ok(await page.evaluate("!document.querySelector('#import-results').textContent.includes('Pedro')"));
-  assert.match(await page.evaluate("location.search"), /q=ju/);
+  assert.doesNotMatch(await page.evaluate("location.search"), /q=/, "lo buscado nunca en la URL (va por POST)");
   // La tabla que llega después también se ordena
   assert.ok(await page.evaluate("!!document.querySelector('#import-results th[data-sort] .sort-btn')"));
   await page.evaluate(`(() => { const i = document.querySelector('#import-search input[name=q]');
@@ -830,6 +910,20 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   // Auditoría: el botón Columnas va en la línea de la paginación de arriba, no en una línea aparte
   await page.go(`${BASE}/admin/audit`);
   assert.ok(await page.evaluate("!!document.querySelector('.pager-top #audit-tools .table-columns')"), "Columnas junto a la paginación");
+  // Otra página de la tabla: solo cambian las filas y la paginación (la página es la misma); atrás, igual. De 10 en
+  // 10 (lo más pequeño de «Por página»), para que haya más de una página
+  await page.go(`${BASE}/admin/audit?per_page=10`);
+  await page.evaluate(`(() => {
+    document.querySelector('.app-main').swMark = 'auditoria';
+    window.__first = document.querySelector('tr.audit-row').dataset.entry;
+    document.querySelector('.pager-top a[rel=next]').click();
+  })()`);
+  await page.waitFor("new URLSearchParams(location.search).get('page') === '2' && document.querySelector('tr.audit-row').dataset.entry !== window.__first");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "auditoria", "la página no se vuelve a montar");
+  assert.match(await page.evaluate("document.getElementById('pager-top-pages').textContent"), /2/);
+  await page.evaluate("history.back()");
+  await page.waitFor("!new URLSearchParams(location.search).get('page') && document.querySelector('tr.audit-row').dataset.entry === window.__first");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "auditoria", "atrás, tampoco");
   // En el navegador: una tabla sin páginas (Sistema → Información) se ordena y se le da la vuelta
   await page.go(`${BASE}/admin/settings/system`);
   const result = await page.evaluate(`(() => {
@@ -858,4 +952,220 @@ test("Resumen: las cinco vistas se abren desde su selector, con las barras pinta
     assert.ok(await page.evaluate("[...document.querySelectorAll('.overview [data-percent]')].every((s) => s.style.width !== '')"));
     noErrors(page);
   }
+});
+
+test("un borrador no pisa lo que se guardó después por otro lado (registrar una aplicación, otra pestaña…)", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  const set = (name, value) => `(() => { const i = document.querySelector('[name=${name}]'); i.value = '${value}';
+    i.dispatchEvent(new Event('input', {bubbles: true})); i.dispatchEvent(new Event('change', {bubbles: true})); })()`;
+  await page.evaluate(set("notify_remind_hours", "48"));
+  await page.evaluate(set("notify_language", "en"));
+  await page.waitFor("document.querySelectorAll('form .is-dirty').length === 2");
+  // Por detrás (como el registro en Entra ID, que guarda solo): otro valor guardado en uno de los dos campos
+  const saved = await page.evaluate(`(async () => {
+    const data = new FormData(document.querySelector('form.settings-form'));
+    data.set('notify_remind_hours', '12'); data.set('notify_language', '');
+    const r = await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'});
+    return r.type === 'opaqueredirect' || r.status === 302; })()`);
+  assert.ok(saved, "guardado por detrás");
+  await page.go(`${BASE}/admin/settings/files`);
+  await page.go(`${BASE}/admin/settings/notifications`);
+  await page.waitFor("!!document.querySelector('[name=notify_remind_hours]')");
+  assert.equal(await page.evaluate("document.querySelector('[name=notify_remind_hours]').value"), "12",
+    "el campo cambiado en el servidor enseña lo guardado");
+  assert.equal(await page.evaluate("document.querySelector('[name=notify_language]').value"), "en",
+    "lo demás del borrador sigue");
+  assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 1);
+  // Lo deja como estaba: descarta el borrador y vuelve a guardar las 24 h de serie
+  await page.evaluate(`(async () => {
+    localStorage.removeItem('sw-drafts:' + SW.csrf);
+    const data = new FormData(document.querySelector('form.settings-form'));
+    data.set('notify_remind_hours', '24'); data.set('notify_language', '');
+    await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'}); })()`);
+  noErrors(page);
+});
+
+test("Entra ID: registrar la aplicación abre su modal en la tarjeta (sin ir a otra página) y vuelve a lo de serie", async () => {
+  await page.go(`${BASE}/admin/settings/auth`);
+  await page.evaluate("window.__misma = 1");
+  // Con la aplicación ya configurada (este servidor), «Registrar» no sale: sale «Desvincular la aplicación»
+  assert.ok(await page.evaluate("!document.querySelector('.state-actions [data-device-setup=entra-register-setup]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('.state-actions [form=entra-unlink-form]')"));
+  // El modal, como lo abre su botón (sin aplicación configurada)
+  await page.evaluate(`(() => { const a = document.createElement('a'); a.href = '#'; a.id = 'opener-test';
+    a.dataset.deviceSetup = 'entra-register-setup'; document.querySelector('.state-actions').appendChild(a); })()`);
+  const opener = "document.getElementById('opener-test')";
+  await page.evaluate(`${opener}.click()`);
+  await page.waitFor("document.getElementById('entra-register-setup').open");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin ir a otra página");
+  const name = "document.querySelector('#entra-register-setup [name=app_name]')";
+  const serie = await page.evaluate(`${name}.value`);
+  assert.ok(serie && await page.evaluate("!!document.querySelector('#entra-register-setup [name=app_roles]')"));
+  await page.evaluate(`${name}.value = 'Otra cosa'`);
+  await page.evaluate("document.querySelector('#entra-register-setup [data-close-dialog]').click()");
+  await page.evaluate(`${opener}.click()`);
+  await page.waitFor("document.getElementById('entra-register-setup').open");
+  assert.equal(await page.evaluate(`${name}.value`), serie, "cada vez, lo de serie");
+  await page.evaluate("document.getElementById('entra-register-setup').close()");
+  noErrors(page);
+});
+
+test("una confirmación con data-confirm-points: la pregunta de título y lo que pasará en una lista", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  await page.evaluate("document.getElementById('m365-unlink-form').requestSubmit()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .sw-modal-points')");
+  assert.equal(await page.evaluate("document.querySelector('dialog.sw-modal[open] .sw-modal-title').textContent"), "¿Desvincular la aplicación?");
+  assert.equal(await page.evaluate("document.querySelectorAll('dialog.sw-modal[open] .sw-modal-points li').length"), 3);
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=cancel]').click()");
+  await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
+  noErrors(page);
+});
+
+test("modo Cuenta guardado: cambiar «Enviar a» saca la barra de guardar", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  const save = (method, auth) => page.evaluate(`(async () => {
+    const data = new FormData(document.querySelector('form.settings-form'));
+    data.set('email_method', '${method}'); data.set('email_graph_auth', '${auth}'); data.set('email_signin_app', 'public');
+    const r = await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'});
+    return r.type === 'opaqueredirect' || r.status === 302; })()`);
+  assert.ok(await save("graph", "user"), "guardado en modo cuenta");
+  await page.go(`${BASE}/admin/settings/notifications`);
+  assert.ok(await page.evaluate("document.querySelector('input[name=email_graph_auth][value=user]').checked"));
+  const to = "document.querySelector('[name=email_to]').nextElementSibling.querySelector('.tags-input')";
+  await page.evaluate(`(() => { const i = ${to}; i.value = 'ops@example.com';
+    i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); })()`);
+  await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
+  await page.waitFor("!document.querySelector('[data-save-bar]').classList.contains('is-idle')");
+  // Lo deja como estaba
+  await page.evaluate("localStorage.removeItem('sw-drafts:' + SW.csrf)");
+  assert.ok(await save("smtp", "app"));
+  noErrors(page);
+});
+
+test("F5 enseña lo guardado: ni lo elegido sin guardar ni un campo cambiado se quedan al recargar", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  // La tarjeta del modo cuenta es un ajuste: elegirla es un cambio sin guardar
+  const own = "document.querySelector('input[name=email_signin_app][value=own]')";
+  await page.evaluate(`${own}.click()`);
+  assert.ok(await page.evaluate(`${own}.checked`));
+  await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
+  // Y un campo del formulario cambiado sin guardar
+  await page.evaluate(`(() => { const i = document.querySelector('[name=notify_remind_hours]'); i.value = '7';
+    i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  // F5 de verdad (la recarga del navegador, que restaura lo que había en los campos; location.reload() no lo hace)
+  await page.markPrevious();
+  await page.send("Page.reload", {});
+  await page.newDocument();
+  await page.waitFor("!!document.querySelector('[name=notify_remind_hours]')");
+  assert.ok(await page.evaluate("document.querySelector('input[name=email_signin_app][value=public]').checked"), "lo guardado");
+  assert.equal(await page.evaluate("document.querySelector('[name=notify_remind_hours]').value"), "24");
+  assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 0);
+  noErrors(page);
+});
+
+test("la notificación de prueba se envía sin recargar la página y su resultado sale como aviso", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  await page.evaluate("window.__misma = 1");
+  // Teams sin configurar: sin botón de prueba (no tendría con qué enviar); su formulario, si se envía, lo dice en un
+  // aviso y la página es la misma
+  assert.ok(await page.evaluate("!document.querySelector('button[form=notify-test-teams]')"), "sin botón hasta configurarlo");
+  await page.evaluate("document.getElementById('notify-test-teams').requestSubmit()");
+  await page.waitFor("!!document.querySelector('.toast-error')");
+  assert.match(await page.evaluate("document.querySelector('.toast-error').textContent"), /todavía no está configurado/);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
+  // «Enviar a» son etiquetas de correo: una dirección con Intro se añade; algo que no lo es, no
+  const to = "document.querySelector('[name=email_to]').nextElementSibling.querySelector('.tags-input')";
+  assert.ok(await page.evaluate(`!!${to} && ${to}.getAttribute('role') === 'combobox'`), "con buscador");
+  // Buscar por el nombre: el desplegable ofrece la cuenta con su dirección; elegirla la añade
+  await page.evaluate(`(() => { const i = ${to}; i.focus(); i.value = 'luis'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await page.waitFor("[...document.querySelectorAll('.tags .combo-menu:not([hidden]) .combo-opt')].some((o) => o.textContent.includes('luis@example.com'))", 10000);
+  await page.evaluate("[...document.querySelectorAll('.tags .combo-menu .combo-opt')].find((o) => o.textContent.includes('luis@example.com')).click()");
+  assert.match(await page.evaluate("document.querySelector('[name=email_to]').value"), /luis@example\.com/);
+  // El remitente, un campo suelto: también busca, y lo buscado nunca va en la URL (es un POST)
+  const sender = "document.querySelector('[name=email_sender]')";
+  await page.evaluate(`(() => { const i = ${sender}; i.focus(); i.value = 'gil'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await page.waitFor(`!!${sender}.closest('.combo-holder').querySelector('.combo-menu:not([hidden]) .combo-opt')`, 10000);
+  await page.evaluate(`${sender}.closest('.combo-holder').querySelector('.combo-opt').click()`);
+  assert.equal(await page.evaluate(`${sender}.value`), "luis@example.com");
+  const typeIn = (text) => page.evaluate(`(() => { const i = ${to}; i.value = ${JSON.stringify(text)};
+    i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); return i.validationMessage; })()`);
+  assert.equal(await typeIn("ops@example.com"), "");
+  assert.match(await page.evaluate("document.querySelector('[name=email_to]').value"), /ops@example\.com/);
+  assert.match(await typeIn("noesuncorreo"), /no es una dirección de correo/);
+  // Escribir para buscar no esconde las que ya están (en las de correo, lo escrito es un nombre, no un filtro)
+  await page.evaluate(`(() => { const i = ${to}; i.value = 'zz'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  assert.ok(await page.evaluate("[...document.querySelector('[name=email_to]').nextElementSibling.querySelectorAll('.tag')].every((x) => !x.hidden)"));
+  // «Chats» de Telegram, también etiquetas: un número o @canal con Intro; otra cosa, no
+  const chats = "document.querySelector('[name=telegram_chats]').nextElementSibling.querySelector('.tags-input')";
+  const chatIn = (text) => page.evaluate(`(() => { const i = ${chats}; i.value = ${JSON.stringify(text)};
+    i.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); return i.validationMessage; })()`);
+  assert.equal(await chatIn("-1001234567890"), "");
+  assert.match(await page.evaluate("document.querySelector('[name=telegram_chats]').value"), /-1001234567890/);
+  assert.match(await chatIn("hola mundo"), /no es un chat/);
+  await page.evaluate(`(() => { ${chats}.value = ''; })()`);
+  await page.evaluate(`(() => { ${to}.value = ''; ${sender}.value = ''; localStorage.removeItem('sw-drafts:' + SW.csrf); })()`);
+  // Renovar una parte con un selector que lleva comas dentro (:is(a, b)): la de ese campo, sin tocar lo demás
+  await page.evaluate("document.querySelector('[name=email_sender]').closest('label').__vieja = 1");
+  await page.evaluate("SW.swapParts(':is(label, .field):has(#f-notifications-email-sender)')");
+  await page.waitFor("!document.querySelector('[name=email_sender]').closest('label').__vieja");
+  assert.equal(await page.evaluate("window.__misma"), 1);
+  // Probar la conexión de Microsoft 365 (aquí, sin configurar): el resultado en una línea, renovada sin recargar
+  await page.evaluate("document.getElementById('m365-check-form').requestSubmit()");
+  await page.waitFor("!!document.querySelector('#notify-email-state [data-check-result]')");
+  assert.equal(await page.evaluate("window.__misma"), 1, "probar la conexión tampoco recarga");
+  // Sus detalles, en un modal que se cierra
+  await page.evaluate("document.querySelector('[data-open-dialog=m365-check-details]').click()");
+  await page.waitFor("document.getElementById('m365-check-details').open");
+  assert.ok(await page.evaluate("document.querySelectorAll('#m365-check-details .check-list li').length > 0"));
+  await page.evaluate("document.querySelector('#m365-check-details [data-close-dialog]').click()");
+  await page.waitFor("!document.getElementById('m365-check-details').open");
+  // Ocultar: se va de la página, sin recargar
+  await page.evaluate("document.querySelector('button[form=m365-check-hide-form]').click()");
+  await page.waitFor("!document.querySelector('[data-check-result]') && !document.getElementById('m365-check-details')");
+  assert.equal(await page.evaluate("window.__misma"), 1);
+  noErrors(page);
+});
+
+test("el inicio de sesión con Microsoft (registrar la aplicación del correo) sale en un modal que se cancela", async () => {
+  await page.go(`${BASE}/admin/settings/notifications`);
+  await page.evaluate("window.__misma = 1");
+  // Primero el paso de cómo será (nombre, solo con una cuenta y el resumen de lo que se crea), en su modal
+  await page.evaluate("document.querySelector('.state-side [data-device-setup]').click()");
+  await page.waitFor("document.getElementById('m365-register-setup').open");
+  const summary = (sel) => `getComputedStyle(document.querySelector('${sel}')).display !== 'none'`;
+  assert.ok(await page.evaluate(summary(".device-setup-app")) && !(await page.evaluate(summary(".device-setup-user"))));
+  // Lo escrito en una vez que se cancela no se queda: al volver a abrirlo, lo de serie
+  const months = "document.querySelector('#m365-register-setup [name=secret_months]')";
+  const serie = await page.evaluate(`${months}.value`);
+  await page.evaluate(`${months}.value = '99'`);
+  await page.evaluate("document.querySelector('#m365-register-setup [data-close-dialog]').click()");
+  await page.evaluate("document.querySelector('.state-side [data-device-setup]').click()");
+  await page.waitFor("document.getElementById('m365-register-setup').open");
+  assert.equal(await page.evaluate(`${months}.value`), serie, "vuelve a lo de serie");
+  // Desde «Cuenta»: pulsar la tarjeta «Una aplicación propia» solo la elige y activa su botón (no abre nada); el
+  // botón abre el de solo iniciar sesión con una cuenta
+  await page.evaluate("document.getElementById('m365-register-setup').close()");
+  const own = "document.querySelector('input[name=email_signin_app][value=own]')";
+  const ownButton = `${own}.closest('.notify-choice').querySelector('[data-choice-action]')`;
+  assert.ok(await page.evaluate(`${ownButton}.disabled`), "desactivado hasta elegirla");
+  await page.evaluate(`${own}.closest('.notify-choice').querySelector('.notify-choice-title').click()`);
+  assert.ok(await page.evaluate(`${own}.checked && !${ownButton}.disabled`));
+  assert.ok(await page.evaluate("!document.getElementById('m365-register-setup').open"), "elegir no abre el registro");
+  await page.evaluate(`${ownButton}.click()`);
+  await page.waitFor(`document.getElementById('m365-register-setup').open && ${summary(".device-setup-user")} && !(${summary(".device-setup-app")})`);
+  assert.equal(await page.evaluate("document.querySelector('#m365-register-setup [name=delegated_only]').value"), "on");
+  await page.evaluate("document.getElementById('m365-register-setup-form').requestSubmit()");
+  await page.waitFor("!!document.querySelector('#device-flow') && document.querySelector('#device-flow').matches(':modal')");
+  assert.ok(await page.evaluate("!document.getElementById('m365-register-setup').open"), "el primer paso deja paso al código");
+  assert.equal(await page.evaluate("location.pathname"), "/admin/settings/notifications", "en la misma página");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
+  assert.equal(await page.evaluate("document.getElementById('device-code').value"), "CTHMX4422");
+  // Sigue preguntando sin cerrarse (el código no se ha canjeado)
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.ok(await page.evaluate("document.querySelector('#device-flow').open"));
+  // Cancelar: el modal se va y los botones siguen activos para empezar otra vez
+  await page.evaluate("[...document.querySelectorAll('#device-flow button')].find((b) => b.textContent.trim() === 'Cancelar').click()");
+  await page.waitFor("!document.querySelector('#device-flow')");
+  assert.ok(await page.evaluate("!document.querySelector('.state-side [data-device-setup]').disabled"));
+  noErrors(page);
 });

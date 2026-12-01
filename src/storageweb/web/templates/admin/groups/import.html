@@ -12,8 +12,10 @@
   <a class="btn btn-ghost" href="{{ url_for('groups.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
 </div>
 
-<form method="get" action="{{ url_for('groups.import_view') }}" class="card import-search" id="import-search"
+{# Por POST: lo buscado nunca va en la URL (quedaría en los registros del proxy y del servidor) #}
+<form method="post" action="{{ url_for('groups.import_view') }}" class="card import-search" id="import-search"
       data-results="{{ url_for('groups.import_view') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="search" value="1">
   {% if methods|length > 1 %}
   <select name="source" aria-label="{{ _('Sign-in method') }}">
     {% for m in methods %}<option value="{{ m.key }}" {% if m.key == method.key %}selected{% endif %}>{{ m.label }}</option>{% endfor %}

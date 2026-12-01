@@ -86,20 +86,23 @@ ecurso`) |
 | `location_tested` | `info` (`warning` si falla) | Prueba de conexión de una ubicación | `ok` o el error |
 | `location_deleted` | `info` | Ubicación quitada (los archivos se quedan donde estaban) | Dirección |
 | `profile_updated` | `info` | El usuario guarda su perfil | Campos guardados |
-| `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar) o de las piezas del Inicio | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*) |
+| `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*); las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, por canal: `email=<avisos> telegram=<avisos> via=<canales encendidos>` (`-` si ninguno) |
+| `telegram_linked` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | El nombre del chat |
+| `telegram_unlinked` | `info` | La persona desvinculó su Telegram | |
 | `alert_snoozed` | `debug` | Un administrador pospuso un aviso del Resumen (vista *Pendientes*); *target* la clave del aviso | Cuántos días (`7d`) |
 | `alert_unsnoozed` | `debug` | Un administrador volvió a enseñar un aviso que había pospuesto; *target* la clave del aviso | |
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=<n>` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta | |
 | `settings_updated` | `info` | Ajustes web guardados | Sección (`general`, `auth`…) |
-| `entra_app_registered` | `info` | Aplicación creada en Entra ID con *Registrar en Entra ID* (*target* = Client ID) | Tenant |
-| `entra_app_repaired` | `info` | *Reparar automáticamente* revisó la aplicación de Entra ID y arregló lo que faltaba | Lo arreglado (o `-` si nada) |
+| `entra_app_unlinked` | `info` | StorageWeb deja de usar la aplicación de Entra ID del inicio de sesión (*Desvincular la aplicación*): se borran su tenant, su identificador y su secreto y se desactiva Entra ID; la aplicación sigue en Entra ID (*target* = Client ID) |  |
+| `entra_app_registered` | `info` | Aplicación creada en Entra ID con *Registrar en Entra ID* o, para el correo de las notificaciones, *Registrar la aplicación en Entra ID* (*target* = Client ID) | Tenant, o `notifications` |
+| `entra_app_repaired` | `info` | *Reparar automáticamente* revisó la aplicación de Entra ID (la del inicio de sesión o, con detalle `notifications…`, la del correo de las notificaciones) y arregló lo que faltaba | Lo arreglado (o `-` si nada) |
 | `entra_app_register_failed` | `warning` | Falló el registro automático en Entra ID | Motivo |
-| `entra_secret_rotated` | `info` | Secreto de Entra ID renovado con *Renovar secreto* (*target* = Client ID) | Nueva caducidad |
+| `entra_secret_rotated` | `info` | Secreto de Entra ID renovado con *Renovar secreto*, el del inicio de sesión o el de la aplicación de correo de las notificaciones (*target* = Client ID) | Nueva caducidad |
 | `entra_groups_granted` | `info` | Se concedió `Group.Read.All` a la aplicación (*target* = Client ID) |  |
 | `entra_tested` | `info` (`warning` si falla) | Comprobación de la conexión con Entra ID (*Probar la conexión*) | `ok` o `problems` |
-| `entra_flow_started` | `info` | Empezó un inicio de sesión con Microsoft para registrar, reparar o dar permisos a la aplicación (*target* = Client ID) | `register`, `rotate`, `repair` o `grant_groups` |
+| `entra_flow_started` | `info` | Empezó un inicio de sesión con Microsoft para registrar, reparar o dar permisos a la aplicación, o para el correo de las notificaciones (*target* = Client ID) | `register`, `rotate`, `repair`, `grant_groups`, `notifications-register` o `notifications-connect` |
 | `entra_flow_cancelled` | `info` | Se canceló ese inicio de sesión con Microsoft | El mismo tipo |
 | `session_closed` | `info` | Un admin o el propio usuario cerró una sesión; o el servidor, al usarla: llevaba abierta más de `session.max_hours`, o la verificación en dos pasos es ahora obligatoria para la cuenta y no la tiene | IP de la sesión; si la cerró el servidor, `max_age` o `mfa_required` |
 | `sessions_closed` | `info` | Se cerraron varias sesiones: las de un usuario (web o `sessions-close`), todas (*target* `*`), las seleccionadas (`selected`) o las inactivas (`idle>Nh`) | Número de sesiones |
@@ -127,6 +130,10 @@ ecurso`) |
 | `secrets_key_rotated` | `critical` | Clave de los secretos cambiada con `rotate-secrets-key` (*usuario* = `cli`) | Juegos de ajustes vueltos a cifrar |
 | `backup_failed` | `error` | Falló una copia automática | Error |
 | `audit_forward_test` | `info` (`warning` si falla) | Evento de prueba del reenvío al SIEM (*Seguridad → Registro de auditoría*) | `ok` o el error |
+| `notification_test` | `info` (`warning` si falla) | Notificación de prueba de un canal (*Sistema → Notificaciones*), o *Probar la conexión* de Microsoft 365; *objetivo* = `email`, `teams`, `telegram`, `webhook`, `email:m365-check`, `telegram:check` (*Probar conexión* de Telegram, sin enviar nada) o `profile` (*Enviar una prueba* en *Mi perfil → Notificaciones*, a quien la pide) | `ok` o `error: ` y el motivo; en `profile`, cada canal: `email=ok telegram=error: …` |
+| `mail_account_connected` | `info` | Alguien inició sesión con la cuenta de Microsoft 365 que envía el correo de las notificaciones (*Sistema → Notificaciones*; *objetivo* = la cuenta) | El cliente con que inició sesión |
+| `mail_account_disconnected` | `info` | Se desconectó esa cuenta: StorageWeb borra su token (*objetivo* = la cuenta) |  |
+| `mail_app_unlinked` | `info` | El correo deja de usar una aplicación de Entra ID (*objetivo* = su id.): con una cuenta, la propia de iniciar sesión (vuelve el cliente público de Microsoft y la cuenta conectada se desconecta); con `app` en el detalle, la del modo aplicación (se borran tenant, cliente y secreto, y el correo se apaga si iba con ella) | `app` |
 | `backup_offsite` | `info` | Copia enviada fuera del servidor (`maintenance.offsite_location`; *usuario* = `system` si es la automática, `cli` desde `storageweb backup`) | Dirección de la carpeta; `(-N)` si se borraron N copias antiguas de allí |
 | `backup_offsite_failed` | `error` | No se pudo enviar la copia fuera del servidor (la del servidor sí se hizo) | Dirección y error |
 | `backup_fetched` | `info` | Copia traída de la ubicación externa a este servidor, para restaurarla | Dirección de la carpeta |

@@ -125,6 +125,7 @@ nav:
           - Copias de seguridad: administracion/sistema/copias.md
           - Mantenimiento: administracion/sistema/mantenimiento.md
           - Monitorización: administracion/sistema/monitorizacion.md
+          - Notificaciones: administracion/sistema/notificaciones.md
   - Operación:
       - Lista para producción: operacion/produccion.md
       - Solución de problemas: operacion/solucion-problemas.md

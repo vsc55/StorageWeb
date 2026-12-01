@@ -194,9 +194,9 @@ def entra_admin(make_app, monkeypatch):
     app = make_app({"auth": {"entra": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
                                        "secret_expires": "2000-01-01"}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    monkeypatch.setattr(entra_register, "device_start", lambda: {
+    monkeypatch.setattr(entra_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CODE-1", "verification_uri": "https://microsoft.com/devicelogin"})
-    monkeypatch.setattr(entra_register, "device_poll", lambda code: {"access_token": "tok"})
+    monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"access_token": "tok"})
     return app, client, get_csrf(client, "/admin/settings/auth")
 
 
@@ -236,7 +236,7 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
         gc.sync_external(get_db(), uid, "entra", [gid])
     html = client.get("/admin/groups/list").get_data(as_text=True)
     assert "<strong>Sistemas</strong>" in html and f"external_id={gid}" in html
-    assert client.get("/admin/groups/directory/entra/search?q=Sis").get_json()["groups"][0]["name"] == "Sistemas"
+    assert client.post("/admin/groups/directory/entra/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["name"] == "Sistemas"
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert "<strong>Sistemas</strong>" in html
 
@@ -244,19 +244,21 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
 def test_group_picker_endpoints(entra_admin, monkeypatch):
     """Lo que pide el buscador de grupos de la tarjeta de Entra ID: la búsqueda dice si se pudo leer el directorio
     (``readable``) y los App Roles de la aplicación llegan aparte; todo solo para administradores."""
-    app, client, _token = entra_admin
+    app, client, token = entra_admin
     roles = [{"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}]
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: roles)
     assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": roles, "readable": True}
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: None)          # sin Application.Read.All
     assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": [], "readable": False}
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: None)
-    found = client.get("/admin/groups/directory/entra/search?q=Sis").get_json()
+    found = client.post("/admin/groups/directory/entra/search", json={"q": "Sis"},
+                        headers={"X-CSRF-Token": token}).get_json()
     assert found["groups"] == [] and found["readable"] is False
+    assert client.get("/admin/groups/directory/entra/search?q=Sis").status_code == 405    # nunca en la URL
     assert client.get("/admin/groups/directory/nada/roles").status_code == 404
     other, _ = signed_in(app, "pepe", csrf_url=None, role="user")
     assert other.get("/admin/groups/directory/entra/roles").status_code in (302, 403)
-    assert other.get("/admin/groups/directory/entra/search?q=Sis").status_code in (302, 403)
+    assert other.post("/admin/groups/directory/entra/search", json={"q": "Sis"}).status_code in (302, 400, 403)
 
 
 def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
@@ -329,8 +331,10 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
                 "client_secret": "nuevo-secreto", "secret_expires": "2028-11-15T00:00:00+00:00"}
     monkeypatch.setattr(entra_register, "repair_app", repair)
     resp = client.post("/admin/settings/entra/repair", data={"_csrf": token})
-    assert resp.status_code == 302 and "/entra/register" in resp.location
-    assert "Reparar la aplicación en Entra ID" in client.get(resp.location).get_data(as_text=True)
+    # El código, en el modal común sobre la pestaña de Entra ID (no en otra página)
+    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entra")
+    page = client.get(resp.location).get_data(as_text=True)
+    assert 'id="device-flow"' in page and "Reparar la aplicación en Entra ID" in page
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token},
                        headers={"Accept": "application/json"})
     data = resp.get_json()
@@ -341,8 +345,6 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
         assert settings()["auth"]["entra"]["client_secret"] == "nuevo-secreto"
         from storageweb.core import accounts
         assert accounts.last_signin_scopes(get_db(), "entra")["source"] == "consent"
-    html = client.get(data["redirect"]).get_data(as_text=True)
-    assert "Reparado" in html                                          # el resumen llega como aviso
     assert "entra_app_repaired" in client.get("/admin/audit").get_data(as_text=True)
 
 
@@ -353,7 +355,7 @@ def test_cancel_a_repair_goes_back_to_the_entra_tab(entra_admin, monkeypatch):
     results = [{"key": "redirect", "ok": False, "message": "no registrada", "fixable": True}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
     client.post("/admin/settings/entra/test", data={"_csrf": token})
-    assert "/entra/register" in client.post("/admin/settings/entra/repair", data={"_csrf": token}).location
+    assert client.post("/admin/settings/entra/repair", data={"_csrf": token}).location.endswith("#p-entra")
     back = client.post("/admin/settings/entra/register/cancel", data={"_csrf": token})
     assert back.location.endswith("/admin/settings/auth#p-entra")
     client.post("/admin/settings/entra/rotate", data={"_csrf": token})
@@ -361,8 +363,7 @@ def test_cancel_a_repair_goes_back_to_the_entra_tab(entra_admin, monkeypatch):
 
 
 def test_the_details_of_the_test_can_be_hidden(entra_admin, monkeypatch):
-    """La X oculta el detalle de la prueba (al recargar ya no sale); el estado de la cabecera se queda, y probar
-    otra vez lo enseña de nuevo."""
+    """«Ocultar» quita la prueba del estado (al recargar ya no sale), y probar otra vez la enseña de nuevo."""
     _app, client, token = entra_admin
     results = [{"key": "metadata", "ok": True, "message": "El tenant existe y responde"}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
@@ -371,7 +372,7 @@ def test_the_details_of_the_test_can_be_hidden(entra_admin, monkeypatch):
     back = client.post("/admin/settings/entra/test/hide", data={"_csrf": token})
     assert back.location.endswith("/admin/settings/auth#p-entra")
     page = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert "El tenant existe y responde" not in page and "Conexión comprobada" in page
+    assert "El tenant existe y responde" not in page and "data-check-result" not in page
     client.post("/admin/settings/entra/test", data={"_csrf": token})
     assert "El tenant existe y responde" in client.get("/admin/settings/auth").get_data(as_text=True)
 

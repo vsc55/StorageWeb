@@ -54,12 +54,15 @@ def test_search_and_import_before_they_sign_in(entra_app, graph, token_endpoint)
     client, token = _admin(app)
     listing = client.get("/admin/users").get_data(as_text=True)
     assert "Importar de Entra ID" in listing and "/admin/users/import?source=entra" in listing
-    page = client.get("/admin/users/import?source=entra&q=ju").get_data(as_text=True)
+    page = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "q": "ju", "search": "1"}
+                       ).get_data(as_text=True)
     assert "Juan Pérez" in page and "juan@contoso.com" in page and "Técnico · IT" in page and "Pedro" not in page
     assert graph.searched == ["ju"]
     resp = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "q": "ju",
                                                     "external_id": "oid-juan"})
-    assert resp.status_code == 302 and "/admin/users/import" in resp.location
+    assert resp.status_code == 302 and "/admin/users/import" in resp.location and "ju" not in resp.location
+    # Lo buscado vuelve tras importar, sin ir en la URL
+    assert 'value="ju"' in client.get(resp.location).get_data(as_text=True)
     with app.app_context():
         juan = users.get_by_external(get_db(), "entra", "oid-juan")
     # El mismo nombre que le daría Microsoft (en minúsculas), su rol por el mapeo de grupos y sus grupos ya
@@ -69,7 +72,8 @@ def test_search_and_import_before_they_sign_in(entra_app, graph, token_endpoint)
     again = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "external_id": "oid-juan"},
                         follow_redirects=True).get_data(as_text=True)
     assert "ya está importada" in again
-    assert "ya importada" in client.get("/admin/users/import?source=entra&q=ju").get_data(as_text=True)
+    assert "ya importada" in client.post("/admin/users/import", data={
+        "_csrf": token, "source": "entra", "q": "ju", "search": "1"}).get_data(as_text=True)
     # Su primer inicio de sesión entra en ESA cuenta (no crea otra)
     person = app.test_client()
     assert sso_login(person, token_endpoint).status_code == 302
@@ -79,12 +83,17 @@ def test_search_and_import_before_they_sign_in(entra_app, graph, token_endpoint)
 
 def test_live_search_returns_only_the_results(entra_app, graph):
     app = entra_app()
-    client, _token = _admin(app)
+    client, token = _admin(app)
     page = client.get("/admin/users/import").get_data(as_text=True)
     assert 'id="import-results"' in page and "/static/js/admin/directory-import.js" in page
-    part = client.get("/admin/users/import?source=entra&q=ju&partial=1").get_data(as_text=True)
+    assert '<form method="post" action="/admin/users/import" class="card import-search"' in page   # nunca en la URL
+
+    def live(text):
+        return client.post("/admin/users/import", data={"source": "entra", "q": text, "partial": "1", "search": "1"},
+                           headers={"X-CSRF-Token": token}).get_data(as_text=True)
+    part = live("ju")
     assert "Juan Pérez" in part and "<html" not in part and 'name="external_id" value="oid-juan"' in part
-    assert client.get("/admin/users/import?q=j&partial=1").get_data(as_text=True).strip() == ""   # menos de 2 letras
+    assert live("j").strip() == ""                                                                # menos de 2 letras
 
 
 def test_the_browser_only_sends_the_identifier(entra_app, graph):
@@ -113,7 +122,8 @@ def test_name_conflicts_and_linking(entra_app, graph):
     app = entra_app()
     client, token = _admin(app)
     add_user(app, "pedro@contoso.com")                                       # una local con el mismo nombre
-    assert "el nombre ya existe" in client.get("/admin/users/import?source=entra&q=pe").get_data(as_text=True)
+    assert "el nombre ya existe" in client.post("/admin/users/import", data={
+        "_csrf": token, "source": "entra", "q": "pe", "search": "1"}).get_data(as_text=True)
     page = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "external_id": "oid-pedro"},
                        follow_redirects=True).get_data(as_text=True)
     assert "Ya hay una cuenta llamada" in page
@@ -131,7 +141,8 @@ def test_strip_domain_and_unreadable_directory(entra_app, graph, monkeypatch):
     with app.app_context():
         assert users.get_by_external(get_db(), "entra", "oid-juan")["username"] == "juan"
     monkeypatch.setattr(entra_directory, "search_users", lambda ecfg, text, limit=25: None)
-    assert "No se pudo leer el directorio" in client.get("/admin/users/import?q=ju").get_data(as_text=True)
+    assert "No se pudo leer el directorio" in client.post("/admin/users/import", data={
+        "_csrf": token, "q": "ju", "search": "1"}).get_data(as_text=True)
 
 
 def test_not_available_without_entra(make_app):
@@ -144,7 +155,7 @@ def test_not_available_without_entra(make_app):
 def test_import_several_at_once(entra_app, graph):
     app = entra_app()
     client, token = _admin(app)
-    page = client.get("/admin/users/import?source=entra&q=ju").get_data(as_text=True)
+    page = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "q": "ju", "search": "1"}).get_data(as_text=True)
     assert 'form="import-bulk"' in page and 'id="import-bulk"' in page and "Importar las seleccionadas" in page
     resp = client.post("/admin/users/import", data={"_csrf": token, "source": "entra",
                                                     "ids": ["oid-juan", "oid-pedro", "oid-juan", "no-existe"]},
@@ -177,5 +188,5 @@ def test_people_not_assigned_to_the_application(entra_app, graph):
                        follow_redirects=True).get_data(as_text=True)
     assert "importada" in resp and "Sin asignar a la aplicación" in resp                # se importa, con el aviso
     graph.assignment = None                                                              # sin permiso para leerlo
-    page = client.get("/admin/users/import?source=entra&q=pe").get_data(as_text=True)
+    page = client.post("/admin/users/import", data={"_csrf": token, "source": "entra", "q": "pe", "search": "1"}).get_data(as_text=True)
     assert "Application.Read.All" in page

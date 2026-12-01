@@ -73,12 +73,16 @@ def test_the_setup_assistant_is_gone(admin_client):
 def test_test_connection_button(app, admin_client, check_ok):
     client, token = admin_client
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert "Sin comprobar todavía" in html
+    assert 'form="entra-test-form"' not in html                 # sin tenant, nada que probar: primero registrar
     _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="x")
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "Sin comprobar todavía" in html and 'form="entra-test-form"' in html   # en el panel de estado
     resp = client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     assert resp.location.endswith("/admin/settings/auth")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert "Problemas en la última comprobación" in html and "La Redirect URI no está registrada." in html
+    # Una línea con el resultado y el detalle en su modal («Ver detalles»), como en el correo
+    assert "problema en la prueba de conexión" in html and "La Redirect URI no está registrada." in html
+    assert 'data-open-dialog="entra-check-details"' in html and 'id="entra-check-details"' in html
 
 
 def test_settings_require_admin(logged):
@@ -100,13 +104,31 @@ def test_new_secret_is_rechecked_automatically(app, admin_client, monkeypatch):
     client, token = admin_client
     with client.session_transaction() as sess:      # lo que hacen Registrar y Renovar secreto (mark_new_secret)
         import time
-        sess["entra_secret_at"] = time.time()
+        sess["new_secret:entra"] = time.time()
     _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="secreto-nuevo")
     client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert seen[-1] is True
     assert 'id="entra-recheck"' in html and "js/admin/entra.js" in html and 'class="pending"' in html
     with client.session_transaction() as sess:      # pasado el margen, ya no se considera nuevo
-        sess["entra_secret_at"] = 0
+        sess["new_secret:entra"] = 0
     client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     assert seen[-1] is False
+
+
+def test_unlink_the_application(app, admin_client, check_ok):
+    """Con una aplicación configurada, «Registrar» no sale: sale «Desvincular la aplicación», que borra tenant, cliente
+    y secreto y desactiva Entra ID (la aplicación sigue en Entra ID)."""
+    from tests.helpers import last_audit, stored_settings
+    client, token = admin_client
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert 'data-device-setup="entra-register-setup"' in html and 'form="entra-unlink-form"' not in html
+    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="x")
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert 'data-device-setup="entra-register-setup"' not in html and 'form="entra-unlink-form"' in html
+    resp = client.post("/admin/settings/entra/unlink", data={"_csrf": token})
+    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entra")
+    en = stored_settings(app).get("auth", {}).get("entra", {})
+    assert not en.get("tenant_id") and not en.get("client_id") and not en.get("client_secret") and not en.get("enabled")
+    assert last_audit(app, "entra_app_unlinked")["target"] == "c1"
+    assert 'data-device-setup="entra-register-setup"' in client.get("/admin/settings/auth").get_data(as_text=True)

@@ -58,11 +58,22 @@ ROLE_MAPPINGS = APP_ROLE_MAPPINGS      # como se llaman en Entra (se compara sin
 assert ROLE_MAPPINGS == {value: role for value, _label, role in APP_ROLES}
 
 
-def _app_role(value: str, label: str, app_name: str) -> dict:
+def _role_description(role: str, app_name: str) -> str:
+    """Lo que da un App Role de StorageWeb, para su descripción en Entra ID (en el idioma de quien registra)."""
+    if role == "admin":
+        return _("Administrator of %(name)s: everything, including the administration (people, access, security "
+                 "and system).", name=app_name)
+    if role == "user":
+        return _("User of %(name)s: their own files and the shared folders they are given, with the permissions "
+                 "of the User role.", name=app_name)
+    return _("No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder.",
+             name=app_name)
+
+
+def _app_role(value: str, label: str, role: str, app_name: str) -> dict:
     """Un App Role nuevo (para personas) de la aplicación."""
     return {"allowedMemberTypes": ["User"], "displayName": label, "value": value,
-            "description": _("%(role)s of %(name)s", role=label, name=app_name), "id": str(uuid.uuid4()),
-            "isEnabled": True}
+            "description": _role_description(role, app_name), "id": str(uuid.uuid4()), "isEnabled": True}
 # Permisos de aplicación de Graph (ids fijos en todos los tenants): nombres de los grupos, estado y grupos de cada
 # cuenta (revisión periódica, usuarios con más de 200 grupos, importar personas) y leer la propia aplicación (si
 # exige asignación y a quién está asignada: el aviso de Personas → Importar). Solo lectura
@@ -198,20 +209,21 @@ def _claims(access_token: str) -> dict:
 
 # --------------------------------------------------------------------------- código de dispositivo
 
-def device_start() -> dict:
-    """Pide un código. Devuelve user_code, verification_uri, device_code, expires_in, interval."""
-    status, data = _request("POST", f"{DEVICE_AUTHORITY}/devicecode",
-                            form={"client_id": DEVICE_CLIENT_ID, "scope": REGISTER_SCOPES})
+def device_start(scopes: str = REGISTER_SCOPES, client_id: str = DEVICE_CLIENT_ID,
+                 authority: str = DEVICE_AUTHORITY) -> dict:
+    """Pide un código. Devuelve user_code, verification_uri, device_code, expires_in, interval. De serie, para
+    registrar aplicaciones; las notificaciones lo usan para conectar un buzón (``Mail.Send``)."""
+    status, data = _request("POST", f"{authority}/devicecode", form={"client_id": client_id, "scope": scopes})
     if status != 200 or "device_code" not in data:
         raise RegisterError(_message(data) or _("Microsoft did not return a sign-in code."))
     return data
 
 
-def device_poll(device_code: str) -> dict:
+def device_poll(device_code: str, client_id: str = DEVICE_CLIENT_ID, authority: str = DEVICE_AUTHORITY) -> dict:
     """Un intento de canjear el código. Devuelve el cuerpo tal cual (``error`` o ``access_token``)."""
-    _status, data = _request("POST", f"{DEVICE_AUTHORITY}/token", form={
+    _status, data = _request("POST", f"{authority}/token", form={
         "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
-        "client_id": DEVICE_CLIENT_ID, "device_code": device_code})
+        "client_id": client_id, "device_code": device_code})
     return data
 
 
@@ -227,7 +239,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
     warnings: list[str] = []
 
-    roles = [_app_role(value, label, name) for value, label, _role in APP_ROLES] if app_roles else []
+    roles = [_app_role(value, label, role, name) for value, label, role in APP_ROLES] if app_roles else []
     app_body = {
         "displayName": name,
         "signInAudience": "AzureADMyOrg",
@@ -250,9 +262,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
                                     name=name, app_roles=app_roles, require_assignment=require_assignment,
                                     group_read=group_read, warnings=warnings, secret_months=secret_months)
     except RegisterError as exc:
-        raise RegisterError(_("The application %(client)s was created in Entra ID, but setting it up failed: "
-                              "%(error)s. Delete it in the Entra admin center (App registrations) and try again.",
-                              client=client_id, error=exc)) from exc
+        raise _created_but_failed(client_id, exc) from exc
 
 
 def _secret_end(months: int) -> datetime:
@@ -278,10 +288,94 @@ def _find_sp(access_token: str, client_id: str) -> str:
     return sps[0]["id"] if sps else ""
 
 
-def _grant_consent(access_token: str, sp_id: str, graph_sp: str) -> None:
-    """Consentimiento de administrador, para todos, a los permisos de inicio de sesión (``SIGN_IN_SCOPES``)."""
-    _graph("POST", "/oauth2PermissionGrants", access_token, {
-        "clientId": sp_id, "consentType": "AllPrincipals", "resourceId": graph_sp, "scope": " ".join(SIGN_IN_SCOPES)})
+def _ensure_sp(access_token: str, client_id: str, *, lookup: bool = True) -> tuple[str, bool]:
+    """El service principal (la aplicación empresarial) de ``client_id``: el que tiene o uno nuevo. ``(id, creado)``.
+    Recién creada la aplicación (``lookup=False``) no se busca, y crearlo se reintenta: Graph tarda unos segundos en
+    dejar."""
+    if lookup:
+        found = _find_sp(access_token, client_id)
+        if found:
+            return found, False
+    for attempt in range(5):
+        status, data = _request("POST", f"{GRAPH}/servicePrincipals", token=access_token,
+                                body={"appId": client_id, "tags": SP_TAGS})
+        if status in (200, 201):
+            return data.get("id", ""), True
+        if attempt == 4:
+            raise RegisterError(_message(data) or f"HTTP {status}")
+        time.sleep(2)
+    return "", False
+
+
+def _ensure_access(access_token: str, app: dict, wanted: list[tuple[str, str]]) -> bool:
+    """Añade a la aplicación los permisos de Microsoft Graph de ``wanted`` (``(id, "Role" | "Scope")``) que no tenga,
+    sin tocar los demás. True si añadió alguno."""
+    access, graph = _graph_access(app)
+    have = {(a.get("id"), a.get("type")) for a in graph["resourceAccess"]}
+    missing = [w for w in wanted if w not in have]
+    if missing:
+        graph["resourceAccess"] += [{"id": i, "type": kind} for i, kind in missing]
+        _graph("PATCH", f"/applications/{app['id']}", access_token, {"requiredResourceAccess": access})
+    return bool(missing)
+
+
+def _grant_delegated(access_token: str, sp_id: str, graph_sp: str, scopes) -> bool:
+    """Consentimiento de administrador, para todos, a los permisos delegados ``scopes``; si ya hay uno, se le suman los
+    que falten. True si cambió algo."""
+    wanted = list(scopes)
+    grants = _graph("GET", f"/oauth2PermissionGrants?$filter=clientId eq '{sp_id}' and resourceId eq '{graph_sp}'",
+                    access_token).get("value") or []
+    grant = next((g for g in grants if g.get("consentType") == "AllPrincipals"), None)
+    if grant is None:
+        _graph("POST", "/oauth2PermissionGrants", access_token, {
+            "clientId": sp_id, "consentType": "AllPrincipals", "resourceId": graph_sp, "scope": " ".join(wanted)})
+        return True
+    have = (grant.get("scope") or "").split()
+    if set(wanted) <= set(have):
+        return False
+    _graph("PATCH", f"/oauth2PermissionGrants/{grant['id']}", access_token,
+           {"scope": " ".join(sorted(set(have) | set(wanted)))})
+    return True
+
+
+def _note(steps: list[dict] | None, message: str, ok: bool | None = True) -> None:
+    """Apunta un paso de registrar o reparar como los resultados de la comprobación (``key``, ``ok``, ``message``): la
+    lista que enseña el modal al terminar."""
+    if steps is not None:
+        steps.append({"key": f"step{len(steps)}", "ok": ok, "message": message})
+
+
+def _step(warnings: list[str], what: str, action, steps: list[dict] | None = None) -> None:
+    """Un arreglo de «Reparar»: si falla, queda en ``warnings`` y se sigue con los demás. Cada uno, en ``steps``."""
+    try:
+        action()
+    except (RegisterError, KeyError, IndexError, TypeError) as exc:
+        warnings.append(_("%(what)s: %(error)s", what=what, error=exc))
+        _note(steps, _("%(what)s: %(error)s", what=what, error=exc), False)
+        return
+    _note(steps, what)
+
+
+def secret_expiry(app: dict, secret: str) -> str:
+    """Cuándo caduca ``secret`` entre los secretos de la aplicación (``passwordCredentials``): Graph guarda sus tres
+    primeros caracteres en ``hint``. ``""`` si no es ninguno de ellos."""
+    found = [c.get("endDateTime") or "" for c in app.get("passwordCredentials") or []
+             if secret and c.get("hint") and secret.startswith(c["hint"])]
+    return max(found) if found else ""
+
+
+def _read_expiry(app: dict, secret: str, result: dict) -> None:
+    """Para «Reparar»: la caducidad del secreto guardado, leída de la aplicación (si lo hicieron a mano, no se sabía)."""
+    expires = secret_expiry(app, secret)
+    if not expires:
+        raise RegisterError(_("the saved secret is not among the secrets of the application"))
+    result["secret_expires"] = expires
+
+
+def _created_but_failed(client_id: str, exc: Exception) -> RegisterError:
+    return RegisterError(_("The application %(client)s was created in Entra ID, but setting it up failed: %(error)s. "
+                           "Delete it in the Entra admin center (App registrations) and try again.",
+                           client=client_id, error=exc))
 
 
 def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_id: str, admin_oid: str,
@@ -289,57 +383,176 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
                          group_read: bool, warnings: list[str], secret_months: int = SECRET_MONTHS) -> dict:
     """Lo que va después de crear la aplicación: secreto, API para VS Code, service principal, consentimiento y rol
     de admin."""
+    steps: list[dict] = []
+    _note(steps, _("Application created in Entra ID"))
     secret = _add_secret(access_token, object_id, name, secret_months)
+    _note(steps, _("Client secret created"))
     try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: auth.entra.desktop_sign_in)
         expose_desktop_api(access_token, {"id": object_id, "appId": client_id})
+        _note(steps, _("Sign in from VS Code with the Windows account"))
     except RegisterError as exc:
         warnings.append(_("Sign-in from VS Code with the Windows account could not be prepared: %(error)s", error=exc))
+        _note(steps, warnings[-1], False)
 
-    # El service principal puede tardar unos segundos en poder crearse tras la aplicación
     sp_id = ""
-    for attempt in range(5):
-        status, data = _request("POST", f"{GRAPH}/servicePrincipals", token=access_token,
-                                body={"appId": client_id, "tags": SP_TAGS})
-        if status in (200, 201):
-            sp_id = data.get("id", "")
-            break
-        if attempt == 4:
-            warnings.append(_("The service principal could not be created: %(error)s", error=_message(data)))
-        time.sleep(2)
+    try:
+        sp_id, _created = _ensure_sp(access_token, client_id, lookup=False)
+        _note(steps, _("Enterprise application created"))
+    except RegisterError as exc:
+        warnings.append(_("The service principal could not be created: %(error)s", error=exc))
+        _note(steps, warnings[-1], False)
 
     consented: list[str] = []  # permisos de inicio de sesión con consentimiento de administrador
     if sp_id:
         if require_assignment:
             try:
                 _graph("PATCH", f"/servicePrincipals/{sp_id}", access_token, {"appRoleAssignmentRequired": True})
+                _note(steps, _("Only assigned users can sign in"))
             except RegisterError as exc:
                 warnings.append(_("Could not require assignment: %(error)s", error=exc))
+                _note(steps, warnings[-1], False)
         graph_sp = ""
         try:
             graph_sp = _graph_sp_id(access_token)
-            _grant_consent(access_token, sp_id, graph_sp)
+            _grant_delegated(access_token, sp_id, graph_sp, SIGN_IN_SCOPES)
             consented.extend(SIGN_IN_SCOPES)
+            _note(steps, _("Admin consent granted for signing in"))
         except (RegisterError, KeyError, IndexError) as exc:
             warnings.append(_("Admin consent could not be granted (%(error)s): grant it in the portal, "
                               "API permissions → Grant admin consent.", error=exc))
+            _note(steps, warnings[-1], False)
         if group_read and graph_sp:
             for perm, role_id in DIRECTORY_ROLES.items():
                 try:
                     _grant_role(access_token, sp_id, graph_sp, role_id)
+                    _note(steps, _("Application permission %(perm)s granted", perm=perm))
                 except RegisterError as exc:
                     warnings.append(_("%(perm)s could not be granted: %(error)s", perm=perm, error=exc))
+                    _note(steps, warnings[-1], False)
         if app_roles and admin_oid:
             admin_role = next(r["id"] for r in roles if r["value"] == ADMIN_ROLE)
             try:
                 _graph("POST", f"/servicePrincipals/{sp_id}/appRoleAssignedTo", access_token,
                        {"principalId": admin_oid, "resourceId": sp_id, "appRoleId": admin_role})
+                _note(steps, _("You were assigned the %(role)s role", role=ADMIN_ROLE))
             except RegisterError as exc:
                 warnings.append(_("You could not be assigned the %(role)s role: %(error)s", role=ADMIN_ROLE, error=exc))
+                _note(steps, warnings[-1], False)
 
     return {"tenant_id": tenant_id, "client_id": client_id, **secret, "group_read": bool(group_read),
             "object_id": object_id,
             "app_roles": bool(app_roles), "role_mappings": dict(ROLE_MAPPINGS) if app_roles else {},
-            "warnings": warnings, "signin_consent": consented, "portal_url": portal_url(client_id)}
+            "warnings": warnings, "signin_consent": consented, "portal_url": portal_url(client_id), "steps": steps}
+
+
+# --------------------------------------------------------------------------- correo de las notificaciones
+
+# Permisos de Graph para enviar correo (ids fijos): Mail.Send de aplicación (como cualquier buzón, con el secreto) y
+# delegado (como la cuenta que inicia sesión), y offline_access (seguir enviando sin volver a iniciar sesión)
+MAIL_SEND_ROLE = "b633e1c5-b582-4048-a93e-9f11b44c7e96"
+MAIL_SEND_SCOPE = "e383f46e-2787-4529-855e-0e479a3ffac0"
+OFFLINE_ACCESS_SCOPE = "7427e0e9-2fba-42fe-b0c0-848c9e6a8182"
+
+
+MAIL_SCOPES = ("Mail.Send", "offline_access")    # el consentimiento delegado de la aplicación de correo
+MAIL_DELEGATED = [(MAIL_SEND_SCOPE, "Scope"), (OFFLINE_ACCESS_SCOPE, "Scope")]
+MAIL_ACCESS = [(MAIL_SEND_ROLE, "Role"), *MAIL_DELEGATED]
+
+
+def mail_access(delegated_only: bool) -> list[tuple[str, str]]:
+    """Los permisos de Graph de la aplicación del correo: con ``delegated_only``, solo los de iniciar sesión con una
+    cuenta (envía solo como ella: sin ``Mail.Send`` de aplicación, que puede enviar como cualquier buzón)."""
+    return MAIL_DELEGATED if delegated_only else MAIL_ACCESS
+
+
+def register_mail_app(access_token: str, *, name: str, delegated_only: bool = False,
+                      secret_months: int = SECRET_MONTHS) -> dict:
+    """Crea la aplicación con la que StorageWeb envía las notificaciones por Microsoft Graph: ``Mail.Send`` de
+    aplicación con consentimiento de administrador y un secreto (enviar como un buzón), y ``Mail.Send`` +
+    ``offline_access`` delegados con flujos de cliente público (iniciar sesión con la cuenta que envía). Con
+    ``delegated_only``, solo lo segundo y sin secreto: envía solo como la cuenta que inicie sesión. Es una aplicación
+    aparte de la del inicio de sesión: ``Mail.Send`` de aplicación puede enviar como cualquier buzón (se limita a uno
+    en Exchange, ver la guía). Devuelve tenant_id, client_id, avisos y, si lo crea, client_secret y secret_expires."""
+    tenant_id = _claims(access_token).get("tid", "")
+    if not tenant_id:
+        raise RegisterError(_("Could not determine the tenant of the account that signed in."))
+    app = _graph("POST", "/applications", access_token, {
+        "displayName": name, "signInAudience": "AzureADMyOrg",
+        "isFallbackPublicClient": True,         # el código de dispositivo de «Iniciar sesión con la cuenta»
+        "requiredResourceAccess": [{"resourceAppId": GRAPH_APP_ID, "resourceAccess": [
+            {"id": i, "type": kind} for i, kind in mail_access(delegated_only)]}]})
+    object_id, client_id = app["id"], app["appId"]
+    steps: list[dict] = []
+    _note(steps, _("Application «%(name)s» created in Entra ID", name=name))
+    secret: dict = {}
+    if not delegated_only:          # iniciar sesión con la cuenta es de cliente público: no lleva secreto
+        try:
+            secret = _add_secret(access_token, object_id, name, secret_months)
+        except RegisterError as exc:
+            raise _created_but_failed(client_id, exc) from exc
+        _note(steps, _("Client secret created"))
+    warnings: list[str] = []
+    try:
+        sp_id, _created = _ensure_sp(access_token, client_id, lookup=False)
+        _note(steps, _("Enterprise application created"))
+        graph_sp = _graph_sp_id(access_token)
+        if not delegated_only:
+            _grant_role(access_token, sp_id, graph_sp, MAIL_SEND_ROLE)
+            _note(steps, _("Application permission %(perm)s granted", perm="Mail.Send"))
+        _grant_delegated(access_token, sp_id, graph_sp, MAIL_SCOPES)
+        _note(steps, _("Admin consent granted to send as the signed-in account"))
+    except (RegisterError, KeyError, IndexError) as exc:
+        warnings.append(_("Admin consent could not be granted (%(error)s): grant it in the portal, "
+                          "API permissions → Grant admin consent.", error=exc))
+        _note(steps, warnings[-1], False)
+    return {"tenant_id": tenant_id, "client_id": client_id, **secret, "warnings": warnings,
+            "portal_url": portal_url(client_id), "steps": steps}
+
+
+def repair_mail_app(access_token: str, client_id: str, *, new_secret: bool = False, delegated_only: bool = False,
+                    current_secret: str = "", secret_months: int = SECRET_MONTHS) -> dict:
+    """Revisa la aplicación de correo de las notificaciones y arregla lo que falte, sin tocar lo que está bien (con los
+    mismos pasos que :func:`repair_app`): los permisos de Graph (``Mail.Send`` de aplicación y delegado,
+    ``offline_access``), los flujos de cliente público, la aplicación empresarial, el consentimiento de administrador
+    y, con ``new_secret``, un secreto nuevo. Con ``delegated_only`` (la que solo inicia sesión con una cuenta), ni
+    ``Mail.Send`` de aplicación ni secreto. Devuelve ``{"fixed": [...], "warnings": [...], "client_secret"?,
+    "secret_expires"?}``."""
+    app = _application(access_token, client_id, "requiredResourceAccess,isFallbackPublicClient,passwordCredentials")
+    fixed: list[str] = []
+    warnings: list[str] = []
+    steps: list[dict] = []
+    result: dict = {"fixed": fixed, "warnings": warnings, "steps": steps}
+
+    def permissions() -> None:
+        if _ensure_access(access_token, app, mail_access(delegated_only)):
+            fixed.append(_("Missing Microsoft Graph permissions added to the application"))
+    _step(warnings, _("Permissions"), permissions, steps)
+
+    def public_client() -> None:
+        if not app.get("isFallbackPublicClient"):
+            _graph("PATCH", f"/applications/{app['id']}", access_token, {"isFallbackPublicClient": True})
+            fixed.append(_("Public client flows allowed (to sign in with the account)"))
+    _step(warnings, _("Public client flows"), public_client, steps)
+
+    def consent() -> None:
+        sp_id, created = _ensure_sp(access_token, client_id)
+        if created:
+            fixed.append(_("Enterprise application (service principal) created"))
+        graph_sp = _graph_sp_id(access_token)
+        if not delegated_only and _grant_role(access_token, sp_id, graph_sp, MAIL_SEND_ROLE):
+            fixed.append(_("Application permission %(perm)s granted", perm="Mail.Send"))
+        if _grant_delegated(access_token, sp_id, graph_sp, MAIL_SCOPES):
+            fixed.append(_("Admin consent granted to send as the signed-in account"))
+    _step(warnings, _("Admin consent"), consent, steps)
+
+    if new_secret and not delegated_only:
+        def secret() -> None:
+            result.update(rotate_secret(access_token, client_id, secret_months=secret_months))
+            fixed.append(_("New client secret created"))
+        _step(warnings, _("Client secret"), secret, steps)
+    elif current_secret and not delegated_only:
+        _step(warnings, _("Expiry of the client secret"), lambda: _read_expiry(app, current_secret, result), steps)
+    return result
 
 
 # --------------------------------------------------------------------------- aplicaciones existentes
@@ -361,9 +574,10 @@ def _grant_role(access_token: str, sp_id: str, resource_sp: str, role_id: str) -
     raise RegisterError(_message(data) or f"HTTP {status}")
 
 
-def _application(access_token: str, client_id: str) -> dict:
-    found = _graph("GET", f"/applications?$filter=appId eq '{client_id}'&$select=id,appId,displayName,"
-                          "requiredResourceAccess,web,optionalClaims,appRoles", access_token).get("value") or []
+def _application(access_token: str, client_id: str,
+                 fields: str = "requiredResourceAccess,web,optionalClaims,appRoles,passwordCredentials") -> dict:
+    found = _graph("GET", f"/applications?$filter=appId eq '{client_id}'&$select=id,appId,displayName,{fields}",
+                   access_token).get("value") or []
     if not found:
         raise RegisterError(_("The application %(client)s does not exist in the tenant of the account that "
                               "signed in.", client=client_id))
@@ -378,7 +592,8 @@ def rotate_secret(access_token: str, client_id: str, *, secret_months: int = SEC
 
 
 def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new_secret: bool = False,
-               group_read: bool = True, logout_url: str = "", secret_months: int = SECRET_MONTHS) -> dict:
+               group_read: bool = True, logout_url: str = "", current_secret: str = "",
+               secret_months: int = SECRET_MONTHS) -> dict:
     """Revisa la aplicación existente y arregla lo que falte, sin tocar lo que ya está bien:
 
     - la Redirect URI de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal (``logout_url``);
@@ -396,13 +611,11 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     app = _application(access_token, client_id)
     fixed: list[str] = []
     warnings: list[str] = []
-    result: dict = {"fixed": fixed, "warnings": warnings}
+    steps: list[dict] = []
+    result: dict = {"fixed": fixed, "warnings": warnings, "steps": steps}
 
     def step(what: str, action) -> None:
-        try:
-            action()
-        except (RegisterError, KeyError, IndexError, TypeError) as exc:
-            warnings.append(_("%(what)s: %(error)s", what=what, error=exc))
+        _step(warnings, what, action, steps)
 
     def redirect() -> None:
         web = app.get("web") or {}
@@ -421,14 +634,26 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     result["role_mappings"] = {}
 
     def app_roles() -> None:
-        current = list(app.get("appRoles") or [])
+        current = [dict(r) for r in app.get("appRoles") or []]
         have = {str(r.get("value") or "").lower() for r in current}
-        missing = [(value, label) for value, label, _role in APP_ROLES if value.lower() not in have]
-        if missing:
-            name = app.get("displayName") or "StorageWeb"
+        missing = [(value, label, role) for value, label, role in APP_ROLES if value.lower() not in have]
+        name = app.get("displayName") or "StorageWeb"
+        # Los de StorageWeb creados con la descripción de antes (solo repetía el nombre: «StorageWeb Admin de …»): la
+        # de ahora, que dice qué da cada uno. Una descripción escrita a mano no se toca
+        ours = {value.lower(): (label, role) for value, label, role in APP_ROLES}
+        described = []
+        for r in current:
+            label, role = ours.get(str(r.get("value") or "").lower(), (None, None))
+            if label and str(r.get("description") or "").startswith(str(r.get("displayName") or label)):
+                r["description"] = _role_description(role, name)
+                described.append(r["value"])
+        if missing or described:
             _graph("PATCH", f"/applications/{app['id']}", access_token,
-                   {"appRoles": current + [_app_role(value, label, name) for value, label in missing]})
-            fixed.append(_("App roles added: %(list)s", list=", ".join(value for value, _label in missing)))
+                   {"appRoles": current + [_app_role(value, label, role, name) for value, label, role in missing]})
+        if missing:
+            fixed.append(_("App roles added: %(list)s", list=", ".join(value for value, _label, _role in missing)))
+        if described:
+            fixed.append(_("App roles described: %(list)s", list=", ".join(described)))
         result["role_mappings"] = dict(ROLE_MAPPINGS)      # ya estaban o se acaban de crear
     step(_("App roles"), app_roles)
 
@@ -442,23 +667,17 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     step(_("Optional claims"), optional_claims)
 
     def permissions() -> None:
-        access, graph = _graph_access(app)
-        have = {(a.get("id"), a.get("type")) for a in graph["resourceAccess"]}
         wanted = [(i, "Scope") for i in SIGN_IN_SCOPES.values()] + (
             [(i, "Role") for i in DIRECTORY_ROLES.values()] if group_read else [])
-        missing = [w for w in wanted if w not in have]
-        if missing:
-            graph["resourceAccess"] += [{"id": i, "type": kind} for i, kind in missing]
-            _graph("PATCH", f"/applications/{app['id']}", access_token, {"requiredResourceAccess": access})
+        if _ensure_access(access_token, app, wanted):
             fixed.append(_("Missing Microsoft Graph permissions added to the application"))
     step(_("Permissions"), permissions)
 
     sp = {"id": ""}
 
     def service_principal() -> None:
-        sp["id"] = _find_sp(access_token, client_id)
-        if not sp["id"]:
-            sp["id"] = _graph("POST", "/servicePrincipals", access_token, {"appId": client_id, "tags": SP_TAGS})["id"]
+        sp["id"], created = _ensure_sp(access_token, client_id)
+        if created:
             fixed.append(_("Enterprise application (service principal) created"))
     step(_("Enterprise application"), service_principal)
 
@@ -467,16 +686,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
 
         def consent() -> None:
             graph_sp["id"] = _graph_sp_id(access_token)
-            grants = _graph("GET", f"/oauth2PermissionGrants?$filter=clientId eq '{sp['id']}' and "
-                                   f"resourceId eq '{graph_sp['id']}'", access_token).get("value") or []
-            grant = next((g for g in grants if g.get("consentType") == "AllPrincipals"), None)
-            scopes = set(SIGN_IN_SCOPES)
-            if grant is None:
-                _grant_consent(access_token, sp["id"], graph_sp["id"])
-                fixed.append(_("Admin consent granted for signing in"))
-            elif not scopes <= set((grant.get("scope") or "").split()):
-                merged = " ".join(sorted(set((grant.get("scope") or "").split()) | scopes))
-                _graph("PATCH", f"/oauth2PermissionGrants/{grant['id']}", access_token, {"scope": merged})
+            if _grant_delegated(access_token, sp["id"], graph_sp["id"], SIGN_IN_SCOPES):
                 fixed.append(_("Admin consent granted for signing in"))
             result["signin_consent"] = list(SIGN_IN_SCOPES)  # ya estaba o se acaba de dar
         step(_("Admin consent"), consent)
@@ -489,7 +699,9 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
                 step(perm, grant)
 
     def desktop_api() -> None:
-        fixed.extend(expose_desktop_api(access_token, _application(access_token, client_id)))
+        # Con lo que ya expone (api, identifierUris): sin ello parecería que falta todo, y sustituir la lista de
+        # permisos borraría el que ya está activo, que Entra ID no deja («disabled first»)
+        fixed.extend(expose_desktop_api(access_token, _application(access_token, client_id, "api,identifierUris")))
     step(_("Sign in from VS Code with the Windows account"), desktop_api)
 
     if new_secret:
@@ -497,6 +709,8 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
             result.update(rotate_secret(access_token, client_id, secret_months=secret_months))
             fixed.append(_("New client secret created"))
         step(_("Client secret"), secret)
+    elif current_secret:
+        step(_("Expiry of the client secret"), lambda: _read_expiry(app, current_secret, result))
     return result
 
 
@@ -515,14 +729,8 @@ def grant_group_read(access_token: str, client_id: str) -> None:
     """Añade los permisos de aplicación de lectura del directorio (``Group.Read.All`` y ``User.Read.All``) a una
     aplicación existente y les da el consentimiento."""
     app = _application(access_token, client_id)
-    access, graph = _graph_access(app)
-    have = {a.get("id") for a in graph["resourceAccess"]}
-    missing = [i for i in DIRECTORY_ROLES.values() if i not in have]
-    if missing:
-        graph["resourceAccess"] += [{"id": i, "type": "Role"} for i in missing]
-        _graph("PATCH", f"/applications/{app['id']}", access_token, {"requiredResourceAccess": access})
-    sp_id = _find_sp(access_token, client_id) or _graph("POST", "/servicePrincipals", access_token,
-                                                         {"appId": client_id})["id"]
+    _ensure_access(access_token, app, [(i, "Role") for i in DIRECTORY_ROLES.values()])
+    sp_id, _created = _ensure_sp(access_token, client_id)
     graph_sp = _graph_sp_id(access_token)
     for role_id in DIRECTORY_ROLES.values():
         _grant_role(access_token, sp_id, graph_sp, role_id)

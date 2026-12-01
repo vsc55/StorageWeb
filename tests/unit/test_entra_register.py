@@ -213,6 +213,8 @@ def test_repair_leaves_a_correct_app_alone(graph):
     assert result["fixed"] == [] and result["warnings"] == []
     assert result["signin_consent"] == list(er.SIGN_IN_SCOPES)  # ya estaba: se confirma
     assert not [c for c in calls if c[0] in ("PATCH", "POST") and c[1].startswith("/applications")]
+    # La parte de VS Code lee lo que la aplicación ya expone: sin ello, sustituiría el permiso activo (Entra lo niega)
+    assert any(c[0] == "GET" and "api,identifierUris" in c[1] for c in calls)
 
 
 def test_repair_keeps_going_when_one_step_fails(graph):
@@ -224,3 +226,22 @@ def test_repair_keeps_going_when_one_step_fails(graph):
     result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/cb")
     assert any("Insufficient privileges" in w for w in result["warnings"])
     assert any(m == "POST" and p == "/oauth2PermissionGrants" for m, p, _b in calls), "sigue con el consentimiento"
+
+
+def test_repair_describes_the_app_roles_created_with_the_old_text(graph):
+    """Los App Roles de StorageWeb creados con la descripción de antes (solo repetía el nombre) pasan a la que dice qué
+    da cada uno, sin tocar su id (las asignaciones van por él); una descripción escrita a mano se queda."""
+    calls, answers = graph
+    old = [{"id": f"r{i}", "value": value, "displayName": label, "isEnabled": True, "allowedMemberTypes": ["User"],
+            "description": f"{label} de StorageWeb (DEV) - SSO"} for i, (value, label, _r) in enumerate(er.APP_ROLES)]
+    old[1]["description"] = "La de nuestro equipo"                  # escrita a mano
+    app = {"id": "obj-1", "appId": "c1", "displayName": "StorageWeb (DEV) - SSO", "web": {}, "appRoles": old}
+    answers[("GET", "/applications?")] = (200, {"value": [app]})
+    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/cb")
+    roles = next(b for m, p, b in calls if m == "PATCH" and "appRoles" in b)["appRoles"]
+    by_value = {r["value"]: r for r in roles}
+    assert [r["id"] for r in roles] == ["r0", "r1", "r2"]                       # los mismos, sin crear otros
+    assert "StorageWeb (DEV) - SSO" in by_value["StorageWeb.Admin"]["description"]
+    assert by_value["StorageWeb.Admin"]["description"] != old[0]["description"]
+    assert by_value["StorageWeb.User"]["description"] == "La de nuestro equipo"
+    assert any("StorageWeb.Admin" in f and "StorageWeb.None" in f for f in result["fixed"])
