@@ -317,7 +317,8 @@ def zip_items():
     for item in items:
         r, rel = _place(item, "items")
         if not rel or _stat(r, rel) is None:
-            abort(404, description=_("«%(path)s» does not exist.", path=f"{r['name']}/{rel}"))
+            where = f"{r['name']}/{rel}"        # fuera de _(): el extractor de textos no admite un f-string dentro
+            abort(404, description=_("«%(path)s» does not exist.", path=where))
         chosen.append((r, rel))
     return _zip(chosen)
 

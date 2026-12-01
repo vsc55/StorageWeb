@@ -7,14 +7,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 00:54+0100\n"
+"POT-Creation-Date: 2026-12-01 11:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: storageweb/patterns.py
 #, python-format
@@ -10906,6 +10906,7 @@ msgid "Enabled"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/auth.html
 msgid "Not available on this server."
 msgstr ""
 
