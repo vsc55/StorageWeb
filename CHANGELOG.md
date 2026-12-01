@@ -6,6 +6,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Seguridad
+
+- **Dependencias fijadas, con hashes** (cadena de suministro): `requirements/dev.txt`, `app.txt` y `build.txt` llevan la versión exacta de cada paquete (también los que llegan como dependencia de otro) y el SHA-256 de cada archivo publicado, y el `.venv`, el CI, la imagen Docker y el build de las versiones instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión o un archivo distinto del probado, ni construye nada desde el código fuente con herramientas sin fijar. No se actualizan solas: la tarea de VS Code *revisar y actualizar dependencias* (`tools/deps.py review`) busca lo que tiene versión nueva, en Python y en las bibliotecas JavaScript de `static/vendor/`, lo lista con los días que lleva publicado (lo de menos de 7 días, marcado como reciente) y lo que no se puede usar con su motivo, pregunta cuáles actualizar y actualiza solo esas: versiones, hashes y huellas en sus archivos, y el `.venv`. La imagen Docker ya no tiene el argumento `EXTRAS`: lleva los extras fijados en `requirements/app.txt` (S3, SMB, SFTP y Azure, como antes).
+
+### Añadido
+
+- **Referencia de las dependencias** (*Referencia → Dependencias*, generada por `tools/gen_docs.py`): cada dependencia directa con para qué la usa StorageWeb, su rango en `pyproject.toml`, la versión fijada y, si es opcional, qué pasa sin ella; las que llegan con otras, con quién las pide y en qué sistemas; y las bibliotecas JavaScript con su versión, el ajuste que las activa y su licencia. Una dependencia nueva sin explicar hace fallar `tools/deps.py check` (y el CI).
+
+### Cambiado
+
+- **Dependencias actualizadas**: Mermaid 12.3.0 → 12.4.0 y Scalar (el explorador de la API) 1.79.0 → 1.86.0; Babel 2.18.0 → 2.19.0, boto3 y botocore 1.44.10 → 1.44.16, Markdown 3.11.4 y platformdirs 4.14.9.
+- **El servidor de desarrollo usa el puerto 5080** (`config/config.dev.json`), no el 8080 de serie: en Windows, Hyper-V (WSL, Docker Desktop) reserva al arrancar rangos de puertos que a menudo incluyen el 8080. Con Entra ID en desarrollo, la aplicación registrada necesita la nueva dirección de vuelta (*Reparar la aplicación* la añade).
+
 ## [0.6.0] - 2026-12-01
 
 Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de Entra ID en una sola tabla) y un **cambio de comportamiento en los roles de Entra ID**. No hay cambios en la base de datos.

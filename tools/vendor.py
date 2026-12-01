@@ -25,6 +25,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 import sys
 import tarfile
 import urllib.request
@@ -45,11 +46,14 @@ PACKAGES = {
     # Diagramas de los .md en el visor; se ejecuta solo dentro de un marco aislado (web/views/files.py, diagram)
     "mermaid": {
         "setting": "preview.diagrams",
-        "version": "12.3.0",
-        "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-12.3.0.tgz",
-        "integrity": "sha512-4113TdXeLAsMruJ79OpFL5O8+LTFXhQqZ260rF3tgUmiNAtRm4Uume04I+65PRN6yZ69J4f8rVYWW8zRk65UYw==",
+        # Para la referencia de las dependencias (docs/referencia/dependencias.md, tools/gen_docs.py)
+        "purpose": "Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado.",
+        "license": "MIT",
+        "version": "12.4.0",
+        "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-12.4.0.tgz",
+        "integrity": "sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==",
         "files": {"package/dist/mermaid.min.js": "mermaid/mermaid.min.js", "package/LICENSE": "mermaid/LICENSE"},
-        "sha256": {"mermaid/mermaid.min.js": "336df803d87a38b70a01e736e666c8f7601d2ce42f5e47c8fafe5d721074b9a3",
+        "sha256": {"mermaid/mermaid.min.js": "c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094",
                    "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"},
     },
     # El explorador de la API (/api/v1/docs, web/views/api_docs.py): la referencia de openapi.yaml con ejemplos y
@@ -57,13 +61,15 @@ PACKAGES = {
     "scalar": {
         "registry": "@scalar/api-reference",
         "setting": "security.api_explorer",
-        "version": "1.79.0",
-        "tarball": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.79.0.tgz",
-        "integrity": "sha512-xPr3fpHk/A7TRPDR2vPO9QKRRI/f3IYH1K1kh6SuiPOr0Zm5Z3hy5ofPn0lQ5IpxynwzuBN/p4aVz+tszl7h8A==",
+        "purpose": "El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar».",
+        "license": "MIT",
+        "version": "1.86.0",
+        "tarball": "https://registry.npmjs.org/@scalar/api-reference/-/api-reference-1.86.0.tgz",
+        "integrity": "sha512-08M9fU9b/lo/xIe3quT3SCcLiQs9z0PIy561H3In1K19aAUqnDkM5qs/CvdxNTeICgekm1254lSH7dyJt7G16g==",
         "files": {"package/dist/browser/standalone.js": "scalar/standalone.js",
                   "package/package.json": "scalar/package.json"},
-        "sha256": {"scalar/standalone.js": "77dc08fadda089afc186306e8d742ec6340a5a0a0132261d0c595856649a2681",
-                   "scalar/package.json": "f7e24aeb03a0f8e0ee0ccf226ae5cf009e2d19575fe554122277908e7d43c1a7"},
+        "sha256": {"scalar/standalone.js": "47d19de6dc734ebb9c61b6b854f66d7d196684a31ef08b01b88e99140a08fbde",
+                   "scalar/package.json": "89333d7a0b998dcfe2acab56a428d99d9dd6f046a8440e6a6f9e67b6d99b3b67"},
     },
     # Colores del código en el visor (viewer.js): el paquete preparado para el navegador, con los lenguajes comunes
     # y unos pocos más que suelen estar en un servidor de archivos
@@ -72,6 +78,8 @@ PACKAGES = {
         # Los avisos de seguridad (OSV, npm) se publican para «highlight.js», el mismo código
         "advisories": "highlight.js",
         "setting": "preview.highlight",
+        "purpose": "Los colores del código en el visor y en el editor de texto.",
+        "license": "BSD-3-Clause",
         "version": "11.12.0",
         "tarball": "https://registry.npmjs.org/@highlightjs/cdn-assets/-/cdn-assets-11.12.0.tgz",
         "integrity": "sha512-KvOKXODaiFmId9xaq3xc5xCL66wVLUuOngDbO9B/kewbFTqdGbn2nJxNhN3H5R1cgDTVj6R8vH0zgiNDEGjpDw==",
@@ -175,6 +183,86 @@ def outdated(get_json: Callable = _http_json, now: datetime | None = None) -> li
                           "published": published if newer else "", "tarball": dist.get("tarball", ""),
                           "integrity": dist.get("integrity", ""), "advisories": advisories})
     return found
+
+
+def available(get_json: Callable = _http_json, now: datetime | None = None) -> list[dict]:
+    """Cada biblioteca con su última versión estable, sin plazo mínimo (lo decide quien actualiza):
+    ``{name, current, latest, days, tarball, integrity, advisories}``; ``latest`` vacío si no hay una más nueva."""
+    now = now or datetime.now(timezone.utc)
+    found = []
+    for name, pkg in PACKAGES.items():
+        package = pkg.get("registry", name)
+        doc = get_json(f"{REGISTRY}/{package.replace('/', '%2F')}")
+        latest = doc.get("dist-tags", {}).get("latest", pkg["version"])
+        published = doc.get("time", {}).get(latest, "")
+        days = (now - datetime.fromisoformat(published.replace("Z", "+00:00"))).days if published else None
+        report = get_json(f"{REGISTRY}/-/npm/v1/security/advisories/bulk", {package: [pkg["version"]]}) or {}
+        advisories = [{"title": a.get("title", ""), "severity": a.get("severity", ""), "url": a.get("url", ""),
+                       "vulnerable": a.get("vulnerable_versions", "")} for a in report.get(package, [])]
+        newer = _version_key(latest) > _version_key(pkg["version"])
+        dist = doc.get("versions", {}).get(latest, {}).get("dist", {}) if newer else {}
+        found.append({"name": name, "current": pkg["version"], "latest": latest if newer else "", "days": days,
+                      "tarball": dist.get("tarball", ""), "integrity": dist.get("integrity", ""),
+                      "advisories": advisories})
+    return found
+
+
+EXPLORER = ROOT / "docs" / "referencia" / "explorador.html"   # Scalar desde jsDelivr, con su versión y su SRI
+
+
+def update(name: str, version: str, tarball: str, integrity: str) -> list[str]:
+    """Pasa ``name`` a ``version``: descarga el paquete, comprueba su huella y que trae los mismos ficheros, y solo
+    entonces los copia a static/vendor/ y reescribe sus huellas en este fichero, vendor.json y (Scalar) la página
+    del explorador de la documentación. Devuelve lo que cambió. Si algo falla, no cambia nada (SystemExit)."""
+    pkg = PACKAGES[name]
+    request = urllib.request.Request(tarball, headers={"User-Agent": "storageweb-vendor"})
+    with urllib.request.urlopen(request, timeout=120) as resp:  # noqa: S310 (registro de npm)
+        data = resp.read()
+    algorithm, _, wanted = integrity.partition("-")
+    if base64.b64encode(hashlib.new(algorithm, data).digest()).decode() != wanted:
+        raise SystemExit(f"{name} {version}: la huella del paquete no coincide con la del registro; no se usa")
+    contents: dict[str, bytes] = {}
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        for member, out in pkg["files"].items():
+            try:
+                source = tf.extractfile(member)
+            except KeyError:
+                source = None
+            if source is None:
+                raise SystemExit(f"{name} {version}: el paquete ya no trae {member}; hay que revisarlo a mano")
+            contents[out] = source.read()
+    # Todo comprobado: ahora sí, los ficheros y las huellas
+    source_path = Path(__file__)
+    text = source_path.read_text(encoding="utf-8")
+    start = text.index(f'    "{name}": {{')
+    end = text.index("\n    },\n", start)
+    block = text[start:end]
+    new_block = (block.replace(f'"version": "{pkg["version"]}"', f'"version": "{version}"')
+                 .replace(f'"{pkg["tarball"]}"', f'"{tarball}"')
+                 .replace(f'"{pkg["integrity"]}"', f'"{integrity}"'))
+    hashes = {out: hashlib.sha256(body).hexdigest() for out, body in contents.items()}
+    for out, digest in hashes.items():
+        new_block = new_block.replace(f'"{out}": "{pkg["sha256"][out]}"', f'"{out}": "{digest}"')
+    changed = [f"{name}: {pkg['version']} → {version}"]
+    for out, body in contents.items():
+        target = VENDOR / out
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+    source_path.write_text(text[:start] + new_block + text[end:], encoding="utf-8", newline="\n")
+    pkg.update(version=version, tarball=tarball, integrity=integrity, sha256={**pkg["sha256"], **hashes})
+    MANIFEST.write_text(manifest(), encoding="utf-8", newline="\n")
+    if name == "scalar" and EXPLORER.is_file():
+        page = EXPLORER.read_text(encoding="utf-8")
+        js = contents["scalar/standalone.js"]
+        sri = "sha384-" + base64.b64encode(hashlib.sha384(js).digest()).decode()
+        page = re.sub(r"@scalar/api-reference@[^/]+/", f"@scalar/api-reference@{version}/", page)
+        page = re.sub(r'integrity="[^"]+"', f'integrity="{sri}"', page, count=1)
+        EXPLORER.write_text(page, encoding="utf-8", newline="\n")
+        changed.append("docs/referencia/explorador.html: versión y SRI de Scalar")
+    problems = check()
+    if problems:
+        raise SystemExit(f"{name}: tras actualizar, no cuadra: {'; '.join(problems)}")
+    return changed
 
 
 def report(found: list[dict]) -> str:

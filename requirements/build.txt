@@ -1,0 +1,7 @@
+# Dependencias fijadas de StorageWeb (construir el paquete). NO editar a mano: python tools/deps.py update
+# (tarea de VS Code «StorageWeb: actualizar dependencias»). Versión exacta y hashes de cada archivo publicado:
+# se instala con pip --require-hashes. Los rangos que se aceptan están en pyproject.toml.
+setuptools==84.2.1 \
+    --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
+    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+    # via pyproject.toml

@@ -63,7 +63,9 @@ log "Construyendo el wheel"
 cp -r "$SRC" "$BUILD/wheel-src"
 # La extensión de VS Code va dentro: el Inicio de cada persona la ofrece para descargar
 python3 "$ROOT/tools/build_vsix.py" --out "$BUILD/wheel-src/src/storageweb/web/static/downloads"
-python3 -m pip wheel -q --disable-pip-version-check --no-deps --wheel-dir "$DIST" "$BUILD/wheel-src"
+# Con la herramienta de construcción fijada (requirements/build.txt, con hashes) y sin aislar: no descarga nada más
+python3 -m pip install -q --disable-pip-version-check --require-hashes --only-binary=:all: -r "$ROOT/requirements/build.txt"
+python3 -m pip wheel -q --disable-pip-version-check --no-deps --no-build-isolation --wheel-dir "$DIST" "$BUILD/wheel-src"
 # PEP 440 normaliza la versión (1.2.0-rc1 -> 1.2.0rc1), así que se busca por patrón
 APP_WHEEL="$(ls "$DIST"/storageweb-*-py3-none-any.whl)"
 

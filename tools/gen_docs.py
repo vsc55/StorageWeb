@@ -8,6 +8,7 @@ Fuentes únicas de verdad:
     docs/referencia/configuracion.md  <- storageweb.settings (DEFAULTS + fields.FIELDS)
     docs/referencia/cli.md            <- storageweb.cli.build_parser()
     docs/referencia/api.md            <- src/storageweb/web/api/openapi.yaml
+    docs/referencia/dependencias.md   <- pyproject.toml + requirements/*.txt + tools/deps.py (PURPOSE) + tools/vendor.py
     docs/referencia/openapi.yaml      <- src/storageweb/web/api/openapi.yaml (copia: la publica la documentación;
                                          la del paquete la sirve StorageWeb en /api/v1/openapi.yaml)
 """
@@ -352,6 +353,94 @@ def _render_operation(spec: dict, path: str, method: str, op: dict, path_params:
     return "".join(lines)
 
 
+# --------------------------------------------------------------------------- dependencias
+
+def _tool(name: str):
+    """Un programa de tools/ como módulo (deps.py, vendor.py)."""
+    import importlib.util  # noqa: PLC0415
+    spec = importlib.util.spec_from_file_location(f"_tools_{name}", ROOT / "tools" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _only_on(marker: str) -> str:
+    """Un marcador de requirements/ en palabras («Linux y macOS»)."""
+    names = {"win32": "Windows", "linux": "Linux", "darwin": "macOS"}
+    if not marker:
+        return ""
+    m = re.fullmatch(r'sys_platform != "(\w+)"', marker)
+    if m:
+        return " y ".join(n for k, n in names.items() if k != m.group(1))
+    found = re.findall(r'sys_platform == "(\w+)"', marker)
+    return ", ".join(names.get(p, p) for p in found) if found else f"`{marker}`"
+
+
+def render_dependencies() -> str:
+    deps, vendor = _tool("deps"), _tool("vendor")
+    proj = deps.project()
+    pinned = deps.read("dev")
+    vias = deps.vias("dev")
+    pypi = "https://pypi.org/project/{}/"
+
+    def row(raw: str) -> str:
+        req = deps.Requirement(raw)
+        name = deps.canonicalize_name(req.name)
+        purpose, without = deps.PURPOSE.get(name, ("", ""))
+        version = pinned[name][0] if name in pinned else "—"
+        where = _only_on(pinned[name][1]) if name in pinned else ""
+        text = purpose + (f" *Solo en {where}.*" if where and "Solo en" not in purpose else "")
+        text += f" **Sin ella:** {without[:1].lower()}{without[1:]}" if without else ""
+        written = raw.split(";")[0].strip()[len(req.name):].strip()      # el rango tal como está en pyproject.toml
+        return f"| [{req.name}]({pypi.format(req.name)}) | {text} | `{written}` | {version} |\n"
+
+    head = "| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |\n|---|---|---|---|\n"
+    out = [HEADER, "# Dependencias\n\n",
+           "Lo que usa StorageWeb y para qué. `pyproject.toml` declara los **rangos** que se aceptan (es lo que "
+           "necesita quien instala el paquete con pip, deb o rpm); el entorno de desarrollo, el CI y la imagen Docker "
+           "instalan las versiones **fijadas** en `requirements/`, con el hash de cada archivo, y nada se actualiza "
+           "solo: cómo se revisan y se actualizan está en "
+           "[Dependencias fijadas](../desarrollo/index.md#dependencias-fijadas).\n\n",
+           "## La aplicación\n\nSiempre se instalan.\n\n", head]
+    out += [row(r) for r in proj["app"]]
+    extras = proj["extras"]
+    out.append("\n## Extras opcionales\n\nSe instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva "
+               f"{', '.join(f'`{e}`' for e in deps.DOCKER_EXTRAS)}. Cada uno se carga solo al usar lo que lo "
+               "necesita.\n\n")
+    for name in [e for e in extras if e not in ("dev", "docs")]:
+        out += [f"### `{name}`\n\n", head] + [row(r) for r in extras[name]] + ["\n"]
+    out.append("## Desarrollo, documentación y construcción\n\nSolo para trabajar en StorageWeb: `dev` (tests), "
+               "`docs` (esta documentación) y lo que construye el paquete (`[build-system]`).\n\n")
+    out.append(head)
+    seen = set()
+    for raw in extras.get("dev", []) + extras.get("docs", []) + proj["build"]:
+        name = deps.canonicalize_name(deps.Requirement(raw).name)
+        if name not in seen:
+            seen.add(name)
+            out.append(row(raw))
+    direct = {deps.canonicalize_name(deps.Requirement(r).name) for r in deps.targets(proj)["dev"]}
+    out.append("\n## Las que llegan con otras\n\nNo las pide StorageWeb directamente: las necesita otra dependencia. "
+               "También están fijadas (versión y hashes).\n\n| Paquete | Fijada | La pide | Solo en |\n"
+               "|---|---|---|---|\n")
+    for name in sorted(pinned):
+        if name in direct:
+            continue
+        version, marker, _h = pinned[name]
+        who = ", ".join(w for w in vias.get(name, []) if w != "pyproject.toml") or "—"
+        out.append(f"| [{name}]({pypi.format(name)}) | {version} | {who} | {_only_on(marker) or '—'} |\n")
+    out.append("\n## Bibliotecas JavaScript\n\nCopiadas en `static/vendor/` sin npm (`tools/vendor.py`): versión fija, "
+               "huella del paquete comprobada y la de cada archivo, que comprueban los tests. Se ven también en "
+               "*Sistema → Información*.\n\n| Biblioteca | Para qué | Versión | Ajuste que la usa | Licencia |\n"
+               "|---|---|---|---|---|\n")
+    for name, pkg in sorted(vendor.PACKAGES.items()):
+        package = pkg.get("registry", name)
+        link = f"https://www.npmjs.com/package/{package}"
+        setting = f"`{pkg['setting']}`" if pkg.get("setting") else "—"
+        out.append(f"| [{name}]({link}) | {pkg.get('purpose', '')} | {pkg['version']} | {setting} | "
+                   f"{pkg.get('license', '')} |\n")
+    return "".join(out)
+
+
 # --------------------------------------------------------------------------- main
 
 TARGETS = {
@@ -359,6 +448,7 @@ TARGETS = {
     REF / "cli.md": render_cli,
     REF / "api.md": render_api,
     REF / "openapi.yaml": spec_text,
+    REF / "dependencias.md": render_dependencies,
 }
 
 

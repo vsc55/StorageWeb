@@ -239,7 +239,7 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          python -m pip install -e ".[docs]"
+          python tools/deps.py sync
           sed -i "s/^site_name: StorageWeb$/site_name: StorageWeb $VERSION/" mkdocs.yml
           mkdocs build --strict --site-dir site
       - uses: actions/upload-pages-artifact@v3

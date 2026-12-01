@@ -73,9 +73,9 @@ La documentación completa se publica en GitHub Pages con cada release. También
 ## Desarrollo
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e ".[dev,docs]"     # en Windows: .venv\Scripts\pip
+python -m venv .venv && .venv/bin/python tools/deps.py sync       # dependencias fijadas; en Windows: .venv\Scripts\python
 storageweb --config config/config.dev.json user-add admin --role admin
-storageweb --config config/config.dev.json serve --dev     # http://127.0.0.1:8080, con recarga automática
+storageweb --config config/config.dev.json serve --dev     # http://127.0.0.1:5080, con recarga automática
 python -m pytest -q                                        # todas las pruebas (unos minutos); tests/unit, las rápidas
 ```
 

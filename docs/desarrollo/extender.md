@@ -161,7 +161,7 @@ class WebDAVBackend(RemoteBackend):
 
 - **Opciones** (`Option.kind`): `text`, `path` (ruta relativa, sin `..`), `url`, `secret` (nunca se muestra; vacío al editar = se conserva), `bool` y `port`. Con ellas el cargador valida, la web pinta el formulario (`section`: `place` o `credentials`) y `tools/gen_docs.py` escribe la tabla del tipo.
 - **Errores:** traduce los de la biblioteca a `BackendError` con un mensaje para el usuario; `FileNotFoundError` y `FileExistsError` se dejan pasar.
-- **Dependencia:** impórtala dentro de `connect` y declárala como extra en `pyproject.toml` (y en `EXTRAS` del `Dockerfile` si va en la imagen).
+- **Dependencia:** impórtala dentro de `connect` y declárala como extra en `pyproject.toml` (y en `DOCKER_EXTRAS` de `tools/deps.py` si va en la imagen) y fíjala con `python tools/deps.py lock` ([dependencias fijadas](index.md#dependencias-fijadas)).
 - **Tests:** un cliente falso en `tests/fakes.py` y el tipo en la batería común de `tests/unit/test_backends.py` (fixture `backend`). `tests/unit/test_location_types.py` muestra un tipo completo definido en el propio test.
 - Después: `tools/i18n.py update` (y traducir) y `tools/gen_docs.py`.
 

@@ -1,7 +1,7 @@
 {
   "server": {
     "host": "127.0.0.1",
-    "port": 8080,
+    "port": 5080,
     "behind_proxy": false,
     "max_upload_mb": 512
   },

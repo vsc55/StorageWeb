@@ -5,11 +5,11 @@
   "tasks": [
     {
       "label": "StorageWeb: crear entorno .venv",
-      "detail": "Crea .venv e instala el paquete en modo editable con las dependencias de desarrollo",
+      "detail": "Crea .venv e instala las dependencias fijadas (requirements/dev.txt, con hashes) y el paquete en modo editable",
       "type": "shell",
-      "command": "python3 -m venv .venv && .venv/bin/python -m pip install -U pip && .venv/bin/python -m pip install -e '.[dev]'",
+      "command": "python3 -m venv .venv && .venv/bin/python tools/deps.py sync",
       "windows": {
-        "command": "python -m venv .venv; if ($?) { .venv\\Scripts\\python.exe -m pip install -U pip }; if ($?) { .venv\\Scripts\\python.exe -m pip install -e '.[dev]' }",
+        "command": "python -m venv .venv; if ($?) { .venv\\Scripts\\python.exe tools/deps.py sync }",
         "options": {
           "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }
         }
@@ -19,8 +19,30 @@
       "presentation": { "reveal": "always", "panel": "shared" }
     },
     {
+      "label": "StorageWeb: revisar y actualizar dependencias",
+      "detail": "Python (requirements/*.txt) y bibliotecas JavaScript (static/vendor/): lista lo que tiene versión nueva, pregunta en el terminal cuáles actualizar y las actualiza (versiones, hashes y .venv). Luego, tests y commit",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "args": ["tools/deps.py", "review", "--min-days", "${input:minDays}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true }
+    },
+    {
+      "label": "StorageWeb: sincronizar .venv con las dependencias fijadas",
+      "detail": "Deja el .venv exactamente como requirements/dev.txt (instala con hashes y quita lo que sobra)",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "args": ["tools/deps.py", "sync"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
       "label": "StorageWeb: servidor de pruebas (auto-reload)",
-      "detail": "http://127.0.0.1:8080 con config/config.dev.json; se reinicia al cambiar .py, config o plantillas",
+      "detail": "http://127.0.0.1:5080 con config/config.dev.json; se reinicia al cambiar .py, config o plantillas",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
@@ -152,6 +174,17 @@
     }
   ],
   "inputs": [
+    {
+      "id": "minDays",
+      "type": "pickString",
+      "description": "¿Desde cuántos días publicada se recomienda una versión? (las más recientes se marcan, pero se pueden elegir; una versión maliciosa suele detectarse y retirarse en los primeros días)",
+      "options": [
+        { "label": "7 días (recomendado)", "value": "7" },
+        { "label": "14 días", "value": "14" },
+        { "label": "Cualquiera, también las de hoy", "value": "0" }
+      ],
+      "default": "7"
+    },
     {
       "id": "devUser",
       "type": "promptString",

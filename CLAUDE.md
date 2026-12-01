@@ -11,8 +11,10 @@ StorageWeb is a Flask + Waitress file server (upload/download) with local, PAM a
 On this Windows machine use the venv interpreter directly: `.venv/Scripts/python` (Linux/macOS: `.venv/bin/python`).
 
 ```bash
-pip install -e ".[dev,docs]"                                   # setup
-python -m storageweb --config config/config.dev.json serve --dev   # dev server, auto-reload, http://127.0.0.1:8080 (CLI: storageweb/cli/)
+python tools/deps.py sync                                      # setup: pinned deps (requirements/*.txt, hashes) + editable
+python tools/deps.py review [--min-days 7]                     # Python + vendored JS: list, ask which, update only those
+python tools/deps.py outdated | update | lock | check          # list only / update all / re-pin after editing pyproject / verify
+python -m storageweb --config config/config.dev.json serve --dev   # dev server, auto-reload, http://127.0.0.1:5080 (CLI: storageweb/cli/)
 python -m storageweb --config config/config.dev.json user-add ana --role admin   # dev user
 
 python -m pytest -q                                            # all tests (~6 min)
@@ -25,6 +27,8 @@ python tools/gen_docs.py         # regenerate docs/referencia/{configuracion,cli
 python tools/gen_docs.py --check
 mkdocs build --strict
 ```
+
+**Dependencies are pinned** (supply chain): `pyproject.toml` keeps ranges, `requirements/{dev,app,build}.txt` hold exact versions + SHA-256 of every published file for Windows/Linux/macOS × Python 3.12–3.14 (markers for platform-only ones), installed with `pip --require-hashes --only-binary=:all:` by the `.venv` tasks, CI, the Dockerfile and `packaging/build.sh`; never edit them by hand, never `pip install` unpinned into the venv; nothing updates them automatically. A new dependency → `pyproject.toml` + `tools/deps.py lock` (+ `DOCKER_EXTRAS` if the image needs it).
 
 The pre-PR checklist (CONTRIBUTING.md) is: pytest, `gen_docs.py --check`, `i18n.py check`, `mkdocs build --strict`, plus an entry under *Sin publicar* in `CHANGELOG.md`. The same VS Code tasks exist in `.vscode/tasks.json`. Do not use Docker on this PC (it does not work here); `Dockerfile`/`compose.yaml` are only validated in CI.
 

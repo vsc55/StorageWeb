@@ -4,20 +4,20 @@
 
 === "VS Code"
 
-    1. **Tasks: Run Task → StorageWeb: crear entorno .venv**: crea `.venv` e instala `pip install -e ".[dev]"`.
+    1. **Tasks: Run Task → StorageWeb: crear entorno .venv**: crea `.venv` e instala las [dependencias fijadas](#dependencias-fijadas) y el paquete en modo editable.
     2. **StorageWeb: crear usuario de pruebas**: pregunta el nombre y el rol (por defecto `admin`).
-    3. **Ctrl+Shift+B** → servidor de pruebas en http://127.0.0.1:8080, que se **reinicia solo** al cambiar `.py`, la configuración o las plantillas.
+    3. **Ctrl+Shift+B** → servidor de pruebas en http://127.0.0.1:5080, que se **reinicia solo** al cambiar `.py`, la configuración o las plantillas.
     4. **F5 → Depurar servidor**: con breakpoints, sin recarga automática.
 
 === "Terminal"
 
     ```bash
-    python -m venv .venv && .venv/bin/pip install -e ".[dev,docs]"
+    python -m venv .venv && .venv/bin/python tools/deps.py sync     # en Windows: .venv\Scripts\python
     storageweb --config config/config.dev.json user-add admin --role admin
     storageweb --config config/config.dev.json serve --dev
     ```
 
-`config/config.dev.json` guarda todo en `.dev/` (ignorado por git), funciona con HTTP y crea las carpetas compartidas.
+`config/config.dev.json` guarda todo en `.dev/` (ignorado por git), funciona con HTTP y crea las carpetas compartidas. Usa el puerto 5080, no el 8080 de serie: en Windows, Hyper-V (WSL, Docker Desktop) reserva al arrancar rangos de puertos que a menudo incluyen el 8080, y entonces no se puede usar («Intento de acceso a un socket no permitido…»; `netsh interface ipv4 show excludedportrange protocol=tcp` los enseña).
 
 Con `--dev`, cada página deja en la **consola del navegador** un grupo plegado «StorageWeb <versión> · <vista>»
 (`static/js/debug.js`): la aplicación y su versión (también Python y Flask), la vista y la ruta, la persona con su rol y
@@ -26,13 +26,49 @@ byte, DOM listo, carga completa) y una tabla con cada script y hoja de estilos (
 Queda en `SW.debug` para mirarlo a mano. La respuesta lleva además `Server-Timing` (en *Red → Tiempos*). Sin `--dev`
 no se añade nada: la versión no se enseña.
 
+## Dependencias fijadas
+
+`pyproject.toml` declara **rangos** (`Flask>=3.0,<4`…): es lo que necesita quien instala el paquete con pip, deb o rpm.
+Lo que se instala aquí está **fijado** en `requirements/`, con la versión exacta de cada paquete, también los que
+llegan como dependencia de otro, y el hash SHA-256 de cada archivo publicado de esa versión:
+
+| Archivo | Qué lleva | Dónde se usa |
+|---|---|---|
+| `requirements/dev.txt` | Todo: la aplicación, sus extras, `dev`, `docs` y lo que construye el paquete | El `.venv` y el CI |
+| `requirements/app.txt` | La aplicación y los extras de la imagen (S3, SMB, SFTP, Azure) | La imagen Docker |
+| `requirements/build.txt` | Lo que construye el wheel (`setuptools`) | La imagen Docker y el build de las versiones |
+
+Se instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión distinta de la
+probada ni un archivo distinto del que se fijó (una versión nueva maliciosa, un archivo cambiado o añadido después a
+esa versión, un mirror manipulado), y nada se construye desde el código fuente con herramientas sin fijar. Valen en
+Windows, Linux y macOS con Python 3.12, 3.13 y 3.14; lo que solo usa un sistema lleva su marcador
+(`python-pam ; sys_platform != "win32"`).
+
+Qué es cada una, para qué la usa StorageWeb y su versión fijada: [Dependencias](../referencia/dependencias.md) (generada).
+
+**No se actualizan solas**: se revisan y se autorizan a mano, con las tareas de VS Code o con `tools/deps.py`:
+
+| Tarea de VS Code | Orden | Qué hace |
+|---|---|---|
+| *StorageWeb: revisar y actualizar dependencias* | `python tools/deps.py review --min-days 7` | Busca todo lo que tiene versión nueva, **Python y las bibliotecas JavaScript** de `static/vendor/` (Mermaid, highlight.js, Scalar), en una lista numerada: la versión fijada, la nueva (la más nueva que se puede usar con lo demás) y los días que lleva publicada. Las de menos de esos días (7, 14 o 0; una versión maliciosa suele detectarse y retirarse en los primeros días) salen marcadas como **recientes**, pero se pueden elegir; una biblioteca con un aviso de seguridad en la versión fijada se marca también. Aparte, **sin número**, lo que tiene una versión aún más nueva que no se puede usar y por qué (`python-dateutil 4.0.0: botocore pide <3`, o el rango de `pyproject.toml`). **Pregunta cuáles actualizar** (`r` las recomendadas, `t` todas, `n` ninguna o números: `1,3,5-7`) y **las actualiza**: en Python, `requirements/*.txt` con sus hashes y el `.venv`; en JavaScript, descarga el paquete del registro de npm, comprueba su huella y reescribe la versión y las huellas en `tools/vendor.py`, `vendor.json` y, si es Scalar, `docs/referencia/explorador.html`. Lo no elegido no cambia. Si una necesita otra (el `boto3` nuevo pide su `botocore`), dice cuál y pregunta si se añade; si algo falla, no deja nada a medias. |
+| *StorageWeb: sincronizar .venv con las dependencias fijadas* | `python tools/deps.py sync` | Deja el `.venv` exactamente como `requirements/dev.txt`: instala con hashes y quita lo que sobra. |
+
+Tras actualizar: revisa el CHANGELOG de lo actualizado, pasa los tests y haz commit de `requirements/` (y de
+`static/vendor/`, `tools/vendor.py` y `explorador.html` si cambió una biblioteca). Sin preguntar:
+`python tools/deps.py outdated` solo lista lo de Python, `update` lo actualiza todo, y `python tools/vendor.py
+--outdated` lista lo de JavaScript. Para **añadir** una dependencia,
+ponla en `pyproject.toml` y ejecuta `python tools/deps.py lock`, que rehace los archivos sin cambiar lo que ya estaba
+fijado. `python tools/deps.py check` (también en el CI y en `tests/unit/test_deps.py`, sin red) comprueba que los
+archivos cubren `pyproject.toml` y que todo lleva hash.
+
 ## Estructura
 
 ```
 src/storageweb/   settings · db · providers (local/ · pam/ · entra/) · core · web (views, api, templates, static) · cli/
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
-tools/            gen_docs.py
+tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py
+requirements/     dev.txt · app.txt · build.txt (versiones y hashes fijos: tools/deps.py)
 packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · docker · gentoo
 ```
 

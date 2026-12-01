@@ -27,10 +27,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: requirements/dev.txt
 
-      - name: Instalar el paquete (editable) con dependencias de desarrollo
-        run: python -m pip install -e ".[dev]"
+      - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
+        run: python tools/deps.py sync
 
       - name: Pytest
         run: python -m pytest -q
@@ -121,14 +121,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: requirements/dev.txt
       # Sin npm ni pnpm: la extensión no tiene dependencias
       - name: Tests del motor de sincronización (Node)
         # Ficheros explícitos: desde Node 22, un directorio como argumento de --test no se recorre
         run: node --test clients/vscode/test/*.test.js
       - name: Contra un StorageWeb real (dos equipos sincronizando)
         run: |
-          python -m pip install -e ".[dev]"
+          python tools/deps.py sync
           python -m pytest -q tests/integration/test_vscode_extension.py -rs
       - name: Empaquetar el .vsix
         run: |
@@ -148,8 +148,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Instalar
-        run: python -m pip install -e ".[docs]"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Instalar (dependencias fijadas, con hashes)
+        run: python tools/deps.py sync
+      - name: Dependencias fijadas al día con pyproject.toml
+        run: python tools/deps.py check
       - name: Traducciones completas y al día
         run: python tools/i18n.py check
       - name: Referencia generada al día

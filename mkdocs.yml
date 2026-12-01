@@ -136,6 +136,7 @@ nav:
       - Códigos de error: referencia/codigos-de-error.md
       - Acciones de la auditoría: referencia/auditoria.md
       - Rutas y variables de entorno: referencia/rutas.md
+      - Dependencias: referencia/dependencias.md
   - Arquitectura:
       - arquitectura/index.md
       - Flujos: arquitectura/flujos.md

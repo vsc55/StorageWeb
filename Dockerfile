@@ -8,14 +8,14 @@
 # Todo lo persistente vive en el volumen /data (config.json, base de datos y archivos).
 
 ARG PYTHON_VERSION=3.13
-# Extras de pyproject.toml incluidos en la imagen (vacío = ninguno)
-ARG EXTRAS="s3,smb,sftp,azure"
+# Las dependencias son las fijadas en requirements/app.txt (versión exacta y hashes; tools/deps.py): la aplicación y
+# los extras de la imagen (S3, SMB, SFTP y Azure: DOCKER_EXTRAS en tools/deps.py)
 
 # --------------------------------------------------------------------------- build
 FROM python:${PYTHON_VERSION}-slim AS build
 ARG VERSION=""
-ARG EXTRAS
 WORKDIR /src
+COPY requirements ./requirements
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 # La extensión de VS Code, empaquetada dentro (el Inicio de cada persona la ofrece para descargar)
@@ -25,12 +25,13 @@ RUN if [ -n "$VERSION" ]; then \
     fi \
  && python -c "import importlib.util as u; s = u.spec_from_file_location('vsix', 'src/storageweb/vsix.py'); \
 m = u.module_from_spec(s); s.loader.exec_module(m); print(m.build(m.BUNDLED))" \
- && pip wheel --no-cache-dir --disable-pip-version-check --wheel-dir /wheels ".${EXTRAS:+[$EXTRAS]}"
+ && pip install --no-cache-dir --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements/build.txt \
+ && pip wheel --no-cache-dir --disable-pip-version-check --require-hashes --only-binary=:all: --wheel-dir /wheels -r requirements/app.txt \
+ && pip wheel --no-cache-dir --disable-pip-version-check --no-deps --no-build-isolation --wheel-dir /wheels .
 
 # --------------------------------------------------------------------------- runtime
 FROM python:${PYTHON_VERSION}-slim
 ARG VERSION=""
-ARG EXTRAS
 LABEL org.opencontainers.image.title="StorageWeb" \
       org.opencontainers.image.description="Servidor web para subir y descargar archivos (usuarios locales y Microsoft Entra ID)" \
       org.opencontainers.image.version="${VERSION}" \
@@ -45,8 +46,10 @@ RUN groupadd --system --gid 10001 storageweb \
             --shell /usr/sbin/nologin storageweb \
  && install -d -o storageweb -g storageweb -m 0750 /data
 
+# Solo los wheels de la etapa anterior (ya comprobados con sus hashes): sin índice, sin resolver nada más
 COPY --from=build /wheels /tmp/wheels
-RUN pip install --no-cache-dir --disable-pip-version-check --no-index --find-links /tmp/wheels "storageweb${EXTRAS:+[$EXTRAS]}" \
+RUN pip install --no-cache-dir --disable-pip-version-check --no-index --no-deps /tmp/wheels/*.whl \
+ && pip check \
  && rm -rf /tmp/wheels
 COPY --chmod=0755 packaging/docker/entrypoint.sh /usr/local/bin/storageweb-entrypoint
 

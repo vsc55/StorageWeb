@@ -6,7 +6,7 @@
 
 1. Abre un issue para hablar de cambios grandes antes de programarlos.
 2. Crea una rama desde la principal: `feat/…`, `fix/…`, `docs/…`.
-3. Prepara el entorno: `pip install -e ".[dev,docs]"`, o la tarea de VS Code *crear entorno .venv*.
+3. Prepara el entorno: `python tools/deps.py sync` (las [dependencias fijadas](docs/desarrollo/index.md#dependencias-fijadas)), o la tarea de VS Code *crear entorno .venv*.
 4. Haz el cambio **con sus tests y su documentación**.
 5. Comprueba en local:
    ```bash

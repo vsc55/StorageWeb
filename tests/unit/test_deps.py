@@ -1,0 +1,57 @@
+"""Las dependencias fijadas (requirements/*.txt, tools/deps.py) cubren pyproject.toml: cada requisito está fijado con
+una versión dentro de su rango, todo lleva hash y lo que solo usan algunos sistemas lleva su marcador. Sin red."""
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("deps", ROOT / "tools" / "deps.py")
+deps = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(deps)
+
+pytestmark = pytest.mark.skipif(sys.version_info < (3, 11), reason="tools/deps.py lee pyproject.toml con tomllib")
+
+
+def test_pinned_files_cover_pyproject(capsys):
+    assert deps.cmd_check(None) == 0, capsys.readouterr().out
+
+
+def test_every_line_is_an_exact_version_with_hashes():
+    for target in ("dev", "app", "build"):
+        pinned = deps.read(target)
+        assert pinned, target
+        for name, (version, _marker, hashes) in pinned.items():
+            assert version and hashes >= 1, (target, name)
+        text = (ROOT / "requirements" / f"{target}.txt").read_text(encoding="utf-8")
+        assert ">=" not in text and "~=" not in text and "<" not in text.replace("<?", "")
+
+
+def test_app_is_part_of_dev_with_the_same_versions():
+    dev, app = deps.read("dev"), deps.read("app")
+    for name, (version, _m, _h) in app.items():
+        assert name in dev and dev[name][0] == version, name
+
+
+def test_platform_only_packages_keep_their_marker():
+    # python-pam no existe en Windows (pyproject: sys_platform != 'win32'): pip --require-hashes no debe pedirlo allí
+    marker = deps.read("app")["python-pam"][1]
+    assert marker == 'sys_platform != "win32"'
+
+
+def test_review_answers():
+    rows = [{"recommended": True}, {"recommended": False}, {"recommended": True}]
+    assert deps.chosen("r", rows) == [1, 3]                 # las recomendadas (publicadas hace bastante)
+    assert deps.chosen("T", rows) == [1, 2, 3]
+    assert deps.chosen("", rows) == [] and deps.chosen("n", rows) == []
+    assert deps.chosen("1, 3", rows) == [1, 3] and deps.chosen("2-3", rows) == [2, 3]
+    assert deps.chosen("4", rows) is None and deps.chosen("x", rows) is None   # fuera de la lista o sin sentido
+
+
+def test_markers_are_built_from_where_a_package_is_needed():
+    every = {(p, v) for p in ("win32", "linux", "darwin") for v in ("3.13", "3.14")}
+    assert deps.marker_for(every, every) == ""
+    assert deps.marker_for({("win32", "3.13"), ("win32", "3.14")}, every) == 'sys_platform == "win32"'
+    assert deps.marker_for(every - {("win32", "3.13"), ("win32", "3.14")}, every) == 'sys_platform != "win32"'
+    assert deps.marker_for({("linux", "3.13")}, every) == '(sys_platform == "linux" and python_version == "3.13")'
