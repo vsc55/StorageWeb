@@ -149,4 +149,5 @@ def test_they_are_never_edited(make_app, home):
     _files(home)
     resp = c.get("/edit/home/media/foto.png")                       # con permiso de editar: vuelve al visor
     assert resp.status_code == 302 and resp.location.endswith("/view/home/media/foto.png")
-    assert "/edit/" not in c.get("/view/home/media/foto.png").get_data(as_text=True)
+    # Ningún enlace al editor (data-soft de .app-main nombra /edit/ en todas las páginas: no cuenta)
+    assert 'href="/edit/' not in c.get("/view/home/media/foto.png").get_data(as_text=True)

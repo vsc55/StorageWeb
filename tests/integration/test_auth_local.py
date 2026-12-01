@@ -3,7 +3,7 @@ import io
 import re
 
 from storageweb import __version__
-from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login
+from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, visible
 from storageweb.web.context import get_db
 
 
@@ -15,7 +15,7 @@ def test_requires_login(client):
 def test_login_page(client):
     html = client.get("/login").get_data(as_text=True)
     assert 'name="username"' in html
-    assert "Microsoft" not in html  # Entra desactivado
+    assert "Microsoft" not in visible(html)  # Entra desactivado (el catálogo de textos del JS no cuenta)
     # Solo cuenta local: el formulario a la vista, sin plegar, y la ilustración de serie en el lateral
     assert 'class="login-local"' not in html and "autofocus" in html
     assert "/static/img/login-classic.svg" in html and 'class="public-bar"' not in html
