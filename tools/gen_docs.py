@@ -27,7 +27,7 @@ from storageweb import core, i18n  # noqa: E402,F401  (core registra los tipos d
 from storageweb.settings import location_types  # noqa: E402
 from storageweb.settings.env import ENV_ALIASES, env_name  # noqa: E402
 from storageweb.settings.fields import FIELDS  # noqa: E402
-from storageweb.settings.defaults import DEFAULTS, RUNTIME_SECTIONS, SECRET_FIELDS, SHARE_FIELDS  # noqa: E402
+from storageweb.settings.defaults import DEFAULTS, LEAF_PATHS, RUNTIME_SECTIONS, SECRET_FIELDS, SHARE_FIELDS  # noqa: E402
 
 # La documentación está en español: la ayuda de la CLI se genera con ese catálogo
 i18n.set_locale("es")
@@ -39,11 +39,13 @@ HEADER = "<!-- Generado por tools/gen_docs.py: no editar a mano -->\n\n"
 # --------------------------------------------------------------------------- configuración
 
 def config_leaves(tree: dict, prefix: str = "") -> list[tuple[str, object]]:
-    """Claves hoja de DEFAULTS (un dict vacío, como role_mappings, cuenta como hoja)."""
+    """Claves hoja de DEFAULTS: un dict vacío o uno de LEAF_PATHS (como role_mappings, que de serie trae los App Roles)
+    cuenta como hoja, un solo ajuste."""
     out = []
+    leaves = {".".join(p) for p in LEAF_PATHS}
     for key, value in tree.items():
         path = f"{prefix}{key}"
-        if isinstance(value, dict) and value:
+        if isinstance(value, dict) and value and path not in leaves:
             out.extend(config_leaves(value, f"{path}."))
         else:
             out.append((path, value))

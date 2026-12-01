@@ -245,8 +245,11 @@ class SyncEngine {
   }
 
   /**
-   * Sincronización completa. `confirmDeletes(n)` decide si se borran `n` archivos de golpe; si dice
-   * que no, en vez de borrar se recuperan (se vuelve a bajar o a subir lo que falta).
+   * Sincronización completa. `confirmDeletes(n, {here, server})` decide si se borran `n` archivos de golpe
+   * (`here`: los borrados en este ordenador, que se borrarían en el servidor; `server`: los borrados en el servidor,
+   * que se borrarían aquí): `true`, se borran; `false`, en vez de borrar se recuperan (se vuelve a bajar o a subir lo
+   * que falta); cualquier otra cosa (Cancelar), ni lo uno ni lo otro: esta pasada no los toca y siguen pendientes
+   * (`held` en el resumen).
    * `checkLoop`: antes, comprobar que la carpeta local no contiene la copia del servidor (ver SyncLoopError).
    *
    * Si la carpeta del servidor ya no está (o ya no hay acceso), RemoteRootMissing antes de planificar nada. En el
@@ -256,7 +259,8 @@ class SyncEngine {
    * (no se puede borrar allí y no se deja como borrado pendiente); `tooLarge`, lo que no admite por tamaño; `loopChecked`,
    * false si se pidió comprobar el bucle y no se pudo (sin permiso de escritura u oculto en el servidor); `fatal`,
    * el error que paró la pasada (sin red, 401, IP bloqueada, mantenimiento), que también está en `errors`.
-   * @param {{confirmDeletes?: (count: number) => Promise<boolean>, maxDeletes?: number, checkLoop?: boolean}} [options]
+   * @param {{confirmDeletes?: (count: number, where: {here: string[], server: string[]}) => Promise<boolean | null>,
+   *   maxDeletes?: number, checkLoop?: boolean}} [options]
    */
   async run(options = {}) {
     const state = await this.store.load();
@@ -287,12 +291,20 @@ class SyncEngine {
     }
     const deletions = actions.filter((a) => a.type === "deleteLocal" || a.type === "deleteRemote");
     const maxDeletes = options.maxDeletes === undefined ? 10 : options.maxDeletes;
-    if (deletions.length > maxDeletes && options.confirmDeletes && !(await options.confirmDeletes(deletions.length))) {
+    const where = { here: deletions.filter((a) => a.type === "deleteRemote").map((a) => a.path),
+                    server: deletions.filter((a) => a.type === "deleteLocal").map((a) => a.path) };
+    const answer = deletions.length > maxDeletes && options.confirmDeletes
+      ? await options.confirmDeletes(deletions.length, where) : true;
+    let held = 0;
+    if (answer === false) {                   // no borrar: recuperar del sitio que todavía los tiene
       actions = actions.map((a) => a.type === "deleteLocal" ? { ...a, type: "upload" }
         : a.type === "deleteRemote" ? { ...a, type: "download" } : a);
+    } else if (answer !== true) {             // Cancelar: ni borrar ni recuperar; siguen pendientes
+      actions = actions.filter((a) => a.type !== "deleteLocal" && a.type !== "deleteRemote");
+      held = deletions.length;
     }
     // `noSpace`: el servidor no tiene cuota (o disco) para lo que falta por subir: se para y se avisa
-    const summary = { uploaded: 0, downloaded: 0, deletedLocal: 0, deletedRemote: 0, hidden: 0, noSpace: "",
+    const summary = { uploaded: 0, downloaded: 0, deletedLocal: 0, deletedRemote: 0, hidden: 0, noSpace: "", held,
       denied: "", notUploaded: 0, /** @type {string[]} */ tooLarge: [], /** @type {string[]} */ restored: [],
       /** @type {boolean | undefined} */ loopChecked: options.checkLoop ? !probe : undefined,
       /** @type {DavError | undefined} el error que paró la pasada (sin red, 401, IP bloqueada, mantenimiento) */

@@ -165,7 +165,10 @@ body:has(.save-bar:not(.is-idle)) .toasts { bottom: 84px; }
 @keyframes sw-navigating { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .is-navigating .app-main { cursor: progress; }
 /* Navegar sin recargar: el contenido nuevo, transparente hasta que sus scripts lo montan (softnav.js; como mucho 2 s) */
-.app-main.sw-mounting { opacity: 0; }
+.app-main.sw-mounting, .app-main.sw-mounting-page .page { opacity: 0; }
+/* Guardar en la misma página (softnav.js, still): la de antes se queda quieta hasta que la nueva está lista y se
+   cambia de golpe, sin el fundido que el navegador pone de serie */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 .app-main:focus { outline: none; }
 
 /* --- selector segmentado (idioma, tema) --- */

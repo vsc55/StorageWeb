@@ -34,6 +34,7 @@
     var title = dialog.querySelector(".sw-modal-title");
     if (title) { title.id = "password-modal-title"; dialog.setAttribute("aria-labelledby", title.id); }
     document.body.appendChild(dialog);
+    window.SW.onLeave(function () { if (dialog.open) dialog.close(); dialog.remove(); });   // al irse sin recargar
     window.SW.wire(dialog);
 
     function close() {

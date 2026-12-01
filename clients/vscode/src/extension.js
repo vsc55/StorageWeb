@@ -127,6 +127,40 @@ function someNames(paths) {
   return paths.length > MAX_NAMES ? t("{0} and {1} more", names, paths.length - MAX_NAMES) : names;
 }
 
+/**
+ * Muchos borrados de golpe: se pregunta antes de seguir, diciendo dónde se borraron (en este ordenador o en el
+ * servidor), dónde se borrarían ahora, algunos nombres y qué hace cada botón. `true` borrar, `false` recuperar,
+ * `null` Cancelar (o cerrar el aviso): no se hace nada.
+ * @param {string} folder @param {{here: string[], server: string[]}} where @returns {Promise<boolean | null>}
+ */
+async function askDeletes(folder, where) {
+  const here = where.here.length, server = where.server.length;
+  let message, remove, keep;
+  const details = [];
+  if (here) details.push(t("Deleted on this computer: {0}", someNames(where.here)));
+  if (server) details.push(t("Deleted on the server: {0}", someNames(where.server)));
+  if (here && !server) {
+    message = t("StorageWeb: {0} files of «{1}» were deleted on this computer. Delete them on the server too?", here, folder);
+    remove = t("Delete them on the server");
+    keep = t("Do not delete (download them again)");
+    details.push(t("If you do not delete them on the server, they are downloaded to this computer again."));
+  } else if (server && !here) {
+    message = t("StorageWeb: {0} files of «{1}» were deleted on the server. Delete them on this computer too?", server, folder);
+    remove = t("Delete them on this computer");
+    keep = t("Do not delete (upload them again)");
+    details.push(t("If you do not delete them on this computer, they are uploaded to the server again."));
+  } else {
+    message = t("StorageWeb: in «{0}», {1} files were deleted on this computer and {2} on the server. Delete each one on the other side too?",
+      folder, here, server);
+    remove = t("Delete them");
+    keep = t("Do not delete (restore them)");
+    details.push(t("If you do not delete them, the ones deleted on this computer are downloaded again and the ones deleted on the server are uploaded again."));
+  }
+  details.push(t("Cancel: nothing is deleted or restored for now."));
+  const answer = await vscode.window.showWarningMessage(message, { modal: true, detail: details.join("\n\n") }, remove, keep);
+  return answer === remove ? true : answer === keep ? false : null;
+}
+
 // --------------------------------------------------------------------------- servidores
 
 /** @param {import("./servers").ServerProfile} profile @returns {Promise<DavClient | undefined>} */
@@ -1060,16 +1094,24 @@ class FolderSync {
     const summary = await this.engine.run({
       checkLoop: !this.loopChecked,
       maxDeletes: Number.isFinite(this.maxDeletes) ? this.maxDeletes : 10,
-      confirmDeletes: async (count) => {
-        const remove = t("Delete them");
-        const answer = await vscode.window.showWarningMessage(
-          t("StorageWeb: {0} files would be deleted in «{1}» because they disappeared on the other side. Delete them?",
-            count, this.folder.name),
-          { modal: true, detail: t("If you do not delete them, they are restored from the side that still has them.") },
-          remove, t("Do not delete (restore)"));
-        return answer === remove;
+      confirmDeletes: async (count, where) => {
+        // Los mismos borrados que se cancelaron: sin preguntar otra vez hasta que se pida («Sincronizar ahora»)
+        const key = [...where.here.map((p) => `+${p}`), ...where.server.map((p) => `-${p}`)].sort().join("\n");
+        if (key === this.heldDeletes && !this.askAgain) return null;
+        this.askAgain = false;
+        const answer = await askDeletes(this.folder.name, where);
+        this.heldDeletes = answer === null ? key : "";
+        return answer;
       },
     });
+    this.askAgain = false;
+    if (summary.held && this.heldDeletes && this.heldShown !== this.heldDeletes) {
+      this.heldShown = this.heldDeletes;
+      const again = t("Synchronize now");
+      vscode.window.showInformationMessage(
+        t("StorageWeb: {0} deletions in «{1}» are on hold: nothing was deleted or restored. «Synchronize now» asks again.",
+          summary.held, this.folder.name), again).then((c) => { if (c === again) syncAgain(this, true); });
+    }
     if (summary.loopChecked !== false) this.loopChecked = true;  // sin permiso de escritura no se pudo: la próxima
     this.lastSync = new Date();
     this.error = summary.errors.length ? summary.errors[0].error : undefined;
@@ -1578,7 +1620,8 @@ async function syncNowCommand(/** @type {any} */ node) {
  * La persona pide sincronizar: una pasada completa o, si se paró por un error (token, cuenta, IP, carpeta que
  * ya no está, bucle), volver a arrancarla; lo que vuelva a fallar se vuelve a avisar. @param {FolderSync} s
  */
-async function syncAgain(s) {
+async function syncAgain(s, ask = true) {
+  s.askAgain = ask;                           // los borrados en espera (se canceló la pregunta): se vuelve a preguntar
   if (!s.stopped && !s.halted) return s.sync();
   clearNotices(s.bind);
   return startFolder(s.folder);

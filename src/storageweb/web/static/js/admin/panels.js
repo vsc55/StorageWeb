@@ -25,6 +25,9 @@
   if (!panel || !window.fetch || !window.DOMParser || !history.pushState) return;
   var here = location.pathname;          // la ruta del panel: solo esta se carga sin recargar
   var busy = null;
+  // softnav.js deja a este panel sus entradas del historial ({panel: true}) mientras se está en él
+  window.SW.panelPath = here;
+  window.SW.onLeave(function () { if (busy) busy.abort(); if (window.SW.panelPath === here) window.SW.panelPath = null; });
 
   function samePanel(url) {
     return url.origin === location.origin && url.pathname === here;
@@ -84,8 +87,9 @@
         var final = new URL(response.url);
         var doc = new DOMParser().parseFromString(html, "text/html");
         if (response.ok && samePanel(final) && swap(doc, focusDetail)) {
-          if (push) history.pushState(null, "", final.href);
-          else history.replaceState(null, "", final.href);
+          // Marcadas también para softnav.js: si se vuelve aquí con Atrás desde otra página, las sabe cargar
+          if (push) history.pushState({ soft: true, panel: true }, "", final.href);
+          else history.replaceState({ soft: true, panel: true }, "", final.href);
         } else {
           showWhole(html, final.href);
         }
@@ -102,7 +106,7 @@
   }
 
   // Enlaces de la lista y de las pestañas (y cualquier otro a este mismo panel dentro de él)
-  document.addEventListener("click", function (e) {
+  window.SW.pageOn(document, "click", function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest(".master-detail[data-partial] a[href]");
     if (!link || link.target || link.hasAttribute("download")) return;
@@ -114,7 +118,7 @@
 
   // Formularios POST del panel (guardar, la estrella, borrar…): después de su confirmación (common.js la pide antes
   // y vuelve a enviar el formulario con requestSubmit, que vuelve a pasar por aquí)
-  document.addEventListener("submit", function (e) {
+  window.SW.pageOn(document, "submit", function (e) {
     if (e.defaultPrevented) return;
     var form = e.target;
     var submitter = e.submitter;
@@ -129,7 +133,7 @@
     load(action.href, { method: "POST", body: data }, true, false);
   });
 
-  window.addEventListener("popstate", function () {
-    if (location.pathname === here) load(location.href, null, false, false);
+  window.SW.pageOn(window, "popstate", function (e) {
+    if (e.state && e.state.panel && location.pathname === here) load(location.href, null, false, false);
   });
 })();

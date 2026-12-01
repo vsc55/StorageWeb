@@ -334,12 +334,16 @@ def test_settings_role_mappings(app, admin):
     data["entra_role_mappings"] = ["sin igual"]
     assert client.post("/admin/settings/auth", data=data).status_code == 400
     data = settings_form(client, "auth")
-    data.update({"mapping_group": ["StorageWeb.Admin", "lectores", ""], "mapping_role": ["admin", "user", "user"]})
+    data.update({"mapping_group": ["  StorageWeb.Admin ", "lectores", ""], "mapping_role": ["admin", "user", "user"]})
     assert client.post("/admin/settings/auth", data=data).status_code == 302
-    with app.test_request_context():
-        assert settings()["auth"]["entra"]["role_mappings"] == {"storageweb.admin": "admin", "lectores": "user"}
+    with app.test_request_context():   # como se escribió, sin los espacios de los extremos
+        assert settings()["auth"]["entra"]["role_mappings"] == {"StorageWeb.Admin": "admin", "lectores": "user"}
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert 'name="mapping_group" value="storageweb.admin"' in html
+    assert 'name="mapping_group" value="StorageWeb.Admin"' in html
+    # Dos que solo se distinguen por las mayúsculas son el mismo App Role: no se guarda
+    data.update({"mapping_group": ["StorageWeb.Admin", "storageweb.admin", ""], "mapping_role": ["admin", "user", "user"]})
+    resp = client.post("/admin/settings/auth", data=data)
+    assert resp.status_code == 400 and "son el mismo grupo o App Role" in resp.get_data(as_text=True)
 
 
 def test_secret_kept_when_blank_and_never_shown(app, admin):

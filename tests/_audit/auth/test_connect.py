@@ -101,10 +101,11 @@ def test_disabled_account_cannot_redeem(app):
 
 
 def test_one_person_cannot_exhaust_pending_codes(app, monkeypatch):
-    monkeypatch.setattr(connect, "MAX_PENDING", 5)      # el de serie es 1000: lo mismo, con menos peticiones
+    # El de serie es 1000 y el cupo por persona 5: lo mismo con menos peticiones (un máximo mayor que el cupo)
+    monkeypatch.setattr(connect, "MAX_PENDING", 3 * connect.MAX_PENDING_PER_PERSON)
     mallory, _ = signed_in(app, "mallory", csrf_url=None)
     _v, challenge = _pkce()
-    for _ in range(5):
+    for _ in range(5 * connect.MAX_PENDING_PER_PERSON):   # muchas más de las que le caben
         assert _allow(mallory, challenge).status_code == 200
     ana, _ = signed_in(app, "ana", csrf_url=None)
     _v2, challenge2 = _pkce()

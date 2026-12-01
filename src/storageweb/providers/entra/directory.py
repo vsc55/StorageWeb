@@ -27,11 +27,20 @@ _log = logging.getLogger(__name__)
 _lock = threading.Lock()
 _tokens: dict[str, tuple[float, str]] = {}
 _info: dict[str, tuple[float, dict | None]] = {}   # object id → (caduca, {"name", "description"} o None)
-SELECT = "id,displayName,description"
+SELECT = "id,displayName,description,groupTypes,securityEnabled"
+
+
+def _kind(obj: dict) -> str:
+    """El tipo de un grupo de Graph: ``m365`` (Microsoft 365, ``groupTypes`` con ``Unified``), ``security`` (de
+    seguridad) o ``group`` (otro: distribución, o no se sabe)."""
+    if "Unified" in (obj.get("groupTypes") or []):
+        return "m365"
+    return "security" if obj.get("securityEnabled") else "group"
 
 
 def _details(obj: dict) -> dict:
-    return {"name": obj.get("displayName") or obj["id"], "description": (obj.get("description") or "").strip()}
+    return {"name": obj.get("displayName") or obj["id"], "description": (obj.get("description") or "").strip(),
+            "kind": _kind(obj)}
 
 
 def configured(ecfg: dict) -> bool:
@@ -93,12 +102,12 @@ def _remember_groups(found: list[dict]) -> list[dict]:
     groups = [{"id": g["id"].lower(), **_details(g)} for g in found]
     with _lock:
         for g in groups:
-            _info[g["id"]] = (time.monotonic() + NAME_TTL, {"name": g["name"], "description": g["description"]})
+            _info[g["id"]] = (time.monotonic() + NAME_TTL, {k: g[k] for k in ("name", "description", "kind")})
     return groups
 
 
 def search_groups(ecfg: dict, text: str, limit: int = 20) -> list[dict] | None:
-    """Grupos cuyo nombre empieza por ``text``: ``[{id, name, description}]``. ``None`` si no se puede leer el
+    """Grupos cuyo nombre empieza por ``text``: ``[{id, name, description, kind}]``. ``None`` si no se puede leer el
     directorio (sin configurar, sin permiso, sin red…); ``[]`` si no hay ninguno o el texto es corto."""
     text = (text or "").strip()
     if not configured(ecfg):
@@ -114,8 +123,8 @@ def search_groups(ecfg: dict, text: str, limit: int = 20) -> list[dict] | None:
 
 
 def list_groups(ecfg: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
-    """Una página de todos los grupos, por nombre: ``([{id, name, description}], marcador de la siguiente o "")``.
-    ``None`` si no se puede leer el directorio (ver :func:`_page`)."""
+    """Una página de todos los grupos, por nombre: ``([{id, name, description, kind}], marcador de la siguiente
+    o "")``. ``None`` si no se puede leer el directorio (ver :func:`_page`)."""
     page = _page(ecfg, f"{GRAPH}/groups?$select={SELECT}", skiptoken, page_size, "Entra group list failed")
     if page is None:
         return None
@@ -256,6 +265,32 @@ def get_user(ecfg: dict, oid: str) -> dict | None:
 
 ASSIGNMENT_TTL = 60          # si la aplicación exige asignación y a quién: se lee una vez por minuto como mucho
 _assignments: dict[str, tuple[float, dict | None]] = {}
+_app_roles: dict[str, tuple[float, list | None]] = {}
+
+
+def app_roles(ecfg: dict) -> list[dict] | None:
+    """Los App Roles activos de la aplicación (los que Microsoft manda en el token, claim ``roles``):
+    ``[{"value", "name", "description"}]`` por valor. ``None`` si no se pueden leer (falta ``Application.Read.All``,
+    sin red…). Se lee una vez por minuto como mucho (:data:`ASSIGNMENT_TTL`)."""
+    if not configured(ecfg):
+        return None
+    key = f"{ecfg['tenant_id']}|{ecfg['client_id']}"
+    with _lock:
+        cached = _app_roles.get(key)
+        if cached and cached[0] > time.monotonic():
+            return cached[1]
+    client = urllib.parse.quote(str(ecfg["client_id"]).replace("'", "''"))
+    data = _graph(ecfg, "GET", f"{GRAPH}/servicePrincipals?$filter=appId eq '{client}'&$select=appRoles",
+                  "Entra application roles could not be read")
+    roles = None
+    if data is not None and data.get("value"):
+        roles = sorted(({"value": r["value"], "name": r.get("displayName") or r["value"],
+                         "description": (r.get("description") or "").strip()}
+                        for r in data["value"][0].get("appRoles") or [] if r.get("isEnabled", True) and r.get("value")),
+                       key=lambda r: r["value"].lower())
+    with _lock:
+        _app_roles[key] = (time.monotonic() + ASSIGNMENT_TTL, roles)
+    return roles
 
 
 def assignment(ecfg: dict) -> dict | None:
@@ -340,5 +375,6 @@ def _looks_like_guid(value: str) -> bool:
 def clear_cache() -> None:
     with _lock:
         _assignments.clear()
+        _app_roles.clear()
         _tokens.clear()
         _info.clear()

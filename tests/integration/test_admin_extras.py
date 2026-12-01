@@ -1,5 +1,7 @@
 """Bloqueo de IPs, mantenimiento (copias, compactación, CSV), marca y extras de Entra ID desde la web."""
 import io
+import json
+import re
 import subprocess  # noqa: F401  (los comandos de la CLI se prueban en proceso)
 
 import pytest
@@ -239,6 +241,24 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
     assert "<strong>Sistemas</strong>" in html
 
 
+def test_group_picker_endpoints(entra_admin, monkeypatch):
+    """Lo que pide el buscador de grupos de la tarjeta de Entra ID: la búsqueda dice si se pudo leer el directorio
+    (``readable``) y los App Roles de la aplicación llegan aparte; todo solo para administradores."""
+    app, client, _token = entra_admin
+    roles = [{"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}]
+    monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: roles)
+    assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": roles, "readable": True}
+    monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: None)          # sin Application.Read.All
+    assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": [], "readable": False}
+    monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: None)
+    found = client.get("/admin/groups/directory/entra/search?q=Sis").get_json()
+    assert found["groups"] == [] and found["readable"] is False
+    assert client.get("/admin/groups/directory/nada/roles").status_code == 404
+    other, _ = signed_in(app, "pepe", csrf_url=None, role="user")
+    assert other.get("/admin/groups/directory/entra/roles").status_code in (302, 403)
+    assert other.get("/admin/groups/directory/entra/search?q=Sis").status_code in (302, 403)
+
+
 def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
     _app, client, token = entra_admin
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: [
@@ -252,7 +272,7 @@ def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
 
 def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     """Ajustes de Entra ID: junto a cada Object ID de las asociaciones y de los grupos permitidos se ve el nombre
-    del grupo, y las casillas llevan el buscador por nombre (también en el paso 3 del asistente)."""
+    del grupo (sin JS, debajo; con JS, la tabla de admin/group-picker.js con los datos de #group-picker-config)."""
     gid, other = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
     app = make_app({"auth": {"entra": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
                                        "role_mappings": {gid: "admin", "StorageWeb.User": "user"},
@@ -260,18 +280,21 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     asked = []
 
-    def names(ecfg, ids):
+    def info(ecfg, ids):
         asked.append(sorted(ids))
-        return {gid: "Sistemas"} if gid in ids else {}
-    monkeypatch.setattr(entra_directory, "names_for", names)
+        return {gid: {"name": "Sistemas", "description": "", "kind": "security"}} if gid in ids else {}
+    monkeypatch.setattr(entra_directory, "info_for", info)
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert '<small class="muted group-name">Sistemas</small>' in html
+    assert '<small class="muted">Sistemas</small>' in html                 # mapeo: el nombre bajo el Object ID
     assert "Sistemas · " + other in html                   # grupos permitidos: nombre o, si no se sabe, el id
-    assert 'data-group-search="/admin/groups/directory/entra/search"' in html
-    assert 'data-group-append="entra_allowed_groups"' in html and "js/admin/directory.js" in html
+    assert "data-entra-groups" in html and 'name="entra_allowed_groups"' in html and "data-group-allowed" in html
+    assert "js/admin/group-picker.js" in html and "js/admin/directory.js" not in html
     assert asked and asked[-1] == sorted([gid, other])      # solo los Object IDs, no los App Roles
-    html = client.get("/admin/settings/entra/setup?step=3").get_data(as_text=True)
-    assert 'data-group-append="allowed_groups"' in html and "Sistemas" in html
+    picker = json.loads(re.search(r'id="group-picker-config">(.*?)</script>', html, re.S).group(1))
+    assert picker["search"] == "/admin/groups/directory/entra/search"
+    assert picker["roles"] == "/admin/groups/directory/entra/roles" and picker["directory"] is True
+    assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
+    assert picker["known"] == {gid: {"name": "Sistemas", "kind": "security"}}
 
 
 def test_entra_settings_without_directory_keep_plain_ids(make_app):
@@ -279,7 +302,11 @@ def test_entra_settings_without_directory_keep_plain_ids(make_app):
                                        "role_mappings": {"StorageWeb.Admin": "admin"}}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert "data-group-search=" not in html and 'value="storageweb.admin"' in html.lower()
+    assert 'value="StorageWeb.Admin"' in html
+    picker = json.loads(re.search(r'id="group-picker-config">(.*?)</script>', html, re.S).group(1))
+    # Sin directorio: los App Roles de StorageWeb se ofrecen igual; ni búsqueda ni lectura de los de la aplicación
+    assert picker["search"] == "" and picker["roles"] == "" and picker["directory"] is False
+    assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
 
 
 
@@ -356,7 +383,7 @@ def test_no_repair_button_when_nothing_can_be_fixed(entra_admin, monkeypatch):
     client.post("/admin/settings/entra/test", data={"_csrf": token})
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "Reparar automáticamente" not in html
-    assert "Reparar permisos" in html and 'form="entra-repair-form"' in html  # siempre a mano con una aplicación
+    assert "Reparar la aplicación" in html and 'form="entra-repair-form"' in html  # siempre a mano con una aplicación
     assert "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/c1" in html
 
 

@@ -1,7 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/users/_macros.html" import page_head, avatar, status as status_badge, badges, filters_form, status_form with context %}
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
-{% set soft_nav = "/admin/users$" %}
 {% block admin_content %}
 {% set summary %}{{ _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled) }}
   · <a href="{{ url_for('settings.section', name='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}

@@ -7,8 +7,7 @@
 {% block content %}
 {# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent): por páginas,
    con buscador, «Ir» a su carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
-{# data-soft: buscar, cambiar de página, quitar y limpiar sin recargar la web entera (softnav.js) #}
-<div class="page search-page" data-soft="/recent">
+<div class="page search-page">
   {# Recargar: con lista, en su cabecera (tables.js); sin ella, aquí #}
   <div class="page-head"><h1>{{ _("Recent") }}</h1>
     {% if not items %}<a class="btn btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload') }}" aria-label="{{ _('Reload') }}">

@@ -9,7 +9,7 @@ from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
 from ..base import AuthMethod, Identity
-from . import authenticate, system_home
+from . import authenticate, available, system_home
 
 
 def _validate(section: dict, cfg: dict) -> None:
@@ -62,6 +62,13 @@ class PamMethod(AuthMethod):
         validate=_validate,
         order=20,
     )
+
+    def unavailable(self) -> str | None:
+        if sys.platform == "win32":
+            return _("It only works on Linux and macOS, and this server runs Windows.")
+        if not available():
+            return _("The python-pam package is missing on the server (pip install python-pam).")
+        return None
 
     def verify(self, section: dict, user, username: str, password: str) -> Identity | None:
         groups = authenticate(section, username, password)

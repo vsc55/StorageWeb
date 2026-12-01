@@ -10,7 +10,7 @@ Al sincronizar:
 - **Al guardar**, crear, renombrar o borrar un archivo, sube o borra solo ese archivo.
 - **Cada minuto** (configurable), trae lo que haya cambiado en el servidor (otra persona, otro equipo, la web).
 - **Nunca pisa cambios ajenos:** cada subida dice qué versión conocía (`If-Match`). Si el archivo cambió en el servidor entre medias, se guardan **las dos versiones**: la del servidor con el nombre original y la tuya como `nombre (conflicto AAAA-MM-DD HHMM).ext`, con un botón para compararlas.
-- **Borrados con red de seguridad:** lo que borra la extensión en tu equipo va a la papelera, y si una sincronización fuera a borrar muchos archivos de golpe, pregunta antes. Si dices que no, los recupera.
+- **Borrados con red de seguridad:** lo que borra la extensión en tu equipo va a la papelera, y si una sincronización fuera a borrar muchos archivos de golpe, pregunta antes, diciendo si se borraron en tu equipo o en el servidor. Si dices que no, los recupera; si cancelas, no hace nada y quedan en espera.
 - No sincroniza `.git`, `node_modules`, `.venv`, `__pycache__`, temporales ni `.vscode/settings.json`, ni lo que ignore el `.gitignore`. Más en `.storagewebignore` (formato de `.gitignore`, se sincroniza) o con clic derecho → *No sincronizar* en el Explorador.
 - **Pausar y reanudar** desde el panel *Sincronización* o la barra de estado.
 - **Protección contra bucles:** no sincroniza una carpeta que contiene donde el servidor guarda la carpeta remota.

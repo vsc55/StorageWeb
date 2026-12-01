@@ -47,8 +47,8 @@
         <a href="{{ url_for('settings.section', name='network') }}">{{ _("Set the public name in Network and HTTPS") }}</a></span>
       {% else %}<small class="muted">{{ _("It comes from the public name (Network and HTTPS) or, if empty, from the address you are using now.") }}</small>{% endif %}</div>
     <label class="check span2"><input type="checkbox" name="app_roles" checked>
-      <span>{{ _("Create the App Roles StorageWeb.Admin and StorageWeb.User") }}
-        <small class="muted">{{ _("You get StorageWeb.Admin, and it is mapped to the administrator role. Assign them in Enterprise applications.") }}</small></span></label>
+      <span>{{ _("Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None") }}
+        <small class="muted">{{ _("Each one is mapped to its role (Administrator, User, No permissions) and you get StorageWeb.Admin. Assign them in Enterprise applications.") }}</small></span></label>
     <label class="check span2"><input type="checkbox" name="group_claims">
       <span>{{ _("Send the user's groups in the token (groups claim)") }}
         <small class="muted">{{ _("Needed to use Entra ID groups in StorageWeb.") }}</small></span></label>
@@ -60,10 +60,10 @@
         <small class="muted">{{ _("Assignment required = yes. You are assigned automatically if the App Roles are created.") }}</small></span></label>
     <div class="span2 muted small register-summary">
       <strong>{{ _("What will be created:") }}</strong>
-      {{ _("an application for your organization only, with the permissions openid, profile, email and User.Read and admin consent, a client secret valid for 24 months and its enterprise application. Tenant, client and secret are saved in the settings; Entra ID is enabled in the last step, after checking it.") }}
+      {{ _("an application for your organization only, with the permissions openid, profile, email and User.Read and admin consent, a client secret valid for 24 months and its enterprise application. Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you check the connection and enable it.") }}
     </div>
     <div class="span2 form-actions">
-      <a class="btn" href="{{ url_for('settings.entra_setup') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
+      <a class="btn" href="{{ url_for('settings.section', name='auth') }}#p-entra"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
       <button class="btn btn-primary" type="submit" {% if not https_ok %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
   </form>

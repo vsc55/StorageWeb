@@ -15,7 +15,7 @@ from ...settings.fields import Field
 from ..base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
                     Notice)
 from . import access_token, directory
-from .common import MULTI_TENANT
+from .common import APP_ROLE_MAPPINGS, MULTI_TENANT
 from .oauth2 import GRANTED_KEY
 from .sso import SSO_PROVIDERS, get_sso_provider
 
@@ -76,7 +76,8 @@ CONFIG = AuthConfig(
         # Rol asignado a los usuarios nuevos si no aplica ningún mapeo
         "default_role": "",
         # Grupo (Object ID) o App Role -> rol. Ej.: {"StorageWeb.Admin": "admin"}
-        "role_mappings": {},
+        # Los App Roles que crea el registro (y «Reparar la aplicación»), uno por rol de serie
+        "role_mappings": dict(APP_ROLE_MAPPINGS),
         # True: con role_mappings definidos, el rol se recalcula en cada login
         "sync_role_on_login": True,
         # Cada cuántos minutos se revisan contra Entra ID las cuentas con sesión o token (0 = nunca)
@@ -132,13 +133,20 @@ CONFIG = AuthConfig(
                  "usuarios dados de alta antes por un administrador."),
             label=_l("Create the user automatically on first sign-in"), page="auth",
             words="entra alta automática provisioning"),
-        "default_role": Field(doc=("Rol de los usuarios nuevos cuando no aplica ningún mapeo: `user`, `admin` o la "
-                                   "clave de un rol propio; vacío = el de las cuentas nuevas de StorageWeb "
-                                   "(`permissions.default_role`)."),
-                              label=_l("Default role"), page="auth", words="entra rol role"),
+        "default_role": Field(doc=("Rol de quien no está en ninguna fila del mapeo con rol (`role_mappings`): a las "
+                                   "cuentas nuevas y, con `sync_role_on_login`, en cada inicio de sesión. `user`, "
+                                   "`admin`, `none` o la clave de un rol propio; vacío = el general de StorageWeb "
+                                   "(`permissions.default_role`, *Acceso → Roles*)."),
+                              label=_l("Role of whoever is in no row with a role"), page="auth",
+                              words="entra rol role defecto default"),
         "role_mappings": Field(
-            doc=("Grupo (Object ID) o App Role → rol, p. ej. `{\"StorageWeb.Admin\": \"admin\"}`. Si coinciden "
-                 "varios, gana `admin`."),
+            doc=("Grupo (Object ID) o App Role → rol, p. ej. `{\"StorageWeb.Admin\": \"admin\"}`. Se guarda como se "
+                 "escribe (sin los espacios de los extremos) y se compara sin mirar mayúsculas: dos que solo se "
+                 "distinguen por ellas son el mismo (error). Si coinciden varios, gana `admin`, luego un rol propio, luego "
+                 "`user` y, solo si es lo único, `none`. De serie, los tres App Roles que crea *Registrar en Entra ID*. "
+                 "Con mapeos y `sync_role_on_login`, el rol se recalcula en cada inicio de sesión: quien no trae ninguno "
+                 "de ellos queda con `default_role` (vacía el mapeo o desactiva `sync_role_on_login` para asignar los "
+                 "roles a mano)."),
             label=_l("Group / App Role → role mapping"), page="auth", words="entra rol mapeo administradores mapping"),
         "sync_role_on_login": Field(doc="Con `role_mappings` definidos, recalcular el rol en cada inicio de sesión.",
                                     label=_l("Recalculate the role on every sign-in according to the mapping"),
@@ -208,6 +216,9 @@ class EntraDirectory(GroupDirectory):
 
     def list(self, cursor: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
         return directory.list_groups(self.section, cursor, page_size)
+
+    def roles(self) -> list[dict] | None:
+        return directory.app_roles(self.section)
 
     def clear_cache(self) -> None:
         directory.clear_cache()
@@ -414,7 +425,7 @@ class EntraMethod(AuthMethod):
     def import_notice(self, section: dict) -> str:
         if directory.assignment(section) is None:
             return _("Whether the application requires assignment (and so who can sign in) could not be checked: it "
-                     "needs the Application.Read.All permission («Repair permissions» adds it).")
+                     "needs the Application.Read.All permission («Repair the application» adds it).")
         return ""
 
     def get_person(self, section: dict, external_id: str) -> DirectoryPerson | None:

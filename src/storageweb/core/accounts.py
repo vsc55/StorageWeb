@@ -28,7 +28,7 @@ from . import roles as role_core
 from . import storage
 from . import uploads
 from .alerts import alert, source
-from .permissions import ADMIN, USER, default_role
+from .permissions import ADMIN, NONE, USER, default_role
 from .security import safe_username_for_path
 from ..settings.errors import UserError
 
@@ -135,13 +135,17 @@ def resolve_role(section: dict, groups: list[str] | set[str], current_role: str 
     * Usuario existente: si ``sync_role_on_login`` y hay mapeos, se recalcula; si no, se mantiene.
     """
     mappings = section.get("role_mappings") or {}
+    # Sin mirar mayúsculas: el mapeo se guarda como se escribió («StorageWeb.User») y el proveedor puede traerlo de otra
+    # forma (Entra ID manda los grupos y App Roles en minúsculas: identity_from_claims)
+    by_name = {str(key).strip().lower(): role for key, role in mappings.items()}
     # El del método (Entra ID: «Rol de los usuarios nuevos»); vacío, el de las cuentas nuevas de StorageWeb
     default = section.get("default_role") or fallback
-    matched = {mappings[g] for g in groups if g in mappings}
+    matched = {by_name[g] for g in (str(g).strip().lower() for g in groups) if g in by_name}
     # Administrador gana; si no, un rol propio (el primero por nombre, para que no dependa del orden de los grupos);
-    # si no, Usuario. Los permisos de los demás llegan igual si esos grupos de StorageWeb tienen rol (groups.role)
-    custom = sorted(r for r in matched if r not in (ADMIN, USER))
-    mapped = ADMIN if ADMIN in matched else (custom[0] if custom else (USER if matched else None))
+    # si no, Usuario; y Sin permisos solo si es lo único que trae. Los permisos de los demás llegan igual si esos
+    # grupos de StorageWeb tienen rol (groups.role)
+    custom = sorted(r for r in matched if r not in (ADMIN, USER, NONE))
+    mapped = next((r for r in (ADMIN, *custom, USER, NONE) if r in matched), None)
     if current_role is None:
         return mapped or default
     if section.get("sync_role_on_login", True) and mappings:

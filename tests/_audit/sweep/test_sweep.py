@@ -197,7 +197,7 @@ def test_admin_positivo(world):
     for rule, method in routes(app):
         if method == "GET" and rule.rule.startswith("/admin") and "<" not in rule.rule:
             ok += _call(client, "GET", rule.rule).status_code == 200
-    assert ok > 20
+    assert ok >= 20         # las páginas sin parámetros que abre (el resto redirigen o piden datos)
 
 
 def test_cadena_de_la_cookie_no_vale_para_webdav(world):

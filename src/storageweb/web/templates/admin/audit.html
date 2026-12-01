@@ -8,7 +8,6 @@
                                       keep={'user': user_filter, 'action': action_filter, 'level': level_filter},
                                       tools_id='audit-tools') }}{% endmacro %}
 
-{% set soft_nav = "/admin/audit" %}
 {% block admin_content %}
 <div class="page-head"><h1>{{ _("Audit") }}</h1>
   {# Limpiar ya lo que pasa de la retención (la tarea «Retención de la auditoría» lo hace cada día) #}

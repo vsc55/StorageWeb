@@ -160,7 +160,7 @@ def test_file_wins_over_web_settings(tmp_path):
                                     "auth": {"entra": {"role_mappings": {}, "client_id": "web"}},
                                     "server": {"port": 1}})
     assert cfg["app_name"] == "Fichero"
-    assert cfg["auth"]["entra"]["role_mappings"] == {"g1": "admin"}
+    assert cfg["auth"]["entra"]["role_mappings"] == {"G1": "admin"}
     assert cfg["default_locale"] == "es" and cfg["auth"]["entra"]["client_id"] == "web"
     assert cfg["server"]["port"] == 8080                       # server no es editable desde la web
 
@@ -176,9 +176,23 @@ def test_invalid_entra_roles(tmp_path, entra):
         load_config(_cfg(tmp_path, {"auth": {"entra": entra}}))
 
 
-def test_role_mapping_keys_lowercased(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"auth": {"entra": {"role_mappings": {"StorageWeb.Admin": "admin"}}}}))
-    assert cfg["auth"]["entra"]["role_mappings"] == {"storageweb.admin": "admin"}
+def test_role_mapping_keys_keep_their_case_and_lose_surrounding_spaces(tmp_path):
+    """Se guardan como se escribieron (se comparan sin mayúsculas al entrar), sin espacios, tabuladores, espacios duros
+    ni caracteres invisibles en los extremos (lo que se cuela al copiar de un portal)."""
+    raw = {"  StorageWeb.Admin\t": "admin", "\u200bStorageWeb.User\u00a0 ": "user", "\ufeff11111111-aaaa": "none"}
+    cfg = load_config(_cfg(tmp_path, {"auth": {"entra": {"role_mappings": raw}}}))
+    assert cfg["auth"]["entra"]["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
+                                                     "11111111-aaaa": "none"}
+
+
+@pytest.mark.parametrize("mappings, message", [
+    ({"StorageWeb.User": "user", "storageweb.user ": "admin"}, "son el mismo"),   # solo cambian las mayúsculas
+    ({" \u200b ": "admin"}, "no tiene grupo"),                                      # nada más que espacios
+])
+def test_role_mapping_keys_that_collide_or_are_empty_are_refused(tmp_path, mappings, message):
+    with pytest.raises(ConfigError, match=message) as err:
+        load_config(_cfg(tmp_path, {"auth": {"entra": {"role_mappings": mappings}}}))
+    assert err.value.field == "auth.entra.role_mappings"
 
 
 def test_at_least_one_login_method(tmp_path):

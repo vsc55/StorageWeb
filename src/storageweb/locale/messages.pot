@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 21:00+0100\n"
+"POT-Creation-Date: 2026-12-01 00:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3451,8 +3451,7 @@ msgid "Create the user automatically on first sign-in"
 msgstr ""
 
 #: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Default role"
+msgid "Role of whoever is in no row with a role"
 msgstr ""
 
 #: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
@@ -3577,7 +3576,12 @@ msgstr ""
 #: storageweb/providers/entra/method.py
 msgid ""
 "Whether the application requires assignment (and so who can sign in) could not be checked: it "
-"needs the Application.Read.All permission («Repair permissions» adds it)."
+"needs the Application.Read.All permission («Repair the application» adds it)."
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+#, python-format
+msgid "%(role)s of %(name)s"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3604,11 +3608,6 @@ msgstr ""
 
 #: storageweb/providers/entra/register.py
 msgid "Could not determine the tenant of the account that signed in."
-msgstr ""
-
-#: storageweb/providers/entra/register.py
-#, python-format
-msgid "%(role)s of %(name)s"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
@@ -3679,6 +3678,15 @@ msgid "Front-channel logout URL"
 msgstr ""
 
 #: storageweb/providers/entra/register.py
+#, python-format
+msgid "App roles added: %(list)s"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
+msgid "App roles"
+msgstr ""
+
+#: storageweb/providers/entra/register.py
 msgid "Optional claims added to the ID token (email, sid)"
 msgstr ""
 
@@ -3719,7 +3727,7 @@ msgstr ""
 msgid "New client secret created"
 msgstr ""
 
-#: storageweb/providers/entra/register.py storageweb/web/templates/admin/settings/entra_setup.html
+#: storageweb/providers/entra/register.py
 msgid "Client secret"
 msgstr ""
 
@@ -3886,6 +3894,14 @@ msgstr ""
 msgid "Use the system home folder (/home/user)"
 msgstr ""
 
+#: storageweb/providers/pam/method.py
+msgid "It only works on Linux and macOS, and this server runs Windows."
+msgstr ""
+
+#: storageweb/providers/pam/method.py
+msgid "The python-pam package is missing on the server (pip install python-pam)."
+msgstr ""
+
 #: storageweb/settings/checks.py storageweb/settings/loader.py
 #, python-format
 msgid "%(field)s must be a list"
@@ -3929,6 +3945,17 @@ msgstr ""
 #: storageweb/settings/checks.py
 #, python-format
 msgid "Invalid role %(role)s in role_mappings (use %(values)s or the key of a role)"
+msgstr ""
+
+#: storageweb/settings/checks.py
+msgid "A role mapping has no group or App Role."
+msgstr ""
+
+#: storageweb/settings/checks.py
+#, python-format
+msgid ""
+"«%(one)s» and «%(other)s» are the same group or App Role (capital letters do not count): keep "
+"only one."
 msgstr ""
 
 #: storageweb/settings/env.py
@@ -4965,6 +4992,149 @@ msgstr ""
 
 #: storageweb/web/guards.py
 msgid "This API token can only read."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Add a group or App Role"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Add a group or App Role…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "An App Role, or an Object ID that is not in the directory yet"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "App Role"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "App Roles of the application"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Can sign in"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Directory groups"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
+#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
+msgid "Group"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Group or App Role"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Microsoft 365"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "No effect yet: tick «Can sign in» or choose a role."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "No group starts with «%(text)s»."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "No groups or App Roles: any user of the tenant gets in, with the default role."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Who can sign in"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Any user of the tenant"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Only the checked ones"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Tick «Can sign in» in at least one row: with none, any user of the tenant would get in."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Add the groups or App Roles whose users can sign in."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "No effect yet: choose a role."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Any user of the tenant gets in."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Not in the directory (deleted?)"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Object ID"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Only users in the rows with «Can sign in» get in."
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Other"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
+msgid "Role"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Searching…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Security group"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The directory cannot be read: type the Object ID."
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash_item.html
+msgid "Type"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Unknown"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Use «%(text)s» as it is"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "already added"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "— no role of its own —"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -6464,8 +6634,8 @@ msgstr ""
 msgid "First"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/browse.html
 msgid "Previous"
 msgstr ""
 
@@ -6474,8 +6644,8 @@ msgstr ""
 msgid "Page %(page)s of %(pages)s"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/browse.html
 msgid "Next"
 msgstr ""
 
@@ -6611,13 +6781,6 @@ msgstr ""
 #: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
 msgid "Name"
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/trash_item.html
-msgid "Type"
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
@@ -8563,7 +8726,7 @@ msgstr ""
 #: storageweb/web/templates/admin/_user_import_results.html
 msgid ""
 "The directory could not be read. Check the connection in Sign-in (the application needs the "
-"User.Read.All permission: «Repair permissions» adds it)."
+"User.Read.All permission: «Repair the application» adds it)."
 msgstr ""
 
 #: storageweb/web/templates/admin/_user_import_results.html
@@ -8774,13 +8937,6 @@ msgid ""
 "Effective access."
 msgstr ""
 
-#: storageweb/web/templates/admin/roles/list.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
-msgid "Role"
-msgstr ""
-
 #: storageweb/web/templates/admin/user_form.html
 #, python-format
 msgid ""
@@ -8936,13 +9092,6 @@ msgid_plural "%(num)s open sessions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
-msgid "Group"
-msgstr ""
-
 #: storageweb/web/templates/admin/users.html
 msgid "Any group"
 msgstr ""
@@ -9013,8 +9162,7 @@ msgid "It does not exist on the server."
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_layout.html
-#: storageweb/web/templates/admin/settings/entra_setup.html storageweb/web/views/access.py
+#: storageweb/web/templates/admin/settings/_layout.html storageweb/web/views/access.py
 #: storageweb/web/views/groups.py storageweb/web/views/locations.py
 #, python-format
 msgid "The changes were not saved: %(error)s"
@@ -9229,7 +9377,7 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_import_results.html
 msgid ""
 "The directory could not be read. Check the connection in Sign-in (the application needs the "
-"Group.Read.All permission: «Repair permissions» adds it)."
+"Group.Read.All permission: «Repair the application» adds it)."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_import_results.html
@@ -10757,6 +10905,10 @@ msgstr[1] ""
 msgid "Enabled"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "Not available on this server."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 msgid "Changed: not as by default"
 msgstr ""
@@ -11396,12 +11548,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/entra_register.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
 msgid "Register in Entra ID"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
 msgid "Sign-in settings"
 msgstr ""
 
@@ -11490,13 +11640,13 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Create the App Roles StorageWeb.Admin and StorageWeb.User"
+msgid "Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid ""
-"You get StorageWeb.Admin, and it is mapped to the administrator role. Assign them in Enterprise "
-"applications."
+"Each one is mapped to its role (Administrator, User, No permissions) and you get "
+"StorageWeb.Admin. Assign them in Enterprise applications."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
@@ -11531,8 +11681,8 @@ msgstr ""
 msgid ""
 "an application for your organization only, with the permissions openid, profile, email and "
 "User.Read and admin consent, a client secret valid for 24 months and its enterprise application. "
-"Tenant, client and secret are saved in the settings; Entra ID is enabled in the last step, after "
-"checking it."
+"Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you "
+"check the connection and enable it."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/entra_register.html
@@ -11548,234 +11698,6 @@ msgid ""
 "The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» "
 "client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that "
 "token."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Connect with Microsoft Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Four steps. You can leave and continue later: what you save is kept."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Registration"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Identifiers"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Users and roles"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/settings/network.html
-msgid "Check"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "in the Azure portal"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "tenant, client, secret"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "provisioning and administrators"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "and enable"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Let StorageWeb do it"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Sign in with Microsoft once and the application is created and filled in for you: you jump "
-"straight to step 4."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "1. Register the application in Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"In the Azure portal: <strong>Entra ID → App registrations → New registration</strong>. Choose "
-"«Web» as the platform and use this redirect URI:"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"It is computed from the address you are using now. If StorageWeb is behind a proxy, check that it"
-" is the public one; you can change it in the next step."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Optional: in «Token configuration» add the «groups» claim if you are going to use Entra ID groups"
-" in StorageWeb."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "2. Copy the identifiers"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Directory (tenant) ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Application (client) ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/settings/monitoring.html
-msgid "•••••••• (configured, leave empty to keep it)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Certificates & secrets → New client secret. Copy the value, not the ID. It expires: note the date."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Save and continue"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "3. Who signs in and with which role?"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "User provisioning"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Automatic"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Anyone in your organization can sign in and is created with the default role."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Only registered users"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "An administrator creates each user beforehand."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid "The one of new accounts (%(role)s)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Limit to these groups (optional)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Object ID or App Role"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Add a group by name…"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Administrators: group or App Role (optional)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Its members get the administrator role. More mappings can be added later in the settings."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Type part of a group name to find its Object ID."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "4. Check and enable"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid ""
-"The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new "
-"one before that date."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Open it in the Entra portal"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"A new application or secret can take a minute to work everywhere: if the check fails, wait and "
-"test again."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Repair automatically"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Repair permissions"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid ""
-"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
-"permissions and consent%(secret)s)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ", a new secret"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
-"URI, permissions and admin consent). What is already right is not touched."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Checking again in a few seconds…"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Fill in the identifiers first (step 2)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Test again"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Enable Entra ID"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "The check found problems. Enable Entra ID anyway?"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html
@@ -12172,6 +12094,12 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/monitoring.html
+msgid "•••••••• (configured, leave empty to keep it)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_generic.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/monitoring.html
 msgid "Not configured"
 msgstr ""
 
@@ -12202,6 +12130,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network.html
 #, python-format
 msgid "Resulting address: %(url)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Check"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -13315,6 +13247,10 @@ msgstr ""
 msgid "Configure"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_unavailable.html
+msgid "Not available on this server"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Test connection"
 msgstr ""
@@ -13355,11 +13291,17 @@ msgid "Entra ID actions"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Setup assistant"
+msgid "Renew secret"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Renew secret"
+msgid ""
+"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
+"URI, permissions and admin consent). What is already right is not touched."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Repair the application"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13371,7 +13313,41 @@ msgid "Open in Entra ID"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid ""
+"The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new "
+"one before that date."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Open it in the Entra portal"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "When the check is right, tick Enabled and save so people can sign in with Microsoft."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Hide the details"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Repair automatically"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid ""
+"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
+"permissions and consent%(secret)s)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ", a new secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Checking again in a few seconds…"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13404,7 +13380,7 @@ msgstr ""
 msgid ""
 "Worked out from the public address (Network and HTTPS) or, without it, from the address you used "
 "to get here; it is not saved, so it follows the public address if it changes. It must be "
-"registered in Entra ID → Authentication → Web (Repair permissions adds it)."
+"registered in Entra ID → Authentication → Web (Repair the application adds it)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13418,7 +13394,11 @@ msgstr ""
 msgid ""
 "The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra "
 "ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic"
-" registration does it, and «Repair permissions» adds it to an existing one."
+" registration does it, and «Repair the application» adds it to an existing one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Users and roles"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -13430,15 +13410,32 @@ msgid "empty = any user of the tenant"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Group or App Role"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Remove mapping"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"A group's Object ID or an App Role of the application. Empty allowed groups = any user of the "
+"tenant."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Add mapping"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid "StorageWeb's general one (%(role)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general"
+" one is changed in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Access → Roles"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -14401,6 +14398,16 @@ msgstr ""
 
 #: storageweb/web/views/settings/entra.py
 #, python-format
+msgid "Role mapping: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py
+#, python-format
+msgid "Role mapping added: %(list)s"
+msgstr ""
+
+#: storageweb/web/views/settings/entra.py
+#, python-format
 msgid "Role mapping, line %(line)s: use the format «group = role»"
 msgstr ""
 
@@ -14414,10 +14421,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/entra.py
 msgid "Connection with Entra ID checked: there are problems, see the details."
-msgstr ""
-
-#: storageweb/web/views/settings/entra.py
-msgid "Entra ID enabled. Users can now sign in with Microsoft."
 msgstr ""
 
 #: storageweb/web/views/settings/entra.py
@@ -14767,10 +14770,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Backups and audit"
-msgstr ""
-
-#: storageweb/web/views/settings/maintenance.py
-msgid "Other"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

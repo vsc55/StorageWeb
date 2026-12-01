@@ -1,9 +1,6 @@
 {
   "conflict": "conflicto",
   "Delete them": "Borrarlos",
-  "StorageWeb: {0} files would be deleted in «{1}» because they disappeared on the other side. Delete them?": "StorageWeb: se borrarían {0} archivos en «{1}» porque han desaparecido en el otro lado. ¿Borrarlos?",
-  "If you do not delete them, they are restored from the side that still has them.": "Si no los borras, se recuperan del lado que todavía los tiene.",
-  "Do not delete (restore)": "No borrar (recuperar)",
   "Compare": "Comparar",
   "StorageWeb: «{0}» changed here and on the server. The server version keeps the name; yours is in «{1}».": "StorageWeb: «{0}» ha cambiado aquí y en el servidor. La versión del servidor conserva el nombre; la tuya está en «{1}».",
   "{0}: yours ↔ server": "{0}: la tuya ↔ servidor",
@@ -187,5 +184,20 @@
   "StorageWeb: {0} now asks for a different Microsoft application to sign in with your Windows account. Use it only if the administrator changed the application; otherwise, sign in with the browser.": "StorageWeb: {0} pide ahora otra aplicación de Microsoft para entrar con tu cuenta de Windows. Úsala solo si el administrador cambió la aplicación; si no, entra con el navegador.",
   "Use it anyway": "Usarlo igualmente",
   "{0} does not use HTTPS: the API token would travel unencrypted and anyone on the network could read it and use your files. Use HTTPS unless it is a test server.": "{0} no usa HTTPS: el token de API viajaría sin cifrar y cualquiera en la red podría leerlo y entrar en tus archivos. Usa HTTPS salvo que sea un servidor de pruebas.",
-  "StorageWeb: {0} is already added.": "StorageWeb: {0} ya está añadido."
+  "StorageWeb: {0} is already added.": "StorageWeb: {0} ya está añadido.",
+  "Deleted on this computer: {0}": "Borrados en este ordenador: {0}",
+  "Deleted on the server: {0}": "Borrados en el servidor: {0}",
+  "StorageWeb: {0} files of «{1}» were deleted on this computer. Delete them on the server too?": "StorageWeb: se han borrado {0} archivos de «{1}» en este ordenador. ¿Borrarlos también en el servidor?",
+  "Delete them on the server": "Borrarlos en el servidor",
+  "Do not delete (download them again)": "No borrar (volver a bajarlos)",
+  "If you do not delete them on the server, they are downloaded to this computer again.": "Si no los borras en el servidor, se vuelven a bajar a este ordenador.",
+  "StorageWeb: {0} files of «{1}» were deleted on the server. Delete them on this computer too?": "StorageWeb: se han borrado {0} archivos de «{1}» en el servidor. ¿Borrarlos también en este ordenador?",
+  "Delete them on this computer": "Borrarlos en este ordenador",
+  "Do not delete (upload them again)": "No borrar (volver a subirlos)",
+  "If you do not delete them on this computer, they are uploaded to the server again.": "Si no los borras en este ordenador, se vuelven a subir al servidor.",
+  "StorageWeb: in «{0}», {1} files were deleted on this computer and {2} on the server. Delete each one on the other side too?": "StorageWeb: en «{0}» se han borrado {1} archivos en este ordenador y {2} en el servidor. ¿Borrar cada uno también en el otro sitio?",
+  "Do not delete (restore them)": "No borrar (recuperarlos)",
+  "If you do not delete them, the ones deleted on this computer are downloaded again and the ones deleted on the server are uploaded again.": "Si no los borras, los borrados en este ordenador se vuelven a bajar y los borrados en el servidor se vuelven a subir.",
+  "Cancel: nothing is deleted or restored for now.": "Cancelar: por ahora no se borra ni se recupera nada.",
+  "StorageWeb: {0} deletions in «{1}» are on hold: nothing was deleted or restored. «Synchronize now» asks again.": "StorageWeb: {0} borrados de «{1}» quedan en espera: no se ha borrado ni recuperado nada. «Sincronizar ahora» vuelve a preguntar."
 }

@@ -21,8 +21,7 @@
 {% set can_delete = 'delete' in perms %}
 {% set location_label = root.label ~ ((' / ' ~ rel) if rel else '') %}
 
-{# data-soft: sus enlaces a otras carpetas y sus formularios van sin recargar la web entera (softnav.js) #}
-<div class="explorer" data-soft="/f/">
+<div class="explorer">
   {# ---------------------------------------------------------------- árbol de carpetas #}
   <aside class="tree" aria-label="{{ _('Folders') }}">
     {% if favorites %}

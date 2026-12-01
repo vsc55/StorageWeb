@@ -23,13 +23,22 @@
     {% endcall %}
     {# Las demás acciones, en una fila aparte: en la cabecera no caben sin partirse #}
     <div class="provider-tools" role="group" aria-label="{{ _('Entra ID actions') }}">
-      <a class="btn btn-small btn-ghost" href="{{ url_for('settings.entra_setup') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Setup assistant") }}</a>
       <a class="btn btn-small{% if not en.client_id %} btn-primary{% endif %}" href="{{ url_for('settings.entra_register_page') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>
       {% if en.client_id %}<button class="btn btn-small{% if secret_days is not none and secret_days <= 30 %} btn-primary{% endif %}" type="submit" form="entra-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button>
-      <button class="btn btn-small{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair permissions") }}</button>{% endif %}
+      <button class="btn btn-small{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
       {% if entra_portal %}<a class="btn btn-small" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
     </div>
     {{ field_error('auth.entra.enabled') }}
+
+    {% if entra_registered %}
+    {# Lo que acaba de crear «Registrar en Entra ID» (se enseña una vez) #}
+    <div class="flash">
+      <p>{{ _("The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new one before that date.", client=entra_registered.client_id, date=entra_registered.secret_expires|datetime) }}
+        <a href="{{ entra_registered.portal_url }}" target="_blank" rel="noopener">{{ _("Open it in the Entra portal") }}</a></p>
+      {% for w in entra_registered.warnings %}<p class="text-danger small">{{ w }}</p>{% endfor %}
+      <p class="muted small">{{ _("When the check is right, tick Enabled and save so people can sign in with Microsoft.") }}</p>
+    </div>
+    {% endif %}
 
     {% if entra_check and not entra_check.hidden %}
     {# El detalle de la última prueba (en la sesión): la X lo oculta; el estado de la cabecera se queda #}
@@ -42,6 +51,10 @@
       <button class="btn btn-primary btn-small" type="submit" form="entra-repair-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>
       <span class="muted small">{{ _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if entra_repairable.new_secret else "") }}</span>
     </div>
+    {% endif %}
+    {% if entra_check_pending %}
+    {# Un secreto recién creado que Microsoft todavía no acepta: se vuelve a probar solo (admin/entra.js) #}
+    <p class="muted small" id="entra-recheck" data-recheck="8" role="status">{{ _("Checking again in a few seconds…") }}</p>
     {% endif %}
     <p class="muted small">{{ _("The test uses the saved settings: save before testing.") }}</p>
     </div>
@@ -78,7 +91,7 @@
             {{ field_error('auth.entra.secret_months') }}</label>
           <div class="field span2"><span class="label">Redirect URI</span>
             {{ copy_field('entra-redirect-uri', redirect_default, 'Redirect URI') }}
-            <small class="muted">{{ _("Worked out from the public address (Network and HTTPS) or, without it, from the address you used to get here; it is not saved, so it follows the public address if it changes. It must be registered in Entra ID → Authentication → Web (Repair permissions adds it).") }}</small></div>
+            <small class="muted">{{ _("Worked out from the public address (Network and HTTPS) or, without it, from the address you used to get here; it is not saved, so it follows the public address if it changes. It must be registered in Entra ID → Authentication → Web (Repair the application adds it).") }}</small></div>
           <label><span class="label-row">{{ _("Button text") }} {{ origin('auth.entra.button_label') }}</span>
             <input{{ lock('auth.entra.button_label') }} type="text" name="entra_button_label" value="{{ en.button_label }}" placeholder="{{ _('Sign in with Microsoft') }}"></label>
           <label class="check"><input{{ lock('auth.entra.single_logout') }} type="checkbox" name="entra_single_logout" {% if en.single_logout %}checked{% endif %}> {{ _("Also sign out of Microsoft when signing out") }} {{ origin('auth.entra.single_logout') }}</label>
@@ -87,7 +100,7 @@
               <small class="muted">{{ _("On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still shows the page, for local users and to get in if Microsoft fails.", url=url_for('auth.login', manual=1)) }}</small></span></label>
           <label class="check span2"><input{{ lock('auth.entra.desktop_sign_in') }} type="checkbox" name="entra_desktop_sign_in" {% if en.desktop_sign_in %}checked{% endif %}>
             <span>{{ _("Sign in from VS Code with the Windows account") }} {{ origin('auth.entra.desktop_sign_in') }}
-              <small class="muted">{{ _("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair permissions» adds it to an existing one.") }}</small></span></label>
+              <small class="muted">{{ _("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.") }}</small></span></label>
         </div>
       </fieldset>
 
@@ -97,40 +110,51 @@
           <label class="check span2"><input{{ lock('auth.entra.auto_provision') }} type="checkbox" name="entra_auto_provision" {% if en.auto_provision %}checked{% endif %}>
             <span>{{ _("Create the user automatically on first sign-in") }} {{ origin('auth.entra.auto_provision') }}
               <small class="muted">({{ _("if disabled, only Entra users registered beforehand by an administrator can sign in") }})</small></span></label>
-          <label class="{{ err_class('auth.entra.default_role') }}"><span class="label-row">{{ _("Default role") }} {{ origin('auth.entra.default_role') }}</span>
-            <select{{ lock('auth.entra.default_role') }} name="entra_default_role">
-              <option value="" {% if not en.default_role %}selected{% endif %}>{{ _("The one of new accounts (%(role)s)", role=role_label(default_role())) }}</option>
-              {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if en.default_role == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
-            </select></label>
-          <div class="field-stack">
+          {# Los dos ajustes de grupos (los que pueden entrar y el mapeo a roles). Sin JS, sus campos de siempre; con JS
+             (admin/group-picker.js) estos se ocultan (.gp-raw) y una sola tabla los reparte: una fila por grupo o App
+             Role, con «Puede entrar» y «Rol». Los borradores, Descartar y Restablecer (forms.js) siguen en los campos. #}
+          <div class="span2 entra-groups" data-entra-groups>
+          <div class="gp-fields">
+          <div class="field-stack{{ err_class('auth.entra.allowed_groups') }}">
             <label><span class="label-row">{{ _("Allowed groups / App Roles") }} {{ origin('auth.entra.allowed_groups') }}</span>
-              <input{{ lock('auth.entra.allowed_groups') }} type="text" name="entra_allowed_groups" value="{{ en.allowed_groups | join(', ') }}" placeholder="{{ _('empty = any user of the tenant') }}"></label>
-            {% if en.allowed_groups and group_names %}<small class="muted">{% for g in en.allowed_groups %}{{ group_names.get(g|lower) or g }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}
-            {% if group_search %}<input{{ lock('auth.entra.allowed_groups') }} type="text" list="entra-groups" data-group-search="{{ group_search }}" data-group-append="entra_allowed_groups" autocomplete="off" placeholder="{{ _('Add a group by name…') }}" aria-label="{{ _('Add a group by name…') }}"><small class="muted group-name"></small>{% endif %}
+              <input{{ lock('auth.entra.allowed_groups') }} type="text" name="entra_allowed_groups" value="{{ en.allowed_groups | join(', ') }}" class="gp-raw" data-group-allowed placeholder="{{ _('empty = any user of the tenant') }}"></label>
+            {% if en.allowed_groups and group_names %}<small class="muted gp-raw">{% for g in en.allowed_groups %}{{ group_names.get(g|lower) or g }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+            {{ field_error('auth.entra.allowed_groups') }}
           </div>
-          <div class="span2 mapping{{ err_class('auth.entra.role_mappings') }}">
+          <div class="mapping{{ err_class('auth.entra.role_mappings') }}">
             <span class="label-row">{{ _("Group / App Role → role mapping") }} {{ origin('auth.entra.role_mappings') }}</span>
-            <table class="mapping-table" id="mapping-table">
+            <table class="mapping-table gp-raw" id="mapping-table">
               <tbody>
                 {% for k, v in en.role_mappings.items() %}
-                <tr><td><input{{ lock('auth.entra.role_mappings') }} type="text" name="mapping_group" value="{{ k }}" class="mono" list="entra-groups" autocomplete="off"{% if group_search %} data-group-search="{{ group_search }}"{% endif %} aria-label="{{ _('Group or App Role') }}"><small class="muted group-name">{{ group_names.get(k|lower, '') }}</small></td>
+                <tr><td><input{{ lock('auth.entra.role_mappings') }} type="text" name="mapping_group" value="{{ k }}" class="mono" autocomplete="off" aria-label="{{ _('Group or App Role') }}"><small class="muted">{{ group_names.get(k|lower, '') }}</small></td>
                     <td><select{{ lock('auth.entra.role_mappings') }} name="mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}" {% if v == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}</select></td>
                     <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
                 {% endfor %}
-                <tr><td><input{{ lock('auth.entra.role_mappings') }} type="text" name="mapping_group" class="mono" list="entra-groups" autocomplete="off"{% if group_search %} data-group-search="{{ group_search }}"{% endif %} placeholder="StorageWeb.Admin" aria-label="{{ _('Group or App Role') }}"><small class="muted group-name"></small></td>
-                    <td><select{{ lock('auth.entra.role_mappings') }} name="mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>
-                    <td></td></tr>
               </tbody>
             </table>
             <template id="mapping-row-template">
-              <tr><td><input{{ lock('auth.entra.role_mappings') }} type="text" name="mapping_group" class="mono" list="entra-groups" autocomplete="off"{% if group_search %} data-group-search="{{ group_search }}"{% endif %} aria-label="{{ _('Group or App Role') }}"><small class="muted group-name"></small></td>
+              <tr><td><input{{ lock('auth.entra.role_mappings') }} type="text" name="mapping_group" class="mono" autocomplete="off" aria-label="{{ _('Group or App Role') }}"></td>
                   <td><select{{ lock('auth.entra.role_mappings') }} name="mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>
                   <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
             </template>
-            {% if group_search %}<small class="muted">{{ _("Type part of a group name to find its Object ID.") }}</small>{% endif %}
-            <datalist id="entra-groups"></datalist>
-            <button type="button" class="btn btn-small btn-ghost" id="add-mapping"{{ lock('auth.entra.role_mappings') }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
+            <small class="muted gp-raw">{{ _("A group's Object ID or an App Role of the application. Empty allowed groups = any user of the tenant.") }}</small>
+            <button type="button" class="btn btn-small btn-ghost gp-raw" id="add-mapping"{{ lock('auth.entra.role_mappings') }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
             {{ field_error('auth.entra.role_mappings') }}
+          </div>
+          </div>
+          <script type="application/json" id="group-picker-config">{{ group_picker | tojson }}</script>
+          </div>
+          {# Vacío: el rol por defecto general (permissions.default_role, la estrella de Acceso → Roles). Después de la tabla:
+             habla de sus filas #}
+          <div class="field-stack span2 entra-default-role{{ err_class('auth.entra.default_role') }}">
+            <label><span class="label-row">{{ _("Role of whoever is in no row with a role") }} {{ origin('auth.entra.default_role') }}</span>
+              <select{{ lock('auth.entra.default_role') }} name="entra_default_role">
+                <option value="" {% if not en.default_role %}selected{% endif %}>{{ _("StorageWeb's general one (%(role)s)", role=role_label(default_role())) }}</option>
+                {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if en.default_role == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
+              </select></label>
+            <small class="muted">{{ _("For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general one is changed in") }}
+              <a href="{{ url_for('roles.index') }}">{{ _("Access → Roles") }}</a>.</small>
+            {{ field_error('auth.entra.default_role') }}
           </div>
           <label class="check span2"><input{{ lock('auth.entra.sync_role_on_login') }} type="checkbox" name="entra_sync_role_on_login" {% if en.sync_role_on_login %}checked{% endif %}>
             {{ _("Recalculate the role on every sign-in according to the mapping") }} {{ origin('auth.entra.sync_role_on_login') }}</label>

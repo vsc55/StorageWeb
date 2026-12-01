@@ -260,14 +260,14 @@ test("editor: barra de herramientas (Markdown y comentar código) y Tab con vari
 
 test("editor: Ctrl+S guarda y vuelve al visor", async () => {
   await page.go(`${BASE}/view/home/texto.txt`);
-  await page.navigating("document.querySelector('a[href=\"/edit/home/texto.txt\"]').click()");
+  await page.evaluate("document.querySelector('a[href=\"/edit/home/texto.txt\"]').click()");
+  await page.waitFor("location.pathname === '/edit/home/texto.txt' && !document.querySelector('.app-main[class*=sw-mounting]')");   // ya montada (editor.js)
   await page.evaluate(`(() => { const box = document.getElementById('editor-text');
                                box.value = 'primera línea\\nañadida desde el navegador';
                                box.dispatchEvent(new Event('input')); box.focus(); })()`);
   assert.equal(await page.evaluate("document.getElementById('editor-state').hidden"), false, "marca los cambios");
-  await page.markPrevious();                       // la página nueva, no un aviso de carga atrasado de otra
-  await page.press("s", { ctrl: true });
-  await page.newDocument();
+  await page.press("s", { ctrl: true });            // guarda y vuelve al visor, sin recargar la web
+  await page.waitFor("location.pathname === '/view/home/texto.txt' && !!document.getElementById('viewer-text')");
   assert.equal(await page.evaluate("location.pathname"), "/view/home/texto.txt",
     await page.evaluate("(document.querySelector('.flashes, .flash, .toast') || {}).textContent || document.title"));
   assert.match(await page.evaluate("document.getElementById('viewer-text').textContent"), /añadida desde el navegador/);
@@ -499,8 +499,8 @@ test("recientes: «Ir» abre la carpeta con el archivo elegido (también lejos d
   await page.go(`${BASE}/recent`);
   const go = "[...document.querySelectorAll('a.btn')].find((a) => a.href.includes('focus=l55.txt'))";
   assert.ok(await page.evaluate(`!!${go}`), "su botón Ir");
-  await page.navigating(`${go}.click()`);
-  await page.waitFor("document.querySelector('tr.file-row.is-focus')?.dataset.name === 'l55.txt'");
+  await page.evaluate(`${go}.click()`);
+  await page.waitFor("document.querySelector('tr.file-row.is-focus')?.dataset.name === 'l55.txt' && !document.querySelector('.app-main[class*=sw-mounting]')");
   assert.ok(await page.evaluate("document.querySelector('tr.file-row.is-focus input[type=checkbox]').checked"), "elegido");
   assert.ok(await page.evaluate("!document.getElementById('selection-bar').hidden"), "con su barra");
   const r = await page.evaluate("JSON.stringify(document.querySelector('tr.file-row.is-focus').getBoundingClientRect())");

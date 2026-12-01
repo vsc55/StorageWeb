@@ -6,6 +6,40 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-01
+
+Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de Entra ID en una sola tabla) y un **cambio de comportamiento en los roles de Entra ID**. No hay cambios en la base de datos.
+
+### Notas de actualización
+
+- **Antes de actualizar, si usas Microsoft Entra ID:** el mapeo de serie pasa a ser `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos, y con *Recalcular el rol en cada inicio de sesión* (activado de serie) **manda Entra ID**: quien entre sin ninguno de esos App Roles (ni otro grupo del mapeo) queda con el rol por defecto, aunque un administrador le hubiera puesto otro a mano. Asigna los App Roles en *Aplicaciones empresariales → la aplicación → Usuarios y grupos* (*Reparar la aplicación* crea los que falten), o desactiva esa casilla, o vacía el mapeo para seguir gestionando los roles a mano. Si ya tenías un mapeo guardado, se conserva tal cual.
+
+### Añadido
+
+- **Toda la web se navega sin recargarla:** la barra lateral y cualquier enlace entre Inicio, Archivos, Recientes, la búsqueda, la Papelera, el visor y el editor, toda la administración (Resumen, Personas —también en Paneles y las fichas—, Acceso, Seguridad, Sistema) y Mi perfil cambian solo el contenido. Las descargas siguen bajándose como siempre. El menú de la cuenta se cierra al elegir algo, al pulsar fuera y con Esc.
+- **Grupos y App Roles de Entra ID en una sola tabla** (*Seguridad → Inicio de sesión → Entra ID → Usuarios y roles*): los grupos permitidos y el mapeo de roles, que eran dos campos donde había que pegar Object IDs, son ahora una tabla con una fila por grupo o App Role: su nombre, su tipo (App Role, grupo de seguridad o de Microsoft 365, o *Desconocido* si ya no está en el directorio), **Puede entrar** y **Rol**. Encima, **Quién puede entrar**: *Cualquier usuario del tenant* o *Solo los marcados* (sin ninguna fila marcada no deja guardar: una lista vacía volvería a dejar entrar a cualquiera). Se añaden con un buscador que ofrece los App Roles de la aplicación, los grupos del directorio por su nombre y lo escrito tal cual; las filas cambiadas sin guardar se marcan. Los ajustes siguen siendo los mismos dos.
+
+### Cambiado
+
+- **Entra ID: tres App Roles, uno por rol de serie.** El registro en un clic crea `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None` y los mapea a Administrador, Usuario y Sin permisos (antes solo se mapeaba el de administrador, así que a quien se le ponía «Usuario» a mano se le quitaba al volver a entrar). **Reparar la aplicación** (antes *Reparar permisos*) añade a una aplicación existente los que falten, sin tocar los que tiene, y sus mapeos si no estaban. Si alguien trae varios, gana el de más permisos: Administrador, un rol propio, Usuario y, solo si es lo único, Sin permisos (antes un mapeo a Sin permisos ganaba a Usuario).
+- **Esos tres mapeos son ahora los de serie** (`auth.entra.role_mappings`; antes, vacío), y es lo que deja *Restablecer*. Con ellos y *Recalcular el rol en cada inicio de sesión* (activado de serie), **manda Entra ID**: quien entra sin ninguno de esos App Roles queda con el rol por defecto, aunque un administrador le hubiera puesto otro a mano (también una cuenta dada de alta a mano o con la CLI: asígnale su App Role en Entra). Para seguir gestionando los roles a mano, desactiva esa casilla o vacía el mapeo.
+- **Entra ID: «Rol por defecto» se llama ahora «Rol de quien no está en ninguna fila con rol»**, que es cuándo se aplica: a las cuentas nuevas y, con *Recalcular el rol en cada inicio de sesión*, en cada inicio de sesión (antes decía solo «de los usuarios nuevos»). Vacío es «El general de StorageWeb», el de la estrella de *Acceso → Roles*, con un enlace allí.
+- **Guardar unos ajustes ya no parece recargar la página:** se queda donde estaba (posición, pestaña y apartados abiertos), sin añadir otra entrada al historial, y si algo no se acepta lleva a su error. Al pasar de una página a otra de la misma zona, el menú de la zona ya no parpadea.
+- **El mapeo ya no deja una fila vacía al final:** para añadir otra, *Añadir mapeo*.
+- **El mapeo de grupos y App Roles se guarda como lo escribes** (antes, en minúsculas: `StorageWeb.User` se veía `storageweb.user`), sin los espacios, tabuladores ni caracteres invisibles de los extremos que se cuelan al copiar de un portal. Se sigue comparando sin mirar mayúsculas, así que dos claves que solo se distinguen por ellas son la misma y no se guardan.
+
+### Eliminado
+
+- **Entra ID ya no tiene asistente de configuración:** lo hacía todo *Registrar en Entra ID* o la propia tarjeta de Entra ID en *Seguridad → Inicio de sesión*. El registro termina ahora en esa tarjeta, con lo creado, sus avisos y la conexión ya probada (un secreto recién creado se vuelve a probar solo mientras Microsoft lo activa); se activa con su casilla *Activado*.
+
+### Corregido
+
+- **Extensión de VS Code (0.7.4): Cancelar en el aviso de borrados recuperaba los archivos,** igual que «No borrar»: lo borrado en el equipo volvía a bajar del servidor. Ahora Cancelar no borra ni recupera nada; quedan en espera y las sincronizaciones automáticas no vuelven a preguntar por ellos hasta *Sincronizar ahora*. Y el aviso dice dónde se borraron (en este ordenador o en el servidor, con algunos nombres) y qué hace cada botón, en vez de hablar de «el otro lado».
+- **Una página podía verse sin estilos, con los iconos enormes,** si una hoja de estilos no llegaba al cargarla (el servidor reiniciándose, un corte de red): a los 2 s se enseñaba igualmente. Ahora sigue oculta y la hoja se vuelve a pedir cada segundo; se enseña en cuanto llega (como mucho, a los 15 s).
+- **Usuarios del sistema (PAM) se podía marcar como activado en un servidor Windows** (o sin el paquete python-pam), y al guardar daba error. Ahora su pestaña lleva un icono de prohibido y la tarjeta solo dice por qué, sin nada que activar ni configurar (guardar la página no toca lo que tuviera guardado); si ya estaba activado, se ve como siempre, con el porqué, para poder desactivarlo.
+- **Restablecer el mapeo de grupos y App Roles, o quitar una fila con su ×, no se podía deshacer con Descartar:** las filas se borraban. Ahora Descartar las devuelve tal como estaban, y Restablecer deja las del valor predeterminado.
+- **La barra de guardar de la ficha de una persona** ocupaba todo el ancho, también bajo el menú de sus pestañas: ahora va solo bajo los ajustes, como en las demás páginas.
+
 ## [0.5.1] - 2026-11-30
 
 Versión de correcciones: nada nuevo, solo los fallos y endurecimientos de una **auditoría de autenticación, autorización y permisos** de la web, la API y la unidad de red (cuentas que podían compartir carpeta personal, tokens de administradores que administraban la papelera de todos, restaurar sin los permisos necesarios, sesiones sin duración máxima…). La base de datos se pone al día sola al arrancar (migración 018); antes de actualizar, haz una copia de seguridad (*Sistema → Copias de seguridad* o `storageweb backup`).

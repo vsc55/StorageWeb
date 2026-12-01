@@ -92,7 +92,7 @@ ecurso`) |
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=<n>` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta | |
-| `settings_updated` | `info` | Ajustes web guardados | Sección (`general`, `auth`…) o paso del asistente de Entra ID |
+| `settings_updated` | `info` | Ajustes web guardados | Sección (`general`, `auth`…) |
 | `entra_app_registered` | `info` | Aplicación creada en Entra ID con *Registrar en Entra ID* (*target* = Client ID) | Tenant |
 | `entra_app_repaired` | `info` | *Reparar automáticamente* revisó la aplicación de Entra ID y arregló lo que faltaba | Lo arreglado (o `-` si nada) |
 | `entra_app_register_failed` | `warning` | Falló el registro automático en Entra ID | Motivo |

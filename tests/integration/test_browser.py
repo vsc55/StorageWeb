@@ -71,9 +71,18 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entra_directory, "list_users", lambda ecfg, skiptoken="", page_size=50: (
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
+    # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin.test.mjs): un grupo y los App Roles
+    sistemas = {"id": "11111111-1111-1111-1111-111111111111", "name": "Sistemas", "description": "", "kind": "security"}
+    monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, text, limit=20: [
+        sistemas] if "sistemas".startswith(text.strip().lower()) else [])
+    monkeypatch.setattr(entra_directory, "info_for", lambda ecfg, ids: {
+        i: {k: sistemas[k] for k in ("name", "description", "kind")} for i in ids if i == sistemas["id"]})
+    monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: [
+        {"value": "Auditores", "name": "Auditores", "description": "Solo la auditoría"},
+        {"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}])
     from tests.sso_helpers import entra_cfg
     app = make_app({"storage": {"page_size": 50, "listing_mode": "scroll"},
-                    "permissions": {"user": {"edit": True, "share": True, "trash": True}}, "auth": {"entra": entra_cfg()}})
+                    "permissions": {"user": {"edit": True, "share": True, "trash": True}}, "auth": {"entra": entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"})}})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
     add_user(app, "ana")
     add_user(app, "root", role="admin")

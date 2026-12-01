@@ -26,6 +26,28 @@ def test_resolve_role(groups, current, sync, expected):
     assert resolve_role({**ECFG, "sync_role_on_login": sync}, groups, current) == expected
 
 
+@pytest.mark.parametrize("app_roles, expected", [
+    (["storageweb.user", "storageweb.none"], "user"),      # Sin permisos solo si es lo único que trae
+    (["storageweb.none"], "none"),
+    (["storageweb.none", "storageweb.admin"], "admin"),
+    (["storageweb.none", "storageweb.user", "editores"], "editor"),     # un rol propio gana a Usuario
+    ([], "user"),                                           # ninguno: el de por defecto
+])
+def test_resolve_role_order(app_roles, expected):
+    section = {"role_mappings": {"storageweb.admin": "admin", "storageweb.user": "user", "storageweb.none": "none",
+                                 "editores": "editor"}, "default_role": "user", "sync_role_on_login": True}
+    assert resolve_role(section, app_roles, "admin") == expected
+
+
+def test_resolve_role_ignores_capital_letters():
+    """El mapeo se guarda como se escribió y Microsoft manda los App Roles en minúsculas: casan igual."""
+    section = {"role_mappings": {"StorageWeb.Admin": "admin", "Lectores": "user"}, "default_role": "none",
+               "sync_role_on_login": True}
+    assert resolve_role(section, ["storageweb.admin"], "none") == "admin"
+    assert resolve_role(section, ["LECTORES"], "none") == "user"
+    assert resolve_role(section, ["otra"], "admin") == "none"
+
+
 def test_resolve_role_default_admin():
     cfg = {"role_mappings": {}, "default_role": "admin", "sync_role_on_login": True}
     assert resolve_role(cfg, [], None) == "admin"
@@ -140,8 +162,9 @@ def test_a_multi_tenant_sign_in_never_takes_over_an_account_made_by_hand(db_conn
     assert exc.value.code == "conflict"
     assert users.get_by_username(db_conn, "juan@contoso.com")["external_id"] is None
     single = {**multi, "tenant_id": "t1"}
-    user = accounts.login_sso(db_conn, {"auth": {"entra": single}}, "entra",
-                              identity_from_claims(single, {**claims, "tid": "t1", "oid": "oid-juan"}))
+    user = accounts.login_sso(db_conn, {"auth": {"entra": single}}, "entra",   # su App Role: sigue siendo admin
+                              identity_from_claims(single, {**claims, "tid": "t1", "oid": "oid-juan",
+                                                            "roles": ["StorageWeb.Admin"]}))
     assert user["external_id"] == "oid-juan" and user["role"] == "admin"
 
 

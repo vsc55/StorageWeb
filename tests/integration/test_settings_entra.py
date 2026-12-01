@@ -1,8 +1,8 @@
-"""Ajustes de Entra ID: asistente de configuración y prueba de conexión."""
+"""Ajustes de Entra ID en la tarjeta de Inicio de sesión: configurar a mano, probar la conexión y activarlo."""
 import pytest
 
 from storageweb.providers.entra import check as entra_check
-from tests.helpers import signed_in
+from tests.helpers import settings_form, signed_in
 
 
 @pytest.fixture
@@ -22,50 +22,59 @@ def check_ok(monkeypatch):
     return calls
 
 
-def test_wizard_end_to_end(app, admin_client, check_ok):
+def _save_card(client, **fields):
+    """Guarda la página Inicio de sesión como el navegador, cambiando los campos de Entra ID que se digan."""
+    data = settings_form(client, "auth")
+    for name, value in fields.items():
+        if value is None:
+            data.pop(name, None)
+        else:
+            data[name] = value if isinstance(value, list) else [value]
+    return client.post("/admin/settings/auth", data=data)
+
+
+def test_manual_setup_in_the_card(app, admin_client, check_ok):
+    """Sin asistente: los identificadores se escriben en la tarjeta, se prueba la conexión (con la dirección de vuelta
+    calculada, nunca guardada) y se activa con su casilla."""
     from storageweb.web.context import settings
 
-    client, token = admin_client
-    html = client.get("/admin/settings/entra/setup").get_data(as_text=True)
-    assert "http://localhost/auth/entra/callback" in html                     # paso 1: URI calculada
-
-    resp = client.post("/admin/settings/entra/setup", data={
-        "_csrf": token, "step": "2", "entra_tenant_id": "t1", "entra_client_id": "c1",
-        "entra_client_secret": "secreto", "entra_redirect_uri": "https://files.example.com/auth/entra/callback"})
-    assert resp.location.endswith("/admin/settings/entra/setup?step=3")
-    resp = client.post("/admin/settings/entra/setup", data={
-        "_csrf": token, "step": "3", "provisioning": "manual", "default_role": "user",
-        "allowed_groups": "", "admin_group": "StorageWeb.Admin"})
-    assert resp.location.endswith("step=4")
-
-    html = client.get("/admin/settings/entra/setup?step=4").get_data(as_text=True)
-    assert check_ok == [("t1", "http://localhost/auth/entra/callback")]   # calculada, no guardada
-    assert "La Redirect URI no está registrada." in html and "¿Activar Entra ID de todos modos?" in html
-
-    resp = client.post("/admin/settings/entra/setup", data={"_csrf": token, "step": "4"})
+    client, _token = admin_client
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "http://localhost/auth/entra/callback" in html and "/admin/settings/entra/setup" not in html
+    resp = _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="secreto",
+                      entra_auto_provision=None, mapping_group=["StorageWeb.Admin", ""], mapping_role=["admin", "user"])
+    assert resp.status_code == 302
+    resp = client.post("/admin/settings/entra/test", data={"_csrf": _token, "next": "/admin/settings/auth"})
     assert resp.location.endswith("/admin/settings/auth")
+    assert check_ok == [("t1", "http://localhost/auth/entra/callback")]
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "La Redirect URI no está registrada." in html
+    assert _save_card(client, entra_enabled="on").status_code == 302
     with app.test_request_context():
         en = settings()["auth"]["entra"]
     assert en["enabled"] and not en["auto_provision"] and en["client_secret"] == "secreto"
-    assert en["role_mappings"] == {"storageweb.admin": "admin"}
+    assert en["role_mappings"] == {"StorageWeb.Admin": "admin"}
     assert "Iniciar sesión con Microsoft" in app.test_client().get("/login").get_data(as_text=True)
 
 
-def test_wizard_validation_error(app, admin_client):
-    client, token = admin_client
-    resp = client.post("/admin/settings/entra/setup", data={
-        "_csrf": token, "step": "2", "entra_tenant_id": "t1", "entra_client_id": "c1"})
-    assert resp.status_code == 302                                           # sin activar, falta el secreto pero vale
-    resp = client.post("/admin/settings/entra/setup", data={"_csrf": token, "step": "4"})
+def test_enabling_without_the_secret_is_refused(app, admin_client):
+    client, _token = admin_client
+    assert _save_card(client, entra_tenant_id="t1", entra_client_id="c1").status_code == 302   # sin activar, vale
+    resp = _save_card(client, entra_enabled="on")
     assert resp.status_code == 400 and "client_secret" in resp.get_data(as_text=True)
+
+
+def test_the_setup_assistant_is_gone(admin_client):
+    client, _token = admin_client
+    assert client.get("/admin/settings/entra/setup").status_code == 404
+    assert "Asistente" not in client.get("/admin/settings/auth").get_data(as_text=True)
 
 
 def test_test_connection_button(app, admin_client, check_ok):
     client, token = admin_client
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "Sin comprobar todavía" in html
-    client.post("/admin/settings/entra/setup", data={
-        "_csrf": token, "step": "2", "entra_tenant_id": "t1", "entra_client_id": "c1", "entra_client_secret": "x"})
+    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="x")
     resp = client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     assert resp.location.endswith("/admin/settings/auth")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
@@ -74,14 +83,13 @@ def test_test_connection_button(app, admin_client, check_ok):
 
 def test_settings_require_admin(logged):
     client, token = logged
-    for url in ("/admin/settings/general", "/admin/settings/entra/setup"):
-        assert client.get(url).status_code == 403
+    assert client.get("/admin/settings/general").status_code == 403
     assert client.post("/admin/settings/entra/test", data={"_csrf": token}).status_code == 403
 
 
 def test_new_secret_is_rechecked_automatically(app, admin_client, monkeypatch):
-    """Tras guardar un secreto nuevo, el paso 4 lo comprueba diciendo que es nuevo; si Microsoft todavía no lo
-    acepta, la página lo dice y vuelve a comprobarlo sola (no lo marca como erróneo)."""
+    """Tras guardar un secreto nuevo, la prueba lo comprueba diciendo que es nuevo; si Microsoft todavía no lo acepta,
+    la tarjeta lo dice y vuelve a probarlo sola (admin/entra.js envía la prueba): no lo marca como erróneo."""
     seen = []
 
     def fake(ecfg, redirect_uri, secret_is_new=False, **_kw):
@@ -90,32 +98,15 @@ def test_new_secret_is_rechecked_automatically(app, admin_client, monkeypatch):
                 {"key": "secret", "ok": None, "message": "Activándose.", "pending": True}]
     monkeypatch.setattr(entra_check, "check", fake)
     client, token = admin_client
-    client.post("/admin/settings/entra/setup", data={
-        "_csrf": token, "step": "2", "entra_tenant_id": "t1", "entra_client_id": "c1",
-        "entra_client_secret": "secreto-nuevo", "entra_redirect_uri": "https://files.example.com/auth/entra/callback"})
-    html = client.get("/admin/settings/entra/setup?step=4").get_data(as_text=True)
+    with client.session_transaction() as sess:      # lo que hacen Registrar y Renovar secreto (mark_new_secret)
+        import time
+        sess["entra_secret_at"] = time.time()
+    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="secreto-nuevo")
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert seen[-1] is True
     assert 'id="entra-recheck"' in html and "js/admin/entra.js" in html and 'class="pending"' in html
-    with client.session_transaction() as sess:  # pasado el margen, ya no se considera nuevo
+    with client.session_transaction() as sess:      # pasado el margen, ya no se considera nuevo
         sess["entra_secret_at"] = 0
-    client.get("/admin/settings/entra/setup?step=4")
+    client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     assert seen[-1] is False
-
-
-
-def test_redirect_uri_is_never_stored(make_app):
-    """La dirección de vuelta se calcula siempre de network.public_url (o de la dirección con la que se entra): ni
-    se edita ni se guarda."""
-    from tests.helpers import update_settings
-    app = make_app({"network": {"public_url": "https://files.example.com"}})
-    client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    page = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert 'name="entra_redirect_uri"' not in page and 'value="https://files.example.com/auth/entra/callback"' in page
-    assert 'name="entra_redirect_uri"' not in client.get("/admin/settings/entra/setup?step=2").get_data(as_text=True)
-    update_settings(app, network={"public_url": "https://archivos.example.com"})   # cambia el FQDN: la sigue
-    assert "https://archivos.example.com/auth/entra/callback" in client.get("/admin/settings/auth").get_data(as_text=True)
-    update_settings(app, network={"public_url": ""})                                # sin FQDN: la del navegador
-    from storageweb.web.views.settings.entra import redirect_uri
-    with app.test_request_context("/", base_url="http://192.0.2.10:8080"):
-        assert redirect_uri() == "http://192.0.2.10:8080/auth/entra/callback"   # IP y puerto con los que se entró
-

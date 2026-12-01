@@ -141,7 +141,7 @@
     frames.push({ holder: holder, frame: frame, code: code.textContent });
   });
 
-  window.addEventListener("message", function (e) {
+  window.SW.pageOn(window, "message", function (e) {
     var item = null;
     for (var i = 0; i < frames.length; i++) {
       if (frames[i].frame.contentWindow === e.source) { item = frames[i]; break; }

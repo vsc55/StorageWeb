@@ -5,17 +5,17 @@
 
 *Seguridad → Inicio de sesión → **Registrar en Entra ID*** crea la aplicación por ti:
 
-1. Elige el nombre y las opciones: App Roles `StorageWeb.Admin` y `StorageWeb.User`, claim de grupos y si solo pueden entrar los usuarios asignados.
+1. Elige el nombre y las opciones: App Roles `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None`, claim de grupos y si solo pueden entrar los usuarios asignados.
 2. Pulsa *Iniciar sesión con Microsoft y registrar*. Abre `microsoft.com/devicelogin` en cualquier dispositivo, escribe el código e inicia sesión con una cuenta que pueda registrar aplicaciones (Administrador de aplicaciones o Administrador global).
-3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, Redirect URI, permisos `openid profile email User.Read`), un secreto de 24 meses (o los que digas en `auth.entra.secret_months`, si las directivas de tu tenant piden menos), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y lo mapea al rol de administrador.
-4. Guarda el tenant, el cliente y el secreto en los ajustes y te lleva al último paso del asistente, que comprueba la conexión y activa Entra ID.
+3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, Redirect URI, permisos `openid profile email User.Read`), un secreto de 24 meses (o los que digas en `auth.entra.secret_months`, si las directivas de tu tenant piden menos), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y mapea cada uno a su rol: `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos (sin pisar un mapeo que ya tuvieras para ellos). Asignando uno de ellos a una persona o a un grupo en *Aplicaciones empresariales → la aplicación → Usuarios y grupos*, decides su rol al entrar; si trae varios, gana el de más permisos (Administrador, luego un rol propio, luego Usuario y, solo si no trae otro, Sin permisos).
+4. Guarda el tenant, el cliente y el secreto en los ajustes y te lleva a la tarjeta de Entra ID (*Seguridad → Inicio de sesión*) con la conexión ya probada. Un secreto recién creado tarda un minuto en valer en Microsoft: mientras, la prueba sale como «activándose» y se repite sola. Cuando esté bien, marca **Activado** y guarda.
 
 Requisitos y detalles:
 
 - La Redirect URI sale del **nombre público** (*Red y HTTPS*); Entra ID solo acepta HTTPS (o `localhost`).
 - El inicio de sesión usa el flujo de código de dispositivo con el cliente público de Microsoft *Microsoft Graph Command Line Tools* (el de `Connect-MgGraph`), con los permisos delegados `Application.ReadWrite.All`, `DelegatedPermissionGrant.ReadWrite.All` y `AppRoleAssignment.ReadWrite.All`. La primera vez Microsoft puede pedir que lo autorices. StorageWeb no guarda ese token.
-- El consentimiento de administrador y la asignación del rol son de mejor esfuerzo: si fallan, la aplicación ya funciona y el asistente muestra el aviso y el enlace al portal.
-- Apunta la caducidad del secreto: el asistente la muestra al terminar.
+- El consentimiento de administrador y la asignación del rol son de mejor esfuerzo: si fallan, la aplicación ya funciona y la tarjeta de Entra ID muestra el aviso y el enlace al portal.
+- Apunta la caducidad del secreto: la tarjeta la muestra al terminar (y siempre en su cabecera).
 
 Si prefieres hacerlo a mano, sigue los pasos de abajo.
 
@@ -29,7 +29,7 @@ El registro automático guarda la fecha de caducidad del secreto (`auth.entra.se
 
 Los grupos de Entra ID dados de alta toman de Entra ID su **nombre y descripción** (al darlos de alta, al iniciar sesión sus miembros, en la revisión periódica y al abrir su ficha), así que en StorageWeb se ven pero no se editan.
 
-Para mostrar los grupos de Entra ID con su nombre en lugar del Object ID (en *Grupos*, en la ficha de los usuarios, en el buscador al dar de alta un grupo y en los ajustes de Entra ID: la tabla de asociaciones grupo → rol y los grupos permitidos muestran el nombre de cada Object ID, y basta con escribir parte del nombre de un grupo para encontrar su Object ID, también en el asistente), la aplicación necesita el permiso de aplicación `Group.Read.All` con consentimiento de administrador. El registro automático lo concede (opción marcada por defecto). Para una aplicación existente, *Probar conexión* avisa si falta y ofrece **Reparar automáticamente** (abajo). Sin el permiso todo funciona igual, solo que se ven los Object IDs.
+Para mostrar los grupos de Entra ID con su nombre en lugar del Object ID (en *Grupos*, en la ficha de los usuarios, en el buscador al dar de alta un grupo y en la tabla de grupos y App Roles de los ajustes de Entra ID, donde además basta con escribir parte del nombre de un grupo para añadirlo), la aplicación necesita el permiso de aplicación `Group.Read.All` con consentimiento de administrador. El registro automático lo concede (opción marcada por defecto). Para una aplicación existente, *Probar conexión* avisa si falta y ofrece **Reparar automáticamente** (abajo). Sin el permiso todo funciona igual, solo que se ven los Object IDs.
 
 ## Cuentas al día con Entra ID
 
@@ -53,7 +53,7 @@ Un usuario de Entra ID puede seguir entrando sin pasar por Microsoft mientras te
 - sus **grupos** y su **rol** (`role_mappings`) se actualizan como en un inicio de sesión. Los App Roles solo llegan en el token, así que se conservan los del último inicio de sesión;
 - el **nombre y la descripción** de los grupos dados de alta se toman de Entra ID.
 
-Solo se consultan las cuentas que pueden entrar sin Microsoft (con sesión o token vigente) y las que desactivó la propia revisión: las demás se ponen al día cuando inician sesión. Si Microsoft no responde, no se toca nada. Necesita los permisos de aplicación `User.Read.All` y `Group.Read.All` (los concede el registro automático y *Reparar permisos*). Los cambios quedan en la auditoría (`user_disabled`, `user_enabled`, `role_changed`, `directory_synced`).
+Solo se consultan las cuentas que pueden entrar sin Microsoft (con sesión o token vigente) y las que desactivó la propia revisión: las demás se ponen al día cuando inician sesión. Si Microsoft no responde, no se toca nada. Necesita los permisos de aplicación `User.Read.All` y `Group.Read.All` (los concede el registro automático y *Reparar la aplicación*). Los cambios quedan en la auditoría (`user_disabled`, `user_enabled`, `role_changed`, `directory_synced`).
 
 ### Usuarios con más de 200 grupos
 
@@ -61,16 +61,16 @@ Si alguien está en tantos grupos que no caben en el token, Microsoft no los man
 
 ### Cerrar sesión en Microsoft
 
-Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/entra/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar permisos*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `entra:frontchannel`.
+Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/entra/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `entra:frontchannel`.
 
 ### Email y cambios de UPN
 
-- El **email** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar permisos* lo añaden. El nombre y el email se actualizan en cada inicio de sesión y no se editan en StorageWeb.
+- El **email** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar la aplicación* lo añaden. El nombre y el email se actualizan en cada inicio de sesión y no se editan en StorageWeb.
 - La cuenta se identifica por el **origen + identificador de Entra ID** (`oid`), no por el nombre. Si cambia el **UPN** (`juan@contoso.com` → `juan.perez@contoso.com`), al iniciar sesión la cuenta se **renombra**: su carpeta personal se renombra en el disco del servidor (si la nueva no existe; si existe, o está en una ubicación remota, la cuenta conserva la antigua como ruta propia) y las carpetas compartidas que la nombraban pasan al nombre nuevo. Si el nombre nuevo ya es de otra cuenta, no se cambia. Queda como `user_renamed` (o `user_rename_failed`).
 
 ## Dirección de vuelta (Redirect URI)
 
-Es `/auth/entra/callback` en la **dirección pública** (`network.public_url`, *Sistema → Red y HTTPS*) o, si no está configurada, en la dirección con la que entra el navegador (su host y puerto). **No se guarda ni se configura**: se calcula en cada petición, así que si cambias la dirección pública, la sigue. La tarjeta de Entra ID la muestra para copiarla. Entra ID solo acepta las que tenga registradas: el registro automático registra la actual y *Reparar permisos* añade la nueva si cambia. Sin dirección pública, cada nombre con el que se entre al servidor tendría que estar registrado; por eso el diagnóstico de red avisa.
+Es `/auth/entra/callback` en la **dirección pública** (`network.public_url`, *Sistema → Red y HTTPS*) o, si no está configurada, en la dirección con la que entra el navegador (su host y puerto). **No se guarda ni se configura**: se calcula en cada petición, así que si cambias la dirección pública, la sigue. La tarjeta de Entra ID la muestra para copiarla. Entra ID solo acepta las que tenga registradas: el registro automático registra la actual y *Reparar la aplicación* añade la nueva si cambia. Sin dirección pública, cada nombre con el que se entre al servidor tendría que estar registrado; por eso el diagnóstico de red avisa.
 
 ## Implementaciones
 
@@ -90,13 +90,13 @@ Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisio
 2. En **Certificates & secrets → New client secret**, copia el *Value*. Anota también su fecha de caducidad.
 3. En **API permissions**, deja `Microsoft Graph → User.Read`, que viene por defecto.
 4. Elige cómo restringir el acceso o asignar roles:
-   - **App Roles (recomendado):** en *App roles*, crea `StorageWeb.User` y `StorageWeb.Admin`. Asígnalos en *Enterprise applications → StorageWeb → Users and groups*.
+   - **App Roles (recomendado):** en *App roles*, crea `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None` (o deja que lo haga *Reparar la aplicación*). Asígnalos en *Enterprise applications → StorageWeb → Users and groups*.
    - **Grupos:** en *Token configuration → Add groups claim → Security groups*, marca la opción *Groups assigned to the application* para no superar el límite de 200 grupos del token.
 5. Opcional: en *Enterprise applications → StorageWeb → Properties*, pon *Assignment required* = **Sí**. Así solo pueden entrar los usuarios asignados.
 
 ## 2. Configurar StorageWeb
 
-La forma más rápida es el **asistente**: *Seguridad → Inicio de sesión → Asistente*. Te da la Redirect URI para copiar, pide los identificadores y el secreto, el alta de usuarios y el grupo de administradores, comprueba la conexión y activa Entra ID.
+Lo más rápido es **Registrar en Entra ID** (arriba), que crea la aplicación y lo rellena todo. Si la aplicación ya existe, en la tarjeta de Entra ID (*Seguridad → Inicio de sesión*): copia la Redirect URI que muestra, escribe el tenant, el cliente y el secreto (pestaña *Conexión*), el alta de usuarios y los mapeos de roles (*Usuarios y roles*), guarda, pulsa **Probar conexión** y, cuando esté bien, marca **Activado** y guarda.
 
 ![Seguridad → Inicio de sesión: la tarjeta de Microsoft Entra ID con sus acciones y la conexión](../../img/admin/inicio-sesion.webp)
 
@@ -104,9 +104,10 @@ La forma más rápida es el **asistente**: *Seguridad → Inicio de sesión → 
     El botón *Probar conexión* comprueba la configuración guardada sin que nadie inicie sesión: que el tenant existe (metadatos OIDC), que la aplicación existe y la Redirect URI está registrada (petición a `/authorize` con `prompt=none`) y que el secreto es válido y no ha caducado (token de aplicación con `client_credentials`). Después revisa **los permisos de la API, uno a uno**: cada permiso de aplicación que usa StorageWeb (`Group.Read.All` y `User.Read.All`), si está concedido con consentimiento de administrador y si funciona de verdad; si la aplicación tiene **permisos de más** que StorageWeb no usa, lo avisa (mínimo privilegio); y los **permisos de inicio de sesión** (`openid`, `profile`, `email` y los de `auth.entra.scopes`, como `User.Read`), según lo que Microsoft concedió en el último inicio de sesión, que StorageWeb apunta cada vez que alguien entra. Si la aplicación la registró o reparó StorageWeb, ya sabe que les dio el consentimiento y salen en verde desde el principio; si no, hasta el primer inicio de sesión salen como pendientes de comprobar. Necesita salida a `login.microsoftonline.com`. Con endpoints propios solo comprueba los metadatos del `issuer`.
 
 !!! tip "Reparar automáticamente"
-    Si la prueba encuentra algo que StorageWeb puede arreglar (la Redirect URI no está registrada, el secreto no es válido o ha caducado, o la aplicación no puede leer los nombres de los grupos), aparece **Reparar automáticamente**, en la tarjeta de Entra ID y en el paso 4 del asistente. Aunque todo parezca bien, el botón **Reparar permisos** de la cabecera de la tarjeta hace lo mismo cuando quieras (por ejemplo, para confirmar el consentimiento de una aplicación que no registró StorageWeb). Y **Abrir en Entra ID** lleva directamente a la aplicación en el Centro de administración de Entra. Inicias sesión con Microsoft con una cuenta que pueda gestionar aplicaciones (el mismo código de dispositivo que al registrar) y StorageWeb revisa la aplicación y arregla lo que falte, sin tocar lo que ya está bien:
+    Si la prueba encuentra algo que StorageWeb puede arreglar (la Redirect URI no está registrada, el secreto no es válido o ha caducado, o la aplicación no puede leer los nombres de los grupos), aparece **Reparar automáticamente** en la tarjeta de Entra ID. Aunque todo parezca bien, el botón **Reparar la aplicación** de la cabecera de la tarjeta hace lo mismo cuando quieras (por ejemplo, para confirmar el consentimiento de una aplicación que no registró StorageWeb). Y **Abrir en Entra ID** lleva directamente a la aplicación en el Centro de administración de Entra. Inicias sesión con Microsoft con una cuenta que pueda gestionar aplicaciones (el mismo código de dispositivo que al registrar) y StorageWeb revisa la aplicación y arregla lo que falte, sin tocar lo que ya está bien:
 
     - añade la Redirect URI de StorageWeb y pone la URL de cierre de sesión de canal frontal;
+    - añade los App Roles de StorageWeb que falten (`StorageWeb.Admin`, `StorageWeb.User`, `StorageWeb.None`), sin tocar los que ya tiene, y sus mapeos a los roles de StorageWeb si no estaban;
     - añade los claims opcionales `email` y `sid` al id_token;
     - añade los permisos de Microsoft Graph que falten (inicio de sesión, y los de aplicación `Group.Read.All`, `User.Read.All` y `Application.Read.All`, todos de solo lectura) y les da el consentimiento de administrador;
     - crea la aplicación empresarial (*service principal*) si no existe;
@@ -133,13 +134,30 @@ También se puede configurar a mano en **Seguridad → Inicio de sesión**, o fi
 
 ## 3. Alta de usuarios y roles
 
+En la pestaña *Usuarios y roles* de la tarjeta, los grupos permitidos y el mapeo de roles se ven juntos:
+
+- **Quién puede entrar**: *Cualquier usuario del tenant* (`allowed_groups` vacío) o *Solo los marcados*. Con lo
+  segundo aparece la columna *Puede entrar* de la tabla, y hay que marcar al menos una fila: sin ninguna no deja
+  guardar, porque una lista vacía volvería a dejar entrar a cualquiera.
+- Una tabla con una fila por grupo o App Role: su tipo (App Role, grupo de seguridad, de Microsoft 365, o
+  *Desconocido* si su Object ID ya no está en el directorio), **Puede entrar** (está en `allowed_groups`) y **Rol** (su
+  mapeo en `role_mappings`, o *sin rol propio*). Las filas cambiadas y sin guardar se marcan.
+- Un buscador para añadir filas, que ofrece los App Roles de la aplicación (los tres de StorageWeb siempre; los demás
+  si la aplicación puede leerlos, permiso `Application.Read.All`), los grupos del directorio cuyo nombre empieza por lo
+  escrito (con `Group.Read.All`) o lo escrito tal cual (un Object ID o un App Role que aún no existe). Con *Solo los
+  marcados*, lo añadido sale marcado; con *Cualquier usuario*, queda *sin efecto* hasta que le pongas un rol.
+
+Los ajustes siguen siendo los dos de siempre: cada uno con su *modificado* y su *Restablecer* (los de los grupos
+permitidos junto a *Quién puede entrar*, los del mapeo bajo la tabla, tras *Rol:*) y bloqueado por separado si viene de
+`config.json`. Sin JavaScript se editan como dos campos.
+
 | Ajuste | Efecto |
 |---|---|
 | `auto_provision: true` | El usuario se crea en su primer inicio de sesión. |
-| `auto_provision: false` | Solo entran los usuarios que un admin haya dado de alta antes: importándolos del directorio (*Importar de Entra ID*, abajo) o con origen *Entra ID* y su UPN, desde la web o con `storageweb-admin user-add juan@contoso.com --source entra`. La cuenta se vincula a su identificador de Entra (`oid`) en el primer login. |
-| `default_role` | Rol de los usuarios nuevos si no aplica ningún mapeo. |
-| `role_mappings` | Grupo (Object ID) o App Role → rol. Si coinciden varios, gana `admin`. |
-| `sync_role_on_login` | Con mapeos definidos, el rol se recalcula en cada login: Entra manda. Si está desactivado, el rol solo se asigna al crear el usuario y luego lo gestiona el admin. |
+| `auto_provision: false` | Solo entran los usuarios que un admin haya dado de alta antes: importándolos del directorio (*Importar de Entra ID*, abajo) o con origen *Entra ID* y su UPN, desde la web o con `storageweb-admin user-add juan@contoso.com --source entra`. La cuenta se vincula a su identificador de Entra (`oid`) en el primer login. Con los mapeos de serie, su rol lo decide Entra al entrar: asígnale su App Role (por ejemplo `StorageWeb.Admin`); el que le pusiste al darla de alta no se conserva. |
+| `default_role` | *Rol de quien no está en ninguna fila con rol* (ningún mapeo le da uno): a las cuentas nuevas y, con `sync_role_on_login`, en cada inicio de sesión. Vacío = el rol por defecto general de StorageWeb (la estrella de *Acceso → Roles*). |
+| `role_mappings` | Grupo (Object ID) o App Role → rol. De serie, los tres App Roles de StorageWeb (`StorageWeb.Admin` → `admin`, `StorageWeb.User` → `user`, `StorageWeb.None` → `none`): es lo que deja *Restablecer*. Se guarda como lo escribes, sin los espacios de los extremos, y se compara sin mirar mayúsculas (`StorageWeb.User` casa con `storageweb.user`; dos que solo se distinguen por ellas son el mismo y no se guardan). Si coinciden varios, gana `admin`, luego un rol propio, luego `user` y, solo si es lo único, `none`. |
+| `sync_role_on_login` | Con mapeos definidos (los hay de serie), el rol se recalcula en cada login: Entra manda. Quien no trae ninguno de los grupos o App Roles mapeados queda con `default_role`, aunque un admin le hubiera puesto otro a mano. Para gestionar los roles a mano en StorageWeb, desactívalo (el rol solo se asigna al crear el usuario) o vacía el mapeo. |
 | `allowed_groups` | Si no está vacío, solo entran los miembros de estos grupos o App Roles. |
 
 ### Los grupos en cada inicio de sesión
@@ -190,7 +208,7 @@ entre**, para darle ya carpetas compartidas, grupos y cuota:
 
 Necesita los permisos de aplicación `User.Read.All` (buscar y leer las cuentas) y `Application.Read.All` (saber si la
 aplicación exige asignación y a quién está asignada), los dos de solo lectura: el registro automático los concede; si
-no, *Reparar permisos*. Queda en la auditoría como `user_imported`. Funciona también con `auto_provision`
+no, *Reparar la aplicación*. Queda en la auditoría como `user_imported`. Funciona también con `auto_provision`
 desactivado: es la forma cómoda de decidir quién entra.
 
 El nombre de usuario es el UPN (`juan@contoso.com`) y su carpeta personal es `homes/juan@contoso.com`. Los grupos del token se guardan en minúsculas y sirven también para dar acceso a carpetas compartidas.
@@ -221,7 +239,7 @@ Para activarlo:
 1. La aplicación de Entra ID tiene que **exponer su API a VS Code**: la URI `api://<client_id>`, el permiso
    `access_as_user` (tokens v2) y la aplicación de VS Code (`aebc6443-996d-45c2-90f0-388ff96faa56`) como cliente
    autorizado, para que nadie tenga que consentir nada. El **registro automático** lo deja hecho; a una aplicación que
-   ya existía se lo añade **Reparar permisos**. A mano, en el portal: *Exponer una API*.
+   ya existía se lo añade **Reparar la aplicación**. A mano, en el portal: *Exponer una API*.
 2. Marca la casilla y guarda.
 
 Las reglas son las del inicio de sesión web: alta automática (`auto_provision`), grupos permitidos, mapeo de roles y
@@ -271,11 +289,11 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 
 | Mensaje o código | Causa |
 |---|---|
-| `AADSTS50011` | La Redirect URI no coincide con la registrada. StorageWeb la calcula siempre (`/auth/entra/callback` en `network.public_url` o, sin ella, en la dirección con la que se entró): configura la dirección pública y pulsa *Reparar permisos*, que la añade a la aplicación. |
+| `AADSTS50011` | La Redirect URI no coincide con la registrada. StorageWeb la calcula siempre (`/auth/entra/callback` en `network.public_url` o, sin ella, en la dirección con la que se entró): configura la dirección pública y pulsa *Reparar la aplicación*, que la añade a la aplicación. |
 | `AADSTS7000215` / `invalid_client` | `client_secret` incorrecto o caducado. |
 | `AADSTS50105` | *Assignment required* activo y el usuario no tiene asignada la aplicación. |
 | «Tu cuenta no tiene permiso…» | El usuario no está en `allowed_groups`. |
-| «No se pudieron leer tus grupos…» | Tiene más de 200 grupos y la aplicación no puede leerlos de Microsoft Graph: falta `User.Read.All` (*Reparar permisos*). O usa App Roles en `allowed_groups`. |
+| «No se pudieron leer tus grupos…» | Tiene más de 200 grupos y la aplicación no puede leerlos de Microsoft Graph: falta `User.Read.All` (*Reparar la aplicación*). O usa App Roles en `allowed_groups`. |
 | «Tu cuenta no está dada de alta…» | `auto_provision` desactivado y el usuario no fue creado antes. |
 | `invalid_issuer` en el log | Tenant distinto, o `issuer` mal configurado con endpoints propios. |
 

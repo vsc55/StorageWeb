@@ -92,7 +92,7 @@
   }
 
   function load(extra, address) {
-    window.history.replaceState(null, "", base + "?" + params(address).toString());
+    window.history.replaceState(history.state, "", base + "?" + params(address).toString());
     var mine = ++seq;
     if (controller) controller.abort();
     controller = "AbortController" in window ? new AbortController() : null;
@@ -122,7 +122,7 @@
     if (text.length < 2) {
       ++seq;
       results.innerHTML = "";
-      window.history.replaceState(null, "", base + "?" + params({ q: text }).toString());
+      window.history.replaceState(history.state, "", base + "?" + params({ q: text }).toString());
       paintSelection();
       return;
     }
@@ -182,6 +182,7 @@
       });
   }
 
+  window.SW.onLeave(function () { if (observer) observer.disconnect(); });
   function watchMore() {
     if (observer) observer.disconnect();
     var link = document.getElementById("import-more");

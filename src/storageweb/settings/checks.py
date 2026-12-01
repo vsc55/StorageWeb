@@ -126,16 +126,41 @@ def role_key(value) -> bool:
     return value in ROLES or bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", str(value or "")))
 
 
+# Lo que no se ve y a veces llega al copiar de un portal: espacio de ancho cero, BOM, unión de palabras
+INVISIBLE = "\u200b\u200c\u200d\u2060\ufeff"
+
+
+def clean_name(value) -> str:
+    """Un nombre (grupo, App Role) sin espacios (también tabuladores y espacios duros) ni caracteres invisibles en los
+    extremos."""
+    text = str(value)
+    while True:
+        trimmed = text.strip().strip(INVISIBLE)
+        if trimmed == text:
+            return text
+        text = trimmed
+
+
 def role_mappings(value, path: str) -> dict[str, str]:
-    """``{grupo: rol}`` con los grupos en minúsculas y roles válidos."""
+    """``{grupo o App Role: rol}`` como se escribió (limpio de espacios en los extremos: :func:`clean_name`) y con roles
+    válidos. Se comparan sin mirar mayúsculas (``accounts.resolve_role``), así que dos claves que solo se distinguen
+    por ellas son la misma: error."""
     if not isinstance(value, dict):
         raise ConfigError(_("%(field)s must be an object {group: role}", field=path), path)
-    mappings = {}
+    mappings: dict[str, str] = {}
+    seen: dict[str, str] = {}
     for key, role in value.items():
         if not role_key(role):
             raise ConfigError(_("Invalid role %(role)s in role_mappings (use %(values)s or the key of a role)",
                                 role=repr(role), values=", ".join(ROLES)), path)
-        mappings[str(key).strip().lower()] = role
+        name = clean_name(key)
+        if not name:
+            raise ConfigError(_("A role mapping has no group or App Role."), path)
+        if name.lower() in seen:
+            raise ConfigError(_("«%(one)s» and «%(other)s» are the same group or App Role (capital letters do not "
+                                "count): keep only one.", one=seen[name.lower()], other=name), path)
+        seen[name.lower()] = name
+        mappings[name] = role
     return mappings
 
 

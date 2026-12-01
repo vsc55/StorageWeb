@@ -31,6 +31,7 @@ def microsoft(monkeypatch):
         state["registered"] = options
         return {"tenant_id": "tenant-1", "client_id": "client-1", "client_secret": "s3cr3t",
                 "secret_expires": "2028-11-13T00:00:00Z", "object_id": "o", "app_roles": options["app_roles"],
+                "role_mappings": dict(er.ROLE_MAPPINGS) if options["app_roles"] else {},
                 "warnings": ["Aviso de prueba"], "portal_url": "https://entra.microsoft.com/x"}
 
     monkeypatch.setattr(er, "device_start", device_start)
@@ -55,18 +56,20 @@ def test_register_flow_end_to_end(admin_client, microsoft):
     assert resp.get_json()["status"] == "pending"
     resp = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token})
     data = resp.get_json()
-    assert data["status"] == "complete" and data["redirect"].endswith("/admin/settings/entra/setup?step=4")
+    assert data["status"] == "complete" and data["redirect"].endswith("/admin/settings/auth")
     assert microsoft["registered"]["redirect_uri"] == "https://files.example.com/auth/entra/callback"
     assert microsoft["registered"]["name"] == "Archivos" and microsoft["registered"]["group_claims"]
 
     with app.test_request_context():
         en = settings()["auth"]["entra"]
     assert (en["tenant_id"], en["client_id"], en["client_secret"]) == ("tenant-1", "client-1", "s3cr3t")
-    assert en["role_mappings"] == {"storageweb.admin": "admin"} and not en["enabled"]
+    # Los tres App Roles que crea, asociados a su rol
+    assert en["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
+                                   "StorageWeb.None": "none"} and not en["enabled"]
     assert "redirect_uri" not in en            # no se guarda: se calcula de la dirección pública
     assert "entra_app_registered" in client.get("/admin/audit").get_data(as_text=True)
 
-    # el paso 4 del asistente muestra lo creado y sus avisos (y luego ya no)
+    # la tarjeta de Entra ID muestra lo creado y sus avisos (una vez)
     from storageweb.providers.entra import check as entra_check
     entra_check_check = entra_check.check
     entra_check.check = lambda ecfg, uri, secret_is_new=False, **_kw: [{"key": "metadata", "ok": True, "message": "ok"}]
@@ -86,7 +89,7 @@ def test_poll_without_javascript_redirects(admin_client, microsoft):
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token}, follow_redirects=True)
     assert "todavía no ha confirmado" in resp.get_data(as_text=True)
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
-    assert resp.location.endswith("/admin/settings/entra/setup?step=4")
+    assert resp.location.endswith("/admin/settings/auth")
 
 
 def test_declined_and_cancel(admin_client, monkeypatch, microsoft):

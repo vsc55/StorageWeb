@@ -23,6 +23,9 @@ from .views.profile import THEME_ICONS, THEME_LABELS, THEMES, current_theme
 LEVEL_LABELS = {"debug": _l("Debug"), "info": _l("Information"), "warning": _l("Warning"), "error": _l("Error"),
                 "critical": _l("Critical")}
 
+SOFT_PAGES = "/home /f/ /recent /search /trash /view/ /edit/ /admin/ /profile /links/"
+
+
 def ua_summary(user_agent: str | None) -> str:
     """«Chrome · Windows» a partir del User-Agent (para la lista de sesiones)."""
     ua = user_agent or ""
@@ -73,6 +76,10 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.globals["help_url"] = nav.help_url  # el enlace «Ayuda» de cada página de la administración
     app.jinja_env.globals["location_type"] = location_types.get  # esquema de un tipo de ubicación (S3, SMB…)
     app.jinja_env.globals["auth_method"] = providers.get  # método de inicio de sesión de un origen (local, entra…)
+    # Las secciones de la web que se cambian sin recargarla (static/js/softnav.js): base.html, en .app-main y en la
+    # barra lateral. Todas sus páginas tienen que poder ejecutar sus scripts otra vez (SW.pageOn, SW.onLeave). Fuera:
+    # descargas, ZIP, JSON, la API, la entrada, /s/ (público) y lo que no es una página
+    app.jinja_env.globals["soft_pages"] = SOFT_PAGES
     # Cuándo deja de valer un token: su fecha o, con la política security.api_token_max_days, antes
     app.jinja_env.globals["token_expiry"] = lambda t: tokens.effective_expiry(
         t, settings()["security"]["api_token_max_days"])

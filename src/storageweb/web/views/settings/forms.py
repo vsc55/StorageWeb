@@ -76,7 +76,6 @@ SECTION_DESCRIPTIONS = {
 }
 # Antiguas direcciones de secciones que ahora están en otra página
 MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permissions"}   # Roles: roles.index
-WIZARD_STEPS = (1, 2, 3, 4)
 
 
 def _general() -> dict:

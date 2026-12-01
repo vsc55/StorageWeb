@@ -64,8 +64,12 @@
    el origen de «enabled» si ``badge``), una línea con ``description`` y cuántas cuentas lo usan (o, con
    «{% call %}», lo que haya en el cuerpo), ``extra`` (botones ya pintados) y el interruptor. ``key`` da el id
    p-<key> al que apunta el aria-labelledby de la tarjeta #}
+{# Cabecera de la tarjeta de un método. Si está activado pero ya no puede funcionar en este servidor
+   (AuthMethod.unavailable), se dice por qué; se puede desactivar. Sin activar, auth.html pone auth/_unavailable.html #}
 {% macro provider_head(key, title, icon, description=None, icon_cls='', badge=True, extra='') -%}
 {% set path = 'auth.' ~ key ~ '.enabled' %}
+{% set method = auth_method(key) %}
+{% set why_not = method.unavailable() if method else None %}
 <div class="provider-head">
   <span class="provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
   <div class="provider-text">
@@ -76,4 +80,5 @@
   {{ extra }}
   <label class="switch"><input{{ lock(path) }} type="checkbox" name="{{ key }}_enabled" {% if cfg.auth[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
 </div>
+{% if why_not %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ why_not }}</p>{% endif %}
 {%- endmacro %}

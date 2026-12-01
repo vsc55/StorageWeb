@@ -143,6 +143,11 @@ class GroupDirectory:
         importarlos; ``None`` si no se puede leer o no se sabe listar."""
         return None
 
+    def roles(self) -> list[dict] | None:
+        """Los roles de la aplicación que el proveedor manda en el token junto a los grupos (Entra ID: App Roles):
+        ``[{"value", "name", "description"}]``; ``None`` si no se pueden leer o el proveedor no tiene."""
+        return None
+
     def clear_cache(self) -> None:
         """Olvida lo que tenga guardado en memoria (p. ej. tras restaurar una copia de seguridad)."""
 
@@ -199,6 +204,11 @@ class AuthMethod:
         return ""
 
     # --- administración
+    def unavailable(self) -> str | None:
+        """Por qué este método no puede funcionar en este servidor (otro sistema operativo, falta un paquete…), para
+        que su tarjeta no deje activarlo; ``None`` si puede."""
+        return None
+
     def notices(self, section: dict) -> list[Notice]:
         """Avisos para el Resumen (secretos que caducan…)."""
         return []

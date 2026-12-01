@@ -105,12 +105,31 @@ test("borrados masivos: se pregunta y, si no se confirman, se recupera en vez de
   for (let i = 0; i < 15; i++) local.set(`f${i}.txt`, "x");
   await engine.run();
   local.files.clear();  // p. ej. se vació la carpeta por error
-  let asked = 0;
-  const s = await engine.run({ confirmDeletes: async (n) => { asked = n; return false; } });
+  let asked = 0, where = null;
+  const s = await engine.run({ confirmDeletes: async (n, w) => { asked = n; where = w; return false; } });
   assert.equal(asked, 15);
+  assert.equal(where.here.length, 15);    // borrados en este ordenador (se borrarían en el servidor)
+  assert.deepEqual(where.server, []);
   assert.equal(s.deletedRemote, 0);
   assert.equal(local.files.size, 15);  // recuperados del servidor
   assert.equal(remote.files.size, 15);
+});
+
+test("borrados masivos: Cancelar no borra ni recupera; siguen pendientes para la próxima", async () => {
+  const { local, remote, engine } = setup();
+  for (let i = 0; i < 15; i++) local.set(`f${i}.txt`, "x");
+  await engine.run();
+  local.files.clear();                     // borrados aquí
+  const s = await engine.run({ confirmDeletes: async () => null });
+  assert.equal(s.held, 15);
+  assert.equal(s.deletedRemote, 0);
+  assert.equal(local.files.size, 0);       // no se recuperan
+  assert.equal(remote.files.size, 15);     // ni se borran en el servidor
+  let asked = 0;
+  const again = await engine.run({ confirmDeletes: async (n) => { asked = n; return true; } });
+  assert.equal(asked, 15);                 // la próxima vez se vuelve a preguntar por los mismos
+  assert.equal(again.deletedRemote, 15);
+  assert.equal(remote.files.size, 0);
 });
 
 test("push al guardar: sube con If-Match y, si el servidor cambió, pide sincronización completa", async () => {

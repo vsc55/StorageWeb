@@ -291,7 +291,7 @@
     showCurrent();
   }
   ["keyup", "click", "select", "input", "focus"].forEach(function (name) { box.addEventListener(name, showPosition); });
-  document.addEventListener("selectionchange", function () { if (document.activeElement === box) showPosition(); });
+  window.SW.pageOn(document, "selectionchange", function () { if (document.activeElement === box) showPosition(); });
 
   function showIndent() {
     if (indentButton) indentButton.textContent = unit === "\t" ? t("Tabs") : t("Spaces: %(num)s", { num: unit.length });
@@ -356,7 +356,7 @@
     escaped = false;
   });
 
-  document.addEventListener("keydown", function (e) {
+  window.SW.pageOn(document, "keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "s" || e.key === "S")) {
       e.preventDefault();
       window.SW.submit(form);

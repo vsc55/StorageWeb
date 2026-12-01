@@ -95,11 +95,44 @@ def test_info_for_brings_the_description(graph):
     calls, answers, _tokens = graph
     answers[("POST", "/directoryObjects/getByIds")] = (200, {"value": [
         {"id": G1, "displayName": "Sistemas", "description": " Equipo de IT "}]})
-    assert ed.info_for(ECFG, [G1]) == {G1: {"name": "Sistemas", "description": "Equipo de IT"}}
+    assert ed.info_for(ECFG, [G1]) == {G1: {"name": "Sistemas", "description": "Equipo de IT", "kind": "group"}}
     assert ed.names_for(ECFG, [G1]) == {G1: "Sistemas"} and len(calls) == 1      # misma caché
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G2, "displayName": "Ventas", "description": None}]})
-    assert ed.search_groups(ECFG, "Ven") == [{"id": G2, "name": "Ventas", "description": ""}]
-    assert "$select=id,displayName,description" in calls[-1][1]
+    assert ed.search_groups(ECFG, "Ven") == [{"id": G2, "name": "Ventas", "description": "", "kind": "group"}]
+    assert "$select=id,displayName,description,groupTypes,securityEnabled" in calls[-1][1]
+
+
+def test_group_kinds(graph):
+    """El tipo de cada grupo, para el buscador de los ajustes: de Microsoft 365, de seguridad o sin saberlo."""
+    assert ed._kind({"groupTypes": ["Unified"], "securityEnabled": True}) == "m365"
+    assert ed._kind({"groupTypes": [], "securityEnabled": True}) == "security"
+    assert ed._kind({"groupTypes": None, "securityEnabled": False}) == "group"
+    assert ed._kind({}) == "group"
+    calls, answers, _tokens = graph
+    answers[("GET", "/groups?")] = (200, {"value": [
+        {"id": G1, "displayName": "Sistemas", "groupTypes": [], "securityEnabled": True},
+        {"id": G2, "displayName": "Ventas", "groupTypes": ["Unified"], "securityEnabled": False}]})
+    assert [g["kind"] for g in ed.search_groups(ECFG, "Si")] == ["security", "m365"]
+    assert ed.info_for(ECFG, [G2]) == {G2: {"name": "Ventas", "description": "", "kind": "m365"}}   # en la caché
+
+
+def test_app_roles_of_the_application(graph):
+    """Los App Roles activos de la aplicación, ordenados por valor; una lectura por minuto como mucho."""
+    calls, answers, _tokens = graph
+    answers[("GET", "/servicePrincipals?")] = (200, {"value": [{"appRoles": [
+        {"value": "StorageWeb.User", "displayName": "StorageWeb User", "description": " Usuarios ", "isEnabled": True},
+        {"value": "Auditores", "displayName": "Auditores", "isEnabled": True},
+        {"value": "Viejo", "displayName": "Viejo", "isEnabled": False},          # desactivado: Microsoft no lo manda
+        {"displayName": "Sin valor", "isEnabled": True}]}]})                    # sin valor: no llega en el token
+    roles = ed.app_roles(ECFG)
+    assert roles == [{"value": "Auditores", "name": "Auditores", "description": ""},
+                     {"value": "StorageWeb.User", "name": "StorageWeb User", "description": "Usuarios"}]
+    assert calls[-1][1] == "/servicePrincipals?$filter=appId eq 'c1'&$select=appRoles"
+    assert ed.app_roles(ECFG) == roles and len(calls) == 1                     # de la caché
+    ed.clear_cache()
+    answers[("GET", "/servicePrincipals?")] = (403, {"error": {"message": "Insufficient privileges"}})
+    assert ed.app_roles(ECFG) is None                                           # sin Application.Read.All
+    assert ed.app_roles({**ECFG, "client_secret": ""}) is None                  # sin directorio, ni se pregunta
 
 
 def test_without_network_the_directory_answers_empty(graph, monkeypatch):
@@ -122,8 +155,9 @@ def test_list_groups_by_pages(graph):
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G1.upper(), "displayName": "Sistemas", "description": "IT"}],
                                           "@odata.nextLink": "https://evil.example/x?$skiptoken=NEXT1"})
     groups, following = ed.list_groups(ECFG, "", 1)
-    assert groups == [{"id": G1, "name": "Sistemas", "description": "IT"}] and following == "NEXT1"
-    assert calls[-1][1].startswith("/groups?$select=id,displayName,description&$top=1&$orderby=displayName")
+    assert groups == [{"id": G1, "name": "Sistemas", "description": "IT", "kind": "group"}] and following == "NEXT1"
+    assert calls[-1][1].startswith("/groups?$select=id,displayName,description,groupTypes,securityEnabled&$top=1"
+                                   "&$orderby=displayName")
     ed.list_groups(ECFG, following, 1)
     assert calls[-1][1].endswith("$skiptoken=NEXT1")                      # la dirección la compone StorageWeb
     assert ed.list_groups(ECFG, "a b<script>", 1) is None

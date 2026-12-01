@@ -25,6 +25,7 @@
     css.rel = "stylesheet";
     css.href = here.replace(/js\/debug\.js(\?.*)?$/, "css/debug.css");
     css.onload = css.onerror = function () { resolve(); };
+    css.setAttribute("data-sw-late", "");      // la espera esto mismo; ready.js no la cuenta (aún está llegando)
     document.head.appendChild(css);
   });
   var BLUE = "color:#4f8af7", DIM = "color:#8a94a6", BOLD = "font-weight:600";

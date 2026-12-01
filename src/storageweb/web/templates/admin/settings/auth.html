@@ -32,10 +32,17 @@
   <p class="muted small">{{ _("The rules of the passwords of local accounts (length, kinds of characters, common and forbidden ones) are in") }}
     <a href="{{ url_for('settings.section', name='passwords') }}">{{ _("Passwords") }}</a>.</p>
   </fieldset>
+  {# Un método que no puede funcionar en este servidor (AuthMethod.unavailable) y no está activado: solo lo dice
+     (auth/_unavailable.html), sin nada que activar ni configurar; tampoco se lee al guardar (auth_forms.parse) #}
   {% for m in auth_methods %}
-  <fieldset class="tab-panel">
+  {% set why_not = m.unavailable() %}
+  <fieldset class="tab-panel"{% if why_not and not cfg.auth[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% endif %}>
     <legend>{{ m.label }}</legend>
+  {% if why_not and not cfg.auth[m.key].enabled %}
+  {% include "admin/settings/auth/_unavailable.html" %}
+  {% else %}
   {% include ["admin/settings/auth/" ~ m.key ~ ".html", "admin/settings/auth/_generic.html"] %}
+  {% endif %}
   </fieldset>
   {% endfor %}
   </div>
@@ -47,4 +54,4 @@
 {% include "admin/settings/auth/" ~ m.key ~ "_forms.html" ignore missing %}
 {% endfor %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/entra.js') }}"></script>{% endblock %}

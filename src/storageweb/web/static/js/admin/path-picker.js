@@ -129,6 +129,7 @@
     var list = document.createElement("datalist");
     list.id = "path-suggest-" + (++counter);
     document.body.appendChild(list);
+    window.SW.onLeave(function () { list.remove(); });           // al irse sin recargar
     input.setAttribute("list", list.id);
     input.setAttribute("autocomplete", "off");
     var timer = null;

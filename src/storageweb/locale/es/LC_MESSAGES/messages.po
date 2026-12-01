@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 21:00+0100\n"
+"POT-Creation-Date: 2026-12-01 00:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3543,9 +3543,8 @@ msgid "Create the user automatically on first sign-in"
 msgstr "Crear el usuario automáticamente en su primer inicio de sesión"
 
 #: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Default role"
-msgstr "Rol por defecto"
+msgid "Role of whoever is in no row with a role"
+msgstr "Rol de quien no está en ninguna fila con rol"
 
 #: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Group / App Role → role mapping"
@@ -3680,10 +3679,15 @@ msgstr ""
 #: storageweb/providers/entra/method.py
 msgid ""
 "Whether the application requires assignment (and so who can sign in) could not be checked: it "
-"needs the Application.Read.All permission («Repair permissions» adds it)."
+"needs the Application.Read.All permission («Repair the application» adds it)."
 msgstr ""
 "No se pudo comprobar si la aplicación exige asignación (y por tanto quién puede entrar): necesita"
-" el permiso Application.Read.All («Reparar permisos» lo añade)."
+" el permiso Application.Read.All («Reparar la aplicación» lo añade)."
+
+#: storageweb/providers/entra/register.py
+#, python-format
+msgid "%(role)s of %(name)s"
+msgstr "%(role)s de %(name)s"
 
 #: storageweb/providers/entra/register.py
 #, python-format
@@ -3710,11 +3714,6 @@ msgstr "Microsoft no ha devuelto un código de inicio de sesión."
 #: storageweb/providers/entra/register.py
 msgid "Could not determine the tenant of the account that signed in."
 msgstr "No se pudo saber el tenant de la cuenta que inició sesión."
-
-#: storageweb/providers/entra/register.py
-#, python-format
-msgid "%(role)s of %(name)s"
-msgstr "%(role)s de %(name)s"
 
 #: storageweb/providers/entra/register.py
 #, python-format
@@ -3788,6 +3787,15 @@ msgid "Front-channel logout URL"
 msgstr "URL de cierre de sesión de canal frontal"
 
 #: storageweb/providers/entra/register.py
+#, python-format
+msgid "App roles added: %(list)s"
+msgstr "App Roles añadidos: %(list)s"
+
+#: storageweb/providers/entra/register.py
+msgid "App roles"
+msgstr "App Roles"
+
+#: storageweb/providers/entra/register.py
 msgid "Optional claims added to the ID token (email, sid)"
 msgstr "Claims opcionales añadidos al id_token (email, sid)"
 
@@ -3828,7 +3836,7 @@ msgstr "Permiso de aplicación %(perm)s concedido"
 msgid "New client secret created"
 msgstr "Creado un secreto de cliente nuevo"
 
-#: storageweb/providers/entra/register.py storageweb/web/templates/admin/settings/entra_setup.html
+#: storageweb/providers/entra/register.py
 msgid "Client secret"
 msgstr "Secreto de cliente"
 
@@ -3995,6 +4003,14 @@ msgstr "Grupos con rol administrador"
 msgid "Use the system home folder (/home/user)"
 msgstr "Usar el home del sistema (/home/usuario)"
 
+#: storageweb/providers/pam/method.py
+msgid "It only works on Linux and macOS, and this server runs Windows."
+msgstr "Solo funciona en Linux y macOS, y este servidor funciona con Windows."
+
+#: storageweb/providers/pam/method.py
+msgid "The python-pam package is missing on the server (pip install python-pam)."
+msgstr "Falta el paquete python-pam en el servidor (pip install python-pam)."
+
 #: storageweb/settings/checks.py storageweb/settings/loader.py
 #, python-format
 msgid "%(field)s must be a list"
@@ -4039,6 +4055,17 @@ msgstr "%(field)s debe ser un objeto {grupo: rol}"
 #, python-format
 msgid "Invalid role %(role)s in role_mappings (use %(values)s or the key of a role)"
 msgstr "Rol no válido %(role)s en role_mappings (usa %(values)s o la clave de un rol)"
+
+#: storageweb/settings/checks.py
+msgid "A role mapping has no group or App Role."
+msgstr "Un mapeo de roles no tiene grupo ni App Role."
+
+#: storageweb/settings/checks.py
+#, python-format
+msgid ""
+"«%(one)s» and «%(other)s» are the same group or App Role (capital letters do not count): keep "
+"only one."
+msgstr "«%(one)s» y «%(other)s» son el mismo grupo o App Role (las mayúsculas no cuentan): deja solo uno."
 
 #: storageweb/settings/env.py
 #, python-format
@@ -5094,6 +5121,149 @@ msgstr "Se está restaurando una copia de seguridad. Vuelve a intentarlo en un m
 #: storageweb/web/guards.py
 msgid "This API token can only read."
 msgstr "Este token de API solo puede leer."
+
+#: storageweb/web/js_messages.py
+msgid "Add a group or App Role"
+msgstr "Añadir un grupo o App Role"
+
+#: storageweb/web/js_messages.py
+msgid "Add a group or App Role…"
+msgstr "Añadir un grupo o App Role…"
+
+#: storageweb/web/js_messages.py
+msgid "An App Role, or an Object ID that is not in the directory yet"
+msgstr "Un App Role, o un Object ID que todavía no está en el directorio"
+
+#: storageweb/web/js_messages.py
+msgid "App Role"
+msgstr "App Role"
+
+#: storageweb/web/js_messages.py
+msgid "App Roles of the application"
+msgstr "App Roles de la aplicación"
+
+#: storageweb/web/js_messages.py
+msgid "Can sign in"
+msgstr "Puede entrar"
+
+#: storageweb/web/js_messages.py
+msgid "Directory groups"
+msgstr "Grupos del directorio"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
+#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
+msgid "Group"
+msgstr "Grupo"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Group or App Role"
+msgstr "Grupo o App Role"
+
+#: storageweb/web/js_messages.py
+msgid "Microsoft 365"
+msgstr "Microsoft 365"
+
+#: storageweb/web/js_messages.py
+msgid "No effect yet: tick «Can sign in» or choose a role."
+msgstr "Aún sin efecto: marca «Puede entrar» o elige un rol."
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "No group starts with «%(text)s»."
+msgstr "Ningún grupo empieza por «%(text)s»."
+
+#: storageweb/web/js_messages.py
+msgid "No groups or App Roles: any user of the tenant gets in, with the default role."
+msgstr "Sin grupos ni App Roles: entra cualquier usuario del tenant, con el rol por defecto."
+
+#: storageweb/web/js_messages.py
+msgid "Who can sign in"
+msgstr "Quién puede entrar"
+
+#: storageweb/web/js_messages.py
+msgid "Any user of the tenant"
+msgstr "Cualquier usuario del tenant"
+
+#: storageweb/web/js_messages.py
+msgid "Only the checked ones"
+msgstr "Solo los marcados"
+
+#: storageweb/web/js_messages.py
+msgid "Tick «Can sign in» in at least one row: with none, any user of the tenant would get in."
+msgstr "Marca «Puede entrar» en al menos una fila: sin ninguna, entraría cualquier usuario del tenant."
+
+#: storageweb/web/js_messages.py
+msgid "Add the groups or App Roles whose users can sign in."
+msgstr "Añade los grupos o App Roles cuyos usuarios pueden entrar."
+
+#: storageweb/web/js_messages.py
+msgid "No effect yet: choose a role."
+msgstr "Aún sin efecto: elige un rol."
+
+#: storageweb/web/js_messages.py
+msgid "Any user of the tenant gets in."
+msgstr "Entra cualquier usuario del tenant."
+
+#: storageweb/web/js_messages.py
+msgid "Not in the directory (deleted?)"
+msgstr "No está en el directorio (¿se borró?)"
+
+#: storageweb/web/js_messages.py
+msgid "Object ID"
+msgstr "Object ID"
+
+#: storageweb/web/js_messages.py
+msgid "Only users in the rows with «Can sign in» get in."
+msgstr "Solo entran los usuarios de las filas con «Puede entrar»."
+
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Other"
+msgstr "Otras"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
+msgid "Role"
+msgstr "Rol"
+
+#: storageweb/web/js_messages.py
+msgid "Searching…"
+msgstr "Buscando…"
+
+#: storageweb/web/js_messages.py
+msgid "Security group"
+msgstr "Grupo de seguridad"
+
+#: storageweb/web/js_messages.py
+msgid "The directory cannot be read: type the Object ID."
+msgstr "No se puede leer el directorio: escribe el Object ID."
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash_item.html
+msgid "Type"
+msgstr "Tipo"
+
+#: storageweb/web/js_messages.py
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Use «%(text)s» as it is"
+msgstr "Usar «%(text)s» tal cual"
+
+#: storageweb/web/js_messages.py
+msgid "already added"
+msgstr "ya está"
+
+#: storageweb/web/js_messages.py
+msgid "— no role of its own —"
+msgstr "— sin rol propio —"
 
 #: storageweb/web/js_messages.py
 msgid "Are you sure?"
@@ -6602,8 +6772,8 @@ msgstr "Aplicar"
 msgid "First"
 msgstr "Primera"
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/browse.html
 msgid "Previous"
 msgstr "Anterior"
 
@@ -6612,8 +6782,8 @@ msgstr "Anterior"
 msgid "Page %(page)s of %(pages)s"
 msgstr "Página %(page)s de %(pages)s"
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/browse.html
 msgid "Next"
 msgstr "Siguiente"
 
@@ -6750,13 +6920,6 @@ msgstr "Ruta"
 #: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
 msgid "Name"
 msgstr "Nombre"
-
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/trash_item.html
-msgid "Type"
-msgstr "Tipo"
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/settings/backups.html
@@ -8756,10 +8919,10 @@ msgstr "Paneles"
 #: storageweb/web/templates/admin/_user_import_results.html
 msgid ""
 "The directory could not be read. Check the connection in Sign-in (the application needs the "
-"User.Read.All permission: «Repair permissions» adds it)."
+"User.Read.All permission: «Repair the application» adds it)."
 msgstr ""
 "No se pudo leer el directorio. Revisa la conexión en Inicio de sesión (la aplicación necesita el "
-"permiso User.Read.All: «Reparar permisos» lo añade)."
+"permiso User.Read.All: «Reparar la aplicación» lo añade)."
 
 #: storageweb/web/templates/admin/_user_import_results.html
 msgid "The directory is empty."
@@ -8973,13 +9136,6 @@ msgstr ""
 "El rol dice qué puede hacer; los grupos, qué carpetas compartidas ve. El resultado está en Acceso"
 " efectivo."
 
-#: storageweb/web/templates/admin/roles/list.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
-msgid "Role"
-msgstr "Rol"
-
 #: storageweb/web/templates/admin/user_form.html
 #, python-format
 msgid ""
@@ -9146,13 +9302,6 @@ msgid_plural "%(num)s open sessions"
 msgstr[0] "%(num)s sesión abierta"
 msgstr[1] "%(num)s sesiones abiertas"
 
-#: storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
-msgid "Group"
-msgstr "Grupo"
-
 #: storageweb/web/templates/admin/users.html
 msgid "Any group"
 msgstr "Cualquier grupo"
@@ -9223,8 +9372,7 @@ msgid "It does not exist on the server."
 msgstr "No existe en el servidor."
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_layout.html
-#: storageweb/web/templates/admin/settings/entra_setup.html storageweb/web/views/access.py
+#: storageweb/web/templates/admin/settings/_layout.html storageweb/web/views/access.py
 #: storageweb/web/views/groups.py storageweb/web/views/locations.py
 #, python-format
 msgid "The changes were not saved: %(error)s"
@@ -9450,10 +9598,10 @@ msgstr "Permisos del rol"
 #: storageweb/web/templates/admin/groups/_import_results.html
 msgid ""
 "The directory could not be read. Check the connection in Sign-in (the application needs the "
-"Group.Read.All permission: «Repair permissions» adds it)."
+"Group.Read.All permission: «Repair the application» adds it)."
 msgstr ""
 "No se ha podido leer el directorio. Revisa la conexión en Inicio de sesión (la aplicación "
-"necesita el permiso Group.Read.All: «Reparar permisos» lo añade)."
+"necesita el permiso Group.Read.All: «Reparar la aplicación» lo añade)."
 
 #: storageweb/web/templates/admin/groups/_import_results.html
 msgid "The directory has no groups."
@@ -11049,6 +11197,10 @@ msgstr[1] "%(num)s usuarios"
 msgid "Enabled"
 msgstr "Activado"
 
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "Not available on this server."
+msgstr "No disponible en este servidor."
+
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 msgid "Changed: not as by default"
 msgstr "Cambiada: no va como de serie"
@@ -11741,12 +11893,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/entra_register.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
 msgid "Register in Entra ID"
 msgstr "Registrar en Entra ID"
 
 #: storageweb/web/templates/admin/settings/entra_register.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
 msgid "Sign-in settings"
 msgstr "Ajustes de inicio de sesión"
 
@@ -11847,16 +11997,16 @@ msgid ""
 msgstr "Sale del nombre público (Red y HTTPS) o, si está vacío, de la dirección por la que entras ahora."
 
 #: storageweb/web/templates/admin/settings/entra_register.html
-msgid "Create the App Roles StorageWeb.Admin and StorageWeb.User"
-msgstr "Crear los App Roles StorageWeb.Admin y StorageWeb.User"
+msgid "Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None"
+msgstr "Crear los App Roles StorageWeb.Admin, StorageWeb.User y StorageWeb.None"
 
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid ""
-"You get StorageWeb.Admin, and it is mapped to the administrator role. Assign them in Enterprise "
-"applications."
+"Each one is mapped to its role (Administrator, User, No permissions) and you get "
+"StorageWeb.Admin. Assign them in Enterprise applications."
 msgstr ""
-"A ti se te asigna StorageWeb.Admin, que se mapea al rol de administrador. Asígnalos en "
-"Aplicaciones empresariales."
+"Cada uno se mapea a su rol (Administrador, Usuario, Sin permisos) y a ti se te asigna "
+"StorageWeb.Admin. Asígnalos en Aplicaciones empresariales."
 
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid "Send the user's groups in the token (groups claim)"
@@ -11890,13 +12040,13 @@ msgstr "Qué se va a crear:"
 msgid ""
 "an application for your organization only, with the permissions openid, profile, email and "
 "User.Read and admin consent, a client secret valid for 24 months and its enterprise application. "
-"Tenant, client and secret are saved in the settings; Entra ID is enabled in the last step, after "
-"checking it."
+"Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you "
+"check the connection and enable it."
 msgstr ""
 "una aplicación solo para tu organización, con los permisos openid, profile, email y User.Read y "
-"consentimiento de administrador, un secreto de cliente válido 24 meses y su aplicación "
-"empresarial. El tenant, el cliente y el secreto se guardan en los ajustes; Entra ID se activa en "
-"el último paso, después de comprobarlo."
+"el consentimiento de administrador, un secreto de cliente válido durante 24 meses y su aplicación"
+" empresarial. El tenant, el cliente y el secreto se guardan en los ajustes; después, en la "
+"tarjeta de Entra ID de Inicio de sesión, compruebas la conexión y lo activas."
 
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid "Do it by hand instead"
@@ -11915,252 +12065,6 @@ msgstr ""
 "El inicio de sesión usa el flujo de código de dispositivo con el cliente público «Microsoft Graph"
 " Command Line Tools». La primera vez, Microsoft puede pedirte que lo autorices. StorageWeb no "
 "guarda ese token."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Connect with Microsoft Entra ID"
-msgstr "Conectar con Microsoft Entra ID"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Four steps. You can leave and continue later: what you save is kept."
-msgstr "Cuatro pasos. Puedes salir y seguir después: lo guardado se conserva."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Registration"
-msgstr "Registro"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Identifiers"
-msgstr "Identificadores"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Users and roles"
-msgstr "Usuarios y roles"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/settings/network.html
-msgid "Check"
-msgstr "Comprobar"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "in the Azure portal"
-msgstr "en el portal de Azure"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "tenant, client, secret"
-msgstr "tenant, cliente, secreto"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "provisioning and administrators"
-msgstr "alta y administradores"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "and enable"
-msgstr "y activar"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Let StorageWeb do it"
-msgstr "Que lo haga StorageWeb"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Sign in with Microsoft once and the application is created and filled in for you: you jump "
-"straight to step 4."
-msgstr ""
-"Inicia sesión con Microsoft una vez y la aplicación se crea y se rellena sola: pasas directamente"
-" al paso 4."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "1. Register the application in Entra ID"
-msgstr "1. Registra la aplicación en Entra ID"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"In the Azure portal: <strong>Entra ID → App registrations → New registration</strong>. Choose "
-"«Web» as the platform and use this redirect URI:"
-msgstr ""
-"En el portal de Azure: <strong>Entra ID → Registros de aplicaciones → Nuevo registro</strong>. "
-"Elige «Web» como plataforma y usa esta URI de redirección:"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"It is computed from the address you are using now. If StorageWeb is behind a proxy, check that it"
-" is the public one; you can change it in the next step."
-msgstr ""
-"Se calcula a partir de la dirección por la que entras ahora. Si StorageWeb está detrás de un "
-"proxy, comprueba que sea la pública; puedes cambiarla en el siguiente paso."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Optional: in «Token configuration» add the «groups» claim if you are going to use Entra ID groups"
-" in StorageWeb."
-msgstr ""
-"Opcional: en «Configuración del token» añade el claim «groups» si vas a usar grupos de Entra ID "
-"en StorageWeb."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "2. Copy the identifiers"
-msgstr "2. Copia los identificadores"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Directory (tenant) ID"
-msgstr "Id. de directorio (tenant)"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Application (client) ID"
-msgstr "Id. de aplicación (cliente)"
-
-#: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#: storageweb/web/templates/admin/settings/monitoring.html
-msgid "•••••••• (configured, leave empty to keep it)"
-msgstr "•••••••• (configurado, dejar vacío para conservar)"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Certificates & secrets → New client secret. Copy the value, not the ID. It expires: note the date."
-msgstr ""
-"Certificados y secretos → Nuevo secreto de cliente. Copia el valor, no el id. Caduca: apunta la "
-"fecha."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Save and continue"
-msgstr "Guardar y seguir"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "3. Who signs in and with which role?"
-msgstr "3. ¿Quién entra y con qué rol?"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "User provisioning"
-msgstr "Alta de usuarios"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Automatic"
-msgstr "Automática"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Anyone in your organization can sign in and is created with the default role."
-msgstr "Cualquiera de tu organización puede entrar y se crea con el rol por defecto."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Only registered users"
-msgstr "Solo dados de alta"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "An administrator creates each user beforehand."
-msgstr "Un administrador crea antes cada usuario."
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid "The one of new accounts (%(role)s)"
-msgstr "El de las cuentas nuevas (%(role)s)"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Limit to these groups (optional)"
-msgstr "Limitar a estos grupos (opcional)"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Object ID or App Role"
-msgstr "Object ID o App Role"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Add a group by name…"
-msgstr "Añadir un grupo por nombre…"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Administrators: group or App Role (optional)"
-msgstr "Administradores: grupo o App Role (opcional)"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Its members get the administrator role. More mappings can be added later in the settings."
-msgstr "Sus miembros reciben el rol de administrador. Puedes añadir más mapeos después en los ajustes."
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Type part of a group name to find its Object ID."
-msgstr "Escribe parte del nombre de un grupo para encontrar su Object ID."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "4. Check and enable"
-msgstr "4. Comprueba y activa"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid ""
-"The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new "
-"one before that date."
-msgstr ""
-"Se ha creado la aplicación %(client)s en Entra ID. Su secreto caduca el %(date)s: crea uno nuevo "
-"antes de esa fecha."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Open it in the Entra portal"
-msgstr "Abrirla en el portal de Entra"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"A new application or secret can take a minute to work everywhere: if the check fails, wait and "
-"test again."
-msgstr ""
-"Una aplicación o un secreto nuevos pueden tardar un minuto en funcionar en todas partes: si la "
-"comprobación falla, espera y vuelve a probar."
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Repair automatically"
-msgstr "Reparar automáticamente"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Repair permissions"
-msgstr "Reparar permisos"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-#, python-format
-msgid ""
-"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
-"permissions and consent%(secret)s)."
-msgstr ""
-"Inicias sesión con Microsoft y StorageWeb arregla lo que está mal en la aplicación (Redirect URI,"
-" permisos y consentimiento%(secret)s)."
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ", a new secret"
-msgstr ", un secreto nuevo"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid ""
-"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
-"URI, permissions and admin consent). What is already right is not touched."
-msgstr ""
-"Inicias sesión con Microsoft y StorageWeb revisa la aplicación y arregla lo que falte (Redirect "
-"URI, permisos y consentimiento de administrador). Lo que ya está bien no se toca."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Checking again in a few seconds…"
-msgstr "Se vuelve a comprobar en unos segundos…"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Fill in the identifiers first (step 2)."
-msgstr "Rellena antes los identificadores (paso 2)."
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Test again"
-msgstr "Volver a probar"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "Enable Entra ID"
-msgstr "Activar Entra ID"
-
-#: storageweb/web/templates/admin/settings/entra_setup.html
-msgid "The check found problems. Enable Entra ID anyway?"
-msgstr "La comprobación ha encontrado problemas. ¿Activar Entra ID de todos modos?"
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid "0 = no limit; uploads are sent in parts"
@@ -12591,6 +12495,12 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_generic.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/monitoring.html
+msgid "•••••••• (configured, leave empty to keep it)"
+msgstr "•••••••• (configurado, dejar vacío para conservar)"
+
+#: storageweb/web/templates/admin/settings/auth/_generic.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/monitoring.html
 msgid "Not configured"
 msgstr "No configurado"
 
@@ -12626,6 +12536,10 @@ msgstr ""
 #, python-format
 msgid "Resulting address: %(url)s"
 msgstr "Dirección resultante: %(url)s"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Check"
+msgstr "Comprobar"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "Check of this request"
@@ -13863,6 +13777,10 @@ msgstr "Cada cuánto se comprueba sola (o solo con el botón): en"
 msgid "Configure"
 msgstr "Configurar"
 
+#: storageweb/web/templates/admin/settings/auth/_unavailable.html
+msgid "Not available on this server"
+msgstr "No disponible en este servidor"
+
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Test connection"
 msgstr "Probar conexión"
@@ -13903,12 +13821,20 @@ msgid "Entra ID actions"
 msgstr "Acciones de Entra ID"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Setup assistant"
-msgstr "Asistente"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Renew secret"
 msgstr "Renovar secreto"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
+"URI, permissions and admin consent). What is already right is not touched."
+msgstr ""
+"Inicias sesión con Microsoft y StorageWeb revisa la aplicación y arregla lo que falte (Redirect "
+"URI, permisos y consentimiento de administrador). Lo que ya está bien no se toca."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Repair the application"
+msgstr "Reparar la aplicación"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "The application in the Entra admin center (opens in a new tab)"
@@ -13919,8 +13845,46 @@ msgid "Open in Entra ID"
 msgstr "Abrir en Entra ID"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid ""
+"The application %(client)s was created in Entra ID. Its secret expires on %(date)s: create a new "
+"one before that date."
+msgstr ""
+"Se ha creado la aplicación %(client)s en Entra ID. Su secreto caduca el %(date)s: crea uno nuevo "
+"antes de esa fecha."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Open it in the Entra portal"
+msgstr "Abrirla en el portal de Entra"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "When the check is right, tick Enabled and save so people can sign in with Microsoft."
+msgstr "Cuando la prueba esté bien, marca Activado y guarda para que se pueda entrar con Microsoft."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Hide the details"
 msgstr "Ocultar el detalle"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Repair automatically"
+msgstr "Reparar automáticamente"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid ""
+"You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
+"permissions and consent%(secret)s)."
+msgstr ""
+"Inicias sesión con Microsoft y StorageWeb arregla lo que está mal en la aplicación (Redirect URI,"
+" permisos y consentimiento%(secret)s)."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ", a new secret"
+msgstr ", un secreto nuevo"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Checking again in a few seconds…"
+msgstr "Se vuelve a comprobar en unos segundos…"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "The test uses the saved settings: save before testing."
@@ -13954,11 +13918,11 @@ msgstr ""
 msgid ""
 "Worked out from the public address (Network and HTTPS) or, without it, from the address you used "
 "to get here; it is not saved, so it follows the public address if it changes. It must be "
-"registered in Entra ID → Authentication → Web (Repair permissions adds it)."
+"registered in Entra ID → Authentication → Web (Repair the application adds it)."
 msgstr ""
 "Se calcula a partir de la dirección pública (Red y HTTPS) o, sin ella, de la dirección con la que"
 " has entrado; no se guarda, así que sigue a la dirección pública si cambia. Tiene que estar "
-"registrada en Entra ID → Autenticación → Web («Reparar permisos» la añade)."
+"registrada en Entra ID → Autenticación → Web («Reparar la aplicación» la añade)."
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #, python-format
@@ -13973,11 +13937,15 @@ msgstr ""
 msgid ""
 "The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra "
 "ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic"
-" registration does it, and «Repair permissions» adds it to an existing one."
+" registration does it, and «Repair the application» adds it to an existing one."
 msgstr ""
 "La extensión de StorageWeb para VS Code entra con la cuenta de Windows (equipos unidos a Entra "
 "ID), sin navegador. La aplicación de Entra ID tiene que exponer su API a VS Code: el registro "
-"automático lo hace, y «Reparar permisos» lo añade a una que ya exista."
+"automático lo hace, y «Reparar la aplicación» lo añade a una que ya exista."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Users and roles"
+msgstr "Usuarios y roles"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "if disabled, only Entra users registered beforehand by an administrator can sign in"
@@ -13988,16 +13956,37 @@ msgid "empty = any user of the tenant"
 msgstr "vacío = cualquier usuario del tenant"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Group or App Role"
-msgstr "Grupo o App Role"
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Remove mapping"
 msgstr "Quitar mapeo"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"A group's Object ID or an App Role of the application. Empty allowed groups = any user of the "
+"tenant."
+msgstr ""
+"El Object ID de un grupo o un App Role de la aplicación. Sin grupos permitidos = cualquier "
+"usuario del tenant."
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
 msgid "Add mapping"
 msgstr "Añadir mapeo"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+#, python-format
+msgid "StorageWeb's general one (%(role)s)"
+msgstr "El general de StorageWeb (%(role)s)"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid ""
+"For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general"
+" one is changed in"
+msgstr ""
+"A las cuentas nuevas y, con «Recalcular el rol en cada inicio de sesión», en cada inicio de "
+"sesión. El general se cambia en"
+
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Access → Roles"
+msgstr "Acceso → Roles"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 msgid ""
@@ -14991,6 +14980,16 @@ msgstr ""
 
 #: storageweb/web/views/settings/entra.py
 #, python-format
+msgid "Role mapping: %(error)s"
+msgstr "Mapeo de roles: %(error)s"
+
+#: storageweb/web/views/settings/entra.py
+#, python-format
+msgid "Role mapping added: %(list)s"
+msgstr "Mapeo de roles añadido: %(list)s"
+
+#: storageweb/web/views/settings/entra.py
+#, python-format
 msgid "Role mapping, line %(line)s: use the format «group = role»"
 msgstr "Mapeo de roles, línea %(line)s: usa el formato «grupo = rol»"
 
@@ -15005,10 +15004,6 @@ msgstr "Conexión con Entra ID comprobada: todo correcto."
 #: storageweb/web/views/settings/entra.py
 msgid "Connection with Entra ID checked: there are problems, see the details."
 msgstr "Conexión con Entra ID comprobada: hay problemas, mira el detalle."
-
-#: storageweb/web/views/settings/entra.py
-msgid "Entra ID enabled. Users can now sign in with Microsoft."
-msgstr "Entra ID activado. Los usuarios ya pueden iniciar sesión con Microsoft."
 
 #: storageweb/web/views/settings/entra.py
 msgid "Entra ID only accepts HTTPS return addresses: set the public name in Network and HTTPS."
@@ -15391,10 +15386,6 @@ msgstr "Sesiones y accesos"
 #: storageweb/web/views/settings/maintenance.py
 msgid "Backups and audit"
 msgstr "Copias y auditoría"
-
-#: storageweb/web/views/settings/maintenance.py
-msgid "Other"
-msgstr "Otras"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Only by hand"

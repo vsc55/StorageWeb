@@ -4,14 +4,37 @@
   "use strict";
   var t = window.SW.t;
 
-  // Tablas editables (carpetas compartidas, mapeo de roles): añadir y quitar filas
+  // Tablas editables (carpetas compartidas, mapeo de roles): añadir y quitar filas. Para que «Descartar» las deje
+  // como llegaron, una fila de las que había no se borra: se oculta con sus campos desactivados (no se envían, como
+  // si no estuviera) y Descartar la devuelve (restoreRows); las añadidas desde que se cargó la página sí se quitan.
+  function removeRow(row) {
+    if (row.hasAttribute("data-sw-added")) { row.remove(); return; }
+    row.hidden = true;
+    row.setAttribute("data-sw-removed", "");
+    row.querySelectorAll("input, select, textarea, button").forEach(function (el) {
+      if (!el.disabled) { el.disabled = true; el.setAttribute("data-sw-off", ""); }   // no los bloqueados de antes
+    });
+  }
+  function restoreRows(form) {
+    form.querySelectorAll("[data-sw-added]").forEach(function (row) { row.remove(); });
+    form.querySelectorAll("[data-sw-removed]").forEach(function (row) {
+      row.hidden = false;
+      row.removeAttribute("data-sw-removed");
+      row.querySelectorAll("[data-sw-off]").forEach(function (el) { el.disabled = false; el.removeAttribute("data-sw-off"); });
+    });
+  }
+  function newRow(tpl) {
+    var row = tpl.content.firstElementChild.cloneNode(true);
+    row.setAttribute("data-sw-added", "");
+    return row;
+  }
   function addRows(tableId, templateId, buttonId) {
     var table = document.getElementById(tableId);
     var tpl = document.getElementById(templateId);
     var addBtn = document.getElementById(buttonId);
     if (!table || !tpl || !addBtn) return;
     addBtn.addEventListener("click", function () {
-      var row = tpl.content.firstElementChild.cloneNode(true);
+      var row = newRow(tpl);
       table.querySelector("tbody").appendChild(row);
       row.querySelector("input").focus();
       row.dispatchEvent(new Event("change", { bubbles: true }));
@@ -22,7 +45,7 @@
     var btn = e.target.closest(".js-remove-row");
     if (!btn) return;
     var form = btn.closest("form");
-    btn.closest("tr, li").remove();
+    removeRow(btn.closest("tr, li"));
     if (form) form.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
@@ -291,7 +314,9 @@
   // Controles que se pintan solos a partir de su campo (las listas de etiquetas de admin/tag-list.js): tras
   // recuperar un borrador o Descartar, el campo cambió por debajo y hay que repintarlos
   function renderLists(root) {
-    (root || document).querySelectorAll("[data-list]").forEach(function (el) { if (el.swRenderTags) el.swRenderTags(); });
+    (root || document).querySelectorAll("[data-list], [data-group-allowed]").forEach(function (el) {
+      if (el.swRenderTags) el.swRenderTags();     // listas de etiquetas (tag-list.js) y grupos de Entra (group-picker.js)
+    });
   }
 
   document.querySelectorAll("form[data-watch]").forEach(function (form) {
@@ -369,6 +394,7 @@
         return;
       }
       setTimeout(function () {  // el formulario vuelve a sus valores al terminar el evento
+        restoreRows(form);   // las filas quitadas vuelven y las añadidas se van
         // Los Restablecer pendientes también se deshacen: vuelven su etiqueta («modificado») y su botón
         form.querySelectorAll("[data-sw-reset-pending]").forEach(function (b) {
           b.hidden = false;
@@ -440,12 +466,23 @@
 
   function resetTo(btn, controls, form, value) {
     if (value !== null && typeof value === "object") {
-      // Listas de filas (mapeo de roles): se quitan todas y queda una vacía
-      var rows = controls.map(function (el) { return el.closest("tr"); }).filter(Boolean);
+      // Listas de filas (mapeo de roles): se quitan todas (Descartar las devuelve) y quedan las del valor
+      // predeterminado (para añadir más, su botón «Añadir»)
+      var rows = controls.map(function (el) { return el.closest("tr"); }).filter(Boolean)
+        .filter(function (row, i, all) { return all.indexOf(row) === i && !row.hidden; });
       var tbody = rows.length ? rows[0].parentNode : null;
-      rows.forEach(function (row) { if (row.parentNode) row.parentNode.removeChild(row); });
+      rows.forEach(removeRow);
       var tpl = form && form.querySelector("template");
-      if (tbody && tpl) tbody.appendChild(tpl.content.firstElementChild.cloneNode(true));
+      if (tbody && tpl) {
+        var pairs = Object.keys(value).map(function (k) { return [k, value[k]]; });
+        pairs.forEach(function (pair) {
+          var row = newRow(tpl);
+          var text = row.querySelector("input[type=text]"), select = row.querySelector("select");
+          if (text) text.value = pair[0];
+          if (select && pair[1] !== null) select.value = pair[1];
+          tbody.appendChild(row);
+        });
+      }
     } else {
       controls.forEach(function (el) {
         if (el.type === "checkbox") el.checked = Boolean(value);
@@ -495,6 +532,14 @@
       b.className = "tab";
       b.setAttribute("role", "tab");
       b.textContent = legend ? legend.textContent : String(i + 1);
+      // Lo que no se puede usar en este servidor (un método de inicio de sesión: data-tab-unavailable, con el
+      // porqué): un icono pequeño de prohibido y el porqué al pasar el ratón
+      var unavailable = panel.getAttribute("data-tab-unavailable");
+      if (unavailable) {
+        b.classList.add("is-unavailable");
+        b.title = unavailable;
+        b.appendChild(window.SW.icon("ban", "icon-xs tab-unavailable"));
+      }
       // Cuántos de los ajustes cambiados de la página (el número del menú) están en esta pestaña: los que tienen su
       // «Restablecer» (solo los guardados desde la web; los bloqueados, no), contando las pestañas de dentro
       var changed = new Set();
@@ -516,8 +561,8 @@
     box.insertBefore(nav, box.firstChild);
     box.classList.add("tabs-side");      // en columna a la izquierda (admin.css); sin JS, los fieldsets uno tras otro
     // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
-    // rejilla, en su segunda fila (admin.css)
-    var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar]");
+    // rejilla, en su segunda fila (admin.css). También la de la ficha de una persona (data-user-save, user-form.js)
+    var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-user-save]");
     if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });
     // El buscador lleva a un campo (#f-…): se abre la pestaña que lo contiene

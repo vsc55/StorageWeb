@@ -346,14 +346,20 @@
       if (body.getBoundingClientRect().left < 8) body.classList.add("popover-start");
     }
   }, true);                                                // «toggle» no sube: se escucha en la captura
+  // (También el menú de la cuenta, abajo en la barra lateral: details.account)
+  var MENUS = "details.popover[open], details.account[open]";
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.popover[open]").forEach(function (d) {
+    document.querySelectorAll(MENUS).forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
   });
+  // Al cambiar de página sin recargar (softnav.js), los que estuvieran abiertos se cierran: se ha elegido algo
+  window.SW.closeMenus = function () {
+    document.querySelectorAll(MENUS).forEach(function (d) { d.removeAttribute("open"); });
+  };
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    document.querySelectorAll("details.popover[open]").forEach(function (d) {
+    document.querySelectorAll(MENUS).forEach(function (d) {
       d.removeAttribute("open");
       var summary = d.querySelector("summary");
       if (summary && d.contains(document.activeElement)) summary.focus();

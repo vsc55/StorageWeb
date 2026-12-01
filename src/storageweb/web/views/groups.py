@@ -104,10 +104,22 @@ def directory_names(ids, only: str | None = None) -> dict[str, str]:
 def directory_search(method: str):
     """Buscador de grupos por nombre en el directorio de un método, para el formulario de alta (JSON)."""
     for _m, directory in _directories(method):
-        found = directory.search(request.args.get("q", "")) or []
-        for item in found:  # identificador que se propondría al darlo de alta
+        found = directory.search(request.args.get("q", ""))
+        for item in found or []:  # identificador que se propondría al darlo de alta
             item["suggested_name"] = group_core.suggest_name(get_db(), item.get("name"), item.get("id"))
-        return jsonify(groups=found, available=directory.configured())
+        # readable: si se pudo leer (sin permiso o sin red, None: el buscador de los ajustes lo dice)
+        return jsonify(groups=found or [], available=directory.configured(), readable=found is not None)
+    abort(404)
+
+
+@bp.route("/directory/<method>/roles")
+@admin_required
+def directory_roles(method: str):
+    """Los roles de la aplicación del método (Entra ID: sus App Roles), para el buscador de los ajustes (JSON).
+    ``readable`` falso si no se pueden leer (falta Application.Read.All…)."""
+    for _m, directory in _directories(method):
+        found = directory.roles()
+        return jsonify(roles=found or [], readable=found is not None)
     abort(404)
 
 

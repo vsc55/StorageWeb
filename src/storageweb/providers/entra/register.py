@@ -6,8 +6,8 @@ de Microsoft. Con ese token delegado se llama a Microsoft Graph para:
 
 1. crear la aplicación (``/applications``): Redirect URI, URL de cierre de sesión de canal frontal, permisos
    ``openid profile email User.Read`` (y, si se pide, ``Group.Read.All`` y ``User.Read.All`` de aplicación),
-   claims opcionales ``email`` y ``sid``, App Roles ``StorageWeb.Admin`` y ``StorageWeb.User`` y, si se pide,
-   el claim de grupos;
+   claims opcionales ``email`` y ``sid``, App Roles ``StorageWeb.Admin``, ``StorageWeb.User`` y
+   ``StorageWeb.None`` (:data:`APP_ROLES`) y, si se pide, el claim de grupos;
 2. crearle un secreto (``addPassword``);
 3. crear su *service principal* y, si se pide, exigir asignación;
 4. dar el consentimiento de administrador a los permisos (``oauth2PermissionGrants``);
@@ -30,7 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from ...i18n import _
-from .common import MS_LOGIN
+from .common import ADMIN_ROLE, APP_ROLE_MAPPINGS, MS_LOGIN, NONE_ROLE, USER_ROLE
 from . import oauth2
 from ..base import SSOError
 
@@ -50,7 +50,19 @@ SIGN_IN_SCOPES = {
     "email": "64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0",
     "User.Read": "e1fe6dd8-ba31-4d61-89e7-88639da4683d",
 }
-ADMIN_ROLE, USER_ROLE = "StorageWeb.Admin", "StorageWeb.User"
+# Los App Roles de la aplicación: (valor, nombre en Entra, rol de StorageWeb). Asignando uno a una persona (o a un
+# grupo) en la aplicación empresarial se decide su rol al entrar (auth.entra.role_mappings)
+APP_ROLES = ((ADMIN_ROLE, "StorageWeb Admin", "admin"), (USER_ROLE, "StorageWeb User", "user"),
+             (NONE_ROLE, "StorageWeb No permissions", "none"))
+ROLE_MAPPINGS = APP_ROLE_MAPPINGS      # como se llaman en Entra (se compara sin mayúsculas)
+assert ROLE_MAPPINGS == {value: role for value, _label, role in APP_ROLES}
+
+
+def _app_role(value: str, label: str, app_name: str) -> dict:
+    """Un App Role nuevo (para personas) de la aplicación."""
+    return {"allowedMemberTypes": ["User"], "displayName": label, "value": value,
+            "description": _("%(role)s of %(name)s", role=label, name=app_name), "id": str(uuid.uuid4()),
+            "isEnabled": True}
 # Permisos de aplicación de Graph (ids fijos en todos los tenants): nombres de los grupos, estado y grupos de cada
 # cuenta (revisión periódica, usuarios con más de 200 grupos, importar personas) y leer la propia aplicación (si
 # exige asignación y a quién está asignada: el aviso de Personas → Importar). Solo lectura
@@ -215,12 +227,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
         raise RegisterError(_("Could not determine the tenant of the account that signed in."))
     warnings: list[str] = []
 
-    roles = []
-    if app_roles:
-        for value, label in ((ADMIN_ROLE, "StorageWeb Admin"), (USER_ROLE, "StorageWeb User")):
-            roles.append({"allowedMemberTypes": ["User"], "displayName": label, "value": value,
-                          "description": _("%(role)s of %(name)s", role=label, name=name),
-                          "id": str(uuid.uuid4()), "isEnabled": True})
+    roles = [_app_role(value, label, name) for value, label, _role in APP_ROLES] if app_roles else []
     app_body = {
         "displayName": name,
         "signInAudience": "AzureADMyOrg",
@@ -331,8 +338,8 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
 
     return {"tenant_id": tenant_id, "client_id": client_id, **secret, "group_read": bool(group_read),
             "object_id": object_id,
-            "app_roles": bool(app_roles), "warnings": warnings, "signin_consent": consented,
-            "portal_url": portal_url(client_id)}
+            "app_roles": bool(app_roles), "role_mappings": dict(ROLE_MAPPINGS) if app_roles else {},
+            "warnings": warnings, "signin_consent": consented, "portal_url": portal_url(client_id)}
 
 
 # --------------------------------------------------------------------------- aplicaciones existentes
@@ -356,7 +363,7 @@ def _grant_role(access_token: str, sp_id: str, resource_sp: str, role_id: str) -
 
 def _application(access_token: str, client_id: str) -> dict:
     found = _graph("GET", f"/applications?$filter=appId eq '{client_id}'&$select=id,appId,displayName,"
-                          "requiredResourceAccess,web,optionalClaims", access_token).get("value") or []
+                          "requiredResourceAccess,web,optionalClaims,appRoles", access_token).get("value") or []
     if not found:
         raise RegisterError(_("The application %(client)s does not exist in the tenant of the account that "
                               "signed in.", client=client_id))
@@ -375,6 +382,7 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     """Revisa la aplicación existente y arregla lo que falte, sin tocar lo que ya está bien:
 
     - la Redirect URI de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal (``logout_url``);
+    - los App Roles de StorageWeb (:data:`APP_ROLES`) que falten, sin tocar los que ya tiene;
     - los claims opcionales del id_token (``email`` y ``sid``);
     - los permisos de Graph (inicio de sesión y, con ``group_read``, ``Group.Read.All`` y ``User.Read.All``);
     - la aplicación empresarial (service principal), si no existe;
@@ -382,7 +390,8 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     - con ``new_secret``, un secreto nuevo (el anterior sigue valiendo hasta que caduque).
 
     Cada arreglo es independiente: si uno falla, se apunta en ``warnings`` y se sigue con los demás.
-    Devuelve ``{"fixed": [...], "warnings": [...], "client_secret"?, "secret_expires"?}``.
+    Devuelve ``{"fixed": [...], "warnings": [...], "role_mappings": {...}, "client_secret"?, "secret_expires"?}``:
+    ``role_mappings``, la asociación de los App Roles de StorageWeb que tiene ahora la aplicación con su rol.
     """
     app = _application(access_token, client_id)
     fixed: list[str] = []
@@ -408,6 +417,20 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
             _graph("PATCH", f"/applications/{app['id']}", access_token, {"web": {"logoutUrl": logout_url}})
             fixed.append(_("Front-channel logout URL set: %(uri)s", uri=logout_url))
     step(_("Front-channel logout URL"), logout)
+
+    result["role_mappings"] = {}
+
+    def app_roles() -> None:
+        current = list(app.get("appRoles") or [])
+        have = {str(r.get("value") or "").lower() for r in current}
+        missing = [(value, label) for value, label, _role in APP_ROLES if value.lower() not in have]
+        if missing:
+            name = app.get("displayName") or "StorageWeb"
+            _graph("PATCH", f"/applications/{app['id']}", access_token,
+                   {"appRoles": current + [_app_role(value, label, name) for value, label in missing]})
+            fixed.append(_("App roles added: %(list)s", list=", ".join(value for value, _label in missing)))
+        result["role_mappings"] = dict(ROLE_MAPPINGS)      # ya estaban o se acaban de crear
+    step(_("App roles"), app_roles)
 
     def optional_claims() -> None:
         current = app.get("optionalClaims") or {}

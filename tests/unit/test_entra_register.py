@@ -44,7 +44,8 @@ def test_register_full(graph):
     assert calls[0][:2] == ("POST", "/applications")
     assert app["web"]["redirectUris"] == ["https://files.example.com/auth/entra/callback"]
     assert app["signInAudience"] == "AzureADMyOrg" and app["groupMembershipClaims"] == "SecurityGroup"
-    assert {r["value"] for r in app["appRoles"]} == {"StorageWeb.Admin", "StorageWeb.User"}
+    assert {r["value"] for r in app["appRoles"]} == {"StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"}
+    assert result["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none"}
     paths = [(m, p.split("?")[0]) for m, p, _b in calls]
     assert ("PATCH", "/servicePrincipals/sp-1") in paths                       # asignación requerida
     grant = next(b for m, p, b in calls if p == "/oauth2PermissionGrants")
@@ -150,7 +151,10 @@ def test_failure_after_creating_the_app_names_it(graph, monkeypatch):
 
 def test_repair_fixes_only_what_is_missing(graph):
     calls, answers = graph
+    admin_role = {"id": "r-admin", "value": "StorageWeb.Admin", "displayName": "StorageWeb Admin", "isEnabled": True,
+                  "allowedMemberTypes": ["User"], "description": "x"}
     app = {"id": "obj-1", "appId": "c1", "displayName": "StorageWeb", "web": {"redirectUris": ["https://old/cb"]},
+           "appRoles": [admin_role],
            "requiredResourceAccess": [{"resourceAppId": er.GRAPH_APP_ID,
                                        "resourceAccess": [{"id": er.SIGN_IN_SCOPES["openid"], "type": "Scope"}]}]}
     answers[("GET", "/applications?")] = (200, {"value": [app]})
@@ -179,9 +183,13 @@ def test_repair_fixes_only_what_is_missing(graph):
     assert {"identifierUris": ["api://c1"]} in patches
     assert any(a.get("oauth2PermissionScopes", [{}])[0].get("value") == "access_as_user" for a in api)
     assert any(a.get("preAuthorizedApplications", [{}])[0].get("appId") == er.VSCODE_CLIENT_ID for a in api)
-    # redirect, cierre de sesión, claims, permisos, consentimiento, Group.Read.All, User.Read.All,
+    # Los App Roles que faltaban, sin tocar el que ya había (ni su id: las asignaciones van por él)
+    roles = next(b for b in patches if "appRoles" in b)["appRoles"]
+    assert roles[0] == admin_role and {r["value"] for r in roles[1:]} == {"StorageWeb.User", "StorageWeb.None"}
+    assert result["role_mappings"] == er.ROLE_MAPPINGS
+    # redirect, cierre de sesión, App Roles, claims, permisos, consentimiento, Group.Read.All, User.Read.All,
     # Application.Read.All, URI de la API, su permiso, VS Code autorizado, secreto
-    assert len(result["fixed"]) == 12
+    assert len(result["fixed"]) == 13
 
 
 def test_repair_leaves_a_correct_app_alone(graph):
@@ -193,6 +201,7 @@ def test_repair_leaves_a_correct_app_alone(graph):
            "requiredResourceAccess": [{"resourceAppId": er.GRAPH_APP_ID, "resourceAccess": full}],
            "optionalClaims": {"idToken": [{"name": "email"}, {"name": "sid"}, {"name": "groups"}]},
            "identifierUris": ["api://c1"],
+           "appRoles": [{"id": f"r{i}", "value": value.upper()} for i, (value, _l, _r) in enumerate(er.APP_ROLES)],
            "api": {"requestedAccessTokenVersion": 2,
                    "oauth2PermissionScopes": [{"id": "s1", "value": "access_as_user"}],
                    "preAuthorizedApplications": [{"appId": er.VSCODE_CLIENT_ID, "delegatedPermissionIds": ["s1"]}]}}

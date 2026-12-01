@@ -85,6 +85,9 @@
       {% elif kind == 'server' %}
       <rect x="46" y="52" width="64" height="24" rx="6"></rect><rect x="46" y="84" width="64" height="24" rx="6"></rect>
       <path d="M58 64h.5M58 96h.5M72 64h26M72 96h26"></path>
+      {% elif kind == 'unsupported' %}
+      <rect x="42" y="46" width="76" height="52" rx="6"></rect><path d="M66 116h28M80 98v18"></path>
+      <circle cx="80" cy="72" r="14"></circle><path d="M70 62l20 20"></path>
       {% elif kind == 'repair' %}
       <path d="M101 49a17 17 0 0 0-21 22L52 99a6.5 6.5 0 0 0 9 9l28-28a17 17 0 0 0 22-21l-11 11-9-2-2-9z"></path>
       {% elif kind == 'link-off' %}

@@ -21,7 +21,7 @@ from ....db.repositories import mfa as mfa_repo
 from ....i18n import _l
 from ....providers import AuthMethod
 from ....settings.defaults import MFA_POLICIES
-from ...context import get_db
+from ...context import get_db, settings
 from .common import checked, form_int, split_list
 
 _PARSERS: dict[str, Callable[[AuthMethod], dict]] = {}
@@ -65,8 +65,14 @@ def generic_parser(method: AuthMethod) -> dict:
     return out
 
 
+def _shown(method: AuthMethod, cfg: dict) -> bool:
+    """Si su tarjeta tiene campos: no la de un método que no puede funcionar aquí y no está activado."""
+    return not (method.unavailable() and not cfg["auth"].get(method.key, {}).get("enabled"))
+
+
 def parse() -> dict:
-    return {"auth": {m.key: _PARSERS.get(m.key, generic_parser)(m) for m in providers.methods()},
+    cfg = settings()
+    return {"auth": {m.key: _PARSERS.get(m.key, generic_parser)(m) for m in providers.methods() if _shown(m, cfg)},
             # La política de la verificación en dos pasos va en esta página (es del inicio de sesión)
             "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys": checked("passkeys"),
                          "passkey_login": checked("passkey_login")}}

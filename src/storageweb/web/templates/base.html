@@ -55,7 +55,8 @@
 {% set display = current_user['display_name'] or current_user['username'] %}
 {% set initials = current_user|initials %}
 <div class="app">
-  <nav class="rail" aria-label="{{ _('Main') }}">
+  {# data-soft-rail: sus enlaces, también sin recargar (softnav.js); las mismas secciones que .app-main #}
+  <nav class="rail" aria-label="{{ _('Main') }}" data-soft-rail="{{ soft_pages }}">
     <a class="rail-brand{% if brand.logo %} has-logo{% endif %}" href="{{ url_for('files.index') }}" title="{{ app_name }}">
       {{ brand_logo() }}
       <span class="sr-only">{{ app_name }}</span>
@@ -129,7 +130,8 @@
       </div>
     </details>
   </nav>
-  <div class="app-main">
+  {# data-soft: lo de dentro (enlaces y formularios a esas secciones) va sin recargar la web entera (softnav.js) #}
+  <div class="app-main" data-soft="{{ soft_pages }}">
 {% elif public_layout == "bare" %}
 {# Página pública que dibuja su propia cabecera (el inicio de sesión): pone «{% set public_layout = "bare" %}» #}
 <main class="public-main public-bare">

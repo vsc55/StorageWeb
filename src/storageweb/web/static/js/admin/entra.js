@@ -25,10 +25,12 @@
     };
     setTimeout(poll, wait);
   }
-  // Asistente, paso 4: un secreto recién creado que Microsoft todavía no acepta se vuelve a comprobar solo
+  // Tarjeta de Entra ID: un secreto recién creado que Microsoft todavía no acepta se vuelve a probar solo (la prueba
+  // de la tarjeta, que vuelve a la página con el resultado)
   var recheck = document.getElementById("entra-recheck");
-  if (recheck) {
-    var again = setTimeout(function () { window.location.reload(); }, (parseInt(recheck.dataset.recheck, 10) || 8) * 1000);
+  var testForm = document.getElementById("entra-test-form");
+  if (recheck && testForm) {
+    var again = setTimeout(function () { testForm.submit(); }, (parseInt(recheck.dataset.recheck, 10) || 8) * 1000);
     window.SW.onLeave(function () { clearTimeout(again); });     // al irse sin recargar, ya no
   }
 })();

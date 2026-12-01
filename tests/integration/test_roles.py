@@ -108,15 +108,31 @@ def test_no_auto_provision_rejects_unknown(entra, token_endpoint):
 
 
 def test_no_auto_provision_links_precreated_user(entra, token_endpoint):
+    """Una cuenta dada de alta a mano se vincula en su primer inicio de sesión. Su rol lo decide Entra ID (los App Roles
+    mapeados de serie): con StorageWeb.Admin sigue siendo administradora."""
     app = entra(auto_provision=False)
     add_user(app, "juan@contoso.com", password=None, source="entra", role="admin")
     client = app.test_client()
-    assert sso_login(client, token_endpoint).location == "/"
+    assert sso_login(client, token_endpoint, roles=["StorageWeb.Admin"]).location == "/"
     u = get_user(app, "juan@contoso.com")
     assert u["external_id"] == "oid-juan" and u["role"] == "admin"
     # Un segundo usuario de Entra con otro oid no puede reclamar esa cuenta ya vinculada
     other = app.test_client()
     assert "/login" in sso_login(other, token_endpoint, oid="oid-impostor").location
+
+
+def test_entra_decides_the_role_even_of_an_account_made_by_hand(entra, token_endpoint):
+    """Con los mapeos (de serie, los tres App Roles) y «Recalcular el rol al entrar», manda Entra ID: una administradora
+    dada de alta a mano que entra sin ningún App Role de StorageWeb queda con el rol por defecto; sin mapeos, su rol
+    se conserva."""
+    app = entra(auto_provision=False, default_role="none")
+    add_user(app, "juan@contoso.com", password=None, source="entra", role="admin")
+    sso_login(app.test_client(), token_endpoint)
+    assert get_user(app, "juan@contoso.com")["role"] == "none"
+    kept = entra(auto_provision=False, role_mappings={})
+    add_user(kept, "ana@contoso.com", password=None, source="entra", role="admin")
+    sso_login(kept.test_client(), token_endpoint, oid="oid-ana", preferred_username="ana@contoso.com")
+    assert get_user(kept, "ana@contoso.com")["role"] == "admin"
 
 
 def test_provisioning_is_audited(entra, token_endpoint):

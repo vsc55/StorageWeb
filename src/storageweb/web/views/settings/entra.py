@@ -11,13 +11,13 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 
 from ....core import accounts
 from ....core.network import LOOPBACK
-from ....core.permissions import ROLE_LABELS
+from ....core.permissions import role_label
 from ....i18n import _, _l
 from ....providers.entra import check as entra_check
+from ....providers.entra import common as entra_common
 from ....providers.entra import register as entra_register
-from ....settings import ROLES
 from ...context import external_url, get_db, runtime, settings
-from ...forms import choice, next_url
+from ...forms import next_url
 from ...guards import admin_required, audit_event, wants_json
 from ... import search
 from . import bp
@@ -30,7 +30,6 @@ from .common import back, checked, form_int, save_partial, split_list, to_sectio
 from ....clock import now_iso
 
 
-WIZARD_STEPS = (1, 2, 3, 4)
 
 
 def redirect_uri(_ecfg: dict | None = None) -> str:
@@ -70,6 +69,23 @@ def _existing_role(role: str, field: str) -> str:
     if not roles.exists(get_db(), role):
         raise ConfigError(_("Invalid role: %(role)s", role=role), field)
     return role
+
+
+def _add_role_mappings(result: dict) -> None:
+    """Tras reparar la aplicación: las asociaciones de sus App Roles de StorageWeb (``storageweb.admin`` → Administrador…)
+    que falten en ``auth.entra.role_mappings``; las que ya hay, aunque apunten a otro rol, no se tocan. Lo hecho va
+    a ``result["fixed"]`` y, si no se puede guardar (fijado en config.json), a ``result["warnings"]``."""
+    current = settings()["auth"]["entra"]["role_mappings"]
+    have = {k.lower() for k in current}       # «storageweb.user» ya es StorageWeb.User
+    missing = {k: v for k, v in (result.get("role_mappings") or {}).items() if k.lower() not in have}
+    if not missing:
+        return
+    _draft, error = save_partial(lambda: {"auth": {"entra": {"role_mappings": {**current, **missing}}}}, strict=True)
+    if error is not None:
+        result["warnings"].append(_("Role mapping: %(error)s", error=error))
+        return
+    result["fixed"].append(_("Role mapping added: %(list)s", list=", ".join(
+        f"{app_role} → {role_label(settings(), role)}" for app_role, role in missing.items())))
 
 
 def _role_mappings() -> dict:
@@ -144,13 +160,22 @@ GUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 
 def group_lookup(*ids) -> dict:
-    """Para los campos de grupos de Entra ID: la URL del buscador por nombre ("" si la aplicación no puede leer el
-    directorio) y los nombres de los Object IDs dados (``{id en minúsculas: nombre}``; los que no se sepan, no)."""
-    from ..groups import _directories, directory_names  # noqa: PLC0415 (vista hermana; evita un import circular)
-    search = next((url_for("groups.directory_search", method=m.key)
-                   for m, d in _directories("entra") if d.configured()), "")
+    """Para los campos de grupos de Entra ID: los nombres de los Object IDs dados (``{id en minúsculas: nombre}``;
+    los que no se sepan, no; para la página sin JS) y lo que necesita la tabla de grupos de la tarjeta
+    (admin/group-picker.js): ``group_picker`` = las URL de la búsqueda por nombre y de los App Roles ("" si la
+    aplicación no puede leer el directorio), los App Roles que crea el registro (se ofrecen aunque no se puedan leer)
+    y lo que se sabe de los grupos dados (``{id: {name, kind}}``)."""
+    from ..groups import _directories, directory_details  # noqa: PLC0415 (vista hermana; evita un import circular)
+    readable = any(d.configured() for _m, d in _directories("entra"))
+    search = url_for("groups.directory_search", method="entra") if readable else ""
     wanted = sorted({str(i).lower() for i in ids if i and GUID_RE.match(str(i))})
-    return {"group_search": search, "group_names": directory_names(wanted, only="entra") if wanted else {}}
+    known = directory_details(wanted, only="entra") if wanted and readable else {}
+    return {"group_names": {k: v["name"] for k, v in known.items()},
+            "group_picker": {"search": search,
+                             "roles": url_for("groups.directory_roles", method="entra") if readable else "",
+                             "suggest": list(entra_common.APP_ROLE_MAPPINGS), "directory": readable,
+                             "known": {k: {"name": v["name"], "kind": v.get("kind", "group")}
+                                       for k, v in known.items()}}}
 
 
 @auth_forms.page_context("entra")
@@ -158,6 +183,9 @@ def _card(cfg: dict) -> dict:
     ecfg = cfg["auth"]["entra"]
     check = session.get("entra_check")
     return {"providers": list(SSO_PROVIDERS), "secret_set": bool(settings()["auth"]["entra"].get("client_secret")),
+            # Lo que acaba de crear «Registrar en Entra ID» (una vez) y si la última prueba espera a un secreto nuevo
+            "entra_registered": session.pop("entra_registered", None),
+            "entra_check_pending": bool(check) and any(r.get("pending") for r in check["results"]),
             "secret_days": entra_method.secret_days(ecfg) if ecfg.get("secret_expires") else None,
             "entra_check": check, "entra_check_ok": entra_check.summary(check["results"]) if check else None,
             "entra_repairable": entra_check.repairs(check["results"]) if check else None,
@@ -167,7 +195,7 @@ def _card(cfg: dict) -> dict:
             **group_lookup(*ecfg.get("role_mappings", {}).keys(), *ecfg.get("allowed_groups", []))}
 
 
-# --------------------------------------------------------------------------- Entra ID: prueba y asistente
+# --------------------------------------------------------------------------- Entra ID: prueba
 
 def _run_check() -> dict:
     ecfg = settings()["auth"]["entra"]
@@ -197,53 +225,6 @@ def entra_test_hide():
     if check:
         session["entra_check"] = {**check, "hidden": True}
     return to_section("auth", "p-entra")
-
-
-@bp.route("/entra/setup", methods=["GET", "POST"])
-@admin_required
-def entra_setup():
-    step = choice("step", WIZARD_STEPS, 1, type=int, source=request.values)
-    error = None
-    if request.method == "POST":
-        f = request.form
-        if step == 2:
-            draft, error = save_partial(lambda: {"auth": {"entra": entra_connection()}})
-        elif step == 3:
-            def _users():
-                mappings = dict(settings()["auth"]["entra"]["role_mappings"])
-                admin_group = f.get("admin_group", "").strip()
-                if admin_group:
-                    mappings[admin_group.lower()] = "admin"
-                return {"auth": {"entra": {"auto_provision": f.get("provisioning") == "auto",
-                                           "allowed_groups": split_list(f.get("allowed_groups", "")),
-                                           "default_role": f.get("default_role", ""),
-                                           "role_mappings": mappings}}}
-            draft, error = save_partial(_users)
-        elif step == 4:
-            draft, error = save_partial(lambda: {"auth": {"entra": {"enabled": True}}})
-            if not error:
-                audit_event("settings_updated", None, "entra_setup")
-                flash(_("Entra ID enabled. Users can now sign in with Microsoft."), "info")
-                return to_section("auth")
-        if not error:
-            audit_event("settings_updated", None, f"entra_setup:{step}")
-            return redirect(url_for("settings.entra_setup", step=step + 1))
-    ecfg = settings()["auth"]["entra"]
-    check = None
-    if step == 4 and request.method == "GET" and ecfg.get("tenant_id") and ecfg.get("client_id"):
-        check = _run_check()
-    registered = session.pop("entra_registered", None) if step == 4 else None
-    pending = bool(check) and any(r.get("pending") for r in check["results"])
-    repairable = entra_check.repairs(check["results"]) if check else None
-    admin_group = next((k for k, v in ecfg["role_mappings"].items() if v == "admin"), "")
-    lookup = group_lookup(admin_group, *ecfg["allowed_groups"]) if step == 3 else {"group_search": "", "group_names": {}}
-    return render_template("admin/settings/entra_setup.html", step=step, steps=WIZARD_STEPS, en=ecfg,
-                           registered=registered, check_pending=pending, repairable=repairable,
-                           redirect_uri=redirect_uri(ecfg), error=error, error_field=error.field if error else None,
-                           check=check, check_ok=entra_check.summary(check["results"]) if check else None,
-                           secret_set=bool(ecfg.get("client_secret")), ROLES=ROLES, ROLE_LABELS=ROLE_LABELS,
-                           admin_group=admin_group, **lookup), \
-        400 if error else 200
 
 
 # --------------------------------------------------------------------------- Entra ID: registro automático
@@ -374,7 +355,7 @@ def entra_repair():
     return _start_flow("repair", {"client_id": _existing_client_id(), "redirect_uri": redirect_uri(ecfg),
                                   "logout_url": frontchannel_logout_url(),
                                   "new_secret": bool(needs and needs["new_secret"]),
-                                  "back": "wizard" if request.form.get("back") == "wizard" else "auth"})
+                                  "back": "auth"})
 
 
 @bp.route("/entra/grant-groups", methods=["POST"])
@@ -466,15 +447,14 @@ def entra_register_poll():
                 return answer("error", str(save_error))
         if result.get("signin_consent"):
             accounts.record_signin_scopes(get_db(), "entra", result["signin_consent"], source="consent")
+        _add_role_mappings(result)
         audit_event("entra_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
         message = (_("Repaired: %(list)s.", list="; ".join(result["fixed"])) if result["fixed"]
                    else _("Nothing to repair: the application was already correct."))
         if result["warnings"]:
             message += " " + _("Could not repair: %(list)s.", list="; ".join(result["warnings"]))
         _run_check()  # el resultado, ya con lo arreglado (un secreto nuevo sale como «activándose»)
-        target = url_for("settings.entra_setup", step=4) if options.get("back") == "wizard" \
-            else url_for("settings.section", name="auth")
-        return answer("complete", message, target)
+        return answer("complete", message, url_for("settings.section", name="auth"))
     if kind == "grant_groups":
         try:
             entra_register.grant_group_read(token, options["client_id"])
@@ -498,8 +478,10 @@ def entra_register_poll():
 
     def _entra_fields():
         mappings = dict(settings()["auth"]["entra"]["role_mappings"])
-        if result["app_roles"]:
-            mappings[entra_register.ADMIN_ROLE.lower()] = "admin"
+        have = {k.lower() for k in mappings}
+        for app_role, role in result.get("role_mappings", {}).items():   # los App Roles de StorageWeb
+            if app_role.lower() not in have:                              # uno que ya estaba, aunque con otras mayúsculas
+                mappings[app_role] = role
         # La dirección de vuelta no se guarda: se calcula siempre de la dirección pública
         return {"auth": {"entra": {"tenant_id": result["tenant_id"], "client_id": result["client_id"],
                                    "client_secret": result["client_secret"], "secret_expires": result["secret_expires"],
@@ -514,8 +496,9 @@ def entra_register_poll():
     audit_event("entra_app_registered", result["client_id"], result["tenant_id"])
     session["entra_registered"] = {"client_id": result["client_id"], "portal_url": result["portal_url"],
                                    "secret_expires": result["secret_expires"], "warnings": result["warnings"]}
+    _run_check()
     return answer("complete", _("Application registered in Entra ID and saved."),
-                  url_for("settings.entra_setup", step=4))
+                  url_for("settings.section", name="auth"))
 
 
 search.action("key", _l("Renew the Entra ID secret"), "settings.section", {"name": "auth"},

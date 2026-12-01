@@ -73,8 +73,11 @@ test("ficha de usuario: la barra de guardar sale al cambiar algo y se va al desc
   await page.evaluate(`(() => { const i = document.querySelector('input[name=display_name]');
     i.value = 'Nombre desde el navegador'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
   await page.waitFor(`!${bar}.classList.contains('is-idle')`);
-  await page.navigating(`${bar}.querySelector('button[type=submit]').click()`);
+  await page.evaluate("window.__misma = 1");
+  await page.evaluate(`${bar}.querySelector('button[type=submit]').click()`);
+  await page.waitFor(`!!document.querySelector('.toast') && ${bar}.classList.contains('is-idle')`);
   assert.equal(await page.evaluate("document.querySelector('input[name=display_name]').value"), "Nombre desde el navegador");
+  assert.equal(await page.evaluate("window.__misma"), 1, "guardar: sin recargar la web");
   noErrors(page);
 });
 
@@ -93,6 +96,121 @@ test("vista previa: las extensiones son etiquetas; añadir una avisa y Descartar
   await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
   await page.waitFor(`!(${hasZzz})`);
   await page.waitFor("document.querySelector('[data-save-bar]').classList.contains('is-idle')");
+  noErrors(page);
+});
+
+test("mapeo de roles de Entra ID: Restablecer y la × de una fila se deshacen con Descartar", async () => {
+  await page.go(`${BASE}/admin/settings/auth`);
+  await page.evaluate("localStorage.clear()");
+  await page.go(`${BASE}/admin/settings/auth`);
+  // Las filas que se ven (texto=rol), sin las ocultas por quitarlas
+  const rows = `[...document.querySelectorAll('#mapping-table tr')].filter((r) => !r.hidden)
+                  .map((r) => r.querySelector('input').value + '=' + r.querySelector('select').value).join('|')`;
+  const saved = await page.evaluate(rows);
+  assert.equal(saved, "storageweb.admin=admin|lectores=user");     // sin una fila vacía al final: «Añadir mapeo»
+  const idle = "document.querySelector('[data-save-bar]').classList.contains('is-idle')";
+  const discard = "document.querySelector('[data-save-bar] button[type=reset]').click()";
+  // Restablecer: las filas del valor predeterminado (las guardadas se van); Descartar devuelve las de antes
+  await page.evaluate("document.querySelector('.js-reset-field[value=\"auth.entra.role_mappings\"]').click()");
+  await page.waitFor(`!(${rows}).includes('lectores')`);
+  await page.waitFor(`!${idle}`);
+  await page.evaluate(discard);
+  await page.waitFor(`(${rows}) === ${JSON.stringify(saved)}`);
+  await page.waitFor(idle);
+  assert.ok(await page.evaluate("!document.querySelector('.js-reset-field[value=\"auth.entra.role_mappings\"]').hidden"));
+  // La × de una fila, igual
+  await page.evaluate("document.querySelector('#mapping-table .js-remove-row').click()");
+  await page.waitFor(`!(${rows}).includes('storageweb.admin')`);
+  await page.waitFor(`!${idle}`);
+  await page.evaluate(discard);
+  await page.waitFor(`(${rows}) === ${JSON.stringify(saved)}`);
+  await page.waitFor(idle);
+  noErrors(page);
+});
+
+test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «Rol», que rellena los dos ajustes", async () => {
+  const SIS = "11111111-1111-1111-1111-111111111111";
+  await page.go(`${BASE}/admin/settings/auth`);
+  // La pestaña lateral «Entra ID» y, dentro, «Usuarios y roles» (el foco no llega a un campo oculto)
+  await page.evaluate(`(() => {
+    [...document.querySelectorAll('.tabs .tab')].find((b) => b.textContent.trim().startsWith('Entra ID')).click();
+    [...document.querySelectorAll('.provider-entra .tabs .tab')].find((b) => /Usuarios/.test(b.textContent)).click();
+  })()`);
+  const finder = ".gp-adder input";
+  const type = (text) => page.evaluate(`(() => { const i = document.querySelector('${finder}');
+    i.focus(); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const enter = () => page.evaluate(`document.querySelector('${finder}').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
+  const menu = "[...document.querySelectorAll('.gp-adder .gp-menu:not([hidden]) .gp-opt')].map((o) => o.textContent).join('|')";
+  // Cada fila: nombre=puede entrar/rol (los campos de verdad: los grupos permitidos y el mapeo)
+  const rows = `[...document.querySelectorAll('.gp-table tbody tr[data-key]')].map((r) => r.querySelector('b').textContent + '='
+                  + (r.querySelector('input[type=checkbox]').checked ? 'entra' : '-') + '/' + r.querySelector('select').value).join('|')`;
+  const source = "document.querySelector('input[name=entra_allowed_groups]').value";
+  const mapping = `[...document.querySelectorAll('#mapping-table tr')].filter((r) => !r.hidden)
+                     .map((r) => r.querySelector('input').value + '=' + r.querySelector('select').value).join('|')`;
+  const idle = "document.querySelector('[data-save-bar]').classList.contains('is-idle')";
+  const discard = "document.querySelector('[data-save-bar] button[type=reset]').click()";
+  const set = (key, what, value) => page.evaluate(`(() => {
+    const el = document.querySelector('.gp-table tr[data-key="${key.toLowerCase()}"] ${what}');
+    if (el.type === 'checkbox') el.checked = ${JSON.stringify(value)}; else el.value = ${JSON.stringify(value)};
+    el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+
+  const modeOf = "document.querySelector('.gp-mode .segment.active').getAttribute('data-mode')";
+  const column = "getComputedStyle(document.querySelector('.gp-table thead th:nth-child(3)')).display !== 'none'";
+  const warned = "!document.querySelector('.gp-unfinished').hidden";
+  // Lo guardado: el mapeo, sin grupos permitidos: «Quién puede entrar» = cualquiera, y la columna no se ve
+  await page.waitFor(`(${rows}) === 'storageweb.admin=-/admin|lectores=-/user'`);
+  assert.equal(await page.evaluate(modeOf), "any");
+  assert.equal(await page.evaluate(column), false);
+  assert.match(await page.evaluate("document.querySelector('.gp-note-line').textContent"), /Entra cualquier usuario/);
+  // Sin escribir, los App Roles: los de StorageWeb y los que tiene la aplicación
+  await type("");
+  await page.waitFor(`(${menu}).includes('Auditores') && (${menu}).includes('StorageWeb.None')`);
+  // Un grupo por su nombre: entrando cualquiera, no lo cambia; queda «sin efecto» hasta que tenga un rol
+  await type("Sis");
+  await page.waitFor(`(${menu}).includes('Sistemas')`);
+  assert.ok((await page.evaluate(menu)).includes("Grupo de seguridad"));
+  await enter();
+  await page.waitFor(`(${rows}).endsWith('|Sistemas=-/')`);
+  assert.ok(await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"]').classList.contains('is-pending')`));
+  assert.equal(await page.evaluate(source), "");
+  await page.evaluate(`document.querySelector('${finder}').blur()`);
+  // «Solo los marcados» sin ninguno marcado: aparece la columna, avisa y no deja guardar (vacío sería «cualquiera»)
+  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=only]').click()");
+  await page.waitFor(`${column} && ${warned}`);
+  await page.evaluate("window.__stay = true; document.querySelector('[data-save-bar] button[type=submit]').click()");
+  await page.waitFor("document.querySelector('.toast-error')");
+  assert.ok(await page.evaluate("window.__stay === true && document.activeElement.getAttribute('data-mode') === 'only'"));
+  // «Puede entrar»: va a los grupos permitidos (su Object ID), el aviso se va y la nota lo dice
+  await set(SIS, "input[type=checkbox]", true);
+  await page.waitFor(`${source} === '${SIS}' && !(${warned})`);
+  await page.waitFor(`!${idle}`);
+  assert.match(await page.evaluate("document.querySelector('.gp-note-line').textContent"), /Solo entran/);
+  // Volver a «cualquiera» vacía la lista; y otra vez a «solo los marcados» recupera los que había
+  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=any]').click()");
+  await page.waitFor(`${source} === '' && !(${column})`);
+  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=only]').click()");
+  await page.waitFor(`${source} === '${SIS}'`);
+  // «Rol»: una fila nueva en el mapeo; «sin rol propio» la quita
+  await set(SIS, "select", "admin");
+  await page.waitFor(`(${mapping}) === 'storageweb.admin=admin|lectores=user|${SIS}=admin'`);
+  await set("lectores", "select", "");
+  await page.waitFor(`(${mapping}) === 'storageweb.admin=admin|${SIS}=admin'`);
+  // La fila no salta de sitio al cambiarla, y las cambiadas se marcan
+  assert.equal(await page.evaluate(rows), "storageweb.admin=-/admin|lectores=-/|Sistemas=entra/admin");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('.gp-table tr.is-changed')].length"), 2);
+  // Lo que ya está sale marcado en el buscador y no se elige otra vez
+  await type("Sis");
+  await page.waitFor("document.querySelector('.gp-adder .gp-menu:not([hidden]) .gp-opt.is-done')");
+  await page.evaluate(`document.querySelector('${finder}').blur()`);
+  // La × quita la fila de los dos ajustes
+  await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);
+  await page.waitFor(`${source} === '' && (${mapping}) === 'storageweb.admin=admin'`);
+  // Descartar: todo como estaba
+  await page.evaluate(discard);
+  await page.waitFor(`(${rows}) === 'storageweb.admin=-/admin|lectores=-/user'`);
+  await page.waitFor(`${source} === '' && (${mapping}) === 'storageweb.admin=admin|lectores=user'`);
+  await page.waitFor(idle);
   noErrors(page);
 });
 
@@ -421,8 +539,8 @@ test("importar de Entra ID: varias a la vez entre búsquedas, «Mostrar todos» 
   assert.equal(await page.evaluate("document.querySelectorAll('input.import-pick:checked').length"), 2);
   // Juan no está asignado a la aplicación (Pedro sí): el aviso
   assert.ok(await page.evaluate("[...document.querySelectorAll('#import-results tbody tr')].find((r) => r.textContent.includes('Juan')).textContent.includes('no podrá entrar')"));
-  await page.navigating("document.getElementById('import-selected').click()");
-  assert.match(await page.evaluate("document.body.textContent"), /2 personas importadas/);
+  await page.evaluate("document.getElementById('import-selected').click()");
+  await page.waitFor("/2 personas importadas/.test(document.body.textContent)");
   noErrors(page);
 });
 
@@ -641,6 +759,30 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   await page.waitFor("location.pathname === '/admin/settings/security' && /Reglas de bloqueo/.test(document.querySelector('h1').textContent)");
   assert.equal(await page.evaluate("window.__misma"), 1, "cambiar de página: sin recargar");
   assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/security\"]')"), "el menú marca la nueva");
+  // A Auditoría (la misma zona, otra plantilla), igual
+  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => a.getAttribute('href') === '/admin/audit').click()");
+  await page.waitFor("location.pathname === '/admin/audit' && !!document.querySelector('#audit-table, table.files')");
+  assert.equal(await page.evaluate("window.__misma"), 1, "a Auditoría: sin recargar");
+  noErrors(page);
+});
+
+test("barra lateral: entre todas las secciones sin recargar la web", async () => {
+  await page.go(`${BASE}/admin/users`);              // Personas en Lista (la vista se recuerda; Paneles se carga entera)
+  await page.go(`${BASE}/admin/settings/general`);
+  const rail = (href) => `document.querySelector('.rail a.rail-item[href="${href}"]')`;
+  await page.evaluate("window.__misma = 1");
+  for (const [href, path] of [["/f/home/", "/f/home/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users"],
+                              ["/admin/settings/security_status", "/admin/settings/security_status"]]) {
+    await page.evaluate(`${rail(href)}.click()`);
+    await page.waitFor(`location.pathname === '${path}' && ${rail(href)}.classList.contains('active')`);
+    assert.equal(await page.evaluate("window.__misma"), 1, `${href}: sin recargar`);
+  }
+  // Inicio y el Resumen, igual
+  for (const [href, path] of [["/home", "/home"], ["/admin/", "/admin/"]]) {
+    await page.evaluate(`${rail(href)}.click()`);
+    await page.waitFor(`location.pathname === '${path}' && ${rail(href)}.classList.contains('active')`);
+    assert.equal(await page.evaluate("window.__misma"), 1, `${href}: sin recargar`);
+  }
   noErrors(page);
 });
 
@@ -695,8 +837,8 @@ test("Resumen: las cinco vistas se abren desde su selector, con las barras pinta
                               ["space", "Cuotas, de más llena a menos"], ["security", "Quién intenta entrar"],
                               ["zones", "Lo que más se hace"]]) {
     await page.go(`${BASE}/admin/`);
-    await page.navigating(`document.querySelector('.ov-tabs a[href$="view=${view}"]').click()`);
-    assert.ok(await page.evaluate(`document.body.textContent.includes(${JSON.stringify(text)})`), view);
+    await page.evaluate(`document.querySelector('.ov-tabs a[href$="view=${view}"]').click()`);
+    await page.waitFor(`location.search.includes('view=${view}') && document.body.textContent.includes(${JSON.stringify(text)})`);
     assert.equal(await page.evaluate("document.querySelector('.ov-tab.active').getAttribute('aria-current')"), "page");
     // las barras: la anchura la pone common.js (data-percent), nunca un style="" de la plantilla
     assert.ok(await page.evaluate("[...document.querySelectorAll('.overview [data-percent]')].every((s) => s.style.width !== '')"));

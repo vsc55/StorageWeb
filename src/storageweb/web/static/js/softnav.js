@@ -3,7 +3,9 @@
 // página (los de {% block scripts %}, en #page-scripts); los comunes (common.js, tables.js, jobs.js…) siguen como
 // estaban. El historial (Atrás/Adelante) funciona igual.
 //
-// * Qué navega así: los enlaces dentro de un [data-soft="/prefijo/ …"] que llevan a una dirección que empieza por
+// * Qué navega así (también los enlaces de la barra lateral a las páginas preparadas: data-soft-rail en base.html,
+//   si la de ahora también lo está; y solo si la que llega lo está, si no se carga como siempre):
+//   los enlaces dentro de un [data-soft="/prefijo/ …"] que llevan a una dirección que empieza por
 //   uno de esos prefijos (el explorador: data-soft="/f/"; «/ruta$» = solo esa dirección, con cualquier ?…), y los formularios de dentro de un [data-soft] (renombrar,
 //   crear carpeta, borrar uno…: la respuesta, tras su redirección, se pinta igual). No: los que abren en otra
 //   pestaña, descargan, suben archivos o llevan data-no-soft. Lo demás, como siempre.
@@ -23,9 +25,21 @@
   var seq = 0;
 
   // ------------------------------------------------------------------ qué navega así
+  // Una página preparada: .app-main lleva data-soft (base.html, las de dentro de la web) o algo de dentro lo lleva
+  function prepared(d) { return d.querySelector(".app-main[data-soft], .app-main [data-soft]"); }
+  // Descargas (exportar CSV, el informe, un ZIP, bajar de la papelera…): nunca por aquí; el navegador las baja. En
+  // archivos, el visor y el editor no: ahí la extensión es la del archivo que se ve (/view/home/notas.txt)
+  var DOWNLOAD = /\/(download|zip|report)(\/|$)|\/export[^/]*$|\.(csv|zip|json|txt|ya?ml|xml)$/i;
+  var FILE_PAGES = /^\/(f|view|edit)\//;
   function prefixesOf(el) {
-    var region = el && el.closest ? el.closest("[data-soft]") : null;
+    var region = el && el.closest ? el.closest("[data-soft], [data-soft-rail]") : null;
     if (!region) return null;
+    if (region.hasAttribute("data-soft-rail")) {
+      // La barra lateral (base.html): las páginas preparadas, pero solo si esta también lo está (sus scripts se
+      // limpian al irse); si no, como siempre
+      if (!prepared(document)) return null;
+      return (region.getAttribute("data-soft-rail") || "").split(/\s+/).filter(Boolean);
+    }
     return (region.getAttribute("data-soft") || "").split(/\s+/).filter(Boolean);
   }
 
@@ -37,6 +51,7 @@
     try { u = new URL(url, location.href); } catch (e) { return null; }
     if (u.origin !== location.origin) return null;
     if (u.pathname === location.pathname && u.search === location.search && u.hash) return null;   // un ancla
+    if (!FILE_PAGES.test(u.pathname) && DOWNLOAD.test(u.pathname)) return null;
     // «/ruta$»: esa dirección exacta (con cualquier ?…); si no, lo que empieza por ella
     if (prefixes.length && !prefixes.some(function (p) {
       return p.charAt(p.length - 1) === "$" ? u.pathname === p.slice(0, -1) : u.pathname.indexOf(p) === 0;
@@ -85,14 +100,19 @@
     var old = document.querySelector(".app-main");
     if (!fresh || !old) return false;
     SW.leavePage();                           // lo de la página que se va (escuchas, observadores…)
+    if (SW.closeMenus) SW.closeMenus();       // el menú de la cuenta u otro que estuviera abierto
     document.title = doc.title;
     syncRail(doc);
     var node = document.importNode(fresh, true);
     // Transparente hasta que sus scripts la montan (pestañas, barra de guardar…): si no, se ve un momento a medias.
-    // Con opacity (no visibility), un campo sí puede coger el foco mientras; como mucho 2 s
-    node.classList.add("sw-mounting");
+    // Con opacity (no visibility), un campo sí puede coger el foco mientras; como mucho 2 s. Si las dos tienen el
+    // menú de una zona de la administración, solo el contenido: el menú no parpadea (guardar, cambiar de página)
+    var mounting = old.querySelector(".zone-nav") && node.querySelector(".zone-nav") ? "sw-mounting-page" : "sw-mounting";
+    node.classList.add(mounting);
     var shown = false;
-    function show() { if (!shown) { shown = true; node.classList.remove("sw-mounting"); } }
+    var mounted = null;
+    node.swMounted = new Promise(function (resolve) { mounted = resolve; });     // ya montada (go: opts.still)
+    function show() { if (!shown) { shown = true; node.classList.remove(mounting); mounted(); } }
     setTimeout(show, 2000);
     old.replaceWith(node);
     runScripts(doc, show);
@@ -112,7 +132,8 @@
   }
 
   // Ir a ``url`` (o enviar: ``opts.method``/``opts.body``). ``opts.push``: nueva entrada del historial;
-  // ``opts.replace``: la cambia; ``opts.keepScroll``: sin volver arriba
+  // ``opts.replace``: la cambia; ``opts.keepScroll``: sin volver arriba; ``opts.still``: la de antes sigue a la vista
+  // hasta que la nueva está montada
   function go(url, opts) {
     opts = opts || {};
     var mine = ++seq;
@@ -130,13 +151,31 @@
     return SW.page(url, init)
       .then(function (r) {
         var type = r.headers.get("Content-Type") || "";
+        // Un formulario que devuelve un archivo (descargar, exportar): se guarda como lo haría el navegador
+        var disposition = r.headers.get("Content-Disposition") || "";
+        if (type.indexOf("text/html") < 0 && /attachment/i.test(disposition) && init.method !== "GET") {
+          return r.blob().then(function (blob) {
+            var name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = name ? decodeURIComponent(name[1]) : "";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+            return { saved: true };
+          });
+        }
         if (type.indexOf("text/html") < 0) throw new Error("not html");
         return r.text().then(function (html) { return { r: r, html: html }; });
       })
       .then(function (res) {
-        if (mine !== seq) return;               // ya se pidió otra
+        if (mine !== seq || res.saved) return;  // ya se pidió otra; o era un archivo, ya guardado
         var doc = new DOMParser().parseFromString(res.html, "text/html");
         var final = res.r.url || url;
+        // Ir a una página que no está preparada (sin [data-soft]: una redirección a otra vista, como Personas en
+        // Paneles): se carga como siempre; sus scripts no están hechos para ejecutarse sobre otra
+        if (init.method === "GET" && !prepared(doc)) { location.href = final; return; }
         // Un enlace a un campo (#f-…): la respuesta no trae el ancla; se conserva para la dirección y para abrir su
         // pestaña (forms.js) cuando la página nueva ya está puesta
         var hash = String(url).indexOf("#") >= 0 ? String(url).slice(String(url).indexOf("#")) : "";
@@ -150,26 +189,41 @@
             opened[d.id || "#" + i] = d.open;
           });
         }
-        var node = swap(doc);
-        if (!node) { location.href = final; return; }
-        if (opened) {
-          Array.prototype.forEach.call(node.querySelectorAll("details"), function (d, i) {
-            var was = opened[d.id || "#" + i];
-            if (was !== undefined) d.open = was;
-          });
+        // Pone la página nueva; devuelve la promesa de que sus scripts ya la montaron
+        function apply() {
+          var node = swap(doc);
+          if (!node) { location.href = final; return null; }
+          if (opened) {
+            Array.prototype.forEach.call(node.querySelectorAll("details"), function (d, i) {
+              var was = opened[d.id || "#" + i];
+              if (was !== undefined) d.open = was;
+            });
+          }
+          if (opts.push) history.pushState({ soft: true }, "", final);
+          else if (opts.replace) history.replaceState({ soft: true }, "", final);
+          var target = null;
+          try { target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { /* ancla rara */ }
+          if (target) {
+            // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+            target.scrollIntoView({ block: "center" });
+          }
+          else if (opts.keepScroll) {
+            // Guardar y volver a la misma página: donde estaba; si algo no se aceptó, a su error
+            var error = node.querySelector(".has-error, .field-error");
+            if (error) node.swMounted.then(function () { error.scrollIntoView({ block: "center" }); });
+          }
+          else window.scrollTo(0, 0);
+          node.setAttribute("tabindex", "-1");    // el foco, en el contenido nuevo (lectores de pantalla, teclado)
+          node.focus({ preventScroll: true });
+          return node.swMounted;
         }
-        if (opts.push) history.pushState({ soft: true }, "", final);
-        else if (opts.replace) history.replaceState({ soft: true }, "", final);
-        var target = null;
-        try { target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { /* ancla rara */ }
-        if (target) {
-          // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña
-          window.dispatchEvent(new HashChangeEvent("hashchange"));
-          target.scrollIntoView({ block: "center" });
-        }
-        else if (!opts.keepScroll) window.scrollTo(0, 0);
-        node.setAttribute("tabindex", "-1");    // el foco, en el contenido nuevo (lectores de pantalla, teclado)
-        node.focus({ preventScroll: true });
+        // Guardar en la misma página (still): el navegador sigue enseñando la de antes, quieta, hasta que la nueva
+        // está montada, y entonces la cambia de golpe (View Transitions; sin animación: base.css). Si no, se veía
+        // en blanco un momento, como al recargar. Sin esa API, como siempre
+        if (opts.still && document.startViewTransition) {
+          document.startViewTransition(function () { return apply() || Promise.resolve(); });
+        } else apply();
       })
       .catch(function () {
         if (mine !== seq) return;
@@ -181,7 +235,7 @@
 
   // Volver a pedir esta página: sin recargar la web si está preparada (sus scripts se pueden ejecutar otra vez)
   function reload() {
-    if (!document.querySelector(".app-main [data-soft]")) { location.reload(); return Promise.resolve(); }
+    if (!prepared(document)) { location.reload(); return Promise.resolve(); }
     return mayLeave().then(function (ok) {
       if (ok) return go(location.href, { replace: true, keepScroll: true, keepOpen: true });
     });
@@ -207,7 +261,11 @@
       action.search = new URLSearchParams(data).toString();
       return visit(action.href, { push: true });
     }
-    return go(action.href, { method: "POST", body: data, push: true });
+    // Guardar un formulario que vuelve a esta misma página (los ajustes): sin otra entrada en el historial, en el
+    // mismo sitio y con lo desplegado abierto; como si no se hubiera ido
+    var same = action.pathname === location.pathname;
+    return go(action.href, { method: "POST", body: data, push: !same, replace: same, keepScroll: same, keepOpen: same,
+                                 still: same });
   }
 
   // ------------------------------------------------------------------ enlaces y formularios
@@ -244,7 +302,10 @@
 
   // Atrás/Adelante: solo en páginas preparadas (las vistas Paneles llevan su propio historial: admin/panels.js)
   window.addEventListener("popstate", function (e) {
-    if (e.state && e.state.soft && document.querySelector(".app-main [data-soft]")) go(location.href, { keepScroll: true });
+    if (!e.state || !e.state.soft || !prepared(document)) return;
+    // Las entradas de un panel (admin/panels.js) las atiende él mientras se está en ese panel
+    if (e.state.panel && SW.panelPath === location.pathname) return;
+    go(location.href, { keepScroll: true });
   });
   history.replaceState(Object.assign({}, history.state || {}, { soft: true }), "");
 
