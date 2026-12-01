@@ -6,31 +6,20 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
-### Seguridad
-
-- **Dependencias fijadas, con hashes** (cadena de suministro): `requirements/dev.txt`, `app.txt` y `build.txt` llevan la versión exacta de cada paquete (también los que llegan como dependencia de otro) y el SHA-256 de cada archivo publicado, y el `.venv`, el CI, la imagen Docker y el build de las versiones instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión o un archivo distinto del probado, ni construye nada desde el código fuente con herramientas sin fijar. No se actualizan solas: la tarea de VS Code *revisar y actualizar dependencias* (`tools/deps.py review`) busca lo que tiene versión nueva, en Python y en las bibliotecas JavaScript de `static/vendor/`, lo lista con los días que lleva publicado (lo de menos de 7 días, marcado como reciente) y lo que no se puede usar con su motivo, pregunta cuáles actualizar y actualiza solo esas: versiones, hashes y huellas en sus archivos, y el `.venv`. La imagen Docker ya no tiene el argumento `EXTRAS`: lleva los extras fijados en `requirements/app.txt` (S3, SMB, SFTP y Azure, como antes).
-
-### Añadido
-
-- **Referencia de las dependencias** (*Referencia → Dependencias*, generada por `tools/gen_docs.py`): cada dependencia directa con para qué la usa StorageWeb, su rango en `pyproject.toml`, la versión fijada y, si es opcional, qué pasa sin ella; las que llegan con otras, con quién las pide y en qué sistemas; y las bibliotecas JavaScript con su versión, el ajuste que las activa y su licencia. Una dependencia nueva sin explicar hace fallar `tools/deps.py check` (y el CI).
-
-### Cambiado
-
-- **Dependencias actualizadas**: Mermaid 12.3.0 → 12.4.0 y Scalar (el explorador de la API) 1.79.0 → 1.86.0; Babel 2.18.0 → 2.19.0, boto3 y botocore 1.44.10 → 1.44.16, Markdown 3.11.4 y platformdirs 4.14.9.
-- **El servidor de desarrollo usa el puerto 5080** (`config/config.dev.json`), no el 8080 de serie: en Windows, Hyper-V (WSL, Docker Desktop) reserva al arrancar rangos de puertos que a menudo incluyen el 8080. Con Entra ID en desarrollo, la aplicación registrada necesita la nueva dirección de vuelta (*Reparar la aplicación* la añade).
-
 ## [0.6.0] - 2026-12-01
 
-Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de Entra ID en una sola tabla) y un **cambio de comportamiento en los roles de Entra ID**. No hay cambios en la base de datos.
+Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de Entra ID en una sola tabla), un **cambio de comportamiento en los roles de Entra ID** y las **dependencias fijadas con hashes** (cadena de suministro). No hay cambios en la base de datos.
 
 ### Notas de actualización
 
+- **Si construyes la imagen Docker tú mismo:** ya no existe el argumento `EXTRAS`. La imagen lleva los extras fijados en `requirements/app.txt` (S3, SMB, SFTP y Azure, los mismos de antes); para cambiarlos, `DOCKER_EXTRAS` en `tools/deps.py` y `python tools/deps.py lock`.
 - **Antes de actualizar, si usas Microsoft Entra ID:** el mapeo de serie pasa a ser `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos, y con *Recalcular el rol en cada inicio de sesión* (activado de serie) **manda Entra ID**: quien entre sin ninguno de esos App Roles (ni otro grupo del mapeo) queda con el rol por defecto, aunque un administrador le hubiera puesto otro a mano. Asigna los App Roles en *Aplicaciones empresariales → la aplicación → Usuarios y grupos* (*Reparar la aplicación* crea los que falten), o desactiva esa casilla, o vacía el mapeo para seguir gestionando los roles a mano. Si ya tenías un mapeo guardado, se conserva tal cual.
 
 ### Añadido
 
 - **Toda la web se navega sin recargarla:** la barra lateral y cualquier enlace entre Inicio, Archivos, Recientes, la búsqueda, la Papelera, el visor y el editor, toda la administración (Resumen, Personas —también en Paneles y las fichas—, Acceso, Seguridad, Sistema) y Mi perfil cambian solo el contenido. Las descargas siguen bajándose como siempre. El menú de la cuenta se cierra al elegir algo, al pulsar fuera y con Esc.
 - **Grupos y App Roles de Entra ID en una sola tabla** (*Seguridad → Inicio de sesión → Entra ID → Usuarios y roles*): los grupos permitidos y el mapeo de roles, que eran dos campos donde había que pegar Object IDs, son ahora una tabla con una fila por grupo o App Role: su nombre, su tipo (App Role, grupo de seguridad o de Microsoft 365, o *Desconocido* si ya no está en el directorio), **Puede entrar** y **Rol**. Encima, **Quién puede entrar**: *Cualquier usuario del tenant* o *Solo los marcados* (sin ninguna fila marcada no deja guardar: una lista vacía volvería a dejar entrar a cualquiera). Se añaden con un buscador que ofrece los App Roles de la aplicación, los grupos del directorio por su nombre y lo escrito tal cual; las filas cambiadas sin guardar se marcan. Los ajustes siguen siendo los mismos dos.
+- **Referencia de las dependencias** (*Referencia → Dependencias*, generada por `tools/gen_docs.py`): cada dependencia directa con para qué la usa StorageWeb, su rango en `pyproject.toml`, la versión fijada y, si es opcional, qué pasa sin ella; las que llegan con otras, con quién las pide y en qué sistemas; y las bibliotecas JavaScript con su versión, el ajuste que las activa y su licencia. Una dependencia nueva sin explicar hace fallar `tools/deps.py check` (y el CI).
 
 ### Cambiado
 
@@ -40,6 +29,8 @@ Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de
 - **Guardar unos ajustes ya no parece recargar la página:** se queda donde estaba (posición, pestaña y apartados abiertos), sin añadir otra entrada al historial, y si algo no se acepta lleva a su error. Al pasar de una página a otra de la misma zona, el menú de la zona ya no parpadea.
 - **El mapeo ya no deja una fila vacía al final:** para añadir otra, *Añadir mapeo*.
 - **El mapeo de grupos y App Roles se guarda como lo escribes** (antes, en minúsculas: `StorageWeb.User` se veía `storageweb.user`), sin los espacios, tabuladores ni caracteres invisibles de los extremos que se cuelan al copiar de un portal. Se sigue comparando sin mirar mayúsculas, así que dos claves que solo se distinguen por ellas son la misma y no se guardan.
+- **Dependencias actualizadas**: Mermaid 12.3.0 → 12.4.0 y Scalar (el explorador de la API) 1.79.0 → 1.86.0; Babel 2.18.0 → 2.19.0, boto3 y botocore 1.44.10 → 1.44.16, Markdown 3.11.4 y platformdirs 4.14.9.
+- **El servidor de desarrollo usa el puerto 5080** (`config/config.dev.json`), no el 8080 de serie: en Windows, Hyper-V (WSL, Docker Desktop) reserva al arrancar rangos de puertos que a menudo incluyen el 8080. Con Entra ID en desarrollo, la aplicación registrada necesita la nueva dirección de vuelta (*Reparar la aplicación* la añade).
 
 ### Eliminado
 
@@ -52,6 +43,10 @@ Funciones nuevas en la web (toda se navega sin recargarla; grupos y App Roles de
 - **Usuarios del sistema (PAM) se podía marcar como activado en un servidor Windows** (o sin el paquete python-pam), y al guardar daba error. Ahora su pestaña lleva un icono de prohibido y la tarjeta solo dice por qué, sin nada que activar ni configurar (guardar la página no toca lo que tuviera guardado); si ya estaba activado, se ve como siempre, con el porqué, para poder desactivarlo.
 - **Restablecer el mapeo de grupos y App Roles, o quitar una fila con su ×, no se podía deshacer con Descartar:** las filas se borraban. Ahora Descartar las devuelve tal como estaban, y Restablecer deja las del valor predeterminado.
 - **La barra de guardar de la ficha de una persona** ocupaba todo el ancho, también bajo el menú de sus pestañas: ahora va solo bajo los ajustes, como en las demás páginas.
+
+### Seguridad
+
+- **Dependencias fijadas, con hashes** (cadena de suministro): `requirements/dev.txt`, `app.txt` y `build.txt` llevan la versión exacta de cada paquete (también los que llegan como dependencia de otro) y el SHA-256 de cada archivo publicado, y el `.venv`, el CI, la imagen Docker y el build de las versiones instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión o un archivo distinto del probado, ni construye nada desde el código fuente con herramientas sin fijar. No se actualizan solas: la tarea de VS Code *revisar y actualizar dependencias* (`tools/deps.py review`) busca lo que tiene versión nueva, en Python y en las bibliotecas JavaScript de `static/vendor/`, lo lista con los días que lleva publicado (lo de menos de 7 días, marcado como reciente) y lo que no se puede usar con su motivo, pregunta cuáles actualizar y actualiza solo esas: versiones, hashes y huellas en sus archivos, y el `.venv`. La imagen Docker ya no tiene el argumento `EXTRAS`: lleva los extras fijados en `requirements/app.txt` (S3, SMB, SFTP y Azure, como antes).
 
 ## [0.5.1] - 2026-11-30
 
