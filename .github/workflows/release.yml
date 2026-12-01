@@ -1,10 +1,16 @@
 name: Release
 
-# Al publicar un tag vX.Y.Z (p. ej. `git tag v1.2.0 && git push origin v1.2.0`) se ejecutan los tests,
+# Al publicar un tag vX.Y.Z (p. ej. `git tag v1.2.0 && git push origin v1.2.0`) se comprueban los tests,
 # se generan wheel, zip, tar.gz, deb, rpm, el overlay de Gentoo y la extensión de VS Code (.vsix, con
 # su propia versión), se publica la imagen Docker en
 # ghcr.io/<owner>/<repo>, se publica la documentación en GitHub Pages y se crea la release de GitHub.
 # También se puede lanzar a mano (Actions > Release > Run workflow) para probar el build sin publicar.
+#
+# Los tests no se repiten: si el CI de la rama (ci.yml, al subir el commit a master) ya los pasó o los está pasando
+# para este mismo commit, se espera a que termine y se usa su resultado (ci-previo). Solo si no hubo CI de este
+# commit (un tag sobre un commit que no se subió a la rama, o ese CI se canceló) se ejecutan aquí (tests).
+# Por eso los trabajos de después llevan `!cancelled() && !failure()`: con `tests` saltado, GitHub saltaría también
+# a todos los que dependen de él, aunque sea a través de otro.
 on:
   push:
     tags: ["v*.*.*"]
@@ -19,12 +25,58 @@ permissions:
   contents: read
 
 jobs:
+  ci-previo:
+    name: Tests del CI de este commit
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      result: ${{ steps.wait.outputs.result }}
+    steps:
+      - name: Buscar el CI de este commit y esperar a que termine
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          # El del push a la rama (no el de un pull request). Puede llegar un poco después del tag: hasta 2 min
+          run_id=""
+          for i in $(seq 1 12); do
+            run_id=$(gh run list -R "$REPO" --workflow ci.yml --commit "$SHA" --event push \
+                       --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run_id" ] && break
+            sleep 10
+          done
+          if [ -z "$run_id" ]; then
+            echo "No hay CI de este commit: los tests se ejecutan aquí"
+            echo "result=none" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "CI de este commit: https://github.com/$REPO/actions/runs/$run_id"
+          gh run watch "$run_id" -R "$REPO" --interval 30 > /dev/null || true
+          conclusion=$(gh run view "$run_id" -R "$REPO" --json conclusion --jq .conclusion)
+          echo "Terminó: $conclusion"
+          case "$conclusion" in
+            success) echo "result=success" >> "$GITHUB_OUTPUT" ;;
+            failure|timed_out|startup_failure)
+              echo "::error::El CI de este commit falló ($conclusion): https://github.com/$REPO/actions/runs/$run_id"
+              exit 1 ;;
+            *) echo "El CI de este commit no terminó ($conclusion): los tests se ejecutan aquí"
+               echo "result=none" >> "$GITHUB_OUTPUT" ;;
+          esac
+
   tests:
+    needs: ci-previo
+    if: needs.ci-previo.outputs.result == 'none'
     uses: ./.github/workflows/ci.yml
 
   build:
     name: Build wheel / zip / deb / rpm / Gentoo
-    needs: tests
+    needs: [ci-previo, tests]
+    # Tests en verde: los del CI de este commit o, si no lo hubo, los de aquí
+    if: >-
+      !cancelled() && needs.ci-previo.result == 'success' &&
+      (needs.ci-previo.outputs.result == 'success' || needs.tests.result == 'success')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -103,6 +155,7 @@ jobs:
   docker:
     name: Imagen Docker (amd64 + arm64)
     needs: build
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -139,6 +192,7 @@ jobs:
   gentoo:
     name: Probar ebuild en Gentoo (informativo)
     needs: build
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     # No bloquea la release: depende de la disponibilidad de paquetes binarios de Gentoo
     continue-on-error: true
@@ -167,7 +221,7 @@ jobs:
   docs:
     name: Publicar documentación (GitHub Pages)
     needs: build
-    if: github.ref_type == 'tag'
+    if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -197,7 +251,7 @@ jobs:
   release:
     name: Publicar release
     needs: [build, docker]
-    if: github.ref_type == 'tag'
+    if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
