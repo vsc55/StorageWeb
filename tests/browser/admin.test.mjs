@@ -211,6 +211,11 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   } catch (error) {
     throw new Error(`${error.message}\n  desplegable: ${await page.evaluate(menuState)}`);
   }
+  // La ventana pierde el foco (Alt+Tab; en el CI de macOS, sin avisar): el campo lo conserva y el desplegable no se
+  // cierra. Solo se cierra si el foco se va a otro sitio de la página (abajo, blur())
+  await page.evaluate(`document.querySelector('${finder}').dispatchEvent(new FocusEvent('blur'))`);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.ok(await page.evaluate("!document.querySelector('.gp-adder .gp-menu').hidden"), "sigue abierto");
   await page.evaluate(`document.querySelector('${finder}').blur()`);
   // La × quita la fila de los dos ajustes
   await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);

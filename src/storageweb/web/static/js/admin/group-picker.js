@@ -206,7 +206,11 @@
     window.SW.pageOn(window, "scroll", place, true);
     input.addEventListener("focus", function () { if (!input.swQuiet) open(); });
     input.addEventListener("input", refresh);
-    input.addEventListener("blur", function () { setTimeout(close, 120); });
+    // Se cierra si el foco se va a otro sitio de la página; no si lo pierde la ventana entera (Alt+Tab, otra
+    // ventana delante: el campo sigue teniendo el foco y el desplegable sigue ahí al volver)
+    input.addEventListener("blur", function () {
+      setTimeout(function () { if (document.activeElement !== input) close(); }, 120);
+    });
     input.addEventListener("keydown", function (e) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
