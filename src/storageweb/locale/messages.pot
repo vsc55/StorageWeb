@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 00:41+0100\n"
+"POT-Creation-Date: 2026-12-02 00:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6422,12 +6422,12 @@ msgid "Could not upload:"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "1 item selected"
+msgid "1 selected"
 msgstr ""
 
 #: storageweb/web/js_messages.py
 #, python-format
-msgid "%(num)s items selected"
+msgid "%(count)s selected"
 msgstr ""
 
 #: storageweb/web/js_messages.py

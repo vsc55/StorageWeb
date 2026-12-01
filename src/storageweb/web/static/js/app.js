@@ -109,7 +109,7 @@
   }
 
   function countText(n) {
-    return n === 1 ? t("1 item selected") : t("%(num)s items selected", { num: n });
+    return n === 1 ? t("1 selected") : t("%(count)s selected", { count: n });
   }
 
   function update() {

@@ -143,15 +143,19 @@
       {% else %}{{ _("This folder has used %(percent)s%% of its quota (%(used)s of %(limit)s).", percent=quota_status.percent, used=quota_status.used_text, limit=quota_status.limit_text) }}{% endif %}
     </p>
     {% endif %}
+    {# Lo elegido, en una sola línea: la × y el recuento a la izquierda, las acciones y Eliminar al final. Si no caben
+       (ventana estrecha, el panel de detalle abierto), solo los iconos (su nombre en title y aria-label): files.css #}
     <div id="selection-bar" class="selection-bar" hidden>
+      <button type="button" class="btn btn-ghost btn-small btn-icon sel-clear" data-action="clear" title="{{ _('Clear selection') }}" aria-label="{{ _('Clear selection') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
       <strong id="selection-count"></strong>
-      {% if can_download %}<button type="button" class="btn btn-ghost" data-action="download"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</button>{% endif %}
-      {% if can_rename or (can_download and can_delete) %}<button type="button" class="btn btn-ghost" data-action="move"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Move to…") }}</button>{% endif %}
-      {% if can_download %}<button type="button" class="btn btn-ghost" data-action="copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Copy to…") }}</button>{% endif %}
-      {% if share %}<button type="button" class="btn btn-ghost" data-action="share"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ _("Share link") }}</button>{% endif %}
-      {% if can_rename %}<button type="button" class="btn btn-ghost" data-action="rename"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Rename") }}</button>{% endif %}
-      {% if can_delete %}<button type="button" class="btn btn-ghost btn-danger" data-action="delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endif %}
-      <button type="button" class="btn btn-ghost" data-action="clear"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear selection") }}</button>
+      <span class="sel-actions">
+      {% if can_download %}<button type="button" class="btn btn-ghost btn-small" data-action="download" title="{{ _("Download") }}" aria-label="{{ _("Download") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg><span>{{ _("Download") }}</span></button>{% endif %}
+      {% if can_rename or (can_download and can_delete) %}<button type="button" class="btn btn-ghost btn-small" data-action="move" title="{{ _("Move to…") }}" aria-label="{{ _("Move to…") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg><span>{{ _("Move to…") }}</span></button>{% endif %}
+      {% if can_download %}<button type="button" class="btn btn-ghost btn-small" data-action="copy" title="{{ _("Copy to…") }}" aria-label="{{ _("Copy to…") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg><span>{{ _("Copy to…") }}</span></button>{% endif %}
+      {% if share %}<button type="button" class="btn btn-ghost btn-small" data-action="share" title="{{ _("Share link") }}" aria-label="{{ _("Share link") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg><span>{{ _("Share link") }}</span></button>{% endif %}
+      {% if can_rename %}<button type="button" class="btn btn-ghost btn-small" data-action="rename" title="{{ _("Rename") }}" aria-label="{{ _("Rename") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg><span>{{ _("Rename") }}</span></button>{% endif %}
+      </span>
+      {% if can_delete %}<button type="button" class="btn btn-ghost btn-small btn-danger sel-delete" data-action="delete" title="{{ _("Delete") }}" aria-label="{{ _("Delete") }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg><span>{{ _("Delete") }}</span></button>{% endif %}
     </div>
 
     {% if can_upload %}

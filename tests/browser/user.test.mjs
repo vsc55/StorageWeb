@@ -23,7 +23,16 @@ test("explorador: seleccionar una fila muestra la barra de selección", async ()
   assert.ok(await page.evaluate("!!document.querySelector('tr.file-row[data-name=\"notas.md\"]')"));
   await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
   await page.waitFor("!document.getElementById('selection-bar').hidden");
-  assert.match(await page.evaluate("document.getElementById('selection-count').textContent"), /1 elemento/);
+  assert.match(await page.evaluate("document.getElementById('selection-count').textContent"), /1 seleccionado/);
+  // Siempre una línea: aunque la barra sea estrecha, se quedan los iconos (con su nombre en aria-label)
+  const bar = "document.getElementById('selection-bar')";
+  const oneLine = `(() => { const b = ${bar}; const h = b.querySelector('.sel-clear').getBoundingClientRect().height; return b.getBoundingClientRect().height < h * 2; })()`;
+  assert.ok(await page.evaluate(oneLine), "una sola línea");
+  await page.evaluate(`${bar}.style.width = '420px'`);
+  await page.waitFor(`getComputedStyle(${bar}.querySelector('.sel-actions .btn > span')).display === 'none'`);
+  assert.ok(await page.evaluate(oneLine), "estrecha, también una línea");
+  assert.ok(await page.evaluate(`${bar}.querySelector('[data-action=delete]').getAttribute('aria-label').length > 0`));
+  await page.evaluate(`${bar}.style.width = ''`);
   noErrors(page);
 });
 
