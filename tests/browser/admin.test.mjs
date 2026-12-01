@@ -199,9 +199,18 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   // La fila no salta de sitio al cambiarla, y las cambiadas se marcan
   assert.equal(await page.evaluate(rows), "storageweb.admin=-/admin|lectores=-/|Sistemas=entra/admin");
   assert.equal(await page.evaluate("[...document.querySelectorAll('.gp-table tr.is-changed')].length"), 2);
-  // Lo que ya está sale marcado en el buscador y no se elige otra vez
+  // Lo que ya está sale marcado en el buscador y no se elige otra vez (primero, que el desplegable tenga el grupo:
+  // la búsqueda llega 250 ms después de escribir; si falla, el error dice qué había)
   await type("Sis");
-  await page.waitFor("document.querySelector('.gp-adder .gp-menu:not([hidden]) .gp-opt.is-done')");
+  const menuState = `JSON.stringify({ menu: ${menu}, hidden: document.querySelector('.gp-adder .gp-menu').hidden,
+    done: document.querySelectorAll('.gp-adder .gp-opt.is-done').length, value: document.querySelector('${finder}').value,
+    focus: document.activeElement === document.querySelector('${finder}') })`;
+  try {
+    await page.waitFor(`(${menu}).includes('Sistemas')`, 10000);
+    await page.waitFor("document.querySelector('.gp-adder .gp-menu:not([hidden]) .gp-opt.is-done')", 10000);
+  } catch (error) {
+    throw new Error(`${error.message}\n  desplegable: ${await page.evaluate(menuState)}`);
+  }
   await page.evaluate(`document.querySelector('${finder}').blur()`);
   // La × quita la fila de los dos ajustes
   await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);
