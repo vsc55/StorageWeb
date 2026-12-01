@@ -77,7 +77,12 @@ def test_upload_filenames_cannot_escape(world):
                   content_type="multipart/form-data")
     assert sorted(p.name for p in world.home("ana").iterdir()) == ["docs", "secreto.txt"]
     created = sorted(p.name for p in world.home("luis").iterdir())
-    for bad in (".sw-trash", ".SW-TRASH", "CON", "nul.txt", "a.txt::$DATA", "a.txt.", "a.txt "):
+    bad_names = [".sw-trash", ".SW-TRASH", "a.txt::$DATA"]
+    if WIN:
+        # Nombres de dispositivo y puntos o espacios al final: solo se rechazan en un servidor Windows
+        # (security.windows_reserved); en Linux y macOS son nombres de archivo normales e inofensivos
+        bad_names += ["CON", "nul.txt", "a.txt.", "a.txt "]
+    for bad in bad_names:
         assert bad not in created, created
     # Subida por partes con nombre/carpetas malos
     for body in ({"root": "home", "path": "../ana", "name": "x.txt", "size": 1},
