@@ -97,3 +97,16 @@
 </div>
 {% if why_not %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ why_not }}</p>{% endif %}
 {%- endmacro %}
+
+{# Una pestaña (fieldset.tab-panel de .js-tabs) que dice cómo está y lo resume en una línea: ``state`` ok|warn|err|info
+   (admin/forms.js pone el punto y la línea en la pestaña desde estos atributos; Sistema → Información y Carpetas del
+   servidor). Va dentro de la etiqueta: <fieldset class="tab-panel"{{ tab_state(state, note) }}> #}
+{% macro tab_state(state, note) -%}
+{%- set state_texts = {"ok": _("Fine"), "warn": _("Worth a look"), "err": _("Problem")} -%}
+ data-tab-state="{{ state }}" data-tab-note="{{ note }}"{% if state in state_texts %} data-tab-state-text="{{ state_texts[state] }}"{% endif %}
+{%- endmacro %}
+
+{# La placa de arriba de una tarjeta: lo principal de la sección, en grande (.info-plate, css/admin/06-ajustes.css) #}
+{% macro plate_item(label, wide=False) -%}
+<div class="info-plate-item{% if wide %} is-wide{% endif %}"><span class="info-plate-label">{{ label }}</span><div class="info-plate-value">{{ caller() }}</div></div>
+{%- endmacro %}

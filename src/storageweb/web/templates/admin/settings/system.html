@@ -1,17 +1,7 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/_page.html" import origin_badge with context %}
 {% from "_forms.html" import post_button with context %}
-{# Cada pestaña dice cómo está y lo resume en una línea (web/views/settings/system.tab_states; admin/forms.js pone el
-   punto y la línea en la pestaña desde estos atributos) #}
-{% macro tab_attrs(key) -%}
-{%- set state, note = tabs[key] -%}
-{%- set state_texts = {"ok": _("Fine"), "warn": _("Worth a look"), "err": _("Problem")} -%}
- data-tab-state="{{ state }}" data-tab-note="{{ note }}"{% if state in state_texts %} data-tab-state-text="{{ state_texts[state] }}"{% endif %}
-{%- endmacro %}
-{# La placa de arriba de cada tarjeta: lo principal de la sección, en grande (css/admin/06-ajustes.css) #}
-{% macro plate_item(label, wide=False) -%}
-<div class="info-plate-item{% if wide %} is-wide{% endif %}"><span class="info-plate-label">{{ label }}</span><div class="info-plate-value">{{ caller() }}</div></div>
-{%- endmacro %}
+{% from "admin/settings/_macros.html" import tab_state, plate_item with context %}
 {% block section %}
 {# Diagnóstico (web/views/settings/system.py → core/diagnostics.py): lo que se pregunta primero cuando algo falla #}
 {% set sy, db, comp, net = diag.system, diag.database, diag.components, diag.network %}
@@ -22,7 +12,7 @@
                        "uploads": _("Unfinished uploads"), "logs": _("Logs (Windows service)")} %}
 {# Una pestaña por sección (admin/forms.js); el informe para descargar, en la primera #}
 <div class="js-tabs">
-<fieldset class="tab-panel"{{ tab_attrs("install") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["install"]) }}>
   <legend>{{ _("Installation") }}</legend>
 <div class="card">
   <div class="card-title-row">
@@ -52,7 +42,7 @@
   </dl>
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("server") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["server"]) }}>
   <legend>{{ _("Server") }}</legend>
 <div class="card">
   <h3 class="card-title">{{ _("Server") }}</h3>
@@ -70,7 +60,7 @@
   </dl>
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("database") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["database"]) }}>
   <legend>{{ _("Database") }}</legend>
 <div class="card">
   <div class="card-title-row">
@@ -90,7 +80,7 @@
   </dl>
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("folders") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["folders"]) }}>
   <legend>{{ _("Folders") }}</legend>
 <div class="card">
   <h3 class="card-title">{{ _("Folders") }}</h3>
@@ -120,7 +110,7 @@
   </div>
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("network") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["network"]) }}>
   <legend>{{ _("Network") }}</legend>
 <div class="card">
   <div class="card-title-row">
@@ -139,7 +129,7 @@
   </dl>
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("components") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["components"]) }}>
   <legend>{{ _("Components") }}</legend>
 <div class="card">
   <h3 class="card-title">{{ _("Components") }}</h3>
@@ -178,13 +168,13 @@
   {% endif %}
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("startup") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["startup"]) }}>
   <legend>{{ _("Startup") }}</legend>
 <div class="card">
   <h3 class="card-title">{{ _("Startup (config.json or environment only, requires restarting the service)") }}</h3>
   <div class="info-plate section-gap">
     {% call plate_item(_("Listening on")) %}<strong>{{ boot.host }}:{{ boot.port }}</strong>{% endcall %}
-    {% call plate_item(_("Settings profile")) %}<strong>{{ profile }}</strong>{% endcall %}
+    {% call plate_item(_("Settings profile")) %}<code>{{ profile }}</code>{% endcall %}
     {% call plate_item(_("Maximum per request")) %}<strong>{{ boot.max_upload_mb }} MB</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">
@@ -202,7 +192,7 @@
   {% endif %}
 </div>
 </fieldset>
-<fieldset class="tab-panel"{{ tab_attrs("origin") }}>
+<fieldset class="tab-panel"{{ tab_state(*tabs["origin"]) }}>
   <legend>{{ _("Origin of each value") }}</legend>
 <section class="card" aria-labelledby="layers-title">
   <h3 class="card-title" id="layers-title">{{ _("Where each value comes from") }}</h3>

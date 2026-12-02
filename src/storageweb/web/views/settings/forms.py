@@ -7,7 +7,7 @@ from zoneinfo import available_timezones
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import siem
-from ....core import branding, links, maintenance, offsite, passwords, storage, thumbnails, trash
+from ....core import branding, links, maintenance, offsite, passwords, server_folders, thumbnails, trash
 from ....providers import local
 from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
@@ -15,7 +15,7 @@ from ....db.repositories import users
 from ....db.repositories import api_tokens as token_repo
 from ....db.repositories import ip_rules as ip_repo
 from ....db.repositories import sessions as session_repo
-from ....i18n import LOCALES, _, _l, locale_display_name
+from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ... import nav
 from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
@@ -392,7 +392,12 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    password_list=passwords.status(boot_config()["data_dir"]))
     if section == "server_folders":
         # Lo que hay ahora en el disco y si cabe en la lista que se muestra (tras un error, la que se escribió)
-        ctx.update(disk_folders=storage.disk_folders(get_db(), settings(), cfg["storage"]["allowed_folders"]))
+        view = server_folders.overview(get_db(), settings(), cfg["storage"]["allowed_folders"])
+        # Lo que sabe la página de cada carpeta permitida, para la lista que se edita (admin/allowed-folders.js):
+        # cuántas en uso tiene dentro y su espacio, por la ruta tal como está en el ajuste
+        info = {g["path"]: {"shown": g["shown"], "used": len(g["rows"]), "exists": g["exists"], "network": g["network"],
+                            "free": format_size(g["free"]) if g["total"] else ""} for g in view["groups"] if g["path"]}
+        ctx.update(folders=view, folder_tabs=server_folders.tabs(view), allowed_info=info)
     if section == "security_status":
         from .security_status import security_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(security_context(cfg))

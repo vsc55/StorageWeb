@@ -150,6 +150,7 @@ def test_settings_pages_save_them(app, admin):
     assert 'name="search_seconds"' in page and 'name="upload_stale_hours"' in page
     client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "page_size": "200",
                                                "listing_mode": "scroll", "hidden": "", "upload_stale_hours": "48",
+                                               "recent_hours": "24", "live_seconds": "5", "live_scan_seconds": "30",
                                                "search_max_results": "500", "search_seconds": "20",
                                                "search_max_folders": "50000"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",

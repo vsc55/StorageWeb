@@ -6,7 +6,7 @@ from __future__ import annotations
 from flask import abort, jsonify, request
 
 from ....core import pathpicker, storage
-from ...context import settings
+from ...context import runtime, settings
 from ...guards import admin_required, csrf_ok, user_or_404
 from . import bp
 
@@ -32,6 +32,13 @@ def browse():
         return jsonify(pathpicker.browse_root(cfg, root, path, files=request.args.get("files") == "1"))
     if scope == "location" and request.args.get("location"):
         return jsonify(pathpicker.browse_location(cfg, request.args["location"], path))
+    if scope == "allowed":
+        # Para añadir una carpeta permitida (Sistema → Carpetas del servidor): todo el disco, no solo dentro de las que
+        # ya lo están; únicamente mientras la lista se pueda cambiar desde la web (si la fija config.json o el entorno,
+        # ampliarla es cosa de quien administra el servidor)
+        if runtime().lock_of("storage.allowed_folders"):
+            abort(403)
+        return jsonify(pathpicker.browse_disk(path, request.args.get("start", "")[:4096]))
     if scope in ("location", "disk"):
         return jsonify(pathpicker.browse_disk(path, request.args.get("start", "")[:4096],
                                               allowed=cfg["storage"]["allowed_folders"]))

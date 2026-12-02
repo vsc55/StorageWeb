@@ -38,9 +38,9 @@ def test_the_dashboard_and_the_checklist(app, admin):
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page
-    # Información solo enlaza: la comprobación vive aquí
+    # La comprobación vive aquí: Información ya no la tiene (ni una pestaña que solo enlazaba)
     info = client.get("/admin/settings/system").get_data(as_text=True)
-    assert "/admin/settings/vulnerabilities" in info and 'id="advisories-form"' not in info
+    assert 'id="advisories-form"' not in info and "<legend>Vulnerabilidades</legend>" not in info
 
 
 def test_posture_checks(app, make_app):

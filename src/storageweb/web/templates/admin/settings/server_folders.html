@@ -1,43 +1,133 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import empty_state with context %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab_state, plate_item with context %}
+{# Una carpeta en uso: qué es (con su enlace), dónde está de verdad (y cómo se escribió, si se ve distinto) y cómo está #}
+{% macro used_row(f) -%}
+<li class="disk-row">
+  <span class="disk-kind" aria-hidden="true"><svg class="icon"><use href="#i-{{ {'share': 'share', 'user': 'user'}.get(f.kind, 'home') }}"></use></svg></span>
+  <span class="disk-what">
+    {%- if f.kind == 'share' %}<a href="{{ url_for('access.folder', name=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Shared folder") }}</small>
+    {%- elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Own personal folder") }}</small>
+    {%- else %}<a href="{{ url_for('settings.section', name='storage') }}">{{ f.label }}</a><small class="muted">{{ _("Template of the personal folders") }}</small>{% endif %}</span>
+  <span class="disk-path"><code>{{ f.shown or f.path }}</code>{% if f.written %}<small class="muted">{{ _("written as %(path)s", path=f.written) }}</small>{% endif %}</span>
+  <span class="disk-state">
+    {%- if f.network %}<span class="badge">{{ _("network: not checked") }}</span>
+    {%- elif f.later %}<span class="badge">{{ _("created when needed") }}</span>
+    {%- elif not f.exists %}<span class="badge badge-err">{{ _("does not exist") }}</span>
+    {%- elif not f.writable %}<span class="badge badge-err">{{ _("read-only") }}</span>
+    {%- else %}<span class="badge badge-ok">{{ _("exists · writable") }}</span>{% endif %}</span>
+</li>
+{%- endmacro %}
 {% block section %}
-{# Sistema → Carpetas del servidor: en qué carpetas del disco puede haber carpetas compartidas y personales #}
+{# Sistema → Carpetas del servidor: en qué carpetas del disco puede haber carpetas compartidas y personales
+   (core/server_folders.py). Permitidas: la lista que se edita (admin/allowed-folders.js); En uso: lo que hay ahora,
+   agrupado por la carpeta permitida que lo contiene #}
 {% set st = cfg.storage %}
+{% set c = folders.counts %}
+{% set locked_list = is_locked('storage.allowed_folders') %}
 {{ form_start() }}
   {# Una pestaña por sección (admin/forms.js); el formulario y la barra de guardar, para todas #}
   <div class="js-tabs">
-  <fieldset class="tab-panel">
+  <fieldset class="tab-panel"{{ tab_state(*folder_tabs.allowed) }}>
     <legend>{{ _("Allowed") }}</legend>
-  <div class="card form-grid">
-    <label class="span2 {{ err_class('storage.allowed_folders') }}"><span class="label-row">{{ _("Allowed server folders") }} {{ origin('storage.allowed_folders') }}</span>
-      <textarea{{ lock('storage.allowed_folders') }} name="allowed_folders" rows="5" class="mono" spellcheck="false" placeholder="D:\Datos&#10;/srv/storageweb">{{ st.allowed_folders|join('\n') }}</textarea>
-      <small class="muted">{{ _("One absolute path per line. Shared and personal folders on the server disk (without a storage location) must be inside one of them, and Browse only lists what is inside them. Empty = any folder of the server.") }}</small>
-      {{ field_error('storage.allowed_folders') }}</label>
-    <p class="muted small span2">{{ _("The real path is compared: a symbolic link that leads outside them is outside. A folder that is already outside stops opening («not available») until it is moved or its folder is added. So that only whoever manages the server can widen the list, set it in config.json or in an environment variable: then it cannot be changed here.") }}</p>
+  <div class="card stack">
+    <div class="card-title-row">
+      <h3 class="card-title">{{ _("Allowed server folders") }}</h3>{{ origin('storage.allowed_folders') }}
+    </div>
+    <p class="muted small">{{ _("Shared and personal folders on the server disk (without a storage location) must be inside one of them, and Browse only lists what is inside them. With none, any folder of the server is valid.") }}</p>
+
+    {% if folders.unrestricted and folders.suggested and not locked_list %}
+    {# Sin lista: cualquier carpeta vale. Lo fácil es permitir solo las que ya se usan (queda como borrador hasta guardar) #}
+    <div class="allowed-open" role="note">
+      <p><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <span><strong>{{ _("No restriction: any folder of the server disk is valid.") }}</strong>
+        {{ _("An administrator can create a shared folder anywhere (also inside StorageWeb's data folder) and Browse lists the whole disk.") }}</span></p>
+      <div class="allowed-suggested">
+        <span class="muted small">{{ _("These would be allowed, the ones already in use:") }}</span>
+        <ul>{% for path in folders.suggested %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg><code>{{ path }}</code></li>{% endfor %}</ul>
+      </div>
+      <p class="inline">
+        <button type="button" class="btn btn-primary" data-allow-all="{{ folders.suggested|tojson|forceescape }}">{{ _("Allow only the ones in use") }}</button>
+        <button type="button" class="btn" data-allow-other>{{ _("Choose others…") }}</button></p>
+      <p class="muted small">{{ _("They are saved like any other setting: then you can remove them or add more.") }}</p>
+    </div>
+    {% endif %}
+
+    <div class="allowed-folders {{ err_class('storage.allowed_folders') }}" data-allowed-folders>
+      {# El campo de verdad: lo que se envía y lo que ven los borradores y Descartar; con JavaScript, una lista #}
+      <label class="allowed-raw"><span class="sr-only">{{ _("Allowed server folders") }}</span>
+        <textarea{{ lock('storage.allowed_folders') }} name="allowed_folders" rows="5" class="mono" spellcheck="false" placeholder="D:\Datos&#10;/srv/storageweb">{{ st.allowed_folders|join('\n') }}</textarea></label>
+      {% if not locked_list %}
+      <div class="allowed-add" hidden>
+        <input type="text" class="mono" spellcheck="false" aria-label="{{ _('Folder to add') }}" placeholder="{{ _('Absolute path, for example D:\\Data') }}"
+               data-browse="{{ url_for('admin.browse', scope='allowed') }}" data-pick-title="{{ _('Allowed folder') }}">
+        <button type="button" class="btn btn-primary" data-allow-add><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
+      </div>
+      {% endif %}
+      <ul class="allowed-list" hidden></ul>
+      {{ field_error('storage.allowed_folders') }}
+    </div>
+    <script type="application/json" id="allowed-info">{{ allowed_info|tojson }}</script>
+
+    {% if folders.outside %}
+    {# Lo que está en uso y la lista guardada deja fuera: no se abrirá («no disponible») #}
+    <div class="allowed-outside" role="note">
+      <p><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <strong>{{ ngettext("%(num)s folder in use is outside: it does not open («not available») until it is moved or its folder is allowed.", "%(num)s folders in use are outside: they do not open («not available») until they are moved or their folder is allowed.", folders.outside|length) }}</strong></p>
+      <ul>{% for f in folders.outside %}<li><code>{{ f.shown or f.path }}</code> <span class="muted small">{{ f.label }}</span>
+        {% if not locked_list %}<button type="button" class="link-btn small" data-allow-one="{{ f.shown or f.path }}">{{ _("Allow %(path)s", path=f.shown or f.path) }}</button>{% endif %}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <p class="muted small">{{ _("The real path is compared: a symbolic link that leads outside them is outside. A folder that is already outside stops opening («not available») until it is moved or its folder is added. So that only whoever manages the server can widen the list, set it in config.json or in an environment variable: then it cannot be changed here.") }}</p>
   </div>
   </fieldset>
-  <fieldset class="tab-panel">
+  <fieldset class="tab-panel"{{ tab_state(*folder_tabs.used) }}>
     <legend>{{ _("In use") }}</legend>
   <div class="card stack">
     <h3 class="card-title">{{ _("Folders of the server disk in use") }}</h3>
-    {% if disk_folders %}
-    <table class="files small">
-      <thead><tr><th>{{ _("What") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Status") }}</th></tr></thead>
-      <tbody>
-        {% for f in disk_folders %}
-        <tr>
-          <td>{% if f.kind == 'share' %}<a href="{{ url_for('access.folder', name=f.name) }}">{{ _("Shared folder «%(name)s»", name=f.label) }}</a>
-              {% elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ _("Own personal folder of %(name)s", name=f.label) }}</a>
-              {% else %}<a href="{{ url_for('settings.section', name='storage') }}">{{ f.label }}</a>{% endif %}</td>
-          <td class="mono">{{ f.path }}</td>
-          <td>{% if f.base is none %}<span class="badge badge-err">{{ _("outside") }}</span>
-              {% elif f.base %}<span class="badge badge-ok">{{ _("inside %(folder)s", folder=f.base) }}</span>
-              {% else %}<span class="muted">{{ _("no restriction") }}</span>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    {% if folders.rows %}
+    <div class="info-plate">
+      {% call plate_item(_("In use")) %}<strong>{{ c.used }}</strong>{% endcall %}
+      {% if folders.unrestricted %}
+      {% call plate_item(_("Allowed")) %}<strong class="text-warn">{{ _("No restriction") }}</strong>{% endcall %}
+      {% else %}
+      {% call plate_item(_("Inside the allowed ones")) %}<strong>{{ c.inside }}</strong>{% endcall %}
+      {% call plate_item(_("Outside")) %}<strong{% if c.outside %} class="text-danger"{% endif %}>{{ c.outside }}</strong>{% endcall %}
+      {% endif %}
+      {% call plate_item(_("With problems")) %}{% if c.problems %}<strong class="text-danger">
+        {%- if folders.missing %}{{ ngettext("%(num)s does not exist", "%(num)s do not exist", folders.missing) }}{% endif %}
+        {%- if folders.missing and folders.read_only %} · {% endif %}
+        {%- if folders.read_only %}{{ ngettext("%(num)s read-only", "%(num)s read-only", folders.read_only) }}{% endif %}</strong>
+        {%- else %}<strong>0</strong>{% endif %}{% endcall %}
+      {% for d in folders.disks %}
+      {% call plate_item(_("Free on %(disk)s", disk=d.name), wide=loop.last) %}<strong>{{ _("%(free)s of %(total)s", free=d.free|filesize, total=d.total|filesize) }}</strong>{% endcall %}
+      {% endfor %}
+    </div>
+    {% for g in folders.groups %}
+    <section class="disk-group" aria-label="{{ g.shown }}">
+      <header>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'lock' if g.path else 'folder' }}"></use></svg>
+        <code>{{ g.shown }}</code>
+        <span class="disk-group-note">
+          {%- if g.path and not g.rows %}{{ _("unused") }}{% elif g.rows %}{{ ngettext("%(num)s in use", "%(num)s in use", g.rows|length) }}{% endif -%}
+          {%- if g.network %} · {{ _("network: not checked") }}{% elif g.exists is false %} · {{ _("does not exist") }}{% elif g.total %} · {{ _("%(size)s free", size=g.free|filesize) }}{% endif -%}
+        </span>
+        {%- if not g.path and not locked_list %}
+        {# Sin lista: la carpeta común de este grupo se puede permitir (va a la lista de Permitidas, falta guardar) #}
+        <button type="button" class="btn btn-small" data-allow-one="{{ g.shown }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Allow this folder") }}</button>
+        {%- endif %}
+      </header>
+      {% if g.rows %}<ul>{% for f in g.rows %}{{ used_row(f) }}{% endfor %}</ul>
+      {% else %}<p class="muted small disk-group-empty">{{ _("No folder in use here: it can be removed from the list if it is not needed.") }}</p>{% endif %}
+    </section>
+    {% endfor %}
+    {% if folders.outside %}
+    <section class="disk-group is-outside" aria-label="{{ _('Outside the allowed ones') }}">
+      <header><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><strong>{{ _("Outside the allowed ones") }}</strong>
+        <span class="disk-group-note">{{ _("they do not open («not available») until they are moved or their folder is allowed") }}</span></header>
+      <ul>{% for f in folders.outside %}{{ used_row(f) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
     {% else %}
     {{ empty_state('cloud', _("No folder uses the server disk"), _("They are all in storage locations."), compact=True) }}
     {% endif %}
@@ -47,3 +137,5 @@
   {{ save_bar() }}
 </form>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/allowed-folders.js') }}"></script>{% endblock %}

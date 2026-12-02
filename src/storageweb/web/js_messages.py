@@ -9,6 +9,16 @@ from __future__ import annotations
 from ..i18n import N_, gettext
 
 JS_MESSAGES = [
+    # La lista de carpetas permitidas del servidor (admin/allowed-folders.js)
+    N_("In use: %(num)s"),
+    N_("unused"),
+    N_("does not exist"),
+    N_("network: not checked"),
+    N_("new: checked when saving"),
+    N_("%(size)s free"),
+    N_("Remove %(path)s"),
+    N_("No allowed folders: any folder of the server is valid."),
+    N_("Write an absolute path (it starts with / or a drive letter)."),
     # Grupos y App Roles de Entra ID en una tabla (admin/group-picker.js)
     N_("Add a group or App Role"),
     N_("Add a group or App Role…"),

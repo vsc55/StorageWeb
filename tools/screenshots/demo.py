@@ -93,6 +93,23 @@ def _fake_disk(base: Path) -> None:
         return os.path.normcase(os.path.normpath(posixpath.normpath(text)))   # con el separador de este sistema
     server_paths.real = shown_real
 
+    # Sistema → Carpetas del servidor comprueba cada carpeta en el disco: las de /srv/storageweb, en el disco de mentira
+    # (y enseñadas tal cual, con el espacio de mentira de las demás capturas)
+    from storageweb.core import server_folders
+    check_of = server_folders.check
+
+    def demo_check(path) -> dict:
+        text = str(path).replace("\\", "/")
+        if len(text) > 2 and text[1] == ":":
+            text = text[2:]
+        if not text.startswith(SERVER_ROOT):
+            return check_of(path)
+        out = {**check_of(real(path)), "shown": text, "written": ""}
+        if out["exists"]:
+            out.update(total=2 * 1024 ** 4, free=int(1.22 * 1024 ** 4))
+        return out
+    server_folders.check = demo_check
+
     backend_for, local_exists = backends.backend_for, locations.local_exists
     backends.backend_for = lambda location, path, staging: backend_for(location, real(path), staging)
     locations.local_exists = lambda location, path: local_exists(location, real(path))

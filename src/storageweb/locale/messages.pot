@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 18:11+0100\n"
+"POT-Creation-Date: 2026-12-02 18:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2157,7 +2157,7 @@ msgstr ""
 msgid "Only folders of this server: network paths are not listed."
 msgstr ""
 
-#: storageweb/core/pathpicker.py
+#: storageweb/core/pathpicker.py storageweb/web/js_messages.py
 msgid "Write an absolute path (it starts with / or a drive letter)."
 msgstr ""
 
@@ -2573,6 +2573,42 @@ msgstr ""
 msgid "Invalid user name for a folder"
 msgstr ""
 
+#: storageweb/core/server_folders.py storageweb/web/templates/admin/settings/server_folders.html
+msgid "No restriction"
+msgstr ""
+
+#: storageweb/core/server_folders.py
+#, python-format
+msgid "%(num)s folder"
+msgid_plural "%(num)s folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/server_folders.py
+#, python-format
+msgid "%(num)s unused"
+msgid_plural "%(num)s unused"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/server_folders.py
+#, python-format
+msgid "%(num)s outside"
+msgid_plural "%(num)s outside"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/server_folders.py storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s with problems"
+msgid_plural "%(num)s with problems"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/server_folders.py
+msgid "None"
+msgstr ""
+
 #: storageweb/core/shares.py storageweb/core/tokens.py
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/matrix.html
 msgid "Read and write"
@@ -2932,7 +2968,6 @@ msgstr ""
 #: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 #: storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/trash.html
@@ -6117,6 +6152,41 @@ msgid "This API token can only read."
 msgstr ""
 
 #: storageweb/web/js_messages.py
+#, python-format
+msgid "In use: %(num)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+msgid "unused"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+msgid "does not exist"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+msgid "network: not checked"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "new: checked when saving"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid "%(size)s free"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Remove %(path)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "No allowed folders: any folder of the server is valid."
+msgstr ""
+
+#: storageweb/web/js_messages.py
 msgid "Add a group or App Role"
 msgstr ""
 
@@ -6327,8 +6397,8 @@ msgstr ""
 msgid "Copy here"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/system.html
-#: storageweb/web/templates/browse.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 msgid "read-only"
 msgstr ""
 
@@ -7693,7 +7763,6 @@ msgid "Person"
 msgstr ""
 
 #: storageweb/web/templates/_link_filter.html storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
 #: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
 msgid "What"
@@ -9317,7 +9386,6 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/profile.html
 msgid "Status"
@@ -10766,6 +10834,7 @@ msgid "User name…"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Add"
 msgstr ""
@@ -12204,6 +12273,18 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/auth.html
 msgid "Not available on this server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "Fine"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "Worth a look"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+msgid "Problem"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
@@ -14410,14 +14491,93 @@ msgid "Nothing worth a warning in the audit log"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Shared folder"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Own personal folder"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Template of the personal folders"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid "written as %(path)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "created when needed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "exists · writable"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
 msgid "Allowed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 msgid ""
-"One absolute path per line. Shared and personal folders on the server disk (without a storage "
-"location) must be inside one of them, and Browse only lists what is inside them. Empty = any "
-"folder of the server."
+"Shared and personal folders on the server disk (without a storage location) must be inside one of"
+" them, and Browse only lists what is inside them. With none, any folder of the server is valid."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "No restriction: any folder of the server disk is valid."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid ""
+"An administrator can create a shared folder anywhere (also inside StorageWeb's data folder) and "
+"Browse lists the whole disk."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "These would be allowed, the ones already in use:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Allow only the ones in use"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Choose others…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "They are saved like any other setting: then you can remove them or add more."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Folder to add"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Absolute path, for example D:\\Data"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Allowed folder"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid ""
+"%(num)s folder in use is outside: it does not open («not available») until it is moved or its "
+"folder is allowed."
+msgid_plural ""
+"%(num)s folders in use are outside: they do not open («not available») until they are moved or "
+"their folder is allowed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid "Allow %(path)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
@@ -14433,26 +14593,64 @@ msgid "Folders of the server disk in use"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
-#, python-format
-msgid "Shared folder «%(name)s»"
+msgid "Inside the allowed ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Outside"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "With problems"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 #, python-format
-msgid "Own personal folder of %(name)s"
+msgid "%(num)s does not exist"
+msgid_plural "%(num)s do not exist"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid "%(num)s read-only"
+msgid_plural "%(num)s read-only"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+#, python-format
+msgid "Free on %(disk)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
-msgid "outside"
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "%(free)s of %(total)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 #, python-format
-msgid "inside %(folder)s"
+msgid "%(num)s in use"
+msgid_plural "%(num)s in use"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Allow this folder"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
-msgid "no restriction"
+msgid "No folder in use here: it can be removed from the list if it is not needed."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Outside the allowed ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "they do not open («not available») until they are moved or their folder is allowed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
@@ -14641,18 +14839,6 @@ msgid "Must contain {username}, which is replaced by the user name."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Fine"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Worth a look"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Problem"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "unknown"
 msgstr ""
 
@@ -14824,10 +15010,6 @@ msgid "Created when needed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "With problems"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Free"
 msgstr ""
 
@@ -14836,16 +15018,7 @@ msgid "writable"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "created when needed"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "missing"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "%(free)s of %(total)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -17072,13 +17245,6 @@ msgstr ""
 #, python-format
 msgid "Schema %(have)s, expects %(want)s"
 msgstr ""
-
-#: storageweb/web/views/settings/system.py
-#, python-format
-msgid "%(num)s with problems"
-msgid_plural "%(num)s with problems"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/views/settings/system.py
 #, python-format

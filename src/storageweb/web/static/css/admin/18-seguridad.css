@@ -2,10 +2,15 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Seguridad → Estado de la seguridad: el tablero (cifras de un vistazo) y la lista de comprobación. El estado va
    siempre con su texto (la etiqueta del badge o la nota), nunca solo con el color */
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+/* auto-fit: las fichas se reparten todo el ancho (con auto-fill quedaban columnas vacías a la derecha) */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px;
              background: var(--surface, var(--bg)); border: 1px solid var(--line); color: var(--fg); }
 .stat-tile:hover { text-decoration: none; background: var(--bg-hover); }
+/* Dentro de una tarjeta (la papelera, la actividad de un enlace), con el fondo de las cabeceras de tabla: si no, en
+   el tema oscuro eran del mismo color que la tarjeta */
+.card .stat-tile { background: var(--surface-head); }
+.card a.stat-tile:hover { background: var(--surface-hover); }
 .stat-tile.is-bad { border-color: var(--danger-line); box-shadow: inset 4px 0 0 var(--danger); }
 .stat-tile.is-warn { box-shadow: inset 4px 0 0 var(--badge-admin-fg); }
 .stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
