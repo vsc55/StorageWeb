@@ -1,0 +1,149 @@
+"""Qué ha cambiado, para que las páginas abiertas se pongan al día solas (el explorador, *Recientes*, la papelera).
+
+Un contador en la memoria del proceso: cada cambio sube un número de secuencia y lo apunta en lo que ha cambiado
+(una carpeta, la papelera, los recientes de una persona). Lo suben:
+
+* los backends (``core/backends/base.py``) al escribir: crear una carpeta, guardar un archivo, borrar, mover o
+  copiar —venga de la web, de WebDAV (la extensión de VS Code), de la API o de un trabajo—, en la carpeta donde pasa
+  y en el elemento mismo;
+* los repositorios de la papelera y de *Recientes*, al cambiar sus filas;
+* :func:`scan`, para lo que se cambia **fuera** de StorageWeb (en el disco, directamente): compara de vez en cuando
+  los nombres, tamaños y fechas de una carpeta de disco local con los de la vez anterior.
+
+Lo que se vigila tiene un identificador opaco (:func:`watch_id`: un resumen de la clave), que es lo que lleva la
+página: así no enseña rutas del servidor. La versión (:func:`version`) lleva delante el arranque del proceso: tras
+reiniciar, la de la página no coincide y se pone al día una vez. Solo biblioteca estándar: lo usan ``db`` y ``core``.
+"""
+from __future__ import annotations
+
+import hashlib
+import secrets
+import threading
+import time
+
+BOOT = secrets.token_hex(4)        # este arranque: las versiones de antes no valen
+
+_lock = threading.Lock()
+_seq = 0
+_last: dict[str, int] = {}         # identificador → número del último cambio
+_scans: dict[str, tuple[float, str]] = {}     # identificador → (cuándo se miró, firma de lo que había)
+MAX_TRACKED = 50_000               # identificadores que se recuerdan (los más viejos se olvidan: una vuelta de más)
+
+TRASH = "trash"                    # la papelera (cualquier cambio de sus filas)
+RECENT = "recent"                  # los recientes de todos (mover o borrar algo los toca a todos)
+
+
+def recent_of(user_id) -> str:
+    """Los recientes de una persona."""
+    return f"recent:{user_id}"
+
+
+def watch_id(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:20]
+
+
+def folder_key(backend, rel: str) -> str:
+    """Una carpeta, como la distingue su almacenamiento (la misma desde cualquier raíz o persona que llegue a ella)."""
+    return f"folder|{backend.kind}|{backend.describe()}|{backend.path_key(rel)}"
+
+
+def bump(*keys: str) -> None:
+    """Algo ha cambiado en ``keys``."""
+    global _seq
+    with _lock:
+        _seq += 1
+        for key in keys:
+            _last[watch_id(key)] = _seq
+        if len(_last) > MAX_TRACKED:            # olvidar los más viejos: quien los mire se pondrá al día una vez
+            for ident, _n in sorted(_last.items(), key=lambda item: item[1])[: len(_last) - MAX_TRACKED]:
+                del _last[ident]
+
+
+def touched(backend, rel: str) -> None:
+    """Un backend ha escrito ``rel``: cambian su carpeta y él mismo (si es una carpeta abierta en alguna página)."""
+    from .core.backends.base import parent_rel      # noqa: PLC0415 (los backends importan este módulo)
+    try:
+        bump(folder_key(backend, parent_rel(rel)), folder_key(backend, rel))
+    except Exception:  # noqa: BLE001 (avisar de un cambio nunca rompe la escritura)
+        pass
+
+
+def version(ids) -> str:
+    """La versión de lo que mira una página: el último cambio de cualquiera de sus identificadores."""
+    with _lock:
+        latest = max((_last.get(ident, 0) for ident in ids), default=0)
+    return f"{BOOT}-{latest}"
+
+
+def scan(backend, rel: str, every: float, ignore=None) -> None:
+    """Lo cambiado **fuera** de StorageWeb: si hace más de ``every`` segundos que no se mira esta carpeta (de disco
+    local: recorrer una remota cada poco sale caro), compara sus nombres, tamaños y fechas con los de la vez
+    anterior y, si cambiaron, cuenta como un cambio. ``ignore(name)``: lo que no cuenta (las subidas a medias, la
+    papelera)."""
+    if every <= 0 or backend.local_path(rel) is None:
+        return
+    key = folder_key(backend, rel)
+    ident = watch_id(key)
+    now = time.monotonic()
+    with _lock:
+        seen = _scans.get(ident)
+        if seen is not None and now - seen[0] < every:
+            return
+        _scans[ident] = (now, seen[1] if seen else "")      # ya se está mirando: los demás no repiten
+    try:
+        entries = backend.listdir(rel)
+    except Exception:  # noqa: BLE001 (una carpeta que ya no está: lo dirá la página al ponerse al día)
+        entries = None
+    digest = hashlib.sha256()
+    for entry in sorted(entries or [], key=lambda e: e.name):
+        if ignore is not None and ignore(entry.name):
+            continue
+        digest.update(f"{entry.name}\0{entry.is_dir}\0{entry.size}\0{entry.mtime}\n".encode("utf-8", "replace"))
+    signature = digest.hexdigest() if entries is not None else "-"
+    with _lock:
+        if len(_scans) > MAX_TRACKED:
+            _scans.clear()
+        _scans[ident] = (now, signature)
+    if seen is not None and seen[1] and seen[1] != signature:
+        bump(key)
+
+
+def inspect(ids) -> dict:
+    """Para el panel DEV: de cada identificador, el número de su último cambio y hace cuántos segundos se miró por
+    fuera (``None``: nunca; ``-1``: se mirará en la próxima pregunta), y el último número de todos."""
+    now = time.monotonic()
+
+    def scanned(ident):
+        if ident not in _scans:
+            return None
+        ago = now - _scans[ident][0]
+        return round(ago, 1) if ago != float("inf") else -1
+    with _lock:
+        found = {ident: {"seq": _last.get(ident), "scanned_ago": scanned(ident)} for ident in ids}
+        return {"boot": BOOT, "seq": _seq, "tracked": len(_last), "ids": found}
+
+
+def bump_ids(ids) -> None:
+    """Para el panel DEV: como si hubiera cambiado lo que miran estos identificadores."""
+    global _seq
+    with _lock:
+        _seq += 1
+        for ident in ids:
+            _last[ident] = _seq
+
+
+def rescan(ids) -> None:
+    """Para el panel DEV: que la próxima pregunta mire ya por fuera (sin esperar a ``storage.live_scan_seconds``)."""
+    with _lock:
+        for ident in ids:
+            if ident in _scans:
+                _scans[ident] = (float("-inf"), _scans[ident][1])
+
+
+def forget() -> None:
+    """Para los tests: empezar de cero."""
+    global _seq
+    with _lock:
+        _seq = 0
+        _last.clear()
+        _scans.clear()

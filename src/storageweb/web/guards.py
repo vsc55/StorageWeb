@@ -159,6 +159,10 @@ def reset_request_locale(_exc=None) -> None:
         reset_timezone(zone)
 
 
+# Lo que una página pide sola, sin que la persona haga nada (si algo cambió: web/live.py): no renueva la sesión
+PASSIVE_ENDPOINTS = frozenset({"live.changes_view"})
+
+
 def load_current_user() -> None:
     g.user = None
     g.api_token = None
@@ -194,7 +198,9 @@ def load_current_user() -> None:
         g.session_ended = True
         return
     now = now_iso()
-    if row["last_seen"][:16] < now[:16] or row["ip"] != client_ip():  # como mucho una escritura por minuto
+    # como mucho una escritura por minuto; y lo que la página pregunta sola (¿cambió algo?) no es actividad: una
+    # pestaña abierta no mantiene viva la sesión para siempre
+    if (row["last_seen"][:16] < now[:16] or row["ip"] != client_ip()) and request.endpoint not in PASSIVE_ENDPOINTS:
         session_repo.touch(get_db(), sid, client_ip())
     g.user = user
     g.session_id = sid

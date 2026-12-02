@@ -203,6 +203,7 @@
 {# Eliminar, mover y copiar varios en segundo plano (web/views/jobs.py): el modal y el aviso de la esquina #}
 <script type="application/json" id="jobs-config">{{ {'url': url_for('jobs.index')}|tojson }}</script>
 <script src="{{ url_for('static', filename='js/jobs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/live.js') }}"></script>
 {# Navegar sin recargar la web entera (static/js/softnav.js): cambia .app-main y vuelve a ejecutar #page-scripts #}
 <script src="{{ url_for('static', filename='js/softnav.js') }}"></script>
 {% endif %}

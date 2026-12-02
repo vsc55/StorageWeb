@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 00:49+0100\n"
+"POT-Creation-Date: 2026-12-02 15:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4902,6 +4902,14 @@ msgid "Discard unfinished uploads after (hours)"
 msgstr "Descartar las subidas a medias tras (horas)"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html storageweb/web/views/settings/forms.py
+msgid "Keep open pages up to date (every … seconds)"
+msgstr "Poner al día las páginas abiertas (cada … segundos)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html storageweb/web/views/settings/forms.py
+msgid "Look for changes made outside StorageWeb (every … seconds)"
+msgstr "Buscar cambios hechos fuera de StorageWeb (cada … segundos)"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr "Elementos que se muestran de una vez"
 
@@ -6647,6 +6655,14 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/templates/profile.html
 msgid "Close"
 msgstr "Cerrar"
+
+#: storageweb/web/js_messages.py
+msgid "Something changed here."
+msgstr "Ha cambiado algo aquí."
+
+#: storageweb/web/js_messages.py
+msgid "Update"
+msgstr "Actualizar"
 
 #: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
 msgid "Never"
@@ -12874,6 +12890,32 @@ msgid ""
 msgstr ""
 "Una subida grande que se para (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después se "
 "borra lo que llevaba. De 1 a 720."
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid "Live updates"
+msgstr "Al día"
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid ""
+"Open pages of the file browser, Recent and the trash update themselves when something changes: through the web, the "
+"network drive (the VS Code extension), the API or a background job. Only while the tab is visible; if the person is "
+"in the middle of something, they get a notice instead."
+msgstr ""
+"Las páginas abiertas del explorador, Recientes y la papelera se ponen al día solas cuando algo cambia: por la web, la"
+" unidad de red (la extensión de VS Code), la API o un trabajo en segundo plano. Solo con la pestaña a la vista; si la"
+" persona está a medias de algo, en vez de eso le sale un aviso."
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid "A tiny question that does not walk any folder. 0 = never."
+msgstr "Una pregunta mínima que no recorre ninguna carpeta. 0 = nunca."
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid ""
+"Changes made directly on the server disk: the open folders on local disk are compared now and then. Not on remote "
+"locations (walking them often is expensive). 0 = never."
+msgstr ""
+"Lo cambiado directamente en el disco del servidor: las carpetas abiertas de disco local se comparan de vez en cuando."
+" En las ubicaciones remotas no (recorrerlas cada poco sale caro). 0 = nunca."
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid ""

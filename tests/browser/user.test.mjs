@@ -597,3 +597,26 @@ test("inicio: personalizar quita, añade y ordena las piezas; «Hecho» lo guard
   assert.equal(await page.evaluate(shown), before);
   noErrors(page);
 });
+
+test("al día: lo creado por otro lado aparece solo, sin recargar; a medias de algo, un aviso con «Actualizar»", async () => {
+  await page.go(`${BASE}/f/home/Navegar`);
+  await page.waitFor("!!document.getElementById('live-config') && !!document.getElementById('file-table')");
+  await page.evaluate("window.__sinRecargar = 1");
+  // Una carpeta nueva creada por detrás (como haría la unidad de red o la extensión de VS Code): la página no hace nada
+  const mkdir = (name) => page.evaluate(`fetch('/mkdir/home/Navegar', { method: 'POST', credentials: 'same-origin',
+    headers: { 'X-CSRF-Token': SW.csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'name=${name}' }).then((r) => r.status)`);
+  await mkdir("Vivo");
+  await page.waitFor("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo/.test(r.textContent))", 15000);
+  assert.equal(await page.evaluate("window.__sinRecargar"), 1);           // sin recargar la web entera
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
+  // Con algo elegido no se le cambia la lista: sale el aviso y «Actualizar» la pone al día
+  await page.evaluate("document.querySelector('#file-table tr.file-row input[type=checkbox]').click()");
+  await mkdir("Vivo2");
+  await page.waitFor("!!document.querySelector('.live-notice')", 15000);
+  assert.equal(await page.evaluate("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo2/.test(r.textContent))"), false);
+  await page.evaluate("document.querySelector('.live-notice button.btn').click()");
+  await page.waitFor("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo2/.test(r.textContent))", 8000);
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
+  noErrors(page);
+});

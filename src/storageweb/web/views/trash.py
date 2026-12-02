@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, flash, g, make_response, redirect, render_template, request, url_for
 
+from .. import live
+from ...changes import TRASH
 from ...core import backends, jobs, storage, trash
 from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...db.repositories.trash import SORTS
@@ -135,7 +137,7 @@ def index():
         ctx.update(_explorer(cfg, explore, size, folders))
         if request.args.get("rows"):
             return _rows_response("_trash_pick_rows.html", ctx.pop("more"), **ctx)
-        return render_template("trash.html", back=_page_url(), **ctx)
+        return render_template("trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
     query = query_arg()
     items = trash.visible(db, cfg, g.user, folder, query=query, sort=sort, descending=descending, limit=size + 1,
                           offset=_offset())
@@ -146,7 +148,7 @@ def index():
     ctx.update(items=items[:size], query=query)
     if request.args.get("rows"):
         return _rows_response("_trash_list_rows.html", more, **ctx)
-    return render_template("trash.html", more=more, back=_page_url(), **ctx)
+    return render_template("trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
 def _explorer(cfg: dict, folder: str, size: int, folders: list[dict]) -> dict:
@@ -279,7 +281,7 @@ def item(uid: str):
            "sort": sort, "order": "desc" if descending else "asc"}
     if request.args.get("rows"):
         return _rows_response("_trash_item_rows.html", more, **ctx)
-    return render_template("trash_item.html", more=more, back=_page_url(), **ctx)
+    return render_template("trash_item.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
 def _sub() -> str:

@@ -14,6 +14,7 @@
 {%- endmacro %}
 
 {% block content %}
+{% include "_live.html" %}
 {% set can_upload = 'upload' in perms %}
 {% set can_mkdir = 'mkdir' in perms %}
 {% set can_download = 'download' in perms %}

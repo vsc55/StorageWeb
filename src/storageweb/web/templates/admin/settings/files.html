@@ -37,6 +37,17 @@
       {{ field_error('storage.upload_stale_hours') }}</label>
   </div>
   </fieldset>
+  {% call tab(_("Live updates")) %}
+    <p class="muted small span2">{{ _("Open pages of the file browser, Recent and the trash update themselves when something changes: through the web, the network drive (the VS Code extension), the API or a background job. Only while the tab is visible; if the person is in the middle of something, they get a notice instead.") }}</p>
+    <label class="{{ err_class('storage.live_seconds') }}"><span class="label-row">{{ _("Keep open pages up to date (every … seconds)") }} {{ origin('storage.live_seconds') }}</span>
+      <input{{ lock('storage.live_seconds') }} type="number" name="live_seconds" value="{{ st.live_seconds }}" min="0" max="600">
+      <small class="muted">{{ _("A tiny question that does not walk any folder. 0 = never.") }}</small>
+      {{ field_error('storage.live_seconds') }}</label>
+    <label class="{{ err_class('storage.live_scan_seconds') }}"><span class="label-row">{{ _("Look for changes made outside StorageWeb (every … seconds)") }} {{ origin('storage.live_scan_seconds') }}</span>
+      <input{{ lock('storage.live_scan_seconds') }} type="number" name="live_scan_seconds" value="{{ st.live_scan_seconds }}" min="0" max="3600">
+      <small class="muted">{{ _("Changes made directly on the server disk: the open folders on local disk are compared now and then. Not on remote locations (walking them often is expensive). 0 = never.") }}</small>
+      {{ field_error('storage.live_scan_seconds') }}</label>
+  {% endcall %}
   {% call tab(_("Search")) %}
     <p class="muted small span2">{{ _("Searching by name walks the folders: it stops at whichever of these limits comes first and says so. On remote storage or very large folders, adjust them.") }}</p>
     <label class="{{ err_class('storage.search_max_results') }}"><span class="label-row">{{ _("Search: at most (results)") }} {{ origin('storage.search_max_results') }}</span>

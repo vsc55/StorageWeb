@@ -17,6 +17,8 @@ from ...core.permissions import PERMISSION_LABELS
 from ...core.security import PathError, safe_filename
 from ...i18n import _, ngettext
 from ..context import boot_config, get_db, settings
+from .. import live
+from ...changes import RECENT, TRASH, recent_of
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
 from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_write,
@@ -188,7 +190,7 @@ def browse(root, sub):
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending,
                            favorites=favorites.listing(get_db(), g.user, settings(), starred), share=_share_config(r),
-                           max_file_size_mb=settings()["storage"]["max_file_size_mb"])
+                           max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel))
 
 
 def _share_config(root: dict) -> dict | None:
@@ -315,7 +317,8 @@ def recent():
 
     return render_template("recent.html", items=items, query=query, total=total, page=page, pages=pages,
                            page_size=size, page_sizes=sizes,
-                           favorites=favorites.listing(get_db(), g.user, cfg), viewable=_viewable)
+                           favorites=favorites.listing(get_db(), g.user, cfg), viewable=_viewable,
+                           live=live.config([recent_of(g.user["id"]), RECENT, TRASH]))
 
 
 @bp.route("/recent/remove", methods=["POST"])

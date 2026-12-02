@@ -1,0 +1,3 @@
+{# Lo que vigila esta página para ponerse al día sola (web/live.py, static/js/live.js): dentro del contenido, para
+   que al navegar sin recargar cada página traiga el suyo #}
+{% if live %}<script type="application/json" id="live-config">{{ live|tojson }}</script>{% endif %}

@@ -166,6 +166,12 @@ DEFAULTS: dict = {
         "search_max_folders": 20000,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "upload_stale_hours": 24,
+        # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
+        # (por la web, la unidad de red, la API…) y se ponen al día solas; 0 = nunca (storageweb/changes.py)
+        "live_seconds": 5,
+        # … y, en las carpetas de disco local, miran cada tantos segundos si se cambió algo fuera de StorageWeb
+        # (directamente en el disco); 0 = nunca
+        "live_scan_seconds": 30,
         # [{"name", "label", "path", "read_only", "trash", "users": ["*"], "read_only_users": [],
         #   "groups": [], "read_only_groups": []}]
         "shares": [],

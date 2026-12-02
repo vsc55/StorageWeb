@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 00:49+0100\n"
+"POT-Creation-Date: 2026-12-02 15:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4922,6 +4922,16 @@ msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
 #: storageweb/web/views/settings/forms.py
+msgid "Keep open pages up to date (every … seconds)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
+msgid "Look for changes made outside StorageWeb (every … seconds)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr ""
 
@@ -6675,6 +6685,14 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/base.html
 #: storageweb/web/templates/profile.html
 msgid "Close"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Something changed here."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Update"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
@@ -12926,6 +12944,27 @@ msgstr ""
 msgid ""
 "A large upload that stops (closed browser, lost connection) can be resumed until then; after that"
 " its part is deleted. From 1 to 720."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid "Live updates"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid ""
+"Open pages of the file browser, Recent and the trash update themselves when something changes: "
+"through the web, the network drive (the VS Code extension), the API or a background job. Only "
+"while the tab is visible; if the person is in the middle of something, they get a notice instead."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid "A tiny question that does not walk any folder. 0 = never."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid ""
+"Changes made directly on the server disk: the open folders on local disk are compared now and "
+"then. Not on remote locations (walking them often is expensive). 0 = never."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html

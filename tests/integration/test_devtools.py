@@ -364,6 +364,18 @@ def test_own_code_when_the_werkzeug_pin_is_off(dev_app, monkeypatch, capsys):
     assert len(code) == 7 and code[3] == "-" and code in capsys.readouterr().out    # en la terminal
 
 
+def test_live_pages_state_and_simulated_change(dev_app):
+    from storageweb import changes
+    client = dev_app.test_client()
+    ident = changes.watch_id("folder|local|x|")
+    before = client.get("/_dev/live", query_string={"w": ident}, environ_base=LOCAL).get_json()
+    assert before["ids"][ident] == {"seq": None, "scanned_ago": None} and before["boot"] == changes.BOOT
+    bumped = _post(client, "/_dev/live/bump", {"ids": [ident]}).get_json()
+    assert bumped["ids"][ident]["seq"] == bumped["seq"] > 0
+    assert changes.version([ident]).endswith(f"-{bumped['seq']}")      # la página que lo mira se pondrá al día
+    assert _post(client, "/_dev/live/rescan", {"ids": [ident]}).status_code == 200
+
+
 def test_nothing_without_dev(make_app):
     app = make_app()
     devtools.init_devtools(app)            # sin app.debug, no hace nada

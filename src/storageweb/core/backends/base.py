@@ -6,6 +6,7 @@ que pasan siempre por :func:`clean_rel`: nada de ``..``, rutas absolutas ni barr
 """
 from __future__ import annotations
 
+import functools
 import io
 import posixpath
 import re
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
 from ..security import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, internal_name
@@ -200,8 +202,31 @@ class RangedReader(io.RawIOBase):
         super().close()
 
 
+# Las escrituras de cada backend (las que implementa cada tipo) y dónde está la ruta que cambian: al acabar bien,
+# avisan a storageweb/changes.py (las páginas abiertas de esa carpeta se ponen al día). Mover, en Backend.move
+_WRITES = {"mkdir": 0, "delete": 0, "store": 1}
+
+
+def _noticed(method, position: int):
+    @functools.wraps(method)
+    def write(self, *args, **kwargs):
+        result = method(self, *args, **kwargs)
+        if len(args) > position:
+            changes.touched(self, args[position])
+        return result
+    write.noticed = True
+    return write
+
+
 class Backend:
     """Almacenamiento de una raíz. Las subclases implementan las operaciones básicas."""
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        for name, position in _WRITES.items():
+            method = cls.__dict__.get(name)
+            if method is not None and not getattr(method, "noticed", False):
+                setattr(cls, name, _noticed(method, position))
 
     kind = ""
     # El servidor de la ubicación es Windows (opción windows_server): sus rutas no admiten los nombres especiales de
@@ -272,6 +297,8 @@ class Backend:
             self._move(rel, new_rel, entry)
             if self.stat(new_rel) is None:        # por si acaso: lo que no está en su destino no se movió
                 raise FileNotFoundError(rel)
+        changes.touched(self, rel)
+        changes.touched(self, new_rel)
         return new_rel
 
     def _lock_key(self, rel: str) -> str:

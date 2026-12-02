@@ -145,6 +145,9 @@ JS_MESSAGES = [
     N_("They do not match yet."),
     N_("No password could be generated with the current rules."),
     N_("Close"),
+    # live.js: la página cambió mientras se estaba a medias de algo
+    N_("Something changed here."),
+    N_("Update"),
     # files/share.js (Compartir enlace)
     N_("View and download"),
     N_("Upload only (drop box)"),

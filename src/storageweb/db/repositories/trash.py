@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from sqlite3 import Connection
 
+from ... import changes
 from ..connection import now_iso, owner_filter, subtree
 
 TRASH, PURGED = "trash", "purged"
@@ -108,6 +109,7 @@ def create(conn: Connection, *, uid: str, root: str, owner_id: int | None, owner
          deleted_by if state == PURGED else None, purge_reason, batch, folder or uid, ext, fold or name.lower(),
          int(bool(size_complete))))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
     return int(cur.lastrowid)
 
 
@@ -239,6 +241,7 @@ def set_size(conn: Connection, item_id: int, size: int, complete: bool) -> None:
     conn.execute("UPDATE trash SET size = ?, size_complete = ? WHERE id = ?",
                  (max(int(size or 0), 0), int(bool(complete)), item_id))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 
 
 def mark_purged(conn: Connection, item_id: int, by: str | None, reason: str) -> None:
@@ -246,6 +249,7 @@ def mark_purged(conn: Connection, item_id: int, by: str | None, reason: str) -> 
                  (PURGED, now_iso(), by, reason, item_id))
     conn.execute("DELETE FROM trash_favorites WHERE trash_id = ?", (item_id,))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 
 
 def unpurge(conn: Connection, item_id: int) -> None:
@@ -253,12 +257,14 @@ def unpurge(conn: Connection, item_id: int) -> None:
     conn.execute("UPDATE trash SET state = ?, purged_at = NULL, purged_by = NULL, purge_reason = NULL WHERE id = ?",
                  (TRASH, item_id))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 
 
 def delete(conn: Connection, item_id: int) -> None:
     """Restaurado: la fila se va (las estrellas apartadas, con ella)."""
     conn.execute("DELETE FROM trash WHERE id = ?", (item_id,))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 
 
 def purge_history(conn: Connection, before: str) -> int:
@@ -266,6 +272,7 @@ def purge_history(conn: Connection, before: str) -> int:
     que «Recientes» enseñaría)."""
     cur = conn.execute("DELETE FROM trash WHERE state = 'purged' AND purged_at < ?", (before,))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
     return cur.rowcount
 
 
@@ -354,3 +361,4 @@ def shrink(conn: Connection, item_id: int, size: int) -> None:
     """Salió algo de dentro (restaurado o eliminado): ocupa ``size`` menos."""
     conn.execute("UPDATE trash SET size = MAX(size - ?, 0) WHERE id = ?", (max(int(size or 0), 0), item_id))
     conn.commit()
+    changes.bump(changes.TRASH)                 # la papelera abierta se pone al día

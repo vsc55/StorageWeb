@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
+from ... import changes
 from ..connection import owner_filter, subtree
 
 
@@ -13,6 +14,7 @@ def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action
     conn.execute("REPLACE INTO recent (user_id, root, rel, fold, action, ts) VALUES (?, ?, ?, ?, ?, ?)",
                  (user_id, root, rel, fold, action, ts))
     conn.commit()
+    changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
 
 
 def _like(text: str) -> str:
@@ -49,6 +51,7 @@ def remove(conn: Connection, user_id: int, root: str, rel: str) -> int:
     """Quita ``rel`` de los recientes de ``user_id`` (solo de la lista: el archivo no se toca)."""
     cur = conn.execute("DELETE FROM recent WHERE user_id = ? AND root = ? AND rel = ?", (user_id, root, rel))
     conn.commit()
+    changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
     return cur.rowcount
 
 
@@ -62,6 +65,7 @@ def remove_many(conn: Connection, user_id: int, items) -> int:
     cur = conn.execute(f"DELETE FROM recent WHERE user_id = ? AND (root, rel) IN (VALUES {rows})",
                        (user_id, *(value for item in items for value in item)))
     conn.commit()
+    changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
     return cur.rowcount
 
 
@@ -69,6 +73,7 @@ def clear(conn: Connection, user_id: int) -> int:
     """Limpia los recientes de ``user_id``. Devuelve cuántos quitó."""
     cur = conn.execute("DELETE FROM recent WHERE user_id = ?", (user_id,))
     conn.commit()
+    changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
     return cur.rowcount
 
 
@@ -86,6 +91,7 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, fold_o
                         WHERE excluded.ts > recent.ts""",
                      (row["user_id"], new_root, rel, fold_of(rel), row["action"], row["ts"]))
     conn.commit()
+    changes.bump(changes.RECENT)                # mover o borrar toca los recientes de todos
 
 
 def removed(conn: Connection, root: str, rel: str, user_id: int | None = None) -> None:
@@ -94,3 +100,4 @@ def removed(conn: Connection, root: str, rel: str, user_id: int | None = None) -
     inside, paths = subtree("rel", rel)
     conn.execute(f"DELETE FROM recent WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
     conn.commit()
+    changes.bump(changes.RECENT)                # mover o borrar toca los recientes de todos

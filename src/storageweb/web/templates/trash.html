@@ -4,6 +4,7 @@
 {% block title %}{{ _("Trash") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
+{% include "_live.html" %}
 {# La papelera (trash.index) en dos vistas: Lista y Explorador. Lo que cada uno ve: su carpeta personal y lo que
    borró en las compartidas; un administrador, todo. Por trozos: count/total/partial son de lo que se ve (la carpeta
    elegida o todas), las filas solo las de este trozo #}

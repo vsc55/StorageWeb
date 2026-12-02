@@ -157,6 +157,7 @@
       var started = performance.now();
       var method = (init && init.method) || (input && input.method) || "GET";
       var url = String((input && input.url) || input).replace(location.origin, "");
+      if (/^\/changes\?/.test(url)) return realFetch.apply(this, arguments);   // la página preguntando sola (live.js)
       return realFetch.apply(this, arguments).then(function (r) {
         var entry = { hora: now(), "método": method.toUpperCase(), "dirección": url, estado: r.status,
                       _curl: curlOf(method, url, headersOf(init), init && init.body),
@@ -1878,6 +1879,84 @@
     return out;
   }
 
+  // ------------------------------------------------------------------ las páginas al día (static/js/live.js)
+  // Lo que vigila esta página, cada pregunta y lo que contestó el servidor, lo que sabe el contador del servidor de
+  // cada cosa vigilada (/_dev/live) y botones para probarlo: preguntar ya, simular un cambio, mirar el disco ya
+  var liveServer = null, liveLoading = false;
+  function liveIds() { var st = SW.live && SW.live.state(); return st ? st.ids : []; }
+  function liveQuery(ids) { return ids.map(function (i) { return "w=" + encodeURIComponent(i); }).join("&"); }
+  function loadLiveServer() {
+    var ids = liveIds();
+    if (!ids.length || liveLoading) return;
+    liveLoading = true;
+    devGet("/_dev/live?" + liveQuery(ids)).then(function (d) { liveServer = d; })
+      .catch(function () { liveServer = { error: true }; })
+      .then(function () { liveLoading = false; renderPanel(); });
+  }
+  function seqOf(v) { return v ? String(v).split("-").pop() : "—"; }
+  function secondsAgo(when) { return Math.max(0, Math.round((Date.now() - when) / 1000)); }
+  function liveResult(e) {
+    if (!e) return "";
+    if (e.result === "error") return "error: " + (e.error || "");
+    return e.result + (e.busy ? " (a medias: " + e.busy + ")" : "");
+  }
+  function liveTab() {
+    var box = el("div"), st = SW.live && SW.live.state();
+    var log = SW.live ? SW.live.log() : [];
+    if (!st) {
+      box.appendChild(el("p", "sw-dev-empty", "Esta página no se pone al día sola: solo la carpeta del explorador, " +
+                          "Recientes y la papelera, y solo si storage.live_seconds no es 0."));
+      section(box, "Lo que pasó en las páginas de antes", log.map(liveRow));
+      return box;
+    }
+    var bar = el("div", "sw-dev-bar");
+    bar.appendChild(button("Preguntar ya", function () { SW.live.ask(); }, "is-on"));
+    bar.appendChild(button("Simular un cambio aquí", function () {
+      devPost("/_dev/live/bump", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
+    }));
+    if (st.scan) {
+      bar.appendChild(button("Mirar el disco ya", function () {
+        devPost("/_dev/live/rescan", { ids: st.ids }).then(function (d) { liveServer = d; SW.live.ask(); });
+      }));
+    }
+    bar.appendChild(el("span", "sw-dev-note", "«Simular un cambio»: la próxima pregunta la pone al día (o avisa, si estás a medias)."));
+    box.appendChild(bar);
+    var last = st.last;
+    box.appendChild(kv({
+      "Vigila": st.ids.length + " (" + st.ids.join(", ") + ")",
+      "Versión de la página": seqOf(st.version) + "  (" + st.version + ")",
+      "Pregunta cada": st.every + " s" + (st.hidden ? " · la pestaña no está a la vista: espera a que vuelva" : ""),
+      "Mira el disco por fuera": st.scan ? st.scan.root + ":/" + st.scan.p : "no (no es una carpeta)",
+      "Última pregunta": last ? "hace " + secondsAgo(last.at) + " s · " + last.ms + " ms · contestó " + seqOf(last.answer) + " · " + liveResult(last) : "todavía no",
+      "Próxima": st.asking ? "preguntando…" : (st.nextAt ? "en " + Math.max(0, Math.round((st.nextAt - Date.now()) / 1000)) + " s" : "—"),
+      "¿A medias?": st.busy || "no (si cambia algo, se pone al día sola)",
+      "Aviso «Actualizar» a la vista": st.notice ? "sí" : "no",
+    }));
+    if (!liveServer || (liveServer.ids && Object.keys(liveServer.ids).join() !== st.ids.join())) {
+      loadLiveServer();
+    } else if (liveServer.ids) {
+      box.appendChild(el("p", "sw-dev-note", "En el servidor (arranque " + liveServer.boot + " · último cambio de todos #" +
+                          liveServer.seq + " · " + liveServer.tracked + " cosas con cambios)"));
+      box.appendChild(table(st.ids.map(function (id) {
+        var s = liveServer.ids[id] || {};
+        return { vigila: id, "último cambio": s.seq ? "#" + s.seq : "ninguno desde que arrancó",
+                 "mirado el disco": s.scanned_ago === null || s.scanned_ago === undefined ? "nunca"
+                   : (s.scanned_ago < 0 ? "en la próxima pregunta" : "hace " + Math.round(s.scanned_ago) + " s") };
+      })));
+    }
+    section(box, "Cada pregunta (lo último, arriba)", log.slice().reverse().map(liveRow));
+    return box;
+  }
+  function liveRow(e) {
+    return { hora: e.at.toLocaleTimeString(), ms: e.ms, "página": seqOf(e.page), "contestó": seqOf(e.answer),
+             resultado: liveResult(e), _warn: e.result === "aviso", _dim: e.result === "sin cambios" };
+  }
+  // Cada pregunta: con la pestaña abierta, se pinta otra vez (y lo del servidor se vuelve a pedir)
+  document.addEventListener("sw:live", function () {
+    if (panel && !panel.hidden && active === "live") { liveServer = null; renderPanel(); }
+    else if (pillNode) pill();
+  });
+
   var TABS = {
     summary: ["Resumen", function () { return summaryTab(); }],
     page: ["Página", function () {
@@ -1919,6 +1998,7 @@
     settings: ["Ajustes", settingsTab],
     requests: ["Peticiones", function () { return table(requests, true); }],
     nav: ["Navegación", function () { return table(navigations, true); }],
+    live: ["Al día", liveTab],
     errors: ["Errores", function () {
       var box = el("div");
       var fromServer = serverErrors();
@@ -2005,6 +2085,7 @@
     background: function () { return bg ? bg.tasks : []; },
     caches: function () { return caches || []; },
     requests: function () { return requests; },
+    live: function () { return (SW.live ? SW.live.log() : []).map(liveRow); },
     nav: function () { return navigations; },
     errors: function () { return errors; },
     data: function () { var d = pageData(); return Object.keys(d).map(function (k) { return { clave: k, valor: d[k] }; }); },
@@ -2184,7 +2265,7 @@
     { key: "summary", label: "Resumen", tabs: ["summary"] },
     { key: "page", label: "Esta página", tabs: ["page", "styles", "components", "texts", "a11y", "data"] },
     { key: "server", label: "Servidor", tabs: ["sql", "console", "profile", "server", "session", "settings", "background", "caches"] },
-    { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "store", "sw"] },
+    { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "live", "store", "sw"] },
     { key: "test", label: "Probar", tabs: ["view", "simulate", "outbox"] },
   ];
   function groupOf(tab) {
@@ -2200,7 +2281,8 @@
     console: "consola sql select base de datos tabla consultar", profile: "perfil profile lento tiempo función cprofile", server: "petición log auditoría notificación curl recientes",
     session: "sesión cookie csrf", settings: "ajuste configuración origen bloqueado", background: "programador tarea trabajo mantenimiento ejecutar",
     caches: "caché vaciar memoria", requests: "fetch petición curl red", nav: "navegación softnav historial",
-    errors: "error fallo csp promesa excepción", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
+    errors: "error fallo csp promesa excepción",
+    live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
     view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
   };
@@ -2228,6 +2310,12 @@
       case "background": return { value: bg ? ((bg.scheduler || {}).running ? "En marcha" : "Parado") : "—", sub: bg ? (bg.jobs || []).length + " trabajos" : "programador, trabajos, tareas" };
       case "caches": return { value: caches ? caches.length + " cachés" : "—", sub: "vaciar sin reiniciar" };
       case "requests": return { count: requests.length, value: requests.length + " fetch", sub: "desde que se abrió la página" };
+      case "live":
+        var ls = SW.live && SW.live.state(), lastLive = ls && ls.last;
+        if (!ls) return { value: "—", sub: "esta página no se pone al día sola" };
+        return { value: "cada " + ls.every + " s",
+                 sub: lastLive ? "hace " + secondsAgo(lastLive.at) + " s · " + liveResult(lastLive) : "todavía no ha preguntado",
+                 tone: lastLive && lastLive.result === "error" ? "bad" : (ls.notice ? "warn" : null) };
       case "nav": return { value: navigations.length + " navegaciones", sub: "sin recargar" };
       case "errors":
         n = badCount();

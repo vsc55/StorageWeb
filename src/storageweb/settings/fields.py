@@ -164,6 +164,23 @@ FIELDS: dict[str, Field] = {
         label=_l("Discard unfinished uploads after (hours)"),
         page="files",
         words="subida reanudar abandonada parte part limpieza upload resume stale"),
+    "storage.live_seconds": Field(
+        doc=("Cada cuántos segundos (de 1 a 600) las páginas abiertas del explorador, *Recientes* y la papelera "
+             "preguntan si algo ha cambiado —por la web, la unidad de red (la extensión de VS Code), la API o un "
+             "trabajo— y se ponen al día solas, sin recargar. Solo con la pestaña a la vista; si la persona está a "
+             "medias de algo (elegidos, renombrando, un diálogo abierto), le avisa en vez de cambiarle la lista. "
+             "La pregunta es mínima: no recorre carpetas. 0 = nunca."),
+        label=_l("Keep open pages up to date (every … seconds)"),
+        page="files",
+        words="actualizar tiempo real en vivo solo refrescar cambios live refresh real time"),
+    "storage.live_scan_seconds": Field(
+        doc=("Lo que se cambia **fuera** de StorageWeb (directamente en el disco del servidor) no pasa por él: en las "
+             "carpetas de disco local que alguien tiene abiertas, se comparan cada tantos segundos (de 1 a 3600) sus "
+             "nombres, tamaños y fechas con los de la vez anterior. En las ubicaciones remotas (S3, SMB, SFTP…) no se "
+             "hace: recorrerlas cada poco sale caro. 0 = nunca."),
+        label=_l("Look for changes made outside StorageWeb (every … seconds)"),
+        page="files",
+        words="actualizar cambios fuera disco externo recorrer comprobar live scan outside disk changes"),
     "storage.page_size": Field(
         doc="Elementos de una carpeta que el explorador muestra de una vez (de 50 a 5000). Las carpetas con más se "
             "ven según `storage.listing_mode`. La API y la unidad de red siempre listan la carpeta entera.",

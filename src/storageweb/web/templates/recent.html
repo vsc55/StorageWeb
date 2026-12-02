@@ -5,6 +5,7 @@
 {% macro recent_pager(where) %}{{ pager(where, 'files.recent', page, pages, total, page_size, page_sizes, keep={'q': query}) }}{% endmacro %}
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
+{% include "_live.html" %}
 {# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent): por páginas,
    con buscador, «Ir» a su carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
 <div class="page search-page">

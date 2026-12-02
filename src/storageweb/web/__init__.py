@@ -49,3 +49,5 @@ def register_blueprints(app: Flask) -> None:
                    health, v1, dav, metrics, links, roles, trash, jobs, api_docs, home):
         app.register_blueprint(module.bp)
     app.register_blueprint(v1.admin_bp)
+    from . import live
+    app.register_blueprint(live.bp)

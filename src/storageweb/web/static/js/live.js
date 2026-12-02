@@ -1,0 +1,151 @@
+// Las páginas que se ponen al día solas (el explorador, Recientes, la papelera): si la página trae #live-config
+// (web/live.py), pregunta cada «every» segundos —solo con la pestaña a la vista— si cambió lo que mira (GET
+// /changes: un número, sin recorrer carpetas; en una carpeta de disco local, el servidor mira de vez en cuando si se
+// cambió algo fuera de StorageWeb). Si cambió, la vuelve a pedir sin recargar (SW.nav.reload: la de ahora sigue a la
+// vista hasta que la nueva está montada, con el scroll). Si la persona está a medias de algo —elegidos, escribiendo,
+// un diálogo abierto, arrastrando, una subida, más filas cargadas al bajar— no le cambia la lista: le avisa con
+// «Actualizar». Al irse de la página (otra sección, sin recargar), deja de preguntar.
+//
+// SW.live.state() dice cómo va (lo que vigila, la versión, la última pregunta, si está a medias y por qué) y
+// SW.live.log() lo que pasó en cada pregunta; SW.live.ask() pregunta ya. Cada pregunta avisa con el evento sw:live
+// (el panel DEV, pestaña «Al día», se pinta con eso).
+(function () {
+  "use strict";
+  var SW = window.SW;
+  if (!SW || !SW.component || !window.fetch) return;
+  var t = SW.t || function (s) { return s; };
+
+  var dragging = false;
+  document.addEventListener("dragstart", function () { dragging = true; }, true);
+  document.addEventListener("dragend", function () { dragging = false; }, true);
+  document.addEventListener("drop", function () { dragging = false; }, true);
+
+  function rowCount(main) { return main ? main.querySelectorAll("table.files tbody tr").length : 0; }
+
+  // ¿Está a medias de algo? Entonces, mejor avisar que cambiarle la lista debajo. Dice qué (vacío: nada)
+  function busyReason(main, rowsAtStart) {
+    if (!main) return "sin contenido";
+    if (dragging) return "arrastrando";
+    if (document.querySelector("dialog[open]")) return "una ventana abierta";
+    if (SW.pageDirty && SW.pageDirty()) return "subiendo o con cambios sin guardar";
+    if (main.querySelector("table.files tbody input[type=checkbox]:checked, tr.is-selected")) return "elementos elegidos";
+    var active = document.activeElement;
+    if (active && main.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return "escribiendo";
+    var typed = Array.prototype.some.call(main.querySelectorAll("input[type=search], input[type=text]"), function (i) {
+      return i.value !== i.defaultValue;
+    });
+    if (typed) return "un filtro escrito sin enviar";
+    if (rowCount(main) > rowsAtStart) return "más filas cargadas al bajar";
+    return "";
+  }
+
+  // Lo de la página de ahora (una a la vez) y lo que pasó en cada pregunta (las últimas, también de las de antes)
+  var current = null, history = [];
+  function note(entry) {
+    history.push(entry);
+    if (history.length > 40) history.shift();
+    document.dispatchEvent(new CustomEvent("sw:live", { detail: entry }));
+  }
+  SW.live = {
+    state: function () { return current ? current.snapshot() : null; },
+    log: function () { return history.slice(); },
+    ask: function () { if (current) current.askNow(); },
+  };
+
+  SW.component("#live-config", function (node, scope) {
+    var cfg;
+    try { cfg = JSON.parse(node.textContent); } catch (e) { return; }
+    if (!cfg || !cfg.url || !cfg.ids || !cfg.every) return;
+    var main = node.closest(".app-main") || document.querySelector(".app-main");
+    var rowsAtStart = rowCount(main);
+    var version = cfg.version, timer = null, gone = false, notice = null, asking = false;
+    var last = null, nextAt = 0;
+
+    var query = cfg.ids.map(function (id) { return "w=" + encodeURIComponent(id); }).join("&");
+    if (cfg.scan) query += "&root=" + encodeURIComponent(cfg.scan.root) + "&p=" + encodeURIComponent(cfg.scan.p);
+
+    function later() {
+      clearTimeout(timer);
+      if (gone) return;
+      nextAt = Date.now() + cfg.every * 1000;
+      timer = setTimeout(ask, cfg.every * 1000);
+    }
+    function ask() {
+      timer = null;
+      if (gone || asking) return;
+      if (document.hidden) { later(); return; }               // en otra pestaña: al volver (visibilitychange)
+      asking = true;
+      var started = performance.now();
+      SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(String(r.status))); })
+        .then(function (data) {
+          var entry = { at: new Date(), ms: Math.round(performance.now() - started), answer: data && data.v, page: version };
+          if (data && data.v && data.v !== version) changed(data.v, entry); else entry.result = "sin cambios";
+          last = entry;
+          note(entry);
+        })
+        .catch(function (err) {
+          last = { at: new Date(), ms: Math.round(performance.now() - started), page: version, result: "error",
+                   error: String(err && err.message || err) };
+          note(last);
+        })
+        .then(function () { asking = false; later(); });
+    }
+    function update() {
+      hideNotice();
+      gone = true;                         // la página nueva trae su #live-config (y otro vigilante)
+      clearTimeout(timer);
+      if (SW.nav && SW.nav.reload) SW.nav.reload(); else location.reload();
+    }
+    function changed(v, entry) {
+      var why = busyReason(main, rowsAtStart);
+      version = v;                         // ya se sabe: no avisar dos veces por lo mismo
+      if (!why) { entry.result = "actualizada"; update(); return; }
+      entry.result = "aviso";
+      entry.busy = why;
+      showNotice();
+    }
+    function showNotice() {
+      if (notice) return;
+      notice = document.createElement("div");
+      notice.className = "live-notice";
+      notice.setAttribute("role", "status");
+      notice.appendChild(document.createTextNode(t("Something changed here.") + " "));
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm btn-primary";
+      b.textContent = t("Update");
+      b.addEventListener("click", update);
+      notice.appendChild(b);
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "live-notice-close";
+      close.setAttribute("aria-label", t("Close"));
+      close.textContent = "×";
+      close.addEventListener("click", hideNotice);
+      notice.appendChild(close);
+      document.body.appendChild(notice);
+    }
+    function hideNotice() { if (notice) { notice.remove(); notice = null; } }
+    function visible() { if (!document.hidden && !timer && !asking && !gone) ask(); }
+
+    current = {
+      snapshot: function () {
+        return { ids: cfg.ids, every: cfg.every, scan: cfg.scan || null, url: cfg.url, version: version,
+                 asking: asking, last: last, nextAt: timer ? nextAt : 0, busy: busyReason(main, rowsAtStart),
+                 notice: !!notice, hidden: document.hidden };
+      },
+      askNow: function () { if (!asking && !gone) { clearTimeout(timer); timer = null; ask(); } },
+    };
+    var mine = current;
+    document.addEventListener("visibilitychange", visible);
+    scope.later(function () {
+      gone = true;
+      clearTimeout(timer);
+      hideNotice();
+      document.removeEventListener("visibilitychange", visible);
+      if (current === mine) current = null;
+    });
+    later();
+  }, { global: true });
+})();
