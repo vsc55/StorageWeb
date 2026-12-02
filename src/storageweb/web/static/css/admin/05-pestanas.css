@@ -24,12 +24,22 @@
 /* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
 .tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
   padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+/* Cómo está lo de cada pestaña y su resumen de una línea (forms.js: data-tab-state / data-tab-note; Sistema →
+   Información): el punto a la derecha del nombre, el resumen debajo, en gris y sin negrita */
+.tabs .tab .tab-state { float: right; width: 8px; height: 8px; margin: 6px 0 0 12px; border-radius: 50%;
+  background: var(--scroll-thumb); }
+.tabs .tab .tab-state.is-ok { background: var(--ok-dot); }
+.tabs .tab .tab-state.is-warn { background: var(--warn-bar); }
+.tabs .tab .tab-state.is-err { background: var(--danger); }
+.tabs .tab .tab-note { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted);
+  max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
 .js-tabs.tabs-side > .save-bar { grid-column: 2; grid-row: 2; }
 @media (max-width: 760px) {
   .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
   .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; border-left: 0; border-bottom: 1px solid var(--line);
                                position: static; }
+  .tabs .tab .tab-note { display: none; }       /* arriba, en fila: solo el nombre y el punto */
   .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar { grid-column: 1; grid-row: auto; }
 }
 /* En una página de ajustes (sueltas o dentro de su formulario), las pestañas salen de la línea del menú de la zona (su borde derecho): la columna llega

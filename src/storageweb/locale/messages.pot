@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:40+0100\n"
+"POT-Creation-Date: 2026-12-02 18:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1713,7 +1713,7 @@ msgid_plural "%(num)s to look at"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/maintenance.py
+#: storageweb/core/maintenance.py storageweb/web/views/settings/system.py
 #, python-format
 msgid "%(num)s problem"
 msgid_plural "%(num)s problems"
@@ -3742,6 +3742,7 @@ msgstr ""
 #: storageweb/core/notify/render.py storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/search.html storageweb/web/templates/share.html
 #: storageweb/web/templates/trash_item.html
@@ -4857,6 +4858,7 @@ msgid "Default language"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Time zone"
 msgstr ""
 
@@ -6755,7 +6757,8 @@ msgid "Anyone with this link can open it:"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/mfa_codes.html storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/mfa_codes.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Copy"
 msgstr ""
 
@@ -11267,6 +11270,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "%(ok)s of %(total)s"
 msgstr ""
@@ -14637,6 +14641,18 @@ msgid "Must contain {username}, which is replaced by the user name."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Fine"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Worth a look"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Problem"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "unknown"
 msgstr ""
 
@@ -14687,6 +14703,14 @@ msgid "Server ID"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Running for"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Where the ID comes from"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "Set by the environment variable %(name)s."
 msgstr ""
@@ -14712,11 +14736,6 @@ msgid "Runs as"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "%(time)s running"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Process"
 msgstr ""
 
@@ -14729,6 +14748,14 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Operating system"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Server time"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Kernel"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14745,29 +14772,11 @@ msgid "Memory"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Server time"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Authenticator app codes depend on it: if it is wrong, they fail."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Backups and maintenance"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Engine"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "mode %(mode)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "%(size)s in the WAL journal"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14785,7 +14794,37 @@ msgid "this version expects %(num)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Engine"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Journal"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "mode %(mode)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "%(size)s in the WAL journal"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Where StorageWeb writes on this server. The free space is shown once per disk."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Writable"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Created when needed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "With problems"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14818,20 +14857,19 @@ msgid "How this page arrived"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "public address %(url)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Your address"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "behind a proxy"
+msgid "Problems"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Problems"
+msgid "Public address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Behind a proxy"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14849,6 +14887,14 @@ msgstr ""
 msgid ""
 "StorageWeb is not installed as a package (running from the source code without pip install): the "
 "libraries it needs cannot be listed."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Needed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Optional"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14889,23 +14935,7 @@ msgid "Startup (config.json or environment only, requires restarting the service
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Configuration file"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Listening on"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Maximum per request"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "each part of an upload and the upload without JavaScript"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Secure cookie (HTTPS)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14913,7 +14943,23 @@ msgid "Settings profile"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Maximum per request"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Configuration file"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Secure cookie (HTTPS)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "settings_profile: the set of settings saved from the web that this instance uses"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "each part of an upload and the upload without JavaScript"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -14950,6 +14996,14 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "Last change from the web: %(date)s by %(user)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "From the web"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Environment"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -16974,6 +17028,80 @@ msgstr ""
 
 #: storageweb/web/views/settings/sessions.py
 msgid "Close all sessions"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s missing"
+msgid_plural "%(num)s missing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/system.py
+msgid "Install it again"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s optional not installed"
+msgid_plural "%(num)s optional not installed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/system.py
+msgid "All installed"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(version)s · %(time)s running"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s processor"
+msgid_plural "%(num)s processors"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/system.py
+msgid "Schema up to date"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "Schema %(have)s, expects %(want)s"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s with problems"
+msgid_plural "%(num)s with problems"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(ok)s of %(total)s fine"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+msgid "No problems"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+msgid "No config.json"
+msgstr ""
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s value changed"
+msgid_plural "%(num)s values changed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/system.py
+msgid "Everything at its default value"
 msgstr ""
 
 #: storageweb/web/views/settings/system.py

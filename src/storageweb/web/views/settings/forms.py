@@ -372,7 +372,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    origin_rows=_origin_rows(ctx["origins"]), info=ctx["info"],
                    profiles=settings_store.profiles(get_db()))
         from . import system as system_info  # noqa: PLC0415 (system importa este paquete)
-        ctx.update(system_info.context())
+        ctx.update(system_info.context(ctx["origin_rows"]))
     if section == "network":
         ctx.update(network_context(cfg))
     if section == "sharing":

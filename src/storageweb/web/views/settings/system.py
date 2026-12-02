@@ -11,7 +11,7 @@ from flask import current_app, flash, g, jsonify, request
 from ...downloads import attachment
 
 from ....core import advisories, backends, diagnostics, identity, maintenance
-from ....i18n import _
+from ....i18n import _, format_duration, ngettext
 from ....settings import fields
 from ...context import boot_config, get_db, network_diagnosis, settings
 from ...guards import admin_required, audit_event, client_ip, wants_json
@@ -57,8 +57,55 @@ def collect() -> dict:
     }
 
 
-def context() -> dict:
-    return {"diag": collect()}
+def folder_state(row: dict) -> str:
+    """``ok`` (existe y se puede escribir), ``later`` (se crea al hacer falta) o ``bad`` (falta o es de solo lectura)."""
+    if row["exists"]:
+        return "ok" if row["writable"] else "bad"
+    return "later" if row["on_demand"] else "bad"
+
+
+def tab_states(diag: dict, origin_rows: list[dict]) -> dict:
+    """Cada pestaña de la página con su estado (``ok``, ``warn``, ``err`` o ``info``: lo pinta el punto de la pestaña)
+    y un resumen de una línea, para ver qué mirar sin abrirlas."""
+    sy, db, comp, net = diag["system"], diag["database"], diag["components"], diag["network"]
+    folders = [folder_state(f) for f in diag["folders"]]
+    bad_folders = folders.count("bad")
+    js_bad = sum(1 for lib in diag["javascript"] if lib["status"] != "ok")
+    optional_missing = sum(1 for r in comp["optional"] if not r["installed"])
+    problems = len(net["problems"])
+    by_origin = {key: sum(1 for r in origin_rows if r["origin"] == key) for key in ("web", "file", "env")}
+    if comp["missing"] or js_bad:
+        components = ("err", ngettext("%(num)s missing", "%(num)s missing", comp["missing"] + js_bad))
+    elif comp["stale"]:
+        components = ("warn", _("Install it again"))
+    elif optional_missing:
+        components = ("ok", ngettext("%(num)s optional not installed", "%(num)s optional not installed", optional_missing))
+    else:
+        components = ("ok", _("All installed"))
+    return {
+        "install": ("ok", _("%(version)s · %(time)s running", version=sy["version"],
+                            time=format_duration(sy["uptime_seconds"]))),
+        "server": ("ok", " · ".join(x for x in (sy["os"], ngettext("%(num)s processor", "%(num)s processors", sy["cpus"])
+                                                if sy["cpus"] else "") if x)),
+        "database": (("ok", _("Schema up to date")) if db["schema"] == db["latest"]
+                     else ("err", _("Schema %(have)s, expects %(want)s", have=db["schema"], want=db["latest"]))),
+        "folders": (("err", ngettext("%(num)s with problems", "%(num)s with problems", bad_folders)) if bad_folders
+                    else ("ok", _("%(ok)s of %(total)s fine", ok=len(folders), total=len(folders)))),
+        "network": (("warn", ngettext("%(num)s problem", "%(num)s problems", problems)) if problems
+                    else ("ok", _("No problems"))),
+        "components": components,
+        "startup": ("info", Path(boot_config()["_config_path"]).name if boot_config().get("_config_path") else _("No config.json")),
+        "origin": ("info", ngettext("%(num)s value changed", "%(num)s values changed", len(origin_rows))
+                   if origin_rows else _("Everything at its default value")),
+        "_counts": {"folders": {k: folders.count(k) for k in ("ok", "later", "bad")}, "origins": by_origin,
+                    "optional_missing": optional_missing},
+    }
+
+
+def context(origin_rows: list[dict]) -> dict:
+    diag = collect()
+    tabs = tab_states(diag, origin_rows)
+    return {"diag": diag, "counts": tabs.pop("_counts"), "tabs": tabs}
 
 
 @bp.route("/system/advisories", methods=["POST"])

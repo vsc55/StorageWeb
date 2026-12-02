@@ -14,13 +14,17 @@ from tests.helpers import add_user, last_audit, login
 def test_the_page_shows_each_block(app, admin):
     client, _token = admin
     page = client.get("/admin/settings/system").get_data(as_text=True)
-    for text in ("Esta instalación", f"StorageWeb <strong>{__version__}</strong>", "Se ejecuta como", "Hora del servidor",
+    for text in ("Esta instalación", f"<strong>{__version__}</strong>", "Se ejecuta como", "Hora del servidor",
                  "Sistema operativo", "Esquema", "al día", "Carpetas", "Datos", "Componentes",
                  "Cómo ha llegado esta página", "/admin/settings/system/report?format=txt",
                  "mermaid", "highlight.js", "Dibujar los diagramas Mermaid"):
         assert text in page, text
     assert "Arranque (solo config.json" in page                     # lo de antes sigue
     assert "<legend>Vulnerabilidades</legend>" not in page          # está en Seguridad → Vulnerabilidades
+    # Cada pestaña con su estado y su resumen (forms.js los pinta) y cada tarjeta con su placa
+    assert 'data-tab-state="ok" data-tab-note="Esquema al día" data-tab-state-text="Bien"' in page
+    assert page.count('class="info-plate section-gap"') == 8
+    assert "En marcha" in page and "Se pueden escribir" in page and "Desde la web" in page
 
 
 def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch):
@@ -154,3 +158,25 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert "vulnerabilidad conocida en las bibliotecas instaladas" in overview
     # Solo administradores
     assert app.test_client().post("/admin/settings/system/advisories").status_code in (302, 400, 403)
+
+
+def test_each_tab_says_how_it_is(app):
+    from storageweb.web.views.settings.system import tab_states
+    diag = {"system": {"version": "1.0", "uptime_seconds": 90, "os": "Linux", "cpus": 4},
+            "database": {"schema": 19, "latest": 20},
+            "components": {"missing": 0, "stale": False, "optional": [{"installed": ""}], "required": []},
+            "javascript": [{"status": "ok"}],
+            "network": {"problems": ["Falta la dirección pública"]},
+            "folders": [{"exists": True, "writable": True, "on_demand": False},
+                        {"exists": False, "writable": False, "on_demand": True},
+                        {"exists": False, "writable": False, "on_demand": False}]}
+    with app.test_request_context("/"):
+        tabs = tab_states(diag, [{"origin": "web"}, {"origin": "env"}])
+    assert tabs["database"] == ("err", "Esquema 19, se espera el 20")
+    assert tabs["folders"] == ("err", "1 con problemas")
+    assert tabs["network"] == ("warn", "1 problema")
+    assert tabs["components"] == ("ok", "1 opcional sin instalar")
+    assert tabs["server"] == ("ok", "Linux · 4 procesadores")
+    assert tabs["origin"] == ("info", "2 valores cambiados")
+    assert tabs["_counts"]["folders"] == {"ok": 1, "later": 1, "bad": 1}
+    assert tabs["_counts"]["origins"] == {"web": 1, "file": 0, "env": 1}

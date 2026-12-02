@@ -21,6 +21,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Cambiado
 
 - *Sistema → Información* ya no tiene la pestaña *Vulnerabilidades*, que solo remitía a *Seguridad → Vulnerabilidades*.
+- *Sistema → Información*, más fácil de leer: cada pestaña lleva un punto con su estado (bien, a tener en cuenta, problema) y un resumen de una línea («Esquema al día», «5 de 5 bien», «2 valores cambiados»…), y cada tarjeta empieza con una placa con lo principal en grande (la versión, el identificador del servidor con *Copiar* y el tiempo en marcha; el tamaño y el esquema de la base de datos; cuántas carpetas se pueden escribir…).
 
 ### Corregido
 

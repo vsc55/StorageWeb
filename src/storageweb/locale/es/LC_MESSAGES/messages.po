@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:40+0100\n"
+"POT-Creation-Date: 2026-12-02 18:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1739,7 +1739,7 @@ msgid_plural "%(num)s to look at"
 msgstr[0] "%(num)s para revisar"
 msgstr[1] "%(num)s para revisar"
 
-#: storageweb/core/maintenance.py
+#: storageweb/core/maintenance.py storageweb/web/views/settings/system.py
 #, python-format
 msgid "%(num)s problem"
 msgid_plural "%(num)s problems"
@@ -3824,6 +3824,7 @@ msgstr "Archivo"
 #: storageweb/core/notify/render.py storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/search.html storageweb/web/templates/share.html
 #: storageweb/web/templates/trash_item.html
@@ -4992,6 +4993,7 @@ msgid "Default language"
 msgstr "Idioma por defecto"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Time zone"
 msgstr "Zona horaria"
 
@@ -6911,7 +6913,8 @@ msgid "Anyone with this link can open it:"
 msgstr "Cualquiera con este enlace puede abrirlo:"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/mfa_codes.html storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/mfa_codes.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Copy"
 msgstr "Copiar"
 
@@ -11553,6 +11556,7 @@ msgstr "Nada pospuesto."
 
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "%(ok)s of %(total)s"
 msgstr "%(ok)s de %(total)s"
@@ -15227,6 +15231,18 @@ msgid "Must contain {username}, which is replaced by the user name."
 msgstr "Debe contener {username}, que se sustituye por el nombre de usuario."
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Fine"
+msgstr "Bien"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Worth a look"
+msgstr "A tener en cuenta"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Problem"
+msgstr "Problema"
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "unknown"
 msgstr "desconocido"
 
@@ -15279,6 +15295,14 @@ msgid "Server ID"
 msgstr "Identificador del servidor"
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Running for"
+msgstr "En marcha"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Where the ID comes from"
+msgstr "De dónde sale el identificador"
+
+#: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "Set by the environment variable %(name)s."
 msgstr "Lo fija la variable de entorno %(name)s."
@@ -15300,17 +15324,12 @@ msgid ""
 "It is the same even if the address or the port change: the VS Code extension uses it to know it "
 "is the same server."
 msgstr ""
-"Es el mismo aunque cambien la dirección o el puerto: la extensión de VS Code lo usa para "
-"saber que es el mismo servidor."
+"Es el mismo aunque cambien la dirección o el puerto: la extensión de VS Code lo usa para saber "
+"que es el mismo servidor."
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Runs as"
 msgstr "Se ejecuta como"
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "%(time)s running"
-msgstr "%(time)s en marcha"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Process"
@@ -15328,6 +15347,14 @@ msgid "Operating system"
 msgstr "Sistema operativo"
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Server time"
+msgstr "Hora del servidor"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Kernel"
+msgstr "Núcleo"
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Processors"
 msgstr "Procesadores"
 
@@ -15341,30 +15368,12 @@ msgid "Memory"
 msgstr "Memoria"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Server time"
-msgstr "Hora del servidor"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Authenticator app codes depend on it: if it is wrong, they fail."
 msgstr "Los códigos de la app de verificación dependen de ella: si está mal, fallan."
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Backups and maintenance"
 msgstr "Copias y mantenimiento"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Engine"
-msgstr "Motor"
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "mode %(mode)s"
-msgstr "modo %(mode)s"
-
-#: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "%(size)s in the WAL journal"
-msgstr "%(size)s en el diario WAL"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Schema"
@@ -15381,8 +15390,38 @@ msgid "this version expects %(num)s"
 msgstr "esta versión espera la %(num)s"
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Engine"
+msgstr "Motor"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Journal"
+msgstr "Diario"
+
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "mode %(mode)s"
+msgstr "modo %(mode)s"
+
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "%(size)s in the WAL journal"
+msgstr "%(size)s en el diario WAL"
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Where StorageWeb writes on this server. The free space is shown once per disk."
 msgstr "Dónde escribe StorageWeb en este servidor. El espacio libre sale una vez por disco."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Writable"
+msgstr "Se pueden escribir"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Created when needed"
+msgstr "Se crean al hacer falta"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "With problems"
+msgstr "Con problemas"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Free"
@@ -15414,21 +15453,20 @@ msgid "How this page arrived"
 msgstr "Cómo ha llegado esta página"
 
 #: storageweb/web/templates/admin/settings/system.html
-#, python-format
-msgid "public address %(url)s"
-msgstr "dirección pública %(url)s"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Your address"
 msgstr "Tu dirección"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "behind a proxy"
-msgstr "detrás de proxy"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Problems"
 msgstr "Problemas"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Public address"
+msgstr "Dirección pública"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Behind a proxy"
+msgstr "Detrás de un proxy"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Components"
@@ -15451,6 +15489,14 @@ msgid ""
 msgstr ""
 "StorageWeb no está instalado como paquete (se ejecuta desde el código sin pip install): no se "
 "pueden listar las bibliotecas que necesita."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Needed"
+msgstr "Necesarias"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Optional"
+msgstr "Opcionales"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "For"
@@ -15490,32 +15536,32 @@ msgid "Startup (config.json or environment only, requires restarting the service
 msgstr "Arranque (solo config.json o entorno; requiere reiniciar el servicio)"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Configuration file"
-msgstr "Fichero de configuración"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Listening on"
 msgstr "Escucha"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Maximum per request"
-msgstr "Máximo por petición"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "each part of an upload and the upload without JavaScript"
-msgstr "cada parte de una subida y la subida sin JavaScript"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Secure cookie (HTTPS)"
-msgstr "Cookie segura (HTTPS)"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Settings profile"
 msgstr "Perfil de ajustes"
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Maximum per request"
+msgstr "Máximo por petición"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Configuration file"
+msgstr "Fichero de configuración"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Secure cookie (HTTPS)"
+msgstr "Cookie segura (HTTPS)"
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "settings_profile: the set of settings saved from the web that this instance uses"
 msgstr "settings_profile: el juego de ajustes guardados desde la web que usa esta instancia"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "each part of an upload and the upload without JavaScript"
+msgstr "cada parte de una subida y la subida sin JavaScript"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Other profiles in this database (other instances can use them with settings_profile):"
@@ -15555,6 +15601,14 @@ msgstr "Perfil de ajustes web: %(profile)s."
 #, python-format
 msgid "Last change from the web: %(date)s by %(user)s."
 msgstr "Último cambio desde la web: %(date)s por %(user)s."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "From the web"
+msgstr "Desde la web"
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Environment"
+msgstr "Entorno"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Setting"
@@ -17719,6 +17773,80 @@ msgstr "Selecciona al menos una sesión."
 #: storageweb/web/views/settings/sessions.py
 msgid "Close all sessions"
 msgstr "Cerrar todas las sesiones"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s missing"
+msgid_plural "%(num)s missing"
+msgstr[0] "Falta %(num)s"
+msgstr[1] "Faltan %(num)s"
+
+#: storageweb/web/views/settings/system.py
+msgid "Install it again"
+msgstr "Hay que volver a instalarlo"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s optional not installed"
+msgid_plural "%(num)s optional not installed"
+msgstr[0] "%(num)s opcional sin instalar"
+msgstr[1] "%(num)s opcionales sin instalar"
+
+#: storageweb/web/views/settings/system.py
+msgid "All installed"
+msgstr "Todo instalado"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(version)s · %(time)s running"
+msgstr "%(version)s · %(time)s en marcha"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s processor"
+msgid_plural "%(num)s processors"
+msgstr[0] "%(num)s procesador"
+msgstr[1] "%(num)s procesadores"
+
+#: storageweb/web/views/settings/system.py
+msgid "Schema up to date"
+msgstr "Esquema al día"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "Schema %(have)s, expects %(want)s"
+msgstr "Esquema %(have)s, se espera el %(want)s"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s with problems"
+msgid_plural "%(num)s with problems"
+msgstr[0] "%(num)s con problemas"
+msgstr[1] "%(num)s con problemas"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(ok)s of %(total)s fine"
+msgstr "%(ok)s de %(total)s bien"
+
+#: storageweb/web/views/settings/system.py
+msgid "No problems"
+msgstr "Sin problemas"
+
+#: storageweb/web/views/settings/system.py
+msgid "No config.json"
+msgstr "Sin config.json"
+
+#: storageweb/web/views/settings/system.py
+#, python-format
+msgid "%(num)s value changed"
+msgid_plural "%(num)s values changed"
+msgstr[0] "%(num)s valor cambiado"
+msgstr[1] "%(num)s valores cambiados"
+
+#: storageweb/web/views/settings/system.py
+msgid "Everything at its default value"
+msgstr "Todo con su valor predeterminado"
 
 #: storageweb/web/views/settings/system.py
 msgid "A check is already running."

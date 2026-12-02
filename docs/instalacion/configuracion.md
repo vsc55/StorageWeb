@@ -22,7 +22,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 - **Vuelta atrás completa:** *Sistema → Información → Restablecer todos los ajustes web* o `storageweb-admin settings-reset` descartan los ajustes web; lo que fijan `config.json` y el entorno no cambia.
 - **Secretos:** el `client_secret` de Entra ID nunca se muestra. Si dejas el campo vacío, se conserva el actual.
 
-*Sistema → Información* empieza por lo que se pregunta primero cuando algo falla:
+*Sistema → Información* empieza por lo que se pregunta primero cuando algo falla. Cada pestaña dice cómo está (un punto verde, naranja o rojo) y lo resume en una línea, para ver qué mirar sin abrirlas; cada tarjeta empieza con lo principal en grande:
 
 - **Esta instalación:** la versión, el **identificador del servidor** ([`server.instance_id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
 - **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la app de verificación dependen de ella.

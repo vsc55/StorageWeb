@@ -566,6 +566,32 @@
       b.className = "tab";
       b.setAttribute("role", "tab");
       b.textContent = legend ? legend.textContent : String(i + 1);
+      // Cómo está lo de la pestaña (data-tab-state: ok|warn|err|info, con su texto para el lector de pantalla) y un
+      // resumen de una línea (data-tab-note), para ver qué mirar sin abrirla (Sistema → Información)
+      var state = panel.getAttribute("data-tab-state");
+      if (state) {
+        var dot = document.createElement("span");
+        dot.className = "tab-state is-" + state;
+        var said = panel.getAttribute("data-tab-state-text");
+        if (said) {
+          dot.title = said;
+          var hidden = document.createElement("span");
+          hidden.className = "sr-only";
+          hidden.textContent = said;
+          dot.appendChild(hidden);
+        } else {
+          dot.setAttribute("aria-hidden", "true");
+        }
+        b.appendChild(dot);
+      }
+      var note = panel.getAttribute("data-tab-note");
+      if (note) {
+        var line = document.createElement("span");
+        line.className = "tab-note";
+        line.textContent = note;
+        line.title = note;              // si no cabe, se corta con «…»: entero al pasar el ratón
+        b.appendChild(line);
+      }
       // Lo que no se puede usar en este servidor (un método de inicio de sesión: data-tab-unavailable, con el
       // porqué): un icono pequeño de prohibido y el porqué al pasar el ratón
       var unavailable = panel.getAttribute("data-tab-unavailable");
