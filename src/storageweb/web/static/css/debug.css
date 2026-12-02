@@ -37,3 +37,33 @@
 .sw-dev-table tr:hover .sw-dev-row-copy, .sw-dev-row-copy:focus-visible { opacity: 1; }
 .sw-dev-row-copy:hover { color: #fff; background: #1f2937; }
 @media (max-width: 760px) { .sw-dev-pill, .sw-dev-panel { left: 10px; } }
+/* Avisos en la píldora (consultas repetidas, muchas o lentas, textos sin traducir, componentes sin preparar): ámbar
+   oscuro también en el tema oscuro, donde la píldora normal ya es ámbar */
+.sw-dev-pill.has-warn, [data-theme] .sw-dev-pill.has-warn { background: #b45309 !important; color: #fff !important;
+  box-shadow: 0 0 0 2px #fbbf24, 0 2px 8px rgba(0, 0, 0, .25); }
+/* Filas en ámbar (una consulta lenta, un aviso), filas que señalan elementos de la página */
+.sw-dev-table tr.is-warn td { color: #fbbf24; }
+.sw-dev-table tr.has-targets { cursor: pointer; }
+.sw-dev-table tr.has-targets:hover td { background: #1f2937; }
+.sw-dev-note { color: #9ca3af; margin: 8px 0 4px; }
+.sw-dev-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.sw-dev-btn { border: 1px solid #374151; background: #1f2937; color: #e5e7eb; font: inherit; padding: 3px 10px;
+  border-radius: 6px; cursor: pointer; }
+.sw-dev-btn:hover { border-color: #4f8af7; }
+.sw-dev-btn.is-on { background: #4f8af7; border-color: #4f8af7; color: #fff; }
+/* Las peticiones del servidor: una línea por petición; abierta, lo que dejó */
+.sw-dev-req { border-bottom: 1px solid #1f2937; }
+.sw-dev-req > summary { cursor: pointer; padding: 3px 0; white-space: pre-wrap; word-break: break-word; }
+.sw-dev-req > summary.is-warn { color: #fbbf24; }
+.sw-dev-req > summary.is-bad { color: #f87171; }
+.sw-dev-req-body { padding: 4px 0 10px 14px; }
+/* ¿De dónde sale este estilo?: cada regla (fichero, selector) con sus propiedades; tachado, lo que pisa otra */
+.sw-dev-rules { display: flex; flex-direction: column; gap: 8px; }
+.sw-dev-rule { border-left: 2px solid #374151; padding-left: 8px; }
+.sw-dev-rule:last-child { border-left-color: #4f8af7; }
+.sw-dev-rule-head { color: #9ca3af; }
+.sw-dev-rule-sel { color: #93c5fd; }
+.sw-dev-prop { padding-left: 12px; }
+.sw-dev-prop.is-over { color: #6b7280; text-decoration: line-through; }
+/* El elemento señalado en la página (componentes, textos, accesibilidad, el inspector) */
+.sw-dev-outline { outline: 2px solid #f79009 !important; outline-offset: 2px !important; }

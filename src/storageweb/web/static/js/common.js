@@ -7,7 +7,12 @@
   // Traducciones: el servidor entrega {texto_fuente: traducción} en <script id="i18n-messages">
   var MESSAGES = {};
   try { MESSAGES = JSON.parse(document.getElementById("i18n-messages").textContent); } catch (e) { MESSAGES = {}; }
+  // Los que no están en el catálogo (sin traducir o sin registrar en web/js_messages.py), en otro idioma que el
+  // inglés: los enseña el panel de desarrollo (debug.js, pestaña Textos)
+  var MISSING = {};
+  var SOURCE = (document.documentElement.lang || "en").slice(0, 2) === "en";
   function t(message, params) {
+    if (!SOURCE && !(message in MESSAGES)) MISSING[message] = true;
     var text = MESSAGES[message] || message;
     return text.replace(/%\((\w+)\)s/g, function (m, key) {
       return params && params[key] !== undefined ? params[key] : m;
@@ -95,6 +100,7 @@
   }
 
   window.SW = {
+    tMissing: function () { return Object.keys(MISSING); },   // los textos de SW.t sin traducción
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger,

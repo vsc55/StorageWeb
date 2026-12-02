@@ -23,8 +23,27 @@ Con `--dev`, cada página deja en la **consola del navegador** un grupo plegado 
 (`static/js/debug.js`): la aplicación y su versión (también Python y Flask), la vista y la ruta, la persona con su rol y
 sus permisos, el idioma, el tema y el perfil de ajustes, lo que tardó el servidor y los tiempos del navegador (primer
 byte, DOM listo, carga completa) y una tabla con cada script y hoja de estilos (tiempo, tamaño, si vino de la caché).
-Queda en `SW.debug` para mirarlo a mano. La respuesta lleva además `Server-Timing` (en *Red → Tiempos*). Sin `--dev`
-no se añade nada: la versión no se enseña.
+Queda en `SW.debug` para mirarlo a mano (`SW.debug.help()`). La respuesta lleva además `Server-Timing` (en *Red →
+Tiempos*). Sin `--dev` no se añade nada: la versión no se enseña.
+
+La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un panel con pestañas:
+
+| Pestaña | Qué enseña |
+|---|---|
+| Página | La vista, las plantillas, la persona, el idioma; el tiempo del servidor **partido** (SQL, plantillas, la vista y lo demás), los avisos y los tiempos del navegador |
+| SQL | Cada consulta con lo que tardó (hasta la primera fila) y sus parámetros; arriba, las **repetidas** (la misma consulta varias veces: ¿una por fila?); en ámbar, las de 20 ms o más |
+| Servidor | Las últimas 60 peticiones al servidor, **también las de detrás** (las acciones que no recargan, las filas de una tabla, los envíos que redirigen): cada una con su estado, tiempo y consultas, y lo que dejó: los **eventos de auditoría**, las **notificaciones** puestas en cola, los mensajes del **log** y los textos sin traducir |
+| Sesión | Lo que hay en la sesión de Flask, con los secretos tapados (tokens, códigos, el identificador de la sesión…) |
+| Ajustes | En una página de ajustes, cada campo con su valor, su **origen** (de serie, web, config.json o entorno) y si está bloqueado |
+| Peticiones · Navegación · Errores | Cada `fetch`, cada navegación sin recargar, los errores de JavaScript, promesas y CSP |
+| Componentes | Los componentes registrados (`SW.component`) con cuántos elementos tienen y cuántos sin preparar; pasando el ratón, se señalan en la página |
+| Estilos | «¿De dónde sale este estilo?»: elige un elemento y salen las reglas que le aplican, de qué fichero, con su especificidad y en el orden en que ganan; tachado, lo que pisa otra |
+| Textos | Los textos que salen **sin traducir** en esta página (del servidor y de `SW.t`), señalados en la página |
+| Accesibilidad | Lo básico: botones y enlaces sin nombre, imágenes sin `alt`, campos sin etiqueta, ids repetidos |
+| Ver como | Otro tema (solo esta página), otro idioma (`?_lang=en`, se recuerda hasta «El de siempre») y otros anchos (en una ventana aparte) |
+| Datos · Almacenamiento · SW | Los bloques JSON de la página, lo que guarda en `localStorage` y las ayudas `SW` |
+
+La píldora **avisa sin abrirla**: en rojo si hay errores; en ámbar si hay consultas repetidas, más de 40 o una respuesta de más de 500 ms, textos sin traducir o componentes sin preparar (el porqué, al pasar el ratón). Lo del servidor lo recoge `web/devtools.py`, que solo instala `serve --dev`; `/_dev/requests` solo contesta desde el propio equipo.
 
 ## Dependencias fijadas
 

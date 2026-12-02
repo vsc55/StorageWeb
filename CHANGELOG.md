@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Más herramientas de desarrollo** (`serve --dev`, el panel de la píldora DEV): el tiempo del servidor partido (SQL, plantillas, la vista), las consultas con su tiempo y sus parámetros y las **repetidas**, las últimas peticiones al servidor (también las de detrás) con los eventos de auditoría, las notificaciones y el log que dejaron, la sesión, los ajustes de la página con su origen, los componentes, «¿de dónde sale este estilo?», los textos sin traducir, lo básico de accesibilidad y «ver como» (tema, idioma, ancho). La píldora se pone en ámbar con avisos. Lo del servidor está en `web/devtools.py`, que solo instala `serve --dev`.
+
 ## [0.7.0] - 2026-12-02
 
 ### Notas de actualización

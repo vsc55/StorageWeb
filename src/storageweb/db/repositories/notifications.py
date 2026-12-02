@@ -10,6 +10,16 @@ from ..connection import now_iso
 STATES = ("pending", "sent", "failed", "skipped")
 
 
+# Quien quiere saber de cada notificación apuntada (en desarrollo, el panel: web/devtools.py). No debe fallar
+WATCHERS: list = []
+
+
+def watch(fn):
+    if fn not in WATCHERS:
+        WATCHERS.append(fn)
+    return fn
+
+
 def add(conn: Connection, event: str, channel: str, audience: str, payload: dict, *, user_id: int | None = None,
         ref: str | None = None, commit: bool = True) -> int:
     cur = conn.execute("""INSERT INTO notifications (created_at, event, channel, audience, user_id, ref, payload)
@@ -17,6 +27,11 @@ def add(conn: Connection, event: str, channel: str, audience: str, payload: dict
                        (now_iso(), event, channel, audience, user_id, ref, json.dumps(payload, ensure_ascii=False)))
     if commit:
         conn.commit()
+    for fn in WATCHERS:
+        try:
+            fn(event, channel, audience, user_id)
+        except Exception:      # noqa: BLE001 (quien mira no rompe el envío)
+            pass
     return cur.lastrowid
 
 

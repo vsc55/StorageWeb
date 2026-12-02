@@ -77,9 +77,11 @@ def write_lock(conn: sqlite3.Connection):
         conn.commit()
 
 
-def connect(db_path: str) -> sqlite3.Connection:
+def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection) -> sqlite3.Connection:
+    """La conexión a la base de datos. ``factory``: otra clase de conexión (en desarrollo, la que cronometra cada
+    consulta: ``web/devtools.TimedConnection``)."""
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10)
+    conn = sqlite3.connect(db_path, timeout=10, factory=factory)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")

@@ -59,6 +59,10 @@ def cmd_serve(args) -> int:
         # Con el recargador, este proceso solo vigila los cambios: el que atiende es el hijo (WERKZEUG_RUN_MAIN)
         if args.no_reload or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
             start_scheduler(app)
+        # Las herramientas de desarrollo del servidor (lo de cada petición para debug.js): antes de la primera petición
+        from ..web.devtools import init_devtools
+        app.debug = True
+        init_devtools(app)
         cfg_file = Path(args.config) if args.config else default_config_path()
         templates = Path(app.root_path) / app.template_folder
         catalogs = Path(i18n.LOCALE_DIR).rglob("*.po")

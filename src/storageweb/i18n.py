@@ -115,13 +115,36 @@ def from_environment(default: str = DEFAULT_LOCALE) -> str:
 
 # --------------------------------------------------------------------------- traducción
 
+# En desarrollo (web/devtools.py): a quién avisar de un texto que sale sin traducir
+_missing = None
+
+
+def on_missing(fn) -> None:
+    """``fn(texto)`` cuando se pide un texto que no está en el catálogo del idioma de ahora (no el inglés)."""
+    global _missing
+    _missing = fn
+
+
+def _check(message: str, key=None) -> None:
+    locale = get_locale()
+    if locale == SOURCE_LOCALE:
+        return
+    catalog = getattr(translations(locale), "_catalog", None)
+    if catalog is not None and (key if key is not None else message) not in catalog:
+        _missing(message)
+
+
 def gettext(message: str, **params) -> str:
     text = translations(get_locale()).gettext(message)
+    if _missing is not None:
+        _check(message)
     return text % params if params else text
 
 
 def ngettext(singular: str, plural: str, num: int, **params) -> str:
     text = translations(get_locale()).ngettext(singular, plural, num)
+    if _missing is not None:
+        _check(singular, (singular, 0))
     return text % {"num": num, **params}
 
 
@@ -132,10 +155,14 @@ def lazy_gettext(message: str, **params) -> LazyProxy:
 
 def raw_gettext(message: str) -> str:
     """Sin formatear: para Jinja (``newstyle``), que formatea y escapa los parámetros."""
+    if _missing is not None:
+        _check(message)
     return translations(get_locale()).gettext(message)
 
 
 def raw_ngettext(singular: str, plural: str, num: int) -> str:
+    if _missing is not None:
+        _check(singular, (singular, 0))
     return translations(get_locale()).ngettext(singular, plural, num)
 
 

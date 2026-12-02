@@ -109,10 +109,10 @@ def init_templating(app: Flask) -> None:
             return None
         import platform  # noqa: PLC0415
         from importlib.metadata import version  # noqa: PLC0415
+        from .devtools import page_info  # noqa: PLC0415
         user = g.get("user")
         started = g.get("sw_started")
-        sql = g.get("sw_sql", [])
-        return {"server": {"templates": g.get("sw_templates", []), "sql_count": len(sql), "sql": sql[:150]},
+        return {"server": page_info(),
                 "app_name": settings()["app_name"], "version": __version__, "python": platform.python_version(),
                 "flask": version("flask"), "method": request.method, "path": request.full_path.rstrip("?"),
                 "endpoint": request.endpoint or "", "view_args": request.view_args or {},
@@ -122,14 +122,6 @@ def init_templating(app: Flask) -> None:
                          "permissions": sorted(permissions.permissions_for(user, settings()))} if user else None}
 
     app.jinja_env.globals["dev_info"] = dev_info
-
-    # En desarrollo, las plantillas de la petición (debug.js). app.debug se pone después (serve --dev: app.run)
-    from flask import before_render_template  # noqa: PLC0415
-
-    def note_template(sender, template, context, **_extra):
-        if sender.debug:
-            g.setdefault("sw_templates", []).append(template.name)
-    before_render_template.connect(note_template, app, weak=False)
 
     @app.context_processor
     def inject_globals():
