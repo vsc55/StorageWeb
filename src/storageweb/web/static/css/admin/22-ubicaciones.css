@@ -1,0 +1,158 @@
+/* Sistema → Almacenamiento externo (admin/locations/): la lista de ubicaciones como tarjetas con su estado, la rejilla
+   de tipos para crear una y la ficha en dos columnas (el formulario y, al lado, un resumen). Parte de los estilos de
+   administración: los ficheros de css/admin/ se cargan todos y en su orden (base.html) */
+/* El icono del tipo (lo declara su esquema: LocationSchema.icon) */
+.loc-type { flex: none; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
+.loc-type .icon { width: 20px; height: 20px; }
+
+/* La lista: una tarjeta por ubicación */
+.loc-list { display: flex; flex-direction: column; gap: 10px; }
+.loc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 16px 18px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); }
+.loc-card.is-bad { border-color: var(--danger-line); }
+.loc-main { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.loc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.loc-title strong { font-size: 15px; }
+.loc-main code { overflow-wrap: anywhere; }
+.loc-state { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.loc-error { overflow-wrap: anywhere; }
+.loc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-left: auto; }
+.loc-test { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; border-radius: 999px; font-size: 12.5px;
+  white-space: nowrap; background: var(--surface-head); color: var(--muted); }
+.loc-test.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.loc-test.is-bad { background: var(--err-bg); color: var(--danger); }
+/* El espacio (admin/locations/_status.html): la barra en tres partes —lo de StorageWeb, lo de otros y lo libre—, en
+   ámbar al llenarse y en rojo con poco espacio; los anchos los pone common.js de data-percent (la CSP no deja style=) */
+.loc-space { display: flex; flex-direction: column; gap: 5px; width: 100%; min-width: 200px; }
+.loc-space-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.loc-stack { display: flex; height: 8px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
+.loc-stack > span { display: block; height: 100%; }
+.loc-stack .is-ours, .loc-legend .is-ours { background: var(--primary-ink); }
+.loc-stack .is-others, .loc-legend .is-others { background: color-mix(in srgb, var(--primary) 45%, var(--surface)); }
+.loc-stack .is-used, .loc-legend .is-used { background: var(--primary); }
+.loc-stack.is-filling .is-ours, .loc-stack.is-filling .is-used { background: var(--warn-bar); }
+.loc-stack.is-filling .is-others { background: color-mix(in srgb, var(--warn-bar) 45%, var(--surface)); }
+.loc-stack.is-low .is-ours, .loc-stack.is-low .is-used { background: var(--danger-solid); }
+.loc-stack.is-low .is-others { background: color-mix(in srgb, var(--danger-solid) 40%, var(--surface)); }
+.loc-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); }
+.loc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.loc-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.loc-legend .is-free { background: var(--line-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.loc-space-note { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.loc-level { font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.loc-level.is-low { background: var(--err-bg); color: var(--danger); }
+.loc-level.is-filling { background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface)); color: var(--fg); }
+
+/* Nueva ubicación: la rejilla de tipos */
+.loc-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.loc-type-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--fg); text-decoration: none; }
+.loc-type-card:hover { text-decoration: none; border-color: var(--primary); background: var(--surface-hover); }
+.loc-type-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.loc-type-text strong { font-size: 15px; }
+.loc-type-label { font-size: 12.5px; color: var(--primary-ink); }
+
+/* La ficha: el formulario y el resumen al lado (debajo en pantallas estrechas) */
+.loc-edit.has-aside { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.loc-edit-main { flex: 999 1 480px; min-width: 0; }
+.loc-aside { flex: 1 1 280px; max-width: 380px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
+.loc-box { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); }
+.loc-box:first-child { background: var(--surface-head); }
+.loc-box.is-ok { border-color: var(--ok-dot); }
+.loc-box.is-bad { border-color: var(--danger-line); }
+.loc-box form { margin: 0; }
+.loc-aside-head { display: flex; gap: 10px; align-items: center; }
+.loc-aside-head > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.loc-aside-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.loc-address { overflow-wrap: anywhere; }
+.loc-uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.loc-uses li { display: flex; gap: 8px; align-items: center; }
+.loc-uses .icon { color: var(--muted); }
+@media (max-width: 760px) { .loc-aside { position: static; max-width: none; } }
+/* El formulario de la ficha: cada sección con su cabecera gris y las casillas con la ayuda debajo */
+.loc-section { padding: 0; overflow: hidden; }
+.loc-section-head { margin: 0; padding: 12px 16px; font-size: 15px; font-weight: 600; background: var(--surface-head);
+  border-bottom: 1px solid var(--line); }
+.loc-section-body { padding: 16px; }
+.loc-check > span { display: flex; flex-direction: column; gap: 2px; }
+.loc-check > span > small { font-size: 12.5px; }
+/* Los botones de guardar y probar del panel: sin cambios, «Probar ahora»; con cambios, los de guardar
+   (admin/location-form.js pone .is-watched y .is-changed; sin JS se ven todos) */
+.loc-buttons { display: flex; flex-direction: column; gap: 8px; }
+.loc-buttons-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.loc-edit.is-watched:not(.is-changed) .is-when-changed,
+.loc-edit.is-changed .is-when-saved { display: none; }
+/* La caja «Espacio» de la ficha: lo libre en grande, la barra, lo que ocupa cada carpeta y el aviso de la ubicación */
+.loc-space-box .loc-stack { height: 10px; }
+.loc-space-box.is-low { border-color: var(--danger-line); background: color-mix(in srgb, var(--err-bg) 35%, var(--surface)); }
+.loc-space-box.is-filling { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.loc-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.loc-big > strong { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.loc-space-sub { font-size: 13px; margin-top: 4px; }
+.loc-folders li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 6px 0;
+  border-top: 1px solid var(--line-soft); }
+.loc-folders li > .icon { margin-top: 2px; }
+.loc-folder-name { display: flex; flex-direction: column; min-width: 0; }
+.loc-folder-size { white-space: nowrap; text-align: right; }
+.loc-threshold { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-top: 4px; }
+.loc-threshold-row { display: flex; align-items: center; gap: 6px; }
+.loc-threshold input { width: 80px; }
+/* El estado de la ubicación (core/location_modes): la etiqueta, la tarjeta atenuada en mantenimiento, la caja de la
+   ficha y el diálogo para cambiarlo */
+.loc-mode { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px 1px 6px; border-radius: 999px;
+  white-space: nowrap; background: var(--surface-head); color: var(--muted); }
+.loc-mode.is-maintenance { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
+.loc-mode.is-read_only { background: var(--primary-soft); color: var(--primary-ink); }
+.loc-mode.is-active { background: var(--ok-bg); color: var(--ok-fg); }
+.loc-card.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); background: var(--surface-head); }
+.loc-card.is-maintenance .loc-type, .loc-card.is-maintenance .loc-state { opacity: .6; }
+.loc-card.is-read_only { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.loc-mode-text { overflow-wrap: anywhere; }
+.loc-mode-box.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.loc-mode-box.is-read_only { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.loc-mode-dialog .sw-modal-title { margin: 0; }
+.loc-mode-dialog label { display: flex; flex-direction: column; gap: 4px; }
+.loc-mode-choices { display: flex; flex-direction: column; gap: 8px; }
+.loc-mode-dialog .loc-mode-choice { flex-direction: row; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer; }
+.loc-mode-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.loc-mode-choice input { margin-top: 3px; }
+.loc-mode-choice > span { display: flex; flex-direction: column; gap: 2px; }
+/* La cabecera de la lista: «Probar todas» y «Nueva ubicación» */
+.loc-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Explorar una ubicación (admin/locations/explore.html): la raíz agrupada por para qué es cada carpeta, la tabla de
+   dentro, la etiqueta de cada una y los estados (en mantenimiento, sin conexión) */
+.ex-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 10px 2px 7px; border-radius: 999px;
+  white-space: nowrap; background: var(--surface-head); color: var(--muted); }
+.ex-chip.is-share, .ex-chip.is-homes, .ex-chip.is-contains { background: var(--primary-soft); color: var(--primary-ink); }
+.ex-chip.is-offsite { background: var(--ok-bg); color: var(--ok-fg); }
+.ex-chip.is-orphan, .ex-chip.is-home_orphan { background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface)); color: var(--fg); }
+.ex-warn { color: color-mix(in srgb, var(--warn-bar) 75%, var(--fg)); }
+.ex-group { padding: 0; overflow: hidden; }
+.ex-group + .ex-group { margin-top: 12px; }
+.ex-group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: var(--surface-head);
+  border-bottom: 1px solid var(--line); }
+.ex-group-head > .muted { margin-left: auto; }
+.ex-group.is-orphan { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.ex-group.is-orphan .ex-group-head { background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
+.ex-lines { list-style: none; margin: 0; padding: 0 16px; }
+.ex-lines li { display: flex; align-items: center; gap: 12px; padding: 8px 0; flex-wrap: wrap; }
+.ex-lines li + li { border-top: 1px solid var(--line-soft); }
+.ex-lines .ex-name { flex: 1 1 200px; }
+.ex-note { flex: 0 1 auto; }
+.ex-size { min-width: 90px; text-align: right; white-space: nowrap; }
+.ex-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.ex-icon { color: var(--folder-stroke); flex: none; }
+.ex-icon.is-locked, .ex-icon.is-file { color: var(--muted); }
+.ex-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.ex-table tr.is-orphan { background: color-mix(in srgb, var(--warn-bar) 6%, var(--surface)); }
+.ex-state { display: flex; gap: 14px; align-items: flex-start; }
+.ex-state > .icon { width: 22px; height: 22px; flex: none; }
+.ex-state.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.ex-state.is-maintenance > .icon { color: var(--warn-bar); }
+.ex-state.is-bad { border-color: var(--danger-line); }
+.ex-state.is-bad > .icon { color: var(--danger); }
+.ex-state p { margin: 6px 0 0; }
+.ex-delete label { display: flex; flex-direction: column; gap: 6px; }

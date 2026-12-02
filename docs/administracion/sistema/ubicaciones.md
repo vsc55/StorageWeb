@@ -78,10 +78,54 @@ flowchart LR
     M --> DISCO
 ```
 
-1. **Nueva ubicación** del tipo que sea (S3, SMB, SFTP, WebDAV, FTP, Azure), con sus datos y credenciales.
-2. **Guardar y probar la conexión**: comprueba que se puede listar la raíz.
+1. **Nueva ubicación**: primero se elige el tipo en una rejilla (SMB, SFTP, S3, Azure, WebDAV, FTP, cada uno con para qué sirve y, si lo necesita, el paquete opcional que hay que instalar) y luego se rellenan sus datos y credenciales.
+2. **Guardar y probar** (en la caja *Última prueba* de la derecha; la ficha no tiene otra barra de guardar): guarda y comprueba que se puede listar la raíz. Después, *Probar ahora* vuelve a probar lo guardado; si cambias algo, en su lugar aparecen *Guardar y probar* y *Descartar*. Lo que escribes aquí no queda como borrador de ajustes: si sales con cambios sin guardar, se pregunta antes.
 3. En *Acceso → Carpetas compartidas*, elige la ubicación en **Dónde están los archivos** y pon la **ruta dentro de ella** (`contabilidad`, `proyectos/2026`; vacía = su raíz).
 4. Para las carpetas personales: *Acceso → Carpetas personales → Dónde están las carpetas personales*, con una plantilla relativa como `homes/{username}`.
+
+La **lista** enseña cada ubicación en una tarjeta: su tipo, la dirección completa, qué carpetas la usan (con su enlace), la **última prueba** (conecta o falla, hace cuánto, y el motivo) y el **espacio**; arriba, cuántas hay, cuántas se usan, cuántas tienen problemas, cuántas están sin probar, cuántas tienen poco espacio y lo libre en total de las que lo dicen. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). La **ficha** de una ubicación tiene el formulario y, al lado, un resumen: la dirección completa, la última prueba con *Probar ahora*, quién la usa y el espacio.
+
+Nada de eso conecta al abrir la página: la última prueba la apuntan el botón *Probar* y las tareas de mantenimiento que ya prueban las ubicaciones (*Monitorización*, *Espacio del almacenamiento*), y el espacio, *Probar* y la tarea diaria *Espacio del almacenamiento*.
+
+### Espacio
+
+Cada ubicación dice cuánto espacio tiene si su protocolo lo permite:
+
+| Tipo | Qué se sabe |
+|---|---|
+| SMB | Total y libre del recurso para esa cuenta (con sus cuotas). |
+| SFTP | Total y libre, si el servidor tiene la extensión `statvfs@openssh.com` (OpenSSH y la mayoría de los NAS); si no, «este servidor no informa del espacio». |
+| WebDAV | Lo libre y lo usado de las propiedades de cuota (RFC 4331: Nextcloud, ownCloud, Apache, IIS); sin cuota, no se sabe. |
+| S3, Azure | Sin límite de espacio: el proveedor cobra por lo que se guarda. |
+| FTP | Nada: no hay un comando estándar. |
+
+La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La caja *Espacio* de la ficha añade el **ritmo** de los últimos 7 días («+4 GB al día · se llenaría en unos 10 meses») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena.
+
+**Avisar cuando el espacio libre baje del …%** (en la caja *Espacio*, `low_space_percent`, 10 por defecto, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
+
+### Explorar
+
+**Explorar** (en la tarjeta de la lista y arriba en la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, agrupado: carpetas compartidas, las que contienen carpetas de StorageWeb, carpetas personales, copias fuera del servidor, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba…) y archivos sueltos. Dentro de una carpeta, una tabla con su tamaño y fecha.
+
+- **Solo para ver**: los archivos no se abren ni se descargan desde aquí; para eso está su carpeta compartida, con sus permisos.
+- **Las carpetas personales** enseñan solo el nombre y lo que ocupan: nunca se entra en ellas. Las que no son de ninguna cuenta (una cuenta borrada) salen como *carpeta personal de una cuenta que ya no existe*.
+- **Tamaños**: los que ya midieron las cuotas o el botón **Medir** (una carpeta, como mucho 20 segundos; *Medir todo*, las de la carpeta abierta, como mucho un minuto entre todas; lo que no dé tiempo sale como «al menos …»). Nada se recorre sin pedirlo.
+- **Borrar…** solo aparece en las carpetas que no usa nadie: pide **escribir su nombre**, no pasa por la papelera (no es de ninguna carpeta de StorageWeb) y se hace en segundo plano, con su barra; justo antes de borrar se vuelve a comprobar que sigue sin usarla nadie.
+- Cada carpeta que se abre queda en la auditoría (`location_browsed`), y cada borrado como `location_folder_deleted`. En mantenimiento no se explora.
+
+### Solo lectura y mantenimiento
+
+Con **Estado…** (en la tarjeta de la lista, o *Cambiar…* en la caja *Estado* de la ficha) una ubicación pasa a:
+
+| Estado | Qué pasa |
+|---|---|
+| **Activa** | Como siempre. |
+| **Solo lectura** | Sus carpetas se ven y se descargan, pero no se escribe nada: para migrar los datos o copiarlos sin que nadie los cambie mientras tanto. |
+| **En mantenimiento** | Sus carpetas no se abren (la web enseña el mensaje; WebDAV, la API y la extensión de VS Code reciben 503 [`location_maintenance`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada) y StorageWeb no se conecta a ella: las tareas (monitorización, espacio, copia fuera del servidor) la saltan y no avisan de que falla ni de que le queda poco espacio. *Probar* sigue funcionando, a mano, para saber si ya está bien. |
+
+Se puede poner un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. *Reactivar* lo hace en el momento. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
+
+No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 
 ![Sistema → Almacenamiento externo con una ubicación SMB](../../img/admin/ubicaciones.webp)
 

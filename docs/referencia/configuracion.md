@@ -101,6 +101,9 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].name` | | | Sí | | Identificador: letras, números, `_` y `-`. |
 | `storage.locations[].label` | | | Sí | | Nombre visible. Por defecto, `name`. |
 | `storage.locations[].type` | | | Sí | | Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo). |
+| `storage.locations[].quota_exempt` | | | Sí | | Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus cuotas). Por defecto, `false`. |
+| `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Por defecto, `false`. |
+| `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`. |
 | `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor; con una ubicación, `home_template` es una ruta dentro de ella (`homes/{username}`). |
 
 ## Permisos (`permissions`)

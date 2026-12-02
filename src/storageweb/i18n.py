@@ -239,6 +239,17 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
     return _babel_format_datetime(_local(value), fmt, locale=get_locale())
 
 
+def datetime_input(value: datetime | str | None) -> str:
+    """Para un ``<input type="datetime-local">``: «2026-12-03T18:00» en la zona horaria de StorageWeb (vacío si no hay)."""
+    if not value:
+        return ""
+    try:
+        value = datetime.fromisoformat(value) if isinstance(value, str) else value
+    except ValueError:
+        return ""
+    return _local(value).strftime("%Y-%m-%dT%H:%M")
+
+
 def format_date(value: datetime | str | None, fmt: str = "long") -> str:
     """Solo la fecha («28 de noviembre de 2026»), en el formato del idioma activo. Acepta ISO 8601 (también solo la
     fecha, «2026-11-28»)."""

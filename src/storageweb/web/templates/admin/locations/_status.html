@@ -1,0 +1,179 @@
+{# Piezas de Almacenamiento externo (lista y ficha): el icono del tipo, la última prueba y el espacio, sin conectarse
+   (lo que apuntaron el botón «Probar» y las tareas: core/locations.last_tests / last_space) #}
+{% macro type_tile(kind, size='') -%}
+{%- set schema = location_type(kind) -%}
+<span class="loc-type{% if size %} is-{{ size }}{% endif %}" title="{{ schema.label if schema else kind }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ schema.icon if schema else 'folder' }}"></use></svg></span>
+{%- endmacro %}
+
+{% macro test_badge(test) -%}
+{%- if not test -%}
+<span class="loc-test is-none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Not tested") }}</span>
+{%- elif test.ok -%}
+<span class="loc-test is-ok" title="{{ test.at|datetime }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Connects") }} · {{ _("%(time)s ago", time=test.ago) }}</span>
+{%- else -%}
+<span class="loc-test is-bad" title="{{ test.error }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Fails") }} · {{ _("%(time)s ago", time=test.ago) }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# El espacio (core/locations/space.view, sin conectarse): la barra en tres partes —lo de StorageWeb, lo de otros y lo
+   libre—, en ámbar desde el 80 % usado y en rojo con menos libre que el aviso de la ubicación; o lo que se sepa (sin
+   límite, el tipo o el servidor no lo dicen, sin medir, la medida falló). Sin medir lo de StorageWeb, dos partes #}
+{% macro space_badge(space) -%}
+{%- if space.state == 'ok' and space.level == 'low' -%}<span class="loc-level is-low">{{ _("Little space left") }}</span>
+{%- elif space.state == 'ok' and space.level == 'filling' -%}<span class="loc-level is-filling">{{ _("Filling up") }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro _at_least(size, complete) -%}{% if complete %}{{ size|filesize }}{% else %}{{ _("at least %(size)s", size=size|filesize) }}{% endif %}{%- endmacro %}
+
+{% macro space_stack(space) -%}
+<span class="loc-stack is-{{ space.level }}" aria-hidden="true">
+  {%- if space.ours %}<span class="is-ours" data-percent="{{ space.ours_percent }}"></span><span class="is-others" data-percent="{{ space.others_percent }}"></span>
+  {%- else %}<span class="is-used" data-percent="{{ space.percent }}"></span>{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro space_legend(space, sizes=False) -%}
+<span class="loc-legend">
+  {%- if space.ours %}
+  <span><i class="is-ours"></i>{{ _("StorageWeb") }} {{ _at_least(space.ours.used, space.ours.complete) }}</span>
+  <span><i class="is-others"></i>{{ _("Others") }}{% if sizes %} {{ space.others|filesize }}{% endif %}</span>
+  {%- else %}
+  <span><i class="is-used"></i>{{ _("Used space") }}{% if sizes %} {{ space.used|filesize }}{% endif %}</span>
+  {%- endif %}
+  <span><i class="is-free"></i>{{ _("Free") }}{% if sizes %} {{ space.free|filesize }}{% endif %}</span>
+</span>
+{%- endmacro %}
+
+{# Lo que se sabe cuando no hay total y libre: una línea con su icono y, si se midió, lo que ocupa StorageWeb #}
+{% macro space_other(space, short_label) -%}
+{%- if space.state == 'unlimited' -%}
+<span class="loc-space-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-infinity"></use></svg>{{ _("No space limit") }}</span>
+{%- elif space.state == 'not_told' -%}
+<span class="loc-space-note muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>{{ _("%(type)s does not tell its space", type=short_label) }}</span>
+{%- elif space.state == 'silent' -%}
+<span class="loc-space-note muted"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>{{ _("This server does not tell its space") }}</span>
+{%- elif space.state == 'never' -%}
+<span class="muted small">{{ _("Not measured yet: «Test» measures it.") }}</span>
+{%- elif space.state == 'failed' -%}
+<span class="small text-danger loc-error">{{ _("The last measure failed: %(error)s", error=space.error) }}</span>
+{%- if space.previous %}<span class="muted small">{{ _("Before: %(free)s free of %(total)s, %(time)s ago.", free=space.previous.free|filesize, total=space.previous.total|filesize, time=space.previous.ago) }}</span>{% endif -%}
+{%- endif -%}
+{%- if space.ours and space.state in ('unlimited', 'not_told', 'silent') %}
+<span class="muted small">{{ _("The folders of StorageWeb take %(size)s.", size=_at_least(space.ours.used, space.ours.complete)) }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# En la tarjeta de la lista: lo libre de lo total, el %, la barra, la leyenda y cuándo se midió #}
+{% macro space_line(space, short_label) -%}
+<span class="loc-space">
+{%- if space.state == 'ok' %}
+  <span class="loc-space-head{% if space.level == 'low' %} text-danger{% endif %}"><span>{{ _("%(free)s free of %(total)s", free=space.free|filesize, total=space.total|filesize) }}</span><span>{{ space.percent }} %</span></span>
+  {{ space_stack(space) }}
+  {{ space_legend(space) }}
+  {% if space.ago %}<span class="muted small">{{ _("Measured %(time)s ago", time=space.ago) }}</span>{% endif %}
+{%- else %}
+  {{ space_other(space, short_label) }}
+{%- endif %}
+</span>
+{%- endmacro %}
+
+{# La caja «Espacio» de la ficha: lo libre en grande, la barra, la leyenda con tamaños, el ritmo, lo que ocupa cada
+   carpeta y el aviso de la ubicación (un campo del formulario de al lado: form="loc-form") #}
+{% macro space_box(space, schema, editable, used) -%}
+<div class="loc-box loc-space-box{% if space.state == 'ok' and space.level != 'ok' %} is-{{ space.level }}{% elif space.state == 'failed' %} is-bad{% endif %}" id="loc-space">
+  <span class="loc-aside-row"><strong>{{ _("Space") }}</strong>
+    {%- if space.state == 'ok' and space.level != 'ok' %}{{ space_badge(space) }}{% elif space.ago %}<span class="muted small">{{ _("Measured %(time)s ago", time=space.ago) }}</span>{% endif %}</span>
+  {%- if space.state == 'ok' %}
+  <span class="loc-big"><strong{% if space.level == 'low' %} class="text-danger"{% endif %}>{{ space.free|filesize }}</strong>
+    <span class="muted small">{{ _("free of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}</span></span>
+  {{ space_stack(space) }}
+  {{ space_legend(space, sizes=True) }}
+  {%- if space.rate is defined %}
+  <span class="loc-space-note{% if space.level == 'low' %} text-danger{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if space.level == 'low' else 'trend' }}"></use></svg>
+    {%- if space.rate > 0 %}{{ _("+%(size)s a day · it would be full in about %(time)s", size=space.rate|int|filesize, time=space.full_in) }}
+    {%- else %}{{ _("It has not grown in the last days") }}{% endif %}</span>
+  {%- endif %}
+  {%- if space.level != 'ok' and space.ago %}<span class="muted small">{{ _("Measured %(time)s ago", time=space.ago) }}</span>{% endif %}
+  {%- else %}
+  {{ space_other(space, schema.short_label) }}
+  {%- endif %}
+  {%- if space.ours and space.ours.folders %}
+  <strong class="loc-space-sub">{{ _("What each folder takes") }}</strong>
+  <ul class="loc-uses loc-folders">
+    {%- for f in space.ours.folders %}
+    <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.kind == 'home' else 'package' if f.kind == 'offsite' else 'share' }}"></use></svg>
+      <span class="loc-folder-name">{{ use_link(f) }}
+        <span class="muted small">{% if f.kind == 'home' %}{{ ngettext("%(num)s person", "%(num)s people", f.count) }}{% elif f.kind == 'share' %}{% if f.quota_mb %}{{ _("quota %(size)s", size=(f.quota_mb * 1048576)|filesize) }}{% else %}{{ _("no quota") }}{% endif %}{% endif %}</span></span>
+      <span class="small loc-folder-size">{{ _at_least(f.used, f.complete) }}</span></li>
+    {%- endfor %}
+  </ul>
+  {%- elif used and space.state in ('ok', 'unlimited', 'not_told', 'silent') %}
+  <span class="muted small">{{ _("What the folders of StorageWeb take there is measured by the daily task «Storage space».") }}</span>
+  {%- endif %}
+  {%- if schema.space == 'volume' %}
+  {%- if editable %}
+  <label class="loc-threshold"><span>{{ _("Warn when the free space is below") }}</span>
+    <span class="loc-threshold-row"><input type="number" name="low_space_percent" form="loc-form" min="0" max="99" step="1" value="{{ space.threshold }}"> %</span>
+    <small class="muted">{{ _("In the Overview and through the notifications. 0 = do not warn.") }}</small></label>
+  {%- else %}
+  <span class="muted small">{% if space.threshold %}{{ _("Warns with less than %(percent)s %% free.", percent=space.threshold) }}{% else %}{{ _("It does not warn of low space.") }}{% endif %}</span>
+  {%- endif %}
+  {%- endif %}
+</div>
+{%- endmacro %}
+
+{# Un uso de la ubicación, con su enlace (la carpeta compartida, las personales o las copias fuera del servidor) #}
+{% macro use_link(u) -%}
+{%- if u.kind == 'share' -%}<a href="{{ url_for('access.folder', name=u.name) }}">{{ u.label }}</a>
+{%- elif u.kind == 'home' -%}<a href="{{ url_for('settings.section', name='storage') }}">{{ u.label }}</a>
+{%- else -%}<a href="{{ url_for('settings.section', name='backups') }}">{{ u.label }}</a>{%- endif -%}
+{%- endmacro %}
+
+{# El estado de la ubicación (core/locations/modes): solo lectura o en mantenimiento, con su mensaje y la hora de
+   vuelta; se cambia en un diálogo (data-open-dialog, admin/forms.js) sin recargar: también en las de config.json #}
+{% macro mode_badge(mode) -%}
+{%- if mode %}<span class="loc-mode is-{{ mode.mode }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'wrench' if mode.mode == 'maintenance' else 'lock' }}"></use></svg>{{ mode.label }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro mode_dialog(name, label, mode, swap, back='') -%}
+{%- set current = mode.mode if mode else 'active' -%}
+<dialog class="sw-modal is-wide loc-mode-dialog" id="mode-{{ name }}" aria-labelledby="mode-{{ name }}-title">
+  <form method="post" action="{{ url_for('locations.mode', name=name) }}" data-quiet data-quiet-swap="{{ swap }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <p class="sw-modal-title" id="mode-{{ name }}-title">{{ _("State of «%(label)s»", label=label) }}</p>
+    <div class="loc-mode-choices">
+      {%- for key, title, text in [('active', _("In service"), _("Everything works as usual.")),
+                                    ('read_only', _("Read only"), _("Its folders can be seen and downloaded, but nothing is written: to migrate or copy the data without changes.")),
+                                    ('maintenance', _("Under maintenance"), _("Its folders do not open and StorageWeb does not connect to it at all: tasks skip it and programs retry later."))] %}
+      <label class="loc-mode-choice"><input type="radio" name="mode" value="{{ key }}"{% if key == current %} checked{% endif %}>
+        <span><strong>{{ title }}</strong><small class="muted">{{ text }}</small></span></label>
+      {%- endfor %}
+    </div>
+    <label>{{ _("Message for the people (optional)") }}
+      <input type="text" name="message" maxlength="300" value="{{ mode.message if mode else '' }}" placeholder="{{ _('Scheduled maintenance') }}"></label>
+    <label>{{ _("Back around (optional)") }}
+      <input type="datetime-local" name="until" value="{{ mode.until|datetime_input if mode and mode.until else '' }}">
+      <small class="muted">{{ _("At that time it is active again by itself. Empty = until someone reactivates it.") }}</small></label>
+    <div class="sw-modal-actions">
+      <button class="btn" type="button" data-close-dialog>{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" type="submit">{{ _("Apply") }}</button>
+    </div>
+  </form>
+</dialog>
+{%- endmacro %}
+
+{# Reactivar con un clic (sin el diálogo) #}
+{% macro reactivate_button(name, swap, back='') -%}
+<form method="post" action="{{ url_for('locations.mode', name=name) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="active">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <button class="btn btn-small btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-power"></use></svg>{{ _("Reactivate") }}</button>
+</form>
+{%- endmacro %}
+
+{# «Probar» sin recargar: un aviso y se renuevan las partes de data-quiet-swap (la tarjeta, el resumen…) #}
+{% macro test_button(name, swap, back='', primary=False) -%}
+<form method="post" action="{{ url_for('locations.test', name=name) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <button class="btn btn-small{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test") if not primary else _("Test now") }}</button>
+</form>
+{%- endmacro %}

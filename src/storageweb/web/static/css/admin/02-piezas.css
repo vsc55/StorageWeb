@@ -57,5 +57,9 @@ a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration:
 .combo-opt.is-active { background: var(--primary-soft); }
 .combo-opt.is-active .combo-name { color: var(--primary-ink); }
 .combo-opt.is-done { opacity: .55; cursor: default; }
+/* Una opción con avatar (una persona redonda, un grupo cuadrado: «Quién entra») en vez del icono */
+.combo-opt.has-avatar { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.combo-opt > .combo-avatar { grid-row: span 2; width: 28px; height: 28px; font-size: 11px; }
+.combo-opt.has-avatar .combo-sub { font-family: inherit; font-size: 12px; }
 .combo-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
 

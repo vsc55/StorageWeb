@@ -27,12 +27,13 @@
   var TITLES = {
     "delete": "Deleting %(num)s items", "move": "Moving %(num)s items", "copy": "Copying %(num)s items",
     "restore": "Restoring %(num)s items", "purge": "Deleting %(num)s items for good",
-    "empty": "Emptying the trash (%(num)s items)",
+    "empty": "Emptying the trash (%(num)s items)", "orphan_delete": "Deleting a folder nobody uses",
   };
   var FINISHED = {
     "delete": "%(done)s of %(total)s deleted.", "move": "%(done)s of %(total)s moved.",
     "copy": "%(done)s of %(total)s copied.", "restore": "%(done)s of %(total)s restored.",
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
+    "orphan_delete": "%(done)s of %(total)s deleted for good.",
   };
   var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
 
@@ -352,7 +353,7 @@
       }).catch(function () { /* sin red: ya se verá al volver a la página */ });
       return;
     }
-    if (!(document.getElementById("file-table") || document.querySelector(".trash-page"))) return;
+    if (!(document.getElementById("file-table") || document.querySelector(".trash-page, [data-jobs-reload-page]"))) return;
     if (SW.nav) SW.nav.reload(); else window.location.reload();
   }
 

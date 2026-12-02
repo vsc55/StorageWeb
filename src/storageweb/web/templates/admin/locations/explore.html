@@ -1,0 +1,152 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_kind with context %}
+{% from "admin/settings/_macros.html" import plate_item with context %}
+{% from "_ui.html" import empty_state with context %}
+{% block title %}{{ _("Explore") }} · {{ loc.label or loc.name }} · {{ app_name }}{% endblock %}
+
+{# Para qué es una carpeta: una etiqueta con su icono (core/locations/explorer.purpose) #}
+{% macro purpose_chip(p) -%}
+{%- if p and p.label -%}
+{%- set ic = {'share': 'share', 'homes': 'home', 'home': 'lock', 'home_orphan': 'folder', 'offsite': 'package',
+              'orphan': 'folder', 'contains': 'folder', 'trash': 'delete'}.get(p.kind, 'folder') -%}
+<span class="ex-chip is-{{ p.kind }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ ic }}"></use></svg>{{ p.label }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Lo que ocupa: lo medido («al menos …» si no dio tiempo) o «Medir» (sin recargar: se renueva la fila) #}
+{% macro size_cell(row) -%}
+{%- if row.size -%}
+{{ row.size.used|filesize if row.size.complete else _("at least %(size)s", size=row.size.used|filesize) }}
+{%- elif row.is_dir -%}
+<form method="post" action="{{ url_for('locations.explore_measure', name=loc.name) }}" class="inline" data-quiet data-quiet-swap="#{{ row.id }}, #ex-plate">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value="{{ row.rel }}"><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
+  <button class="btn btn-small" type="submit">{{ _("Measure") }}</button>
+</form>
+{%- endif -%}
+{%- endmacro %}
+
+{# Borrar para siempre una carpeta que no usa nadie: abre el diálogo de abajo, que pide escribir su nombre #}
+{% macro delete_button(row) -%}
+{%- if row.is_dir and row.purpose.deletable -%}
+<button class="btn btn-small btn-danger" type="button" data-orphan="{{ row.rel }}" data-orphan-name="{{ row.name }}"
+        data-orphan-size="{{ (row.size.used|filesize if row.size.complete else _('at least %(size)s', size=row.size.used|filesize)) if row.size else '' }}"
+        data-orphan-modified="{{ row.modified|datetime if row.modified else '' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete…") }}</button>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro name_cell(row) -%}
+<span class="ex-name">
+{%- if row.is_dir -%}
+<svg class="icon ex-icon{% if row.purpose.kind == 'home' %} is-locked{% endif %}" aria-hidden="true"><use href="#i-{{ 'lock' if row.purpose.kind == 'home' else 'folder' }}"></use></svg>
+{%- if row.purpose.enterable %}<a href="{{ url_for('locations.explore', name=loc.name, p=row.rel, **keep) }}">{{ row.name }}</a>{% else %}<span>{{ row.name }}</span>{% endif -%}
+{%- else -%}
+<svg class="icon ex-icon is-file" aria-hidden="true"><use href="#i-file"></use></svg><span>{{ row.name }}</span>
+{%- endif -%}
+</span>
+{%- endmacro %}
+
+{% block admin_content %}
+{# Volver a donde se vino: la lista (from=list, a la tarjeta de la ubicación) o la ficha #}
+{% if came_from == 'list' %}<p class="small"><a href="{{ url_for('locations.index') }}#loc-{{ loc.name }}">← {{ _("Storage locations") }}</a></p>
+{% else %}<p class="small"><a href="{{ url_for('locations.edit', name=loc.name) }}">← {{ loc.label or loc.name }}</a></p>{% endif %}
+<div class="page-head">
+  <div>
+    <div class="settings-title"><h1>{{ _("Explore «%(label)s»", label=loc.label or loc.name) }}</h1>{{ page_kind() }}</div>
+    <p class="muted small">{{ location_type(loc.type).label }} · <code>{{ where }}</code></p>
+  </div>
+  {% if not error %}
+  <div class="loc-head-actions" id="ex-actions">
+    {% if unmeasured %}
+    <form method="post" action="{{ url_for('locations.explore_measure', name=loc.name) }}" class="inline" data-quiet data-quiet-swap="#ex-list, #ex-plate, #ex-actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
+      {% for r in unmeasured %}<input type="hidden" name="p" value="{{ r }}">{% endfor %}
+      <button class="btn" type="submit">{{ _("Measure all") }}</button>
+    </form>
+    {% endif %}
+    <a class="btn" href="{{ url_for('locations.explore', name=loc.name, p=rel, **keep) }}" data-reload><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="loc-explore" data-jobs-reload-page>
+{% if error and error.maintenance %}
+<div class="card ex-state is-maintenance"><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>
+  <div><strong>{{ error.message }}</strong><p class="muted small">{{ _("While it is under maintenance it is not explored: StorageWeb does not connect to it.") }}</p></div></div>
+{% elif error %}
+<div class="card ex-state is-bad"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+  <div><strong>{{ _("It could not be listed: %(error)s", error=error.message) }}</strong>
+    <p><a class="btn btn-small" href="{{ url_for('locations.explore', name=loc.name, p=rel, **keep) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") }}</a></p></div></div>
+{% else %}
+<div class="info-plate" id="ex-plate">
+  {% call plate_item(_("Folders here")) %}<strong>{{ plate.folders }}</strong>{% endcall %}
+  {% call plate_item(_("Of StorageWeb")) %}<strong>{{ plate.ours }}</strong>{% endcall %}
+  {% call plate_item(_("Not used")) %}<strong{% if plate.orphans %} class="ex-warn"{% endif %}>{{ plate.orphans }}{% if plate.orphans_size %} · {{ plate.orphans_size|filesize }}{% endif %}</strong>{% endcall %}
+  {% if plate.space.state == 'ok' %}{% call plate_item(_("Used")) %}<strong>{{ _("%(free)s of %(total)s", free=plate.space.used|filesize, total=plate.space.total|filesize) }}</strong>{% endcall %}{% endif %}
+</div>
+
+<div id="ex-list" class="section-gap">
+{% if groups is not none %}
+{# La raíz: por para qué es cada carpeta #}
+{% set titles = {'share': _("Shared folders"), 'contains': _("Containing folders of StorageWeb"), 'homes': _("Personal folders"),
+                 'offsite': _("Copy of the backups outside the server"), 'orphan': _("Not used"), 'files': _("Files")} %}
+{% for key, items in groups.items() if items %}
+<section class="card ex-group is-{{ key }}">
+  <header class="ex-group-head"><strong>{{ titles[key] }}</strong>
+    {% if key == 'orphan' %}<span class="ex-chip is-orphan">{{ _("No folder of StorageWeb uses them") }}</span>
+    {% elif key == 'homes' and home_base %}<a class="small" href="{{ url_for('locations.explore', name=loc.name, p=home_base, **keep) }}"><code>{{ home_base }}/</code></a>{% endif %}
+    <span class="muted small">{{ items|length }}</span></header>
+  <ul class="ex-lines">
+    {% for row in items %}
+    <li id="{{ row.id }}">{{ name_cell(row) }}
+      <span class="ex-note">{% if key in ('share', 'offsite') %}{{ purpose_chip(row.purpose) }}{% elif row.purpose and row.purpose.kind in ('homes', 'home', 'home_orphan', 'contains') %}{{ purpose_chip(row.purpose) }}{% elif row.modified %}<span class="muted small">{{ _("modified %(time)s", time=row.modified|datetime) }}</span>{% endif %}</span>
+      <span class="ex-size">{{ size_cell(row) }}</span>{{ delete_button(row) }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% if not rows %}{{ empty_state('folder', _("The location is empty"), _("Nothing has been saved in it yet."), compact=True) }}{% endif %}
+{% else %}
+{# Dentro de una carpeta: dónde estás y una tabla #}
+<nav class="ex-crumbs" aria-label="{{ _('Folder') }}">
+  {% for label, path in crumbs %}{% if not loop.last %}<a href="{{ url_for('locations.explore', name=loc.name, p=path, **keep) }}">{{ label }}</a><span class="muted">/</span>{% else %}<strong>{{ label }}</strong>{% endif %}{% endfor %}
+</nav>
+<table class="files ex-table" data-table="location-explore" data-dirs-first>
+  <thead><tr><th>{{ _("Name") }}</th><th>{{ _("What it is for") }}</th><th class="num">{{ _("Size") }}</th><th class="num">{{ _("Modified") }}</th><th data-no-sort></th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr id="{{ row.id }}"{% if row.is_dir and row.purpose.deletable %} class="is-orphan"{% endif %}{% if row.is_dir %} data-dir="1"{% endif %}>
+      <td>{{ name_cell(row) }}</td><td>{{ purpose_chip(row.purpose) }}</td>
+      <td class="num">{{ size_cell(row) }}</td><td class="num muted">{{ row.modified|datetime if row.modified else '' }}</td>
+      <td class="actions">{{ delete_button(row) }}</td></tr>
+    {% else %}
+    <tr class="row-empty"><td colspan="5">{{ empty_state('folder', _("This folder is empty"), "", compact=True) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+</div>
+<p class="muted small section-gap">{{ _("Only to look: files open from their shared folder, with its permissions. Personal folders show only their name and what they take. Every folder opened is kept in the audit log.") }}</p>
+{% endif %}
+</div>
+
+{# Borrar para siempre una carpeta que no usa nadie: hay que escribir su nombre. Con JavaScript va como tarea en
+   segundo plano (POST /jobs orphan_delete, admin/location-explore.js); sin él, este formulario #}
+<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location="{{ loc.name }}">
+  <form method="post" action="{{ url_for('locations.explore_delete', name=loc.name) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
+    <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label or loc.name) }}"></p>
+    <ul class="sw-modal-points">
+      <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>
+      <li data-orphan-facts data-size="{{ _('Size: %(size)s.', size='__SIZE__') }}" data-modified="{{ _('Last modified: %(time)s.', time='__TIME__') }}"></li>
+      <li>{{ _("It is done in the background and kept in the audit log.") }}</li>
+    </ul>
+    <label>{{ _("Write its name to confirm:") }} <code data-orphan-expected></code>
+      <input type="text" name="confirm" autocomplete="off" spellcheck="false" required></label>
+    <div class="sw-modal-actions">
+      <button class="btn" type="button" data-close-dialog>{{ _("Cancel") }}</button>
+      <button class="btn btn-danger-solid" type="submit" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete for good") }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/location-explore.js') }}"></script>{% endblock %}

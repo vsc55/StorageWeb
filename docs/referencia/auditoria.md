@@ -85,6 +85,11 @@ ecurso`) |
 | `location_updated` | `info` | Ubicación de almacenamiento guardada | Dirección |
 | `location_tested` | `info` (`warning` si falla) | Prueba de conexión de una ubicación | `ok` o el error |
 | `location_deleted` | `info` | Ubicación quitada (los archivos se quedan donde estaban) | Dirección |
+| `location_maintenance` | `warning` | Ubicación puesta en mantenimiento: sus carpetas no se abren y no se conecta a ella (también las de config.json) | El mensaje y `until=` (la hora de vuelta), si los hay |
+| `location_read_only` | `info` | Ubicación puesta en solo lectura por ahora | El mensaje y `until=`, si los hay |
+| `location_browsed` | `info` | Un administrador abre una carpeta de una ubicación en *Almacenamiento externo → Explorar* (*target* = ubicación) | La ruta (`/` = la raíz) |
+| `location_folder_deleted` | `warning` | Carpeta de una ubicación que no usaba ninguna carpeta de StorageWeb, borrada para siempre desde *Explorar* (*target* = `ubicación:ruta`) | Lo que se sabía que ocupaba (`+` = al menos) |
+| `location_enabled` | `info` | Ubicación activa otra vez (a mano; pasada la hora de vuelta lo está sola, sin entrada) | |
 | `profile_updated` | `info` | El usuario guarda su perfil | Campos guardados |
 | `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*); las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, por canal: `email=<avisos> telegram=<avisos> via=<canales encendidos>` (`-` si ninguno) |
 | `telegram_linked` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | El nombre del chat |

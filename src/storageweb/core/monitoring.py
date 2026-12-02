@@ -15,10 +15,12 @@ import time
 from datetime import datetime
 from sqlite3 import Connection
 
+from ..clock import iso_from_ts
 from ..i18n import N_, _l
 from .. import __version__, metrics
 from ..db.connection import db_size, now_iso
 from . import alerts, locations, maintenance, quota, storage
+from .locations import modes as location_modes
 
 _log = logging.getLogger(__name__)
 _lock = threading.Lock()
@@ -73,6 +75,10 @@ def refresh(cfg: dict, run=None) -> dict:
     for loc in locs:
         if run is not None:
             run.current = str(loc.get("label") or loc["name"])
+        if (location_modes.of(cfg, loc["name"]) or {}).get("mode") == location_modes.MAINTENANCE:
+            if run is not None:          # en mantenimiento: ni se conecta (ni cuenta como caída)
+                run.step()
+            continue
         error = locations.test(cfg, loc)
         if run is not None:
             run.step()
@@ -80,7 +86,7 @@ def refresh(cfg: dict, run=None) -> dict:
     with _lock:
         _locations.clear()
         _locations.update(found)
-    return {"shares": len(roots), "locations": len(locs), "up": sum(1 for f in found.values() if f["up"])}
+    return {"shares": len(roots), "locations": len(found), "up": sum(1 for f in found.values() if f["up"])}
 
 
 @maintenance.task("monitoring", minutes=10, needs=enabled, page="monitoring", setting="metrics.enabled", order=60,
@@ -90,6 +96,11 @@ def refresh(cfg: dict, run=None) -> dict:
                   hint=_l("Measures the shared folders and tests the storage locations for the metrics."))
 def _refresh(conn: Connection, cfg: dict, run) -> None:
     done = refresh(cfg, run)
+    with _lock:      # la última prueba de cada ubicación, para Almacenamiento externo
+        tested = {name: {"ok": got["up"], "error": got["error"], "ms": None, "at": iso_from_ts(got["at"]), "by": "task"}
+                  for name, got in _locations.items()}
+    if tested:
+        locations.note_tests(conn, tested)
     run.figure("shares", done["shares"], N_("Shared folders measured"))
     run.figure("locations", done["locations"], N_("Storage locations tested"))
     run.figure("down", done["locations"] - done["up"], N_("Storage locations not answering"), "bad")

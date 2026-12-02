@@ -24,7 +24,8 @@ from .. import live
 from ...changes import RECENT, TRASH, recent_of
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
-from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_write,
+from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_available,
+                      require_write,
                       root_perms, safe_next, transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
@@ -43,7 +44,7 @@ def _read_tokens_only_read():
 
 def _root(name: str) -> dict:
     try:
-        return storage.find_root(g.user, settings(), name)
+        return require_available(storage.find_root(g.user, settings(), name))
     except storage.RootNotFound as exc:
         abort(404, description=str(exc) or None)
 

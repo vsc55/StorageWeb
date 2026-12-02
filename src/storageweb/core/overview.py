@@ -17,13 +17,14 @@ from sqlite3 import Connection
 
 from ..clock import iso_ago, now_iso, utcnow, zone_of
 from ..i18n import N_, _, _l
-from . import backends, maintenance, quota
+from . import maintenance, quota
+from .locations import modes as location_modes, space as location_space
 
 VIEWS = ("zones", "pending", "trends", "space", "security")
 DEFAULT_VIEW = "zones"
 PERIODS = (7, 30)                   # días de la vista Tendencias
-STATE_KEY = "storage_space"         # en maintenance_state: lo que anotó la tarea (discos, ubicaciones, historia)
-HISTORY_DAYS = 120                  # cuántos días de historia del espacio se guardan
+STATE_KEY = location_space.STATE_KEY  # en maintenance_state: lo que anotó la tarea (discos, ubicaciones, historia)
+HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
 FILE_ACTIONS = ("upload", "download", "delete", "rename", "mkdir", "edit")
 WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se pinta como aviso
 
@@ -160,23 +161,6 @@ def local_disks(cfg: dict) -> list[dict]:
     return sorted(out, key=lambda d: -d["percent"])
 
 
-def _location_space(cfg: dict, loc: dict) -> dict:
-    """Lo que dice una ubicación de su espacio (conecta: solo la tarea)."""
-    try:
-        backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
-        if backend.kind == "unavailable":
-            return {"ok": False, "error": str(backend.message)[:200]}
-        backend.check()
-        space = backend.space("") or {}
-    except Exception as exc:  # noqa: BLE001 (red, credenciales…: se anota y se enseña)
-        return {"ok": False, "error": backends.error_text(exc)[:200]}
-    if space.get("unlimited"):
-        return {"ok": True, "unlimited": True}
-    if "total" in space:
-        return {"ok": True, "total": space["total"], "free": space["free"]}
-    return {"ok": True}
-
-
 def growth(history: list[dict], days: int = 7) -> int | None:
     """Cuánto ha crecido lo usado en los discos del servidor en ``days`` días (``None`` sin historia bastante)."""
     if len(history) < 2:
@@ -239,14 +223,23 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
     found = {}
     for loc in locations:
         run.step(loc.get("label") or loc["name"], done=0)
-        found[loc["name"]] = _location_space(cfg, loc)
+        if (location_modes.of(cfg, loc["name"]) or {}).get("mode") == location_modes.MAINTENANCE:
+            run.step(None)               # en mantenimiento: ni se conecta; se queda lo último medido
+            continue
+        found[loc["name"]] = location_space.measure(cfg, loc)
+        if found[loc["name"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
+            found[loc["name"]]["ours"] = location_space.ours(conn, cfg, loc)
         run.step(None)
     state = maintenance.state(conn).get(STATE_KEY) or {}
     today = utcnow().astimezone(zone_of(cfg)).date().isoformat()
     history = [h for h in state.get("history") or [] if h.get("date") != today]
     history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, STATE_KEY, {"at": now_iso(), "locations": found,
-                                            "history": history[-HISTORY_DAYS:]})
+    maintenance.put_state(conn, STATE_KEY, {**state, "at": now_iso(), "history": history[-HISTORY_DAYS:]})
+    location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
+    if found:            # también es una prueba de cada ubicación (Almacenamiento externo la enseña)
+        from . import locations as location_core  # noqa: PLC0415 (locations importa storage, que importa de aquí)
+        location_core.note_tests(conn, {name: {"ok": bool(got.get("ok")), "error": got.get("error"), "ms": None,
+                                               "at": now_iso(), "by": "task"} for name, got in found.items()})
     failing = sum(1 for got in found.values() if not got.get("ok"))
     run.figure("disks", len(disks), N_("server disks"))
     if locations:

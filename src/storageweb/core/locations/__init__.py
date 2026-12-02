@@ -1,0 +1,180 @@
+"""Ubicaciones de almacenamiento (``storage.locations``): alta, cambios, borrado y prueba de conexión.
+
+Una ubicación es una conexión con nombre a un almacenamiento externo; las carpetas compartidas y las
+personales la eligen con ``location``. El nombre no cambia una vez creada (las carpetas lo usan).
+
+Nada aquí depende del tipo: sus opciones están en su ``schema`` (``settings.location_types``), que
+declara su backend en ``core/backends/<tipo>.py``.
+"""
+from __future__ import annotations
+
+import copy
+import time
+from pathlib import Path
+
+from ...i18n import _
+from ...settings import location_types
+from ...settings.location_types import LocationSchema
+from .. import backends, named
+from ...settings.errors import UserError
+
+
+class LocationError(UserError):
+    pass
+
+
+find = named.find
+
+
+def schema(kind: str) -> LocationSchema:
+    found = location_types.get(kind)
+    if found is None:
+        raise LocationError(_("Unknown storage type: %(type)s", type=kind))
+    return found
+
+
+def schemas() -> list[LocationSchema]:
+    return location_types.all_schemas()
+
+
+def blank(kind: str) -> dict:
+    """Una ubicación nueva de ese tipo: sus opciones y las comunes (cuota, aviso de poco espacio)."""
+    from .space import LOW_DEFAULT  # noqa: PLC0415
+    return {**schema(kind).blank(), "quota_exempt": False, "low_space_percent": LOW_DEFAULT}
+
+
+def from_form(form: dict, original: dict | None) -> dict:
+    """La ubicación del formulario (sin validar: lo hace el cargador). Un secreto vacío conserva el anterior."""
+    kind = original["type"] if original else str(form.get("type", ""))
+    loc = blank(kind)
+    loc["name"] = original["name"] if original else str(form.get("name", "")).strip()
+    loc["label"] = str(form.get("label", "")).strip()
+    loc["quota_exempt"] = form.get("quota_exempt") == "on"
+    # El aviso de poco espacio (solo en los tipos que lo dicen; vacío o sin el campo = el de antes o el de serie); lo
+    # que no sea un número lo rechaza el cargador
+    low = str(form.get("low_space_percent", "")).strip()
+    loc["low_space_percent"] = (int(low) if low.isdigit() else low) if low else         (original or {}).get("low_space_percent", blank(kind)["low_space_percent"])
+    loc["windows_server"] = schema(kind).windows_option and form.get("windows_server") == "on"
+    for option in schema(kind).options:
+        if option.kind == "bool":
+            loc[option.name] = form.get(option.name) == "on"
+        else:
+            loc[option.name] = str(form.get(option.name, "")).strip()
+        if option.secret and not loc[option.name] and original:
+            loc[option.name] = original.get(option.name, "")
+    return loc
+
+
+def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict]:
+    return named.replace(
+        locations, original, loc,
+        duplicate=lambda: LocationError(_("Duplicate storage location name: %(name)s", name=repr(loc["name"]))),
+        missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original)))
+
+
+def uses(cfg: dict, name: str) -> list[dict]:
+    """Qué la usa, cada cosa con su tipo (``home``, ``share`` con su ``name``, ``offsite``): para enlazarla."""
+    found = [{"kind": "home", "label": str(_("Personal folders"))}] if cfg["storage"].get("home_location") == name else []
+    found += [{"kind": "share", "name": s["name"], "label": s["label"] or s["name"]}
+              for s in cfg["storage"]["shares"] if s.get("location") == name]
+    if (cfg.get("maintenance") or {}).get("offsite_location") == name:
+        found.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server"))})
+    return found
+
+
+def users_of(cfg: dict, name: str) -> list[str]:
+    """Qué la usa: etiquetas de las carpetas compartidas y «Carpetas personales»."""
+    return [u["label"] for u in uses(cfg, name)]
+
+
+def remove(cfg: dict, name: str) -> list[dict]:
+    used = users_of(cfg, name)
+    if used:
+        raise LocationError(_("It is in use by: %(names)s. Move those folders to another location first.",
+                              names=", ".join(used)))
+    return [copy.deepcopy(loc) for loc in cfg["storage"]["locations"] if loc["name"] != name]
+
+
+def describe(loc: dict, path: str = "") -> str:
+    """Dirección legible de ``path`` en la ubicación; la da su tipo (``s3://…``, ruta UNC…)."""
+    try:
+        return backends.address(loc, path)
+    except backends.BackendError:
+        return f"{loc.get('type')}://{loc.get('name')}/{path}".rstrip("/")
+
+
+def where(cfg: dict, location: str, path: str) -> str:
+    """Dónde está una carpeta, para mostrarlo en la administración."""
+    if not location:
+        return path
+    loc = find(cfg["storage"].get("locations", []), location)
+    return describe(loc, path) if loc else f"{location}:/{path}"
+
+
+def local_exists(location: str, path: str) -> bool | None:
+    """Si la carpeta existe en el disco del servidor; ``None`` si está en una ubicación remota."""
+    if location:
+        return None
+    return bool(path) and Path(path).exists()
+
+
+TESTS_KEY = "location_tests"        # en maintenance_state: la última prueba de cada ubicación
+
+
+def check(cfg: dict, loc: dict) -> dict:
+    """Prueba la conexión y cuánto tardó: ``{ok, error, ms, at}`` (lo que se guarda con :func:`note_tests`)."""
+    from ...clock import now_iso  # noqa: PLC0415
+    start = time.monotonic()
+    error = test(cfg, loc)
+    return {"ok": error is None, "error": error, "ms": int((time.monotonic() - start) * 1000), "at": now_iso()}
+
+
+PROBE_WORKERS = 4                   # «Probar todas»: cuántas a la vez (cada una espera, como mucho, su tiempo de red)
+
+
+def probe(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]]:
+    """Prueba cada ubicación y, si conecta, mide su espacio (se conecta: solo a mano, con «Probar» o «Probar
+    todas»): ``{nombre: (prueba, espacio o None)}``. Varias, a la vez (:data:`PROBE_WORKERS`)."""
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    from . import space as location_space  # noqa: PLC0415
+
+    def one(loc: dict) -> tuple[dict, dict | None]:
+        result = check(cfg, loc)
+        return result, (location_space.measure(cfg, loc, checked=True) if result["ok"] else None)
+
+    if len(locs) == 1:
+        return {locs[0]["name"]: one(locs[0])}
+    with ThreadPoolExecutor(max_workers=min(PROBE_WORKERS, len(locs)) or 1, thread_name_prefix="storageweb-probe") as pool:
+        return dict(zip((loc["name"] for loc in locs), pool.map(one, locs)))
+
+
+def note_probes(conn, cfg: dict, found: dict[str, tuple[dict, dict | None]]) -> None:
+    """Apunta lo de :func:`probe`: la última prueba (``by`` web) y el espacio de las que conectaron."""
+    from . import space as location_space  # noqa: PLC0415
+    note_tests(conn, {name: {**test, "by": "web"} for name, (test, _space) in found.items()})
+    spaces = {name: space for name, (_test, space) in found.items() if space is not None}
+    if spaces:
+        location_space.note(conn, cfg, spaces)
+
+
+def note_tests(conn, found: dict[str, dict]) -> None:
+    """Apunta la última prueba de cada ubicación (``{nombre: {ok, error, ms, at, by}}``): la anotan el botón
+    *Probar*, la tarea de monitorización y la del espacio; la enseñan la lista y la ficha sin conectarse."""
+    from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, este módulo)
+    current = maintenance.state(conn).get(TESTS_KEY) or {}
+    current.update(found)
+    maintenance.put_state(conn, TESTS_KEY, current)
+
+
+def last_tests(state: dict) -> dict[str, dict]:
+    """La última prueba de cada ubicación, de lo que guarda ``maintenance_state``."""
+    return state.get(TESTS_KEY) or {}
+
+
+def test(cfg: dict, loc: dict) -> str | None:
+    """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien."""
+    try:
+        backends.backend_for(loc, "", backends.staging_dir(cfg)).check()
+    except Exception as exc:  # noqa: BLE001 (red, DNS, certificados…: se muestra tal cual)
+        return backends.error_text(exc)
+    return None

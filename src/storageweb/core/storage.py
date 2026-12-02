@@ -15,6 +15,7 @@ from ..db.repositories.users import groups_of
 from ..i18n import _, format_datetime, format_size
 from ..settings import server_paths
 from . import backends
+from .locations import modes as location_modes
 from .groups import ADMINS_GROUP
 from .permissions import ADMIN
 from .security import TRASH_DIR, PathError, internal_name, safe_username_for_path
@@ -114,11 +115,17 @@ def make_root(cfg: dict, name: str, label: str, location: str, path: str, **extr
         backend = backends.UnavailableBackend(
             _("This folder is a network path outside the allowed server folders.") if server_paths.network_path(path)
             else _("This folder is outside the allowed server folders."), staging)
+    elif (paused := location_modes.of(cfg, location) if loc else None) and paused["mode"] == location_modes.MAINTENANCE:
+        # En mantenimiento: ni se conecta (la web y WebDAV contestan 503 con este texto)
+        backend = backends.PausedBackend(location_modes.text(paused, loc.get("label") or location), staging)
     else:
         try:
             backend = backends.backend_for(loc, path, staging)
         except PathError:
             backend = backends.UnavailableBackend(_("Invalid path: %(path)s", path=path), staging)
+        if paused:                # solo lectura por ahora: se ve y se descarga, nada más (y se dice por qué)
+            extra["read_only"] = True
+            extra["location_mode"] = {**paused, "text": location_modes.text(paused, loc.get("label") or location)}
     if loc is not None and loc.get("quota_exempt"):
         extra["quota_mb"] = 0     # «No cuenta para la cuota»: sus carpetas no tienen
     # Lo que no se suma al medir el uso: la papelera, salvo que cuente para la cuota (trash.counts_quota)
@@ -203,6 +210,24 @@ def share_access(share: dict, uname: str, ugroups: set[str]) -> str:
     return "write" if any(paths) and not share["read_only"] else "read"
 
 
+def share_reasons(share: dict, uname: str, ugroups: set[str], labels: dict[str, str] | None = None) -> list[str]:
+    """Por qué vías entra en la carpeta un usuario con esos grupos (cada una con «(solo lectura)» si lo es) y si la
+    carpeta entera es de solo lectura; vacía si no entra. ``labels``: el nombre visible de cada grupo."""
+    labels = labels or {}
+    reasons = []
+    ro_users = set(share.get("read_only_users", []))
+    ro_groups = set(share.get("read_only_groups", []))
+    if "*" in share["users"]:
+        reasons.append(_("open to all users") + (_(" (read only)") if "*" in ro_users else ""))
+    if uname in share["users"]:
+        reasons.append(_("by user name") + (_(" (read only)") if uname in ro_users else ""))
+    for ref in sorted(ugroups.intersection(share["groups"])):
+        reasons.append(_("group %(name)s", name=labels.get(ref, ref)) + (_(" (read only)") if ref in ro_groups else ""))
+    if reasons and share["read_only"]:
+        reasons.append(_("read-only folder"))
+    return reasons
+
+
 def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) -> list[dict]:
     """Carpetas que ve el usuario, con su nivel (``read``/``write``) y por qué.
 
@@ -215,20 +240,9 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     result = [{"name": "home", "label": _("My folder"), "level": "write", "reasons": [_("personal folder")]}]
     for root in available_roots(user, cfg)[1:]:
         share = next(s for s in cfg["storage"]["shares"] if s["name"] == root["name"])
-        reasons = []
-        ro_users = set(share.get("read_only_users", []))
-        ro_groups = set(share.get("read_only_groups", []))
-        if "*" in share["users"]:
-            reasons.append(_("open to all users") + (_(" (read only)") if "*" in ro_users else ""))
-        if uname in share["users"]:
-            reasons.append(_("by user name") + (_(" (read only)") if uname in ro_users else ""))
-        for ref in sorted(ugroups.intersection(share["groups"])):
-            reasons.append(_("group %(name)s", name=labels.get(ref, ref))
-                           + (_(" (read only)") if ref in ro_groups else ""))
-        if share["read_only"]:
-            reasons.append(_("read-only folder"))
         result.append({"name": root["name"], "label": root["label"],
-                       "level": "read" if root["read_only"] else "write", "reasons": reasons})
+                       "level": "read" if root["read_only"] else "write",
+                       "reasons": share_reasons(share, uname, ugroups, labels)})
     return result
 
 
@@ -237,6 +251,8 @@ def find_root(user, cfg: dict, name: str) -> dict:
         if root["name"] != name:
             continue
         backend = root["backend"]
+        if getattr(backend, "paused", False):    # en mantenimiento: ni se mira (la web contesta 503 con su texto)
+            return root
         try:
             exists = backend.root_exists()
         except backends.BackendError as exc:

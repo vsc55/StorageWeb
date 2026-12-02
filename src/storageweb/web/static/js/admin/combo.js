@@ -4,7 +4,9 @@
 // SW.combo(holder, input, opts): el desplegable va dentro de ``holder`` (position: relative, .combo-holder) y sigue
 // a lo que se escribe en ``input``. ``opts``:
 //   render(query, found, ui): lo pinta con ui.section(título), ui.note(texto) y ui.option(valor, título, debajo,
-//     icono, resaltar); ``found`` es null mientras se busca y luego lo que dio ``search``.
+//     icono, resaltar, más); ``found`` es null mientras se busca y luego lo que dio ``search``. ``más`` (opcional):
+//     {avatar: {text, square, off}} en vez del icono (una persona redonda, un grupo cuadrado), {disabled: true,
+//     side: "texto"}: sale atenuada con ese texto y no se elige.
 //   searches(query): si con eso se busca (no: muy corto, un identificador…); search(query): la promesa con lo
 //     encontrado (250 ms después de dejar de escribir).
 //   choose(valor): al elegir una opción (clic o Intro).
@@ -58,20 +60,27 @@
     var ui = {
       section: function (title) { menu.appendChild(el("div", "combo-sec", title)); },
       note: function (text) { menu.appendChild(el("div", "combo-note", text)); },
-      option: function (value, title, sub, iconName, query) {
+      option: function (value, title, sub, iconName, query, more) {
+        more = more || {};
         var done = taken(value);
-        var node = el("div", "combo-opt" + (done ? " is-done" : ""));
+        var off = Boolean(more.disabled);
+        var node = el("div", "combo-opt" + (done || off ? " is-done" : "") + (more.avatar ? " has-avatar" : ""));
         node.id = menu.id + "-" + menu.children.length;
         node.setAttribute("role", "option");
-        if (done) node.setAttribute("aria-disabled", "true");
-        node.appendChild(window.SW.icon(iconName || "search", "icon-sm"));
+        if (done || off) node.setAttribute("aria-disabled", "true");
+        if (more.avatar) {
+          var face = el("span", "avatar combo-avatar " + (more.avatar.square ? "group-avatar" : "avatar-user") +
+                        (more.avatar.off ? " avatar-off" : ""), more.avatar.text || "");
+          face.setAttribute("aria-hidden", "true");
+          node.appendChild(face);
+        } else node.appendChild(window.SW.icon(iconName || "search", "icon-sm"));
         node.appendChild(highlight(el("span", "combo-name"), title, query));
-        node.appendChild(el("span", "combo-side", done ? t("already added") : ""));
+        node.appendChild(el("span", "combo-side", done ? t("already added") : (more.side || "")));
         node.appendChild(highlight(el("span", "combo-sub"), sub || "", query));
         node.addEventListener("mousedown", function (e) { e.preventDefault(); });   // sin perder el foco
-        node.addEventListener("click", function () { if (!done) pick(value); });
+        node.addEventListener("click", function () { if (!done && !off) pick(value); });
         menu.appendChild(node);
-        if (!done) options.push({ node: node, value: value });
+        if (!done && !off) options.push({ node: node, value: value });
       }
     };
     function pick(value) {

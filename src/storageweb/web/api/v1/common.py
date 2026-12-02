@@ -14,7 +14,7 @@ from ....clock import iso_from_ts
 from ....i18n import _
 from ...context import settings
 from ...downloads import etag
-from ...guards import deny, missing_reason, require_write, root_perms  # noqa: F401 (require_write: lo usan los módulos)
+from ...guards import deny, missing_reason, require_available, require_write, root_perms  # noqa: F401 (require_write: lo usan los módulos)
 from .. import json_api, uploads
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -45,7 +45,7 @@ def _upload_error(exc: uploads_core.UploadError):
 
 def _root(name: str) -> dict:
     try:
-        return storage.find_root(g.user, settings(), name)
+        return require_available(storage.find_root(g.user, settings(), name))
     except storage.RootNotFound:
         abort(404, description=_("Folder not found"))
 

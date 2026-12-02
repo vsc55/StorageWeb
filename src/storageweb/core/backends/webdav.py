@@ -30,6 +30,8 @@ TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 DAV = "{DAV:}"
 PROPFIND_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
                  b"<d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>")
+QUOTA_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
+              b"<d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>")
 
 
 class WebDAVError(Exception):
@@ -137,6 +139,20 @@ def _parse_multistatus(xml: bytes) -> list[tuple[str, Entry]]:
     return found
 
 
+def _parse_quota(xml: bytes) -> dict | None:
+    """``{"total", "free"}`` de las propiedades de cuota de la primera respuesta, o ``None`` si no las da."""
+    root = xmlsafe.parse(xml)
+    for prop in root.iter(f"{DAV}prop"):
+        free, used = prop.findtext(f"{DAV}quota-available-bytes"), prop.findtext(f"{DAV}quota-used-bytes")
+        try:
+            free, used = int((free or "").strip()), int((used or "").strip())
+        except ValueError:
+            continue
+        if free >= 0 and used >= 0 and free + used > 0:
+            return {"total": free + used, "free": free}
+    return None
+
+
 class WebDAVBackend(RemoteBackend):
     kind = "webdav"
     schema = LocationSchema(
@@ -144,6 +160,9 @@ class WebDAVBackend(RemoteBackend):
         windows_option=True,
         label=_l("WebDAV (Nextcloud, ownCloud, SharePoint, NAS…)"),
         short_label="WebDAV",
+        icon="globe",
+        space="volume",
+        description=_l("A folder of another server over WebDAV (https)."),
         doc="Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.",
         place_title=_l("Server"),
         label_placeholder=_l("Company cloud"),
@@ -200,6 +219,16 @@ class WebDAVBackend(RemoteBackend):
         if resp.status != 207:
             raise WebDAVError(resp.status)
         return _parse_multistatus(resp.read())
+
+    def measure_space(self, dir_rel: str = "") -> dict | None:
+        try:
+            resp = self.client.send("PROPFIND", self.client.url(self._p(dir_rel)),
+                                    {"Depth": "0", "Content-Type": "application/xml; charset=utf-8"}, QUOTA_BODY)
+            if resp.status != 207:
+                return None
+            return _parse_quota(resp.read())
+        except (WebDAVError, ET.ParseError):
+            return None
 
     def stat(self, rel: str) -> Entry | None:
         try:

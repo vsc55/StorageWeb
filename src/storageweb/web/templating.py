@@ -68,6 +68,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.filters["date"] = i18n.format_date
     app.jinja_env.filters["filesize"] = i18n.format_size
     app.jinja_env.filters["duration"] = i18n.format_duration
+    app.jinja_env.filters["datetime_input"] = i18n.datetime_input
     app.jinja_env.filters["ua_summary"] = ua_summary
     app.jinja_env.globals["env_name"] = env_name
     app.jinja_env.globals["no_flash_style"] = Markup(guards.NO_FLASH_STYLE)   # base.html: sin enseñarla a medias

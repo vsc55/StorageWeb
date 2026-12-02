@@ -38,7 +38,7 @@ def client_ip() -> str:
 # cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,
 # no_permission, same_path, network_not_allowed, admin_token_required, session_required; 409 locked; 413 too_large;
-# 503 maintenance).
+# 503 maintenance, location_maintenance).
 # La pone set_security_headers.
 REASON_HEADER = "X-StorageWeb-Reason"
 
@@ -47,6 +47,14 @@ def deny(status: int, reason: str, description: str | None = None):
     """Corta la petición con ``status`` y el motivo ``reason`` en :data:`REASON_HEADER`."""
     g.deny_reason = reason
     abort(status, description=description)
+
+
+def require_available(root: dict) -> dict:
+    """La carpeta, o 503 ``location_maintenance`` si su ubicación está en mantenimiento (core/locations/modes): el
+    texto dice por qué y hasta cuándo; los programas (VS Code) lo toman por pasajero y reintentan."""
+    if getattr(root["backend"], "paused", False):
+        deny(503, "location_maintenance", root["backend"].message)
+    return root
 
 
 def missing_reason(root: dict, needed) -> str:

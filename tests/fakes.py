@@ -8,6 +8,7 @@ from __future__ import annotations
 import ftplib
 import io
 import os
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -136,6 +137,18 @@ class FakeSMB:
 
     def rmdir(self, unc):
         os.rmdir(self._p(unc))
+
+    # El espacio del recurso: el que se fije en ``volume`` (total, libre) o, si no, el del disco de la carpeta
+    volume: tuple[int, int] | None = None
+
+    def stat_volume(self, unc):
+        from types import SimpleNamespace  # noqa: PLC0415
+        if self.volume:
+            total, free = self.volume
+        else:
+            usage = shutil.disk_usage(self._p(unc))
+            total, free = usage.total, usage.free
+        return SimpleNamespace(total_size=total, caller_available_size=free, actual_available_size=free)
 
 
 # --------------------------------------------------------------------------- SFTP (paramiko)
@@ -295,7 +308,6 @@ class FakeFTP:
 def fake_webdav_client(root: Path, location: dict | None = None):
     """``WebDAVClient`` con un servidor WebDAV en memoria sobre una carpeta local (respuestas en XML de verdad)."""
     import email.utils
-    import shutil
     import urllib.parse
     from xml.sax.saxutils import escape
 

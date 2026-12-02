@@ -5,7 +5,7 @@ aplica al guardar). La vista por grupos de lo mismo es la matriz de accesos (``g
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 
 from ...core import groups as group_core
 from ...core import locations as location_core
@@ -14,11 +14,13 @@ from ...core import shares as share_core
 from ...core import trash as trash_core
 from ...db.repositories import users
 from ...db.repositories import groups as group_repo
-from ...i18n import _, _l, format_size
+from ...i18n import _, _l, format_size, ngettext
+from ...text import fold, initials
 from ..context import get_db, runtime, settings
 from ..guards import admin_required, audit_event
 from .. import search
-from .groups import directory_lookup
+from ..forms import MAX_QUERY
+from .groups import directory_lookup, has_directories, search_directories
 from .settings.common import save_partial
 from ...settings.layers import CONFIG_ORIGINS
 
@@ -37,28 +39,58 @@ def _directory() -> dict:
     rows = group_repo.list_all(get_db())
     groups: dict[str, dict] = {}
     for row in rows:
-        info = {"label": group_core.label(row), "source": row["source"], "members": row["members"]}
+        info = {"label": group_core.label(row), "source": row["source"], "members": row["members"],
+                "enabled": bool(row["enabled"])}
         groups[row["name"]] = info
         if row["external_id"]:
             groups[row["external_id"].lower()] = info
     refs = {ref for s in _shares() for ref in s["groups"] if ref not in groups}
     for ref, (source, name) in directory_lookup(sorted(refs)).items():
         groups[ref] = {"label": name, "source": source, "members": None}
-    people = {u["username"].lower(): u["display_name"] or u["username"] for u in users.list_all(get_db())}
-    return {"groups": groups, "users": people, "group_rows": rows}
+    every = users.list_all(get_db())
+    people = {u["username"].lower(): u["display_name"] or u["username"] for u in every}
+    accounts = {u["username"].lower(): {"email": u["email"] or "", "enabled": bool(u["enabled"])} for u in every}
+    return {"groups": groups, "users": people, "people": accounts, "group_rows": rows}
 
 
-def _describe(share: dict, directory: dict) -> list[dict]:
+def _people(share: dict) -> dict:
+    """Quién entra de verdad (las cuentas habilitadas): por cada vía, quiénes entran por ella (``by``: (tipo, ref) →
+    filas) y, en total, cuántas con escritura y cuántas solo lectura (``write``, ``read``)."""
+    by: dict[tuple[str, str], list] = {}
+    totals = {"write": 0, "read": 0}
+    for user in users.list_all(get_db(), status="active"):
+        uname, ugroups = user["username"].lower(), storage.effective_groups(user)
+        level = storage.share_access(share, uname, ugroups)
+        if level in totals:
+            totals[level] += 1
+        if "*" in share["users"]:
+            by.setdefault(("all", "*"), []).append(user)
+        if uname in share["users"]:
+            by.setdefault(("user", uname), []).append(user)
+        for ref in ugroups.intersection(share["groups"]):
+            by.setdefault(("group", ref), []).append(user)
+    return {"by": by, **totals}
+
+
+def _describe(share: dict, directory: dict, people: dict | None = None) -> list[dict]:
+    """Las vías de acceso de la carpeta, listas para la tabla: nombre, de qué tipo, el detalle (miembros, correo,
+    origen) y quiénes entran por ella (``people``, de :func:`_people`)."""
     result = []
     for entry in share_core.entries(share):
         if entry["kind"] == "group":
             info = directory["groups"].get(entry["ref"])
-            entry = {**entry, "label": info["label"] if info else entry["ref"], "known": bool(info)}
+            entry = {**entry, "label": info["label"] if info else entry["ref"], "known": bool(info),
+                     "source": info["source"] if info else "", "enabled": info.get("enabled", True) if info else True}
         elif entry["kind"] == "user":
+            person = directory["people"].get(entry["ref"])
             entry = {**entry, "label": directory["users"].get(entry["ref"], entry["ref"]),
-                     "known": entry["ref"] in directory["users"]}
+                     "known": entry["ref"] in directory["users"], "email": person["email"] if person else "",
+                     "enabled": person["enabled"] if person else True}
         else:
             entry = {**entry, "label": _("All users"), "known": True}
+        entry["initials"] = "✱" if entry["kind"] == "all" else initials(entry["label"])
+        if people is not None:
+            entry["people"] = people["by"].get((entry["kind"], entry["ref"]), [])
         result.append(entry)
     return result
 
@@ -125,16 +157,19 @@ def _share_usage(name: str | None) -> dict | None:
 def _render_folder(share: dict, original: str | None, status: int = 200, error: str | None = None):
     directory = _directory()
     title = (share.get("label") or share["name"]) if original else _("New shared folder")
+    people = _people(share)
     return render_template("admin/access/folder.html", share=share, original=original, title=title,
                            cfg_quota_enforce=settings()["storage"]["quota_enforce"],
-                           entries=_describe(share, directory), directory=directory, error=error,
+                           entries=_describe(share, directory, people), people=people, directory=directory,
+                           has_directory=has_directories(),
+                           error=error,
                            exists=location_core.local_exists(share.get("location", ""), share.get("path", "")),
                            where=location_core.where(settings(), share.get("location", ""), share.get("path", "")),
                            locations=settings()["storage"]["locations"], usage=_share_usage(original),
                            trash_enabled=settings()["trash"]["enabled"],
                            trash_slow=trash_core.slow_location(settings(), share.get("location", "")),
                            **_lock_context(share_core.find(_shares(), original) if original else None),
-                           LEVEL_LABELS=share_core.LEVEL_LABELS,
+                           LEVEL_LABELS=share_core.LEVEL_LABELS, GROUP_SOURCE_LABELS=group_core.group_source_labels(),
                            ENTRY_KIND_LABELS=share_core.KIND_LABELS), status
 
 
@@ -183,6 +218,94 @@ def folders():
              "exists": location_core.local_exists(s["location"], s["path"])} for s in _shares()]
     return render_template("admin/access/folders.html", rows=rows, LEVEL_LABELS=share_core.LEVEL_LABELS,
                            **_lock_context(), create_shares=settings()["storage"]["create_shares"])
+
+
+# --------------------------------------------------------------------------- «Quién entra»: buscar y comprobar
+
+LIMIT = 8                       # cuántos grupos y cuántas personas enseña el buscador
+
+
+def _matches(query: str, *texts) -> bool:
+    return not query or any(query in fold(str(t or "")) for t in texts)
+
+
+@bp.route("/candidates", methods=["POST"])
+@admin_required
+def candidates():
+    """El buscador de «Quién entra» (JSON; lo buscado en el cuerpo, nunca en la URL): grupos y personas de StorageWeb
+    por nombre, identificador, descripción, usuario o correo, sin tildes ni mayúsculas; con ``scope`` = directory,
+    los grupos de los directorios de los proveedores (Entra ID) que aún no están en StorageWeb."""
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("q") or "")[:MAX_QUERY].strip()
+    query = fold(text)
+    if data.get("scope") == "directory":
+        if len(query) < 2:
+            return jsonify(groups=[], readable=True)
+        known = {(row["external_id"] or "").lower() for row in group_repo.list_all(get_db())}
+        found, readable = search_directories(text)
+        return jsonify(readable=readable, groups=[
+            {"ref": str(g["id"]).lower(), "label": g.get("name") or str(g["id"]), "initials": initials(g.get("name") or "?"),
+             "sub": _("%(method)s group · not in StorageWeb yet", method=g["method"])}
+            for g in found if str(g["id"]).lower() not in known][:LIMIT])
+    groups = []
+    for row in group_repo.list_all(get_db()):
+        label = group_core.label(row)
+        if not _matches(query, label, row["name"], row["description"], row["external_id"]):
+            continue
+        detail = [ngettext("%(num)s member", "%(num)s members", row["members"] or 0)]
+        if row["source"] != "local":
+            detail.append(str(group_core.group_source_labels().get(row["source"], row["source"])))
+        if not row["enabled"]:
+            detail.append(str(_("disabled: it gives no access")))
+        groups.append({"ref": row["name"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
+                       "sub": " · ".join(detail), "members": row["members"]})
+    people = []
+    for user in users.list_all(get_db()):
+        name = user["display_name"] or user["username"]
+        if not _matches(query, name, user["username"], user["email"]):
+            continue
+        detail = [user["username"]] + ([user["email"]] if user["email"] else [])
+        if not user["enabled"]:
+            detail.append(str(_("disabled account")))
+        people.append({"ref": user["username"].lower(), "label": name, "initials": initials(name),
+                       "enabled": bool(user["enabled"]), "sub": " · ".join(detail)})
+    everyone = str(_("All users"))
+    return jsonify(groups=groups[:LIMIT], people=people[:LIMIT], more_groups=max(0, len(groups) - LIMIT),
+                   more_people=max(0, len(people) - LIMIT), all=_matches(query, everyone, "*", _("everyone")),
+                   all_label=everyone)
+
+
+@bp.route("/check", methods=["POST"])
+@admin_required
+def check_person():
+    """«Comprobar a una persona»: con qué permiso entraría y por qué vías, con las entradas que hay ahora en el
+    formulario (también las que aún no se han guardado). JSON."""
+    data = request.get_json(silent=True) or {}
+    user = users.get_by_username(get_db(), str(data.get("user") or ""))
+    if user is None:
+        abort(404)
+    try:
+        share = share_core.with_entries({"name": "x", "read_only": data.get("read_only") is True},
+                                        [{"kind": str(e.get("kind")), "ref": str(e.get("ref") or ""),
+                                          "level": str(e.get("level"))}
+                                         for e in data.get("entries") or [] if isinstance(e, dict)
+                                         and e.get("level") != "none"])
+    except share_core.ShareError as exc:
+        return jsonify(error=exc.message), 400
+    uname, ugroups = user["username"].lower(), storage.effective_groups(user)
+    level = storage.share_access(share, uname, ugroups)
+    labels = {ref: info["label"] for ref, info in _directory()["groups"].items()}
+    reasons = storage.share_reasons(share, uname, ugroups, labels)
+    name = user["display_name"] or user["username"]
+    if not user["enabled"]:
+        text = _("%(name)s has a disabled account: it does not enter anywhere.", name=name)
+        level = "none"
+    elif level == "none":
+        text = _("%(name)s does not enter this folder.", name=name)
+    else:
+        text = _("%(name)s enters with %(level)s: %(reasons)s.", name=name,
+                 level=str(share_core.LEVEL_LABELS[level]).lower(), reasons=", ".join(reasons))
+    return jsonify(level=level, text=text)
 
 
 @bp.route("/folders/new", methods=["GET", "POST"])

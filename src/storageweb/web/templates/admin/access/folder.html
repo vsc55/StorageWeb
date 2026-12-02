@@ -1,6 +1,38 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card, location_options with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
+{# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
+   (desplegable) y el permiso. ``new``: la plantilla de lo que se añade con el buscador (sin guardar todavía) #}
+{% macro who_row(e, new=False) -%}
+<tr class="who-row{% if not e.enabled %} is-off{% endif %}" data-kind="{{ e.kind }}" data-ref="{{ e.ref }}">
+  <td><input type="hidden" name="entry_kind" value="{{ e.kind }}"><input type="hidden" name="entry_ref" value="{{ e.ref }}">
+    <span class="who-way">
+      <span class="avatar {{ 'avatar-user' if e.kind == 'user' else 'group-avatar' }}{% if e.kind == 'all' %} who-all{% endif %}{% if not e.enabled %} avatar-off{% endif %}" aria-hidden="true" data-who="initials">{{ e.initials }}
+        {%- if not e.enabled %}<svg class="avatar-ban"><use href="#i-ban"></use></svg>{% endif %}</span>
+      <span class="who-name"><span class="who-title"><strong data-who="label">{{ e.label }}</strong>
+          <span class="who-chip is-{{ e.kind or 'group' }}" data-who="kind">{{ ENTRY_KIND_LABELS[e.kind] if e.kind else '' }}{% if e.kind == 'group' and e.source and e.source != 'local' %} · {{ GROUP_SOURCE_LABELS.get(e.source, e.source) }}{% endif %}</span>
+          {%- if new %}<span class="who-chip is-new">{{ _("new · not saved") }}</span>{% endif %}</span>
+        <span class="muted small" data-who="detail">
+          {%- if e.kind == 'group' %}{% if e.ref in directory.groups and directory.groups[e.ref].members is not none %}{{ ngettext("%(num)s member", "%(num)s members", directory.groups[e.ref].members) }}{% endif %}
+            {%- if e.label != e.ref %} · {{ e.ref }}{% endif %}{% if not e.enabled %} · {{ _("disabled: it gives no access") }}{% endif %}
+          {%- elif e.kind == 'user' %}{{ e.ref }}{% if e.email %} · {{ e.email }}{% endif %}{% if not e.enabled %} · {{ _("disabled account") }}{% endif %}
+          {%- elif e.kind == 'all' %}{{ _("Every enabled account") }}{% endif %}
+          {%- if not e.known %} · {{ _("not registered") }}{% endif %}</span></span>
+    </span></td>
+  <td class="who-people">
+    {%- if new %}<span class="muted small">{{ _("Counted when saved") }}</span>
+    {%- elif e.people %}
+    <details class="who-more"><summary><span class="who-stack" aria-hidden="true">{% for u in e.people[:4] %}<span class="avatar avatar-user">{{ u|initials }}</span>{% endfor %}</span>
+      {{ ngettext("%(num)s person", "%(num)s people", e.people|length) }}</summary>
+      <ul class="who-list">{% for u in e.people[:60] %}<li>{{ u['display_name'] or u['username'] }}</li>{% endfor %}
+        {% if e.people|length > 60 %}<li class="muted">{{ _("and %(num)s more", num=e.people|length - 60) }}</li>{% endif %}</ul></details>
+    {%- else %}<span class="muted small">{{ _("nobody") }}</span>{% endif %}</td>
+  <td><select name="entry_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
+      {% for lv in ('write', 'read') %}<option value="{{ lv }}" {% if e.level == lv %}selected{% endif %}>{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
+      <option value="none">{{ _("Remove access") }}</option></select></td>
+  <td class="actions"><button type="button" class="btn btn-small btn-ghost js-remove-row js-only" aria-label="{{ _('Remove %(name)s', name=e.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button></td>
+</tr>
+{%- endmacro %}
 {% block title %}{{ title }} · {{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <p class="small"><a href="{{ url_for('access.folders') }}">← {{ _("Shared folders") }}</a></p>
@@ -56,46 +88,45 @@
     {% endif %}
   </div>
 
-  <section class="card" aria-labelledby="who-title">
-    <h2 class="card-title" id="who-title">{{ _("Who enters") }}</h2>
+  {# Quién entra (admin/share-access.js): un buscador de grupos, personas y grupos de Entra ID (lo elegido sale en la
+     tabla al momento, «nuevo · sin guardar»), la tabla con quiénes entran por cada vía y «Comprobar a una persona».
+     Sin JavaScript, el tipo y el identificador a mano (add_kind/add_ref) #}
+  <section class="card who" id="who" aria-labelledby="who-title" data-candidates="{{ url_for('access.candidates') }}"
+           data-check="{{ url_for('access.check_person') }}"{% if has_directory %} data-directory{% endif %}>
+    <div class="card-head"><h2 class="card-title" id="who-title">{{ _("Who enters") }}</h2>
+      <span class="small who-total">{{ ngettext("%(num)s person enters", "%(num)s people enter", people.write + people.read) }}{% if people.write + people.read %}: {{ _("%(write)s with write access, %(read)s read only", write=people.write, read=people.read) }}{% endif %}
+        <span class="muted who-stale" hidden>· {{ _("as saved") }}</span></span></div>
     <p class="muted small">{{ _("A user can write if any of the ways they enter allows it.") }}</p>
-    <ul class="entry-list">
-      {% for e in entries %}
-      <li class="entry">
-        <input type="hidden" name="entry_kind" value="{{ e.kind }}">
-        <input type="hidden" name="entry_ref" value="{{ e.ref }}">
-        <span class="badge entry-kind{% if e.kind == 'group' %} badge-src-entra{% endif %}">{{ ENTRY_KIND_LABELS[e.kind] }}</span>
-        <span class="entry-name">{{ e.label }}
-          {% if e.kind != 'all' and e.label != e.ref %}<span class="muted small">· {{ e.ref }}</span>{% endif %}
-          {% if e.kind == 'group' and e.ref in directory.groups and directory.groups[e.ref].members is not none %}
-          <span class="muted small">· {{ ngettext("%(num)s member", "%(num)s members", directory.groups[e.ref].members) }}</span>{% endif %}
-          {% if not e.known %}<span class="muted small">· {{ _("not registered") }}</span>{% endif %}</span>
-        <select name="entry_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
-            {% for lv in ('write', 'read') %}<option value="{{ lv }}" {% if e.level == lv %}selected{% endif %}>{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
-            <option value="none">{{ _("Remove access") }}</option>
-        </select>
-        <button type="button" class="btn btn-small btn-ghost js-remove-row js-only" aria-label="{{ _('Remove %(name)s', name=e.label) }}">×</button>
-      </li>
-      {% else %}
-      <li class="muted small">{{ _("Nobody has access yet.") }}</li>
-      {% endfor %}
-    </ul>
 
-    <div class="entry-add section-gap">
-      <select name="add_kind" aria-label="{{ _('Kind') }}">
+    <div class="who-add">
+      <select name="add_kind" class="who-kind" aria-label="{{ _('Kind') }}">
         <option value="group">{{ _("Group") }}</option>
         <option value="user">{{ _("User") }}</option>
         <option value="all">{{ _("All users") }}</option>
       </select>
-      <input type="text" name="add_ref" list="access-candidates" autocomplete="off"
-             placeholder="{{ _('Give access to a group or user…') }}" aria-label="{{ _('Group or user') }}">
-      <select name="add_level" aria-label="{{ _('Permission') }}">
+      <div class="who-find"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="text" name="add_ref" id="who-search" autocomplete="off" spellcheck="false"
+               placeholder="{{ _('Search a group or a person by name, user name or email…') }}" aria-label="{{ _('Group or user') }}"></div>
+      <select name="add_level" id="who-level" aria-label="{{ _('Permission') }}">
         {% for lv in ('write', 'read') %}<option value="{{ lv }}">{{ LEVEL_LABELS[lv] }}</option>{% endfor %}
       </select>
-      <datalist id="access-candidates">
-        {% for grp in directory.group_rows %}<option value="{{ grp['name'] }}">{{ grp|group_label }} · {{ _("group") }}</option>{% endfor %}
-        {% for name, display in directory.users.items() %}<option value="{{ name }}">{{ display }} · {{ _("user") }}</option>{% endfor %}
-      </datalist>
+    </div>
+
+    <table class="files who-table" data-plain>
+      <thead><tr><th>{{ _("Way in") }}</th><th>{{ _("People") }}</th><th>{{ _("Permission") }}</th><th><span class="sr-only">{{ _("Remove") }}</span></th></tr></thead>
+      <tbody id="who-rows">
+      {% for e in entries %}{{ who_row(e) }}{% endfor %}
+      <tr class="row-empty who-none"{% if entries %} hidden{% endif %}><td colspan="4">{{ _("Nobody has access yet.") }}</td></tr>
+      </tbody>
+    </table>
+    <template id="who-row">{{ who_row({'kind': '', 'ref': '', 'level': 'write', 'label': '', 'initials': '', 'known': true, 'enabled': true}, new=True) }}</template>
+
+    <div class="who-check js-only">
+      <strong>{{ _("Check a person") }}</strong>
+      <div class="who-find"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="text" id="who-check" autocomplete="off" spellcheck="false" placeholder="{{ _('Name, user name or email…') }}"
+               aria-label="{{ _('Check a person') }}"></div>
+      <p class="small who-check-result" id="who-check-result" aria-live="polite" hidden></p>
     </div>
     <p class="muted small">{{ _("Groups: the identifier of a group in People → Groups, a system group or an Entra ID Object ID.") }}</p>
   </section>
@@ -109,4 +140,5 @@
                _('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label)) }}
 {% endif %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/share-access.js') }}"></script>{% endblock %}

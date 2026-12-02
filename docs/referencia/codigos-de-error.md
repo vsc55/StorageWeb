@@ -23,5 +23,6 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `too_large` | 413 | Supera el tamaño máximo de archivo (`storage.max_file_size_mb`) |
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
+| `location_maintenance` | 503 | La ubicación donde está esa carpeta está en mantenimiento (*Sistema → Almacenamiento externo*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 
 Una ruta a la que no se tiene acceso, o que no existe, es un 404 sin motivo (no se dice cuál de las dos). Una descarga larga que se corta a mitad (ver [Desactivar en lugar de eliminar](../administracion/personas/usuarios.md#desactivar-en-lugar-de-eliminar)) cierra la conexión antes de enviar todo el `Content-Length`.

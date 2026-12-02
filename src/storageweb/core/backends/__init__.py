@@ -23,7 +23,7 @@ from pathlib import Path
 
 from ...i18n import _
 from ...settings import location_types
-from .base import (Backend, BackendError, Entry, RemoteBackend, UnavailableBackend, clean_rel, copy_between,
+from .base import (Backend, BackendError, Entry, PausedBackend, RemoteBackend, UnavailableBackend, clean_rel, copy_between,
                    download_to, error_text, is_safe_name, join_rel, name_of, parent_rel, temp_name)
 from .local import LocalBackend
 from .. import named
@@ -109,6 +109,6 @@ def staging_dir(cfg: dict) -> Path:
 discover()
 
 __all__ = ["CLIENT_FACTORIES", "TYPES", "Backend", "BackendError", "Entry", "LocalBackend", "RemoteBackend",
-           "UnavailableBackend", "address", "backend_for", "clean_rel", "clear_clients", "copy_between", "discover", "download_to", "error_text",
+           "UnavailableBackend", "PausedBackend", "address", "backend_for", "clean_rel", "clear_clients", "copy_between", "discover", "download_to", "error_text",
            "find_location",
            "is_safe_name", "join_rel", "name_of", "parent_rel", "register", "staging_dir", "temp_name", "type_of"]

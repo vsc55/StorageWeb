@@ -169,7 +169,7 @@ class RuntimeSettings:
     # ------------------------------------------------------------------ lectura
 
     def current(self, conn: Connection) -> dict:
-        rev = (store.revision(conn, self.profile), store.roles_revision(conn))
+        rev = (store.revision(conn, self.profile), store.roles_revision(conn), store.location_modes_revision(conn))
         with self._lock:
             if self._rev != rev:
                 overrides = self._with_entities(self.overrides(conn), self.entities(conn))
@@ -178,8 +178,9 @@ class RuntimeSettings:
                 except ConfigError:
                     _log.exception("Ajustes web no válidos; se usan solo config.json y el entorno")
                     cfg = self._normalize()
-                # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos
-                self._cfg = {**cfg, **store.read_roles(conn)}
+                # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos; y
+                # cómo está ahora cada ubicación (solo lectura, en mantenimiento: core/locations/modes)
+                self._cfg = {**cfg, **store.read_roles(conn), "location_modes": store.read_location_modes(conn)}
                 self._rev = rev
             return self._cfg
 

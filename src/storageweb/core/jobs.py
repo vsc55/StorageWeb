@@ -33,13 +33,14 @@ from ..db.connection import connect
 from ..db.repositories import audit
 from ..db.repositories import users as users_repo
 from ..i18n import _, get_locale, ngettext, reset_locale, reset_timezone, set_locale, set_timezone
+from ..settings import store as settings_store
 from . import backends, maintenance, storage, trash
 from .permissions import effective_for_root, is_admin, permissions_for, without_admin
 from . import files as files_core
 
 _log = logging.getLogger(__name__)
 
-ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance")
+ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete")
 TRASH_ACTIONS = ("restore", "purge")     # sobre lo de la papelera: cada elemento es «uid» o «uid/ruta de dentro»
 MAX_ITEMS = 10_000
 MAX_RUNNING = 3
@@ -81,6 +82,8 @@ class Job:
     at: int = 0                                    # … la que va
     cancellable: bool = True
     summary: str = ""          # mantenimiento: lo que encontró, ya traducido
+    location: str = ""         # orphan_delete: la ubicación y el nombre escrito para confirmar
+    confirm: str = ""
     t0: float = field(default_factory=time.monotonic)
 
     def _result(self) -> dict | None:
@@ -283,9 +286,15 @@ def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tupl
     user = _account(conn, job)
     if user is None or not user["enabled"]:
         return None, _("Your account is disabled.")
+    # El estado de las ubicaciones, de ahora (no el de cuando empezó): si una pasa a mantenimiento o a solo lectura,
+    # la tarea se para antes del siguiente elemento
+    cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
     roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
     if src not in roots or (dst is not None and dst not in roots):
         return None, _("You no longer have access to this folder.")
+    paused = next((roots[n]["backend"] for n in (src, dst) if n and getattr(roots[n]["backend"], "paused", False)), None)
+    if paused is not None:
+        return None, paused.message
     perms = permissions_for(user, cfg)
     on_src, on_dst = _needed(job.action, dst == src)
     if not all(p in effective_for_root(perms, roots[src]) for p in on_src) or \
@@ -355,6 +364,40 @@ def _empty(conn, cfg: dict, job: Job, folder: str, ip: str | None) -> None:
             audit.log(conn, "trash_emptied", None, username=who, ip=ip, detail=f"{job.done} {folder}".strip())
 
 
+def create_orphan_delete(user, location: str, label: str, rel: str, confirm: str) -> Job:
+    """Reserva borrar para siempre una carpeta de la ubicación ``location`` que no usa ninguna carpeta de StorageWeb
+    (Almacenamiento externo → Explorar). No se puede cancelar a medias: un borrado parcial dejaría media carpeta."""
+    job = create(user, "orphan_delete", [rel], label)
+    job.location, job.confirm, job.cancellable = location, confirm, False
+    return job
+
+
+def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
+    """Borra la carpeta huérfana: la cuenta otra vez (activa y administradora) y la carpeta otra vez (que siga sin
+    usarla nadie, con el estado de las ubicaciones de ahora) justo antes; audita lo que ocupaba."""
+    from . import locations  # noqa: PLC0415
+    from .locations import explorer as location_explorer  # noqa: PLC0415
+    user = _account(conn, job)
+    if user is None or not user["enabled"] or not is_admin(user):
+        job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
+        return
+    cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
+    loc = locations.find(cfg["storage"].get("locations", []), job.location)
+    if loc is None:
+        job.state, job.reason = FAILED, _("The storage location %(name)s does not exist.", name=job.location)
+        return
+    job.current = backends.name_of(rel)
+    try:
+        size = location_explorer.delete_orphan(conn, cfg, loc, rel, job.confirm)
+    except location_explorer.ExplorerError as exc:
+        job.errors.append(exc.message)
+        job.state, job.reason = FAILED, exc.message
+        return
+    job.done, job.state = 1, DONE
+    detail = f"{size['used']}{'' if size['complete'] else '+'} B" if size else None
+    audit.log(conn, "location_folder_deleted", f"{loc['name']}:{rel}", username=user["username"], ip=ip, detail=detail)
+
+
 def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], dst: dict | None = None,
         dst_dir: str = "", ip: str | None = None, locale: str | None = None) -> Job:
     """Hace la tarea reservada con :func:`create`, elemento a elemento, y apunta cómo acaba pase lo que pase.
@@ -368,6 +411,9 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
             items = []
         elif job.action == "maintenance":
             _maintenance(conn, cfg, job)
+            items = []
+        elif job.action == "orphan_delete":
+            _orphan_delete(conn, cfg, job, items[0], ip)
             items = []
         for raw in items:
             if job.cancel:
@@ -400,7 +446,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                 _log.exception("The %s operation failed on %s", job.action, job.current)
                 job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
         else:
-            if job.action not in ("empty", "maintenance"):
+            if job.action not in ("empty", "maintenance", "orphan_delete"):
                 job.state = DONE
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la tarea «en marcha» para siempre)
         _log.exception("The %s operation failed", job.action)

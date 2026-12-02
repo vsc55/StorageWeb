@@ -6,12 +6,18 @@ dejarlos vacíos conserva los guardados.
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from datetime import datetime
 
-from ...core import locations as core
-from ...i18n import _, _l
-from ..context import settings
-from ..guards import admin_required, audit_event
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+
+from ...clock import iso_from_ts, utcnow
+from ...core import backends, locations as core
+from ...core.locations import explorer, modes as location_modes, space as location_space
+from ...core.security import PathError
+from ...i18n import _, _l, format_duration, ngettext
+from ..context import get_db, maintenance_state, settings
+from ..guards import admin_required, audit_event, wants_json
+from ...text import sha256_hex
 from .. import search
 from .access import lock_context, refuse_if_locked
 from .settings.common import save_partial
@@ -33,13 +39,31 @@ def _refuse_if_locked(loc: dict | None):
     return refuse_if_locked("locations", loc, "locations.index")
 
 
+def _status(loc: dict) -> dict:
+    """Lo que se sabe de una ubicación sin conectarse: su última prueba (con cuánto hace, ``ago``) y su espacio
+    (core/locations/space.view), de maintenance_state."""
+    state = maintenance_state()
+    test = core.last_tests(state).get(loc["name"])
+    if test:
+        try:
+            seconds = (utcnow() - datetime.fromisoformat(test["at"])).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            seconds = 0
+        test = {**test, "ago": format_duration(seconds)}
+    return {"test": test, "space": location_space.view(loc, location_space.last(state).get(loc["name"])),
+            "mode": location_modes.views(settings()).get(loc["name"])}
+
+
 def _render(loc: dict, original: str | None, status: int = 200, error: str | None = None):
     title = (loc["label"] or loc["name"]) if original else _("New storage location")
     stored = core.find(_locations(), original) if original else None
     schema = core.schema(loc["type"])
     has_secret = {name: bool(stored and stored.get(name)) for name in schema.secrets}
+    uses = core.uses(settings(), original) if original else []
     return render_template("admin/locations/edit.html", loc=loc, schema=schema, original=original, title=title,
-                           error=error, used_by=core.users_of(settings(), original) if original else [],
+                           error=error, used_by=[u["label"] for u in uses], uses=uses,
+                           where=core.describe(loc) if original else "",
+                           **(_status(stored) if stored else {"space": location_space.view(loc, None)}),
                            has_secret=has_secret, **_lock_context(stored)), status
 
 
@@ -47,9 +71,15 @@ def _render(loc: dict, original: str | None, status: int = 200, error: str | Non
 @admin_required
 def index():
     cfg = settings()
-    rows = [{"loc": loc, "where": core.describe(loc), "used_by": core.users_of(cfg, loc["name"])}
+    rows = [{"loc": loc, "where": core.describe(loc), "uses": core.uses(cfg, loc["name"]), **_status(loc)}
             for loc in _locations()]
-    return render_template("admin/locations/index.html", rows=rows, schemas=core.schemas(), **_lock_context())
+    counts = {"total": len(rows), "used": sum(1 for r in rows if r["uses"]),
+              "failing": sum(1 for r in rows if r["test"] and not r["test"]["ok"]),
+              "untested": sum(1 for r in rows if not r["test"]),
+              **location_space.summary(cfg, maintenance_state()),
+              "paused": sum(1 for r in rows if r["mode"])}
+    return render_template("admin/locations/index.html", rows=rows, counts=counts, schemas=core.schemas(),
+                           **_lock_context())
 
 
 def _store(original: str | None):
@@ -80,6 +110,11 @@ def _store(original: str | None):
 def new():
     if request.method == "POST":
         return _store(None)
+    if not request.args.get("type"):        # primero, de qué tipo (una rejilla con para qué sirve cada uno)
+        refused = _refuse_if_locked(None)
+        if refused:
+            return refused
+        return render_template("admin/locations/types.html", schemas=core.schemas(), **_lock_context())
     try:
         loc = core.blank(request.args.get("type", ""))
     except core.LocationError:
@@ -99,16 +134,89 @@ def edit(name: str):
 
 
 def _test(name: str):
+    """Prueba la conexión y la apunta (la última prueba: la lista y la ficha la enseñan). Desde la página
+    (``data-quiet``), JSON: un aviso y se renuevan la tarjeta o el resumen, sin recargar; sin JavaScript, el aviso y
+    de vuelta a la lista (``back=list``) o a la ficha."""
     loc = core.find(_locations(), name)
     if loc is None:
         abort(404)
-    error = core.test(settings(), loc)
+    found = core.probe(settings(), [loc])     # y su espacio: la lista y la ficha lo tienen al día sin esperar a la tarea
+    core.note_probes(get_db(), settings(), found)
+    error = found[name][0]["error"]
     audit_event("location_tested", name, error or "ok")
     if error:
-        flash(_("The connection to «%(label)s» failed: %(error)s", label=loc["label"], error=error), "error")
+        message = _("The connection to «%(label)s» failed: %(error)s", label=loc["label"], error=error)
     else:
-        flash(_("Connection to «%(label)s» working: %(where)s", label=loc["label"], where=core.describe(loc)), "info")
+        message = _("Connection to «%(label)s» working: %(where)s", label=loc["label"], where=core.describe(loc))
+    if wants_json():
+        return jsonify(ok=not error, message=message)
+    flash(message, "error" if error else "info")
+    if request.form.get("back") == "list":
+        return redirect(url_for("locations.index") + f"#loc-{name}")
     return redirect(url_for("locations.edit", name=name))
+
+
+@bp.route("/<name>/mode", methods=["POST"])
+@admin_required
+def mode(name: str):
+    """Activa, solo lectura o en mantenimiento, con su mensaje y la hora de vuelta. No es configuración: también en
+    las ubicaciones de config.json o del entorno. Sin recargar (``data-quiet``): un aviso y se renuevan la tarjeta y
+    el resumen; sin JavaScript, el aviso y de vuelta a la lista o a la ficha."""
+    loc = core.find(_locations(), name)
+    if loc is None:
+        abort(404)
+    cfg = settings()
+    label = loc.get("label") or name
+    wanted = request.form.get("mode", "")
+    try:
+        until = (location_modes.parse_until(request.form.get("until", ""), cfg)
+                 if wanted != location_modes.ACTIVE else None)
+        entry = location_modes.set_mode(get_db(), cfg, name, wanted, request.form.get("message", ""), until,
+                                        g.user["username"])
+    except location_modes.ModeError as exc:
+        ok, message = False, exc.message
+    else:
+        ok = True
+        if entry is None:
+            audit_event("location_enabled", name)
+            message = _("«%(label)s» is active again.", label=label)
+        else:
+            detail = " · ".join(x for x in (entry["message"], entry["until"] and f"until={entry['until']}") if x)
+            audit_event("location_maintenance" if entry["mode"] == location_modes.MAINTENANCE else "location_read_only",
+                        name, detail or None)
+            message = location_modes.text(entry, label)
+    if wants_json():
+        return jsonify(ok=ok, message=message)
+    flash(message, "info" if ok else "error")
+    if request.form.get("back") == "list":
+        return redirect(url_for("locations.index") + f"#loc-{name}")
+    return redirect(url_for("locations.edit", name=name))
+
+
+@bp.route("/test-all", methods=["POST"])
+@admin_required
+def test_all():
+    """«Probar todas» (la cabecera de la lista): cada ubicación, a la vez, con su espacio; las que están en
+    mantenimiento no (no se conecta a ellas). Sin recargar: un aviso con el resumen y se renuevan la placa y la lista."""
+    cfg = settings()
+    paused = [loc for loc in _locations()
+              if (location_modes.of(cfg, loc["name"]) or {}).get("mode") == location_modes.MAINTENANCE]
+    locs = [loc for loc in _locations() if loc not in paused]
+    found = core.probe(cfg, locs) if locs else {}
+    core.note_probes(get_db(), cfg, found)
+    for name, (result, _space) in found.items():
+        audit_event("location_tested", name, result["error"] or "ok")
+    failing = [core.find(locs, name)["label"] for name, (result, _s) in found.items() if not result["ok"]]
+    message = ngettext("%(num)s location tested", "%(num)s locations tested", len(found))
+    message += ": " + (_("all of them connect.") if not failing else
+                       _("%(names)s failed.", names=", ".join(failing)))
+    if paused:
+        message += " " + ngettext("%(num)s under maintenance was not tested.",
+                                  "%(num)s under maintenance were not tested.", len(paused))
+    if wants_json():
+        return jsonify(ok=not failing, message=message)
+    flash(message, "error" if failing else "info")
+    return redirect(url_for("locations.index"))
 
 
 @bp.route("/<name>/test", methods=["POST"])
@@ -138,6 +246,120 @@ def delete(name: str):
     audit_event("location_deleted", name, core.describe(loc))
     flash(_("Storage location «%(label)s» removed. Its files are still there.", label=loc["label"]), "info")
     return redirect(url_for("locations.index"))
+
+
+# --------------------------------------------------------------------------- explorar (core/locations/explorer)
+
+def _explore_rel(raw: str) -> str:
+    try:
+        return backends.clean_rel(raw or "")
+    except PathError:
+        abort(404)
+
+
+def _came_from(args) -> dict:
+    """De dónde se abrió el explorador (``from=list``: la lista; si no, la ficha), para volver allí."""
+    return {"from": "list"} if args.get("from") == "list" else {}
+
+
+def row_id(rel: str) -> str:
+    """El id de una fila del explorador (lo renuevan «Medir» y «Medir todo» sin recargar)."""
+    return "ex-" + sha256_hex(rel)[:12]
+
+
+def _crumbs(loc: dict, rel: str) -> list[tuple[str, str]]:
+    parts = rel.split("/") if rel else []
+    return [(loc.get("label") or loc["name"], "")] + [(part, "/".join(parts[:i + 1])) for i, part in enumerate(parts)]
+
+
+@bp.route("/<name>/explore")
+@admin_required
+def explore(name: str):
+    """Lo que hay en la ubicación: en la raíz, agrupado por para qué es (compartidas, personales, copias, sin usar);
+    dentro de una carpeta, una tabla. Solo para ver; las personales, solo nombre y tamaño; borrar, solo lo que no usa
+    nadie (``POST /jobs`` orphan_delete). Se conecta al abrirla (es lo que se pide) y lo audita."""
+    loc = core.find(_locations(), name)
+    if loc is None:
+        abort(404)
+    rel = _explore_rel(request.args.get("p", ""))
+    cfg, state = settings(), maintenance_state()
+    data, error = None, None
+    try:
+        data = explorer.listing(get_db(), cfg, state, loc, rel)
+    except explorer.ExplorerError as exc:
+        if exc.status in (403, 404):
+            abort(exc.status, description=exc.message)
+        error = {"message": exc.message, "maintenance": exc.status == 503}
+    rows = data["rows"] if data else []
+    homes = data["homes"] if data else []
+    for row in rows + homes:
+        row["id"] = row_id(row["rel"])
+        row["modified"] = iso_from_ts(row["mtime"]) if row["mtime"] else None
+    if data:
+        audit_event("location_browsed", name, rel or "/")
+    folders = [r for r in rows if r["is_dir"]]
+    orphans = [r for r in folders if r["purpose"]["deletable"]]
+    plate = {"folders": len(folders), "ours": sum(1 for r in folders if r["purpose"]["kind"] not in ("orphan", "home_orphan")),
+             "orphans": len(orphans), "orphans_size": sum(r["size"]["used"] for r in orphans if r["size"]),
+             "space": location_space.view(loc, location_space.last(state).get(name))}
+    return render_template("admin/locations/explore.html", loc=loc, rel=rel, rows=rows, error=error,
+                           came_from=_came_from(request.args).get("from", ""), keep=_came_from(request.args),
+                           groups=explorer.grouped(rows, homes) if not rel else None, plate=plate,
+                           home_base=data["map"].home_base if data else None,
+                           crumbs=_crumbs(loc, rel), where=core.describe(loc, rel),
+                           unmeasured=[r["rel"] for r in folders + homes if r["size"] is None])
+
+
+@bp.route("/<name>/explore/measure", methods=["POST"])
+@admin_required
+def explore_measure(name: str):
+    """«Medir» una carpeta (``p``) o, con ``all``, las de la carpeta abierta que aún no tienen tamaño (acotado: lo que
+    no dé tiempo, en otra vuelta). Sin recargar: un aviso y se renuevan la fila o la lista."""
+    loc = core.find(_locations(), name)
+    if loc is None:
+        abort(404)
+    rels = [_explore_rel(r) for r in request.form.getlist("p") if r]
+    if not rels:
+        abort(400)
+    cfg = settings()
+    mode = location_modes.of(cfg, name)
+    if (mode or {}).get("mode") == location_modes.MAINTENANCE:
+        ok, message = False, location_modes.text(mode, loc.get("label") or name)
+    else:
+        m = explorer.map_of(get_db(), cfg, loc)
+        # Lo que se ve en una carpeta que se puede abrir (también una personal: su tamaño sí, su contenido no)
+        rels = [r for r in rels if explorer.can_enter(m, r.rsplit("/", 1)[0] if "/" in r else "")]
+        try:
+            found = explorer.measure(get_db(), cfg, loc, rels,
+                                     explorer.MEASURE_ALL_SECONDS if len(rels) > 1 else explorer.MEASURE_SECONDS)
+        except backends.BackendError as exc:
+            found, ok, message = {}, False, exc.message
+        else:
+            ok = True
+            left = len(rels) - len(found)
+            message = ngettext("%(num)s folder measured.", "%(num)s folders measured.", len(found))
+            if left:
+                message += " " + ngettext("%(num)s left: measure again to go on.", "%(num)s left: measure again to go on.",
+                                          left)
+    if wants_json():
+        return jsonify(ok=ok, message=message)
+    flash(message, "info" if ok else "error")
+    return redirect(url_for("locations.explore", name=name, p=request.form.get("back", ""), **_came_from(request.form)))
+
+
+@bp.route("/<name>/explore/delete", methods=["POST"])
+@admin_required
+def explore_delete(name: str):
+    """Sin JavaScript: borrar una carpeta que no usa nadie (con JavaScript va por ``POST /jobs``, con su barra)."""
+    from .jobs import start_orphan_delete  # noqa: PLC0415
+    from ...core import jobs  # noqa: PLC0415
+    rel = request.form.get("p", "")
+    try:
+        start_orphan_delete(name, rel, request.form.get("confirm", ""))
+        flash(_("Deleting «%(name)s» in the background.", name=rel.rsplit("/", 1)[-1]), "info")
+    except jobs.JobError as exc:
+        flash(exc.message, "error")
+    return redirect(url_for("locations.explore", name=name, p=request.form.get("back", ""), **_came_from(request.form)))
 
 
 @search.provider("location", _l("Storage locations"), order=40)

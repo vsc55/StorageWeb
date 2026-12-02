@@ -1,22 +1,24 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card with context %}
-{% from "_forms.html" import post_button with context %}
-{% from "admin/settings/_macros.html" import save_bar with context %}
+{% from "admin/locations/_status.html" import type_tile, test_badge, space_box, use_link, test_button, mode_badge, mode_dialog,
+    reactivate_button with context %}
 {# Formulario genérico: las opciones, etiquetas y ayudas salen del esquema del tipo (schema), que
    declara su backend en core/backends/<tipo>.py. Un tipo nuevo no necesita tocar esta plantilla. #}
 {% macro option_field(o) -%}
 {% set value = loc[o.name] %}
 {% if o.kind == 'bool' %}
-<label class="check span2"><input type="checkbox" name="{{ o.name }}" {% if value %}checked{% endif %}>
-  <span>{{ o.label }}{% if o.help %} <small class="muted">{{ o.help }}</small>{% endif %}</span></label>
+<label class="check span2 loc-check"><input type="checkbox" name="{{ o.name }}" {% if value %}checked{% endif %}>
+  <span>{{ o.label }}{% if o.help %}<small class="muted">{{ o.help }}</small>{% endif %}</span></label>
 {% else %}
 <label><span class="label-row">{{ o.label }}</span>
   {% if o.kind == 'secret' %}
   <input type="password" name="{{ o.name }}" value="" autocomplete="new-password"
-         placeholder="{{ _('(unchanged)') if has_secret[o.name] else o.placeholder }}">
+         placeholder="{{ _('•••••••• (saved)') if has_secret[o.name] else o.placeholder }}">
+  {% if has_secret[o.name] %}<small class="muted">{{ _("Empty = the current one stays.") }}</small>{% endif %}
   {% elif o.kind == 'multiline' %}
   <textarea name="{{ o.name }}" rows="4" class="mono" autocomplete="off" spellcheck="false"
-            placeholder="{{ _('(unchanged)') if has_secret[o.name] else o.placeholder }}"></textarea>
+            placeholder="{{ _('(saved)') if has_secret[o.name] else o.placeholder }}"></textarea>
+  {% if has_secret[o.name] %}<small class="muted">{{ _("Empty = the current one stays.") }}</small>{% endif %}
   {% elif o.kind == 'port' %}
   <input type="number" name="{{ o.name }}" value="{{ value }}" min="1" max="65535"{% if o.required %} required{% endif %}>
   {% elif o.kind == 'seconds' %}
@@ -37,14 +39,16 @@
     <p class="muted small">{{ schema.label }}{% if original %} ·
       {% if used_by %}{{ _("Used by: %(names)s", names=used_by|join(", ")) }}{% else %}{{ _("No folder uses it yet.") }}{% endif %}{% endif %}</p>
   </div>
-  {% if original %}
-  {{ post_button(url_for('locations.test', name=original), _("Test the connection"), cls='', icon='check-circle') }}
-  {% endif %}
+  {% if original %}<a class="btn" href="{{ url_for('locations.explore', name=original) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>{% endif %}
 </div>
 {{ locked_notice(locked_message) }}
 {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
 
-<form method="post" class="settings-form" data-watch>
+{# Dos columnas: el formulario y, al lado, lo que se sabe de la ubicación sin conectarse (dirección, última prueba,
+   quién la usa, espacio); «Probar ahora» renueva solo ese resumen #}
+<div class="loc-edit has-aside">
+<div class="loc-edit-main">
+<form method="post" class="settings-form" id="loc-form">
   <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="type" value="{{ loc.type }}">
@@ -54,31 +58,27 @@
     <label><span class="label-row">{{ _("Name") }}</span>
       <input type="text" name="name" value="{{ loc.name }}" required pattern="[A-Za-z0-9_\-]+" maxlength="64" placeholder="{{ schema.name_placeholder }}"{% if original %} readonly{% endif %}>
       <small class="muted">{{ _("Letters, digits, _ and -. It cannot be changed later: folders refer to it.") }}</small></label>
-    <label class="check span2"><input type="checkbox" name="quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
+    <label class="check span2 loc-check"><input type="checkbox" name="quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
       <span>{{ _("Does not count for the quota") }}
-        <small class="muted">{{ _("Folders in this location have no quota, for example a bucket whose provider already limits it or a NAS with its own quotas. Their usage is not measured.") }}</small></span></label>
+        <small class="muted">{{ _("Its folders have no quota (a bucket the provider already limits, a NAS with its own quotas) and their usage is not measured.") }}</small></span></label>
     {% if schema.windows_option %}
-    <label class="check span2"><input type="checkbox" name="windows_server" {% if loc.windows_server %}checked{% endif %}>
+    <label class="check span2 loc-check"><input type="checkbox" name="windows_server" {% if loc.windows_server %}checked{% endif %}>
       <span>{{ _("The server is Windows") }}
         <small class="muted">{{ _("Rejects the names Windows does not take as they are (ending in a dot or a space, with «:» or devices such as CON): there they would open another file, bypassing «Hidden for everyone», or hang the request. Leave it unchecked for Linux servers, where those are valid names.") }}</small></span></label>
     {% endif %}
   </div>
 
   {% for section, options in schema.sections() %}
-  <section class="card form-grid" aria-labelledby="sec-{{ section }}">
-    <h2 class="card-title span2" id="sec-{{ section }}">{{ _("Credentials") if section == 'credentials' else schema.place_title }}</h2>
+  <section class="card loc-section" aria-labelledby="sec-{{ section }}">
+    <h2 class="loc-section-head" id="sec-{{ section }}">{{ _("Credentials") if section == 'credentials' else schema.place_title }}</h2>
+    <div class="form-grid loc-section-body">
     {% for o in options %}{{ option_field(o) }}{% endfor %}
     {% if section == 'credentials' and schema.credentials_help %}<p class="muted small span2">{{ schema.credentials_help }}</p>{% endif %}
+    </div>
   </section>
   {% endfor %}
   {% if schema.secrets %}<p class="muted small">{{ _("Secrets are stored in the database of StorageWeb and never shown again; leave them empty to keep the saved ones.") }}</p>{% endif %}
   </fieldset>
-  {% if not locked_message %}
-  <div class="inline section-gap">
-    <button class="btn" type="submit" name="then" value="test"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and test the connection") }}</button>
-  </div>
-  {{ save_bar() }}
-  {% endif %}
 </form>
 
 {% if original and not locked_message %}
@@ -86,4 +86,54 @@
                _("Only possible when no folder uses it. The files are not deleted."), _("Remove storage location"),
                _('Remove the storage location %(name)s? Its files stay where they are.', name=loc.label), disabled=used_by) }}
 {% endif %}
+</div>
+<aside class="loc-aside" id="loc-summary" aria-label="{{ _('Summary') }}">
+  <div class="loc-box">
+    <span class="loc-aside-head">{{ type_tile(loc.type) }}<span><strong>{{ (loc.label or loc.name) if original else _("New storage location") }}</strong>
+      <span class="muted small">{{ schema.short_label }}{% if original %} · {{ loc.name }}{% endif %}</span></span></span>
+    {% if original %}
+    <span class="muted small">{{ _("Full address") }}</span>
+    <code class="loc-address">{{ where }}</code>
+    {% else %}
+    {% if schema.description %}<span class="small">{{ schema.description }}</span>{% endif %}
+    <span class="muted small">{{ _("The full address shows when it is saved.") }}</span>
+    {% endif %}
+  </div>
+  {% if original %}
+  <div class="loc-box loc-mode-box{% if mode %} is-{{ mode.mode }}{% endif %}">
+    <span class="loc-aside-row"><strong>{{ _("State") }}</strong>{% if mode %}{{ mode_badge(mode) }}{% else %}<span class="loc-mode is-active">{{ _("In service") }}</span>{% endif %}</span>
+    {% if mode %}<span class="small">{{ mode.text }}</span>
+    <span class="muted small">{{ _("Since %(time)s", time=mode.at|datetime) }}{% if mode.by %} · {{ mode.by }}{% endif %}</span>{% endif %}
+    <span class="loc-buttons-row">{% if mode %}{{ reactivate_button(original, '#loc-summary') }}{% endif %}
+      <button class="btn btn-small" type="button" data-open-dialog="mode-{{ original }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Change…") }}</button></span>
+    {{ mode_dialog(original, loc.label or original, mode, '#loc-summary') }}
+  </div>
+  {% endif %}
+  <div class="loc-box{% if test and not test.ok %} is-bad{% elif test %} is-ok{% endif %}">
+    <span class="loc-aside-row"><strong>{{ _("Last test") }}</strong>{{ test_badge(test) }}</span>
+    {% if test %}<span class="muted small">{{ test.at|datetime }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if test.by == 'task' %} · {{ _("by the maintenance tasks") }}{% endif %}</span>{% endif %}
+    {% if test and not test.ok %}<span class="small text-danger">{{ test.error }}</span>{% endif %}
+    {# Guardar va aquí, no en una barra abajo (no es una página de ajustes: sin data-watch ni borradores). Al crear,
+       «Guardar y probar» (un solo botón de guardar); al editar, «Probar ahora» lo guardado y, con cambios sin guardar
+       (admin/location-form.js marca .is-changed), «Guardar y probar» y «Descartar» en su lugar #}
+    <div class="loc-buttons">
+    {% if not locked_message %}
+    <span class="loc-buttons-row{% if original %} is-when-changed{% endif %}">
+      <button class="btn btn-small btn-primary" type="submit" form="loc-form" name="then" value="test"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and test") }}</button>
+      {% if original %}<button class="btn btn-small btn-ghost" type="reset" form="loc-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Discard") }}</button>{% endif %}
+    </span>
+    {% endif %}
+    {% if original %}<span class="loc-buttons-row is-when-saved">{{ test_button(original, '#loc-summary', primary=True) }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="loc-box">
+    <strong>{{ _("Used by") }}</strong>
+    {% if uses %}<ul class="loc-uses">{% for u in uses %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if u.kind == 'home' else 'package' if u.kind == 'offsite' else 'share' }}"></use></svg>{{ use_link(u) }}</li>{% endfor %}</ul>
+    {% elif original %}<span class="muted small">{{ _("No folder uses it yet.") }}</span>
+    {% else %}<span class="muted small">{{ _("Nothing yet: each shared folder chooses it in Access → Shared folders, and the personal folders in Access → Personal folders.") }}</span>{% endif %}
+  </div>
+  {{ space_box(space, schema, not locked_message, uses) }}
+</aside>
+</div>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/location-form.js') }}"></script>{% endblock %}

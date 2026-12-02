@@ -613,6 +613,17 @@ def _demo_maintenance(conn, runtime) -> None:
             if task.hours(cfg) and task.name not in ("dependency_check", "backup"):
                 maintenance.run_task(conn, cfg, task)
     maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
+    # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
+    from storageweb.core import locations as location_core
+    location_core.note_tests(conn, {"nas-oficina": {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "by": "web"}})
+    # (8 días de historia: unos 4 GB más al día, para el ritmo y «se llenaría en»)
+    space = maintenance.state(conn).get("storage_space") or {}
+    total, free = 4 * 1024 ** 4, int(1.2 * 1024 ** 4)
+    history = [{"date": (NOW - timedelta(days=d)).date().isoformat(), "used": total - free - d * 4 * 1024 ** 3}
+               for d in range(7, -1, -1)]
+    space.setdefault("locations", {})["nas-oficina"] = {"ok": True, "total": total, "free": free,
+                                                        "at": _ago(hours=2), "history": history}
+    maintenance.put_state(conn, "storage_space", space)
 
 
 # Lo que hay en la papelera: (carpeta de StorageWeb, ruta, tamaño o None = carpeta, hace cuántos días se borró)

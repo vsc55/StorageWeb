@@ -35,7 +35,7 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import audit_path, deny, missing_reason, root_perms, transfer_guard
+from ..guards import audit_path, deny, missing_reason, require_available, root_perms, transfer_guard
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -83,7 +83,7 @@ def _split(sub: str) -> tuple[str, str]:
 
 def _root(name: str) -> dict:
     try:
-        return storage.find_root(g.user, settings(), name)
+        return require_available(storage.find_root(g.user, settings(), name))
     except storage.RootNotFound:
         abort(404)
 

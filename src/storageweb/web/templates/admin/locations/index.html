@@ -1,25 +1,31 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import empty_state with context %}
 {% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
+{% from "admin/settings/_macros.html" import plate_item with context %}
+{% from "admin/locations/_status.html" import type_tile, test_badge, space_badge, space_line, use_link, test_button, mode_badge, mode_dialog,
+    reactivate_button with context %}
 {% block title %}{{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
+{# Sistema → Almacenamiento externo: una tarjeta por ubicación con su tipo, su dirección, quién la usa, la última
+   prueba y el espacio (lo apuntado, sin conectarse); «Probar» renueva la tarjeta y el resumen sin recargar #}
 <div class="page-head">
   <div>
     <div class="settings-title"><h1>{{ _("Storage locations") }}</h1>{{ page_kind() }}
       {{ origin_badge(locations_origin) }}</div>
     <p class="muted small">{{ _("External storage (%(types)s) where shared or personal folders can live, without mounting it on the server.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
   </div>
-  {% if not locked_message %}
-  {# Un solo botón con un menú de tipos: crece con los tipos que haya sin llenar la cabecera de botones #}
-  <details class="popover add-menu">
-    <summary class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
-    <nav class="popover-body add-menu-list" aria-label="{{ _('Type of storage') }}">
-      {% for schema in schemas %}
-      <a class="menu-item" href="{{ url_for('locations.new', type=schema.kind) }}"><span class="add-menu-text"><strong>{{ schema.short_label }}</strong><span class="muted small">{{ schema.label }}</span></span></a>
-      {% endfor %}
-    </nav>
-  </details>
-  {% endif %}
+  <div class="loc-head-actions">
+    {% if rows %}
+    {# Todas a la vez, con su espacio (las que están en mantenimiento, no): sin recargar, se renuevan placa y lista #}
+    <form method="post" action="{{ url_for('locations.test_all') }}" class="inline" data-quiet data-quiet-swap="#loc-plate, #loc-list">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test all") }}</button>
+    </form>
+    {% endif %}
+    {% if not locked_message %}
+    <a class="btn btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>
+    {% endif %}
+  </div>
 </div>
 {{ locked_notice(locked_message) }}
 
@@ -28,23 +34,46 @@
   <p class="muted small">{{ _("NFS, SMB or rclone mounts need no location: mount them on the server and use their path.") }}</p>
 {% endcall %}
 {% else %}
-<div class="folder-list">
+<div class="info-plate" id="loc-plate">
+  {% call plate_item(_("Locations")) %}<strong>{{ counts.total }}</strong>{% endcall %}
+  {% call plate_item(_("In use")) %}<strong>{{ counts.used }}</strong>{% endcall %}
+  {% call plate_item(_("With problems")) %}<strong{% if counts.failing %} class="text-danger"{% endif %}>{{ counts.failing }}</strong>{% endcall %}
+  {% call plate_item(_("Not tested")) %}<strong>{{ counts.untested }}</strong>{% endcall %}
+  {% if counts.paused %}{% call plate_item(_("Read only or under maintenance")) %}<strong>{{ counts.paused }}</strong>{% endcall %}{% endif %}
+  {% call plate_item(_("With little space")) %}<strong{% if counts.low %} class="text-danger"{% endif %}>{{ counts.low }}</strong>{% endcall %}
+  {% if counts.told %}{% call plate_item(_("Free in those that tell it")) %}<strong>{{ _("%(free)s of %(total)s", free=counts.space_free|filesize, total=counts.space_total|filesize) }}</strong>{% endcall %}{% endif %}
+</div>
+<div class="loc-list section-gap" id="loc-list">
   {% for row in rows %}
   {% set loc = row.loc %}
-  <a class="folder-row" id="loc-{{ loc.name }}" href="{{ url_for('locations.edit', name=loc.name) }}">
-    <span class="folder-main">
-      <strong>{{ loc.label }} <span class="muted small">{{ loc.name }}</span>{% if loc.origin in ('file', 'env') %} {{ origin_badge(loc.origin) }}{% endif %}</strong>
-      <span class="small muted"><code>{{ row.where }}</code></span>
-    </span>
-    <span class="folder-who">
-      <span class="badge" title="{{ location_type(loc.type).label }}">{{ location_type(loc.type).short_label }}</span>
-      {% for used in row.used_by %}<span class="access-chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ used }}</span>
-      {% else %}<span class="muted small">{{ _("No folder uses it yet.") }}</span>{% endfor %}
-    </span>
-    <svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-  </a>
+  <article class="loc-card{% if row.mode %} is-{{ row.mode.mode }}{% elif (row.test and not row.test.ok) or row.space.level == 'low' %} is-bad{% endif %}" id="loc-{{ loc.name }}">
+    {{ type_tile(loc.type) }}
+    <div class="loc-main">
+      <span class="loc-title"><a href="{{ url_for('locations.edit', name=loc.name) }}"><strong>{{ loc.label }}</strong></a>
+        <span class="badge" title="{{ location_type(loc.type).label }}">{{ location_type(loc.type).short_label }}</span>
+        <span class="muted small">{{ loc.name }}</span>{% if loc.origin in ('file', 'env') %} {{ origin_badge(loc.origin) }}{% endif %}{{ mode_badge(row.mode) }}{% if row.mode.mode != 'maintenance' %}{{ space_badge(row.space) }}{% endif %}</span>
+      <code class="small">{{ row.where }}</code>
+      <span class="muted small">{% if row.uses %}{{ _("Used by:") }} {% for u in row.uses %}{{ use_link(u) }}{% if not loop.last %}, {% endif %}{% endfor %}
+        {% else %}{{ _("No folder uses it yet.") }}{% endif %}</span>
+      {% if row.mode %}<span class="small loc-mode-text">{{ row.mode.text }}</span>{% endif %}
+    </div>
+    <div class="loc-state">
+      {{ test_badge(row.test) }}
+      {% if row.test and not row.test.ok %}<span class="small text-danger loc-error">{{ row.test.error }}</span>{% endif %}
+      {{ space_line(row.space, location_type(loc.type).short_label) }}
+    </div>
+    <div class="loc-actions">
+      {% if row.mode %}{{ reactivate_button(loc.name, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}{% endif %}
+      {{ test_button(loc.name, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}
+      <button class="btn btn-small" type="button" data-open-dialog="mode-{{ loc.name }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("State…") }}</button>
+      <a class="btn btn-small" href="{{ url_for('locations.explore', name=loc.name, **{'from': 'list'}) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>
+      <a class="btn btn-small" href="{{ url_for('locations.edit', name=loc.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
+    </div>
+    {{ mode_dialog(loc.name, loc.label or loc.name, row.mode, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}
+  </article>
   {% endfor %}
 </div>
-{% endif %}
+{# Solo con alguna: sin ninguna no hay nada que elegir (el vacío ya dice qué es una ubicación) #}
 <p class="muted small section-gap">{{ _("Choose the location of each folder in Access → Shared folders, and of the personal folders in Access → Personal folders.") }}</p>
+{% endif %}
 {% endblock %}

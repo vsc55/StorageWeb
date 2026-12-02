@@ -105,6 +105,12 @@ class LocationSchema:
     extra: str = ""               # dependencia opcional de pip (``storageweb[<extra>]``)
     # Ofrece «El servidor es Windows» (windows_server): rechazar los nombres especiales de Windows en las rutas
     windows_option: bool = False
+    # Para la administración: el icono (un id de _icons.html) y para qué sirve, en una línea (la rejilla de tipos)
+    icon: str = "folder"
+    description: object = ""
+    # Qué dice del espacio (Backend.measure_space): "volume" = total y libre (SMB, SFTP con OpenSSH, WebDAV con
+    # cuotas), "unlimited" = sin límite (S3, Azure), "" = nada (FTP: la ficha dice «este tipo no informa del espacio»)
+    space: str = ""
     _by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):

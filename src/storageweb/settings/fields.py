@@ -269,6 +269,15 @@ FIELDS: dict[str, Field] = {
     "storage.locations[].label": Field(doc="Nombre visible. Por defecto, `name`.", page="locations"),
     "storage.locations[].type": Field(doc="Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo).",
                                       page="locations"),
+    "storage.locations[].quota_exempt": Field(
+        doc="Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus "
+            "cuotas). Por defecto, `false`.", page="locations"),
+    "storage.locations[].windows_server": Field(
+        doc="El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. "
+            "Por defecto, `false`.", page="locations"),
+    "storage.locations[].low_space_percent": Field(
+        doc="Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el "
+            "tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`.", page="locations"),
     "storage.shares": Field(
         doc="Lista de carpetas compartidas (ver los campos de cada elemento abajo). Las de config.json o del "
             "entorno se ven en la web de solo lectura, junto a las creadas desde la web (que se guardan en su propia "

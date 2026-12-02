@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.7.6
+
+- **Almacenamiento en mantenimiento:** si el administrador pone en mantenimiento la ubicación donde está una carpeta, el servidor contesta 503 `location_maintenance`; la sincronización lo toma por pasajero (no borra ni sube nada) y lo dice en el estado: «el almacenamiento de esta carpeta está en mantenimiento: se volverá a intentar más tarde».
+
 ## 0.7.3
 
 - **«Abrir en VS Code» desde el Inicio de StorageWeb:** el enlace `vscode://storageweb.storageweb-sync/connect?server=<dirección>` abre el alta de servidor con la dirección ya puesta (para confirmarla: nunca se añade sola) y sigue como siempre, con el inicio de sesión en el navegador. Si el servidor ya estaba añadido, lo dice.

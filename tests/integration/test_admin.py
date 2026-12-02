@@ -417,7 +417,7 @@ def test_audit_page_filters(app, admin):
     html = client.get("/admin/audit?action=login_failed").get_data(as_text=True)
     assert "nadie" in html
     html = client.get("/admin/audit?user=root").get_data(as_text=True)
-    assert "nadie" not in html
+    assert "nadie" not in visible(html)            # (el catálogo de textos de JavaScript dice «Nadie coincide…»)
 
 
 def test_audit_pagination(app, admin):

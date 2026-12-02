@@ -106,6 +106,9 @@ class SFTPBackend(RemoteBackend):
         windows_option=True,
         label=_l("SFTP (SSH)"),
         short_label="SFTP",
+        icon="key",
+        space="volume",
+        description=_l("A Linux server over SSH, with a password or a key."),
         doc="Servidor SFTP (SSH): Linux, NAS, hostings.",
         place_title=_l("Server"),
         extra="sftp",
@@ -204,6 +207,21 @@ class SFTPBackend(RemoteBackend):
             entries.append(Entry(item.filename, is_dir, 0 if is_dir else int(item.st_size or 0),
                                  float(item.st_mtime or 0)))
         return entries
+
+    def measure_space(self, dir_rel: str = "") -> dict | None:
+        """``statvfs@openssh.com``: paramiko no la ofrece, se pide tal cual (``_request`` lleva años sin cambiar). Un
+        servidor sin la extensión contesta con un error: entonces no se sabe (``None``)."""
+        sftp = self._sftp()
+        try:
+            from paramiko.sftp import CMD_EXTENDED, CMD_EXTENDED_REPLY  # noqa: PLC0415 (extra opcional)
+            kind, msg = sftp._request(CMD_EXTENDED, "statvfs@openssh.com", self._p(dir_rel))  # noqa: SLF001
+        except (OSError, EOFError, AttributeError, ValueError):
+            return None
+        if kind != CMD_EXTENDED_REPLY:
+            return None
+        _bsize, frsize, blocks, _bfree, bavail = (msg.get_int64() for _ in range(5))
+        total = frsize * blocks
+        return {"total": total, "free": min(frsize * bavail, total)} if total > 0 else None
 
     def open(self, rel: str):
         entry = self._file_entry(rel)

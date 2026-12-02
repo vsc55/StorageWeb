@@ -109,6 +109,25 @@ def roles_changed(conn: Connection, username: str | None = None) -> None:
     state_repo.put(conn, ROLES_STATE, {}, username)
 
 
+# --------------------------------------------------------------------------- estado de las ubicaciones
+
+# Solo lectura o en mantenimiento (core/locations/modes): no es configuración sino cómo está ahora cada una, así que
+# vale también para las de config.json o del entorno. Va en los ajustes efectivos (``cfg["location_modes"]``)
+LOCATION_MODES = "state:location_modes"
+
+
+def read_location_modes(conn: Connection) -> dict:
+    return state_repo.get(conn, LOCATION_MODES) or {}
+
+
+def location_modes_revision(conn: Connection) -> int:
+    return state_repo.revision(conn, LOCATION_MODES)
+
+
+def put_location_modes(conn: Connection, modes: dict, username: str | None = None) -> None:
+    state_repo.put(conn, LOCATION_MODES, modes, username)
+
+
 # --------------------------------------------------------------------------- carpetas, ubicaciones y cuotas de grupo
 
 # No son ajustes sino entidades con su propia tabla (``db.repositories.catalog``). Las de

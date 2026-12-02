@@ -386,6 +386,11 @@ class Backend:
         o ``None`` si no se sabe (por defecto, en los remotos)."""
         return {"unlimited": True} if self.unlimited_space else None
 
+    def measure_space(self, dir_rel: str = "") -> dict | None:
+        """Como :meth:`space`, pero preguntando al almacenamiento remoto si su protocolo lo permite: **se conecta**,
+        así que solo lo usan «Probar» y la tarea diaria del espacio (nunca al listar ni al leer las métricas)."""
+        return self.space(dir_rel)
+
     def staging_free(self) -> int | None:
         try:
             return shutil.disk_usage(self.staging_dir("")).free
@@ -416,6 +421,13 @@ class UnavailableBackend(Backend):
 
     def root_exists(self) -> bool:
         return False
+
+
+class PausedBackend(UnavailableBackend):
+    """Raíz de una ubicación en mantenimiento (core/locations/modes): no se conecta a nada y ``message`` dice por qué y
+    hasta cuándo. La web y WebDAV contestan 503 ``location_maintenance`` (guards.require_available)."""
+
+    paused = True
 
 
 class RemoteBackend(Backend):

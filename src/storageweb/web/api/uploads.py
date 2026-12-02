@@ -23,7 +23,7 @@ from ...core.security import PathError, safe_filename
 from ...db.repositories import uploads as repo
 from ...i18n import _
 from ..context import boot_config, get_db, settings
-from ..guards import audit_event, audit_path, require_write, root_perms
+from ..guards import audit_event, audit_path, require_available, require_write, root_perms
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -103,7 +103,7 @@ def _writable_dir(root_name: str, rel: str) -> tuple[dict, str]:
     """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida."""
     cfg = settings()
     try:
-        root = storage.find_root(g.user, cfg, root_name)
+        root = require_available(storage.find_root(g.user, cfg, root_name))
         dir_rel = backends.clean_rel(rel)
         if storage.is_hidden(cfg, dir_rel):
             raise PathError(dir_rel)

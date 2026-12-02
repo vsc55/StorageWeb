@@ -8,6 +8,14 @@
 
 ## Quién entra y con qué permiso
 
+En la ficha de la carpeta, la tarjeta **Quién entra**:
+
+- **Un solo buscador** para grupos y personas, por nombre, usuario, descripción o correo, sin tildes ni mayúsculas: no hay que elegir antes si es un grupo o un usuario. Cada resultado lleva su avatar, cuántos miembros tiene o su correo, y si ya entra (sale marcado y no se puede elegir otra vez) o está deshabilitado (un grupo o una cuenta deshabilitados no dan acceso). Con un proveedor con directorio (Entra ID), también salen los grupos del directorio que aún no están en StorageWeb, y un Object ID escrito tal cual se puede añadir como grupo.
+- Lo elegido entra en la tabla **al momento**, marcado *nuevo · sin guardar*, con el permiso que se haya elegido al lado del buscador; se aplica al guardar (*Descartar* lo quita).
+- **La tabla** dice, por cada vía (todos, un grupo, una persona), **quiénes entran por ella** (despliega sus nombres) y arriba cuántas personas entran en total y cuántas con escritura.
+- **Comprobar a una persona**: con qué permiso entraría y por qué vías, con lo que hay ahora en la tabla (también lo que aún no se ha guardado).
+
+
 - **Personal:** sale de `storage.home_template`, o de la ruta personalizada del usuario (campo *Carpeta personal*). Se crea en el primer acceso si `create_home` está activo.
 - **Compartidas:** se asignan por usuario o por [grupo](../personas/grupos.md). El acceso de un grupo puede ser de lectura y escritura o de solo lectura (`read_only_groups`); un usuario puede escribir si entra por su nombre o por algún grupo que no sea de solo lectura. Si la carpeta es `read_only`, nadie escribe.
 

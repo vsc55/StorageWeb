@@ -126,6 +126,8 @@ class FTPBackend(RemoteBackend):
         windows_option=True,
         label=_l("FTP / FTPS"),
         short_label="FTP",
+        icon="ftp",
+        description=_l("An FTP server; better with TLS (FTPS)."),
         doc="Servidor FTP o FTPS (FTP con TLS). Sin dependencias.",
         place_title=_l("Server"),
         label_placeholder=_l("Files server"),

@@ -1371,7 +1371,9 @@ class FolderSync {
       // Pasajero (restaurando una copia, o el servidor reiniciándose): sin avisos; se reintenta en la próxima vuelta
       this.error = code === "maintenance"
         ? t("the server is in maintenance (restoring a backup): it will try again shortly")
-        : t("the server is not responding (HTTP {0}): it will try again shortly", err.status);
+        : code === "location_maintenance"
+          ? t("the storage of this folder is under maintenance: it will try again later")
+          : t("the server is not responding (HTTP {0}): it will try again shortly", err.status);
       return true;
     }
     if (err.status === 0 && code === "interrupted") {

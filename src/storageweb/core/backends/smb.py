@@ -30,6 +30,9 @@ class SMBBackend(RemoteBackend):
         kind="smb",
         label=_l("SMB (Windows, Samba, NAS)"),
         short_label="SMB",
+        icon="nas",
+        space="volume",
+        description=_l("A shared folder on the network: a NAS or a Windows server."),
         doc="Recurso compartido de Windows, Samba o un NAS, sin montarlo en el sistema.",
         place_title=_l("Share"),
         extra="smb",
@@ -112,6 +115,14 @@ class SMBBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
         return entries
+
+    def measure_space(self, dir_rel: str = "") -> dict | None:
+        try:
+            got = self.client.stat_volume(self._unc(dir_rel))
+        except OSError as exc:
+            raise _error(exc) from exc
+        total, free = int(got.total_size), int(got.caller_available_size)
+        return {"total": total, "free": min(free, total)} if total > 0 else None
 
     def open(self, rel: str):
         entry = self._file_entry(rel)

@@ -84,7 +84,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     edited = locations.from_form({"label": "M", "almacen": "b", "cuota": "9", "token": ""}, loc)
     assert edited["token"] == "T" and edited["almacen"] == "b"
     assert locations.blank("memoria") == {"name": "", "label": "", "type": "memoria", "almacen": "",
-                                         "cuota": 1234, "token": ""}
+                                         "cuota": 1234, "token": "", "quota_exempt": False, "low_space_percent": 10}
 
     # Referencia generada
     text = load_tool("tools/gen_docs.py").render_location_types()
@@ -99,8 +99,9 @@ def test_new_type_in_the_admin(memoria, make_app):
     add_user(app, "root", role="admin")
     client = app.test_client()
     login(client, "root")
-    index = client.get("/admin/storage/").get_data(as_text=True)
-    assert 'href="/admin/storage/new?type=memoria"><span class="add-menu-text"><strong>MEM</strong>' in index
+    # En la rejilla de «Nueva ubicación», sin tocar nada más (sin icono propio, el genérico)
+    types = client.get("/admin/storage/new").get_data(as_text=True)
+    assert 'href="/admin/storage/new?type=memoria"' in types and "<strong>MEM</strong>" in types and "#i-folder" in types
     page = client.get("/admin/storage/new?type=memoria").get_data(as_text=True)
     assert 'name="almacen"' in page and 'name="cuota"' in page and 'type="password" name="token"' in page
     assert "Almacén" in page

@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import backends, backup
+from .locations import modes as location_modes
 from .backup import BackupError
 from ..i18n import _
 from ..clock import iso_from_ts
@@ -40,8 +41,14 @@ def where(cfg: dict) -> str:
         return cfg["maintenance"]["offsite_location"]
 
 
-def _backend(cfg: dict) -> backends.Backend:
-    return backends.backend_for(_location(cfg), cfg["maintenance"]["offsite_path"], backends.staging_dir(cfg))
+def _backend(cfg: dict, write: bool = False) -> backends.Backend:
+    """La carpeta de las copias en la ubicación; en mantenimiento (o en solo lectura, para escribir), ni se conecta:
+    :class:`BackupError` con el porqué (la copia del servidor se queda igualmente)."""
+    loc = _location(cfg)
+    paused = location_modes.of(cfg, loc["name"])
+    if paused and (paused["mode"] == location_modes.MAINTENANCE or write):
+        raise BackupError(location_modes.text(paused, loc.get("label") or loc["name"]))
+    return backends.backend_for(loc, cfg["maintenance"]["offsite_path"], backends.staging_dir(cfg))
 
 
 @contextmanager
@@ -64,7 +71,7 @@ def send(cfg: dict, archive: Path) -> list[str]:
     """Envía ``archive`` y borra las más antiguas que sobran. Devuelve las borradas; :class:`BackupError` si
     no se pudo enviar."""
     with _remote():
-        target = _backend(cfg)
+        target = _backend(cfg, write=True)
         target.ensure_root()
         tmp = target.staging_file("")
         try:

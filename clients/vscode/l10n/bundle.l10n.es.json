@@ -251,5 +251,7 @@
   "{0}: conflict copy resolved: {1}": "{0}: copia de conflicto resuelta: {1}",
   "StorageWeb: done. The change is synchronized like any other.": "StorageWeb: hecho. El cambio se sincroniza como cualquier otro.",
   "Start the synchronization of «{0}» from scratch?": "¿Empezar de cero la sincronización de «{0}»?",
-  "What is remembered of the last synchronization is forgotten and everything is compared again: what is equal is left alone and, if several files differ, you are asked which version wins. Nothing is deleted.": "Se olvida lo que se recuerda de la última sincronización y se vuelve a comparar todo: lo que es igual se deja como está y, si varios archivos son distintos, se pregunta qué versión manda. No se borra nada."
+  "What is remembered of the last synchronization is forgotten and everything is compared again: what is equal is left alone and, if several files differ, you are asked which version wins. Nothing is deleted.": "Se olvida lo que se recuerda de la última sincronización y se vuelve a comparar todo: lo que es igual se deja como está y, si varios archivos son distintos, se pregunta qué versión manda. No se borra nada.",
+  "the storage of this folder is under maintenance: it will try again later": "el almacenamiento de esta carpeta está en mantenimiento: se volverá a intentar más tarde",
+  "The storage of this folder is under maintenance: try again later.": "El almacenamiento de esta carpeta está en mantenimiento: vuelve a intentarlo más tarde."
 }

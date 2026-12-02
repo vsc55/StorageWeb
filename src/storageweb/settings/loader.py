@@ -236,6 +236,10 @@ def _locations(items) -> list[dict]:
         loc = schema.normalize(item, name)
         # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
         loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
+        # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
+        loc["low_space_percent"] = checks.int_range(item.get("low_space_percent", 10), 0, 99,
+                                                    _("Storage location %(name)s: warn with less free space than",
+                                                      name=repr(name)), "storage.locations")
         # El servidor es Windows (SFTP, FTP, WebDAV): sus rutas no admiten los nombres especiales de Windows
         loc["windows_server"] = schema.windows_option and str(item.get("windows_server", False)).strip().lower() in (
             "1", "true", "yes", "on")

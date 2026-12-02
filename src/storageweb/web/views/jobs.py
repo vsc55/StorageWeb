@@ -2,7 +2,8 @@
 
 ``POST /jobs`` (JSON ``action`` delete|move|copy, ``root``, ``items``; mover y copiar, además ``dest_root`` y
 ``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve;
-maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*)
+maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*; orphan_delete con
+``location``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar)
 comprueba los permisos como las rutas de siempre y empieza la tarea (202 con cómo va). ``GET /jobs``
 (las de la persona, para el aviso de cualquier página), ``GET /jobs/<id>``, ``POST /jobs/<id>/cancel`` y
 ``POST /jobs/<id>/dismiss`` (ya se vio el resultado). Solo con sesión (``static/js/jobs.js``).
@@ -19,7 +20,7 @@ from ...core.security import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav
-from ..guards import client_ip, login_required
+from ..guards import client_ip, login_required, require_available
 from .files import _require, _transfer_perms
 
 bp = Blueprint("jobs", __name__)
@@ -27,7 +28,7 @@ bp = Blueprint("jobs", __name__)
 
 def _root(name: str) -> dict:
     try:
-        return storage.find_root(g.user, settings(), str(name or ""))
+        return require_available(storage.find_root(g.user, settings(), str(name or "")))
     except storage.RootNotFound as exc:
         abort(404, description=str(exc) or None)
 
@@ -56,6 +57,13 @@ def start():
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i]
     if action in jobs.TRASH_ACTIONS:
         return _start_trash(action, items)
+    if action == "orphan_delete":
+        try:
+            job = start_orphan_delete(str(data.get("location") or ""), items[0] if items else "",
+                                      str(data.get("confirm") or ""))
+        except jobs.JobError as exc:
+            return jsonify(error=exc.message), exc.status
+        return jsonify(view_of(job)), 202
     if action in ("empty", "maintenance"):
         try:
             if action == "empty":
@@ -168,6 +176,29 @@ def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
         chosen = [t for t in known if t.name in wanted]
     job = jobs.create_maintenance(g.user, chosen, ip=client_ip())
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
+    return job
+
+
+def start_orphan_delete(location: str, rel: str, confirm: str) -> jobs.Job:
+    """Borrar para siempre una carpeta de una ubicación que no usa nadie (Almacenamiento externo → Explorar), en
+    segundo plano. Solo administradores; se comprueba ya (que no la use nadie y que ``confirm`` sea su nombre) y otra
+    vez justo antes de borrar. :class:`jobs.JobError` si no vale."""
+    from ...core import locations  # noqa: PLC0415
+    from ...core.locations import explorer as location_explorer  # noqa: PLC0415
+    if not is_admin(g.user):
+        abort(403, description=_("This section is for administrators only."))
+    cfg = settings()
+    loc = locations.find(cfg["storage"].get("locations", []), location)
+    if loc is None:
+        abort(404)
+    try:
+        rel = location_explorer.check_orphan(get_db(), cfg, loc, rel, confirm)
+    except location_explorer.ExplorerError as exc:
+        raise jobs.JobError(exc.message, exc.status) from exc
+    except PathError:
+        abort(404)
+    job = jobs.create_orphan_delete(g.user, loc["name"], loc.get("label") or loc["name"], rel, confirm)
+    launch(job, (job, boot_config()["database"], cfg, None, [rel], None, "", client_ip(), get_locale()))
     return job
 
 

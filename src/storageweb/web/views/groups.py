@@ -84,6 +84,24 @@ def directory_lookup(ids, only: str | None = None) -> dict[str, tuple[str, str]]
     return found
 
 
+def has_directories() -> bool:
+    """Si algún proveedor tiene directorio de grupos en el que buscar (Entra ID configurado…)."""
+    return any(True for _ in _directories())
+
+
+def search_directories(text: str) -> tuple[list[dict], bool]:
+    """Los grupos de los directorios de los proveedores (Entra ID…) que coinciden con ``text``: ``(grupos, se pudo
+    leer)``; cada uno con ``id``, ``name`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
+    found, readable = [], True
+    for method, directory in _directories():
+        got = directory.search(text)
+        if got is None:
+            readable = False
+            continue
+        found += [{**g, "method": str(method.label)} for g in got]
+    return found, readable
+
+
 def directory_details(ids, only: str | None = None) -> dict[str, dict]:
     """``{id: {"name", "description"}}`` de los grupos externos que conoce el directorio de su proveedor."""
     ids = list(ids)
