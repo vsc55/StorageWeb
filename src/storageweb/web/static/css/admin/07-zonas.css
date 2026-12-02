@@ -18,7 +18,7 @@
 .dot-danger { background: var(--danger); }
 .rail-item { position: relative; }
 .rail-badge { position: absolute; top: 3px; right: 10px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-              background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; }
+              background: var(--danger-solid); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; }
 .kind-chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
              background: var(--surface-head); color: var(--muted); }
 .kind-op { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }

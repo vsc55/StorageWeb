@@ -53,7 +53,7 @@
 .matrix-col > * { display: block; margin: 0 auto; }
 .matrix-cell { text-align: center !important; }
 .matrix select.access { min-width: 110px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
-.access-write { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+.access-write { background: var(--primary-solid); color: var(--primary-fg); border-color: var(--primary-solid); font-weight: 600; }
 .access-read { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
 .access-none { background: var(--bg); color: var(--muted); border-style: dashed; }
 .access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }

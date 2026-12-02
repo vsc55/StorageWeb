@@ -27,14 +27,22 @@ Todo lo de ``/_dev/`` contesta solo desde el propio equipo.
 """
 from __future__ import annotations
 
+import cProfile
+import hmac
 import inspect
 import itertools
+import json
 import logging
+import pstats
+import re
+import secrets
 import sqlite3
 import sys
 import threading
 import time
+import traceback
 from collections import deque
+from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 
@@ -49,9 +57,26 @@ MAX_SQL = 400                # consultas que se apuntan por petición
 SLOW_SQL_MS = 20             # una consulta lenta
 REPEATED = 3                 # la misma consulta tantas veces: repetida
 SECRET_KEYS = {"sid"}       # el identificador de la sesión (cerrarla es borrar su fila: quien lo tenga, la usa)
-SECRET_WORDS = ("csrf", "token", "secret", "password", "passwd", "code", "key", "nonce", "verifier", "state", "proof")
+# Lo que se tapa en el panel, por las palabras del nombre de la clave (enteras: «mfa_proof», «csrf_token»,
+# «new_secret:entra»), a cualquier nivel. «key» sola no (es el identificador de algo: la clave de una comprobación);
+# con otra palabra que la hace secreta, sí («api_key», «secret_key», «secretsKey»)
+SECRET_WORDS = {"csrf", "token", "tokens", "secret", "secrets", "password", "passwd", "pwd", "code", "nonce",
+                "verifier", "state", "proof", "otp", "cookie", "credential", "credentials", "hash", "challenge"}
+KEY_OWNERS = {"api", "private", "access", "encryption", "signing", "client", "session", "auth"}
+# Las consultas a estas tablas llevan en sus parámetros el identificador de una sesión: se tapan en el panel
+MASKED_TABLES = ("sessions",)
+_MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
 PACKAGE = Path(__file__).resolve().parents[1]          # src/storageweb
 OUTBOX_KEEP = 50
+CONSOLE_ROWS = 200           # la consola SQL: filas que devuelve
+CONSOLE_SECONDS = 3          # … y lo que puede tardar
+PROFILE_ROWS = 40            # el perfil: funciones de StorageWeb (y otras tantas del resto)
+CONTEXT_KEYS = 80            # el contexto de una plantilla: variables que se enseñan
+JSON_ITEMS = 60              # un valor con forma (sesión, contexto): elementos por nivel…
+JSON_DEPTH = 5               # … y niveles
+UNMASK_SECONDS = 15 * 60     # ver lo tapado: lo que dura el desbloqueo
+UNLOCK_TRIES = 5             # códigos mal escritos seguidos antes de esperar…
+UNLOCK_WAIT = 60             # … tantos segundos
 
 _recent: deque = deque(maxlen=KEEP)
 _outbox: deque = deque(maxlen=OUTBOX_KEEP)
@@ -59,6 +84,9 @@ _ids = itertools.count(1)
 _lock = threading.Lock()
 _state = {"capture": True, "delay_ms": 0, "status": 0, "times": 0}
 _installed: dict = {}         # lo que se cambió al instalar, para deshacerlo (uninstall, los tests)
+_profiling = threading.Lock()  # un perfil a la vez (el perfilador de Python es uno por proceso)
+# Ver lo tapado: el código que se escribe en la terminal al arrancar (quien lo lee está delante del servidor)
+_unlock = {"code": "", "fails": 0, "until": 0.0}
 
 bp = Blueprint("devtools", __name__)
 
@@ -120,11 +148,24 @@ class TimedConnection(sqlite3.Connection):
         return self.cursor().executemany(sql, seq_of_parameters)
 
 
+def _sql_params(sql: str, parameters) -> str:
+    """Los parámetros de una consulta, para el panel; los de las tablas de :data:`MASKED_TABLES` (el identificador
+    de la sesión), tapados uno a uno."""
+    if not _MASKED_SQL.search(sql):
+        return repr(parameters)[:160]
+    if isinstance(parameters, dict):
+        return repr({k: "••••" for k in parameters})[:160]
+    try:
+        return repr(tuple("••••" for _ in parameters))[:160]
+    except TypeError:
+        return "••••"
+
+
 def _note_sql(sql: str, parameters, started: float) -> None:
     notes = _notes()
     if notes is None or len(notes["sql"]) >= MAX_SQL:
         return
-    notes["sql"].append({"sql": " ".join(str(sql).split())[:500], "params": repr(parameters)[:160],
+    notes["sql"].append({"sql": " ".join(str(sql).split())[:500], "params": _sql_params(str(sql), parameters),
                          "ms": round((time.perf_counter() - started) * 1000, 2), "where": _where()})
 
 
@@ -188,6 +229,32 @@ def _before_template(_app, template, context):
     notes = _notes()
     if notes is not None:
         notes["rendering"].append((template.name, time.perf_counter()))
+        if template.name not in notes["contexts"]:
+            notes["contexts"][template.name] = _context_of(context)
+
+
+def _plain(value) -> str:
+    """Un valor para leerlo: los textos traducibles (``_l``) y lo que sabe escribirse, como texto; lo demás, su repr."""
+    if type(value).__str__ is not object.__str__:
+        return str(value)
+    if isinstance(value, sqlite3.Row):
+        return json.dumps(dict(value), ensure_ascii=False, default=str)
+    return repr(value)
+
+
+def _context_of(context: dict) -> dict:
+    """Las variables que recibe una plantilla (no las funciones ni los módulos), con su forma y los secretos
+    tapados."""
+    out = {}
+    for key in sorted(context):
+        value = context[key]
+        if key.startswith("_") or callable(value) or inspect.ismodule(value):
+            continue
+        if len(out) >= CONTEXT_KEYS:
+            out["…"] = f"{len(context) - CONTEXT_KEYS} más"
+            break
+        out[key] = _masked(key, value)
+    return out
 
 
 def _after_template(_app, template, context):
@@ -217,6 +284,23 @@ def _templates_on_disk() -> dict[str, str]:
 
 
 # --------------------------------------------------------------------------- lo que deja la petición
+
+def _on_exception(_app, exception, **_extra) -> None:
+    """Un error sin capturar (el 500): su traza, de fuera a dentro, cada línea con su fichero (para abrirlo)."""
+    notes = _notes()
+    if notes is None:
+        return
+    frames = []
+    for frame in traceback.extract_tb(exception.__traceback__)[-30:]:
+        path = Path(frame.filename)
+        try:
+            rel = path.resolve().relative_to(PACKAGE).as_posix()
+        except (ValueError, OSError):
+            rel = None
+        frames.append({"at": f"{rel or path.name}:{frame.lineno}", "fn": frame.name, "file": frame.filename,
+                       "line": frame.lineno, "code": (frame.line or "")[:200], "ours": bool(rel)})
+    notes["error"] = {"type": type(exception).__name__, "message": str(exception)[:500], "frames": frames}
+
 
 def _on_audit(conn, event: dict) -> None:
     notes = _notes()
@@ -290,8 +374,17 @@ def _install_outbox() -> None:
 # --------------------------------------------------------------------------- antes y después de cada petición
 
 def _start() -> None:
-    g.sw_dev = {"t0": time.perf_counter(), "sql": [], "templates": [], "rendering": [], "render_ms": 0.0,
-                "audit": [], "notify": [], "logs": [], "untranslated": []}
+    g.sw_dev = {"id": next(_ids), "t0": time.perf_counter(), "sql": [], "templates": [], "rendering": [],
+                "render_ms": 0.0, "audit": [], "notify": [], "logs": [], "untranslated": [], "contexts": {},
+                "error": None}
+    if request.args.get("_profile") and not _dev_path() and _profiling.acquire(blocking=False):
+        profiler = cProfile.Profile()
+        try:
+            profiler.enable()
+        except ValueError:                      # otro perfilador ya activo (un depurador)
+            _profiling.release()
+        else:
+            g.sw_dev["profiler"] = profiler
 
 
 def _dev_path() -> bool:
@@ -322,10 +415,15 @@ def _view_as() -> None:
         session.pop("sw_dev_lang", None)
     elif i18n.normalize(wanted):
         session["sw_dev_lang"] = i18n.normalize(wanted)
+    elif wanted == "pseudo":
+        session["sw_dev_lang"] = "pseudo"
     forced = session.get("sw_dev_lang")
     if forced and g.get("locale_token") is not None:
         i18n.reset_locale(g.locale_token)
-        g.locale_token = i18n.set_locale(forced)
+        # el pseudo-idioma: los textos del inglés, cambiados (se ve lo que no pasa por la traducción)
+        g.locale_token = i18n.set_locale("en" if forced == "pseudo" else forced)
+        if forced == "pseudo":
+            g.sw_pseudo = i18n.set_pseudo(True)
     real = g.get("user")
     who = request.args.get("_as")
     if who == "off":
@@ -375,30 +473,83 @@ def _summary(notes: dict) -> dict:
             # las que aún se están pintando (la página, cuando la pide dev_info): sin tiempo todavía
             "templates": notes["templates"] + [{"name": name, "ms": None} for name, _ in reversed(notes["rendering"])],
             "render_ms": round(notes["render_ms"], 1), "audit": notes["audit"], "notify": notes["notify"],
-            "logs": notes["logs"], "untranslated": notes["untranslated"]}
+            "logs": notes["logs"], "untranslated": notes["untranslated"], "error": notes.get("error")}
+
+
+def _record(notes: dict, status: int) -> dict:
+    """Guarda la petición entre las recientes (una sola vez) con lo que dejó y, si se perfiló, su perfil."""
+    notes["recorded"] = True
+    profiler = notes.pop("profiler", None)
+    profile = None
+    if profiler is not None:
+        profiler.disable()
+        _profiling.release()
+        profile = _profile_rows(profiler)
+    record = {"id": notes["id"], "at": time.strftime("%H:%M:%S"), "method": request.method,
+              "path": request.full_path.rstrip("?"), "endpoint": request.endpoint or "", "status": status,
+              "ms": round((time.perf_counter() - notes["t0"]) * 1000, 1), **_summary(notes)}
+    record["sql"] = record["sql"][:150]
+    if profile is not None:
+        record["profile"] = profile
+    with _lock:
+        _recent.append(record)
+    return record
 
 
 def _finish(response):
     notes = g.get("sw_dev")
     if notes is None or _dev_path():
         return response
-    record = {"id": next(_ids), "at": time.strftime("%H:%M:%S"), "method": request.method,
-              "path": request.full_path.rstrip("?"), "endpoint": request.endpoint or "", "status": response.status_code,
-              "ms": round((time.perf_counter() - notes["t0"]) * 1000, 1), **_summary(notes)}
-    record["sql"] = record["sql"][:150]
-    with _lock:
-        _recent.append(record)
+    record = _record(notes, response.status_code)
     response.headers["X-SW-Debug"] = str(record["id"])
     return response
 
 
 # --------------------------------------------------------------------------- lo de la página que se pinta
 
-def _masked(key: str, value) -> object:
-    if key.lower() in SECRET_KEYS or any(word in key.lower() for word in SECRET_WORDS):
-        return "••••"
-    text = value if isinstance(value, (str, int, float, bool)) or value is None else repr(value)
-    return text[:300] if isinstance(text, str) else text
+def _secret(key: str) -> bool:
+    """Si el valor de una clave se tapa: por las palabras enteras de su nombre (``a_b``, ``a-b``, ``a:b``, ``aB``)."""
+    words = [w for w in re.split(r"[^a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key).lower()) if w]
+    if key.lower() in SECRET_KEYS or any(w in SECRET_WORDS for w in words):
+        return True
+    return "key" in words and any(w in KEY_OWNERS for w in words)
+
+
+def _masked(key: str, value, depth: int = 0) -> object:
+    """Un valor para el panel, con su forma (diccionarios y listas, para el árbol de debug.js) y los secretos tapados
+    a cualquier nivel por el nombre de su clave. Un número, un sí/no o un nulo no es un secreto aunque lo diga el
+    nombre («new_secret:entra» guarda cuándo se creó)."""
+    plain = isinstance(value, (bool, int, float)) or value is None
+    return "••••" if _secret(key) and not plain else _jsonable(value, depth)
+
+
+def _jsonable(value, depth: int = 0):
+    """Lo que se puede enseñar como JSON: los diccionarios y las listas (hasta :data:`JSON_DEPTH` niveles y
+    :data:`JSON_ITEMS` elementos), las filas de SQLite como diccionarios, los textos traducibles como texto y lo
+    demás como su texto o su repr."""
+    if isinstance(value, sqlite3.Row):
+        value = dict(value)
+    if isinstance(value, (bool, int, float)) or value is None:
+        return value
+    if isinstance(value, str):
+        return value if len(value) <= 300 else value[:300] + "…"
+    if isinstance(value, dict):
+        if depth >= JSON_DEPTH:
+            return f"{{… {len(value)} claves}}"
+        out = {str(k): _masked(str(k), v, depth + 1) for k, v in list(value.items())[:JSON_ITEMS]}
+        if len(value) > JSON_ITEMS:
+            out["…"] = f"{len(value) - JSON_ITEMS} más"
+        return out
+    if isinstance(value, (list, tuple, set, frozenset)):
+        items = list(value)
+        if depth >= JSON_DEPTH:
+            return f"[… {len(items)}]"
+        out = [_jsonable(v, depth + 1) for v in items[:JSON_ITEMS]]
+        if len(items) > JSON_ITEMS:
+            out.append(f"… {len(items) - JSON_ITEMS} más")
+        return out
+    text = _plain(value)
+    return text if len(text) <= 300 else text[:300] + "…"
 
 
 def _page_settings() -> list[dict]:
@@ -447,8 +598,11 @@ def page_info() -> dict:
     data["view_as"] = g.get("sw_dev_as")
     data["view_source"] = _view_source()
     data["template_files"] = _templates_on_disk()
+    data["request_id"] = notes["id"] if notes else None
+    data["contexts"] = notes["contexts"] if notes else {}
+    data["profiling"] = bool(notes and notes.get("profiler"))
     data["dev"] = {"capture": _state["capture"], "simulate": dict(_state), "clock_days": clock.offset().days,
-                   "outbox": len(_outbox)}
+                   "outbox": len(_outbox), "unmasked_until": _unmasked_until()}
     return data
 
 
@@ -581,7 +735,285 @@ def caches_clear():
     return jsonify(caches=_caches())
 
 
+# --------------------------------------------------------------------------- la base de datos, solo para leer
+
+def _readonly() -> sqlite3.Connection:
+    """Una conexión de solo lectura a la base de datos de la aplicación (``mode=ro`` + ``query_only``), sin poder
+    adjuntar otras bases ni cargar extensiones: la consola SQL y el plan de las consultas."""
+    path = Path(current_app.config["SW"]["database"]).resolve()
+    conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2)
+    conn.execute("PRAGMA query_only = ON")
+
+    def authorizer(action, *_args):
+        return sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+    conn.set_authorizer(authorizer)
+    deadline = time.monotonic() + CONSOLE_SECONDS
+    conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)
+    return conn
+
+
+def _plan(conn: sqlite3.Connection, sql: str) -> list[dict]:
+    """``EXPLAIN QUERY PLAN`` de una consulta tal como se apuntó (con sus ``?`` sin valor: el plan no depende de
+    ellos)."""
+    params: tuple | dict = ()
+    for _ in range(30):
+        try:
+            rows = conn.execute("EXPLAIN QUERY PLAN " + sql, params).fetchall()
+            break
+        except sqlite3.ProgrammingError as exc:
+            text = str(exc)
+            many = re.search(r"uses (\d+)", text)
+            named = re.search(r"binding parameter :(\w+)", text)
+            if "is a named parameter" in text:                 # «:nombre»: van en un diccionario
+                params = {}
+            elif many:
+                params = (None,) * int(many.group(1))
+            elif named:
+                params = dict(params) if isinstance(params, dict) else {}
+                params[named.group(1)] = None
+            else:
+                raise
+    else:
+        raise sqlite3.ProgrammingError("demasiados parámetros")
+    out = []
+    for row in rows:
+        detail = row[3]
+        # «SCAN tabla» sin índice = recorre la tabla entera; con «USING INDEX» recorre el índice (mejor, pero entero)
+        full = detail.startswith("SCAN ") and " USING " not in detail and "CONSTANT ROW" not in detail
+        out.append({"id": row[0], "parent": row[1], "detail": detail, "full_scan": full,
+                    "temp": "USE TEMP B-TREE" in detail})
+    return out
+
+
+@bp.post("/_dev/explain")
+def explain():
+    """El plan de una consulta: si usa un índice o recorre la tabla entera."""
+    sql = str((request.get_json(silent=True) or {}).get("sql") or "").strip()
+    if not sql:
+        return jsonify(error="falta la consulta"), 400
+    try:
+        with closing(_readonly()) as conn:
+            plan = _plan(conn, sql)
+    except sqlite3.Error as exc:
+        return jsonify(error=str(exc))
+    return jsonify(plan=plan, full_scans=sum(1 for p in plan if p["full_scan"]))
+
+
+def _cell(value):
+    if isinstance(value, bytes):
+        return f"<{len(value)} bytes>"
+    if isinstance(value, str) and len(value) > 300:
+        return value[:300] + "…"
+    return value
+
+
+@bp.post("/_dev/sql")
+def console():
+    """Una consulta de solo lectura (las primeras :data:`CONSOLE_ROWS` filas, :data:`CONSOLE_SECONDS` como mucho)."""
+    sql = str((request.get_json(silent=True) or {}).get("sql") or "").strip().rstrip(";")
+    if not sql:
+        return jsonify(error="escribe una consulta"), 400
+    started = time.perf_counter()
+    try:
+        with closing(_readonly()) as conn:
+            cur = conn.execute(sql)
+            rows = cur.fetchmany(CONSOLE_ROWS + 1)
+            columns = [d[0] for d in cur.description or ()]
+    except sqlite3.Error as exc:
+        text = str(exc)
+        if "interrupted" in text:
+            text = f"se paró: tardaba más de {CONSOLE_SECONDS} s"
+        elif "not authorized" in text or "readonly" in text:
+            text = "no se puede: la consola es solo para leer"
+        return jsonify(error=text)
+    return jsonify(columns=columns, rows=[[_cell(v) for v in r] for r in rows[:CONSOLE_ROWS]],
+                   more=len(rows) > CONSOLE_ROWS, ms=round((time.perf_counter() - started) * 1000, 1))
+
+
+# --------------------------------------------------------------------------- una petición entera y su perfil
+
+@bp.get("/_dev/requests/<int:entry>")
+def one_request(entry: int):
+    """Una petición de las recientes, con su perfil si se pidió con ``?_profile=1``."""
+    with _lock:
+        found = next((r for r in _recent if r["id"] == entry), None)
+    if found is None:
+        abort(404)
+    return jsonify(found)
+
+
+def _profile_rows(profiler) -> list[dict]:
+    """Las funciones que más tiempo se llevaron: primero las de StorageWeb."""
+    stats = pstats.Stats(profiler)
+    rows = []
+    for (file, line, fn), (_cc, calls, own, total, _callers) in stats.stats.items():
+        path = Path(file)
+        try:
+            rel = path.resolve().relative_to(PACKAGE).as_posix()
+        except (ValueError, OSError):
+            rel = None
+        rows.append({"fn": fn, "at": f"{rel}:{line}" if rel else f"{path.name}:{line}", "file": file if rel else "",
+                     "line": line, "calls": calls, "own_ms": round(own * 1000, 2), "total_ms": round(total * 1000, 2),
+                     "ours": bool(rel) and rel != "web/devtools.py"})
+    rows.sort(key=lambda r: -r["total_ms"])
+    ours = [r for r in rows if r["ours"]][:PROFILE_ROWS]
+    others = sorted((r for r in rows if not r["ours"]), key=lambda r: -r["own_ms"])[:PROFILE_ROWS]
+    return ours + others
+
+
+# --------------------------------------------------------------------------- el CSS en vivo
+
+@bp.get("/_dev/css-version")
+def css_version():
+    """La hora del último cambio en las hojas de estilo: el panel recarga el CSS cuando cambia."""
+    folder = Path(current_app.static_folder or "") / "css"
+    newest = max((p.stat().st_mtime for p in folder.rglob("*.css")), default=0)
+    return jsonify(version=newest)
+
+
+# --------------------------------------------------------------------------- una notificación de ejemplo
+
+def _sample_row(event, user) -> dict:
+    """Una fila de la cola como la que dejaría ``event`` de verdad, con datos de ejemplo."""
+    from ..audit_levels import level_of  # noqa: PLC0415
+    now = clock.now_iso()
+    who = user["username"] if user is not None else "ana"
+    if event.key in ("alert", "alert_resolved"):
+        payload = {"kind": "alert", "state": "resolved" if event.key == "alert_resolved" else "new",
+                   "title": "Ejemplo: la copia automática lleva 3 días sin hacerse", "level": "warning",
+                   "detail": "Revisa la carpeta de copias.", "page": "backups", "since": now, "at": now}
+    elif event.key == "link_expiring":
+        payload = {"kind": "link_expiring", "name": "Informe 2026.pdf", "expires": clock.iso_in(days=2), "at": now,
+                   "uid": "ejemplo"}
+    elif event.key == "quota_near":
+        payload = {"kind": "quota_near", "percent": 92, "used": 9_420_000_000, "limit": 10_240_000_000, "at": now}
+    else:
+        action = event.actions[0] if event.actions else event.key
+        payload = {"kind": "audit", "event": {"ts": now, "level": level_of(action, ""), "user": who, "action": action,
+                                              "target": "home:/Proyectos/informe.pdf", "ip": "192.0.2.10",
+                                              "detail": "ejemplo"}}
+    return {"id": 0, "event": event.key, "audience": "user" if event.personal else "admin", "user_id": None,
+            "tries": 0, "created_at": now, "payload": payload}
+
+
+@bp.get("/_dev/notify")
+def notify_events():
+    from ..core.notify.events import EVENTS  # noqa: PLC0415
+    return jsonify(events=[{"key": e.key, "label": str(e.admin_label), "personal": e.personal} for e in EVENTS],
+                   capture=_state["capture"])
+
+
+@bp.post("/_dev/notify")
+def notify_sample():
+    """Escribe el aviso de ejemplo de un evento por cada canal y lo deja en el correo de prueba (sin enviar nada)."""
+    from ..core.notify import delivery  # noqa: PLC0415
+    from ..core.notify.events import BY_KEY  # noqa: PLC0415
+    from .background import notify_links  # noqa: PLC0415
+    from .context import get_db, settings  # noqa: PLC0415
+    if not _state["capture"]:
+        return jsonify(error="enciende el correo de prueba: si no, se enviaría de verdad"), 409
+    event = BY_KEY.get(str((request.get_json(silent=True) or {}).get("event") or ""))
+    if event is None:
+        return jsonify(error="ese aviso no existe"), 404
+    cfg = settings()
+    row = _sample_row(event, g.get("user"))
+    done, failed = [], {}
+    for channel in ("email", "telegram", "teams", "webhook"):
+        try:
+            delivery.send(get_db(), cfg, channel, [row], notify_links(current_app, cfg),
+                          to=["ejemplo@localhost"] if channel == "email" else None, kind="notification")
+            done.append(channel)
+        except Exception as exc:  # noqa: BLE001 (un canal que no sabe escribirlo no para los demás)
+            failed[channel] = str(exc)[:200]
+    return jsonify(done=done, failed=failed)
+
+
+# --------------------------------------------------------------------------- ver lo tapado
+
+def unmask_code() -> str:
+    """El código de esta ejecución (``serve --dev`` lo escribe en la terminal)."""
+    return _unlock["code"]
+
+
+def _unmasked_until() -> float:
+    until = float(session.get("sw_dev_unmask") or 0)
+    return until if until > time.time() else 0.0
+
+
+@bp.post("/_dev/unlock")
+def unlock():
+    """Con el código de la terminal, este navegador puede ver lo tapado (:data:`UNMASK_SECONDS`). Tras
+    :data:`UNLOCK_TRIES` intentos mal, hay que esperar :data:`UNLOCK_WAIT` s."""
+    now = time.time()
+    if _unlock["until"] > now:
+        return jsonify(error=f"demasiados intentos: espera {int(_unlock['until'] - now) + 1} s"), 429
+    typed = str((request.get_json(silent=True) or {}).get("code") or "").strip().lower().replace("-", "")
+    if not _unlock["code"] or not hmac.compare_digest(typed, _unlock["code"].replace("-", "")):
+        _unlock["fails"] += 1
+        if _unlock["fails"] >= UNLOCK_TRIES:
+            _unlock.update(fails=0, until=now + UNLOCK_WAIT)
+        return jsonify(error="ese no es (es el «Debugger PIN» de la terminal donde arrancaste serve --dev)"), 403
+    _unlock["fails"] = 0
+    session["sw_dev_unmask"] = now + UNMASK_SECONDS
+    return jsonify(until=session["sw_dev_unmask"])
+
+
+@bp.post("/_dev/lock")
+def lock():
+    session.pop("sw_dev_unmask", None)
+    return jsonify(ok=True)
+
+
+def _walk(root, path: str):
+    """El valor en ``path`` (``a.b[2].c``; la primera parte puede llevar puntos o «:» si es una clave entera)."""
+    if isinstance(root, dict) and path in root:
+        return root[path]
+    value = root
+    for part in re.findall(r"[^.\[\]]+|\[\d+\]", path):
+        if part.startswith("["):
+            value = value[int(part[1:-1])]
+        else:
+            value = value[part]
+    return value
+
+
+@bp.post("/_dev/reveal")
+def reveal():
+    """Un valor tapado, tal cual: de la sesión de este navegador o de un ajuste (descifrado). Solo desbloqueado; no
+    se guarda en la página (se pide al pulsarlo)."""
+    if not _unmasked_until():
+        return jsonify(locked=True), 403
+    body = request.get_json(silent=True) or {}
+    source, path = str(body.get("source") or ""), str(body.get("path") or "")
+    try:
+        if source == "session":
+            value = _walk(dict(session), path)
+        elif source == "settings":
+            from .context import settings  # noqa: PLC0415
+            value = settings()
+            for part in path.split("."):
+                value = value[part]
+        else:
+            return jsonify(error="de ahí no se puede"), 400
+    except (KeyError, IndexError, TypeError, ValueError):
+        return jsonify(error="ya no está (la sesión o el ajuste cambiaron)"), 404
+    return jsonify(value=_jsonable(value))
+
+
 # --------------------------------------------------------------------------- instalar y desinstalar
+
+def _teardown(exc=None) -> None:
+    """Al acabar la petición: deshace el pseudo-idioma y, si un error sin capturar se saltó ``after_request`` (en
+    desarrollo Flask lo deja pasar al depurador de Werkzeug), la guarda igual, con su traza, como un 500."""
+    token = g.pop("sw_pseudo", None)
+    if token is not None:
+        i18n.reset_pseudo(token)
+    notes = g.get("sw_dev")
+    if notes is not None and not notes.get("recorded") and not _dev_path():
+        if exc is not None and notes.get("error") is None:
+            _on_exception(None, exc)
+        _record(notes, 500)
+
 
 def init_devtools(app: Flask) -> None:
     """Solo en desarrollo (``serve --dev`` lo llama antes de arrancar, con ``app.debug``): los ganchos de cada
@@ -591,7 +1023,7 @@ def init_devtools(app: Flask) -> None:
     if not app.debug or app.extensions.get("storageweb.devtools"):
         return
     app.extensions["storageweb.devtools"] = True
-    from flask import before_render_template, template_rendered  # noqa: PLC0415
+    from flask import before_render_template, got_request_exception, template_rendered  # noqa: PLC0415
     from ..db.repositories import audit as audit_repo  # noqa: PLC0415
     from ..db.repositories import notifications as notifications_repo  # noqa: PLC0415
 
@@ -604,6 +1036,8 @@ def init_devtools(app: Flask) -> None:
     app.jinja_env.context_class = _DevContext
     if app.jinja_env.cache is not None:
         app.jinja_env.cache.clear()
+    got_request_exception.connect(_on_exception, app, weak=False)
+    app.teardown_request(_teardown)
     before_render_template.connect(_before_template, app, weak=False)
     template_rendered.connect(_after_template, app, weak=False)
     audit_repo.listen(_on_audit)
@@ -616,6 +1050,25 @@ def init_devtools(app: Flask) -> None:
     _installed.update(handler=handler)
     _install_outbox()
     app.register_blueprint(bp)
+    _unlock.update(code=_unlock_code(app), fails=0, until=0.0)
+
+
+def _unlock_code(app: Flask) -> str:
+    """El código para ver lo tapado: el PIN del depurador de Werkzeug (el que sale en la terminal como «Debugger
+    PIN»: quien lo tiene ya puede ejecutar código en el servidor desde su consola, así que no da nada más) y, si está
+    desactivado (``WERKZEUG_DEBUG_PIN=off``), uno propio, escrito en la terminal."""
+    try:
+        from werkzeug.debug import get_pin_and_cookie_name  # noqa: PLC0415
+        pin = get_pin_and_cookie_name(app)[0]
+    except Exception:  # noqa: BLE001 (sin el PIN, el código propio)
+        pin = None
+    if pin:
+        print("\n  Panel DEV · para ver lo tapado, el «Debugger PIN» de Werkzeug (sale aquí mismo)\n", flush=True)
+        return pin
+    raw = secrets.token_hex(3)
+    code = f"{raw[:3]}-{raw[3:]}"
+    print(f"\n  Panel DEV · código para ver lo tapado: {code}\n", flush=True)
+    return code
 
 
 def uninstall() -> None:
@@ -635,5 +1088,6 @@ def uninstall() -> None:
         logging.getLogger().removeHandler(handler)
     clock.set_offset(timedelta(0))
     _state.update(capture=True, delay_ms=0, status=0, times=0)
+    _unlock.update(code="", fails=0, until=0.0)
     with _lock:
         _outbox.clear()

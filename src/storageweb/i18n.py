@@ -17,6 +17,7 @@ Uso::
 from __future__ import annotations
 
 import io
+import re
 import os
 from contextvars import ContextVar, Token
 from datetime import datetime, timedelta, timezone
@@ -117,6 +118,33 @@ def from_environment(default: str = DEFAULT_LOCALE) -> str:
 
 # En desarrollo (web/devtools.py): a quién avisar de un texto que sale sin traducir
 _missing = None
+_pseudo: ContextVar[bool] = ContextVar("storageweb_pseudo", default=False)
+# El pseudo-idioma (solo en desarrollo, «Ver como»): cada texto traducible sale cambiado y más largo, «[Ŝàvé ~~]».
+# Lo que sale normal en la página no pasa por la traducción; lo que se corta o se sale, no cabe en otro idioma.
+_PSEUDO = str.maketrans("aeiouAEIOUcnsyzCNSYZgGlL", "àéîõüÀÉÎÕÜçñšýžÇÑŠÝŽĝĜļĻ")
+_KEEP = re.compile(r"%\([^)]*\)[sdfr]|%[sdfr%]|\{[^}]*\}|<[^>]*>|&[a-zA-Z#0-9]+;")
+
+
+def set_pseudo(on: bool) -> Token:
+    return _pseudo.set(on)
+
+
+def reset_pseudo(token: Token) -> None:
+    _pseudo.reset(token)
+
+
+def pseudo(text: str) -> str:
+    """El texto en pseudo-idioma: letras con tilde, entre corchetes y un tercio más largo. Los huecos («%(name)s»,
+    «{0}»), las etiquetas y las entidades HTML se quedan como están."""
+    if not text:
+        return text
+    parts, last = [], 0
+    for match in _KEEP.finditer(text):
+        parts.append(text[last:match.start()].translate(_PSEUDO))
+        parts.append(match.group())
+        last = match.end()
+    parts.append(text[last:].translate(_PSEUDO))
+    return "[" + "".join(parts) + " " + "~" * max(2, len(text) // 3) + "]"
 
 
 def on_missing(fn) -> None:
@@ -138,6 +166,8 @@ def gettext(message: str, **params) -> str:
     text = translations(get_locale()).gettext(message)
     if _missing is not None:
         _check(message)
+    if _pseudo.get():
+        text = pseudo(text)
     return text % params if params else text
 
 
@@ -145,6 +175,8 @@ def ngettext(singular: str, plural: str, num: int, **params) -> str:
     text = translations(get_locale()).ngettext(singular, plural, num)
     if _missing is not None:
         _check(singular, (singular, 0))
+    if _pseudo.get():
+        text = pseudo(text)
     return text % {"num": num, **params}
 
 
@@ -157,13 +189,15 @@ def raw_gettext(message: str) -> str:
     """Sin formatear: para Jinja (``newstyle``), que formatea y escapa los parámetros."""
     if _missing is not None:
         _check(message)
-    return translations(get_locale()).gettext(message)
+    text = translations(get_locale()).gettext(message)
+    return pseudo(text) if _pseudo.get() else text
 
 
 def raw_ngettext(singular: str, plural: str, num: int) -> str:
     if _missing is not None:
         _check(singular, (singular, 0))
-    return translations(get_locale()).ngettext(singular, plural, num)
+    text = translations(get_locale()).ngettext(singular, plural, num)
+    return pseudo(text) if _pseudo.get() else text
 
 
 _ = gettext

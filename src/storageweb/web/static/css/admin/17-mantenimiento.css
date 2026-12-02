@@ -170,7 +170,7 @@ a.sched-tag.is-ext:hover { text-decoration: underline; }
 .sched-seg label span { padding: 3px 9px; border-radius: 7px; font-size: 12.5px; color: var(--muted); }
 .sched-seg label:hover span { color: var(--fg); background: var(--bg-hover); }
 /* La elegida, bien a la vista: el color principal */
-.sched-seg label input:checked + span { background: var(--primary); color: var(--primary-fg, #fff); font-weight: 600;
+.sched-seg label input:checked + span { background: var(--primary-solid); color: var(--primary-fg, #fff); font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .2); }
 .sched-seg label input:checked + span::after { color: inherit; }
 .sched-seg label input:focus-visible + span { outline: 2px solid var(--primary); }
@@ -223,7 +223,7 @@ a.sched-tag.is-ext:hover { text-decoration: underline; }
 .sched-day input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .sched-day span { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 12.5px;
   font-weight: 600; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
-.sched-day input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.sched-day input:checked + span { background: var(--primary-solid); border-color: var(--primary-solid); color: var(--primary-fg); }
 .sched-day input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 .sched-pitem { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line-soft);
   font-size: 13px; color: inherit; text-decoration: none; }

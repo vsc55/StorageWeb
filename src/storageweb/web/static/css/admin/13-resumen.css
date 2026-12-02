@@ -20,7 +20,7 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .ov-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 9px;
           color: var(--fg); font-size: 14px; }
 .ov-tab:hover { text-decoration: none; background: var(--bg-hover); }
-.ov-tab.active { background: var(--primary); color: var(--primary-fg); font-weight: 600; }
+.ov-tab.active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .ov-count { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
 .ov-count-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .ov-count-danger { background: var(--err-bg); color: var(--danger); }
@@ -33,6 +33,9 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .ov-strip-warn { background: var(--badge-admin-bg); border-color: transparent; color: var(--badge-admin-fg); }
 .ov-strip > span { flex: 1 1 320px; }
 .ov-strip-more { margin-left: auto; white-space: nowrap; }
+/* Los enlaces de una franja de aviso, del color de su texto y subrayados: el azul de enlace sobre el ámbar o el rojo
+   claro no llega a 4.5:1 */
+.ov-strip a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* Tarjetas y piezas */
 .ov-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px; border-radius: 12px;
            background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
@@ -119,7 +122,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .ov-seg a { padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--muted); }
 .ov-seg a:hover { text-decoration: none; background: var(--bg-hover); }
-.ov-seg a.active { background: var(--primary); color: var(--primary-fg); }
+.ov-seg a.active { background: var(--primary-solid); color: var(--primary-fg); }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1279px) { .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ov-kpis { grid-template-columns: 1fr; } }

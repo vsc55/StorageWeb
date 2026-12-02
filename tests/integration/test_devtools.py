@@ -105,11 +105,17 @@ def test_session_masked_settings_with_origin_view_as_language_and_untranslated(d
     login(client, "root")
     with client.session_transaction() as s:
         s["telegram_link"] = {"code": "secreto"}
+        s["telegram_check"] = {"results": [{"key": "token", "ok": True, "message": "El bot responde."}]}
+        s["new_secret:entra"] = 1796155779.38                  # cuándo se creó: un número, no un secreto
         s["mfa_proof"] = "x"
     page = client.get("/admin/settings/general")
     server = _info(page.get_data(as_text=True))["server"]
     assert server["session"]["_csrf"] if "_csrf" in server["session"] else True
-    assert server["session"]["telegram_link"] != "••••" and "secreto" in str(server["session"]["telegram_link"])
+    # con su forma (el árbol del panel), y tapado lo secreto a cualquier nivel: aquí, el código de un solo uso
+    assert server["session"]["telegram_link"] == {"code": "••••"}
+    # «key» sola es el identificador de algo (aquí, de una comprobación): no se tapa
+    assert server["session"]["telegram_check"]["results"][0]["key"] == "token"
+    assert server["session"]["new_secret:entra"] == 1796155779.38
     assert server["session"]["mfa_proof"] == "••••" and server["session"].get("csrf_token", "••••") == "••••"
     assert server["session"]["sid"] == "••••"                    # el identificador de la sesión, tapado
     rows = {r["path"]: r for r in server["settings"]}
@@ -135,8 +141,13 @@ LOCAL = {"REMOTE_ADDR": "127.0.0.1"}
 
 
 def _post(client, path: str, body: dict | None = None):
-    from tests.helpers import get_csrf
-    return client.post(path, json=body or {}, environ_base=LOCAL, headers={"X-CSRF-Token": get_csrf(client)})
+    """Como el panel: con el token CSRF de la página (con sesión, el de /home; sin ella, el de /login)."""
+    from tests.helpers import csrf_from
+    page = client.get("/home")
+    if page.status_code != 200:
+        page = client.get("/login")
+    return client.post(path, json=body or {}, environ_base=LOCAL,
+                       headers={"X-CSRF-Token": csrf_from(page.get_data(as_text=True))})
 
 
 def test_templates_marked_view_source_and_files(dev_app):
@@ -227,6 +238,130 @@ def test_background_and_caches(dev_app):
     assert any(c["name"] == "Traducciones" for c in caches)
     cleared = _post(client, "/_dev/caches/clear").get_json()["caches"]
     assert next(c for c in cleared if c["name"] == "Traducciones")["size"] == "0"
+
+
+def test_explain_tells_a_full_scan_from_an_index(dev_app):
+    client = dev_app.test_client()
+    scan = _post(client, "/_dev/explain", {"sql": "SELECT * FROM users WHERE display_name = ?"}).get_json()
+    assert scan["full_scans"] == 1 and scan["plan"][0]["detail"].startswith("SCAN")
+    found = _post(client, "/_dev/explain", {"sql": "SELECT * FROM users WHERE id = :id"}).get_json()
+    assert found["full_scans"] == 0 and "SEARCH" in found["plan"][0]["detail"]
+    assert "error" in _post(client, "/_dev/explain", {"sql": "SELECT * FROM nothing_here"}).get_json()   # 200: el error, dentro
+
+
+def test_console_only_reads(dev_app):
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    answer = _post(client, "/_dev/sql", {"sql": "SELECT username, role FROM users"}).get_json()
+    assert answer["columns"] == ["username", "role"] and ["root", "admin"] in answer["rows"]
+    assert "error" in _post(client, "/_dev/sql", {"sql": "DELETE FROM users"}).get_json()
+    assert "error" in _post(client, "/_dev/sql", {"sql": "ATTACH DATABASE 'x.db' AS x"}).get_json()
+    assert "error" in _post(client, "/_dev/sql", {"sql": "SELECT 1; SELECT 2"}).get_json()
+    assert _post(client, "/_dev/sql", {"sql": "SELECT COUNT(*) FROM users"}).get_json()["rows"] == [[1]]
+
+
+def test_profile_of_one_request(dev_app):
+    client = dev_app.test_client()
+    page = client.get("/login?_profile=1")
+    server = _info(page.get_data(as_text=True))["server"]
+    assert server["profiling"] and server["request_id"] == int(page.headers["X-SW-Debug"])
+    record = client.get(f"/_dev/requests/{server['request_id']}", environ_base=LOCAL).get_json()
+    ours = [r for r in record["profile"] if r["ours"]]
+    assert ours and all(r["file"].endswith((".py", ".html")) and r["total_ms"] >= 0 for r in ours)   # .html: la plantilla compilada
+    assert not _info(client.get("/login").get_data(as_text=True))["server"]["profiling"]
+
+
+def test_an_uncaught_error_is_kept_with_its_trace(dev_app):
+    def boom():
+        raise RuntimeError("se rompió")
+    dev_app.add_url_rule("/_boom", "boom", boom)
+    client = dev_app.test_client()
+    with pytest.raises(RuntimeError):            # en desarrollo Flask lo deja pasar (al depurador)
+        client.get("/_boom")
+    [record] = [r for r in _recent(client) if r["path"] == "/_boom"]
+    assert record["status"] == 500 and record["error"]["type"] == "RuntimeError"
+    assert record["error"]["message"] == "se rompió"
+    assert record["error"]["frames"][-1]["fn"] == "boom" and record["error"]["frames"][-1]["line"] > 0
+
+
+def test_pseudo_language_changes_every_translated_text(dev_app):
+    from storageweb import i18n
+    assert i18n.pseudo("Save %(name)s <b>now</b>") == "[Šàvé %(name)s <b>ñõw</b> ~~~~~~~~]"
+    client = dev_app.test_client()
+    page = client.get("/login?_lang=pseudo").get_data(as_text=True)
+    assert 'lang="en"' in page and "[Šîĝñ îñ" in page
+    assert _info(page)["server"]["view_as_lang"] == "pseudo"
+    assert "[" not in i18n.gettext("Sign in")         # fuera de la petición, el texto de siempre
+    assert "[Šîĝñ" not in client.get("/login?_lang=off").get_data(as_text=True)
+
+
+def test_template_context_css_version_and_a_sample_notification(dev_app):
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    login(client, "root")
+    server = _info(client.get("/admin/users").get_data(as_text=True))["server"]
+    context = server["contexts"]["admin/users.html"]
+    assert isinstance(context["users"], list) and context["users"][0]["username"] == "root"     # con su forma
+    assert client.get("/_dev/css-version", environ_base=LOCAL).get_json()["version"] > 0
+    events = client.get("/_dev/notify", environ_base=LOCAL).get_json()["events"]
+    assert any(e["key"] == "user_created" for e in events)
+    client = dev_app.test_client()                  # el panel manda los POST con el token CSRF de la página
+    _post(client, "/_dev/outbox/clear")
+    sent = _post(client, "/_dev/notify", {"event": "user_created"}).get_json()
+    assert "email" in sent["done"] and "webhook" in sent["done"]
+    box = client.get("/_dev/outbox", environ_base=LOCAL).get_json()["messages"]
+    assert {m["channel"] for m in box} >= {"email", "webhook"}
+    assert _post(client, "/_dev/notify", {"event": "nope"}).status_code == 404
+    _post(client, "/_dev/outbox/capture", {"on": False})
+    assert _post(client, "/_dev/notify", {"event": "user_created"}).status_code == 409
+
+
+def test_reveal_what_is_masked_only_with_the_terminal_code(dev_app):
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    login(client, "root")
+    with client.session_transaction() as s:
+        s["telegram_link"] = {"code": "secreto-123"}
+    ask = {"source": "session", "path": "telegram_link.code"}
+    assert _post(client, "/_dev/reveal", ask).get_json() == {"locked": True}            # sin desbloquear, nada
+    assert _post(client, "/_dev/unlock", {"code": "no-es"}).status_code == 403
+    code = devtools.unmask_code()
+    from werkzeug.debug import get_pin_and_cookie_name
+    assert code == get_pin_and_cookie_name(dev_app)[0]             # el «Debugger PIN» de Werkzeug
+    until = _post(client, "/_dev/unlock", {"code": code.upper()}).get_json()["until"]   # sin distinguir mayúsculas
+    assert until > 0
+    assert _post(client, "/_dev/reveal", ask).get_json() == {"value": "secreto-123"}
+    assert _post(client, "/_dev/reveal", {"source": "session", "path": "nada.de.esto"}).status_code == 404
+    assert _post(client, "/_dev/reveal", {"source": "otra", "path": "x"}).status_code == 400
+    page = _info(client.get("/admin/settings/general").get_data(as_text=True))["server"]
+    assert page["dev"]["unmasked_until"] == until and page["session"]["telegram_link"] == {"code": "••••"}  # la página, tapada
+    _post(client, "/_dev/lock")
+    assert _post(client, "/_dev/reveal", ask).get_json() == {"locked": True}
+    # Cinco códigos mal seguidos: a esperar (aunque el sexto sea el bueno)
+    for _ in range(devtools.UNLOCK_TRIES):
+        _post(client, "/_dev/unlock", {"code": "mal"})
+    assert _post(client, "/_dev/unlock", {"code": code}).status_code == 429
+
+
+def test_the_session_id_is_nowhere_in_the_page(dev_app):
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    login(client, "root")
+    with client.session_transaction() as s:
+        sid = s["sid"]
+    html = client.get("/admin/users").get_data(as_text=True)
+    server = _info(html)["server"]
+    asked = [q for q in server["sql"] if "FROM sessions" in q["sql"]]
+    assert asked and all(set(eval(q["params"])) <= {"••••"} for q in asked)   # noqa: S307 (repr de una tupla)
+    assert sid not in html                       # ni en la sesión, ni en los parámetros de las consultas
+    record = [r for r in _recent(client) if r["path"].startswith("/admin/users")][-1]
+    assert sid not in json.dumps(record)
+
+
+def test_own_code_when_the_werkzeug_pin_is_off(dev_app, monkeypatch, capsys):
+    monkeypatch.setenv("WERKZEUG_DEBUG_PIN", "off")
+    code = devtools._unlock_code(dev_app)
+    assert len(code) == 7 and code[3] == "-" and code in capsys.readouterr().out    # en la terminal
 
 
 def test_nothing_without_dev(make_app):

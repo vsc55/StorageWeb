@@ -177,14 +177,14 @@
   // Cambiar de diseño (o de tarea en «Paneles»): solo la tarjeta de la pestaña, traída de la página; recargarla entera
   // vuelve a montar las pestañas y parpadea. Con cambios sin guardar, la navegación normal (pregunta antes de irse).
   function swapSchedule(url) {
-    var schedule = document.getElementById("f-maintenance-schedule");
+    var schedule = document.getElementById("schedule-card");
     if (!schedule) { window.location.href = url; return; }
     var form = schedule.closest("form");
     if (form && form.querySelector(".is-dirty")) { window.location.href = url; return; }
     schedule.classList.add("is-loading");
     SW.page(url).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
       var doc = html && new DOMParser().parseFromString(html, "text/html");
-      var fresh = doc && doc.getElementById("f-maintenance-schedule");
+      var fresh = doc && doc.getElementById("schedule-card");
       if (!fresh) { window.location.href = url; return; }
       schedule.replaceChildren.apply(schedule, Array.prototype.slice.call(fresh.childNodes));
       // Sin el #f-maintenance-schedule del enlace (sin JavaScript abre la pestaña): en la dirección, F5 volvería a
@@ -197,7 +197,7 @@
       .then(function () { schedule.classList.remove("is-loading"); });
   }
 
-  SW.component("#f-maintenance-schedule", function (schedule, scope) {
+  SW.component("#schedule-card", function (schedule, scope) {
     scope.on(schedule, "click", function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var link = e.target.closest && e.target.closest(".sched-views a.segment, .sched-plist a.sched-pitem");

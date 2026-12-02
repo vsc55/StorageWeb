@@ -575,6 +575,8 @@ li.list-empty { display: block; border: 0; padding: 0; background: none; list-st
 .home-span-3 { grid-column: 1 / -1; }
 .home-w.is-notice { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line));
   background: color-mix(in srgb, var(--warn-bar) 6%, var(--surface)); }
+/* Sobre ese fondo tintado, el azul de enlace no llega a 4.5:1 en oscuro: el más intenso del tema */
+.home-w.is-notice a.home-more { color: var(--primary-ink); }
 .home-page:not(.is-editing) .home-w.is-quiet { display: none; }
 .home-page.is-editing .home-w { border: 2px dashed var(--primary); cursor: grab; }
 .home-w.is-dragging { opacity: .5; }
@@ -613,7 +615,7 @@ li.list-empty { display: block; border: 0; padding: 0; background: none; list-st
 .home-step .copy-row { margin: 0; width: 100%; }
 .home-step .copy-row input { flex: 1; min-width: 0; font-size: 12px; }
 .home-step-title { display: flex; align-items: center; gap: 8px; }
-.home-num { width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-fg);
+.home-num { width: 24px; height: 24px; border-radius: 50%; background: var(--primary-solid); color: var(--primary-fg);
   display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
 .home-token-form { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .home-token-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
