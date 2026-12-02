@@ -1,6 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/_page.html" import origin_badge with context %}
-{% from "_forms.html" import post_button with context %}
+{% from "_forms.html" import post_button, copy_field with context %}
 {% block section %}
 {# Diagnóstico (web/views/settings/system.py → core/diagnostics.py): lo que se pregunta primero cuando algo falla #}
 {% set sy, db, comp, net = diag.system, diag.database, diag.components, diag.network %}
@@ -24,6 +24,11 @@
   <p class="muted small">{{ _("What is asked first when something fails. The report has the same, without secrets, to attach to an issue.") }}</p>
   <dl class="kv section-gap">
     <dt>{{ _("Version") }}</dt><dd>StorageWeb <strong>{{ sy.version }}</strong></dd>
+    <dt>{{ _("Server ID") }}</dt><dd>{{ copy_field('server-id', sy.server_id, _("Server ID"), small=True) }}
+      <small class="muted">{% if sy.server_id_origin == 'env' %}{{ _("Set by the environment variable %(name)s.", name='STORAGEWEB_SERVER__INSTANCE_ID') }}
+        {% elif sy.server_id_origin == 'file' %}{{ _("Set in config.json (server.instance_id).") }}
+        {% else %}{{ _("Generated at random the first time and kept in the database (it travels with the backups); server.instance_id in config.json or the environment sets your own.") }}{% endif %}
+        {{ _("It is the same even if the address or the port change: the VS Code extension uses it to know it is the same server.") }}</small></dd>
     <dt>{{ _("Runs as") }}</dt><dd>{{ run_modes.get(sy.run_mode, sy.run_mode) }}{% if sy.container %} <span class="badge">{{ sy.container }}</span>{% endif %}</dd>
     <dt>{{ _("Started") }}</dt><dd>{{ sy.started|datetime }} <small class="muted">({{ _("%(time)s running", time=sy.uptime_seconds|duration) }})</small></dd>
     <dt>{{ _("Process") }}</dt><dd>PID {{ sy.pid }}{% if sy.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", sy.threads) }}{% endif %}</dd>
@@ -132,16 +137,6 @@
   </table>
   </div>
   {% endif %}
-</div>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Vulnerabilities") }}</legend>
-<div class="card">
-  <div class="card-title-row">
-    <h3 class="card-title">{{ _("Vulnerabilities and new versions") }}</h3>
-    <a class="small" href="{{ url_for('settings.section', name='vulnerabilities') }}">{{ _("Vulnerabilities") }}</a>
-  </div>
-  <p class="muted small">{{ _("The check of the installed libraries against the vulnerability databases is in Security → Vulnerabilities.") }}</p>
 </div>
 </fieldset>
 <fieldset class="tab-panel">

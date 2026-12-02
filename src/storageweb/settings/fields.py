@@ -85,6 +85,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Name users type in the browser"),
         page="network",
         words="fqdn dominio url pública https proxy public domain"),
+    "server.instance_id": Field(
+        doc=("Identificador de este servidor, el mismo aunque cambien su dirección o su puerto: la extensión de VS Code "
+             "lo usa para saber si una dirección nueva es el mismo servidor (y seguir donde lo dejó) o es otro (y "
+             "empezar de cero preguntando antes de tocar nada). Va en cada respuesta de la unidad de red "
+             "(`X-StorageWeb-Server`). Vacío = se genera uno al azar la primera vez y se guarda en la base de datos "
+             "(viaja con las copias de seguridad). Si se pone: de 8 a 64 letras, números, `.`, `_` o `-`; dos "
+             "servidores distintos no deben compartirlo.")),
     "server.max_upload_mb": Field(
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
          "limita el tamaño de los archivos (ver `storage.max_file_size_mb`).")),

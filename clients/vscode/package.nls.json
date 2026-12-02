@@ -39,5 +39,18 @@
   "cmd.editExcludes": "Edit exclusions (.storagewebignore)",
   "cfg.useGitignore": "Do not synchronize what the `.gitignore` at the root of the folder ignores (lines with `!` are not supported).",
   "cmd.pause": "Pause synchronization",
-  "cmd.resume": "Resume synchronization"
+  "cmd.resume": "Resume synchronization",
+  "cmd.preview": "What would it do now? (preview)",
+  "cmd.resolveConflicts": "Resolve conflicts…",
+  "cmd.resetSync": "Start the synchronization from scratch",
+  "cfg.conflictWinner": "In a conflict (a file changed here and on the server), which version keeps the name. The other one is always kept as a conflict copy: nothing is lost.",
+  "cfg.conflictWinner.newest": "The newest one, by date",
+  "cfg.conflictWinner.local": "This computer's version",
+  "cfg.conflictWinner.server": "The server's version",
+  "cfg.confirmConflictsOver": "Ask which version wins when one synchronization would create more than this many conflicts (typical of a first synchronization or of a lost record).",
+  "cfg.uploadConflictCopies": "Upload the conflict copies to the server. Off: they stay only on this computer (neither uploaded nor deleted on the server).",
+  "cfg.previewOnResume": "When resuming a paused folder, say first what the synchronization will do (and for how long it was paused).",
+  "cfg.previewOnResume.risky": "Only if it would delete files, create conflicts or make many changes",
+  "cfg.previewOnResume.always": "Always, if there is anything to do",
+  "cfg.previewOnResume.never": "Never"
 }

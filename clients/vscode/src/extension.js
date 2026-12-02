@@ -40,6 +40,10 @@ const PENDING = "storageweb.pendingLinks";
 const SIGN_IN_MINUTES = 5;
 const IGNORE_FILE = ".storagewebignore";
 const PAUSED = "storageweb.paused";
+/** Carpeta → cuándo se pausó (el aviso al reanudar dice cuánto tiempo llevaba). */
+const PAUSED_AT = "storageweb.pausedAt";
+/** Carpetas que se acaban de reanudar → desde cuándo estaban en pausa (FolderSync lo recoge al arrancar). */
+const resumed = new Map();
 /** Dirección del servidor → lo que se pidió a Microsoft la primera vez que se entró con la cuenta de Windows. */
 const WINDOWS_PINS = "storageweb.windowsSignIn";
 const THROTTLED_RETRY_MINUTES = 5;
@@ -589,6 +593,12 @@ async function editServerCommand(/** @type {any} */ node) {
   const token = await store.token(profile);
   if (token && !(await checkAccess(new DavClient(cleanUrl, profile.username, token)))) return;
   const linked = foldersOf(profile);
+  // El estado de antes (que llevaba la dirección en el nombre del archivo) se pasa ya al de la carpeta: con la
+  // dirección nueva no se encontraría
+  for (const folder of linked) {
+    const bind = binding(folder);
+    if (bind) await migrateLegacyState(folder, bind);
+  }
   try {
     await store.update(profile.id, { url: cleanUrl });
   } catch (err) {
@@ -890,8 +900,18 @@ class FolderSync {
     const skip = exclusions(folder);
     this.skip = skip;
     this.client = new DavClient(bind.server, bind.username, token);
-    const id = crypto.createHash("sha1").update(`${folder.uri}|${bind.server}|${bind.remoteFolder}`).digest("hex");
-    this.stateUri = vscode.Uri.joinPath(ctx.globalStorageUri, `state-${id}.json`);
+    // El estado es de la carpeta (local y remota), no de la dirección del servidor: cambiar el puerto no lo pierde.
+    // Dentro va qué servidor era (su identificador y su dirección): otro servidor no lo usa (ver checkServer)
+    const uris = stateUris(folder, bind);
+    this.stateUri = uris.state;
+    this.legacyUri = uris.legacy;
+    /** @type {{id: string, url: string} | null} el servidor del estado */
+    this.stateServer = null;
+    this.serverChecked = false;
+    /** Al reanudar tras una pausa: antes de la primera pasada, lo que va a hacer (previewOnResume) */
+    this.previewPending = resumed.has(folder.uri.toString());
+    this.pausedSince = resumed.get(folder.uri.toString()) || 0;
+    resumed.delete(folder.uri.toString());
     this.engine = new SyncEngine({
       local: new LocalFs(folder.uri.fsPath, skip,
         (abs) => Promise.resolve(vscode.workspace.fs.delete(vscode.Uri.file(abs), { useTrash: true }))),
@@ -901,7 +921,11 @@ class FolderSync {
       skip,
       log: (m) => log(`${folder.name}: ${m}`),
       conflictLabel: t("conflict"),
+      conflictWinner: /** @type {any} */ (["newest", "local", "server"].includes(cfg.get("conflictWinner"))
+        ? cfg.get("conflictWinner") : "newest"),
+      uploadCopies: cfg.get("uploadConflictCopies") !== false,
     });
+    this.maxConflicts = Number(cfg.get("confirmConflictsOver"));
     this.pollSeconds = Math.max(15, Number(cfg.get("pollSeconds")) || 60);
     this.autoSync = cfg.get("autoSync") !== false;
     this.maxDeletes = Number(cfg.get("confirmDeletesOver"));
@@ -932,18 +956,92 @@ class FolderSync {
   }
 
   async loadState() {
-    try {
-      const raw = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(this.stateUri)).toString("utf8"));
-      return new Map(Object.entries(raw.files || {}));
-    } catch {
-      return new Map();
-    }
+    const raw = await readJson(this.stateUri) || await migrateLegacyState(this.folder, this.bind);
+    this.stateServer = raw && raw.server ? raw.server : null;
+    return new Map(Object.entries(raw && raw.files ? raw.files : {}));
   }
 
   async saveState(state) {
-    await vscode.workspace.fs.createDirectory(ctx.globalStorageUri);
-    const body = JSON.stringify({ version: 1, files: Object.fromEntries(state) });
-    await vscode.workspace.fs.writeFile(this.stateUri, Buffer.from(body, "utf8"));
+    const server = { id: this.client.serverId || (this.stateServer && this.stateServer.id) || "", url: this.bind.server };
+    this.stateServer = server;
+    await writeJson(this.stateUri, { version: 2, server, files: Object.fromEntries(state) });
+  }
+
+  /**
+   * ¿Es el mismo servidor de la última vez? Con los identificadores de los dos (el del estado y el que dice ahora),
+   * se sabe sin preguntar: el mismo sigue donde lo dejó aunque cambie su dirección; otro, empieza de cero (se
+   * compara todo y, si salen varios conflictos, se pregunta qué versión manda). Sin identificador (un servidor
+   * antiguo) y otra dirección, se pregunta. `false`: se canceló (la carpeta queda en pausa).
+   */
+  async checkServer() {
+    if (this.serverChecked) return true;
+    const raw = await readJson(this.stateUri) || await migrateLegacyState(this.folder, this.bind);
+    const before = raw && raw.server ? raw.server : { id: "", url: "" };
+    const remembered = raw && raw.files ? Object.keys(raw.files).length : 0;
+    this.serverChecked = true;
+    if (!remembered) return true;                       // nada que confundir: la primera vez pregunta por los conflictos
+    const now = await this.client.identify();           // (sin estado no hace falta: llega en las respuestas)
+    if (before.id && now) {
+      if (before.id === now) {
+        if (before.url && before.url !== this.bind.server) {
+          log(t("{0}: same server at a new address ({1} → {2}): it continues where it left off", this.folder.name,
+            before.url, this.bind.server));
+        }
+        return true;
+      }
+      return this.askServer(true, before.url);
+    }
+    if (before.url && before.url !== this.bind.server) return this.askServer(false, before.url);
+    return true;
+  }
+
+  /** @param {boolean} different otro identificador (seguro que es otro servidor) @param {string} oldUrl */
+  async askServer(different, oldUrl) {
+    const same = t("Yes, the same server"), fresh = t("Start from scratch");
+    const detail = t("Starting from scratch compares everything again: what is equal is left alone and, if several files differ, you are asked which version wins. Nothing is deleted. Cancel pauses the synchronization.");
+    const choice = await vscode.window.showWarningMessage(different
+      ? t("StorageWeb: «{0}» was synchronized with another server ({1}): the one at {2} is a different server. To continue, the synchronization starts from scratch.",
+        this.folder.name, oldUrl || "?", this.bind.server)
+      : t("StorageWeb: «{0}» was synchronized with {1} and now the address is {2}. Is it the same server (a new address or port)? If it is, it continues where it left off.",
+        this.folder.name, oldUrl, this.bind.server),
+    { modal: true, detail }, ...(different ? [fresh] : [same, fresh]));
+    if (choice === same) return true;                   // el estado se queda; al guardarlo, con la dirección nueva
+    if (choice === fresh) {
+      await forgetState(this.folder, this.bind);
+      this.stateServer = null;
+      log(t("{0}: synchronization started from scratch", this.folder.name));
+      return true;
+    }
+    this.serverChecked = false;
+    await setPaused([this.folder], true);
+    return false;
+  }
+
+  /**
+   * Al reanudar tras una pausa (previewOnResume): lo que va a hacer, antes de hacerlo. Con «risky» (de serie) solo
+   * si hay borrados, conflictos o muchos cambios. `false`: Cancelar (se queda en pausa).
+   */
+  async confirmResume() {
+    const mode = vscode.workspace.getConfiguration(SECTION, this.folder.uri).get("previewOnResume") || "risky";
+    if (mode === "never") return true;
+    const p = await this.engine.preview();
+    const total = p.upload.length + p.download.length + p.deleteLocal.length + p.deleteRemote.length
+      + p.conflict.length + p.compare.length;
+    const risky = p.deleteLocal.length || p.deleteRemote.length || p.conflict.length || p.compare.length || total > 50;
+    if (!total || (mode === "risky" && !risky)) return true;
+    const go = t("Resume"), list = t("Show the list");
+    const away = this.pausedSince ? pausedFor(Date.now() - this.pausedSince) : "";
+    for (;;) {
+      const choice = await vscode.window.showWarningMessage(
+        t("StorageWeb: «{0}» resumes{1}. It will upload {2} and download {3}; delete {4} here and {5} on the server; {6} files changed on both sides (a conflict copy is kept of each).",
+          this.folder.name, away ? t(" after {0} paused", away) : "", p.upload.length, p.download.length,
+          p.deleteLocal.length, p.deleteRemote.length, p.conflict.length + p.compare.length),
+        { modal: true, detail: t("Cancel: it stays paused and nothing is touched.") }, go, list);
+      if (choice === list) { showPreview(this.folder, p); continue; }
+      if (choice === go) return true;
+      await setPaused([this.folder], true);
+      return false;
+    }
   }
 
   start() {
@@ -1091,13 +1189,28 @@ class FolderSync {
   }
 
   async fullSync() {
+    if (!(await this.checkServer())) return;
+    if (this.previewPending) {
+      this.previewPending = false;
+      if (!(await this.confirmResume())) return;
+    }
+    const ask = this.askAgain;
     const summary = await this.engine.run({
       checkLoop: !this.loopChecked,
+      maxConflicts: Number.isFinite(this.maxConflicts) ? this.maxConflicts : 3,
+      confirmConflicts: async (count, paths) => {
+        // Los mismos que se dejaron en espera: sin preguntar otra vez hasta que se pida («Sincronizar ahora»)
+        const key = [...paths].sort().join("\n");
+        if (key === this.heldConflicts && !ask) return null;
+        const answer = await askConflicts(this.folder.name, count, paths);
+        this.heldConflicts = answer === null ? key : "";
+        return answer;
+      },
       maxDeletes: Number.isFinite(this.maxDeletes) ? this.maxDeletes : 10,
       confirmDeletes: async (count, where) => {
         // Los mismos borrados que se cancelaron: sin preguntar otra vez hasta que se pida («Sincronizar ahora»)
         const key = [...where.here.map((p) => `+${p}`), ...where.server.map((p) => `-${p}`)].sort().join("\n");
-        if (key === this.heldDeletes && !this.askAgain) return null;
+        if (key === this.heldDeletes && !ask) return null;
         this.askAgain = false;
         const answer = await askDeletes(this.folder.name, where);
         this.heldDeletes = answer === null ? key : "";
@@ -1121,16 +1234,33 @@ class FolderSync {
       vscode.window.showWarningMessage(t("StorageWeb: «{0}» could not upload everything because there is no space on the server. {1}",
         this.folder.name, summary.noSpace));
     }
-    for (const { path: rel, copy } of summary.conflicts) {
-      const compare = t("Compare");
+    if (summary.heldConflicts && this.heldShown !== this.heldConflicts) {
+      this.heldShown = this.heldConflicts;
+      const again = t("Synchronize now");
+      vscode.window.showInformationMessage(
+        t("StorageWeb: {0} files of «{1}» differ here and on the server and were left as they are. «Synchronize now» asks again which version wins.",
+          summary.heldConflicts, this.folder.name), again).then((c) => { if (c === again) syncAgain(this, true); });
+    }
+    if (summary.conflicts.length > 3) {
+      // Muchos de golpe: un solo aviso (no uno por archivo)
+      const resolve = t("Resolve conflicts");
       vscode.window.showWarningMessage(
-        t("StorageWeb: «{0}» changed here and on the server. The server version keeps the name; yours is in «{1}».",
-          rel, copy), compare).then((choice) => {
-        if (choice !== compare) return;
-        const left = vscode.Uri.joinPath(this.folder.uri, ...copy.split("/"));
-        const right = vscode.Uri.joinPath(this.folder.uri, ...rel.split("/"));
-        vscode.commands.executeCommand("vscode.diff", left, right, t("{0}: yours ↔ server", path.basename(rel)));
-      });
+        t("StorageWeb: {0} files of «{1}» changed here and on the server; a conflict copy was kept of each: {2}",
+          summary.conflicts.length, this.folder.name, someNames(summary.conflicts.map((c) => c.path))), resolve)
+        .then((c) => { if (c === resolve) resolveConflictsCommand(this.folder); });
+    } else {
+      for (const { path: rel, copy, kept } of summary.conflicts) {
+        const compare = t("Compare");
+        vscode.window.showWarningMessage(kept === "local"
+          ? t("StorageWeb: «{0}» changed here and on the server. Your version keeps the name; the server's is in «{1}».", rel, copy)
+          : t("StorageWeb: «{0}» changed here and on the server. The server version keeps the name; yours is in «{1}».",
+            rel, copy), compare).then((choice) => {
+          if (choice !== compare) return;
+          const left = vscode.Uri.joinPath(this.folder.uri, ...copy.split("/"));
+          const right = vscode.Uri.joinPath(this.folder.uri, ...rel.split("/"));
+          vscode.commands.executeCommand("vscode.diff", left, right, t("{0}: conflict copy ↔ current", path.basename(rel)));
+        });
+      }
     }
     if (summary.hidden) {
       log(t("{0}: {1} files are hidden on the server (storage.hidden): they stay only on this computer.",
@@ -1312,11 +1442,20 @@ function isPaused(folder) {
 /** @param {vscode.WorkspaceFolder[]} folders @param {boolean} paused */
 async function setPaused(folders, paused) {
   const keys = new Set(pausedList());
+  const since = { ...(ctx.workspaceState.get(PAUSED_AT) || {}) };
   for (const folder of folders) {
-    if (paused) keys.add(folder.uri.toString());
-    else keys.delete(folder.uri.toString());
+    const key = folder.uri.toString();
+    if (paused) {
+      keys.add(key);
+      if (!since[key]) since[key] = Date.now();
+    } else {
+      keys.delete(key);
+      resumed.set(key, since[key] || 0);       // la primera pasada dirá antes lo que va a hacer (previewOnResume)
+      delete since[key];
+    }
   }
   await ctx.workspaceState.update(PAUSED, [...keys]);
+  await ctx.workspaceState.update(PAUSED_AT, since);
   for (const folder of folders) {
     await startFolder(folder);  // en pausa: se para (también la pasada en curso); si no, arranca
     log(paused ? t("{0}: paused", folder.name) : t("{0}: resumed", folder.name));
@@ -1565,12 +1704,9 @@ async function unlinkCommand(/** @type {any} */ given) {
     { modal: true }, unlink);
   if (answer !== unlink) return;
   const sync = running.get(folder.uri.toString());
-  if (sync) {
-    sync.stop();
-    try {
-      await vscode.workspace.fs.delete(sync.stateUri);
-    } catch { /* sin estado */ }
-  }
+  if (sync) sync.stop();
+  const bind = binding(folder);
+  if (bind) await forgetState(folder, bind);
   running.delete(folder.uri.toString());
   const cfg = vscode.workspace.getConfiguration(SECTION, folder.uri);
   for (const key of ["server", "username", "remoteFolder"]) {
@@ -1660,6 +1796,8 @@ async function menuCommand() {
     { label: `$(sync) ${t("Synchronize now")}`, command: "storageweb.syncNow" },
     { label: `$(link-external) ${t("Open in the browser")}`, command: "storageweb.openInBrowser" },
     { label: `$(output) ${t("Show log")}`, command: "storageweb.showLog" },
+    { label: `$(list-unordered) ${t("What would it do now?")}`, command: "storageweb.preview" },
+    { label: `$(git-merge) ${t("Resolve conflicts…")}`, command: "storageweb.resolveConflicts" },
     running.size
       ? { label: `$(debug-pause) ${t("Pause synchronization")}`, command: "storageweb.pause" }
       : { label: `$(debug-start) ${t("Resume synchronization")}`, command: "storageweb.resume" },
@@ -1667,6 +1805,211 @@ async function menuCommand() {
   ];
   const choice = await vscode.window.showQuickPick(items, { placeHolder: "StorageWeb" });
   if (choice) vscode.commands.executeCommand(choice.command);
+}
+
+// --------------------------------------------------------------------------- el estado de cada carpeta
+
+/**
+ * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: `state`, el de la carpeta (local y
+ * remota; dentro, de qué servidor es) y `legacy`, el de antes (llevaba la dirección del servidor en el nombre: al
+ * cambiar el puerto se perdía y todo salía como conflicto).
+ * @param {vscode.WorkspaceFolder} folder @param {{server: string, remoteFolder: string}} bind
+ */
+function stateUris(folder, bind) {
+  const sha = (/** @type {string} */ text) => crypto.createHash("sha1").update(text).digest("hex");
+  return {
+    state: vscode.Uri.joinPath(ctx.globalStorageUri, `sync-${sha(`${folder.uri}|${bind.remoteFolder}`)}.json`),
+    legacy: vscode.Uri.joinPath(ctx.globalStorageUri, `state-${sha(`${folder.uri}|${bind.server}|${bind.remoteFolder}`)}.json`),
+  };
+}
+
+/** @param {vscode.Uri} uri @returns {Promise<any>} */
+async function readJson(uri) {
+  try {
+    return JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** @param {vscode.Uri} uri @param {any} value */
+async function writeJson(uri, value) {
+  await vscode.workspace.fs.createDirectory(ctx.globalStorageUri);
+  await vscode.workspace.fs.writeFile(uri, Buffer.from(JSON.stringify(value), "utf8"));
+}
+
+/**
+ * El estado de antes (con la dirección en el nombre), al de la carpeta; lo devuelve, o null si no había ninguno o
+ * ya hay uno nuevo. @param {vscode.WorkspaceFolder} folder @param {{server: string, remoteFolder: string}} bind
+ */
+async function migrateLegacyState(folder, bind) {
+  const uris = stateUris(folder, bind);
+  if (await readJson(uris.state)) return null;
+  const old = await readJson(uris.legacy);
+  if (!old) return null;
+  const moved = { version: 2, server: { id: "", url: bind.server }, files: old.files || {} };
+  await writeJson(uris.state, moved);
+  try { await vscode.workspace.fs.delete(uris.legacy); } catch { /* ya no estaba */ }
+  return moved;
+}
+
+/** Olvidar lo que se recuerda de una carpeta (los dos estados). */
+async function forgetState(folder, bind) {
+  const uris = stateUris(folder, bind);
+  for (const uri of [uris.state, uris.legacy]) {
+    try { await vscode.workspace.fs.delete(uri); } catch { /* no estaba */ }
+  }
+}
+
+/** «3 días», «5 horas», «20 minutos». @param {number} ms */
+function pausedFor(ms) {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 120) return t("{0} minutes", Math.max(1, minutes));
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? t("{0} hours", hours) : t("{0} days", Math.round(hours / 24));
+}
+
+/**
+ * Varios archivos distintos aquí y en el servidor de una vez (lo típico de una primera sincronización o de un estado
+ * perdido): qué versión se queda el nombre (la otra se guarda como copia de conflicto). null: Cancelar (nada).
+ * @param {string} folder @param {number} count @param {string[]} paths
+ * @returns {Promise<"local" | "server" | "newest" | null>}
+ */
+async function askConflicts(folder, count, paths) {
+  const mine = t("This computer's versions"), theirs = t("The server's versions"), newest = t("The newest of each");
+  const answer = await vscode.window.showWarningMessage(
+    t("StorageWeb: {0} files of «{1}» are different here and on the server. Which version keeps the name?", count, folder),
+    { modal: true, detail: [
+      t("Files: {0}", someNames(paths)),
+      t("The other version is kept as a conflict copy («name (conflict date).ext»): nothing is lost."),
+      t("This usually happens the first time a folder is synchronized, or when what was remembered of the last synchronization was lost."),
+      t("Cancel: nothing is touched for now."),
+    ].join("\n\n") }, mine, theirs, newest);
+  return answer === mine ? "local" : answer === theirs ? "server" : answer === newest ? "newest" : null;
+}
+
+/** La vista previa en el registro: una línea por archivo, por tipo. @param {vscode.WorkspaceFolder} folder @param {any} p */
+function showPreview(folder, p) {
+  const sections = [
+    ["upload", t("Upload to the server")], ["download", t("Download from the server")],
+    ["deleteLocal", t("Delete on this computer (to the trash)")], ["deleteRemote", t("Delete on the server (to its trash)")],
+    ["conflict", t("Changed on both sides (conflict)")], ["compare", t("On both sides without a record (compared first)")],
+  ];
+  log(t("{0}: what the next synchronization would do{1}", folder.name, p.stateless ? t(" (nothing is remembered of the last one)") : ""));
+  for (const [key, title] of sections) {
+    if (!p[key].length) continue;
+    log(`  ${title} (${p[key].length}):`);
+    for (const rel of p[key]) log(`    ${rel}`);
+  }
+  output.show(true);
+}
+
+/** Una carpeta vinculada con su motor (la que está sincronizando o, en pausa, una que no arranca). */
+async function syncOf(/** @type {vscode.WorkspaceFolder} */ folder) {
+  const running_ = running.get(folder.uri.toString());
+  if (running_) return running_;
+  const bind = binding(folder);
+  if (!bind) return null;
+  let token = await ctx.secrets.get(secretKey(bind.server, bind.username));
+  const profile = store.find(bind.server, bind.username);
+  if (!token && profile) token = await store.token(profile);
+  return token ? new FolderSync(folder, bind, token) : null;
+}
+
+/** «¿Qué haría ahora?»: la vista previa de una carpeta, sin hacer nada. */
+async function previewCommand(/** @type {any} */ given) {
+  const folder = await pickFolder(given, true);
+  if (!folder) return;
+  const sync = await syncOf(folder);
+  if (!sync) {
+    vscode.window.showWarningMessage(t("StorageWeb: «{0}» has no token on this computer.", folder.name));
+    return;
+  }
+  const p = await sync.engine.preview();
+  const total = ["upload", "download", "deleteLocal", "deleteRemote", "conflict", "compare"].reduce((n, k) => n + p[k].length, 0);
+  if (!total) {
+    vscode.window.showInformationMessage(t("StorageWeb: «{0}» is up to date: nothing to do.", folder.name));
+    return;
+  }
+  showPreview(folder, p);
+  vscode.window.showInformationMessage(
+    t("StorageWeb: «{0}»: upload {1}, download {2}, delete {3} here and {4} on the server, {5} changed on both sides. The list is in the log.",
+      folder.name, p.upload.length, p.download.length, p.deleteLocal.length, p.deleteRemote.length,
+      p.conflict.length + p.compare.length));
+}
+
+/** Las copias de conflicto de una carpeta («nombre (conflicto AAAA-MM-DD HHMM).ext») y su original. */
+const CONFLICT_COPY = /^(.*) \((?:conflict|conflicto|[^()]+) \d{4}-\d{2}-\d{2} \d{4}\)(\.[^./]*)?$/;
+
+/** «Resolver conflictos»: cada copia de conflicto con su original: compararlas y quedarse una (o las dos). */
+async function resolveConflictsCommand(/** @type {any} */ given) {
+  const folder = await pickFolder(given, true);
+  if (!folder) return;
+  const files = await vscode.workspace.findFiles(new vscode.RelativePattern(folder, "**/*"), "**/{.git,node_modules}/**");
+  const copies = [];
+  for (const uri of files) {
+    const rel = path.relative(folder.uri.fsPath, uri.fsPath).split(path.sep).join("/");
+    const m = CONFLICT_COPY.exec(rel);
+    if (m) copies.push({ rel, uri, original: `${m[1]}${m[2] || ""}` });
+  }
+  if (!copies.length) {
+    vscode.window.showInformationMessage(t("StorageWeb: there are no conflict copies in «{0}».", folder.name));
+    return;
+  }
+  copies.sort((a, b) => a.rel.localeCompare(b.rel));
+  const picked = await vscode.window.showQuickPick(copies.map((c) => ({ label: path.basename(c.rel), description: c.original, copy: c })),
+    { placeHolder: t("{0} conflict copies: choose one", copies.length) });
+  if (!picked) return;
+  const c = picked.copy;
+  const originalUri = vscode.Uri.joinPath(folder.uri, ...c.original.split("/"));
+  let originalExists = true;
+  try { await vscode.workspace.fs.stat(originalUri); } catch { originalExists = false; }
+  const items = originalExists ? [
+    { label: `$(diff) ${t("Compare with the current file")}`, action: "diff" },
+    { label: `$(check) ${t("Keep this copy (it replaces the current file)")}`, action: "copy" },
+    { label: `$(trash) ${t("Keep the current file (delete this copy)")}`, action: "original" },
+    { label: `$(files) ${t("Keep both")}`, action: "both" },
+  ] : [
+    { label: `$(check) ${t("Restore it with its name (the current file no longer exists)")}`, action: "rename" },
+    { label: `$(trash) ${t("Delete this copy")}`, action: "original" },
+  ];
+  const what = await vscode.window.showQuickPick(items, { placeHolder: c.rel });
+  if (!what || what.action === "both") return;
+  if (what.action === "diff") {
+    await vscode.commands.executeCommand("vscode.diff", c.uri, originalUri,
+      t("{0}: conflict copy ↔ current", path.basename(c.original)));
+    return;
+  }
+  if (what.action === "copy") {
+    await vscode.workspace.fs.writeFile(originalUri, await vscode.workspace.fs.readFile(c.uri));
+    await vscode.workspace.fs.delete(c.uri, { useTrash: true });
+  } else if (what.action === "rename") {
+    await vscode.workspace.fs.rename(c.uri, originalUri);
+  } else {
+    await vscode.workspace.fs.delete(c.uri, { useTrash: true });
+  }
+  log(t("{0}: conflict copy resolved: {1}", folder.name, c.rel));
+  vscode.window.showInformationMessage(t("StorageWeb: done. The change is synchronized like any other."));
+}
+
+/** «Empezar de cero»: olvidar lo que se recuerda de la última sincronización y volver a comparar todo. */
+async function resetSyncCommand(/** @type {any} */ given) {
+  const folder = await pickFolder(given, true);
+  if (!folder) return;
+  const bind = binding(folder);
+  if (!bind) return;
+  const go = t("Start from scratch");
+  const answer = await vscode.window.showWarningMessage(
+    t("Start the synchronization of «{0}» from scratch?", folder.name),
+    { modal: true, detail: t("What is remembered of the last synchronization is forgotten and everything is compared again: what is equal is left alone and, if several files differ, you are asked which version wins. Nothing is deleted.") },
+    go);
+  if (answer !== go) return;
+  const sync = running.get(folder.uri.toString());
+  if (sync) sync.stop();
+  running.delete(folder.uri.toString());
+  await forgetState(folder, bind);
+  log(t("{0}: synchronization started from scratch", folder.name));
+  await startFolder(folder);
 }
 
 // --------------------------------------------------------------------------- activación
@@ -1746,6 +2089,9 @@ function activate(context) {
     command("storageweb.pause", pauseCommand),
     command("storageweb.resume", resumeCommand),
     command("storageweb.editExcludes", editExcludesCommand),
+    command("storageweb.preview", previewCommand),
+    command("storageweb.resolveConflicts", resolveConflictsCommand),
+    command("storageweb.resetSync", resetSyncCommand),
     vscode.workspace.onDidChangeWorkspaceFolders(() => startAll().then(updatePausedContext)),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration(SECTION)) return;

@@ -8,6 +8,9 @@
  * ("home/proyecto/src/a.js"); cada parte se codifica al montar la URL.
  */
 
+/** Qué servidor es (core/identity.py del servidor): el mismo aunque cambie su dirección o su puerto */
+const SERVER_HEADER = "X-StorageWeb-Server";
+
 class DavError extends Error {
   /**
    * `hidden`: el servidor oculta esa ruta para todos (`storage.hidden`): ni existe ni se puede crear.
@@ -145,6 +148,22 @@ class DavClient {
     this.auth = "Basic " + Buffer.from(`${username}:${token}`, "utf8").toString("base64");
     this.fetch = options.fetch || fetch;
     this.timeoutMs = options.timeoutMs || 60000;
+    /** El identificador del servidor (X-StorageWeb-Server), en cuanto contesta: el mismo aunque cambie su dirección */
+    this.serverId = "";
+  }
+
+  /**
+   * El identificador del servidor: el mismo aunque cambien su dirección o su puerto, distinto en cada instalación.
+   * "" si no lo dice (un servidor de antes de que existiera) o no contesta.
+   */
+  async identify() {
+    if (this.serverId) return this.serverId;
+    try {
+      await this.request("OPTIONS", "", { ok: [200, 204] });
+    } catch {
+      /* sin red o sin servidor: lo dirá la sincronización */
+    }
+    return this.serverId;
   }
 
   /** @param {string} path */
@@ -174,6 +193,8 @@ class DavClient {
     } finally {
       clearTimeout(timer);
     }
+    const server = resp.headers.get(SERVER_HEADER);
+    if (server) this.serverId = server.trim().slice(0, 64);
     const ok = opts.ok || [200, 201, 204, 207];
     if (!ok.includes(resp.status)) {
       const hidden = resp.headers.get(HIDDEN_HEADER) === "1";
@@ -336,4 +357,4 @@ class DavClient {
   }
 }
 
-module.exports = { DavClient, DavError, REASON_HEADER, parseMultistatus, readBody };
+module.exports = { DavClient, DavError, REASON_HEADER, SERVER_HEADER, parseMultistatus, readBody };

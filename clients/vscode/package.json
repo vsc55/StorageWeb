@@ -2,7 +2,7 @@
   "name": "storageweb-sync",
   "displayName": "StorageWeb",
   "description": "%description%",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "license": "GPL-3.0-or-later",
   "publisher": "storageweb",
   "private": true,
@@ -184,6 +184,24 @@
         "title": "%cmd.resume%",
         "category": "StorageWeb",
         "icon": "$(debug-start)"
+      },
+      {
+        "command": "storageweb.preview",
+        "title": "%cmd.preview%",
+        "category": "StorageWeb",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "storageweb.resolveConflicts",
+        "title": "%cmd.resolveConflicts%",
+        "category": "StorageWeb",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "storageweb.resetSync",
+        "title": "%cmd.resetSync%",
+        "category": "StorageWeb",
+        "icon": "$(debug-restart)"
       }
     ],
     "viewsContainers": {
@@ -446,9 +464,24 @@
           "group": "1_sync@3"
         },
         {
+          "command": "storageweb.preview",
+          "when": "view == storageweb.syncs && viewItem =~ /^sync/",
+          "group": "1_sync@4"
+        },
+        {
+          "command": "storageweb.resolveConflicts",
+          "when": "view == storageweb.syncs && viewItem =~ /^sync/",
+          "group": "1_sync@5"
+        },
+        {
           "command": "storageweb.editExcludes",
           "when": "view == storageweb.syncs && viewItem =~ /^sync/",
           "group": "2_config@1"
+        },
+        {
+          "command": "storageweb.resetSync",
+          "when": "view == storageweb.syncs && viewItem =~ /^sync/",
+          "group": "2_config@2"
         },
         {
           "command": "storageweb.unlink",
@@ -526,6 +559,35 @@
           "minimum": 0,
           "scope": "resource",
           "markdownDescription": "%cfg.confirmDeletesOver%"
+        },
+        "storageweb.conflictWinner": {
+          "type": "string",
+          "enum": ["newest", "local", "server"],
+          "enumDescriptions": ["%cfg.conflictWinner.newest%", "%cfg.conflictWinner.local%", "%cfg.conflictWinner.server%"],
+          "default": "newest",
+          "scope": "resource",
+          "markdownDescription": "%cfg.conflictWinner%"
+        },
+        "storageweb.confirmConflictsOver": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "scope": "resource",
+          "markdownDescription": "%cfg.confirmConflictsOver%"
+        },
+        "storageweb.uploadConflictCopies": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "%cfg.uploadConflictCopies%"
+        },
+        "storageweb.previewOnResume": {
+          "type": "string",
+          "enum": ["risky", "always", "never"],
+          "enumDescriptions": ["%cfg.previewOnResume.risky%", "%cfg.previewOnResume.always%", "%cfg.previewOnResume.never%"],
+          "default": "risky",
+          "scope": "resource",
+          "markdownDescription": "%cfg.previewOnResume%"
         }
       }
     }

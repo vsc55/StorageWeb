@@ -119,7 +119,7 @@ Hay dos formas:
 - **Desde el panel:** clic derecho sobre una carpeta del servidor → **Sincronizar con una carpeta local…** y elige la carpeta de tu equipo. Si no está abierta en VS Code, la extensión ofrece abrirla (aquí, en otra ventana o añadiéndola al espacio de trabajo) y la vincula al abrirse.
 - **Con la carpeta ya abierta:** en la sección *Sincronización*, el botón de enlace, o `Ctrl+Shift+P` → **StorageWeb: Sincronizar una carpeta de esta ventana…**. Eliges el servidor (o añades uno; si no tiene token en este equipo, pregunta cómo entrar) y navegas hasta la carpeta del servidor (o creas una con *Nueva carpeta aquí…*).
 
-La primera sincronización junta las dos carpetas: sube lo que solo está en tu equipo, baja lo que solo está en el servidor y, si un archivo está en los dos, compara el contenido. Si es igual, no hace nada; si no, guarda las dos versiones (ver *Conflictos*). No borra nada.
+La primera sincronización junta las dos carpetas: sube lo que solo está en tu equipo, baja lo que solo está en el servidor y, si un archivo está en los dos, compara el contenido. Si es igual, no hace nada; si no, guarda las dos versiones (ver *Conflictos*). Si van a salir más de `storageweb.confirmConflictsOver` (3) conflictos, pregunta antes qué versión manda. No borra nada.
 
 El icono de la nube de la barra de estado resume el estado de todas (sincronizado, sincronizando o error). Al pulsarlo aparecen *Sincronizar ahora*, *Abrir en el navegador*, *Ver el registro* y *Desvincular*.
 
@@ -132,7 +132,7 @@ flowchart TD
     B -- "Solo en tu equipo" --> S["Lo sube, diciendo qué versión conocía<br/>(If-Match)"]
     B -- "Solo en el servidor" --> D[Lo descarga]
     B -- "Borrado en un lado" --> X["Lo borra en el otro<br/>(en tu equipo, a la papelera)"]
-    B -- "En los dos" --> C["Conflicto: el del servidor se queda el nombre<br/>y el tuyo pasa a «nombre (conflicto …)»"]
+    B -- "En los dos" --> C["Conflicto: uno se queda el nombre (el más reciente, de serie)<br/>y el otro pasa a «nombre (conflicto …)»"]
     S --> R{"¿Lo cambió alguien<br/>entre medias?"}
     R -- No --> OK[Subido]
     R -- "Sí: el servidor la rechaza" --> C
@@ -141,11 +141,28 @@ flowchart TD
 - **Al guardar**, crear, renombrar o borrar un archivo, sube o borra solo ese archivo (a los 1,5 s, juntando los cambios seguidos).
 - **Cada minuto** (`storageweb.pollSeconds`), una sincronización completa trae lo que cambió en el servidor.
 - **Nunca pisa cambios ajenos.** Cada subida dice qué versión del archivo conocía (`If-Match`): si alguien lo cambió en el servidor entre medias, StorageWeb la rechaza y la extensión lo trata como conflicto.
-- **Conflictos:** si un archivo cambió aquí y en el servidor, la versión del servidor se queda con el nombre original y la tuya pasa a `nombre (conflicto AAAA-MM-DD HHMM).ext`, que también se sube. Un aviso ofrece **Comparar** las dos con la vista de diferencias de VS Code. Nunca se pierde nada.
+- **Conflictos:** si un archivo cambió aquí y en el servidor, una versión se queda con el nombre original y la otra pasa a `nombre (conflicto AAAA-MM-DD HHMM).ext`. Cuál se queda el nombre lo dice `storageweb.conflictWinner`: **la más reciente** por fecha (de serie; a igualdad, la del servidor), **la de este equipo** o **la del servidor**; se puede poner distinto en cada carpeta (ajustes de la carpeta). La copia también se sube, salvo con `storageweb.uploadConflictCopies` desactivado: entonces se queda solo en tu equipo (ni se sube ni se borra en el servidor). Un aviso ofrece **Comparar** las dos con la vista de diferencias de VS Code. Nunca se pierde nada. Ver [Conflictos](#conflictos).
 - **Borrados:** lo que se borra en tu equipo porque se borró en el servidor va a la **papelera**. Si una sincronización fuera a borrar más de `storageweb.confirmDeletesOver` archivos de golpe (por ejemplo, porque se vació una carpeta por error), pregunta antes, diciendo cuántos se borraron en este ordenador y cuántos en el servidor, con algunos nombres. **Borrarlos** los borra también en el otro sitio; **No borrar** los recupera (vuelve a bajar los borrados en tu equipo y a subir los borrados en el servidor); **Cancelar** no hace nada: quedan en espera y las sincronizaciones automáticas no vuelven a preguntar por ellos hasta que pulses *Sincronizar ahora*.
 - **Sin cuota:** si el servidor rechaza una subida porque no cabe en la cuota de la carpeta, la extensión para (el resto fallaría igual) y lo avisa con el motivo. Libera espacio o pide más cuota y sincroniza de nuevo.
 - **Sin acumular:** si una sincronización completa tarda mucho (la primera de una carpeta grande), la siguiente espera al menos el triple de lo que tardó, y nunca se ponen varias en cola. Una pasada larga guarda lo hecho por el camino: si se corta, la siguiente sigue donde iba.
 - **Protección contra bucles:** antes de la primera sincronización, la extensión deja un archivo de prueba en la carpeta del servidor y mira si aparece en tu carpeta. Si aparece, tu carpeta contiene el sitio donde el servidor guarda esos archivos (por ejemplo, un StorageWeb de pruebas que guarda sus datos dentro del proyecto que sincronizas): cada subida volvería a aparecer dentro, sin fin. No sincroniza nada y ofrece **excluir esa carpeta** o desvincular.
+
+## Conflictos
+
+- **Muchos de golpe:** si una sincronización fuera a crear más de `storageweb.confirmConflictsOver` (3) conflictos —lo típico de una primera sincronización o de un estado perdido—, pregunta antes, con algunos nombres, qué versión se queda el nombre en todos: **las de este equipo**, **las del servidor** o **la más reciente de cada uno**. **Cancelar** no toca ninguno: quedan en espera y las sincronizaciones automáticas no vuelven a preguntar hasta que pulses *Sincronizar ahora*. Lo que está en los dos sitios se compara antes de preguntar (solo lee): lo que es igual no cuenta.
+- **Resolverlos:** en el panel *Sincronización*, clic derecho sobre la carpeta → **Resolver conflictos…** (o `Ctrl+Shift+P` → *StorageWeb: Resolver conflictos…*) lista las copias de conflicto de la carpeta. De cada una: **Comparar** con el archivo actual, **quedarte con la copia** (sustituye al actual), **quedarte con el actual** (borra la copia, a la papelera) o **quedarte con las dos**. Lo que cambies así se sincroniza como cualquier otro cambio.
+- **Antes de hacer nada:** clic derecho sobre la carpeta → **¿Qué haría ahora? (vista previa)** dice lo que haría una sincronización completa en este momento (qué subiría, bajaría, borraría aquí o en el servidor, y qué está en los dos sitios y habría que comparar), sin tocar nada.
+
+### El mismo servidor en otra dirección
+
+La extensión recuerda, por carpeta, cómo estaba cada archivo en la última sincronización: así sabe qué cambió en cada lado. Lo recuerda junto con el **identificador del servidor** (cada StorageWeb tiene uno, ajuste [`server.instance_id`](../referencia/configuracion.md); va en cada respuesta de la unidad de red, cabecera `X-StorageWeb-Server`), no con su dirección: si cambias la dirección o el puerto del servidor (*Editar servidor*), sigue donde lo dejó.
+
+- **Mismo identificador:** sigue donde lo dejó y lo apunta en el registro.
+- **Otro identificador** (es otro servidor, o se reinstaló sin conservar la base de datos) o un servidor antiguo que no lo dice y la dirección cambió: pregunta antes de tocar nada. **Sí, el mismo servidor** sigue donde lo dejó; **Empezar de cero** compara todo otra vez (lo igual se deja, y si varios archivos son distintos pregunta qué versión manda; no borra nada); **Cancelar** deja la carpeta en pausa.
+
+### Empezar de cero
+
+Clic derecho sobre la carpeta → **Empezar de cero la sincronización** olvida lo que se recordaba de la última sincronización y vuelve a comparar todo, como la primera vez: lo que es igual se deja como está y, si varios archivos son distintos, pregunta qué versión manda. No borra nada. Sirve si sospechas que lo recordado no cuadra con la realidad.
 
 ## Qué no se sincroniza
 
@@ -168,6 +185,8 @@ Lo más rápido: en el *Explorador*, clic derecho sobre un archivo o carpeta →
 ## Pausar
 
 En el panel *Sincronización*, el botón de pausa de cada carpeta (o el de arriba, para todas), o el icono de la barra de estado → **Pausar la sincronización**. Para en el acto la pasada que esté en marcha, deja de vigilar tus cambios y de consultar el servidor. La pausa se mantiene aunque cierres o recargues VS Code, hasta que pulses **Reanudar** (o *Sincronizar ahora* sobre esa carpeta). Al reanudar se hace una sincronización completa con lo que haya cambiado en los dos lados mientras tanto.
+
+Antes de esa sincronización, si va a borrar archivos, crear conflictos o hacer muchos cambios, dice lo que va a hacer y cuánto tiempo llevaba en pausa (ajuste `storageweb.previewOnResume`: solo en esos casos, siempre o nunca). **Reanudar** sigue; **Ver la lista** enseña los archivos de cada tipo; **Cancelar** la deja en pausa.
 
 ## Cuando el servidor no deja hacer algo
 
@@ -199,6 +218,10 @@ Con los archivos del servidor abiertos directamente (`storageweb://`), al abrir 
 | `storageweb.exclude` | `[]` | Más patrones que no se sincronizan, solo en este equipo |
 | `storageweb.useGitignore` | `true` | No sincronizar lo que ignora el `.gitignore` de la raíz de la carpeta |
 | `storageweb.confirmDeletesOver` | `10` | Preguntar antes de borrar más de estos archivos de una vez |
+| `storageweb.conflictWinner` | `newest` | En un conflicto, qué versión se queda el nombre: `newest` (la más reciente), `local` (la de este equipo) o `server` (la del servidor) |
+| `storageweb.confirmConflictsOver` | `3` | Preguntar qué versión manda cuando una sincronización fuera a crear más conflictos que estos |
+| `storageweb.uploadConflictCopies` | `true` | Subir las copias de conflicto; desactivado, se quedan solo en este equipo |
+| `storageweb.previewOnResume` | `risky` | Al reanudar, decir antes lo que va a hacer: `risky` (si borra, crea conflictos o hace muchos cambios), `always` o `never` |
 
 La **lista de servidores** se guarda en este equipo (en los datos de la extensión, no en los ajustes) y el **token** de cada uno en el almacén de secretos de VS Code (el del sistema operativo), nunca en los ajustes ni en el proyecto. *Quitar servidor* o *StorageWeb: Olvidar el token* lo quitan de este equipo; para anularlo del todo, revócalo en *Mi perfil*. Las carpetas que ya sincronizabas con la versión 0.1 aparecen solas en *Servidores*.
 

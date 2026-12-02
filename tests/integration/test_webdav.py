@@ -367,3 +367,30 @@ def test_a_cached_password_stops_working_when_its_sign_in_method_is_turned_off(m
     assert client.open("/dav/", method="PROPFIND", headers=auth).status_code == 207     # ya en la caché
     update_settings(app, auth={"local": {"enabled": False}})
     assert client.open("/dav/", method="PROPFIND", headers=auth).status_code == 401
+
+
+def test_every_answer_says_which_server(dav, make_app, monkeypatch):
+    """El identificador del servidor (core/identity.py) en cada respuesta, también en un error: la extensión de VS Code
+    sabe así si una dirección nueva es el mismo servidor. Se guarda: el mismo tras reiniciar."""
+    app, client, call, _tmp = dav
+    ident = call("PROPFIND", "/dav/", PROPFIND, {"Depth": "1"}).headers["X-StorageWeb-Server"]
+    assert len(ident) == 32 and client.open("/dav/", method="PROPFIND").headers["X-StorageWeb-Server"] == ident
+    assert call("GET", "/dav/home/no-existe.txt").headers["X-StorageWeb-Server"] == ident
+    from storageweb.core import identity
+    from storageweb.db.connection import connect
+    conn = connect(app.config["SW"]["database"])
+    try:
+        assert identity.server_id(conn, app.config["SW"]) == ident                      # guardado: el mismo
+    finally:
+        conn.close()
+
+
+def test_server_id_from_config_or_env(make_app, monkeypatch):
+    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "mi-servidor-01")
+    app = make_app()
+    assert app.config["SW_SERVER_ID"] == "mi-servidor-01"
+    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "no vale!")
+    import pytest
+    from storageweb.settings.errors import ConfigError
+    with pytest.raises(ConfigError):
+        make_app()

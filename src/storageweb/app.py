@@ -49,6 +49,14 @@ def create_app(config_path: str | None = None) -> Flask:
     applied = init_db(cfg["database"])
     if applied:
         app.logger.info("Applied migrations: %s", ", ".join(f"{v:03d}" for v in applied))
+    # El identificador de este servidor (core/identity.py): va en las respuestas de la unidad de red
+    from .core import identity
+    from .db.connection import connect
+    conn = connect(cfg["database"])
+    try:
+        app.config["SW_SERVER_ID"] = identity.server_id(conn, cfg)
+    finally:
+        conn.close()
 
     init_web(app)
     return app

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 16:20+0100\n"
+"POT-Creation-Date: 2026-12-02 17:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -877,7 +877,6 @@ msgid "Severity of each vulnerability: %(done)s of %(total)s"
 msgstr "Gravedad de cada vulnerabilidad: %(done)s de %(total)s"
 
 #: storageweb/core/advisories.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Vulnerabilities"
 msgstr "Vulnerabilidades"
 
@@ -5843,6 +5842,10 @@ msgid "storage.group_quotas must be an object {group: MB}"
 msgstr "storage.group_quotas tiene que ser un objeto {grupo: MB}"
 
 #: storageweb/settings/loader.py
+msgid "server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"
+msgstr "server.instance_id debe tener entre 8 y 64 letras, números, «.», «_» o «-»"
+
+#: storageweb/settings/loader.py
 #, python-format
 msgid "storage.home_location: there is no storage location named %(name)s"
 msgstr "storage.home_location: no hay ninguna ubicación de almacenamiento llamada %(name)s"
@@ -7790,13 +7793,13 @@ msgid "Select %(name)s"
 msgstr "Seleccionar %(name)s"
 
 #: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
+msgid "Changed recently"
+msgstr "Reciente"
+
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
 #, python-format
 msgid "Modified on %(when)s"
 msgstr "Modificado el %(when)s"
-
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
-msgid "Changed recently"
-msgstr "Reciente"
 
 #: storageweb/web/templates/_file_rows.html
 #, python-format
@@ -9692,13 +9695,13 @@ msgid "Clear Recent? Only the list is cleared: the files are not touched."
 msgstr "¿Limpiar Recientes? Solo se limpia la lista: los archivos no se tocan."
 
 #: storageweb/web/templates/recent.html
+msgid "Changed after"
+msgstr "Modificado después"
+
+#: storageweb/web/templates/recent.html
 #, python-format
 msgid "Modified on %(when)s, after you last used it"
 msgstr "Modificado el %(when)s, después de la última vez que lo usaste"
-
-#: storageweb/web/templates/recent.html
-msgid "Changed after"
-msgstr "Modificado después"
 
 #: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/recent.html
 msgid "Uploaded"
@@ -12301,7 +12304,6 @@ msgid "up to date"
 msgstr "al día"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Vulnerabilities and new versions"
 msgstr "Vulnerabilidades y versiones nuevas"
 
@@ -15273,6 +15275,35 @@ msgstr ""
 "adjuntarlo a una incidencia."
 
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Server ID"
+msgstr "Identificador del servidor"
+
+#: storageweb/web/templates/admin/settings/system.html
+#, python-format
+msgid "Set by the environment variable %(name)s."
+msgstr "Lo fija la variable de entorno %(name)s."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Set in config.json (server.instance_id)."
+msgstr "Lo fija config.json (server.instance_id)."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid ""
+"Generated at random the first time and kept in the database (it travels with the backups); "
+"server.instance_id in config.json or the environment sets your own."
+msgstr ""
+"Generado al azar la primera vez y guardado en la base de datos (viaja con las copias de "
+"seguridad); server.instance_id en config.json o en el entorno pone uno propio."
+
+#: storageweb/web/templates/admin/settings/system.html
+msgid ""
+"It is the same even if the address or the port change: the VS Code extension uses it to know it "
+"is the same server."
+msgstr ""
+"Es el mismo aunque cambien la dirección o el puerto: la extensión de VS Code lo usa para "
+"saber que es el mismo servidor."
+
+#: storageweb/web/templates/admin/settings/system.html
 msgid "Runs as"
 msgstr "Se ejecuta como"
 
@@ -15449,14 +15480,6 @@ msgstr "opcional: %(extra)s"
 #: storageweb/web/templates/admin/settings/system.html
 msgid "not installed"
 msgstr "no instalada"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid ""
-"The check of the installed libraries against the vulnerability databases is in Security → "
-"Vulnerabilities."
-msgstr ""
-"La comprobación de las bibliotecas instaladas contra las bases de vulnerabilidades está en "
-"Seguridad → Vulnerabilidades."
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Startup"

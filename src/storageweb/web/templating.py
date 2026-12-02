@@ -114,6 +114,7 @@ def init_templating(app: Flask) -> None:
         started = g.get("sw_started")
         return {"server": page_info(),
                 "app_name": settings()["app_name"], "version": __version__, "python": platform.python_version(),
+                "server_id": app.config.get("SW_SERVER_ID", ""),
                 "flask": version("flask"), "method": request.method, "path": request.full_path.rstrip("?"),
                 "endpoint": request.endpoint or "", "view_args": request.view_args or {},
                 "locale": i18n.get_locale(), "theme": current_theme(), "profile": runtime().profile,

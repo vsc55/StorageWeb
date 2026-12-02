@@ -15,9 +15,16 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Páginas al día solas**: la carpeta abierta, *Recientes* y la papelera se ponen al día sin recargar cuando algo cambia (la web, la unidad de red y la extensión de VS Code, la API, los trabajos) y, en las carpetas de disco local, también lo cambiado directamente en el disco. A medias de algo, un aviso con *Actualizar*. Ajustes `storage.live_seconds` (5 s) y `storage.live_scan_seconds` (30 s) en *Sistema → Archivos y explorador → Al día*.
 - **Marcas de lo reciente**: un punto verde (*Reciente*) junto a los archivos modificados en las últimas 24 horas (explorador y *Recientes*) y, en *Recientes*, un icono (*Modificado después*) en los que alguien cambió después de usarlos tú. Ajuste `storage.recent_hours` (0 = sin marcas).
 - **«Archivos» vuelve a la última carpeta**: el enlace de la barra lateral lleva a la carpeta en la que se estaba (al volver de *Recientes*, la papelera o la administración); si ya no existe, a *Mi carpeta*.
+- **Extensión de VS Code (0.7.5), conflictos**: qué versión se queda el nombre en un conflicto se elige por carpeta (`storageweb.conflictWinner`: la más reciente —de serie—, la de este equipo o la del servidor); si van a salir más de 3 conflictos de golpe pregunta antes qué versión manda (`storageweb.confirmConflictsOver`); las copias de conflicto pueden quedarse solo en el equipo (`storageweb.uploadConflictCopies`); al reanudar tras una pausa dice antes lo que va a hacer y cuánto llevaba en pausa (`storageweb.previewOnResume`); comandos nuevos *¿Qué haría ahora?*, *Resolver conflictos…* y *Empezar de cero la sincronización*.
+- **Identificador del servidor** (`server.instance_id`, o uno al azar guardado en la base de datos): va en cada respuesta de la unidad de red (`X-StorageWeb-Server`), en *Sistema → Información → Instalación* (con de dónde sale) y en la píldora DEV.
+
+### Cambiado
+
+- *Sistema → Información* ya no tiene la pestaña *Vulnerabilidades*, que solo remitía a *Seguridad → Vulnerabilidades*.
 
 ### Corregido
 
+- **Extensión de VS Code: cambiar la dirección o el puerto del servidor** hacía olvidar lo sincronizado: la siguiente sincronización trataba como conflicto todo lo que difería y la versión del servidor (aunque fuera la antigua) se quedaba el nombre. Ahora lo recordado va con el identificador del servidor, no con su dirección: con el mismo servidor sigue donde lo dejó y, si es otro (o no se sabe), pregunta antes de tocar nada.
 - **Contraste en el tema oscuro**: los botones principales, las pestañas y opciones activas y el globo de avisos del menú lateral tenían la letra blanca sobre un azul o un rojo demasiado claros (3,3:1 y 2,8:1). Ahora usan un relleno propio (`--primary-solid`, `--danger-solid`) que llega a 4,5:1; los enlaces y textos no cambian.
 - **Más contraste**: los enlaces de las franjas de aviso del Resumen (sobre ámbar o rojo claro) van del color de su texto y subrayados, y el «Mi cuenta →» de la tarjeta «Protege tu cuenta» de Inicio, del azul más intenso del tema.
 - **Mantenimiento → Programación**: la tarjeta y el ancla del campo tenían el mismo id (`f-maintenance-schedule`).

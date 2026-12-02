@@ -111,6 +111,8 @@ DEFAULTS: dict = {
         "trusted_proxies": ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_upload_mb": 2048,
+        # El identificador de este servidor (core/identity.py): vacío = uno al azar, guardado en la base de datos
+        "instance_id": "",
     },
     # Si se deja vacío se genera y guarda en <data_dir>/secret_key
     "secret_key": "",

@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from flask import Blueprint, Response, abort, g, request
+from flask import Blueprint, Response, abort, current_app, g, request
 from werkzeug.exceptions import HTTPException
 
 from ... import patterns, xmlsafe
@@ -171,6 +171,17 @@ def _check_name(rel: str) -> None:
 
 
 # --------------------------------------------------------------------------- autenticación y cabeceras
+
+@bp.after_request
+def _server_id(response):
+    """Cada respuesta dice qué servidor es (core/identity.py): la extensión de VS Code sabe así si una dirección nueva
+    es el mismo servidor."""
+    from ...core.identity import HEADER  # noqa: PLC0415
+    server = current_app.config.get("SW_SERVER_ID")
+    if server:
+        response.headers[HEADER] = server
+    return response
+
 
 @bp.before_request
 def _authenticate():

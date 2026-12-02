@@ -23,14 +23,14 @@ class MemLocal {
 
 class MemRemote {
   constructor() { this.files = new Map(); this.version = 0; this.puts = []; }
-  set(p, text) { this.files.set(`home/w/${p}`, { data: Buffer.from(text), etag: `v${++this.version}` }); }
+  set(p, text, mtime) { this.files.set(`home/w/${p}`, { data: Buffer.from(text), etag: `v${++this.version}`, mtime }); }
   text(p) { const f = this.files.get(`home/w/${p}`); return f ? f.data.toString() : undefined; }
   async walk(root, skip) {
     const out = new Map();
     for (const [p, f] of this.files) {
       if (!p.startsWith(`${root}/`)) continue;
       const rel = p.slice(root.length + 1);
-      if (!skip(rel, false)) out.set(rel, { path: rel, etag: f.etag, size: f.data.length });
+      if (!skip(rel, false)) out.set(rel, { path: rel, etag: f.etag, size: f.data.length, mtime: f.mtime });
     }
     return out;
   }
@@ -52,12 +52,12 @@ class MemRemote {
   async mkdirs() {}
 }
 
-function setup() {
+function setup(opts = {}) {
   const local = new MemLocal(), remote = new MemRemote();
   let saved = new Map();
-  const store = { load: async () => new Map(saved), save: async (s) => { saved = new Map(s); } };
-  const engine = new SyncEngine({ local, remote, remoteRoot: "home/w", store, conflictLabel: "conflicto" });
-  return { local, remote, engine, state: () => saved };
+  const store = { load: async () => new Map(saved), save: async (s) => { saved = new Map(s); }, forget: () => { saved = new Map(); } };
+  const engine = new SyncEngine({ local, remote, remoteRoot: "home/w", store, conflictLabel: "conflicto", ...opts });
+  return { local, remote, engine, state: () => saved, store };
 }
 
 test("primera sincronización: sube lo local, baja lo remoto y los iguales no hacen nada", async () => {
@@ -365,4 +365,103 @@ test("413 demasiado grande: se apunta, el resto sigue y no se vuelve a subir has
   await engine.run();
   assert.equal(big, 2, "cambió: se vuelve a probar");
   assert.equal(local.text("grande.bin"), "yyyyyyyyyy");
+});
+
+
+const copyOf = (files, path) => [...files.keys()].find((k) => k.startsWith(path.replace(/\.txt$/, " (conflicto ")));
+
+test("conflicto: con «local» se queda la de este equipo con su nombre y la del servidor va a la copia", async () => {
+  const { local, remote, engine } = setup({ conflictWinner: "local" });
+  local.set("x.txt", "1");
+  await engine.run();
+  local.set("x.txt", "mía");
+  remote.set("x.txt", "suya");
+  const s = await engine.run();
+  assert.equal(s.conflicts[0].kept, "local");
+  assert.equal(local.text("x.txt"), "mía");
+  assert.equal(remote.text("x.txt"), "mía");
+  const copy = copyOf(local.files, "x.txt");
+  assert.equal(local.text(copy), "suya");
+  assert.equal(remote.text(copy), "suya");                   // nada se pierde: la del servidor, en la copia
+  assert.equal((await engine.run()).conflicts.length, 0);
+});
+
+test("conflicto: con «newest» manda la más reciente por fecha", async () => {
+  const { local, remote, engine } = setup({ conflictWinner: "newest" });
+  local.set("a.txt", "1");
+  local.set("b.txt", "1");
+  await engine.run();
+  local.set("a.txt", "mía nueva");                           // la de aquí es más reciente que la del servidor
+  remote.set("a.txt", "suya vieja", 1);                     // muy antigua (0 sería «sin fecha»)
+  local.set("b.txt", "mía vieja");
+  remote.set("b.txt", "suya nueva", Date.now() + 3600000);   // la del servidor, más reciente
+  const s = await engine.run();
+  const kept = Object.fromEntries(s.conflicts.map((c) => [c.path, c.kept]));
+  assert.deepEqual(kept, { "a.txt": "local", "b.txt": "server" });
+  assert.equal(remote.text("a.txt"), "mía nueva");
+  assert.equal(local.text("b.txt"), "suya nueva");
+});
+
+test("sin estado y el servidor con lo antiguo (como al cambiar de puerto): pregunta antes de tocar nada", async () => {
+  const { local, remote, engine, store } = setup();
+  for (const n of ["a", "b", "c", "d"]) { local.set(`${n}.txt`, `${n} 1`); }
+  await engine.run();
+  for (const n of ["a", "b", "c", "d"]) { local.set(`${n}.txt`, `${n} 2 (lo bueno)`); }   // en pausa, aquí se sigue
+  local.set("igual.txt", "lo mismo");
+  remote.set("igual.txt", "lo mismo");
+  store.forget();                                            // se pierde el estado
+  // Cancelar: no se toca ninguno (y lo que era igual queda apuntado)
+  let asked = null;
+  const held = await engine.run({ confirmConflicts: async (n, paths) => { asked = [n, paths]; return null; } });
+  assert.deepEqual(asked, [4, ["a.txt", "b.txt", "c.txt", "d.txt"]]);
+  assert.equal(held.heldConflicts, 4);
+  assert.equal(held.conflicts.length, 0);
+  assert.equal(remote.text("a.txt"), "a 1");                  // nada tocado
+  assert.equal(local.text("a.txt"), "a 2 (lo bueno)");
+  // «Los de este equipo»: lo bueno sube y lo del servidor queda en copias
+  const s = await engine.run({ confirmConflicts: async () => "local" });
+  assert.equal(s.conflicts.length, 4);
+  for (const n of ["a", "b", "c", "d"]) {
+    assert.equal(remote.text(`${n}.txt`), `${n} 2 (lo bueno)`);
+    assert.equal(local.text(copyOf(local.files, `${n}.txt`)), `${n} 1`);
+  }
+  // Pocos (hasta maxConflicts): no se pregunta
+  local.set("a.txt", "otra vez");
+  remote.set("a.txt", "y allí");
+  let again = false;
+  await engine.run({ confirmConflicts: async () => { again = true; return "local"; } });
+  assert.equal(again, false);
+});
+
+test("copias de conflicto solo en este equipo: ni se suben ni, al borrarlas, se borra nada en el servidor", async () => {
+  const { local, remote, engine } = setup({ uploadCopies: false });
+  local.set("x.txt", "1");
+  await engine.run();
+  local.set("x.txt", "mía");
+  remote.set("x.txt", "suya");
+  const s = await engine.run();
+  const copy = s.conflicts[0].copy;
+  assert.equal(local.text(copy), "mía");
+  assert.equal(remote.text(copy), undefined);
+  const next = await engine.run();
+  assert.deepEqual([next.uploaded, next.deletedRemote], [0, 0]);
+  assert.equal(remote.text(copy), undefined);                // la siguiente pasada tampoco la sube
+  await local.remove(copy);
+  const after = await engine.run();
+  assert.deepEqual([after.uploaded, after.deletedRemote, after.deletedLocal], [0, 0, 0]);
+});
+
+test("vista previa: lo que haría, sin hacer nada", async () => {
+  const { local, remote, engine } = setup();
+  local.set("a.txt", "1");
+  remote.set("b.txt", "2");
+  await engine.run();
+  local.set("a.txt", "cambiado");
+  remote.set("c.txt", "nuevo");
+  await local.remove("b.txt");
+  const before = [...remote.files.keys()].join();
+  const p = await engine.preview();
+  assert.deepEqual([p.upload, p.download, p.deleteRemote, p.stateless], [["a.txt"], ["c.txt"], ["b.txt"], false]);
+  assert.equal([...remote.files.keys()].join(), before);
+  assert.equal(local.text("c.txt"), undefined);
 });

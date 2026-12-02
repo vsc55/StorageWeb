@@ -8,7 +8,7 @@ import sqlite3
 from storageweb import __version__
 from storageweb.core import diagnostics
 from storageweb.db.connection import available_migrations
-from tests.helpers import last_audit
+from tests.helpers import add_user, last_audit, login
 
 
 def test_the_page_shows_each_block(app, admin):
@@ -20,6 +20,23 @@ def test_the_page_shows_each_block(app, admin):
                  "mermaid", "highlight.js", "Dibujar los diagramas Mermaid"):
         assert text in page, text
     assert "Arranque (solo config.json" in page                     # lo de antes sigue
+    assert "<legend>Vulnerabilidades</legend>" not in page          # está en Seguridad → Vulnerabilidades
+
+
+def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch):
+    client, _token = admin
+    server_id = app.config["SW_SERVER_ID"]
+    page = client.get("/admin/settings/system").get_data(as_text=True)
+    assert "Identificador del servidor" in page and f'value="{server_id}"' in page and "Generado al azar" in page
+    assert client.get("/admin/settings/system/report?format=json").get_json(force=True)["system"]["server_id"] == server_id
+
+    monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "desde-el-entorno")
+    other = make_app()
+    browser = other.test_client()
+    add_user(other, "jefa", role="admin")
+    login(browser, "jefa")
+    html = browser.get("/admin/settings/system").get_data(as_text=True)
+    assert 'value="desde-el-entorno"' in html and "STORAGEWEB_SERVER__INSTANCE_ID" in html
 
 
 def test_report_in_text_and_json_without_secrets(app, admin, make_app):

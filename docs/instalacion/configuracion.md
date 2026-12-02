@@ -24,7 +24,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 
 *Sistema → Información* empieza por lo que se pregunta primero cuando algo falla:
 
-- **Esta instalación:** la versión, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
+- **Esta instalación:** la versión, el **identificador del servidor** ([`server.instance_id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
 - **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la app de verificación dependen de ella.
 - **Base de datos:** versión de SQLite, modo del diario, tamaño (y lo que hay en el WAL) y la versión del esquema frente a la que espera esta versión de StorageWeb.
 - **Carpetas** donde escribe: datos, carpetas personales, copias, subidas a medias y registros, cada una con si existe, si se puede escribir y el espacio libre (una vez por disco). Las que se crean al hacer falta no salen como un fallo.

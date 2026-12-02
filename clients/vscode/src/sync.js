@@ -15,8 +15,13 @@
  * | igual          | se borró        | borrar en local (a la papelera)                |
  * | nuevo          | nuevo           | comparar: si son iguales, nada; si no, conflicto |
  *
- * En un conflicto la versión local se guarda como «nombre (conflicto AAAA-MM-DD HHMM).ext» (que se
- * sube también) y la del servidor queda con el nombre original: nunca se pierde nada.
+ * En un conflicto una versión se queda el nombre y la otra se guarda como «nombre (conflicto AAAA-MM-DD HHMM).ext»:
+ * nunca se pierde nada. Cuál se queda el nombre lo dice `conflictWinner`: la del servidor (`server`), la de este
+ * equipo (`local`) o la más reciente por fecha (`newest`). La copia se sube también, salvo con `uploadCopies` a
+ * false: entonces se queda solo en este equipo (`localOnly` en el estado: ni se sube ni se borra).
+ *
+ * Lo que está en los dos sitios sin estado (la primera sincronización, o se perdió el estado) se compara antes de
+ * tocar nada; si van a salir más conflictos de `maxConflicts`, se pregunta (`confirmConflicts`) qué versión manda.
  *
  * No depende de VS Code: recibe un adaptador del disco local y el cliente WebDAV, para poder probarlo.
  */
@@ -84,7 +89,8 @@ const SAVE_EVERY_MS = 15000;
 /**
  * `hidden`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden): el archivo se queda
  * solo aquí, sin subirlo ni borrarlo, y se vuelve a probar pasado HIDDEN_RETRY_MS (por si dejó de estarlo).
- * @typedef {{size: number, mtime: number, etag: string, hidden?: number}} StateEntry
+ * `localOnly`: una copia de conflicto que se queda solo en este equipo (`uploadCopies` a false).
+ * @typedef {{size: number, mtime: number, etag: string, hidden?: number, localOnly?: boolean}} StateEntry
  */
 /**
  * @typedef {object} LocalFs
@@ -109,6 +115,10 @@ function plan(local, remote, state) {
   for (const path of [...paths].sort()) {
     const l = local.get(path), r = remote.get(path), s = state.get(path);
     if (s && s.hidden) continue;  // oculto en el servidor: se queda solo aquí
+    if (s && s.localOnly) {        // copia de conflicto solo de este equipo: si se borra, se olvida
+      if (!l) actions.push({ type: "forget", path });
+      continue;
+    }
     const localChanged = !!l && (!s || l.size !== s.size || l.mtime !== s.mtime);
     const remoteChanged = !!r && (!s || r.etag !== s.etag);
     let type = "";
@@ -154,6 +164,8 @@ class SyncEngine {
    * @param {(rel: string, isDir?: boolean) => boolean} [opts.skip]
    * @param {(msg: string) => void} [opts.log]
    * @param {string} [opts.conflictLabel]  palabra para las copias en conflicto («conflicto»)
+   * @param {"server" | "local" | "newest"} [opts.conflictWinner]  qué versión se queda el nombre en un conflicto
+   * @param {boolean} [opts.uploadCopies]  subir las copias de conflicto (false: solo en este equipo)
    */
   constructor(opts) {
     this.local = opts.local;
@@ -163,6 +175,8 @@ class SyncEngine {
     this.skip = opts.skip || (() => false);
     this.log = opts.log || (() => {});
     this.conflictLabel = opts.conflictLabel || "conflict";
+    this.conflictWinner = opts.conflictWinner || "server";
+    this.uploadCopies = opts.uploadCopies !== false;
     /** @type {Set<string>} carpetas remotas que ya existen */
     this.remoteDirs = new Set();
     this.cancelled = false;
@@ -259,8 +273,13 @@ class SyncEngine {
    * (no se puede borrar allí y no se deja como borrado pendiente); `tooLarge`, lo que no admite por tamaño; `loopChecked`,
    * false si se pidió comprobar el bucle y no se pudo (sin permiso de escritura u oculto en el servidor); `fatal`,
    * el error que paró la pasada (sin red, 401, IP bloqueada, mantenimiento), que también está en `errors`.
+   * `confirmConflicts(n, paths)`: si van a salir más de `maxConflicts` conflictos (3 de serie), qué versión se queda
+   * el nombre en todos («local», «server», «newest»); null (Cancelar), no se toca ninguno: siguen pendientes
+   * (`heldConflicts` en el resumen). Lo que está en los dos sitios sin estado se compara antes de preguntar (solo
+   * lee): lo que es igual no cuenta.
    * @param {{confirmDeletes?: (count: number, where: {here: string[], server: string[]}) => Promise<boolean | null>,
-   *   maxDeletes?: number, checkLoop?: boolean}} [options]
+   *   maxDeletes?: number, checkLoop?: boolean, maxConflicts?: number,
+   *   confirmConflicts?: (count: number, paths: string[]) => Promise<"local" | "server" | "newest" | null>}} [options]
    */
   async run(options = {}) {
     const state = await this.store.load();
@@ -305,6 +324,7 @@ class SyncEngine {
     }
     // `noSpace`: el servidor no tiene cuota (o disco) para lo que falta por subir: se para y se avisa
     const summary = { uploaded: 0, downloaded: 0, deletedLocal: 0, deletedRemote: 0, hidden: 0, noSpace: "", held,
+      heldConflicts: 0,
       denied: "", notUploaded: 0, /** @type {string[]} */ tooLarge: [], /** @type {string[]} */ restored: [],
       /** @type {boolean | undefined} */ loopChecked: options.checkLoop ? !probe : undefined,
       /** @type {DavError | undefined} el error que paró la pasada (sin red, 401, IP bloqueada, mantenimiento) */
@@ -314,6 +334,7 @@ class SyncEngine {
       summary.denied = deniedCode(probe);
       this.log(`! loop check skipped: ${probe.message}`);
     }
+    actions = await this.settleConflicts(actions, remote, state, summary, options);
     let done = 0, saved = Date.now();
     for (const action of actions) {
       if (this.cancelled) break;
@@ -351,6 +372,48 @@ class SyncEngine {
     }
     await this.store.save(state);
     return summary;
+  }
+
+  /**
+   * Los conflictos de la pasada, antes de tocar nada: lo que está en los dos sitios sin estado se compara (solo
+   * lee: lo igual queda apuntado y no cuenta) y, si van a salir más de `maxConflicts`, se pregunta qué versión
+   * manda (`confirmConflicts`). Devuelve las acciones con los conflictos al final y la versión que manda en cada uno
+   * (`winner`); si se cancela, sin ellos (`heldConflicts`: siguen pendientes).
+   * @param {Action[]} actions @param {Map<string, any>} remote @param {Map<string, StateEntry>} state
+   * @param {any} summary @param {any} options @returns {Promise<Action[]>}
+   */
+  async settleConflicts(actions, remote, state, summary, options) {
+    const rest = [], conflicts = [];
+    for (const action of actions) {
+      if (action.type === "conflict") { conflicts.push(action.path); continue; }
+      if (action.type !== "compare") { rest.push(action); continue; }
+      if (this.cancelled) break;
+      try {
+        const theirs = await this.remote.get(this.rpath(action.path));
+        const mine = await this.local.read(action.path);
+        if (Buffer.compare(theirs, mine) === 0) {
+          const l = /** @type {LocalEntry} */ (await this.local.stat(action.path));
+          state.set(action.path, { size: l.size, mtime: l.mtime, etag: remote.get(action.path).etag });
+        } else {
+          conflicts.push(action.path);
+        }
+      } catch (err) {
+        summary.errors.push({ path: action.path, error: err instanceof Error ? err.message : String(err) });
+        if (isFatal(err)) { summary.fatal = err; return []; }
+      }
+    }
+    let winner = this.conflictWinner;
+    const most = options.maxConflicts === undefined ? 3 : options.maxConflicts;
+    if (conflicts.length > most && options.confirmConflicts) {
+      const answer = await options.confirmConflicts(conflicts.length, conflicts);
+      if (!answer) {
+        summary.heldConflicts = conflicts.length;
+        this.log(`! ${conflicts.length} conflicts on hold: nothing was touched`);
+        return rest;
+      }
+      winner = answer;
+    }
+    return [...rest, ...conflicts.map((path) => ({ type: "conflict", path, winner }))];
   }
 
   /**
@@ -445,10 +508,10 @@ class SyncEngine {
         const l = /** @type {LocalEntry} */ (await this.local.stat(path));
         state.set(path, { size: l.size, mtime: l.mtime, etag: r.etag });
       } else {
-        await this.conflict(path, r.etag, state, summary, theirs);
+        await this.conflict(path, r, state, summary, theirs);
       }
     } else if (type === "conflict") {
-      await this.conflict(path, r.etag, state, summary);
+      await this.conflict(path, r, state, summary, undefined, /** @type {any} */ (action).winner);
     }
   }
 
@@ -496,16 +559,37 @@ class SyncEngine {
     return { size: l.size, mtime: l.mtime, etag };
   }
 
-  /** Conflicto: la local pasa a «(conflicto …)» y se sube; la del servidor se queda con el nombre. */
-  async conflict(path, etag, state, summary, remoteData) {
+  /**
+   * Conflicto: una versión se queda el nombre y la otra pasa a «(conflicto …)». `winner` (o `conflictWinner`):
+   * `server`, la del servidor (la local pasa a la copia); `local`, la de aquí (la del servidor se baja a la copia y la
+   * local se sube con su nombre); `newest`, la más reciente por fecha (a igualdad, la del servidor). La copia se
+   * sube si `uploadCopies` (y se puede); si no, se queda solo aquí.
+   * @param {string} path @param {{etag: string, mtime?: number}} r @param {Map<string, StateEntry>} state
+   * @param {any} summary @param {Buffer} [remoteData] @param {string} [winner]
+   */
+  async conflict(path, r, state, summary, remoteData, winner) {
     const copy = conflictName(path, this.conflictLabel);
     const data = remoteData || await this.remote.get(this.rpath(path));  // antes de tocar nada aquí
-    await this.local.rename(path, copy);
-    const l = await this.local.write(path, data);
-    state.set(path, { size: l.size, mtime: l.mtime, etag });
-    summary.conflicts.push({ path, copy });
-    // La copia se sube si se puede; si el servidor no deja escribir (o es muy grande), se queda solo aquí
-    if (summary.denied) {
+    let kept = winner || this.conflictWinner;
+    if (kept === "newest") {
+      const l = await this.local.stat(path);
+      kept = l && r.mtime && l.mtime > r.mtime + 1000 ? "local" : "server";   // el servidor da la fecha en segundos
+    }
+    if (kept === "local") {
+      await this.local.write(copy, data);                                   // la del servidor, a la copia
+      state.set(path, await this.upload(path, r.etag, true));               // y la de aquí, con su nombre
+    } else {
+      kept = "server";
+      await this.local.rename(path, copy);
+      const l = await this.local.write(path, data);
+      state.set(path, { size: l.size, mtime: l.mtime, etag: r.etag });
+    }
+    summary.conflicts.push({ path, copy, kept });
+    // La copia se sube si se puede (y se quiere); si no, se queda solo aquí
+    if (!this.uploadCopies) {
+      const c = /** @type {LocalEntry} */ (await this.local.stat(copy));
+      state.set(copy, { size: c.size, mtime: c.mtime, etag: "", localOnly: true });
+    } else if (summary.denied) {
       summary.notUploaded++;
     } else {
       try {
@@ -515,7 +599,24 @@ class SyncEngine {
         if (!this.refused(err, copy, new Map(entry ? [[copy, entry]] : []), summary)) throw err;
       }
     }
-    this.log(`⚠ ${path} → ${copy}`);
+    this.log(`⚠ ${path} → ${copy} (${kept === "local" ? "this computer's version kept the name" : "the server's version kept the name"})`);
+  }
+
+  /**
+   * Lo que haría ahora una sincronización completa, sin hacerlo: las rutas de cada tipo de acción (`upload`,
+   * `download`, `deleteLocal`, `deleteRemote`, `conflict` y `compare` —en los dos sitios sin estado: igual o
+   * conflicto, no se sabe sin compararlo—). `stateless`: no hay estado (la primera vez, o se perdió).
+   */
+  async preview() {
+    const state = await this.store.load();
+    await this.checkRoot();
+    const local = await this.local.scan();
+    for (const key of [...local.keys()]) if (key.split("/").pop().startsWith(PROBE_PREFIX)) local.delete(key);
+    const remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir));
+    /** @type {Record<string, string[]>} */
+    const out = { upload: [], download: [], deleteLocal: [], deleteRemote: [], conflict: [], compare: [] };
+    for (const action of plan(local, remote, state)) if (out[action.type]) out[action.type].push(action.path);
+    return { ...out, stateless: state.size === 0 };
   }
 
   /**

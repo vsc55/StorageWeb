@@ -39,5 +39,18 @@
   "cmd.editExcludes": "Editar exclusiones (.storagewebignore)",
   "cfg.useGitignore": "No sincronizar lo que ignora el `.gitignore` de la raíz de la carpeta (las líneas con `!` no se admiten).",
   "cmd.pause": "Pausar la sincronización",
-  "cmd.resume": "Reanudar la sincronización"
+  "cmd.resume": "Reanudar la sincronización",
+  "cmd.preview": "¿Qué haría ahora? (vista previa)",
+  "cmd.resolveConflicts": "Resolver conflictos…",
+  "cmd.resetSync": "Empezar de cero la sincronización",
+  "cfg.conflictWinner": "En un conflicto (un archivo cambió aquí y en el servidor), qué versión se queda el nombre. La otra se guarda siempre como copia de conflicto: nunca se pierde nada.",
+  "cfg.conflictWinner.newest": "La más reciente, por fecha",
+  "cfg.conflictWinner.local": "La de este equipo",
+  "cfg.conflictWinner.server": "La del servidor",
+  "cfg.confirmConflictsOver": "Preguntar qué versión manda cuando una sincronización fuera a crear más conflictos que estos (lo típico de una primera sincronización o de un estado perdido).",
+  "cfg.uploadConflictCopies": "Subir al servidor las copias de conflicto. Desactivado: se quedan solo en este equipo (ni se suben ni se borran en el servidor).",
+  "cfg.previewOnResume": "Al reanudar una carpeta en pausa, decir antes lo que va a hacer la sincronización (y cuánto tiempo llevaba en pausa).",
+  "cfg.previewOnResume.risky": "Solo si va a borrar archivos, crear conflictos o hacer muchos cambios",
+  "cfg.previewOnResume.always": "Siempre, si hay algo que hacer",
+  "cfg.previewOnResume.never": "Nunca"
 }

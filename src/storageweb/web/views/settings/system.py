@@ -10,7 +10,7 @@ from pathlib import Path
 from flask import current_app, flash, g, jsonify, request
 from ...downloads import attachment
 
-from ....core import advisories, backends, diagnostics, maintenance
+from ....core import advisories, backends, diagnostics, identity, maintenance
 from ....i18n import _
 from ....settings import fields
 from ...context import boot_config, get_db, network_diagnosis, settings
@@ -41,7 +41,9 @@ def collect() -> dict:
     net = network_diagnosis(cfg)
     return {
         "generated": now_iso(),
-        "system": diagnostics.system(debug=current_app.debug, threads=boot["server"]["threads"]),
+        "system": {**diagnostics.system(debug=current_app.debug, threads=boot["server"]["threads"]),
+                   # El identificador de este servidor (core/identity.py) y de dónde sale
+                   "server_id": current_app.config.get("SW_SERVER_ID", ""), "server_id_origin": identity.origin(boot)},
         "database": diagnostics.database(get_db(), boot["database"]),
         "folders": _folders(boot, cfg),
         "components": diagnostics.components(),

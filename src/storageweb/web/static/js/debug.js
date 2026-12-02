@@ -67,6 +67,7 @@
                 "background:#4f8af7;color:#fff;border-radius:3px 0 0 3px;padding:1px 4px",
                 "background:#f79009;color:#fff;padding:1px 4px",
                 "background:#1f2937;color:#e5e7eb;border-radius:0 3px 3px 0;padding:1px 4px");
+    if (info.server_id) console.log("%cservidor %c" + info.server_id, DIM, BOLD);
     console.log("%cSW.debug.help()%c para ver qué hay · Ctrl+Mayús+D abre el panel", BLUE + ";" + BOLD, DIM);
   }
 
@@ -122,6 +123,7 @@
     console.groupCollapsed("%c▸ Servidor%c " + info.endpoint + " · " + ms(info.server_ms) + " · " +
                            (server.sql_count || 0) + " consultas SQL", BLUE + ";" + BOLD, DIM);
     console.log("StorageWeb", info.version, "· Python", info.python, "· Flask", info.flask, "· perfil de ajustes", info.profile);
+    console.log("Identificador del servidor", info.server_id || "—", "(server.instance_id o al azar; cabecera X-StorageWeb-Server)");
     console.log("Vista", info.endpoint, info.view_args, "· plantillas", templatesText(server.templates) || "—");
     if (server.repeated && server.repeated.length) console.warn("Consultas repetidas:", server.repeated);
     if (server.sql && server.sql.length) console.table(server.sql);
@@ -1965,7 +1967,8 @@
       box.appendChild(kv({ "Vista": info.endpoint, "Dirección": info.method + " " + location.pathname + location.search,
                            "Plantillas": templatesText(server.templates), "Servidor": ms(info.server_ms),
                            "Consultas SQL": server.sql_count || 0, "Persona": info.user ? info.user.username + " (" + info.user.role + ")" : "—",
-                           "Idioma · tema": info.locale + " · " + info.theme, "Versión": info.version + " · Python " + info.python + " · Flask " + info.flask }));
+                           "Idioma · tema": info.locale + " · " + info.theme, "Versión": info.version + " · Python " + info.python + " · Flask " + info.flask,
+                           "Servidor (id)": info.server_id || "—" }));
       var src = server.view_source;
       if (src) {
         var open = el("p", "sw-dev-note", "Abrir en VS Code: ");
@@ -2242,7 +2245,7 @@
                    .map(function (t) { return t.name; }).join(", "),
                  "- Persona: " + (info.user ? info.user.username + " (" + info.user.role + ")" : "—") + " · idioma " + info.locale +
                  " · tema " + (document.documentElement.getAttribute("data-theme") || info.theme) + " · ventana " + window.innerWidth + "×" + window.innerHeight,
-                 "- Servidor: " + ms(info.server_ms) + " · " + (s.sql_count || 0) + " consultas · StorageWeb " + info.version,
+                 "- Servidor: " + ms(info.server_ms) + " · " + (s.sql_count || 0) + " consultas · StorageWeb " + info.version + " · id " + (info.server_id || "—"),
                  "", "### " + TABS[active][0], ""];
     var detail = AI_DETAILS[active];
     return lines.concat(detail ? detail() : mdTable(TAB_ROWS[active]())).join("\n");
