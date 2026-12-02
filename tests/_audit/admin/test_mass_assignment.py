@@ -96,14 +96,14 @@ def test_settings_patch_drops_unknown_and_boot_keys(api):
     eff_before = api("GET", "/settings").get_json()["settings"]
     resp = api("PATCH", "/settings", {"database": "C:/evil.db", "data_dir": "C:/", "secret_key": "x",
                                       "roles": {"poder": {"label": "P", "permissions": ["delete"]}},
-                                      "group_roles": {"equipo": "admin"}, "server": {"trusted_proxies": ["0.0.0.0/0"]},
+                                      "group_roles": {"equipo": "admin"}, "server": {"host": "0.0.0.0", "behind_proxy": False},
                                       "settings_profile": "otro", "inventado": {"x": 1}})
     print("PATCH desconocidos:", resp.status_code, resp.get_data(as_text=True)[:300])
     after = snapshot(api.app)
     changed = diff(before, after)
     # nada de eso puede quedar guardado como ajuste web
     rows = " ".join(after.get("settings_values", []))
-    for word in ("evil.db", "secret_key", "group_roles", "trusted_proxies", "inventado", "settings_profile"):
+    for word in ("evil.db", "secret_key", "group_roles", "0.0.0.0", "behind_proxy", "inventado", "settings_profile"):
         assert word not in rows, (word, changed)
     eff_after = api("GET", "/settings").get_json()["settings"]
     assert "group_roles" not in eff_after and eff_after.get("roles") == eff_before.get("roles")

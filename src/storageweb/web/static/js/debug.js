@@ -952,6 +952,137 @@
     return box;
   }
 
+  // ------------------------------------------------------------------ proxies inversos simulados (/_dev/proxy)
+  // Cada petición del propio equipo llega como si pasara por estos proxies (devtools._ProxySim): para probar Red y
+  // HTTPS → Comprobar, la IP real del usuario y los bloqueos sin montar un nginx. «proxyDraft» es lo que se edita;
+  // se manda con «Aplicar»
+  var proxyState = null, proxyDraft = null, proxyError = "";
+  var PROXY_PRESETS = [
+    { label: "nginx en este equipo", proxies: [{ name: "nginx", ip: "127.0.0.1" }] },
+    { label: "CDN + nginx", proxies: [{ name: "CDN", ip: "198.51.100.20" }, { name: "nginx", ip: "127.0.0.1" }] },
+    { label: "Docker + Traefik", proxies: [{ name: "Traefik", ip: "172.18.0.2" }] },
+    { label: "Balanceador + nginx", proxies: [{ name: "balanceador", ip: "10.0.0.5" }, { name: "nginx", ip: "127.0.0.1" }] },
+    { label: "Proxy en otra red (no es de confianza)", proxies: [{ name: "proxy externo", ip: "192.0.2.10" }] },
+  ];
+  function proxyCopy(state) {
+    return { on: !!state.on, client: state.client, spoof: state.spoof || "", https: !!state.https, behind: !!state.behind,
+             proxies: (state.proxies || []).map(function (p) { return { name: p.name, ip: p.ip }; }) };
+  }
+  function proxyApply(body) {
+    devPost("/_dev/proxy", body).then(function (d) {
+      proxyState = d;
+      proxyError = d.error || "";
+      if (!d.error) proxyDraft = proxyCopy(d);
+      if (info.server.dev) info.server.dev.proxy = { on: d.on, count: (d.proxies || []).length, behind: d.behind };
+      pill();
+      renderPanel();
+      // La página, con la simulación nueva (o sin ella), sin pulsar F5: navegación suave si la página la tiene (el
+      // panel sigue abierto); si no, una recarga normal. Con un error (una IP que no vale), no: se queda y lo dice
+      if (d.error) return;
+      if (SW.nav && SW.nav.reload && document.querySelector(".app-main[data-soft]")) SW.nav.reload();
+      else location.reload();
+    });
+  }
+  // Lo que llevará cada petición con el borrador (como _proxy_headers en el servidor)
+  function proxyPreview(d) {
+    var hops = d.proxies.length;
+    if (!hops) return {};
+    var forwarded = (d.spoof ? [d.spoof] : []).concat([d.client]).concat(d.proxies.slice(0, -1).map(function (p) { return p.ip; }));
+    var repeat = function (value) { return new Array(hops).fill(value).join(", "); };
+    return { "Conecta (REMOTE_ADDR)": d.proxies[hops - 1].ip, "X-Forwarded-For": forwarded.join(", "),
+             "X-Forwarded-Proto": repeat(d.https ? "https" : location.protocol.replace(":", "")), "X-Forwarded-Host": repeat(location.host) };
+  }
+  function proxyField(value, key, onInput, placeholder) {
+    var input = el("input", "sw-dev-input");
+    input.value = value || "";
+    input.placeholder = placeholder || "";
+    input.dataset.focusKey = "proxy:" + key;
+    input.addEventListener("input", function () { onInput(input.value.trim()); });
+    return input;
+  }
+  function proxyCheck(label, checked, onChange, title) {
+    var box = el("label", "sw-dev-note");
+    var input = el("input");
+    input.type = "checkbox";
+    input.checked = !!checked;
+    input.addEventListener("change", function () { onChange(input.checked); renderPanel(); });
+    box.appendChild(input);
+    box.appendChild(document.createTextNode(" " + label));
+    if (title) box.title = title;
+    return box;
+  }
+  function proxyTab() {
+    var box = el("div");
+    if (!proxyState) {
+      devGet("/_dev/proxy").then(function (d) { proxyState = d; proxyDraft = proxyCopy(d); renderPanel(); });
+      box.appendChild(el("p", "sw-dev-empty", "Cargando…"));
+      return box;
+    }
+    var s = proxyState, d = proxyDraft;
+    box.appendChild(el("p", "sw-dev-note", "Cada petición de esta pestaña del navegador (no las del panel ni los ficheros) llega como si pasara por estos " +
+      "proxies, de fuera hacia dentro: el último es el que conecta con StorageWeb. La aplicación tiene ahora " + s.hops + " proxy(s) " +
+      "encadenado(s) y " + (s.trusted || []).length + " red(es) de confianza (Red y HTTPS → Proxy y HTTPS)."));
+    var presets = el("div", "sw-dev-bar");
+    presets.appendChild(el("span", "sw-dev-note", "Escenario:"));
+    PROXY_PRESETS.forEach(function (preset) {
+      presets.appendChild(button(preset.label, function () {
+        d.proxies = preset.proxies.map(function (p) { return { name: p.name, ip: p.ip }; });
+        d.on = true;
+        renderPanel();
+      }));
+    });
+    box.appendChild(presets);
+    var who = el("div", "sw-dev-bar");
+    who.appendChild(el("span", "sw-dev-note", "Usuario (su IP):"));
+    who.appendChild(proxyField(d.client, "client", function (v) { d.client = v; }, "203.0.113.50"));
+    box.appendChild(who);
+    d.proxies.forEach(function (p, i) {
+      var row = el("div", "sw-dev-bar");
+      row.appendChild(el("span", "sw-dev-note", (i + 1) + (i === d.proxies.length - 1 ? " · conecta:" : " ·")));
+      row.appendChild(proxyField(p.name, "name" + i, function (v) { p.name = v; }, "nombre"));
+      row.appendChild(proxyField(p.ip, "ip" + i, function (v) { p.ip = v; }, "IP"));
+      if (i > 0) row.appendChild(button("↑", function () { d.proxies.splice(i - 1, 0, d.proxies.splice(i, 1)[0]); renderPanel(); }));
+      row.appendChild(button("Quitar", function () { d.proxies.splice(i, 1); renderPanel(); }));
+      box.appendChild(row);
+    });
+    var add = el("div", "sw-dev-bar");
+    add.appendChild(button("+ Añadir un proxy delante", function () { d.proxies.unshift({ name: "proxy " + (d.proxies.length + 1), ip: "10.0.0." + (d.proxies.length + 5) }); renderPanel(); }));
+    add.appendChild(button("+ Añadir uno detrás", function () { d.proxies.push({ name: "proxy " + (d.proxies.length + 1), ip: "127.0.0.1" }); renderPanel(); }));
+    box.appendChild(add);
+    var options = el("div", "sw-dev-bar");
+    options.appendChild(proxyCheck("El navegador manda una X-Forwarded-For falsa", !!d.spoof,
+      function (on) { d.spoof = on ? "1.2.3.4" : ""; }, "Lo que haría alguien que intenta hacerse pasar por otra IP: va delante de todo"));
+    if (d.spoof) options.appendChild(proxyField(d.spoof, "spoof", function (v) { d.spoof = v; }, "1.2.3.4"));
+    options.appendChild(proxyCheck("Llegan como HTTPS", d.https, function (on) { d.https = on; },
+      "X-Forwarded-Proto: https. Ojo: las direcciones que genere la aplicación irán a https:// y este servidor de desarrollo es http"));
+    if (!s.real_behind) {
+      options.appendChild(proxyCheck("Como si server.behind_proxy estuviera activado", d.behind, function (on) { d.behind = on; },
+        "Solo en este proceso: se quita al reiniciar. Sin esto, la aplicación ignora las cabeceras (es lo que hace sin proxy)"));
+    }
+    box.appendChild(options);
+    if (!s.real_behind && !d.behind) {
+      box.appendChild(el("p", "sw-dev-note sw-dev-warn", "Este servidor arrancó sin server.behind_proxy: sin la casilla de arriba la aplicación " +
+        "ignora las cabeceras (como haría de verdad) y Red y HTTPS sigue diciendo «Sin proxy»."));
+    }
+    var preview = proxyPreview(d);
+    if (Object.keys(preview).length) box.appendChild(kv(preview));
+    if (d.proxies.length > 1) {
+      box.appendChild(el("p", "sw-dev-note", "Un proxy de delante con IP pública (una CDN) no se distingue de un usuario: Comprobar solo reconoce como " +
+        "proxies los de las redes de confianza, así que ahí no puede avisar de los saltos (se ponen a mano)."));
+    }
+    if (proxyError) box.appendChild(el("p", "sw-dev-note sw-dev-warn", proxyError));
+    var actions = el("div", "sw-dev-bar");
+    actions.appendChild(button(s.on ? "Aplicar los cambios" : "Simular", function () { d.on = true; proxyApply(d); }, "is-on"));
+    if (s.on) actions.appendChild(button("Quitar la simulación", function () { var off = proxyCopy(d); off.on = false; proxyApply(off); }));
+    actions.appendChild(button("Ver Red y HTTPS → Comprobar", function () { location.href = "/admin/settings/network"; }));
+    box.appendChild(actions);
+    box.appendChild(el("p", "sw-dev-note", s.on
+      ? "Simulando " + s.proxies.length + " proxy(s)" + (s.behind ? ", como si behind_proxy estuviera activado" : "") + ". Recarga la página para verlo; " +
+        "con la IP de usuario que pongas pueden saltar los bloqueos por intentos fallidos."
+      : "Sin simular: las peticiones llegan tal cual."));
+    return box;
+  }
+
   // ------------------------------------------------------------------ ver como otra persona o un rol
   var people = null;
   function viewAs(spec) {
@@ -2031,6 +2162,7 @@
     view: ["Ver como", viewTab],
     outbox: ["Correo de prueba", outboxTab],
     simulate: ["Simular", simulateTab],
+    proxy: ["Proxy inverso", proxyTab],
     background: ["Segundo plano", backgroundTab],
     caches: ["Cachés", cachesTab],
     data: ["Datos", function () { return jsonView(pageData(), "data"); }],
@@ -2085,6 +2217,7 @@
     view: function () { return []; },
     outbox: function () { return outbox.messages.map(function (m) { return { hora: m.at, canal: m.channel, para: (m.to || []).join(", "), asunto: m.subject || "" }; }); },
     simulate: function () { return [devState()]; },
+    proxy: function () { return proxyState ? (proxyState.proxies || []).map(function (p, i) { return { orden: i + 1, nombre: p.name, ip: p.ip }; }) : []; },
     background: function () { return bg ? bg.tasks : []; },
     caches: function () { return caches || []; },
     requests: function () { return requests; },
@@ -2269,7 +2402,7 @@
     { key: "page", label: "Esta página", tabs: ["page", "styles", "components", "texts", "a11y", "data"] },
     { key: "server", label: "Servidor", tabs: ["sql", "console", "profile", "server", "session", "settings", "background", "caches"] },
     { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "live", "store", "sw"] },
-    { key: "test", label: "Probar", tabs: ["view", "simulate", "outbox"] },
+    { key: "test", label: "Probar", tabs: ["view", "simulate", "proxy", "outbox"] },
   ];
   function groupOf(tab) {
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].tabs.indexOf(tab) >= 0) return GROUPS[i];
@@ -2287,6 +2420,7 @@
     errors: "error fallo csp promesa excepción",
     live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
     view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar",
+    proxy: "proxy inverso reverse nginx cdn balanceador traefik x-forwarded-for ip real saltos cabeceras behind_proxy",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
   };
   function plain(text) { return String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
@@ -2346,6 +2480,10 @@
         return { count: on ? "•" : null, value: on ? "Activo" : "Nada",
                  sub: (dev.simulate && dev.simulate.times ? dev.simulate.times + " peticiones · " : "") + (dev.clock_days ? "reloj +" + dev.clock_days + " d" : "hora real"),
                  tone: on ? "warn" : null };
+      case "proxy":
+        var px = dev.proxy || {};
+        return { count: px.on ? px.count : null, value: px.on ? px.count + " proxy(s)" : "Sin simular",
+                 sub: px.on ? (px.behind ? "como si behind_proxy" : "cabeceras X-Forwarded-*") : "las peticiones llegan tal cual", tone: px.on ? "warn" : null };
       case "outbox": return { count: dev.outbox || null, value: (dev.outbox || 0) + " mensajes", sub: dev.capture === false ? "se envían de verdad" : "sin enviar" };
       default: return { value: "", sub: "" };
     }
@@ -2723,6 +2861,7 @@
     var s = server(), warns = warnings(), dev = s.dev || {}, onNow = [];
     if (s.view_as) onNow.push("como " + s.view_as.label);
     if (dev.simulate && dev.simulate.times) onNow.push("simulando");
+    if (dev.proxy && dev.proxy.on) onNow.push("proxy ×" + dev.proxy.count);
     if (dev.clock_days) onNow.push("reloj " + (dev.clock_days > 0 ? "+" : "") + dev.clock_days + " d");
     var bad = badCount();
     if (s.view_as_lang === "pseudo") onNow.push("pseudo-idioma");

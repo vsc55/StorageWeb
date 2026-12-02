@@ -4,10 +4,14 @@ import re
 import pytest
 
 from storageweb.settings import ConfigError, load_config
-from tests.helpers import PASSWORD, add_user, get_csrf, signed_in, config_file
+from tests.helpers import PASSWORD, add_user, config_file, get_csrf, settings_form, signed_in
 from tests.sso_helpers import entra_cfg, start_login
 
 PROXY = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https", "X-Forwarded-Host": "files.example.com"}
+
+
+# Los campos del proxy, como los envía la página (Red y HTTPS → Proxy y HTTPS)
+PROXY_FIELDS = {"proxy_hops": "1", "trusted_proxies": "127.0.0.0/8"}
 
 
 def _admin(app):
@@ -52,7 +56,7 @@ def test_without_public_url_uses_request_host(make_app, token_endpoint):
 
 
 def test_proxy_headers_prefix_and_hops(make_app):
-    app = make_app({"server": {"behind_proxy": True, "proxy_hops": 2}})
+    app = make_app({"server": {"behind_proxy": True}, "network": {"proxy_hops": 2}})
     client = _admin(app)
     headers = {"X-Forwarded-For": "198.51.100.1, 10.0.0.2", "X-Forwarded-Proto": "https, https",
                "X-Forwarded-Host": "files.example.com, files.example.com", "X-Forwarded-Prefix": "/archivos, /archivos"}
@@ -67,10 +71,10 @@ def test_network_section_save_and_validate(app):
 
     client = _admin(app)
     token = get_csrf(client, "/admin/settings/network")
-    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files example.com"})
+    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files example.com", **PROXY_FIELDS})
     html = resp.get_data(as_text=True)
     assert resp.status_code == 400 and 'class="field-error"' in html and "network.public_url" in html
-    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files.example.com"})
+    resp = client.post("/admin/settings/network", data={"_csrf": token, "public_url": "files.example.com", **PROXY_FIELDS})
     assert resp.status_code == 302
     with app.test_request_context():
         assert settings()["network"]["public_url"] == "https://files.example.com"
@@ -112,7 +116,7 @@ def test_apache_example_with_the_configured_values(make_app):
     app = make_app({"network": {"public_url": "www.example.com/archivos"}, "server": {"max_upload_mb": 100}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get("/admin/settings/network").get_data(as_text=True)
-    assert "Ejemplo para Apache 2.4 con estos valores" in html
+    assert "<legend>Apache 2.4</legend>" in html and 'id="ex-apache"' in html
     assert "ServerName www.example.com" in html
     assert "ProxyPass        /archivos/ http://" in html and "nocanon" in html
     assert 'RequestHeader set X-Forwarded-Prefix "/archivos"' in html
@@ -167,3 +171,86 @@ def test_waitress_passes_the_proxy_headers_to_the_application(make_app):
         ips = [r["ip"] for r in get_db().execute("SELECT ip FROM ip_offenses")]
     assert ips == ["203.0.113.7"]                            # la del cliente, no la del proxy (127.0.0.1)
     assert waitress_options({**app.config["SW"]["server"], "behind_proxy": False})["clear_untrusted_proxy_headers"]
+
+
+def test_the_proxy_chain_says_which_address_is_the_users():
+    from storageweb.core.network import proxy_chain
+    nets = ["127.0.0.0/8", "10.0.0.0/8", "192.168.0.0/16"]
+    # Una CDN (10.0.0.5) que no se cuenta: se toma su dirección; con 2 saltos sería la del usuario
+    chain = proxy_chain("192.0.2.15, 10.0.0.5", "127.0.0.1", 1, nets)
+    assert (chain["taken"], chain["suggested"], chain["real"], chain["fits"]) == ("10.0.0.5", 2, "192.0.2.15", False)
+    assert [n["ip"] for n in chain["nodes"]] == ["192.0.2.15", "10.0.0.5", "127.0.0.1"]
+    # Alguien de la red local que entra por nginx: no es un proxy, está bien
+    assert proxy_chain("192.168.1.20", "127.0.0.1", 1, nets)["fits"]
+    # Un salto de más: no hay tantos valores y se toma la de quien conecta (el proxy)
+    chain = proxy_chain("192.0.2.15", "127.0.0.1", 2, nets)
+    assert (chain["taken"], chain["suggested"], chain["fits"]) == ("127.0.0.1", 1, False)
+
+
+def test_the_check_tab_draws_the_chain_and_proposes_the_hops(make_app):
+    app = make_app({"server": {"behind_proxy": True}, "network": {"proxy_hops": 1}})
+    client = _admin(app)
+    headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5", "X-Forwarded-Proto": "https"}
+    html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
+    assert "La dirección del usuario es la real" in html and "parece un proxy" in html
+    assert 'class="net-hop is-taken"' in html and 'class="net-hop is-real"' in html
+    assert 'data-set-field="proxy_hops" data-set-value="2"' in html and "Usar 2" in html
+    # La dirección del usuario y otra más de esta instalación de pruebas: dos cosas a revisar en Comprobar
+    assert re.findall(r'data-tab-state="(\w+)" data-tab-note="([^"]*)"', html)[1] == ("warn", "2 para revisar")
+    assert 'name="proxy_hops" value="1"' in html and "10.0.0.0/8" in html and 'name="trusted_proxies"' in html
+
+
+def test_the_hops_are_set_from_the_web_without_restarting(make_app):
+    """Proxies encadenados y de confianza se guardan en Red y HTTPS y valen desde la petición siguiente (el filtro de
+    cabeceras los toma de apply_process_settings), sin reiniciar."""
+    app = make_app({"server": {"behind_proxy": True}})
+    client = _admin(app)
+    form = settings_form(client, "network")
+    headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5"}
+    form.update({"proxy_hops": ["2"], "trusted_proxies": ["127.0.0.1, 10.0.0.0/8"]})
+    assert client.post("/admin/settings/network", data=form).status_code == 302
+    client.get("/home")                                  # la que toma los ajustes nuevos
+    html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
+    assert "<code>192.0.2.15</code>" in html             # con 2 saltos, la del usuario (no la de la CDN)
+    assert 'name="proxy_hops" value="2"' in html and "127.0.0.1/32" in html
+
+
+def test_the_hops_locked_by_config_json(write_config):
+    from storageweb import create_app
+    path = write_config({"server": {"behind_proxy": True}, "network": {"proxy_hops": 1}})
+    app = create_app(str(path))
+    client = _admin(app)
+    headers = {"X-Forwarded-For": "192.0.2.15, 10.0.0.5"}
+    html = client.get("/admin/settings/network", headers=headers, base_url="https://localhost").get_data(as_text=True)
+    assert 'name="proxy_hops" value="1" min="1" max="10"' not in html or "disabled" in html
+    assert "data-set-field" not in html and '"proxy_hops": 2' in html     # bloqueado: el trozo de config.json
+
+
+def test_the_recipe_without_a_proxy(make_app):
+    """Sin proxy: qué significa y la receta para ponerlo (el proxy, activarlo con config.json o con Docker, y
+    comprobarlo). Los ajustes del proxy no se enseñan y, al guardar el nombre público, se quedan como estaban."""
+    app = make_app({"server": {"behind_proxy": False}, "network": {"proxy_hops": 2}})
+    client = _admin(app)
+    html = client.get("/admin/settings/network").get_data(as_text=True)
+    assert "net-direct is-warn" in html and 'name="proxy_hops"' not in html and 'name="trusted_proxies"' not in html
+    assert "Actívalo en StorageWeb" in html and "Compruébalo" in html
+    assert 'STORAGEWEB_BEHIND_PROXY: "true"' in html and '"behind_proxy": true' in html
+    assert app.config["SW"]["_config_path"] in html                       # el config.json de verdad, con su ruta
+    assert "macOS: vuelve a lanzar storageweb serve" in html and "nginx del equipo" in html
+    # La receta, en su propia pestaña; desde Proxy y HTTPS, una tarjeta que la abre (el ancla)
+    assert "<legend>Configurar el proxy</legend>" in html and 'href="#f-proxy-setup"' in html and 'id="f-proxy-setup"' in html
+    assert "Cómo hacerlo" in html and "Sin proxy: también cómo activarlo" in html
+    for legend in ("Instalado en el equipo", "Con Docker", "nginx", "Apache 2.4", "Caddy", "Traefik"):
+        assert f"<legend>{legend}</legend>" in html, legend
+    form = settings_form(client, "network")
+    form["public_url"] = ["files.example.com"]
+    assert client.post("/admin/settings/network", data=form).status_code == 302
+    from tests.helpers import stored_settings
+    assert stored_settings(app)["network"]["proxy_hops"] == 2               # sin tocar
+
+
+def test_the_recipe_with_a_proxy_is_only_the_proxy_file(make_app):
+    app = make_app({"server": {"behind_proxy": True}})
+    html = _admin(app).get("/admin/settings/network").get_data(as_text=True)
+    assert "net-settings" in html and "La configuración del proxy, con estos valores" in html
+    assert "Actívalo en StorageWeb" not in html and 'id="ex-nginx"' in html and 'id="ex-traefik"' in html

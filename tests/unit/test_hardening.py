@@ -67,8 +67,8 @@ def test_trusted_proxies_are_validated(tmp_path):
     from storageweb.settings.errors import ConfigError
     from storageweb.settings.loader import normalize
     with pytest.raises(ConfigError) as err:
-        normalize({"server": {"trusted_proxies": ["no-es-una-red"]}}, tmp_path / "config.json")
-    assert err.value.field == "server.trusted_proxies"
+        normalize({"network": {"trusted_proxies": ["no-es-una-red"]}}, tmp_path / "config.json")
+    assert err.value.field == "network.trusted_proxies"
 
 
 def test_short_names_on_remote_windows(tmp_path):

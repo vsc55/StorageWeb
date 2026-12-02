@@ -97,4 +97,14 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .picker-item:hover, .picker-item:focus-visible { background: var(--bg-hover); }
 .picker-up { color: var(--muted); }
 .picker > .btn-primary { align-self: flex-start; }
-
+/* Un contador: − número + (forms.js, .js-stepper), como un solo control */
+.stepper { display: inline-flex; align-items: stretch; }
+.stepper input[type=number] { width: 56px; min-height: 36px; text-align: center; font-weight: 600; border-radius: 0;
+  -moz-appearance: textfield; appearance: textfield; }
+.stepper input[type=number]::-webkit-inner-spin-button, .stepper input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); cursor: pointer; }
+.stepper-btn:first-child { border-radius: 8px 0 0 8px; border-right: 0; }
+.stepper-btn:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+.stepper-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.stepper-btn:disabled { opacity: .5; cursor: default; }

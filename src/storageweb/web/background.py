@@ -28,6 +28,10 @@ def apply_process_settings() -> None:
         audit_levels.configure(settings()["audit"]["min_level"])
         notify.configure(settings())
         quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
+        # Los saltos y los proxies de confianza (Red y HTTPS): valen sin reiniciar, desde la petición siguiente
+        fix = current_app.extensions.get("storageweb.proxy_fix")
+        if fix is not None:
+            fix.configure(settings()["network"]["proxy_hops"], settings()["network"]["trusted_proxies"])
     except Exception:  # noqa: BLE001 (nunca puede tumbar una petición)
         current_app.logger.exception("Could not apply the audit forwarding settings")
 

@@ -1,12 +1,15 @@
 """Piezas compartidas por las páginas de ajustes."""
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from flask import flash, g, jsonify, redirect, request, url_for
 
-from ....core import mfa
+from .... import providers
+from ....core import mfa, network
 from ....i18n import _
 from ....settings import ConfigError, merge_overrides, runtime_view
-from ...context import get_db, invalidate_settings, network_diagnosis, runtime, settings
+from ...context import boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings
 from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
 from ...guards import wants_json
 
@@ -53,7 +56,21 @@ def _own_second_step(base: dict, draft: dict) -> None:
 
 
 def network_context(cfg: dict) -> dict:
-    return network_diagnosis(cfg)
+    """*Red y HTTPS*: el diagnóstico de esta petición, el estado de cada pestaña y dónde se usa la dirección pública."""
+    diagnosis = network_diagnosis(cfg)
+    base = external_url("home.index").rsplit("/home", 1)[0]
+    uses = [(_("Share links"), f"{base}/s/…"),
+            (_("Notifications (email, Teams, Telegram)"), external_url("home.index")),
+            (_("VS Code extension"), f"vscode://storageweb.storageweb-sync/connect?server={base}")]
+    for method in providers.methods():   # la dirección de vuelta de cada inicio de sesión por redirección
+        if method.sso and method.enabled(cfg):
+            uses.append((_("Return address of %(name)s", name=method.label),
+                         external_url("auth.sso_callback", method=method.key)))
+    if cfg["security"].get("passkeys"):
+        uses.append((_("Passkeys (their domain)"), urlsplit(base).hostname or ""))
+    config_path = boot_config().get("_config_path") or "config.json"
+    return {**diagnosis, "net_tabs": network.tabs(diagnosis, cfg), "public_uses": uses, "public_base": base,
+            "config_path": config_path}
 
 
 def to_section(name: str, anchor: str = "", **args):

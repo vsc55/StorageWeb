@@ -683,8 +683,8 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     # --- red
     net = cfg["network"]
     net["public_url"] = _public_url(net.get("public_url"))
-    cfg["server"]["proxy_hops"] = _positive_int(cfg["server"].get("proxy_hops", 1), "server.proxy_hops")
-    cfg["server"]["trusted_proxies"] = _networks(cfg["server"].get("trusted_proxies") or [], "server.trusted_proxies")
+    net["proxy_hops"] = _int_range(net.get("proxy_hops", 1), 1, 10, "network.proxy_hops")
+    net["trusted_proxies"] = _networks(net.get("trusted_proxies") or [], "network.trusted_proxies")
 
     # --- seguridad
     sec = cfg["security"]

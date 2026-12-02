@@ -22,7 +22,7 @@ def waitress_options(srv: dict) -> dict:
     """Opciones de Waitress para la sección ``server`` de la configuración.
 
     Detrás de un proxy, Waitress no debe borrar las cabeceras ``X-Forwarded-*`` (lo hace por defecto con las
-    que no vienen de un ``trusted_proxy``): las valida ProxyFix con ``server.proxy_hops`` (``app.py``). Sin
+    que no vienen de un ``trusted_proxy``): las valida ProxyFix con ``network.proxy_hops`` (``web/proxy.py``). Sin
     proxy se siguen borrando, y la aplicación tampoco las usaría.
     """
     return {"threads": int(srv["threads"]),

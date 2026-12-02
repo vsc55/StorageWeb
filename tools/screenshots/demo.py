@@ -409,7 +409,7 @@ def build(base: Path, port: int) -> Path:
     config = base / "config.json"
     config.write_text(json.dumps({
         # Como detrás de un proxy HTTPS: capture.mjs manda X-Forwarded-Proto y la IP del cliente
-        "server": {"host": "127.0.0.1", "port": port, "behind_proxy": True, "proxy_hops": 1},
+        "server": {"host": "127.0.0.1", "port": port, "behind_proxy": True},
         "data_dir": str(data), "secret_key": "demo-" + "x" * 40,
         "session": {"lifetime_hours": 24, "cookie_secure": True},
     }), encoding="utf-8")

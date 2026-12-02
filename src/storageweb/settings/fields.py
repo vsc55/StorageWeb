@@ -65,17 +65,6 @@ FIELDS: dict[str, Field] = {
     "server.behind_proxy": Field(
         doc=("Confiar en las cabeceras `X-Forwarded-*` (IP real, HTTPS, host) de un proxy inverso. Actívalo solo si "
          "hay un proxy delante.")),
-    "server.proxy_hops": Field(
-        doc=("Número de proxies inversos encadenados delante del servicio (nginx = `1`; una CDN o un balanceador más"
-         " nginx = `2`). Se confía en ese número de valores de `X-Forwarded-*`, incluido `X-Forwarded-Prefix` "
-         "para servir bajo una subruta.")),
-    "server.trusted_proxies": Field(
-        doc=("Con `server.behind_proxy`, de qué direcciones o redes se aceptan las cabeceras `X-Forwarded-*`: las del "
-             "proxy inverso. A quien conecte directamente desde otra dirección se le quitan, así que no puede decir "
-             "que es otra IP (pasar por el propio equipo para abrir `/metrics`, o esquivar el bloqueo de intentos). "
-             "De serie, el propio equipo y las redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, "
-             "`fc00::/7`), donde suele estar el proxy, también en Docker. Si el proxy está en otra red, añádela; si "
-             "sabes su dirección exacta, pon solo esa.")),
     "network.public_url": Field(
         doc=("Nombre público (FQDN) por el que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
          " falta (`files.empresa.es/archivos`). Se asume HTTPS; escribe `http://` delante solo para pruebas en "
@@ -85,6 +74,26 @@ FIELDS: dict[str, Field] = {
         label=_l("Name users type in the browser"),
         page="network",
         words="fqdn dominio url pública https proxy public domain"),
+    "network.proxy_hops": Field(
+        doc=("Con `server.behind_proxy`, número de proxies inversos encadenados delante del servicio (nginx = `1`; una "
+             "CDN o un balanceador más nginx = `2`). Se confía en ese número de valores de `X-Forwarded-*`, incluido "
+             "`X-Forwarded-Prefix` para servir bajo una subruta: decide qué valor de `X-Forwarded-For` es la dirección "
+             "del usuario (*Red y HTTPS → Comprobar* dice si cuadra). Se puede cambiar desde la web y vale sin "
+             "reiniciar; para que no se pueda, ponlo en config.json o en el entorno."),
+        label=_l("Chained proxies"),
+        page="network",
+        words="saltos hops proxy cdn balanceador x-forwarded-for ip real"),
+    "network.trusted_proxies": Field(
+        doc=("Con `server.behind_proxy`, de qué direcciones o redes se aceptan las cabeceras `X-Forwarded-*`: las del "
+             "proxy inverso. A quien conecte directamente desde otra dirección se le quitan, así que no puede decir "
+             "que es otra IP (pasar por el propio equipo para abrir `/metrics`, o esquivar el bloqueo de intentos). "
+             "De serie, el propio equipo y las redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, "
+             "`fc00::/7`), donde suele estar el proxy, también en Docker. Si el proxy está en otra red, añádela; si "
+             "sabes su dirección exacta, pon solo esa. Se puede cambiar desde la web y vale sin reiniciar; para que "
+             "solo quien administra el servidor pueda ampliarla, ponla en config.json o en el entorno."),
+        label=_l("Trusted proxies"),
+        page="network",
+        words="proxies de confianza redes x-forwarded cabeceras falsear ip trusted"),
     "server.instance_id": Field(
         doc=("Identificador de este servidor, el mismo aunque cambien su dirección o su puerto: la extensión de VS Code "
              "lo usa para saber si una dirección nueva es el mismo servidor (y seguir donde lo dejó) o es otro (y "

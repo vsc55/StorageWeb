@@ -42,8 +42,11 @@ def create_app(config_path: str | None = None) -> Flask:
                                                           cfg["security"]["account_max_wait_seconds"])
 
     if cfg["server"]["behind_proxy"]:
-        from .web.proxy import TrustedProxyFix  # X-Forwarded-*, solo de server.trusted_proxies
-        app.wsgi_app = TrustedProxyFix(app.wsgi_app, cfg["server"]["proxy_hops"], cfg["server"]["trusted_proxies"])
+        # X-Forwarded-*, solo de network.trusted_proxies; los valores efectivos se ponen abajo (los guardados desde
+        # la web) y los renueva web/background.apply_process_settings en cada petición
+        from .web.proxy import TrustedProxyFix
+        app.wsgi_app = TrustedProxyFix(app.wsgi_app, cfg["network"]["proxy_hops"], cfg["network"]["trusted_proxies"])
+        app.extensions["storageweb.proxy_fix"] = app.wsgi_app
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     applied = init_db(cfg["database"])
@@ -55,6 +58,10 @@ def create_app(config_path: str | None = None) -> Flask:
     conn = connect(cfg["database"])
     try:
         app.config["SW_SERVER_ID"] = identity.server_id(conn, cfg)
+        fix = app.extensions.get("storageweb.proxy_fix")
+        if fix is not None:           # los saltos y los proxies de confianza, con lo guardado desde la web
+            effective = runtime.current(conn)["network"]
+            fix.configure(effective["proxy_hops"], effective["trusted_proxies"])
     finally:
         conn.close()
 

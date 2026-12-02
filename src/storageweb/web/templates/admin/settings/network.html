@@ -1,58 +1,174 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab_state, plate_item with context %}
 {% block section %}
-{# Una pestaña por sección (admin/forms.js): el nombre público (el formulario), la comprobación y el proxy #}
-<div class="js-tabs">
-<fieldset class="tab-panel">
-  <legend>{{ _("Public name") }}</legend>
+{# Red y HTTPS (core/network.diagnose + tabs, web/views/settings/common.network_context): el nombre público (el
+   formulario), la comprobación de esta petición (una lista: lo que se comprueba, qué pasa y cómo arreglarlo; la de
+   la dirección del usuario dibuja la cadena de proxies) y el proxy (lo de config.json y los ejemplos) #}
+{% set pub = cfg.network.public_url %}
+{% set levels = checks|map(attribute='level')|list %}
+{% set hops_locked = is_locked('network.proxy_hops') %}
 {{ form_start() }}
+<div class="js-tabs">
+<fieldset class="tab-panel"{{ tab_state(*net_tabs.public) }}>
+  <legend>{{ _("Public name") }}</legend>
   <div class="card form-grid">
-    {% set pub = cfg.network.public_url %}
     <h3 class="card-title span2">{{ _("Public name (FQDN)") }}</h3>
+    <div class="info-plate span2">
+      {% call plate_item(_("Resulting address"), wide=True) %}{% if pub %}<code>{{ pub }}</code>{% else %}<strong class="text-warn">{{ _("Not set") }}</strong> <span class="muted">{{ _("(the host of each request: %(base)s now)", base=seen.base) }}</span>{% endif %}{% endcall %}
+      {% if pub %}
+      {% call plate_item(_("Scheme")) %}<strong>{{ 'HTTPS' if pub.startswith('https://') else 'HTTP' }}</strong>{% endcall %}
+      {% set host_check = checks|selectattr('key', 'equalto', 'host')|first %}
+      {% call plate_item(_("This request")) %}{% if host_check and host_check.level == 'ok' %}<strong>{{ _("arrives through it") }}</strong>{% else %}<strong class="text-warn">{{ _("arrives through %(host)s", host=seen.host) }}</strong>{% endif %}{% endcall %}
+      {% endif %}
+    </div>
     <label class="span2{{ err_class('network.public_url') }}"><span class="label-row">{{ _("Name users type in the browser") }} {{ origin('network.public_url') }}</span>
       <input{{ lock('network.public_url') }} type="text" name="public_url" value="{{ pub[8:] if pub.startswith('https://') else pub }}" class="mono"
              placeholder="files.example.com" autocapitalize="off" spellcheck="false">
       <small class="muted">{{ _("Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: files.example.com/files. Write http:// in front only for local tests. Used for the Entra ID return address and other external links. Empty = the host of each request (now %(base)s).", base=seen.base) }}</small>
-      {% if pub %}<small class="muted">{{ _("Resulting address: %(url)s", url=pub) }}</small>{% endif %}
       {{ field_error('network.public_url') }}</label>
+    <div class="span2 net-uses">
+      <strong class="small">{{ _("Where it is used") }}</strong>
+      <dl class="kv">{% for label, url in public_uses %}<dt>{{ label }}</dt><dd><code>{{ url }}</code></dd>{% endfor %}</dl>
+    </div>
   </div>
-  {{ save_bar() }}
-</form>
 </fieldset>
-<fieldset class="tab-panel">
+<fieldset class="tab-panel"{{ tab_state(*net_tabs.check) }}>
   <legend>{{ _("Check") }}</legend>
-<div class="card">
+<div class="card stack">
   <h3 class="card-title">{{ _("Check of this request") }}</h3>
-  <ul class="check-list section-gap">
-    {% for level, text in notes %}
-    <li class="{{ {'ok': 'ok', 'info': 'unknown', 'warn': 'fail', 'danger': 'fail'}[level] }}">
-      <span aria-hidden="true">{{ {'ok': '✓', 'info': 'i', 'warn': '!', 'danger': '✕'}[level] }}</span><span>{{ text }}</span></li>
+  <div class="info-plate">
+    {% call plate_item(_("Checks")) %}<strong>{{ checks|length }}</strong>{% endcall %}
+    {% call plate_item(_("Fine")) %}<strong>{{ levels|select('equalto', 'ok')|list|length }}</strong>{% endcall %}
+    {% call plate_item(_("Worth a look")) %}<strong{% if 'warn' in levels %} class="text-warn"{% endif %}>{{ levels|select('equalto', 'warn')|list|length }}</strong>{% endcall %}
+    {% call plate_item(_("Problems")) %}<strong{% if 'danger' in levels %} class="text-danger"{% endif %}>{{ levels|select('equalto', 'danger')|list|length }}</strong>{% endcall %}
+  </div>
+  <ul class="net-checks">
+    {% for c in checks %}
+    <li class="net-check is-{{ c.level }}">
+      <span class="net-mark" aria-hidden="true">{{ {'ok': '✓', 'info': 'i', 'warn': '!', 'danger': '✕'}[c.level] }}</span>
+      <div class="net-check-body">
+        <strong>{{ c.title }}</strong>
+        {% if c.text %}<span class="muted">{{ c.text }}</span>{% endif %}
+        {% if c.key == 'ip' and chain.values %}
+        {# Por dónde ha pasado: el usuario, cada proxy y quien conecta; cuál se toma ahora y cuál parece el real #}
+        <div class="net-chain" aria-label="{{ _('X-Forwarded-For chain') }}">
+          {% for n in chain.nodes %}
+          {% if not loop.first %}<svg class="icon icon-sm net-arrow" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{% endif %}
+          <span class="net-hop{% if n.client %} is-real{% endif %}{% if n.taken and not n.client %} is-taken{% endif %}">
+            <code>{{ n.ip }}</code>
+            <small>{% if n.connects %}{{ _("connects (last proxy)") }}{% elif n.client %}{{ _("the user") }}{% else %}{{ _("proxy") }}{% endif %}</small>
+            {% if n.taken and n.client %}<small class="net-hop-tag">{{ _("taken now · the real one") }}</small>
+            {% elif n.taken %}<small class="net-hop-tag">{{ _("taken now") }}</small>
+            {% elif n.client and not chain.fits %}<small class="net-hop-tag">{{ _("the real one") }}</small>{% endif %}
+          </span>
+          {% endfor %}
+        </div>
+        <small class="muted">{{ _("From left to right, where the request went through. StorageWeb trusts as many values from the right as Chained proxies (%(num)s now) and takes the one before them as the user's address.", num=chain.hops) }}</small>
+        {% endif %}
+        {% if c.fix %}<span class="net-fix">{{ c.fix }}</span>{% endif %}
+        {% if c.key == 'ip' and chain.values and not chain.fits %}
+        {% if hops_locked %}
+        <span class="muted small">{{ _("Chained proxies is set in config.json or the environment: change it there and restart.") }}</span>
+        <pre class="code" id="net-hops-snippet">"network": {
+  "proxy_hops": {{ chain.suggested }}
+}</pre>
+        <p class="inline"><button type="button" class="btn btn-small js-copy" data-copy="#net-hops-snippet"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></p>
+        {% else %}
+        <p class="inline"><button type="button" class="btn btn-small btn-primary" data-set-field="proxy_hops" data-set-value="{{ chain.suggested }}">{{ _("Use %(num)s", num=chain.suggested) }}</button>
+          <span class="muted small">{{ _("It goes to Chained proxies (Proxy and HTTPS): save to apply it, without restarting.") }}</span></p>
+        {% endif %}
+        {% endif %}
+      </div>
+    </li>
     {% endfor %}
   </ul>
-  <dl class="kv section-gap">
-    <dt>{{ _("The application sees") }}</dt><dd><code>{{ seen.scheme }}://{{ seen.host }}{{ seen.prefix if seen.prefix != '/' else '' }}</code></dd>
-    <dt>{{ _("Client address") }}</dt><dd><code>{{ seen.client }}</code>{% if seen.peer != seen.client %} <span class="muted small">({{ _("through %(peer)s", peer=seen.peer) }})</span>{% endif %}</dd>
-    {% for name, value in forwarded.items() %}
-    <dt><code>{{ name }}</code></dt><dd>{% if value %}<code>{{ value }}</code>{% else %}<span class="muted">—</span>{% endif %}</dd>
-    {% endfor %}
-  </dl>
+  <details class="net-raw">
+    <summary>{{ _("What arrives in the headers") }}</summary>
+    <dl class="kv section-gap">
+      <dt>{{ _("The application sees") }}</dt><dd><code>{{ seen.scheme }}://{{ seen.host }}{{ seen.prefix if seen.prefix != '/' else '' }}</code></dd>
+      <dt>{{ _("Client address") }}</dt><dd><code>{{ seen.client }}</code>{% if seen.peer != seen.client %} <span class="muted small">({{ _("through %(peer)s", peer=seen.peer) }})</span>{% endif %}</dd>
+      {% for name, value in forwarded.items() %}
+      <dt><code>{{ name }}</code></dt><dd>{% if value %}<code>{{ value }}</code>{% else %}<span class="muted">—</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </details>
 </div>
 </fieldset>
-<fieldset class="tab-panel">
+<fieldset class="tab-panel"{{ tab_state(*net_tabs.proxy) }}>
   <legend>{{ _("Proxy and HTTPS") }}</legend>
-<div class="card">
-  <h3 class="card-title">{{ _("Reverse proxy and HTTPS (config.json, requires restarting)") }}</h3>
+<div class="card stack">
+  <h3 class="card-title">{{ _("Reverse proxy and HTTPS") }}</h3>
+  {% set behind = boot_server.behind_proxy %}
+  {% set hops_origin = origins.get('network.proxy_hops') %}
+  {% set nets_origin = origins.get('network.trusted_proxies') %}
+  {# Una fila de la tabla: el ajuste, su valor (o su campo), dónde se cambia y cuándo se aplica #}
+  {% macro row(label, where, when, live=False, anchor='') -%}
+  <tr{% if live %} class="is-live"{% endif %}><th scope="row">{{ label }}{% if anchor %}<span class="field-anchor" id="f-{{ anchor }}"></span>{% endif %}</th>
+    <td class="net-value">{{ caller() }}</td>
+    <td class="net-where">{% if where == 'web' %}<span class="badge badge-info">{{ _("here") }}</span>{% elif where == 'env' %}<span class="badge">{{ _("environment") }}</span>{% else %}<span class="badge">config.json</span>{% endif %}</td>
+    <td class="net-when{% if live %} text-ok{% else %} muted{% endif %}">{{ when }}</td></tr>
+  {%- endmacro %}
+  {# Los dos que se cambian aquí (o bloqueados por config.json / el entorno) #}
+  {% macro proxy_rows() -%}
+  {% call row(_("Chained proxies"), hops_origin if hops_origin in ('file', 'env') else 'web', _("on restart") if hops_origin in ('file', 'env') else _("when saving"), live=hops_origin not in ('file', 'env'), anchor='network-proxy_hops') %}
+    <span class="{{ err_class('network.proxy_hops') }}"><span class="stepper js-stepper"><input{{ lock('network.proxy_hops') }} type="number" name="proxy_hops" value="{{ cfg.network.proxy_hops }}" min="1" max="10" aria-label="{{ _('Chained proxies') }}"></span>
+      {{ field_error('network.proxy_hops') }}</span>
+  {% endcall %}
+  {% call row(_("Trusted proxies"), nets_origin if nets_origin in ('file', 'env') else 'web', _("on restart") if nets_origin in ('file', 'env') else _("when saving"), live=nets_origin not in ('file', 'env'), anchor='network-trusted_proxies') %}
+    <span class="{{ err_class('network.trusted_proxies') }}"><input{{ lock('network.trusted_proxies') }} type="text" name="trusted_proxies" data-list="network" value="{{ cfg.network.trusted_proxies|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Trusted proxies') }}">
+      {{ field_error('network.trusted_proxies') }}</span>
+  {% endcall %}
+  {%- endmacro %}
+  {% macro table_head() -%}
+  <thead><tr><th>{{ _("Setting") }}</th><th>{{ _("Value") }}</th><th>{{ _("Changed in") }}</th><th>{{ _("Applies") }}</th></tr></thead>
+  {%- endmacro %}
+
+  {% if behind %}
+  {# Detrás de un proxy: una tabla con cada ajuste, su valor, dónde se cambia y cuándo se aplica #}
   <p class="muted small">{{ _("StorageWeb serves plain HTTP; HTTPS and the certificate are handled by the reverse proxy (nginx, Apache, Caddy…).") }}</p>
-  <dl class="kv section-gap">
-    <dt><code>server.behind_proxy</code></dt><dd>{{ _("Yes") if boot_server.behind_proxy else _("No") }}</dd>
-    <dt><code>server.proxy_hops</code></dt><dd>{{ boot_server.proxy_hops }}</dd>
-    <dt><code>server.host</code> : <code>server.port</code></dt><dd>{{ boot_server.host }}:{{ boot_server.port }}</dd>
-    <dt><code>session.cookie_secure</code></dt><dd>{{ _("Yes") if cookie_secure else _("No") }}</dd>
-    <dt><code>server.max_upload_mb</code></dt><dd>{{ boot_server.max_upload_mb }} MB</dd>
+  <div class="table-scroll">
+  <table class="files net-settings" data-plain>
+    {{ table_head() }}
+    <tbody>
+      {% call row(_("Behind a proxy"), 'file', _("on restart")) %}<span title="server.behind_proxy">{{ _("Yes") }}</span>{% endcall %}
+      {{ proxy_rows() }}
+      {% call row(_("Listens on"), 'file', _("on restart")) %}<code title="server.host : server.port">{{ boot_server.host }}:{{ boot_server.port }}</code>{% endcall %}
+      {% call row(_("Secure cookie"), 'file', _("on restart")) %}<span title="session.cookie_secure">{{ _("Yes") if cookie_secure else _("No") }}</span>{% endcall %}
+      {% call row(_("Maximum per request"), 'file', _("on restart")) %}<span title="server.max_upload_mb">{{ boot_server.max_upload_mb }} MB</span>{% endcall %}
+    </tbody>
+  </table>
+  </div>
+  <dl class="kv net-settings-help small">
+    <dt>{{ _("Chained proxies") }}</dt><dd class="muted">{{ _("How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx = 2. It decides which X-Forwarded-For value is the user's address: the Check tab says whether it fits this request.") }}</dd>
+    <dt>{{ _("Trusted proxies") }}</dt><dd class="muted">{{ _("Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed from everyone else, so nobody can claim to be another address. If you know your proxy's exact address, put only that.") }}</dd>
   </dl>
-  <details class="section-gap">
-    <summary>{{ _("Example for nginx with these values") }}</summary>
-    <pre class="code">server {
+  <p class="muted small">{{ _("The ones that apply when saving can be locked: set them in config.json or in the environment so that only whoever manages the server can change them.") }}</p>
+  {% else %}
+  {# Sin proxy: qué significa. Los ajustes del proxy no se enseñan (no se usan): se conservan para cuando lo haya #}
+  <div class="net-direct is-warn" role="note">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <div class="stack-tight">
+      <strong>{{ _("Without a proxy: browsers reach StorageWeb directly (%(addr)s).", addr=boot_server.host ~ ':' ~ boot_server.port) }}</strong>
+      <ul>
+        <li>{{ _("There is no HTTPS: passwords and files travel unencrypted.") }}</li>
+        <li>{{ _("The session cookie cannot be secure.") }}</li>
+        <li>{{ _("It is fine for testing on this computer; to use it on the network, put it behind a proxy (how, in «Set up the proxy»).") }}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="info-plate">
+    {% call plate_item(_("Behind a proxy")) %}<strong>{{ _("No") }}</strong>{% endcall %}
+    {% call plate_item(_("Listening on")) %}<strong>{{ boot_server.host }}:{{ boot_server.port }}</strong>{% endcall %}
+    {% call plate_item(_("Secure cookie")) %}<strong{% if not cookie_secure %} class="text-warn"{% endif %}>{{ _("Yes") if cookie_secure else _("No") }}</strong>{% endcall %}
+    {% call plate_item(_("Maximum per request")) %}<strong>{{ boot_server.max_upload_mb }} MB</strong>{% endcall %}
+  </div>
+  {% endif %}
+
+  {# La receta: cómo se ejecuta y qué proxy (pestañas en fila con aspecto de tarjeta: elegir no toca el formulario);
+     cada paso con su fichero, dónde va, Copiar y el comando. Con proxy ya activo, solo el fichero del proxy #}
+  {% set public_url = cfg.network.public_url or ('https://' ~ example.host ~ example.prefix) %}
+  {% macro ex_nginx() -%}
+server {
     listen 443 ssl;
     http2 on;
     server_name {{ example.host }};
@@ -82,12 +198,11 @@ server {
     listen 80;
     server_name {{ example.host }};
     return 301 https://$host$request_uri;
-}</pre>
-  </details>
-  <details>
-    <summary>{{ _("Example for Apache 2.4 with these values") }}</summary>
-    {%- set body_bytes = example.body_mb * 1048576 %}
-    <pre class="code">&lt;VirtualHost *:443&gt;
+}
+  {%- endmacro %}
+  {% macro ex_apache() -%}
+  {%- set body_bytes = example.body_mb * 1048576 -%}
+&lt;VirtualHost *:443&gt;
     ServerName {{ example.host }}
     ServerSignature Off
     SSLEngine on
@@ -115,42 +230,184 @@ server {
     ServerName {{ example.host }}
     RewriteEngine On
     RewriteRule ^ https://%{SERVER_NAME}%{REQUEST_URI} [R=301,L]
-&lt;/VirtualHost&gt;</pre>
-    <p class="muted small">{{ _("Modules: proxy, proxy_http, ssl, headers, http2, reqtimeout and rewrite (Debian: a2enmod). Template with explanations: /usr/share/storageweb/apache-storageweb.conf (in the repository, packaging/apache/storageweb.conf).") }}</p>
-  </details>
-  <details>
-    <summary>{{ _("Example for Caddy (automatic certificate)") }}</summary>
-    <pre class="code">{{ example.host }} {
+&lt;/VirtualHost&gt;
+  {%- endmacro %}
+  {% macro ex_caddy(upstream) -%}
+{{ example.host }} {
     request_body {
         max_size {{ example.body_mb }}MB
     }{% if example.prefix %}
     handle_path {{ example.prefix }}/* {
-        reverse_proxy {{ example.upstream }} {
+        reverse_proxy {{ upstream }} {
             header_up X-Forwarded-Prefix {{ example.prefix }}
             flush_interval -1
         }
     }{% else %}
-    reverse_proxy {{ example.upstream }} {
+    reverse_proxy {{ upstream }} {
         header_up -X-Forwarded-Prefix
         flush_interval -1
     }{% endif %}
-}</pre>
-    <p class="muted small">{{ _("Caddy redirects HTTP to HTTPS, renews the certificate and sends the X-Forwarded headers by itself. Template with the certificate options for an internal network: /usr/share/storageweb/Caddyfile (in the repository, packaging/caddy/Caddyfile). It is also the way to use HTTPS on Windows; with Docker, packaging/docker/compose.caddy.yaml.") }}</p>
-  </details>
-  <details>
-    <summary>{{ _("Example for Traefik in Docker (labels of the StorageWeb container)") }}</summary>
-    <pre class="code">labels:
-  - "traefik.enable=true"
-  - "traefik.http.routers.storageweb.rule=Host(`{{ example.host }}`){% if example.prefix %} &amp;&amp; PathPrefix(`{{ example.prefix }}`){% endif %}"
-  - "traefik.http.routers.storageweb.entrypoints=websecure"
-  - "traefik.http.routers.storageweb.tls.certresolver=le"
-  - "traefik.http.routers.storageweb.middlewares=storageweb-noprefix{% if example.prefix %},storageweb-prefix{% endif %}"
-  - "traefik.http.middlewares.storageweb-noprefix.headers.customrequestheaders.X-Forwarded-Prefix="{% if example.prefix %}
-  - "traefik.http.middlewares.storageweb-prefix.stripprefix.prefixes={{ example.prefix }}"{% endif %}
-  - "traefik.http.services.storageweb.loadbalancer.server.port={{ example.port }}"</pre>
-    <p class="muted small">{{ _("Traefik itself needs the entry points web and websecure, the certificate resolver «le», readTimeout=0 for large uploads through the network drive and the encoded characters allowed: the full file is packaging/docker/compose.traefik.yaml in the repository.") }}</p>
-  </details>
+}
+  {%- endmacro %}
+  {% macro ex_traefik() -%}
+services:
+  storageweb:
+    # {{ _("without «ports:»: it is only reached through Traefik") }}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.storageweb.rule=Host(`{{ example.host }}`){% if example.prefix %} &amp;&amp; PathPrefix(`{{ example.prefix }}`){% endif %}"
+      - "traefik.http.routers.storageweb.entrypoints=websecure"
+      - "traefik.http.routers.storageweb.tls.certresolver=le"
+      - "traefik.http.routers.storageweb.middlewares=storageweb-noprefix{% if example.prefix %},storageweb-prefix{% endif %}"
+      - "traefik.http.middlewares.storageweb-noprefix.headers.customrequestheaders.X-Forwarded-Prefix="{% if example.prefix %}
+      - "traefik.http.middlewares.storageweb-prefix.stripprefix.prefixes={{ example.prefix }}"{% endif %}
+      - "traefik.http.services.storageweb.loadbalancer.server.port={{ example.port }}"
+  {%- endmacro %}
+  {# Un fichero: su nombre, dónde va, Copiar, el contenido y los comandos de después #}
+  {% macro file_block(id, path, where, after=()) -%}
+  <div class="net-file">
+    <div class="net-file-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg><code>{{ path }}</code>
+      <span class="muted small">{{ where }}</span>
+      <button type="button" class="btn btn-small js-copy" data-copy="#{{ id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
+    <pre class="code" id="{{ id }}">{{ caller() }}</pre>
+    {% if after %}<div class="net-file-after">{% for line in after %}<code>{{ line }}</code>{% endfor %}</div>{% endif %}
+  </div>
+  {%- endmacro %}
+  {% macro step(n, title, sub='') -%}
+  <li class="net-step"><span class="net-step-n" aria-hidden="true">{{ n }}</span>
+    <div class="net-step-body"><strong>{{ title }}</strong>{% if sub %}<span class="muted small">{{ sub }}</span>{% endif %}{{ caller() }}</div></li>
+  {%- endmacro %}
+  {# Los pasos 2 y 3 (solo sin proxy): activarlo en StorageWeb y comprobarlo #}
+  {% macro enable_steps(kind, suffix) -%}
+  {% if not behind %}
+  {% if kind == 'docker' %}
+  {% call step(2, _("Enable it in StorageWeb"), _("So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only travels over HTTPS.")) %}
+    {% call file_block('net-enable-' ~ suffix, 'compose.yaml', _("the variables of the storageweb service (they win over config.json)"), ['docker compose up -d']) -%}
+services:
+  storageweb:
+    environment:
+      STORAGEWEB_BEHIND_PROXY: "true"
+      STORAGEWEB_COOKIE_SECURE: "true"
+      STORAGEWEB_PUBLIC_URL: {{ example.host }}{{ example.prefix }}
+    {%- endcall %}
+  {% endcall %}
+  {% else %}
+  {% call step(2, _("Enable it in StorageWeb"), _("So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only travels over HTTPS.")) %}
+    {% call file_block('net-enable-' ~ suffix, config_path, _("added to what it already has; then restart the service"), ['Linux: sudo systemctl restart storageweb', 'Windows: storageweb service stop && storageweb service start', _('macOS: start storageweb serve again (there is no system service)')]) -%}
+{
+  "server": {
+    "behind_proxy": true,
+    "host": "127.0.0.1",
+    "port": {{ boot_server.port }}
+  },
+  "session": { "cookie_secure": true },
+  "network": { "public_url": "{{ example.host }}{{ example.prefix }}" }
+}
+    {%- endcall %}
+  {% endcall %}
+  {% endif %}
+  {% call step(3, _("Check it")) %}
+    <span class="small">{{ _("Open it through %(url)s and look at the Check tab: it says whether the proxy, HTTPS and the user's address fit.", url=public_url) }}</span>
+  {% endcall %}
+  {% endif %}
+  {%- endmacro %}
+  {% set sub_proxy = _("With your values: the public name, the port and the maximum size.") %}
+
+  <a class="net-link-card" href="#f-proxy-setup">
+    <svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg>
+    <span class="net-link-text">{% if behind %}<strong>{{ _("The proxy configuration, with these values") }}</strong>
+      <span>{{ _("nginx, Apache, Caddy or Traefik: each file, where it goes and the command.") }}</span>
+      {% else %}<strong>{{ _("Putting it behind a proxy") }}</strong>
+      <span>{{ _("To have HTTPS: set up the proxy, enable it in StorageWeb and check it, step by step.") }}</span>{% endif %}</span>
+    <span class="net-link-go">{{ _("Set up the proxy") if behind else _("How to do it") }} <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span>
+  </a>
+</div>
+</fieldset>
+<fieldset class="tab-panel" data-tab-note="nginx, Apache, Caddy, Traefik">
+  <legend>{{ _("Set up the proxy") }}</legend>
+<div class="card stack">
+  <span class="field-anchor" id="f-proxy-setup"></span>
+  <div class="card-title-row">
+    <h3 class="card-title">{{ _("Set up the proxy") }}</h3>
+    {% if not behind %}<span class="badge net-setup-badge">{{ _("Without a proxy: also how to enable it") }}</span>{% endif %}
+  </div>
+  <p class="muted small">{{ _("With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s MB). Choose how you run it and which proxy; the steps follow.", host=example.host ~ example.prefix, port=boot_server.port, mb=boot_server.max_upload_mb) }}</p>
+  <section class="net-recipe">
+    <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('How do you run it?') }}">
+      <fieldset class="tab-panel" data-tab-icon="server" data-tab-note="{{ _('configured with config.json') }}">
+        <legend>{{ _("Installed on the computer") }}</legend>
+        <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('Which proxy?') }}">
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('the most common') }}">
+            <legend>nginx</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-nginx', '/etc/nginx/sites-available/storageweb', _("on the proxy server"), ['sudo ln -s /etc/nginx/sites-available/storageweb /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx']) %}{{ ex_nginx() }}{% endcall %}
+              {% endcall %}
+              {{ enable_steps('service', 'nginx') }}
+            </ol>
+          </fieldset>
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('if you already use it for other sites') }}">
+            <legend>Apache 2.4</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-apache', '/etc/apache2/sites-available/storageweb.conf', _("on the proxy server"), ['sudo a2enmod proxy proxy_http ssl headers http2 reqtimeout rewrite && sudo a2ensite storageweb && sudo systemctl reload apache2']) %}{{ ex_apache() }}{% endcall %}
+                <p class="muted small">{{ _("Modules: proxy, proxy_http, ssl, headers, http2, reqtimeout and rewrite (Debian: a2enmod). Template with explanations: /usr/share/storageweb/apache-storageweb.conf (in the repository, packaging/apache/storageweb.conf).") }}</p>
+              {% endcall %}
+              {{ enable_steps('service', 'apache') }}
+            </ol>
+          </fieldset>
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('automatic certificate, also on Windows') }}">
+            <legend>Caddy</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-caddy', '/etc/caddy/Caddyfile', _("on the proxy server (Windows: next to caddy.exe; macOS with Homebrew: /opt/homebrew/etc/Caddyfile)"), ['sudo systemctl reload caddy']) %}{{ ex_caddy(example.upstream) }}{% endcall %}
+                <p class="muted small">{{ _("Caddy redirects HTTP to HTTPS, renews the certificate and sends the X-Forwarded headers by itself. Template with the certificate options for an internal network: /usr/share/storageweb/Caddyfile (in the repository, packaging/caddy/Caddyfile). It is also the way to use HTTPS on Windows; with Docker, packaging/docker/compose.caddy.yaml.") }}</p>
+              {% endcall %}
+              {{ enable_steps('service', 'caddy') }}
+            </ol>
+          </fieldset>
+        </div>
+      </fieldset>
+      <fieldset class="tab-panel" data-tab-icon="package" data-tab-note="{{ _('configured with compose.yaml') }}">
+        <legend>{{ _("With Docker") }}</legend>
+        <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('Which proxy?') }}">
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('another container · automatic certificate') }}">
+            <legend>Traefik</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-traefik', 'compose.yaml', _("the labels of the storageweb service"), ['docker compose up -d']) %}{{ ex_traefik() }}{% endcall %}
+                <p class="muted small">{{ _("Traefik itself needs the entry points web and websecure, the certificate resolver «le», readTimeout=0 for large uploads through the network drive and the encoded characters allowed: the full file is packaging/docker/compose.traefik.yaml in the repository.") }}</p>
+              {% endcall %}
+              {{ enable_steps('docker', 'traefik') }}
+            </ol>
+          </fieldset>
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('another container · automatic certificate') }}">
+            <legend>Caddy</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-caddy-docker', 'Caddyfile', _("for the caddy service, next to compose.yaml"), ['docker compose up -d']) %}{{ ex_caddy('storageweb:' ~ example.port) }}{% endcall %}
+                <p class="muted small">{{ _("A complete compose with Caddy, the volumes and the certificate is packaging/docker/compose.caddy.yaml in the repository.") }}</p>
+              {% endcall %}
+              {{ enable_steps('docker', 'caddy') }}
+            </ol>
+          </fieldset>
+          <fieldset class="tab-panel" data-tab-icon="route" data-tab-note="{{ _('in front of the published port') }}">
+            <legend>{{ _("nginx on the host") }}</legend>
+            <ol class="net-steps">
+              {% call step(1, _("Configure the proxy"), sub_proxy) %}
+                {% call file_block('ex-nginx-docker', '/etc/nginx/sites-available/storageweb', _("on the computer that runs Docker; publish the port only on 127.0.0.1 (ports: \"127.0.0.1:%(port)s:%(port)s\")", port=example.port), ['sudo ln -s /etc/nginx/sites-available/storageweb /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx']) %}{{ ex_nginx() }}{% endcall %}
+              {% endcall %}
+              {{ enable_steps('docker', 'nginx') }}
+            </ol>
+          </fieldset>
+        </div>
+      </fieldset>
+    </div>
+  </section>
 </div>
 </fieldset>
 </div>
+{{ save_bar() }}
+</form>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}

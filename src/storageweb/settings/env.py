@@ -22,7 +22,7 @@ ENV_ALIASES = {
     "STORAGEWEB_PUBLIC_URL": "network.public_url",
     "STORAGEWEB_PORT": "server.port",
     "STORAGEWEB_BEHIND_PROXY": "server.behind_proxy",
-    "STORAGEWEB_PROXY_HOPS": "server.proxy_hops",
+    "STORAGEWEB_PROXY_HOPS": "network.proxy_hops",
     "STORAGEWEB_MAX_UPLOAD_MB": "server.max_upload_mb",
     "STORAGEWEB_COOKIE_SECURE": "session.cookie_secure",
 }

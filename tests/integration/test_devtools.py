@@ -382,3 +382,43 @@ def test_nothing_without_dev(make_app):
     client = app.test_client()
     assert "X-SW-Debug" not in client.get("/login").headers
     assert client.get("/_dev/requests").status_code == 404
+
+
+def test_simulated_reverse_proxies(dev_app):
+    """La píldora DEV simula proxies delante: cada petición llega como si pasara por ellos (las del panel, no)."""
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    login(client, "root")
+    body = {"on": True, "client": "203.0.113.50",
+            "proxies": [{"name": "balanceador", "ip": "10.0.0.5"}, {"name": "nginx", "ip": "127.0.0.1"}]}
+    state = _post(client, "/_dev/proxy", body).get_json()
+    assert state["on"] and state["preview"]["REMOTE_ADDR"] == "127.0.0.1"
+    assert state["preview"]["HTTP_X_FORWARDED_FOR"] == "203.0.113.50, 10.0.0.5"
+    html = client.get("/admin/settings/network").get_data(as_text=True)
+    assert 'data-set-field="proxy_hops" data-set-value="2"' in html       # 1 salto con 2 proxies: propone 2
+    # «como si behind_proxy» viene marcado de serie (aquí no cambia nada: este servidor ya arrancó con él)
+    assert _info(html)["server"]["dev"]["proxy"] == {"on": True, "count": 2, "behind": True}
+    assert client.get("/_dev/proxy", environ_base=LOCAL).status_code == 200   # el panel llega tal cual
+    assert "error" in _post(client, "/_dev/proxy", {**body, "client": "no-es-una-ip"}).get_json()
+    assert _post(client, "/_dev/proxy", {"on": False}).get_json()["on"] is False
+    assert "data-set-value" not in client.get("/admin/settings/network").get_data(as_text=True)
+
+
+def test_simulated_proxies_as_if_behind_proxy(make_app):
+    """Arrancado sin server.behind_proxy, la simulación puede hacer como si estuviera activado (solo en el proceso)."""
+    app = make_app({"default_locale": "es", "server": {"behind_proxy": False}})
+    app.debug = True
+    devtools.init_devtools(app)
+    try:
+        add_user(app, "root", role="admin")
+        client = app.test_client()
+        login(client, "root")
+        assert "net-direct" in client.get("/admin/settings/network").get_data(as_text=True)    # sin proxy: el aviso
+        body = {"on": True, "behind": True, "client": "203.0.113.50", "proxies": [{"name": "nginx", "ip": "127.0.0.1"}]}
+        assert _post(client, "/_dev/proxy", body).get_json()["behind_now"] is True
+        html = client.get("/admin/settings/network").get_data(as_text=True)
+        assert "net-direct" not in html and "net-settings" in html and "<code>203.0.113.50</code>" in html
+        assert _post(client, "/_dev/proxy", {**body, "on": False}).get_json()["behind_now"] is False
+    finally:
+        app.debug = False
+        devtools.uninstall()

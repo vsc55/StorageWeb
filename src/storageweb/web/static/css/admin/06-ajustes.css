@@ -157,3 +157,89 @@
   .disk-path, .disk-state { grid-column: 2; justify-self: start; }
 }
 .info-plate .text-warn { color: var(--badge-admin-fg); }
+
+/* Sistema → Red y HTTPS (admin/settings/network.html): dónde se usa la dirección pública, la lista de comprobaciones
+   (con la cadena de proxies en la de la dirección del usuario) y los proxies de confianza */
+.net-uses { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 10px; }
+.net-uses code { overflow-wrap: anywhere; }
+.net-checks { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; }
+.net-check { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-top: 1px solid var(--line-soft); }
+.net-check:first-child { border-top: 0; }
+.net-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; font-weight: 700; background: var(--ok-bg); color: var(--ok-fg); }
+.net-check.is-info .net-mark { background: var(--surface-head); color: var(--muted); }
+.net-check.is-warn .net-mark { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.net-check.is-danger .net-mark { background: var(--err-bg); color: var(--danger); }
+.net-check-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.net-check-body > .muted { font-size: 13px; }
+.net-fix { font-size: 13px; }
+.net-check-body pre.code { margin: 0; }
+.net-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.net-arrow { color: var(--muted); }
+.net-hop { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 8px;
+  background: var(--surface-head); border: 1px solid var(--line); }
+.net-hop small { font-size: 12px; color: var(--muted); }
+.net-hop.is-real { border-color: var(--ok-dot); box-shadow: 0 0 0 1px var(--ok-dot); }
+.net-hop.is-taken { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.net-hop .net-hop-tag { font-weight: 600; color: var(--ok-fg); }
+.net-hop.is-taken .net-hop-tag { color: var(--danger); }
+.net-raw > summary { cursor: pointer; font-weight: 600; }
+.net-nets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.net-nets .chip { min-height: 0; padding: 2px 10px; font-size: 12px; }
+.net-examples { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+/* Proxy y HTTPS: con proxy, una tabla (ajuste, valor, dónde se cambia, cuándo se aplica; las que se cambian aquí,
+   resaltadas); sin proxy, primero el aviso de qué hacer y los ajustes del proxy plegados */
+.net-settings th { white-space: nowrap; }
+.net-settings th[scope="row"] { width: 190px; font-weight: 500; vertical-align: middle; }
+.net-settings td { vertical-align: middle; }
+.net-settings tr.is-live > * { background: var(--surface-hover); }
+.net-settings .badge-info { background: var(--primary-soft); color: var(--primary-ink); }
+.net-settings .text-ok { color: var(--ok-fg); }
+.net-direct { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px;
+  background: var(--surface-head); border: 1px solid var(--line); }
+.net-direct > .icon { flex: none; width: 22px; height: 22px; color: var(--muted); }
+.net-direct .stack-tight { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.net-direct pre.code, .net-direct p { margin: 0; }
+.net-folded > summary { cursor: pointer; font-weight: 600; }
+/* La receta (Proxy y HTTPS): las elecciones, los pasos numerados y cada fichero con su nombre, dónde va y sus comandos */
+.net-direct.is-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); border-color: transparent; }
+.net-direct.is-warn > .icon { color: var(--badge-admin-fg); }
+.net-direct ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.net-recipe { display: flex; flex-direction: column; gap: 10px; }
+.net-recipe h4 { margin: 0; font-size: 15px; }
+.net-choice-label { font-size: 13px; color: var(--muted); }
+.net-choice > .tab-panel { display: flex; flex-direction: column; gap: 10px; }
+.net-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.net-step { display: flex; gap: 14px; }
+.net-step-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-solid); color: var(--primary-fg); font-weight: 700; font-size: 13px; }
+.net-step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 18px; }
+.net-step-body > p { margin: 0; }
+.net-file { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.net-file-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--surface-head); border-bottom: 1px solid var(--line); }
+.net-file-head > code { font-weight: 600; overflow-wrap: anywhere; }
+.net-file-head > .btn { margin-left: auto; }
+.net-file > pre.code { margin: 0; border: 0; border-radius: 0; }
+.net-file-after { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--line);
+  font-size: 12.5px; }
+.net-file-after code { overflow-wrap: anywhere; }
+/* Los proxies de confianza en una línea, como el resto de la tabla: a todo el ancho de la celda y etiquetas pequeñas */
+.net-settings { width: 100%; }
+.net-settings .net-where, .net-settings .net-when { width: 1%; white-space: nowrap; }
+.net-settings .net-value > span { display: block; }
+.net-settings .tags { width: 100%; box-sizing: border-box; min-height: 0; padding: 4px; gap: 4px; }
+.net-settings .tag { padding: 1px 3px 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 400; }
+.net-settings .tags-input { flex: 1 1 160px; min-height: 26px; font-size: 13px; }
+.net-settings-help { margin: 0; }
+/* La tarjeta de Proxy y HTTPS que lleva a la pestaña «Configurar el proxy» y la marca de esa pestaña sin proxy */
+.net-link-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px;
+  border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); text-decoration: none; }
+.net-link-card:hover { text-decoration: none; filter: brightness(.98); }
+.net-link-card > .icon { flex: none; width: 22px; height: 22px; }
+.net-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.net-link-text > span { font-size: 13px; opacity: .85; }
+.net-link-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+.net-setup-badge { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }

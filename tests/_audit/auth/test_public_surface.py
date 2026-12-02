@@ -46,7 +46,8 @@ def test_forwarded_for_ignored_without_trusted_proxy(make_app):
 
 
 def test_forwarded_for_only_from_trusted_proxy(make_app):
-    app = make_app({"server": {"behind_proxy": True, "trusted_proxies": ["10.0.0.1"]}, "metrics": {"enabled": True}})
+    app = make_app({"server": {"behind_proxy": True}, "network": {"trusted_proxies": ["10.0.0.1"]},
+                    "metrics": {"enabled": True}})
     client = app.test_client()
     spoof = client.get("/metrics", headers={"X-Forwarded-For": "127.0.0.1"}, environ_base={"REMOTE_ADDR": "203.0.113.9"})
     assert spoof.status_code == 403

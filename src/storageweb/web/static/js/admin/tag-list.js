@@ -1,7 +1,8 @@
 // Listas como etiquetas (data-list, p. ej. las extensiones del visor en Sistema → Vista previa). Solo en las
 // páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
 // de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → General y marca). data-required:
-// no se guarda vacía. data-list="telegram-chat": chats de Telegram (un número o @canal). data-list="email":
+// no se guarda vacía. data-list="telegram-chat": chats de Telegram (un número o @canal). data-list="network":
+// direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
 // escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select
 // data-options-from="nombre de la lista"> tiene como opciones las de la lista, al día: si se quita la elegida, pasa
@@ -20,6 +21,8 @@
   var NUMBER_ITEM = /^0*([1-9][0-9]{0,2}|1000)$/;     // data-list="number": de 1 a 1000
   var EMAIL_ITEM = /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/;   // data-list="email"
   var TELEGRAM_CHAT = /^(-?\d{1,20}|@[a-z][a-z0-9_]{3,31})$/;  // data-list="telegram-chat" (ya en minúsculas)
+  // data-list="network": una IP o una red (10.0.0.1, 10.0.0.0/8, ::1, fc00::/7); el servidor la valida del todo
+  var NETWORK_ITEM = /^((\d{1,3}\.){3}\d{1,3}|[0-9a-f.]*:[0-9a-f:.]*)(\/\d{1,3})?$/;
   // Los elementos de una lista escrita (separados por comas o espacios), en minúsculas y sin repetir; ``keepDot``:
   // sin quitar el punto del principio (las extensiones se guardan sin él; la comparación del diálogo, tal cual)
   function listItems(text, keepDot) {
@@ -97,6 +100,7 @@
     var numeric = source.dataset.list === "number";
     var email = source.dataset.list === "email";
     var telegramChat = source.dataset.list === "telegram-chat";
+    var network = source.dataset.list === "network";
     var box = document.createElement("div");
     box.className = "tags" + (locked ? " is-locked" : "");
     var list = document.createElement("div");
@@ -204,6 +208,7 @@
       var valid = function (x) {
         if (numeric) return NUMBER_ITEM.test(x);
         if (email) return EMAIL_ITEM.test(x);
+        if (network) return NETWORK_ITEM.test(x);
         return telegramChat ? TELEGRAM_CHAT.test(x) : LIST_ITEM.test(x);
       };
       var bad = typed.filter(function (x) { return !valid(x); });
@@ -211,6 +216,7 @@
         input.setCustomValidity(numeric ? t("%(value)s is not a whole number from 1 to 1000", { value: bad[0] })
           : email ? t("%(value)s is not an email address", { value: bad[0] })
           : telegramChat ? t("%(value)s is not a chat (a number like -1001234567890 or @channel)", { value: bad[0] })
+          : network ? t("%(value)s is not an IP address or network", { value: bad[0] })
           : t("%(value)s is not a file extension", { value: bad[0] }));
         input.reportValidity();
         return;

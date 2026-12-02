@@ -535,6 +535,50 @@
     if (form) form.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  // Un contador: − y + alrededor de un campo numérico (<span class="stepper js-stepper"><input type="number" min max>),
+  // dentro de sus límites; cambia el campo como si se hubiera escrito (la barra de guardar lo ve). Bloqueado, sin botones
+  window.SW.component(".js-stepper", function (box, scope) {
+    var input = box.querySelector("input[type=number]");
+    if (!input) return;
+    var make = function (delta, icon, label) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "stepper-btn";
+      b.setAttribute("aria-label", label);
+      b.disabled = input.disabled;
+      b.appendChild(window.SW.icon(icon, "icon-sm"));
+      scope.on(b, "click", function () {
+        var min = input.min === "" ? -Infinity : Number(input.min);
+        var max = input.max === "" ? Infinity : Number(input.max);
+        var next = Math.min(max, Math.max(min, (Number(input.value) || 0) + delta));
+        if (String(next) === input.value) return;
+        input.value = String(next);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      return b;
+    };
+    box.insertBefore(make(-1, "minus", t("One less")), input);
+    box.appendChild(make(1, "plus", t("One more")));
+    return function () { box.querySelectorAll(".stepper-btn").forEach(function (b) { b.remove(); }); };
+  });
+
+  // Un botón que pone un valor en un campo del mismo formulario, como si se hubiera escrito (la barra de guardar lo
+  // ve; se aplica al guardar): <button type="button" data-set-field="nombre" data-set-value="2"> (Red y HTTPS → Comprobar:
+  // «Usar 2» en los proxies encadenados). Un campo bloqueado (config.json o el entorno) no se toca
+  window.SW.component("[data-set-field]", function (button, scope) {
+    scope.on(button, "click", function () {
+      var form = button.closest("form");
+      var field = form && form.elements[button.dataset.setField];
+      if (!field || field.disabled) return;
+      field.value = button.dataset.setValue;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+      button.disabled = true;
+      window.SW.notify(t("Changed: save to keep it"), "info");
+    });
+  });
+
   // Pestañas a partir de fieldsets: <div class="js-tabs"><fieldset class="tab-panel"><legend>… Un componente: también
   // las que lleguen después sin recargar
   window.SW.component(".js-tabs", function (box, scope) {
@@ -545,6 +589,8 @@
     var nav = document.createElement("div");
     nav.className = "tabs";
     nav.setAttribute("role", "tablist");
+    // data-choice-label: la pregunta de un grupo de pestañas en fila (la pinta el CSS delante, en su columna)
+    if (box.dataset.choiceLabel) nav.setAttribute("aria-label", box.dataset.choiceLabel);
     // La pestaña abierta se recuerda (por página y grupo de pestañas) para que F5 vuelva a ella
     var boxes = document.querySelectorAll(".js-tabs");
     var memoryKey = "sw-tab:" + location.pathname + ":" + Array.prototype.indexOf.call(boxes, box);
@@ -584,6 +630,12 @@
         }
         b.appendChild(dot);
       }
+      // Un icono delante (data-tab-icon: un id de _icons.html), en las pestañas con aspecto de tarjeta
+      var tabIcon = panel.getAttribute("data-tab-icon");
+      if (tabIcon) {
+        b.classList.add("has-icon");
+        b.insertBefore(window.SW.icon(tabIcon, "icon"), b.firstChild);
+      }
       var note = panel.getAttribute("data-tab-note");
       if (note) {
         var line = document.createElement("span");
@@ -619,7 +671,9 @@
       panel.classList.add("is-tab");
     });
     box.insertBefore(nav, box.firstChild);
-    box.classList.add("tabs-side");      // en columna a la izquierda (css/admin/05-pestanas.css); sin JS, los fieldsets uno tras otro
+    // En columna a la izquierda (css/admin/05-pestanas.css); con data-tabs-row, en fila como un selector (los ejemplos
+    // de Red y HTTPS, dentro de una tarjeta). Sin JS, los fieldsets uno tras otro
+    if (!box.hasAttribute("data-tabs-row")) box.classList.add("tabs-side");
     // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
     // rejilla, en su segunda fila (css/admin/05-pestanas.css). También la de la ficha de una persona (data-user-save, user-form.js)
     var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-user-save]");

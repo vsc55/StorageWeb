@@ -533,7 +533,8 @@
     b.addEventListener("click", function () {
       var src = document.querySelector(b.dataset.copy);
       if (!src) return;
-      window.SW.copy(src.value).then(function (ok) {
+      // Un campo (su valor) o un bloque de texto, p. ej. un <pre> de configuración (su texto)
+      window.SW.copy(src.value !== undefined ? src.value : src.textContent).then(function (ok) {
         if (!ok) return;
         var text = b.lastChild && b.lastChild.nodeType === 3 ? b.lastChild : null;   // con icono: solo el texto
         if (text) text.textContent = t("Copied"); else b.textContent = t("Copied");

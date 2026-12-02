@@ -185,7 +185,14 @@ def _trash() -> dict:
 
 
 def _network() -> dict:
-    return {"network": {"public_url": request.form.get("public_url", "").strip()}}
+    found = {"public_url": request.form.get("public_url", "").strip()}
+    # Los del proxy solo se enseñan con server.behind_proxy: si no llegan (sin proxy), se quedan como están
+    if "proxy_hops" in request.form:
+        found["proxy_hops"] = form_int("proxy_hops", "network.proxy_hops", _("Chained proxies"))
+    if "trusted_proxies" in request.form:
+        # Una por línea o separadas por comas; el loader las valida y las deja como red (10.0.0.1 → 10.0.0.1/32)
+        found["trusted_proxies"] = split_list(request.form["trusted_proxies"])
+    return {"network": found}
 
 
 def _security() -> dict:

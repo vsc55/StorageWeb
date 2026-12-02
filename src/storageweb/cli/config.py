@@ -35,7 +35,7 @@ def cmd_check_config(cfg, conn, args):
         (_("Homes"), locations.where(cfg, cfg["storage"]["home_location"], cfg["storage"]["home_template"])),
         (_("Language"), cfg["default_locale"]),
         (_("Public URL"), cfg["network"]["public_url"] or _("(host of each request)")),
-        (_("Proxy"), _("yes, %(hops)s hop(s)", hops=cfg["server"]["proxy_hops"]) if cfg["server"]["behind_proxy"]
+        (_("Proxy"), _("yes, %(hops)s hop(s)", hops=cfg["network"]["proxy_hops"]) if cfg["server"]["behind_proxy"]
          else _("no")),
         (_("Sign-in"), " ".join(f"{m.key}={m.enabled(cfg)}" for m in providers.methods())),
     ]

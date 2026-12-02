@@ -265,3 +265,8 @@ mark.sw-dev-hit.is-current { background: #fbbf24; color: #111827; }
 .sw-dev-nest { border-collapse: collapse; margin: 2px 0; }
 .sw-dev-nest th, .sw-dev-nest td { border: 1px solid #2b3648; padding: 1px 6px; text-align: left; vertical-align: top; white-space: nowrap; }
 .sw-dev-nest th { color: #9ca3af; font-weight: 600; background: #0b1220; }
+/* Proxy inverso simulado (pestaña «Proxy inverso»): los campos de las direcciones y el aviso de un error */
+.sw-dev-input { min-width: 0; width: 150px; padding: 3px 7px; border: 1px solid #2b3648; border-radius: 6px; background: #0f141c;
+  color: #e5e7eb; font: 12px ui-monospace, Consolas, monospace; }
+.sw-dev-input:focus { outline: 1px solid #60a5fa; border-color: #60a5fa; }
+.sw-dev-warn { color: #fbbf24; }

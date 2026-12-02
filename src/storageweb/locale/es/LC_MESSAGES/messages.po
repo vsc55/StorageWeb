@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 18:54+0100\n"
+"POT-Creation-Date: 2026-12-02 21:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1648,6 +1648,7 @@ msgstr "Esa ruta no es válida."
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile.py
+#: storageweb/web/views/settings/common.py
 msgid "Share links"
 msgstr "Enlaces para compartir"
 
@@ -1732,14 +1733,14 @@ msgid_plural "%(num)s changes made"
 msgstr[0] "%(num)s cambio hecho"
 msgstr[1] "%(num)s cambios hechos"
 
-#: storageweb/core/maintenance.py
+#: storageweb/core/maintenance.py storageweb/core/network.py
 #, python-format
 msgid "%(num)s to look at"
 msgid_plural "%(num)s to look at"
 msgstr[0] "%(num)s para revisar"
 msgstr[1] "%(num)s para revisar"
 
-#: storageweb/core/maintenance.py storageweb/web/views/settings/system.py
+#: storageweb/core/maintenance.py storageweb/core/network.py storageweb/web/views/settings/system.py
 #, python-format
 msgid "%(num)s problem"
 msgid_plural "%(num)s problems"
@@ -1876,12 +1877,20 @@ msgid "%(name)s (copy %(num)s)"
 msgstr "%(name)s (copia %(num)s)"
 
 #: storageweb/core/network.py
+msgid "The user's address is the real one"
+msgstr "La dirección del usuario es la real"
+
+#: storageweb/core/network.py
 msgid ""
 "The request carries X-Forwarded-* headers but server.behind_proxy is disabled: they are ignored, "
 "so the client address and the scheme are those of the proxy."
 msgstr ""
 "La petición trae cabeceras X-Forwarded-* pero server.behind_proxy está desactivado: se ignoran, "
 "así que la dirección del cliente y el esquema son los del proxy."
+
+#: storageweb/core/network.py
+msgid "If there is a reverse proxy in front, set server.behind_proxy to true in config.json and restart."
+msgstr "Si hay un proxy inverso delante, pon server.behind_proxy a true en config.json y reinicia."
 
 #: storageweb/core/network.py
 msgid ""
@@ -1901,6 +1910,84 @@ msgstr ""
 "dirección. Escucha en 127.0.0.1."
 
 #: storageweb/core/network.py
+msgid ""
+"Check that the proxy sends X-Forwarded-For and that it connects from one of the trusted proxies "
+"(Proxy and HTTPS tab)."
+msgstr ""
+"Comprueba que el proxy envía X-Forwarded-For y que conecta desde uno de los proxies de confianza "
+"(pestaña Proxy y HTTPS)."
+
+#: storageweb/core/network.py
+#, python-format
+msgid ""
+"With %(hops)s chained proxies the user's address is taken to be %(taken)s, which looks like a "
+"proxy; with %(suggested)s it would be %(real)s."
+msgstr ""
+"Con %(hops)s proxies encadenados se toma como dirección del usuario %(taken)s, que parece un "
+"proxy; con %(suggested)s sería %(real)s."
+
+#: storageweb/core/network.py
+#, python-format
+msgid "Set Chained proxies to %(num)s (Proxy and HTTPS tab) and save: it applies without restarting."
+msgstr "Pon %(num)s en Proxies encadenados (pestaña Proxy y HTTPS) y guarda: se aplica sin reiniciar."
+
+#: storageweb/core/network.py
+#, python-format
+msgid "%(ip)s, after %(num)s proxy."
+msgid_plural "%(ip)s, after %(num)s proxies."
+msgstr[0] "%(ip)s, tras %(num)s proxy."
+msgstr[1] "%(ip)s, tras %(num)s proxies."
+
+#: storageweb/core/network.py
+msgid "Without a proxy in front: the address is that of whoever connects."
+msgstr "Sin proxy delante: la dirección es la de quien conecta."
+
+#: storageweb/core/network.py
+msgid "The proxy is trusted"
+msgstr "El proxy es de confianza"
+
+#: storageweb/core/network.py
+#, python-format
+msgid "It connects from %(peer)s, one of the trusted proxies: its headers are accepted."
+msgstr "Conecta desde %(peer)s, uno de los proxies de confianza: se aceptan sus cabeceras."
+
+#: storageweb/core/network.py
+#, python-format
+msgid ""
+"This request comes from %(peer)s, which is not one of the trusted proxies: its X-Forwarded-* "
+"headers are removed."
+msgstr ""
+"Esta petición viene de %(peer)s, que no es uno de los proxies de confianza: se le quitan las "
+"cabeceras X-Forwarded-*."
+
+#: storageweb/core/network.py
+#, python-format
+msgid "If %(peer)s is your proxy, add it to Trusted proxies (Proxy and HTTPS tab)."
+msgstr "Si %(peer)s es tu proxy, añádelo a Proxies de confianza (pestaña Proxy y HTTPS)."
+
+#: storageweb/core/network.py
+msgid "Nobody arrives without the proxy"
+msgstr "Nadie llega sin pasar por el proxy"
+
+#: storageweb/core/network.py
+#, python-format
+msgid "StorageWeb listens on %(host)s: from outside it is only reached through the proxy."
+msgstr "StorageWeb escucha en %(host)s: desde fuera solo se llega por el proxy."
+
+#: storageweb/core/network.py
+#, python-format
+msgid ""
+"StorageWeb listens on %(host)s: it can be reached without the proxy, but only the trusted proxies"
+" can say who the user is."
+msgstr ""
+"StorageWeb escucha en %(host)s: se puede llegar sin el proxy, pero solo los proxies de confianza "
+"pueden decir quién es el usuario."
+
+#: storageweb/core/network.py storageweb/web/templates/admin/settings/system.html
+msgid "Public address"
+msgstr "Dirección pública"
+
+#: storageweb/core/network.py
 #, python-format
 msgid ""
 "There is no public address: external URLs use the host of each request (%(base)s now). Set it if "
@@ -1908,6 +1995,14 @@ msgid ""
 msgstr ""
 "No hay dirección pública: las URLs externas usan el host de cada petición (ahora %(base)s). "
 "Defínela si se puede entrar por más de un nombre."
+
+#: storageweb/core/network.py
+msgid "Set it in the Public name tab."
+msgstr "Ponla en la pestaña Nombre público."
+
+#: storageweb/core/network.py
+msgid "It arrives as HTTPS"
+msgstr "Llega como HTTPS"
 
 #: storageweb/core/network.py
 msgid ""
@@ -1918,9 +2013,34 @@ msgstr ""
 "-Forwarded-Proto o server.behind_proxy está desactivado."
 
 #: storageweb/core/network.py
+msgid "The application sees this request as HTTPS."
+msgstr "La aplicación ve esta petición como HTTPS."
+
+#: storageweb/core/network.py
+msgid "The name matches the public one"
+msgstr "El nombre coincide con el público"
+
+#: storageweb/core/network.py
 #, python-format
 msgid "You are using %(host)s; the public address is %(public)s."
 msgstr "Estás entrando por %(host)s; la dirección pública es %(public)s."
+
+#: storageweb/core/network.py
+msgid ""
+"Normal if you are on the server itself. If not, check that the proxy keeps the Host or sends X"
+"-Forwarded-Host."
+msgstr ""
+"Normal si entras desde el propio servidor. Si no, comprueba que el proxy conserva el Host o envía"
+" X-Forwarded-Host."
+
+#: storageweb/core/network.py
+#, python-format
+msgid "This request arrives through %(host)s."
+msgstr "Esta petición llega por %(host)s."
+
+#: storageweb/core/network.py
+msgid "The public address is HTTPS"
+msgstr "La dirección pública es HTTPS"
 
 #: storageweb/core/network.py
 msgid ""
@@ -1929,6 +2049,10 @@ msgid ""
 msgstr ""
 "La dirección pública no es HTTPS: Entra ID solo acepta direcciones de vuelta HTTPS y las "
 "contraseñas viajan sin cifrar."
+
+#: storageweb/core/network.py
+msgid "The session cookie is secure"
+msgstr "La cookie de la sesión es segura"
 
 #: storageweb/core/network.py
 msgid ""
@@ -1943,8 +2067,31 @@ msgid "session.cookie_secure is disabled: enable it in production (config.json).
 msgstr "session.cookie_secure está desactivado: actívalo en producción (config.json)."
 
 #: storageweb/core/network.py
+msgid "session.cookie_secure is on: the session only travels over HTTPS."
+msgstr "session.cookie_secure está activado: la sesión solo viaja por HTTPS."
+
+#: storageweb/core/network.py
 msgid "The proxy, the scheme and the public address match."
 msgstr "El proxy, el esquema y la dirección pública coinciden."
+
+#: storageweb/core/network.py storageweb/web/templates/admin/settings/network.html
+msgid "Not set"
+msgstr "Sin poner"
+
+#: storageweb/core/network.py storageweb/web/views/settings/system.py
+msgid "No problems"
+msgstr "Sin problemas"
+
+#: storageweb/core/network.py
+#, python-format
+msgid "Behind a proxy · %(num)s hop"
+msgid_plural "Behind a proxy · %(num)s hops"
+msgstr[0] "Detrás de un proxy · %(num)s salto"
+msgstr[1] "Detrás de un proxy · %(num)s saltos"
+
+#: storageweb/core/network.py
+msgid "Without a proxy"
+msgstr "Sin proxy"
 
 #: storageweb/core/network.py
 msgid "Review the network"
@@ -5045,6 +5192,15 @@ msgstr "«Por página» de serie"
 msgid "Name users type in the browser"
 msgstr "Nombre que escriben los usuarios en el navegador"
 
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/views/settings/forms.py
+msgid "Chained proxies"
+msgstr "Proxies encadenados"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
+msgid "Trusted proxies"
+msgstr "Proxies de confianza"
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
 msgid "Personal folder template"
 msgstr "Plantilla de carpeta personal"
@@ -6983,6 +7139,7 @@ msgid "Anyone with this link can open it:"
 msgstr "Cualquiera con este enlace puede abrirlo:"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
+#: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/mfa_codes.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Copy"
@@ -7184,6 +7341,23 @@ msgid "Added: save to keep it"
 msgstr "Añadido: guarda para conservarlo"
 
 #: storageweb/web/js_messages.py
+msgid "Changed: save to keep it"
+msgstr "Cambiado: guarda para conservarlo"
+
+#: storageweb/web/js_messages.py
+msgid "One less"
+msgstr "Uno menos"
+
+#: storageweb/web/js_messages.py
+msgid "One more"
+msgstr "Uno más"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(value)s is not an IP address or network"
+msgstr "%(value)s no es una dirección IP ni una red"
+
+#: storageweb/web/js_messages.py
 msgid "Checking…"
 msgstr "Comprobando…"
 
@@ -7196,7 +7370,7 @@ msgstr "Nada con «%(query)s»."
 msgid "default (save to apply)"
 msgstr "predeterminado (guarda para aplicarlo)"
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/network.html
 msgid "here"
 msgstr "aquí"
 
@@ -10242,7 +10416,7 @@ msgstr "Lo fija una variable de entorno: no se puede cambiar aquí."
 msgid "Set in config.json: it cannot be changed here. Remove it from the file to edit it from the web."
 msgstr "Fijado en config.json: no se puede cambiar aquí. Quítalo del fichero para editarlo desde la web."
 
-#: storageweb/web/templates/admin/_page.html
+#: storageweb/web/templates/admin/_page.html storageweb/web/templates/admin/settings/network.html
 msgid "environment"
 msgstr "entorno"
 
@@ -12599,10 +12773,12 @@ msgid "Not available on this server."
 msgstr "No disponible en este servidor."
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/network.html
 msgid "Fine"
 msgstr "Bien"
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/network.html
 msgid "Worth a look"
 msgstr "A tener en cuenta"
 
@@ -13890,6 +14066,32 @@ msgid "Public name (FQDN)"
 msgstr "Nombre público (FQDN)"
 
 #: storageweb/web/templates/admin/settings/network.html
+msgid "Resulting address"
+msgstr "Dirección resultante"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "(the host of each request: %(base)s now)"
+msgstr "(el host de cada petición: ahora %(base)s)"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Scheme"
+msgstr "Esquema"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "This request"
+msgstr "Esta petición"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "arrives through it"
+msgstr "llega por ella"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "arrives through %(host)s"
+msgstr "llega por %(host)s"
+
+#: storageweb/web/templates/admin/settings/network.html
 #, python-format
 msgid ""
 "Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: "
@@ -13902,9 +14104,8 @@ msgstr ""
 " %(base)s)."
 
 #: storageweb/web/templates/admin/settings/network.html
-#, python-format
-msgid "Resulting address: %(url)s"
-msgstr "Dirección resultante: %(url)s"
+msgid "Where it is used"
+msgstr "Dónde se usa"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "Check"
@@ -13913,6 +14114,70 @@ msgstr "Comprobar"
 #: storageweb/web/templates/admin/settings/network.html
 msgid "Check of this request"
 msgstr "Comprobación de esta petición"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Checks"
+msgstr "Comprobaciones"
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Problems"
+msgstr "Problemas"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "X-Forwarded-For chain"
+msgstr "Cadena de X-Forwarded-For"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "connects (last proxy)"
+msgstr "conecta (el último proxy)"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "the user"
+msgstr "el usuario"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "proxy"
+msgstr "proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "taken now · the real one"
+msgstr "la que se toma · la real"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "taken now"
+msgstr "la que se toma ahora"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "the real one"
+msgstr "la real"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid ""
+"From left to right, where the request went through. StorageWeb trusts as many values from the "
+"right as Chained proxies (%(num)s now) and takes the one before them as the user's address."
+msgstr ""
+"De izquierda a derecha, por dónde ha pasado la petición. StorageWeb se fía de tantos valores por "
+"la derecha como Proxies encadenados (ahora %(num)s) y toma como dirección del usuario el anterior"
+" a ellos."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Chained proxies is set in config.json or the environment: change it there and restart."
+msgstr "Proxies encadenados lo fija config.json o el entorno: cámbialo allí y reinicia."
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "Use %(num)s"
+msgstr "Usar %(num)s"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "It goes to Chained proxies (Proxy and HTTPS): save to apply it, without restarting."
+msgstr "Va a Proxies encadenados (Proxy y HTTPS): guarda para aplicarlo, sin reiniciar."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "What arrives in the headers"
+msgstr "Lo que llega en las cabeceras"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "The application sees"
@@ -13932,8 +14197,38 @@ msgid "Proxy and HTTPS"
 msgstr "Proxy y HTTPS"
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Reverse proxy and HTTPS (config.json, requires restarting)"
-msgstr "Proxy inverso y HTTPS (config.json, requiere reiniciar)"
+msgid "Reverse proxy and HTTPS"
+msgstr "Proxy inverso y HTTPS"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "on restart"
+msgstr "al reiniciar"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "when saving"
+msgstr "al guardar"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Add an address or network…"
+msgstr "Añadir una dirección o red…"
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Setting"
+msgstr "Ajuste"
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Value"
+msgstr "Valor"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Changed in"
+msgstr "Se cambia en"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Applies"
+msgstr "Se aplica"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""
@@ -13945,9 +14240,22 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
+msgid "Behind a proxy"
+msgstr "Detrás de un proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html
 msgid "Yes"
 msgstr "Sí"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Listens on"
+msgstr "Escucha en"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Secure cookie"
+msgstr "Cookie segura"
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
@@ -13956,12 +14264,177 @@ msgid "No"
 msgstr "No"
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Example for nginx with these values"
-msgstr "Ejemplo para nginx con estos valores"
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Maximum per request"
+msgstr "Máximo por petición"
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Example for Apache 2.4 with these values"
-msgstr "Ejemplo para Apache 2.4 con estos valores"
+msgid ""
+"How many reverse proxies there are in front: nginx alone = 1; a CDN or a load balancer plus nginx"
+" = 2. It decides which X-Forwarded-For value is the user's address: the Check tab says whether it"
+" fits this request."
+msgstr ""
+"Cuántos proxies inversos hay delante: nginx solo = 1; una CDN o un balanceador más nginx = 2. "
+"Decide qué valor de X-Forwarded-For es la dirección del usuario: la pestaña Comprobar dice si "
+"cuadra con esta petición."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"Addresses or networks. The X-Forwarded-* headers are accepted only from these; they are removed "
+"from everyone else, so nobody can claim to be another address. If you know your proxy's exact "
+"address, put only that."
+msgstr ""
+"Direcciones o redes. Las cabeceras X-Forwarded-* solo se aceptan de estas; a las demás se les "
+"quitan, así que nadie puede hacerse pasar por otra dirección. Si sabes la dirección exacta de tu "
+"proxy, pon solo esa."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"The ones that apply when saving can be locked: set them in config.json or in the environment so "
+"that only whoever manages the server can change them."
+msgstr ""
+"Los que se aplican al guardar se pueden bloquear: ponlos en config.json o en el entorno para que "
+"solo quien administra el servidor pueda cambiarlos."
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid "Without a proxy: browsers reach StorageWeb directly (%(addr)s)."
+msgstr "Sin proxy: los navegadores llegan directos a StorageWeb (%(addr)s)."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "There is no HTTPS: passwords and files travel unencrypted."
+msgstr "No hay HTTPS: las contraseñas y los archivos viajan sin cifrar."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "The session cookie cannot be secure."
+msgstr "La cookie de la sesión no puede ser segura."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"It is fine for testing on this computer; to use it on the network, put it behind a proxy (how, in"
+" «Set up the proxy»)."
+msgstr ""
+"Sirve para probar en este equipo; para usarlo en la red, ponlo detrás de un proxy (cómo, en "
+"«Configurar el proxy»)."
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Listening on"
+msgstr "Escucha"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "without «ports:»: it is only reached through Traefik"
+msgstr "sin «ports:»: solo se llega a través de Traefik"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Enable it in StorageWeb"
+msgstr "Actívalo en StorageWeb"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only "
+"travels over HTTPS."
+msgstr ""
+"Para que StorageWeb crea las cabeceras del proxy (la dirección del usuario, HTTPS) y la cookie "
+"viaje solo por HTTPS."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "the variables of the storageweb service (they win over config.json)"
+msgstr "las variables del servicio storageweb (ganan a config.json)"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "added to what it already has; then restart the service"
+msgstr "se suma a lo que ya tenga; después, reinicia el servicio"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "macOS: start storageweb serve again (there is no system service)"
+msgstr "macOS: vuelve a lanzar storageweb serve (no hay servicio del sistema)"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Check it"
+msgstr "Compruébalo"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid ""
+"Open it through %(url)s and look at the Check tab: it says whether the proxy, HTTPS and the "
+"user's address fit."
+msgstr ""
+"Entra por %(url)s y mira la pestaña Comprobar: dice si el proxy, HTTPS y la dirección del usuario"
+" encajan."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "With your values: the public name, the port and the maximum size."
+msgstr "Con tus valores: el nombre público, el puerto y el tamaño máximo."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "The proxy configuration, with these values"
+msgstr "La configuración del proxy, con estos valores"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "nginx, Apache, Caddy or Traefik: each file, where it goes and the command."
+msgstr "nginx, Apache, Caddy o Traefik: cada fichero, dónde va y el comando."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Putting it behind a proxy"
+msgstr "Ponerlo detrás de un proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "To have HTTPS: set up the proxy, enable it in StorageWeb and check it, step by step."
+msgstr "Para tener HTTPS: configura el proxy, actívalo en StorageWeb y compruébalo, paso a paso."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Set up the proxy"
+msgstr "Configurar el proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "How to do it"
+msgstr "Cómo hacerlo"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Without a proxy: also how to enable it"
+msgstr "Sin proxy: también cómo activarlo"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid ""
+"With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s "
+"MB). Choose how you run it and which proxy; the steps follow."
+msgstr ""
+"Con tus valores: el nombre público (%(host)s), el puerto (%(port)s) y el tamaño máximo (%(mb)s "
+"MB). Elige cómo lo ejecutas y qué proxy; salen los pasos."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "How do you run it?"
+msgstr "¿Cómo lo ejecutas?"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "configured with config.json"
+msgstr "se configura con config.json"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Installed on the computer"
+msgstr "Instalado en el equipo"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Which proxy?"
+msgstr "¿Qué proxy?"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "the most common"
+msgstr "el más habitual"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Configure the proxy"
+msgstr "Configura el proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "on the proxy server"
+msgstr "en el servidor del proxy"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "if you already use it for other sites"
+msgstr "si ya lo usas para otras webs"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""
@@ -13974,8 +14447,14 @@ msgstr ""
 "packaging/apache/storageweb.conf)."
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Example for Caddy (automatic certificate)"
-msgstr "Ejemplo para Caddy (certificado automático)"
+msgid "automatic certificate, also on Windows"
+msgstr "certificado automático, también en Windows"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "on the proxy server (Windows: next to caddy.exe; macOS with Homebrew: /opt/homebrew/etc/Caddyfile)"
+msgstr ""
+"en el servidor del proxy (Windows: junto a caddy.exe; macOS con Homebrew: "
+"/opt/homebrew/etc/Caddyfile)"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""
@@ -13990,8 +14469,20 @@ msgstr ""
 "forma de tener HTTPS en Windows; con Docker, packaging/docker/compose.caddy.yaml."
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "Example for Traefik in Docker (labels of the StorageWeb container)"
-msgstr "Ejemplo para Traefik en Docker (etiquetas del contenedor de StorageWeb)"
+msgid "configured with compose.yaml"
+msgstr "se configura con compose.yaml"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "With Docker"
+msgstr "Con Docker"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "another container · automatic certificate"
+msgstr "otro contenedor · certificado automático"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "the labels of the storageweb service"
+msgstr "las etiquetas del servicio storageweb"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""
@@ -14002,6 +14493,35 @@ msgstr ""
 "Traefik necesita además los puntos de entrada web y websecure, el resolvedor de certificados "
 "«le», readTimeout=0 para las subidas grandes por la unidad de red y los caracteres codificados "
 "permitidos: el fichero completo es packaging/docker/compose.traefik.yaml, en el repositorio."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "for the caddy service, next to compose.yaml"
+msgstr "para el servicio caddy, junto a compose.yaml"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid ""
+"A complete compose with Caddy, the volumes and the certificate is "
+"packaging/docker/compose.caddy.yaml in the repository."
+msgstr ""
+"Un compose completo con Caddy, los volúmenes y el certificado está en "
+"packaging/docker/compose.caddy.yaml del repositorio."
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "in front of the published port"
+msgstr "delante del puerto publicado"
+
+#: storageweb/web/templates/admin/settings/network.html
+msgid "nginx on the host"
+msgstr "nginx del equipo"
+
+#: storageweb/web/templates/admin/settings/network.html
+#, python-format
+msgid ""
+"on the computer that runs Docker; publish the port only on 127.0.0.1 (ports: "
+"\"127.0.0.1:%(port)s:%(port)s\")"
+msgstr ""
+"en el equipo que ejecuta Docker; publica el puerto solo en 127.0.0.1 (ports: "
+"\"127.0.0.1:%(port)s:%(port)s\")"
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -15636,18 +16156,6 @@ msgid "Your address"
 msgstr "Tu dirección"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Problems"
-msgstr "Problemas"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Public address"
-msgstr "Dirección pública"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Behind a proxy"
-msgstr "Detrás de un proxy"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Components"
 msgstr "Componentes"
 
@@ -15715,16 +16223,8 @@ msgid "Startup (config.json or environment only, requires restarting the service
 msgstr "Arranque (solo config.json o entorno; requiere reiniciar el servicio)"
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Listening on"
-msgstr "Escucha"
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Settings profile"
 msgstr "Perfil de ajustes"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Maximum per request"
-msgstr "Máximo por petición"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Configuration file"
@@ -15788,14 +16288,6 @@ msgstr "Desde la web"
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Environment"
 msgstr "Entorno"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Setting"
-msgstr "Ajuste"
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Value"
-msgstr "Valor"
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Origin"
@@ -17198,6 +17690,23 @@ msgstr ""
 "Configura primero tu propia verificación en dos pasos (Mi perfil → Seguridad): esta política "
 "también te la exigiría a ti."
 
+#: storageweb/web/views/settings/common.py
+msgid "Notifications (email, Teams, Telegram)"
+msgstr "Avisos (correo, Teams, Telegram)"
+
+#: storageweb/web/views/settings/common.py
+msgid "VS Code extension"
+msgstr "Extensión de VS Code"
+
+#: storageweb/web/views/settings/common.py
+#, python-format
+msgid "Return address of %(name)s"
+msgstr "Dirección de vuelta de %(name)s"
+
+#: storageweb/web/views/settings/common.py
+msgid "Passkeys (their domain)"
+msgstr "Llaves de acceso (su dominio)"
+
 #: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
 msgstr ""
@@ -18000,10 +18509,6 @@ msgstr "Esquema %(have)s, se espera el %(want)s"
 #, python-format
 msgid "%(ok)s of %(total)s fine"
 msgstr "%(ok)s de %(total)s bien"
-
-#: storageweb/web/views/settings/system.py
-msgid "No problems"
-msgstr "Sin problemas"
 
 #: storageweb/web/views/settings/system.py
 msgid "No config.json"

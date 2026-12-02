@@ -104,11 +104,6 @@ DEFAULTS: dict = {
         "threads": 8,
         # True si hay un proxy inverso (nginx) delante que envía X-Forwarded-*
         "behind_proxy": True,
-        # Número de proxies encadenados delante (nginx = 1; CDN + nginx = 2)
-        "proxy_hops": 1,
-        # De quién se aceptan las cabeceras X-Forwarded-* (web/proxy.py): el propio equipo y las redes privadas (donde
-        # suele estar el proxy, también en Docker). A quien conecte directamente desde otra dirección se le quitan
-        "trusted_proxies": ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_upload_mb": 2048,
         # El identificador de este servidor (core/identity.py): vacío = uno al azar, guardado en la base de datos
@@ -126,6 +121,12 @@ DEFAULTS: dict = {
     # para las URLs externas: la de vuelta de Entra ID y la de salida. Vacío = el host de cada petición.
     "network": {
         "public_url": "",
+        # Con server.behind_proxy: número de proxies encadenados delante (nginx = 1; CDN + nginx = 2). Se puede
+        # cambiar desde la web sin reiniciar (web/proxy.py lo toma en cada petición)
+        "proxy_hops": 1,
+        # De quién se aceptan las cabeceras X-Forwarded-* (web/proxy.py): el propio equipo y las redes privadas (donde
+        # suele estar el proxy, también en Docker). A quien conecte directamente desde otra dirección se le quitan
+        "trusted_proxies": ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"],
     },
     "session": {
         "lifetime_hours": 8,

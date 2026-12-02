@@ -94,7 +94,7 @@ flowchart LR
 | Traefik | `encodedCharacters.allowEncodedPercent`, `…QuestionMark`, `…Hash`, `…Semicolon` | Los nombres de archivo con `%`, `?`, `#` o `;` llegan codificados (`%25`, `%3F`, `%23`, `%3B`). Desde Traefik 3.6.4, según la versión, se rechazan por defecto con un 400. StorageWeb valida cada ruta por su cuenta. |
 | Traefik | `certificatesResolvers.le` | El certificado de Let's Encrypt, guardado en el volumen `traefik-certs`. |
 | Traefik | `providers.docker.exposedByDefault=false` | Solo se publica lo que tiene `traefik.enable=true`. |
-| StorageWeb | sin `ports:` | Solo se llega a través de Traefik. Con `behind_proxy`, las cabeceras `X-Forwarded-*` solo se aceptan de `server.trusted_proxies` (de serie, redes privadas: las de Docker lo son), pero publicar el puerto en la red de la oficina dejaría a cualquiera de ella falsear su IP. |
+| StorageWeb | sin `ports:` | Solo se llega a través de Traefik. Con `behind_proxy`, las cabeceras `X-Forwarded-*` solo se aceptan de `network.trusted_proxies` (de serie, redes privadas: las de Docker lo son), pero publicar el puerto en la red de la oficina dejaría a cualquiera de ella falsear su IP. |
 | StorageWeb | `STORAGEWEB_PUBLIC_URL` | El nombre público, para las direcciones que salen hacia fuera (Entra ID). |
 | Etiqueta | `headers.customrequestheaders.X-Forwarded-Prefix=` | La subruta solo la dice el proxy: vacía, se quita la que mande el cliente. `X-Forwarded-For`, `-Proto` y `-Host` ya los sustituye Traefik, que por defecto no se fía de los del cliente. |
 | Etiqueta | `loadbalancer.server.port=8080` | El puerto del contenedor. |
