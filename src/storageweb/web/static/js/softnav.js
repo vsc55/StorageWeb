@@ -204,10 +204,23 @@
             opened[d.id || "#" + i] = d.open;
           });
         }
+        // Las zonas con su propia barra de desplazamiento (data-keep-scroll, por su id): «page» se queda donde estaba al
+        // recargar la misma página (la lista del explorador al ponerse al día); «always», también al ir a otra (el
+        // árbol de carpetas). La ventana ya se conserva sola
+        var scrolled = {};
+        Array.prototype.forEach.call(document.querySelectorAll(".app-main [data-keep-scroll][id]"), function (el) {
+          if (opts.keepScroll || el.getAttribute("data-keep-scroll") === "always") {
+            scrolled[el.id] = [el.scrollTop, el.scrollLeft];
+          }
+        });
         // Pone la página nueva; devuelve la promesa de que sus scripts ya la montaron
         function apply() {
           var node = swap(doc);
           if (!node) { location.href = final; return null; }
+          Object.keys(scrolled).forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && el.hasAttribute("data-keep-scroll")) { el.scrollTop = scrolled[id][0]; el.scrollLeft = scrolled[id][1]; }
+          });
           if (opened) {
             Array.prototype.forEach.call(node.querySelectorAll("details"), function (d, i) {
               var was = opened[d.id || "#" + i];

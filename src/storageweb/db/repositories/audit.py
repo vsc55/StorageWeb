@@ -7,7 +7,7 @@ from collections.abc import Callable
 from sqlite3 import Connection
 
 from ..connection import now_iso
-from ... import audit_levels, metrics, siem
+from ... import audit_levels, changes, metrics, siem
 
 _log = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
             (ts, username, action, target, ip, detail, level),
         )
         conn.commit()
+        changes.bump(changes.AUDIT)     # la página de la auditoría abierta se pone al día sola (web/live.py)
     except sqlite3.Error:
         _log.exception("No se pudo escribir en audit_log")
     for listener in LISTENERS:

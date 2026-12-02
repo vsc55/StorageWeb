@@ -9,6 +9,9 @@
                                       tools_id='audit-tools') }}{% endmacro %}
 
 {% block admin_content %}
+{# Se pone al día sola con lo que se va guardando (static/js/live.js; changes.AUDIT): sin recargar, o «Actualizar»
+   si se está escribiendo en un filtro #}
+{% include "_live.html" %}
 <div class="page-head"><h1>{{ _("Audit") }}</h1>
   {# Limpiar ya lo que pasa de la retención (la tarea «Retención de la auditoría» lo hace cada día) #}
   <span class="page-head-actions">

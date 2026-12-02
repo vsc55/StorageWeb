@@ -420,6 +420,25 @@ def test_audit_page_filters(app, admin):
     assert "nadie" not in visible(html)            # (el catálogo de textos de JavaScript dice «Nadie coincide…»)
 
 
+def test_audit_page_updates_itself(app, admin):
+    """La auditoría abierta se pone al día sola (static/js/live.js): vigila «audit», cuya versión cambia al guardarse
+    una entrada nueva (y no al mirarla)."""
+    import json
+    import re
+
+    from storageweb import changes
+    client, _ = admin
+    html = client.get("/admin/audit").get_data(as_text=True)
+    cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
+    assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
+    ask = lambda: client.get(cfg["url"], query_string={"w": cfg["ids"]}).get_json()["v"]   # noqa: E731
+    before = ask()
+    client.get("/admin/audit")                                   # mirarla no la cambia
+    assert ask() == before
+    login(app.test_client(), "nadie", "x")                       # un intento fallido: una entrada nueva
+    assert ask() != before
+
+
 def test_audit_pagination(app, admin):
     from storageweb.db.repositories import audit as audit_repo
     client, _ = admin

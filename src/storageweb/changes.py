@@ -6,7 +6,7 @@ Un contador en la memoria del proceso: cada cambio sube un número de secuencia 
 * los backends (``core/backends/base.py``) al escribir: crear una carpeta, guardar un archivo, borrar, mover o
   copiar —venga de la web, de WebDAV (la extensión de VS Code), de la API o de un trabajo—, en la carpeta donde pasa
   y en el elemento mismo;
-* los repositorios de la papelera y de *Recientes*, al cambiar sus filas;
+* los repositorios de la papelera y de *Recientes*, al cambiar sus filas, y el de la auditoría, al guardar una;
 * :func:`scan`, para lo que se cambia **fuera** de StorageWeb (en el disco, directamente): compara de vez en cuando
   los nombres, tamaños y fechas de una carpeta de disco local con los de la vez anterior.
 
@@ -31,6 +31,7 @@ MAX_TRACKED = 50_000               # identificadores que se recuerdan (los más 
 
 TRASH = "trash"                    # la papelera (cualquier cambio de sus filas)
 RECENT = "recent"                  # los recientes de todos (mover o borrar algo los toca a todos)
+AUDIT = "audit"                    # la auditoría (cada entrada que se guarda; purgarla también deja una)
 
 
 def recent_of(user_id) -> str:

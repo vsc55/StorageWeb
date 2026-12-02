@@ -135,3 +135,11 @@ def test_the_full_list_opens_when_there_is_something_to_look_at(app, admin):
                               {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert 'id="advisories-all">' in html                                   # cerrada: nada que mirar
+    # Una más nueva que no se puede instalar: «al día», con la última aparte y quién la bloquea
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "rows": [{
+            **row, "name": "python-dateutil", "state": "current", "installed": "2.9.0.post0", "latest": "2.9.0.post0",
+            "newest": "4.0.0", "blocked": [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]}]})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    assert "la 4.0.0 no es compatible:" in html and "botocore pide &lt;3.0.0,&gt;=2.1" in html
+    assert "<tr data-newer>" not in html

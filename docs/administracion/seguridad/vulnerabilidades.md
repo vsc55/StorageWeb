@@ -8,7 +8,7 @@ dependencias de las dependencias) y las de JavaScript que viajan con StorageWeb 
 - a [OSV.dev](https://osv.dev) si tiene **vulnerabilidades conocidas** (CVE, avisos de GitHub, PYSEC), con su gravedad
   (la publicada por la base de datos o, si no hay, la puntuación CVSS 3.x de su vector) y un enlace a cada aviso. Un
   mismo fallo con varios nombres (GHSA, PYSEC, CVE) cuenta una vez;
-- a PyPI y npm si hay una **versión más nueva**.
+- a PyPI y npm si hay una **versión más nueva**. En Python, la más nueva **que se podría instalar aquí**: final (ni previa ni de desarrollo), no retirada, para este Python y que cumple lo que piden los demás paquetes instalados (por ejemplo, `botocore` pide `python-dateutil<3.0.0`). Si la última publicada no lo es, sale debajo con quién la bloquea («la 4.0.0 no es compatible: botocore pide <3.0.0,>=2.1»).
 
 La tabla dice el **tipo** de cada biblioteca (Python o JavaScript) y se ordena por cualquier columna; la versión
 más nueva, cuando la hay, sale resaltada. La lista de todas las bibliotecas llega abierta si alguna tiene una versión

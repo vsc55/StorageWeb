@@ -8,12 +8,13 @@ from ...downloads import csv_response
 from ...forms import choice, page_of, per_page
 
 from .... import audit_levels
+from .... import changes
 from ....core import maintenance
 from ....db.repositories import audit
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
 from ...guards import admin_required, audit_event
-from ... import search
+from ... import live, search
 from . import bp
 
 
@@ -38,7 +39,8 @@ def audit_log():
                            level_filter=level or "", total=total, page=page, pages=pages, page_size=size,
                            page_sizes=sizes, sort=sort, order=order,
                            retention_days=settings()["maintenance"]["audit_retention_days"],
-                           last_purge=maintenance.state(get_db()).get("audit_purge"))
+                           last_purge=maintenance.state(get_db()).get("audit_purge"),
+                           live=live.config([changes.AUDIT]))
 
 
 @bp.route("/audit/purge", methods=["POST"])

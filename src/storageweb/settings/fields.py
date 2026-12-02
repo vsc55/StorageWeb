@@ -187,8 +187,8 @@ FIELDS: dict[str, Field] = {
         page="files",
         words="subida reanudar abandonada parte part limpieza upload resume stale"),
     "storage.live_seconds": Field(
-        doc=("Cada cuántos segundos (de 1 a 600) las páginas abiertas del explorador, *Recientes* y la papelera "
-             "preguntan si algo ha cambiado —por la web, la unidad de red (la extensión de VS Code), la API o un "
+        doc=("Cada cuántos segundos (de 1 a 600) las páginas abiertas del explorador, *Recientes*, la papelera y la "
+             "*Auditoría* preguntan si algo ha cambiado —por la web, la unidad de red (la extensión de VS Code), la API o un "
              "trabajo— y se ponen al día solas, sin recargar. Solo con la pestaña a la vista; si la persona está a "
              "medias de algo (elegidos, renombrando, un diálogo abierto), le avisa en vez de cambiarle la lista. "
              "La pregunta es mínima: no recorre carpetas. 0 = nunca."),

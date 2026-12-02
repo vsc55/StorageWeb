@@ -100,6 +100,18 @@
                    justify-content: center; color: var(--muted); }
 .details-actions { display: flex; flex-direction: column; gap: 8px; }
 
+/* --- pantallas anchas: el explorador ocupa la ventana y cada columna se desplaza por su lado (el árbol, la lista
+   —sin la barra de herramientas, que se queda arriba— y el panel de detalle); en las estrechas, la página entera --- */
+.listing-scroll { display: flex; flex-direction: column; }
+@media (min-width: 1101px) {
+  .app:has(.explorer) { height: 100vh; height: 100dvh; min-height: 0; }
+  .app:has(.explorer) .app-main { min-height: 0; overflow: hidden; }
+  .explorer > .tree, .explorer > .listing, .explorer > .details { min-height: 0; }
+  .listing-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* La tabla no es su propia caja de desplazamiento: así su cabecera (sticky) se queda arriba de la lista al bajar */
+  .listing-scroll > .table-scroll { overflow: visible; flex: 0 0 auto; }
+}
+
 /* --- pantallas medianas: el panel de detalle baja bajo la lista --- */
 @media (max-width: 1100px) {
   .explorer { flex-wrap: wrap; }

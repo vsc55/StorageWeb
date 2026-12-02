@@ -8,7 +8,10 @@
   <td>{{ r.kind or r.ecosystem }}</td>
   <td>{{ r.installed }}</td>
   <td class="nowrap" data-sort-value="{{ r.latest }}">{% if r.state == 'behind' %}<strong class="adv-newer">{{ r.latest }}</strong> <span class="badge badge-newer">{{ _("newer") }}</span>
-    {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
+    {#- La última publicada, si aquí no se puede instalar: quién lo impide (lo que pide otro paquete o el Python) #}
+    {%- if r.newest %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.newest) }}
+      {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>
   <td data-sort-value="{{ r.risk|default(r.vulns|length) }}">{% for v in r.vulns %}<div><a href="{{ v.url }}" rel="noopener noreferrer" target="_blank"><code>{{ v.id }}</code></a>
       {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score is not none and not v.published %} {{ v.score }}{% endif %}</span>{% endif %}
       {% if v.summary %}<small class="muted">{{ v.summary }}</small>{% endif %}</div>

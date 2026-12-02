@@ -31,7 +31,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .. import __version__
+import functools
+import sys
+from importlib import metadata
+
+from .. import __version__, versions
 from ..db import connect
 from ..db.repositories import audit
 from ..i18n import N_, _, ngettext, _l
@@ -209,33 +213,109 @@ def _pool(fn, items, timeout: float, on_each=None) -> dict:
 # --------------------------------------------------------------------------- versión más nueva
 
 def version_key(value: str) -> tuple | None:
-    """Una versión comparable, o ``None`` si no se puede leer (no es PEP 440: lo honrado es «no se sabe»)."""
+    """Una versión comparable (PEP 440, ``storageweb/versions``) o, si no se lee así, sus números; ``None`` si no
+    se puede leer (lo honrado es «no se sabe»)."""
+    found = versions.key(value)
+    if found is not None:
+        return (0, found)
     parts = _NUM_RE.findall(str(value or ""))
-    return tuple(int(p) for p in parts[:4]) if parts else None
+    return (1, tuple(int(p) for p in parts[:4])) if parts else None
 
 
 def compare(installed: str, latest: str) -> str:
     """``behind`` / ``current`` / ``unknown``."""
     a, b = version_key(installed), version_key(latest)
-    if a is None or b is None:
+    if a is None or b is None or a[0] != b[0]:
         return "unknown"
     return "behind" if b > a else "current"
 
 
-def latest_version(pin: tuple[str, str], timeout: float = TIMEOUT) -> dict:
-    """La versión más nueva publicada de ``(ecosistema, nombre)``."""
+def constraints() -> dict[str, list[tuple[str, str]]]:
+    """Lo que piden de cada paquete los instalados: ``{nombre canónico: [(especificador, quién lo pide)]}``. Los
+    marcadores de entorno se evalúan (``versions.marker_applies``); los de un *extra* solo cuentan los de StorageWeb
+    (los extras de otros paquetes no se sabe si están instalados)."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    own = diagnostics.canonical("storageweb")
+    try:
+        dists = list(metadata.distributions())
+    except Exception:  # noqa: BLE001 (sin poder leer lo instalado: sin restricciones, como antes)
+        return out
+    for dist in dists:
+        try:
+            by = str((dist.metadata or {}).get("Name") or "")
+            requires = dist.requires or []
+        except Exception:  # noqa: BLE001
+            continue
+        for line in requires:
+            match = diagnostics.REQUIREMENT_RE.match(line)
+            if not match:
+                continue
+            name, spec, marker = match.group(1), match.group(2).strip().strip("()").strip(), match.group(3) or ""
+            if not spec:
+                continue
+            if "extra" in marker and diagnostics.canonical(by) != own:
+                continue
+            if not versions.marker_applies(marker):
+                continue
+            out.setdefault(diagnostics.canonical(name), []).append((spec, by))
+    return out
+
+
+def _requires_python_ok(files: list) -> bool:
+    """Si alguno de los archivos de una versión se puede instalar con este Python (``requires_python``)."""
+    here = "%d.%d.%d" % sys.version_info[:3]
+    return any(versions.satisfies(here, str(f.get("requires_python") or "")) for f in files)
+
+
+def _compatible(releases: dict, wanted: list[tuple[str, str]]) -> str:
+    """La versión más nueva de ``releases`` (lo de PyPI) que se podría instalar: final (ni previa ni de desarrollo),
+    no retirada, para este Python y que cumple todo lo que piden los demás."""
+    best, best_key = "", None
+    for version, files in (releases or {}).items():
+        if not files or versions.is_prerelease(version):
+            continue
+        usable = [f for f in files if isinstance(f, dict) and not f.get("yanked")]
+        if not usable or not _requires_python_ok(usable):
+            continue
+        if not all(versions.satisfies(version, spec) for spec, _by in wanted):
+            continue
+        k = versions.key(version)
+        if k is not None and (best_key is None or k > best_key):
+            best, best_key = version, k
+    return best
+
+
+def latest_version(pin: tuple[str, str], timeout: float = TIMEOUT,
+                   wanted: dict[str, list[tuple[str, str]]] | None = None) -> dict:
+    """La versión más nueva de ``(ecosistema, nombre)`` que se podría instalar aquí (``latest``) y, si la última
+    publicada no lo es, cuál es (``newest``) y por qué (``blocked``: lo que piden los otros paquetes, o el Python
+    que exige). ``wanted``: :func:`constraints` (en npm no hay)."""
     ecosystem, name = pin
     if ecosystem not in ECOSYSTEMS or not _NAME_RE.match(str(name or "")):
         return {"ok": False, "error": "bad_name"}
-    if ecosystem == "PyPI":
-        got = _get_json(PYPI_URL.format(name=name), timeout)
-        newest = str(((got.get("data") or {}).get("info") or {}).get("version") or "") if got["ok"] else ""
-    else:
+    if ecosystem != "PyPI":
         got = _get_json(NPM_URL.format(name=urllib.parse.quote(name, safe="@")), timeout)
-        newest = str((got.get("data") or {}).get("version") or "") if got["ok"] else ""
+        if not got["ok"]:
+            return got
+        return {"ok": True, "latest": str((got.get("data") or {}).get("version") or "")}
+    got = _get_json(PYPI_URL.format(name=name), timeout)
     if not got["ok"]:
         return got
-    return {"ok": True, "latest": newest}
+    data = got.get("data") or {}
+    newest = str((data.get("info") or {}).get("version") or "")
+    releases = data.get("releases") or {}
+    if not releases:
+        return {"ok": True, "latest": newest}
+    rules = (wanted or {}).get(diagnostics.canonical(name), [])
+    compatible = _compatible(releases, rules) or newest
+    out = {"ok": True, "latest": compatible}
+    if newest and compatible != newest and version_key(newest) > version_key(compatible):
+        blocked = [{"by": by, "spec": spec} for spec, by in rules if not versions.satisfies(newest, spec)]
+        files = [f for f in releases.get(newest) or [] if isinstance(f, dict)]
+        if files and not _requires_python_ok(files):
+            blocked.append({"by": "Python", "spec": str(files[0].get("requires_python") or "")})
+        out.update(newest=newest, blocked=blocked)
+    return out
 
 
 # --------------------------------------------------------------------------- vulnerabilidades
@@ -313,7 +393,9 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
     rows = [r for r in rows if r.get("name") and r.get("ecosystem") in ECOSYSTEMS]
     pins = sorted({(r["ecosystem"], r["name"]) for r in rows})
     report("versions", 0, len(pins))
-    latest = _pool(latest_version, pins, timeout, on_each=lambda n: report("versions", n, len(pins)))
+    wanted = constraints()            # lo que piden los instalados: «más nueva» = la más nueva que se puede instalar
+    latest = _pool(functools.partial(latest_version, wanted=wanted), pins, timeout,
+                   on_each=lambda n: report("versions", n, len(pins)))
     report("vulnerabilities", 0, 1)
     vulns = vulnerabilities(rows, timeout)
     by_pin = vulns.get("by_pin") or {} if vulns.get("ok") else {}
@@ -339,6 +421,9 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
         out_rows.append({"name": row["name"], "ecosystem": row["ecosystem"], "group": row.get("group", ""),
                          "kind": KINDS.get(row["ecosystem"], row["ecosystem"]),
                          "installed": installed, "latest": newest,
+                         # La última publicada, si no se puede instalar aquí, y quién lo impide
+                         "newest": str(got.get("newest") or "") if got.get("ok") else "",
+                         "blocked": got.get("blocked") or [] if got.get("ok") else [],
                          "state": compare(installed, newest) if newest else "unknown",
                          "url": project_url(row["ecosystem"], row["name"], newest) if newest else "",
                          "error": "" if got.get("ok") else str(got.get("error") or ""), "vulns": found,

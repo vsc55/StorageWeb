@@ -24,7 +24,7 @@
 
 <div class="explorer">
   {# ---------------------------------------------------------------- árbol de carpetas #}
-  <aside class="tree" aria-label="{{ _('Folders') }}">
+  <aside class="tree" id="tree" data-keep-scroll="always" aria-label="{{ _('Folders') }}">
     {% if favorites %}
     <h2 class="panel-title">{{ _("Favorites") }}</h2>
     <ul class="tree-list fav-list" id="fav-list">
@@ -167,6 +167,8 @@
     </div>
     {% endif %}
 
+    {# Lo que se desplaza de la lista (la tabla, su pie y la zona de soltar): la barra de herramientas se queda arriba #}
+    <div class="listing-scroll" id="listing-scroll" data-keep-scroll="page">
     <div class="table-scroll">
       <table class="files" id="file-table" data-plain data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else '1' }}"{% endif %}{% if can_forever %} data-forever="1"{% endif %}
@@ -221,10 +223,11 @@
     {% set limit = _("max. %(size)s MB per file", size=max_file_size_mb) if max_file_size_mb else _("no size limit") %}
     <div id="dropzone" class="dropzone">{{ _("Drag files or folders here to upload them (%(limit)s; interrupted uploads resume)", limit=limit) }}</div>
     {% endif %}
+    </div>
   </section>
 
   {# ---------------------------------------------------------------- panel de detalle #}
-  <aside class="details" id="details" aria-label="{{ _('Details') }}">
+  <aside class="details" id="details" data-keep-scroll="page" aria-label="{{ _('Details') }}">
     <div id="details-empty" class="details-empty">
       <svg class="icon icon-xl folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
       <h2>{{ location_label }}</h2>

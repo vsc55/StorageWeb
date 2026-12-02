@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 00:08+0100\n"
+"POT-Creation-Date: 2026-12-03 00:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12893,6 +12893,21 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "up to date"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "%(version)s is not compatible:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "it needs Python %(spec)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "%(by)s asks for %(spec)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html

@@ -202,7 +202,7 @@ def home_base(template: str) -> str:
 
 # --------------------------------------------------------------------------- componentes
 
-_REQ_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*([^;]*?)\s*(?:;\s*(.*))?$")
+REQUIREMENT_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*([^;]*?)\s*(?:;\s*(.*))?$")
 
 
 def _marker(text: str) -> tuple[str, bool]:
@@ -235,7 +235,7 @@ def components() -> dict:
                 "stale": stale}
     required, optional = [], []
     for line in requires:
-        match = _REQ_RE.match(line)
+        match = REQUIREMENT_RE.match(line)
         if not match:
             continue
         name, spec, marker = match.group(1), match.group(2).strip(), match.group(3) or ""
