@@ -5,7 +5,10 @@ Las operaciones van al ``backend`` de cada raíz (disco local, S3 o SMB) con rut
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, flash, g, jsonify, make_response, redirect, render_template, request, url_for
+import time
+
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, make_response, redirect, render_template, request,
+                   session, url_for)
 
 from ... import patterns
 from ... import metrics
@@ -138,6 +141,28 @@ def index():
     return redirect(url_for("home.index"))
 
 
+LAST_FOLDER = "last_folder"     # la carpeta que se vio por última vez (la sesión): a ella vuelve «Archivos»
+
+
+@bp.route("/files")
+@login_required
+def resume():
+    """«Archivos» de la barra lateral: la carpeta en la que se estaba (al volver de Recientes, la papelera, la
+    administración…), si sigue existiendo y se puede abrir; si no, la carpeta personal."""
+    last = session.get(LAST_FOLDER)
+    if isinstance(last, list) and len(last) == 2:
+        try:
+            root = storage.find_root(g.user, settings(), last[0])
+            rel = backends.clean_rel(last[1])
+            entry = root["backend"].stat(rel) if not storage.is_hidden(settings(), rel) else None
+        except (storage.RootNotFound, PathError, OSError, backends.BackendError):
+            entry = None
+        if entry is not None and entry.is_dir:
+            return redirect(url_for("files.browse", root=root["name"], sub=rel))
+        session.pop(LAST_FOLDER, None)
+    return redirect(url_for("files.browse", root=storage.HOME, sub=""))
+
+
 @bp.route("/f/<root>/", defaults={"sub": ""})
 @bp.route("/f/<root>/<path:sub>")
 @login_required
@@ -174,6 +199,8 @@ def browse(root, sub):
     rows = {"root": r, "rows": listing["rows"], "perms": _perms(r), "viewable": _viewable,
             "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user, starred),
             "focus": request.args.get("focus", ""),
+            "recent_after": time.time() - settings()["storage"]["recent_hours"] * 3600
+                            if settings()["storage"]["recent_hours"] else None,
             "to_trash": trash.enabled_for(settings(), r), "slow_trash": trash.slow(r),
             "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
     if request.args.get("rows") == "1":
@@ -182,6 +209,8 @@ def browse(root, sub):
         resp.headers["X-Total"] = str(listing["total"])
         resp.headers["X-Next"] = listing["next_rows"] or ""
         return resp
+    if session.get(LAST_FOLDER) != [r["name"], rel]:
+        session[LAST_FOLDER] = [r["name"], rel]
     return render_template("browse.html", roots=storage.available_roots(g.user, settings()),
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
@@ -314,6 +343,7 @@ def recent():
         if not gone:                            # no había nada eliminado: la página está completa
             break
         total -= gone
+    recent_core.marks(cfg, g.user, items)       # «Modificado después» y «Reciente»
 
     return render_template("recent.html", items=items, query=query, total=total, page=page, pages=pages,
                            page_size=size, page_sizes=sizes,

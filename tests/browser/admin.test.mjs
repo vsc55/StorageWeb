@@ -865,10 +865,11 @@ test("barra lateral: entre todas las secciones sin recargar la web", async () =>
   await page.go(`${BASE}/admin/settings/general`);
   const rail = (href) => `document.querySelector('.rail a.rail-item[href="${href}"]')`;
   await page.evaluate("window.__misma = 1");
-  for (const [href, path] of [["/f/home/", "/f/home/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users"],
+  // «Archivos» (/files) lleva a la última carpeta vista (o a la personal): una dirección que empieza por /f/
+  for (const [href, path] of [["/files", "/f/"], ["/trash", "/trash"], ["/admin/users/", "/admin/users"],
                               ["/admin/settings/security_status", "/admin/settings/security_status"]]) {
     await page.evaluate(`${rail(href)}.click()`);
-    await page.waitFor(`location.pathname === '${path}' && ${rail(href)}.classList.contains('active')`);
+    await page.waitFor(`location.pathname.indexOf('${path}') === 0 && ${rail(href)}.classList.contains('active')`);
     assert.equal(await page.evaluate("window.__misma"), 1, `${href}: sin recargar`);
   }
   // Inicio y el Resumen, igual

@@ -23,7 +23,7 @@ from .views.profile import THEME_ICONS, THEME_LABELS, THEMES, current_theme
 LEVEL_LABELS = {"debug": _l("Debug"), "info": _l("Information"), "warning": _l("Warning"), "error": _l("Error"),
                 "critical": _l("Critical")}
 
-SOFT_PAGES = "/home /f/ /recent /search /trash /view/ /edit/ /admin/ /profile /links/"
+SOFT_PAGES = "/home /files /f/ /recent /search /trash /view/ /edit/ /admin/ /profile /links/"
 
 
 def ua_summary(user_agent: str | None) -> str:

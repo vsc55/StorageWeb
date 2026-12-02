@@ -13,12 +13,15 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **El panel DEV, ordenado**: las 20 pestañas en cuatro grupos (Esta página, Servidor, Navegador, Probar) con sus avisos, un **Resumen** con una ficha por herramienta y un buscador «Ir a…» (Ctrl+Mayús+F). La píldora dice si son errores o avisos y abre donde se ve el porqué.
 - **Más aún en la píldora DEV**: el plan de cada consulta («¿usa índice?»), una consola SQL de solo lectura, el perfil de una carga (`?_profile=1`), cómo cambió la página respecto a la carga anterior, los errores del servidor con su traza, las medidas de un elemento sobre la página con una rejilla de 8 px, el CSS que se recarga solo al guardar, el contraste de los textos en los dos temas, un pseudo-idioma para ver lo que no se traduce o no cabe, un aviso de ejemplo de cualquier evento al correo de prueba y las variables que recibe cada plantilla. Los valores con forma (Datos, Sesión, Almacenamiento, el contexto) se ven en árbol con su tipo y un visor a la derecha, y el panel tiene una altura fija que se cambia arrastrando su borde.
 - **Páginas al día solas**: la carpeta abierta, *Recientes* y la papelera se ponen al día sin recargar cuando algo cambia (la web, la unidad de red y la extensión de VS Code, la API, los trabajos) y, en las carpetas de disco local, también lo cambiado directamente en el disco. A medias de algo, un aviso con *Actualizar*. Ajustes `storage.live_seconds` (5 s) y `storage.live_scan_seconds` (30 s) en *Sistema → Archivos y explorador → Al día*.
+- **Marcas de lo reciente**: un punto verde (*Reciente*) junto a los archivos modificados en las últimas 24 horas (explorador y *Recientes*) y, en *Recientes*, un icono (*Modificado después*) en los que alguien cambió después de usarlos tú. Ajuste `storage.recent_hours` (0 = sin marcas).
+- **«Archivos» vuelve a la última carpeta**: el enlace de la barra lateral lleva a la carpeta en la que se estaba (al volver de *Recientes*, la papelera o la administración); si ya no existe, a *Mi carpeta*.
 
 ### Corregido
 
 - **Contraste en el tema oscuro**: los botones principales, las pestañas y opciones activas y el globo de avisos del menú lateral tenían la letra blanca sobre un azul o un rojo demasiado claros (3,3:1 y 2,8:1). Ahora usan un relleno propio (`--primary-solid`, `--danger-solid`) que llega a 4,5:1; los enlaces y textos no cambian.
 - **Más contraste**: los enlaces de las franjas de aviso del Resumen (sobre ámbar o rojo claro) van del color de su texto y subrayados, y el «Mi cuenta →» de la tarjeta «Protege tu cuenta» de Inicio, del azul más intenso del tema.
 - **Mantenimiento → Programación**: la tarjeta y el ancla del campo tenían el mismo id (`f-maintenance-schedule`).
+- **Eliminar o renombrar un solo archivo** recargaba la página entera con un parpadeo: un envío que vuelve a la misma página (aunque vaya a otra dirección y redirija) ahora la deja quieta hasta que la nueva está puesta, en el mismo sitio.
 
 ## [0.7.0] - 2026-12-02
 

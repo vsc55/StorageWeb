@@ -345,3 +345,18 @@ def test_the_browser_page_loads_the_upload_script_only_where_one_can_upload(make
     client, _ = signed_in(app, "luis", csrf_url=None)
     page = client.get("/f/home/").get_data(as_text=True)
     assert "js/app.js" in page and "js/files/upload.js" not in page
+
+
+def test_files_in_the_rail_goes_back_to_the_last_folder(logged, home):
+    """«Archivos» de la barra lateral vuelve a la carpeta en la que se estaba (tras Recientes, la papelera…); si ya no
+    está, a la carpeta personal."""
+    client, token = logged
+    assert client.get("/files").headers["Location"].endswith("/f/home/")                  # sin nada visto aún
+    client.post("/mkdir/home/", data={"name": "Proyectos", "_csrf": token})
+    page = client.get("/f/home/Proyectos").get_data(as_text=True)
+    assert 'href="/files"' in page                                                        # el enlace de la barra
+    client.get("/recent")
+    client.get("/f/home/Proyectos?rows=1")                                                # las filas no cuentan
+    assert client.get("/files").headers["Location"].endswith("/f/home/Proyectos")
+    (home / "Proyectos").rmdir()
+    assert client.get("/files").headers["Location"].endswith("/f/home/")                  # ya no existe

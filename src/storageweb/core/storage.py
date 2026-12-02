@@ -328,6 +328,11 @@ def check_visible_name(cfg: dict, rel: str) -> None:
         raise ValueError(_("«%(name)s» is not allowed here.", name=backends.name_of(rel)))
 
 
+def mtime_text(ts: float) -> str:
+    """La fecha de modificación de un archivo como la enseña el explorador (y *Recientes*, igual)."""
+    return format_datetime(datetime.fromtimestamp(ts)) if ts else ""
+
+
 def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
@@ -351,7 +356,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
             "bytes": 0 if entry.is_dir else entry.size,
             "ts": entry.mtime,
             "size": "" if entry.is_dir else format_size(entry.size),
-            "mtime": format_datetime(datetime.fromtimestamp(entry.mtime)) if entry.mtime else "",
+            "mtime": mtime_text(entry.mtime),
             "rel": f"{base_rel}/{entry.name}".lstrip("/"),
         })
     if sort not in SORT_KEYS:

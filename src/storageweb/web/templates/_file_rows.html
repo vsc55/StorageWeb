@@ -25,6 +25,7 @@
       {{ entry_icon(e.is_dir) }}
       {% if href %}<a href="{{ href }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}
       {% if e.ext %}<span class="ext">{{ e.ext }}</span>{% endif %}
+      {% if not e.is_dir and recent_after and e.ts and e.ts >= recent_after %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=e.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
     </span>
   </td>
   <td class="num">{{ e.size }}</td>

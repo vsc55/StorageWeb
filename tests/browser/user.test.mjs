@@ -620,3 +620,15 @@ test("al día: lo creado por otro lado aparece solo, sin recargar; a medias de a
   assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
   noErrors(page);
 });
+
+test("«Archivos» de la barra vuelve a la carpeta en la que estabas (tras Recientes), sin recargar la web", async () => {
+  await page.go(`${BASE}/f/home/Navegar/Sub`);
+  await page.waitFor("!!document.getElementById('file-table')");
+  await page.evaluate("window.__sinRecargar = 2");
+  await page.evaluate("document.querySelector('.rail a[href=\"/recent\"]').click()");
+  await page.waitFor("location.pathname === '/recent'");
+  await page.evaluate("document.querySelector('.rail a[href=\"/files\"]').click()");
+  await page.waitFor("location.pathname.indexOf('/f/home/Navegar/Sub') === 0 && !!document.getElementById('file-table')");
+  assert.equal(await page.evaluate("window.__sinRecargar"), 2);
+  noErrors(page);
+});

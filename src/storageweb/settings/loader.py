@@ -39,7 +39,7 @@ PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
                   "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720),
-                  "live_seconds": (0, 600), "live_scan_seconds": (0, 3600)}
+                  "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 PREVIEW_MAX_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
 
 

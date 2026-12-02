@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 15:32+0100\n"
+"POT-Creation-Date: 2026-12-02 16:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4932,6 +4932,11 @@ msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
 #: storageweb/web/views/settings/forms.py
+msgid "Mark files modified in the last (hours)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr ""
 
@@ -7626,6 +7631,15 @@ msgstr ""
 msgid "Select %(name)s"
 msgstr ""
 
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
+#, python-format
+msgid "Modified on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
+msgid "Changed recently"
+msgstr ""
+
 #: storageweb/web/templates/_file_rows.html
 #, python-format
 msgid "Move the folder «%(name)s» and all its contents to the trash?"
@@ -9464,6 +9478,15 @@ msgstr ""
 
 #: storageweb/web/templates/recent.html
 msgid "Clear Recent? Only the list is cleared: the files are not touched."
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+#, python-format
+msgid "Modified on %(when)s, after you last used it"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+msgid "Changed after"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/recent.html
@@ -12931,6 +12954,12 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html
 msgid "In all three, the filter of the folder searches among all its items."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/files.html
+msgid ""
+"They show «Changed recently» in the file browser and in Recent, where those changed after the "
+"person last used them show «Changed after». 0 = no marks."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html

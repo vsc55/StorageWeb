@@ -23,6 +23,10 @@ Los patrones de un nombre (`*.tmp`, `.git/`) ocultan en cualquier sitio. Los que
 
 `storage.show_hidden` es otra cosa: solo decide si **la web** muestra los archivos que empiezan por punto. La unidad de red los muestra siempre.
 
+## Lo modificado hace poco
+
+**Marcar los archivos modificados en las últimas (horas)** (`storage.recent_hours`, 24 de serie; 0 = sin marcas): esos archivos llevan **Reciente** junto al nombre en el explorador y en *Recientes*. En *Recientes*, los que se cambiaron **después** de que la persona los usara llevan **Modificado después**, sean de cuando sean. Para saberlo, *Recientes* mira la fecha de cada archivo de la página: en disco local siempre; en almacenamiento remoto, durante un segundo como mucho (lo que no da tiempo sale sin marca).
+
 ## Páginas al día
 
 En la pestaña **Al día** de la misma página:

@@ -56,7 +56,10 @@
         <td class="name"><span class="name-cell">
           {{ entry_icon(False) }}
           {% if i.trash %}<span>{{ i.name }}</span> <span class="pill">{{ _("In the trash") }}</span>
-          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}</span></td>
+          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>
+          {% if i.mark == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
+          {% elif i.mark == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
+          {% endif %}</span></td>
         <td>{% if i.trash %}<span class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</span>
           {% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}" class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</td>
         <td class="muted">{{ _("Uploaded") if i.action == 'upload' else _("Edited") if i.action == 'edit' else _("Opened or downloaded") }}</td>

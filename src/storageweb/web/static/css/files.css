@@ -636,3 +636,10 @@ li.list-empty { display: block; border: 0; padding: 0; background: none; list-st
   .home-grid { grid-template-columns: 1fr; }
   .home-head h1 { font-size: 22px; }
 }
+/* Junto al nombre, un indicador (el texto, al pasar el ratón y para los lectores de pantalla): «Reciente»
+   (modificado en las últimas storage.recent_hours), un punto verde; y, en Recientes, «Modificado después» (alguien
+   lo cambió tras usarlo la persona), el icono de sincronizar. Colores de al menos 3:1 en los dos temas */
+.mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
+.mark-recent { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-fg); }
+.mark-changed { color: var(--primary); }
+.mark-changed .icon { width: 14px; height: 14px; stroke-width: 2.2; }

@@ -88,7 +88,7 @@
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span class="rail-label">{{ _("Home") }}</span>
     </a>
     {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' %}
-    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.browse', root='home', sub='') }}"
+    <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.resume') }}"
        {% if on_files %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="rail-label">{{ _("Files") }}</span>
     </a>

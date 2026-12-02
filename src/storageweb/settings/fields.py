@@ -181,6 +181,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Look for changes made outside StorageWeb (every … seconds)"),
         page="files",
         words="actualizar cambios fuera disco externo recorrer comprobar live scan outside disk changes"),
+    "storage.recent_hours": Field(
+        doc=("Los archivos modificados en las últimas tantas horas (de 1 a 720) llevan la marca **Reciente** en el "
+             "explorador y en *Recientes*. En *Recientes*, los que alguien cambió **después** de que la persona los "
+             "usara (abrir, descargar, subir o editar) llevan **Modificado después**, sea cuando sea. 0 = sin marcas."),
+        label=_l("Mark files modified in the last (hours)"),
+        page="files",
+        words="reciente nuevo modificado marca cambiado últimas horas recent new modified badge"),
     "storage.page_size": Field(
         doc="Elementos de una carpeta que el explorador muestra de una vez (de 50 a 5000). Las carpetas con más se "
             "ven según `storage.listing_mode`. La API y la unidad de red siempre listan la carpeta entera.",

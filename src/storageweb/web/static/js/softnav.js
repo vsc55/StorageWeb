@@ -184,6 +184,17 @@
         // pestaña (forms.js) cuando la página nueva ya está puesta
         var hash = String(url).indexOf("#") >= 0 ? String(url).slice(String(url).indexOf("#")) : "";
         if (hash && String(final).indexOf("#") < 0) final = String(final) + hash;
+        // Un envío a otra dirección que vuelve a esta misma página (eliminar o renombrar un archivo: /delete/… y
+        // de vuelta a la carpeta): como guardar en la misma página, quieta hasta que la nueva está montada, en el
+        // mismo sitio y sin otra entrada en el historial
+        if (init.method !== "GET" && !opts.still) {
+          var back;
+          try { back = new URL(final, location.href); } catch (e) { back = null; }
+          if (back && back.pathname === location.pathname) {
+            opts.still = opts.keepScroll = opts.keepOpen = opts.replace = true;
+            opts.push = false;
+          }
+        }
         // Recargar la misma página: los desplegables (<details>) que estaban abiertos siguen abiertos (por su id o,
         // sin él, por su orden en la página)
         var opened = null;

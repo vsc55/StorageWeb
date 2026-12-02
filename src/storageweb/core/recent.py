@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+import time
+from datetime import datetime
 from sqlite3 import Connection
 
 from ..clock import now_iso
@@ -56,6 +58,42 @@ def page(conn: Connection, user, cfg: dict, query: str = "", limit: int = 30, of
                       "name": backends.name_of(row["rel"]), "folder": backends.parent_rel(row["rel"]),
                       "ts": row["ts"], "action": row["action"]})
     return items
+
+
+CHANGED_SLACK = 5          # segundos: subir o editar deja la fecha del archivo casi a la vez que se apunta
+STAT_BUDGET = 1.0          # segundos para mirar las fechas en almacenamiento remoto (lo que no da tiempo, sin marca)
+
+
+def marks(cfg: dict, user, items: list[dict], now: float | None = None) -> None:
+    """Pone en cada elemento de :func:`page` su marca (``mark``): ``changed`` si el archivo cambió después de que la
+    persona lo usara por última vez (lo que tiene en la mano ya no es lo último) y, si no, ``recent`` si se modificó
+    en las últimas ``storage.recent_hours``; y su fecha (``mtime``). Mira la fecha de cada uno: en disco local,
+    siempre; en almacenamiento remoto, mientras quede :data:`STAT_BUDGET`. Nada con ``recent_hours`` a 0."""
+    hours = cfg["storage"].get("recent_hours") or 0
+    if not hours or not items:
+        return
+    now = time.time() if now is None else now
+    roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+    deadline = time.monotonic() + STAT_BUDGET
+    for item in items:
+        root = roots.get(item["root"])
+        if item.get("trash") or root is None:
+            continue
+        backend = root["backend"]
+        if backend.local_path("") is None and time.monotonic() > deadline:
+            continue
+        try:
+            entry = backend.stat(item["rel"])
+        except Exception:  # noqa: BLE001 (una ubicación que no responde: sin marca)
+            continue
+        if entry is None or entry.is_dir or not entry.mtime:
+            continue
+        item["mtime"] = storage.mtime_text(entry.mtime)
+        used = datetime.fromisoformat(item["ts"]).timestamp()
+        if entry.mtime > used + CHANGED_SLACK:
+            item["mark"] = "changed"
+        elif entry.mtime >= now - hours * 3600:
+            item["mark"] = "recent"
 
 
 def remove(conn: Connection, user, root: str, rel: str) -> bool:

@@ -155,6 +155,7 @@ def _files() -> dict:
         "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
         "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
         "listing_mode": request.form.get("listing_mode", "").strip(),
+        "recent_hours": form_int("recent_hours", "storage.recent_hours", _("Mark files modified in the last (hours)")),
         "hidden": split_lines("hidden"),
         "upload_stale_hours": form_int("upload_stale_hours", "storage.upload_stale_hours",
                                        _("Discard unfinished uploads after (hours)")),
