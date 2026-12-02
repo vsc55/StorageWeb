@@ -61,7 +61,7 @@
 {%- endmacro %}
 
 {# El editor de cada tarea, en las tres vistas: «Cada cierto tiempo» (los botones en Paneles, el desplegable en
-   Tabla y Por tema) o «A una hora». Lo del modo que no está elegido se oculta (css/admin/11-mantenimiento.css, :has) #}
+   Tabla y Por tema) o «A una hora». Lo del modo que no está elegido se oculta (css/admin/17-mantenimiento.css, :has) #}
 {% macro editor(t, with_buttons=False, with_reset=True) -%}
 <div class="sched-modes{% if not with_buttons %} is-compact{% endif %}">
   <span class="sched-seg sched-mode-pick" role="radiogroup" aria-label="{{ _('How: %(name)s', name=t.label) }}">
@@ -75,7 +75,7 @@
 {%- endmacro %}
 
 {# A una hora: todos los días, unos días de la semana o unos del mes, y una o varias horas. Lo que no
-   toca se oculta según lo elegido (css/admin/11-mantenimiento.css, :has) #}
+   toca se oculta según lo elegido (css/admin/17-mantenimiento.css, :has) #}
 {% macro calendar_fields(t) -%}
 <div class="sched-cal">
   <select{{ lock('maintenance.schedule_at') }} class="sched-cal-kind" name="schedule_{{ t.name }}_cal" aria-label="{{ _('Which days: %(name)s', name=t.label) }}">

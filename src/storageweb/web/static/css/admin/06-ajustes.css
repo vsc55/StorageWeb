@@ -1,5 +1,5 @@
-/* Ajustes: subnavegación, barra de guardar, tarjetas de los métodos de inicio de sesión, asistente y registro de Entra ID, marca. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Ajustes: subnavegación, tarjetas de los métodos de inicio de sesión, marca y perfil, ajustes fijados en config.json o el entorno. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- ajustes: subnavegación por secciones --- */
 .pill-web { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .settings-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -15,24 +15,6 @@
 .link-btn.small { font-size: 12px; }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
 .field-error { display: block; color: var(--danger); font-size: 12px; }
-/* Barra de guardar: oscura con texto claro en el tema claro; en el oscuro, azul de la marca para que destaque
-   sobre las tarjetas (invertirla la dejaría clara y con «Descartar» ilegible) */
-.save-bar { --save-bg: #1b2230; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12); --save-line: transparent;
-            position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-            padding: 10px 14px; border-radius: 10px; border: 1px solid var(--save-line);
-            background: var(--save-bg); color: var(--save-fg); box-shadow: var(--shadow); }
-[data-theme="dark"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
-                                --save-line: #3b67b8; }
-@media (prefers-color-scheme: dark) {
-  [data-theme="system"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
-                                    --save-line: #3b67b8; }
-}
-.save-bar .btn-ghost { background: transparent; color: var(--save-fg); border-color: transparent; }
-.save-bar .btn-ghost:hover, .save-bar .btn-ghost:focus-visible { background: var(--save-hover); color: var(--save-fg); }
-.js .save-bar.is-idle { display: none; }
-.changed-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.changed-list li { display: flex; gap: 10px; align-items: center; }
-
 /* inicio de sesión: tarjetas por método */
 .provider-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
                  display: flex; flex-direction: column; gap: 12px; }
@@ -71,34 +53,6 @@
 .tab-panel > legend { font-weight: 600; font-size: 14px; padding: 0; margin: 10px 0 8px; }
 .tab-panel.is-tab > legend { display: none; }
 .tabs button.tab { border: 0; background: transparent; font: inherit; cursor: pointer; min-height: 0; }
-/* Una pestaña de algo que no se puede usar en este servidor (forms.js, data-tab-unavailable) */
-.tab.is-unavailable { opacity: .75; }
-.tab .tab-unavailable { margin-left: 6px; vertical-align: -1px; color: var(--warn-bar); }
-.mapping-table { border-collapse: collapse; margin: 6px 0; }
-.mapping-table td { padding: 3px 6px 3px 0; }
-.mapping-table input { min-width: 240px; }
-
-/* asistente de Entra ID */
-.wizard { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.wizard h1 { margin: 4px 0 0; font-size: 22px; }
-.wizard > p { margin: 0; }
-.copy-row { display: flex; gap: 8px; margin: 8px 0; }
-.copy-row input { flex: 1 1 auto; }
-.source-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-/* registro automático en Entra ID */
-.device-steps { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
-.device-code { font-family: var(--font-mono); font-size: 22px; font-weight: 700;
-               letter-spacing: 3px; text-align: center; max-width: 260px; }
-.device-code-row { max-width: 380px; }
-.register-status { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft);
-                   color: var(--primary-ink); font-size: 13px; }
-.register-status.is-error { background: var(--err-bg); color: var(--danger); }
-.register-summary { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); }
-.register-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-                     padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
-.register-shortcut p { margin: 2px 0 0; }
-
 /* marca, perfil, mantenimiento */
 .rail-brand.has-logo, .brand-mark.has-logo { background: transparent; padding: 0; overflow: hidden; }
 .rail-brand img, .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -129,4 +83,15 @@
 .token-new code { word-break: break-all; }
 .js-only { display: none; }
 .js .js-only { display: block; }
+
+/* Ajustes fijados en config.json o el entorno: candado en el menú de la zona y resumen arriba de la página */
+.zone-marks { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.pill-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted);
+             border: 1px solid var(--line); }
+.locked-summary { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px;
+                  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-head); }
+.locked-summary > .icon { margin-top: 3px; color: var(--muted); flex: none; }
+.locked-summary p { margin: 0 0 6px; }
+.locked-summary ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.locked-summary li { display: inline-flex; gap: 6px; align-items: baseline; }
 

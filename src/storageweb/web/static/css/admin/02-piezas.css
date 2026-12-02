@@ -1,0 +1,61 @@
+/* Piezas comunes: las etiquetas (.chip), tarjetas y filas que son un enlace, título de tarjeta con acción, barra de progreso y el desplegable de los buscadores (combo.js). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 30px; border-radius: 16px;
+        background: var(--bg-soft); border: 1px solid var(--line); font-size: 13px; color: var(--fg); }
+.chip .inline { gap: 0; }
+.chip-sync { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
+.chip-sync a { color: inherit; }
+.chip-detected { border-style: dashed; background: var(--bg); color: var(--muted); }
+.chip-detected code { color: var(--fg); }
+/* Tarjetas y filas que son un enlace: el borde del color principal al pasar */
+a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
+.chip-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
+               width: 24px; height: 24px; border-radius: 50%; padding: 0; }
+.chip-remove:hover { background: var(--bg-hover); color: var(--danger); }
+/* Título de tarjeta con una acción o un enlace a la derecha (Sistema → Información) */
+.card-title-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.card-title-row .card-title { margin: 0; }
+
+/* Barra de progreso (la comprobación de vulnerabilidades, admin/system.js) */
+.progress-panel { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.progress-panel p { margin: 0; }
+.sw-progress { width: 100%; height: 10px; appearance: none; border: 0; border-radius: 999px; overflow: hidden;
+               background: var(--line); }
+.sw-progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.sw-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; transition: width .3s; }
+.sw-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+/* Sin total (una tarea de mantenimiento que no sabe cuánto le falta): un trozo que va y viene */
+.sw-progress:indeterminate {
+  background: linear-gradient(90deg, var(--line) 0 35%, var(--primary) 35% 65%, var(--line) 65% 100%);
+  background-size: 300% 100%; animation: sw-indeterminate 1.4s linear infinite; }
+.sw-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+.sw-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes sw-indeterminate { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sw-progress:indeterminate { animation: none; background: var(--primary); }
+}
+/* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */
+.combo-holder { position: relative; }
+.combo-holder > input { width: 100%; }      /* un campo suelto (admin/suggest.js lo envuelve): todo el ancho */
+.combo-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 300px; max-height: 340px;
+              overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow); text-align: left; }
+.combo-menu[hidden] { display: none; }
+.combo-menu.is-up { top: auto; bottom: calc(100% + 4px); }
+.combo-sec { padding: 8px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+             color: var(--muted); }
+.combo-note { padding: 6px 8px; font-size: 12px; color: var(--muted); }
+.combo-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 7px 8px;
+             border-radius: 8px; cursor: pointer; }
+.combo-opt > .icon { grid-row: span 2; color: var(--muted); }
+.combo-name { font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis;
+              white-space: nowrap; }
+.combo-side { grid-row: span 2; font-size: 11px; color: var(--muted); }
+.combo-sub { grid-column: 2; font-family: var(--font-code); font-size: 11px; line-height: 1.4; color: var(--muted);
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo-opt.is-active { background: var(--primary-soft); }
+.combo-opt.is-active .combo-name { color: var(--primary-ink); }
+.combo-opt.is-done { opacity: .55; cursor: default; }
+.combo-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
+

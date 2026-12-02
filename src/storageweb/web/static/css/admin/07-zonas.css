@@ -1,5 +1,5 @@
-/* Administración por zonas (submenú y contenido), el campo al que lleva el buscador y Acceso → Carpetas compartidas. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Administración por zonas (submenú y contenido), el campo al que lleva el buscador y Acceso → Carpetas compartidas. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- administración por zonas (web/nav.py): submenú de la zona + contenido --- */
 .zone-layout { display: flex; flex: 1 1 auto; min-height: 100%; }
 .zone-full { flex: 1 1 auto; }

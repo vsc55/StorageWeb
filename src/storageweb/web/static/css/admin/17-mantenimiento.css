@@ -1,5 +1,5 @@
-/* Sistema → Mantenimiento: las vistas de la lista de tareas, Programación y el historial. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Sistema → Mantenimiento: las vistas de la lista de tareas, Programación y el historial. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Sistema → Mantenimiento: la barra de las tareas y la pestaña Programación */
 .maintenance-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .schedule-elsewhere { display: flex; flex-direction: column; gap: 4px; }

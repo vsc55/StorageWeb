@@ -1,28 +1,9 @@
-/* Vulnerabilidades (versión más nueva), tarjetas y filas que son un enlace, grupos sin dar de alta y listas que llegan al final de la ventana. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
-/* Vulnerabilidades: la versión más nueva que la instalada, que se vea (admin/settings/_advisories.html) */
-.adv-newer { color: var(--warn-bar); }
-.badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
-.adv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.adv-filters .check { display: inline-flex; align-items: center; gap: 6px; }
-.page-head .inline { flex-wrap: wrap; gap: 10px; }
-.page-head p { margin: 2px 0 0; }
-.view-switch .segment { text-decoration: none; }
-.section-gap { margin-top: 16px; }
-.mono { font-family: var(--font-mono); font-size: 13px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 30px; border-radius: 16px;
-        background: var(--bg-soft); border: 1px solid var(--line); font-size: 13px; color: var(--fg); }
-.chip .inline { gap: 0; }
-.chip-sync { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
-.chip-sync a { color: inherit; }
-.chip-detected { border-style: dashed; background: var(--bg); color: var(--muted); }
-.chip-detected code { color: var(--fg); }
-/* Tarjetas y filas que son un enlace: el borde del color principal al pasar */
-a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
-.chip-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
-               width: 24px; height: 24px; border-radius: 50%; padding: 0; }
-.chip-remove:hover { background: var(--bg-hover); color: var(--danger); }
+/* Grupos: piezas comunes, los grupos sin dar de alta y la matriz de accesos. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* --- grupos: piezas comunes --- */
+.badge-src-local { background: var(--line); color: var(--fg); }
+.badge-src-entra { background: var(--primary-soft); color: var(--primary-ink); }
+.badge-src-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .membership-sync { color: var(--primary-ink); }
 .members-head { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
@@ -59,4 +40,26 @@ a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration:
 .chip-role a { color: inherit; }
 .builtin-note { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px; }
 .builtin-note p { margin: 2px 0 0; }
+
+/* --- grupos C: matriz de accesos --- */
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+.matrix-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 22px; height: 16px; border-radius: 4px; }
+.swatch-write { background: var(--primary); }
+.swatch-read { background: var(--primary-soft); border: 1px solid var(--primary); }
+.swatch-none { border: 1px dashed var(--muted); }
+.matrix th[scope="row"] { font-weight: 400; min-width: 200px; }
+.matrix-col { text-align: center !important; }
+.matrix-col > * { display: block; margin: 0 auto; }
+.matrix-cell { text-align: center !important; }
+.matrix select.access { min-width: 110px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.access-write { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+.access-read { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
+.access-none { background: var(--bg); color: var(--muted); border-style: dashed; }
+.access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .source-cards { grid-template-columns: 1fr; }
+  .md-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
+}
 

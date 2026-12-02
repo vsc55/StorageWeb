@@ -1,5 +1,19 @@
-/* Personas: avatares de personas y grupos, cuentas y grupos desactivados, el hueco de Columnas y la ficha por secciones. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Personas: estado y zona de riesgo, avatares, grupos de cada persona, la ficha (secciones, acciones, favoritos) e Importar. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* --- estado de usuarios y zona de riesgo --- */
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.status-on::before { background: var(--ok-dot); }
+.status-off { color: var(--danger); }
+.status-off::before { background: var(--danger); }
+.row-disabled td { color: var(--muted); }
+.row-disabled .name a { color: var(--muted); }
+.danger-zone { display: flex; flex-direction: column; gap: 0; margin-top: 20px; border: 1px solid var(--danger-line); background: var(--surface);
+               border-radius: 12px; padding: 0; }
+.danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.danger-row + .danger-row { border-top: 1px solid var(--danger-line); }
+.danger-row p { margin: 4px 0 0; max-width: 720px; }
+
 /* --- usuarios: piezas comunes --- */
 .avatar-user, .group-avatar { width: 32px; height: 32px; font-size: 12px; font-weight: 700; flex: 0 0 auto; cursor: inherit;
                background: var(--primary-soft); color: var(--primary-ink); }
@@ -38,20 +52,6 @@
 .bulk-bar.has-selection { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .pager.pager-top { margin: 12px 0; }
-/* El hueco donde tables.js pone el botón Columnas (data-tools): en la línea, sin el margen de su línea propia */
-.table-tools-slot .table-tools { margin: 0; padding: 0; }
-.pager select { width: auto; min-height: 28px; padding: 2px 6px; }
-.pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
-.access-list { list-style: none; margin: 8px 0; padding: 0; }
-.access-list li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
-.access-list li:first-child { border-top: 0; }
-.access-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
-.access-level { font-size: 12px; font-weight: 600; white-space: nowrap; }
-.access-level-write { color: var(--primary-ink); }
-.access-level-read { color: var(--muted); }
-.activity { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.activity li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-
 /* --- usuarios A: ficha por secciones --- */
 .user-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 8px 0 16px; }
 .user-head-text { flex: 1 1 260px; min-width: 0; }
@@ -62,4 +62,34 @@
 .user-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .user-side .card { padding: 18px 20px; }
 .user-side .card-title + p { margin: 2px 0 0; }
+
+/* Acciones de una fila como botones de icono (Personas → Usuarios) */
+.user-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.user-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
+.user-actions .btn-icon .icon { width: 16px; height: 16px; margin: 0; }
+.user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
+.user-facts { margin-top: 2px; }
+.user-main.stack { gap: 16px; }
+.user-role { max-width: 320px; }
+.user-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.user-row p { margin: 2px 0 0; }
+.user-row .badge { margin-left: 6px; }
+.user-new .form-actions { margin: 0; }
+
+/* Ficha de usuario: añadir un favorito (carpeta + ruta + botón, en una línea que se parte en móvil) */
+.favorite-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.favorite-add select { flex: 0 1 auto; }
+/* El campo (o su grupo con «Examinar», que pone path-picker.js) ocupa todo el ancho que queda */
+.favorite-add > input[name=path], .favorite-add > .path-field { flex: 1 1 260px; min-width: 0; }
+.favorite-add > .btn { flex: 0 0 auto; font-weight: 500; }     /* como «Examinar»: la misma fila, el mismo peso */
+
+/* Personas → Importar: la búsqueda en una línea (método, texto, botón) */
+.import-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.import-search input[type=search] { flex: 1 1 260px; min-width: 0; }
+
+/* Personas → Importar: la columna de las casillas y la barra de «Importar seleccionados» */
+.check-col { width: 2.2em; }
+.import-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 

@@ -1,5 +1,34 @@
-/* Grupos y App Roles de Entra ID (group-picker.js) y el desplegable de los buscadores (combo.js). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Entra ID: asistente y registro de la aplicación, sus pestañas dentro de la tarjeta, y los grupos y App Roles (group-picker.js). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* asistente de Entra ID */
+.wizard { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.wizard h1 { margin: 4px 0 0; font-size: 22px; }
+.wizard > p { margin: 0; }
+.copy-row { display: flex; gap: 8px; margin: 8px 0; }
+.copy-row input { flex: 1 1 auto; }
+.source-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* registro automático en Entra ID */
+.device-steps { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+.device-code { font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+               letter-spacing: 3px; text-align: center; max-width: 260px; }
+.device-code-row { max-width: 380px; }
+.register-status { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft);
+                   color: var(--primary-ink); font-size: 13px; }
+.register-status.is-error { background: var(--err-bg); color: var(--danger); }
+.register-summary { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); }
+.register-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+                     padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
+.register-shortcut p { margin: 2px 0 0; }
+
+/* Dentro de la tarjeta de un método de inicio de sesión (Entra ID), salen de su borde izquierdo (margen de 18 px de
+   .provider-card), justo por dentro: encima de él, el fondo de una pestaña al pasar el ratón tapaba ese tramo del borde */
+@media (min-width: 761px) {
+  .provider-card > .js-tabs.tabs-side > .tabs { margin-left: -18px; border-left: 0; }
+  .provider-card > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 16px; }
+}
+/* El asistente de Entra ID y registrar o reparar la aplicación, dentro de su pestaña: a todo el ancho */
+.js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
 /* Grupos y App Roles de Entra ID en una sola tabla (admin/group-picker.js): con JS, los campos de los dos ajustes
    (.gp-raw) se ocultan y quedan sus títulos (con «modificado» y Restablecer) en una línea encima de la tabla */
 .js .entra-groups.is-joined .gp-raw { display: none; }
@@ -67,27 +96,3 @@
 .gp-adder input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; padding-left: 0; }
 .gp-adder input:focus { outline: none; box-shadow: none; }
 .gp-note-line { margin: 6px 0 0; }
-/* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */
-.combo-holder { position: relative; }
-.combo-holder > input { width: 100%; }      /* un campo suelto (admin/suggest.js lo envuelve): todo el ancho */
-.combo-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 300px; max-height: 340px;
-              overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-              box-shadow: var(--shadow); text-align: left; }
-.combo-menu[hidden] { display: none; }
-.combo-menu.is-up { top: auto; bottom: calc(100% + 4px); }
-.combo-sec { padding: 8px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
-             color: var(--muted); }
-.combo-note { padding: 6px 8px; font-size: 12px; color: var(--muted); }
-.combo-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 7px 8px;
-             border-radius: 8px; cursor: pointer; }
-.combo-opt > .icon { grid-row: span 2; color: var(--muted); }
-.combo-name { font-size: 13px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis;
-              white-space: nowrap; }
-.combo-side { grid-row: span 2; font-size: 11px; color: var(--muted); }
-.combo-sub { grid-column: 2; font-family: var(--font-code); font-size: 11px; line-height: 1.4; color: var(--muted);
-             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.combo-opt.is-active { background: var(--primary-soft); }
-.combo-opt.is-active .combo-name { color: var(--primary-ink); }
-.combo-opt.is-done { opacity: .55; cursor: default; }
-.combo-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
-

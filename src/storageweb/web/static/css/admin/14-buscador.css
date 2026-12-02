@@ -1,5 +1,5 @@
-/* El buscador (Ctrl+K) y los ajustes fijados en config.json o el entorno. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* El buscador (Ctrl+K). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- buscador (Ctrl+K) --- */
 .palette { width: min(680px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 120px)); margin: 80px auto auto;
            padding: 0; border: 0; border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow);
@@ -33,14 +33,3 @@
 .session-tools select { width: auto; }
 .origin-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted); }
 .value-cell { max-width: 420px; overflow-wrap: anywhere; }
-/* Ajustes fijados en config.json o el entorno: candado en el menú de la zona y resumen arriba de la página */
-.zone-marks { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-.pill-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted);
-             border: 1px solid var(--line); }
-.locked-summary { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px;
-                  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-head); }
-.locked-summary > .icon { margin-top: 3px; color: var(--muted); flex: none; }
-.locked-summary p { margin: 0 0 6px; }
-.locked-summary ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.locked-summary li { display: inline-flex; gap: 6px; align-items: baseline; }
-

@@ -4,7 +4,9 @@
 //   node capture.mjs <plan.json> <ruta del navegador>
 //
 // Lo lanza tools/screenshots/demo.py, que prepara la demo y el plan: dirección base, contraseña, carpeta de
-// salida y la lista de capturas ({file, path, as, js, scheme, width, height, mobile, wait}).
+// salida y la lista de capturas ({file, path, as, js, scheme, width, height, mobile, wait}). Con "format": "png", sin
+// pérdida; con "styles", también el estilo calculado de cada elemento y de sus ::before/::after, junto a la captura
+// (<fichero>.styles.json): lo compara tools/screenshots/compare_css.py tras un cambio de CSS.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -25,6 +27,38 @@ function disguisePaths(pairs) {
     el.value = fix(el.value);
     el.placeholder = fix(el.placeholder);
   });
+}
+
+/**
+ * Se ejecuta en la página: cada elemento visible del cuerpo (por su camino de etiquetas y posición) → todas sus
+ * propiedades calculadas, y las de ::before y ::after si tienen contenido.
+ */
+function computedStyles() {
+  const out = {};
+  const key = (el) => {
+    const parts = [];
+    for (let n = el; n && n.nodeType === 1 && n !== document.documentElement; n = n.parentElement) {
+      let i = 1;
+      for (let s = n.previousElementSibling; s; s = s.previousElementSibling) if (s.tagName === n.tagName) i++;
+      parts.unshift(n.tagName.toLowerCase() + ":" + i);
+    }
+    return parts.join(">");
+  };
+  const dump = (style) => {
+    const values = [];
+    for (let i = 0; i < style.length; i++) values.push(style[i] + "=" + style.getPropertyValue(style[i]));
+    return values.join(";");
+  };
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("script, style, template, svg symbol")) continue;
+    const k = key(el);
+    out[k] = dump(getComputedStyle(el));
+    for (const pseudo of ["::before", "::after"]) {
+      const ps = getComputedStyle(el, pseudo);
+      if (ps.content && ps.content !== "none" && ps.content !== "normal") out[k + pseudo] = dump(ps);
+    }
+  }
+  return JSON.stringify(out);
 }
 
 const [planFile, browser] = process.argv.slice(2);
@@ -61,10 +95,12 @@ try {
     // Las rutas reales de la demo (carpeta temporal de este equipo) se ven como las de un servidor Linux
     await evaluate(`(${disguisePaths.toString()})(${JSON.stringify(plan.replace || [])})`);
     await evaluate("document.activeElement && document.activeElement.blur && !document.querySelector('dialog[open]') && document.activeElement.blur()");
-    const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 88 });
+    const png = plan.format === "png";
+    const { data } = await send("Page.captureScreenshot", png ? { format: "png" } : { format: "webp", quality: 88 });
     const target = path.join(plan.out, shot.file);
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, Buffer.from(data, "base64"));
+    if (plan.styles) writeFileSync(target + ".styles.json", await evaluate(`(${computedStyles.toString()})()`));
     console.log(`  ${shot.file}`);
   }
 } finally {

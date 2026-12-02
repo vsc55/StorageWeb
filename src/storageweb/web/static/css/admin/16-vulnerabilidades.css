@@ -1,0 +1,7 @@
+/* Vulnerabilidades: la versión más nueva que la instalada. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Vulnerabilidades: la versión más nueva que la instalada, que se vea (admin/settings/_advisories.html) */
+.adv-newer { color: var(--warn-bar); }
+.badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.adv-filters .check { display: inline-flex; align-items: center; gap: 6px; }

@@ -1,6 +1,6 @@
 // Vista Paneles (usuarios, grupos, roles): la lista a la izquierda y la ficha del elegido a la derecha.
 //
-// * Al abrir la página, la lista (que en pantallas grandes se desplaza por su cuenta, css/admin/03-paneles.css) enseña el elegido
+// * Al abrir la página, la lista (que en pantallas grandes se desplaza por su cuenta, css/admin/17-paneles.css) enseña el elegido
 //   aunque esté abajo.
 // * Con data-partial en .master-detail (los tres), elegir otro, cambiar de pestaña y los formularios de la ficha y de
 //   la lista (guardar, la estrella, borrar) no recargan la página: se piden por detrás y se cambia solo .page,

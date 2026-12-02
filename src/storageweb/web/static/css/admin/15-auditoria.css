@@ -1,0 +1,41 @@
+/* La auditoría: el nivel de cada evento, las filas que se pulsan, el detalle y su modal. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Nivel de cada evento de la auditoría (audit_levels) */
+.level { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+         white-space: nowrap; background: var(--bg-hover); color: var(--muted); }
+.level-info { background: var(--primary-soft); color: var(--primary-ink); }
+.level-warning { background: #fef0c7; color: #93370d; }
+.level-error, .level-critical { background: var(--err-bg); color: var(--danger); }
+.level-critical { box-shadow: inset 0 0 0 1px var(--danger); }
+[data-theme="dark"] .level-warning { background: #4a3510; color: #f2c14e; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] .level-warning { background: #4a3510; color: #f2c14e; } }
+.flash-locked { display: flex; align-items: center; gap: 8px; background: var(--surface-head); color: var(--fg); }
+.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.alert-info { padding: 8px 16px; background: var(--surface-head); border-color: transparent; }
+.origin-pending { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.save-also a { color: inherit; font-weight: 600; text-decoration: underline; }
+.save-bar.is-busy { opacity: .6; pointer-events: none; }
+.zone-link.has-draft > span:first-child::after, .tab.has-dirty::after, summary.has-dirty::after {
+  content: ""; display: inline-block; width: 7px; height: 7px;
+  margin-left: 6px; border-radius: 50%; background: var(--pending); vertical-align: middle; }
+.save-also { font-size: 13px; }
+
+/* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit.js) */
+.audit-row { cursor: pointer; }
+/* El detalle en la tabla: se parte donde haga falta (un texto largo sin espacios no ensancha la tabla) y, como mucho,
+   tres líneas; entero, en el modal de la fila */
+.audit-cell { min-width: 16em; }
+.audit-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  overflow-wrap: anywhere; }
+.audit-row:hover td, .audit-row:focus-visible td { background: var(--bg-hover); }
+.audit-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.audit-detail { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.audit-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; width: 100%; }
+.audit-fields dt { color: var(--muted); font-size: 13px; }
+.audit-fields dd { margin: 0; min-width: 0; }
+.audit-long { white-space: pre-wrap; overflow-wrap: anywhere; }
+.audit-pairs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 6px 0 0;
+               padding: 8px 10px; background: var(--bg-soft); border-radius: var(--radius); font-size: 13px; }
+.audit-pairs dt { font-family: var(--font-mono); }
+.audit-pairs dd { margin: 0; overflow-wrap: anywhere; }
+

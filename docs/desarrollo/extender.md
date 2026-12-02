@@ -43,6 +43,52 @@ Reglas:
 - Para dar contexto al traductor, pon un comentario `# TRANSLATORS: …` en la línea anterior.
 - No traduzcas los logs ni los identificadores técnicos (acciones de auditoría, nombres de opciones, rutas).
 
+## JavaScript de una página: componentes
+
+La web no se recarga: se navega cambiando solo el contenido, las tablas cambian solo sus filas y las acciones renuevan solo la parte que cambia. Así que lo que un script engancha a la página tiene que valer también para lo que llega después. Por eso el JavaScript de las páginas son **componentes** (`SW.component`, en `static/js/common.js`), nunca un `querySelectorAll(...).forEach(addEventListener)` al arrancar, que deja sin preparar lo que llegue luego.
+
+```js
+// static/js/admin/mi-pagina.js (en el bloque page_scripts de su plantilla)
+(function () {
+  "use strict";
+  window.SW.component("#mi-tarjeta", function (card, scope) {
+    // Escuchas en el propio elemento, delegadas en lo de dentro: valen para las filas que lleguen después
+    card.addEventListener("click", function (e) {
+      var row = e.target.closest("tr[data-id]");
+      if (row) abrir(row);
+    });
+    // En document o window, con scope.on: se quitan solas cuando la tarjeta se va
+    scope.on(document, "keydown", function (e) { /* … */ });
+    var timer = setInterval(refrescar, 5000);
+    scope.later(function () { clearInterval(timer); });      // más limpieza, cuando se vaya
+  });
+})();
+```
+
+- `init(el, scope)` se ejecuta **una vez por elemento**: para los que ya están y para los que lleguen después por cualquier vía (navegar sin recargar, recargar o paginar una tabla, los paneles, `data-quiet-swap`, lo que inserte otro script). Lo ve un `MutationObserver`, y `SW.wire(raíz)` los prepara al momento.
+- Los componentes de un script de página se dan de baja al salir de ella, con su limpieza; los de los scripts de la base (`common.js`, `tables.js`…, que no se vuelven a ejecutar) llevan `{ global: true }`.
+- **Uno por raíz** cuando la pieza es única en su página (`#editor-form`, `#home`, `#file-table`); **uno por elemento** cuando aparece en cualquier sitio (`input[data-suggest]`, `[data-list]`, `.pw-meter`). Un temporizador que va con un aviso (una comprobación que se repite sola) es un componente de ese aviso: se va con él.
+- Cambiar una parte de la página por otra traída del servidor siempre con `SW.swap(viejo, nuevo)`: la prepara y la anuncia (`sw:content`).
+- Un `SW.guardUnload` (avisar antes de irse con cambios) comprueba que su formulario sigue en la página (`form.isConnected`).
+- **Comprobación:** `SW.component.pending()` lista lo que coincide con un componente y no está preparado (tiene que salir vacío) y `SW.component.list()`, los registrados. El test de navegador «componentes» (`tests/browser/admin.test.mjs`) recorre páginas, cambia contenido sin recargar y lo comprueba, y también que al ir y volver no se acumulan.
+
+## Estilos (CSS)
+
+Las hojas se cargan todas en `templates/base.html` y **en este orden**: `base.css` → `layout.css` → `files.css` → `css/admin/NN-tema.css` (tablas, formularios, pestañas, ajustes, personas, grupos, Entra ID, Resumen, mantenimiento, contraseñas, notificaciones…). No hay hojas por página: la navegación sin recargar no cambia el `<head>`, así que una hoja que solo cargara una página faltaría al llegar a ella sin recargar.
+
+- Una regla nueva va **en el fichero de su tema**; un tema nuevo es un fichero numerado después del último, enlazado en `base.html`. `tests/unit/test_css.py` comprueba que cada hoja está enlazada, en orden y sin huecos.
+- **El orden importa:** a igual especificidad gana la regla de después. Por eso, mover reglas de un fichero a otro puede cambiar algo sin que nada falle: un margen que pisa a otro, un color que deja de aplicarse.
+
+**Comprobar que un cambio de CSS no cambia nada** (mover o reordenar reglas, partir un fichero): saca dos tandas de las capturas de la demo, antes y después, con el estilo calculado de cada elemento, y compáralas.
+
+```bash
+python tools/screenshots/demo.py --out antes --format png --styles      # antes del cambio
+python tools/screenshots/demo.py --out despues --format png --styles    # después
+python tools/screenshots/compare_css.py antes despues
+```
+
+`--styles` guarda junto a cada captura (`<captura>.styles.json`) todas las propiedades calculadas de cada elemento y de sus `::before`/`::after`; `compare_css.py` dice, página a página, qué elementos cambian y qué propiedades, y sale con `0` si todo es igual. Las capturas en sí no sirven para comparar píxel a píxel (de una tanda a otra cambian las horas relativas, los datos de la demo y el QR de la verificación en dos pasos); los estilos calculados sí, salvo lo que depende de la hora: las marcas de la línea de Mantenimiento, los anchos de columna de Recientes y del historial y el propio QR. Cualquier otra diferencia es real: busca qué regla gana ahora y deja juntas, en su orden, las que se pisan.
+
 ## Añadir un idioma
 
 1. Añade el código a `LOCALES` y su nombre a `LOCALE_NAMES` en `src/storageweb/i18n.py`, por ejemplo `"pt": "Português"`.

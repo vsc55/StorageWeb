@@ -1,24 +1,22 @@
-/* Niveles de la auditoría, campos cambiados sin guardar, el diálogo de Restablecer una lista y las listas de etiquetas. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
-/* Nivel de cada evento de la auditoría (audit_levels) */
-.level { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-         white-space: nowrap; background: var(--bg-hover); color: var(--muted); }
-.level-info { background: var(--primary-soft); color: var(--primary-ink); }
-.level-warning { background: #fef0c7; color: #93370d; }
-.level-error, .level-critical { background: var(--err-bg); color: var(--danger); }
-.level-critical { box-shadow: inset 0 0 0 1px var(--danger); }
-[data-theme="dark"] .level-warning { background: #4a3510; color: #f2c14e; }
-@media (prefers-color-scheme: dark) { [data-theme="system"] .level-warning { background: #4a3510; color: #f2c14e; } }
-.flash-locked { display: flex; align-items: center; gap: 8px; background: var(--surface-head); color: var(--fg); }
-.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.alert-info { padding: 8px 16px; background: var(--surface-head); border-color: transparent; }
-.origin-pending { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
-.save-also a { color: inherit; font-weight: 600; text-decoration: underline; }
-.save-bar.is-busy { opacity: .6; pointer-events: none; }
-.zone-link.has-draft > span:first-child::after, .tab.has-dirty::after, summary.has-dirty::after {
-  content: ""; display: inline-block; width: 7px; height: 7px;
-  margin-left: 6px; border-radius: 50%; background: var(--pending); vertical-align: middle; }
-.save-also { font-size: 13px; }
+/* Formularios: barra de guardar, campos cambiados sin guardar, Restablecer una lista, listas de etiquetas, campos de ruta con «Examinar». Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Barra de guardar: oscura con texto claro en el tema claro; en el oscuro, azul de la marca para que destaque
+   sobre las tarjetas (invertirla la dejaría clara y con «Descartar» ilegible) */
+.save-bar { --save-bg: #1b2230; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12); --save-line: transparent;
+            position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            padding: 10px 14px; border-radius: 10px; border: 1px solid var(--save-line);
+            background: var(--save-bg); color: var(--save-fg); box-shadow: var(--shadow); }
+[data-theme="dark"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
+                                --save-line: #3b67b8; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
+                                    --save-line: #3b67b8; }
+}
+.save-bar .btn-ghost { background: transparent; color: var(--save-fg); border-color: transparent; }
+.save-bar .btn-ghost:hover, .save-bar .btn-ghost:focus-visible { background: var(--save-hover); color: var(--save-fg); }
+.js .save-bar.is-idle { display: none; }
+.changed-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.changed-list li { display: flex; gap: 10px; align-items: center; }
 
 /* campos cambiados y sin guardar */
 .is-dirty { position: relative; outline: 2px solid var(--pending); outline-offset: 3px; border-radius: 6px; }
@@ -82,4 +80,21 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .tag.is-match { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
 .tags-hint { flex: 1 0 100%; padding: 0 6px 2px; }
 .tags-hint[hidden] { display: none; }
+
+/* Campos de ruta con «Examinar» (admin/path-picker.js) y la ventana para elegir */
+/* Un grupo: el campo y «Examinar» pegados, con un solo borde redondeado por fuera */
+.path-field { display: flex; align-items: stretch; min-width: 0; }
+.path-field input { flex: 1 1 auto; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.path-field .path-browse { flex: 0 0 auto; margin: 0; border-top-left-radius: 0; border-bottom-left-radius: 0;
+                           margin-left: -1px; height: auto; }
+.path-field input:focus { position: relative; z-index: 1; }      /* el borde del foco, por encima del botón */
+.picker { display: flex; flex-direction: column; gap: 8px; min-width: min(560px, 80vw); }
+.picker-where { margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--bg-soft); overflow-wrap: anywhere; }
+.picker-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; border: 1px solid var(--line);
+               border-radius: 8px; }
+.picker-item { display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 10px; border: 0;
+               background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
+.picker-item:hover, .picker-item:focus-visible { background: var(--bg-hover); }
+.picker-up { color: var(--muted); }
+.picker > .btn-primary { align-self: flex-start; }
 

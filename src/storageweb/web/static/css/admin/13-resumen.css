@@ -1,5 +1,5 @@
-/* El Resumen: selector de vistas, avisos, tarjetas, Pendientes, Tendencias y Seguridad. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* El Resumen: selector de vistas, avisos, tarjetas, Pendientes, Tendencias y Seguridad. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- Resumen --- */
 .overview { display: flex; flex-direction: column; gap: 20px; }
 .overview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }

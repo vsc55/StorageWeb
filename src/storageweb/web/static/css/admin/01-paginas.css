@@ -1,7 +1,5 @@
-/* Las páginas de administración: tablas y formularios, móvil, estado de las cuentas, zona de riesgo y piezas comunes de los grupos. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
-/* Administración: tablas y formularios, grupos, usuarios, ajustes, zonas, Resumen, buscador */
-
+/* Las páginas de administración: cabecera, tablas y formularios básicos, el móvil y piezas sueltas (.section-gap, .mono). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- páginas de administración --- */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .page-head-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -45,21 +43,8 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
   .page-head .inline { width: 100%; }
 }
 
-/* --- estado de usuarios y zona de riesgo --- */
-.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
-.status-on::before { background: var(--ok-dot); }
-.status-off { color: var(--danger); }
-.status-off::before { background: var(--danger); }
-.row-disabled td { color: var(--muted); }
-.row-disabled .name a { color: var(--muted); }
-.danger-zone { display: flex; flex-direction: column; gap: 0; margin-top: 20px; border: 1px solid var(--danger-line); background: var(--surface);
-               border-radius: 12px; padding: 0; }
-.danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
-.danger-row + .danger-row { border-top: 1px solid var(--danger-line); }
-.danger-row p { margin: 4px 0 0; max-width: 720px; }
-
-/* --- grupos: piezas comunes --- */
-.badge-src-local { background: var(--line); color: var(--fg); }
-.badge-src-entra { background: var(--primary-soft); color: var(--primary-ink); }
-.badge-src-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.page-head .inline { flex-wrap: wrap; gap: 10px; }
+.page-head p { margin: 2px 0 0; }
+.view-switch .segment { text-decoration: none; }
+.section-gap { margin-top: 16px; }
+.mono { font-family: var(--font-mono); font-size: 13px; }

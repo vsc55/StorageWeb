@@ -1,5 +1,5 @@
-/* El inicio de sesión con Microsoft (código de dispositivo) en su modal. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* El inicio de sesión con Microsoft (código de dispositivo) en su modal. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* El inicio de sesión con Microsoft (código de dispositivo) en su modal: admin/settings/_device_flow.html */
 .device-modal .device-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 6px; }
 .device-modal-head { display: flex; align-items: center; gap: 12px; }

@@ -1,0 +1,36 @@
+/* Contraseñas: los tipos de caracteres y el probador (Seguridad → Contraseñas) y el medidor de las contraseñas nuevas (password-meter.js), que va después y ajusta lo del probador. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Seguridad → Contraseñas: los tipos de caracteres (sin el recuadro del fieldset) y el probador */
+.kinds-fieldset { gap: 6px; }
+.kinds-fieldset legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.file-input { max-width: 100%; }
+.password-test-summary { font-weight: 600; margin: 0; }
+.password-test-summary.text-ok { color: var(--ok-fg); }
+.password-checks { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.password-checks li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.password-checks li .icon { flex: 0 0 auto; align-self: center; }
+.password-checks .is-ok .icon { color: var(--ok-fg); }
+.password-checks .is-bad .icon { color: var(--danger); }
+.password-checks .is-unknown .icon { color: var(--muted); }
+.js-test-username[hidden], .password-test-result[hidden] { display: none; }
+/* Medidor de las páginas de contraseña nueva (password-meter.js): barra por fortaleza, de rojo a verde */
+.pw-meter[hidden], .pw-match[hidden], .js-rules-text[hidden] { display: none; }
+.pw-meter { display: flex; flex-direction: column; gap: 4px; }
+.pw-meter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pw-meter-bar { flex: 1 1 140px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pw-meter-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--muted);
+                     transition: width .2s, background-color .2s; }
+.pw-meter-label { font-size: 13px; min-width: 7em; }
+.pw-meter-tools { display: flex; gap: 6px; margin-left: auto; }
+.pw-strength { display: flex; align-items: center; gap: 10px; }
+.pw-strength.is-s0 .pw-meter-bar span, .pw-strength.is-s1 .pw-meter-bar span { background: var(--danger); }
+.pw-strength.is-s2 .pw-meter-bar span { background: var(--warn-bar); }
+.pw-strength.is-s3 .pw-meter-bar span, .pw-strength.is-s4 .pw-meter-bar span { background: var(--ok-dot); }
+.pw-strength.is-s0 .pw-meter-label, .pw-strength.is-s1 .pw-meter-label { color: var(--danger); }
+.pw-strength.is-s3 .pw-meter-label, .pw-strength.is-s4 .pw-meter-label { color: var(--ok-fg); }
+.password-test-result .pw-strength { max-width: 420px; margin-bottom: 6px; }
+.pw-meter-rules { margin-top: 2px; font-size: 13px; }
+.pw-match { font-size: 12px; }
+.pw-match.text-ok { color: var(--ok-fg); }
+.pw-match.text-danger { color: var(--danger); }
+

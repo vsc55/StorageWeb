@@ -3,6 +3,8 @@
     python tools/screenshots/demo.py              # crea la demo, saca las capturas y las deja en docs/img/
     python tools/screenshots/demo.py --serve      # solo la deja en marcha para verla en el navegador
     python tools/screenshots/demo.py --only uso/  # solo las capturas cuyo fichero empieza así
+    python tools/screenshots/demo.py --out X --format png --styles   # para comparar un cambio de CSS: capturas
+        # sin pérdida y, junto a cada una, el estilo calculado de cada elemento (.styles.json); compare_css.py X Y
 
 Todo es inventado: personas, empresa, direcciones (rangos de documentación 192.0.2.0/24, 198.51.100.0/24 y
 203.0.113.0/24) y el tenant de Entra ID. La demo vive en una carpeta temporal y no toca la instalación de
@@ -899,6 +901,10 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=0, help="puerto (por defecto, uno libre)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "img", help="carpeta de las capturas")
     ap.add_argument("--only", default="", help="solo las capturas cuyo fichero empieza por esto")
+    ap.add_argument("--format", choices=("webp", "png"), default="webp",
+                    help="png: sin pérdida, para comparar dos tandas píxel a píxel")
+    ap.add_argument("--styles", action="store_true",
+                    help="guardar también el estilo calculado de cada elemento (para comparar un cambio de CSS)")
     args = ap.parse_args()
 
     _block_outbound()
@@ -948,8 +954,12 @@ def main() -> int:
             for form in (base.drive + SERVER_ROOT.replace("/", "\\"), base.drive + SERVER_ROOT):
                 replace.append([form, SERVER_ROOT])
         replace.append([f"127.0.0.1:{port}", "127.0.0.1:8080"])   # el puerto libre que tocó, como el de serie
+        if args.format == "png":
+            for shot in shots:
+                shot["file"] = shot["file"].rsplit(".", 1)[0] + ".png"
         plan_file.write_text(json.dumps({"base": url, "password": PASSWORD, "out": str(args.out), "shots": shots,
-                                         "replace": replace}, ensure_ascii=False), encoding="utf-8")
+                                         "replace": replace, "format": args.format, "styles": args.styles},
+                                        ensure_ascii=False), encoding="utf-8")
         node = _node()
         result = subprocess.run([node, str(Path(__file__).with_name("capture.mjs")), str(plan_file), _browser(node)],
                                 check=False)

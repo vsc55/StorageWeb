@@ -67,7 +67,8 @@ archivos cubren `pyproject.toml` y que todo lleva hash.
 src/storageweb/   settings · db · providers (local/ · pam/ · entra/) · core · web (views, api, templates, static) · cli/
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
-tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py
+tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·
+                  screenshots/ (demo.py · capture.mjs · compare_css.py: capturas de la documentación y comparar CSS)
 requirements/     dev.txt · app.txt · build.txt (versiones y hashes fijos: tools/deps.py)
 packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · docker · gentoo
 ```
@@ -85,6 +86,8 @@ Las capas y el porqué de esta organización están en [Arquitectura](../arquite
 - **Textos e idiomas:** todo texto visible pasa por `_()` y está escrito **en inglés** (es la clave del catálogo); la traducción al español va en `locale/es/LC_MESSAGES/messages.po`. Más detalle en [Textos y traducciones](extender.md#textos-y-traducciones). Los logs se escriben en inglés y no se traducen. La documentación está en español.
 - **Compatibilidad:** Python 3.9+ (`from __future__ import annotations`) y Linux, Windows y macOS (`pathlib`, nada de rutas con `/` a mano).
 - **Estilo:** líneas de hasta 100–110 caracteres, docstrings en los módulos y en las funciones no evidentes.
+- **La web no se recarga:** el JavaScript de las páginas son componentes (`SW.component`), nunca escuchas puestas a mano al arrancar; ver [JavaScript de una página](extender.md#javascript-de-una-pagina-componentes). Ninguna acción recarga la página: los botones responden en su sitio (`data-quiet`).
+- **CSS:** por temas en `static/css/admin/`, todos cargados y en su orden; un cambio que no debería verse se comprueba comparando los estilos calculados antes y después ([Estilos (CSS)](extender.md#estilos-css)).
 - **JavaScript de terceros:** Mermaid (diagramas del visor), highlight.js (colores del código) y Scalar (el explorador de la API, `/api/v1/docs`), copiados en `src/storageweb/web/static/vendor/` con `python tools/vendor.py`. El script descarga una versión fija del registro de npm, comprueba su huella SHA-512 y extrae solo los ficheros que se usan, sin npm ni pnpm y sin ejecutar nada del paquete. Las huellas de los ficheros extraídos están en el script: `tools/vendor.py --check` (también lo hace un test) avisa si alguien los cambia a mano. Para actualizarlo, cambia la versión y la huella del paquete en el script y ejecútalo. **Avisos de versiones nuevas:** `python tools/vendor.py --outdated` consulta el registro de npm y dice si hay una versión estable más nueva con al menos dos semanas o avisos de seguridad que afecten a la fijada (con lo que hay que poner en el script para actualizar; sale con `3` si hay algo). Lo ejecuta cada lunes la CI (`.github/workflows/vendor.yml`), que abre un aviso en GitHub o comenta en el que ya esté abierto. El servidor nunca consulta nada fuera. La página del explorador en la web de la documentación (`docs/referencia/explorador.html`) carga Scalar de jsDelivr con la misma versión y su huella SRI: un test (`tests/integration/test_api_docs.py`) exige que coincidan con lo de `tools/vendor.py`.
 
 ## Tests

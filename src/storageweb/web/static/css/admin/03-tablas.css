@@ -1,0 +1,43 @@
+/* Tablas: el hueco de Columnas, las cabeceras ordenables (tables.js) y el botón Columnas con las columnas ocultas. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* El hueco donde tables.js pone el botón Columnas (data-tools): en la línea, sin el margen de su línea propia */
+.table-tools-slot .table-tools { margin: 0; padding: 0; }
+.pager select { width: auto; min-height: 28px; padding: 2px 6px; }
+.pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
+.access-list { list-style: none; margin: 8px 0; padding: 0; }
+.access-list li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.access-list li:first-child { border-top: 0; }
+.access-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.access-level { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.access-level-write { color: var(--primary-ink); }
+.access-level-read { color: var(--muted); }
+.activity { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.activity li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+
+/* Tablas ordenables (tables.js): la cabecera es un botón con la flecha del orden */
+.sort-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; }
+.sort-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
+.sort-btn::after { content: "↕"; font-size: 11px; color: var(--muted); opacity: .6; }
+th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; color: var(--fg); }
+th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color: var(--fg); }
+
+/* Tablas (tables.js): el botón Columnas encima y las columnas ocultas, por su posición */
+.table-tools { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+/* En la última cabecera (tables.js): el botón a la derecha, su lista fija sobre la página */
+th.has-columns { white-space: nowrap; }
+.th-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0; }
+.th-split-label { min-width: 0; }
+.table-head-tools { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.table-tools { gap: 6px; }
+.table-reload.is-busy .icon, [data-reload].is-busy .icon { animation: sw-spin .8s linear infinite; }
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+/* (es un <details>: sin el margen que llevan los de las tarjetas de ajustes) */
+.table-columns.in-head { display: block; margin: 0; text-align: left; }
+.table-columns.in-head > summary, .table-head-tools .table-reload { min-height: 28px; width: 28px; height: 28px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; }
+.table-columns.in-head .popover-body { position: fixed; top: 0; right: auto; left: 0; z-index: 40; overflow-y: auto; }
+.table-columns-body { width: 240px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.table-columns-body .check { font-size: 13px; }
+.table-columns-body .btn { align-self: flex-start; margin-top: 4px; }
+.hide-col-1 tr > :nth-child(1), .hide-col-2 tr > :nth-child(2), .hide-col-3 tr > :nth-child(3), .hide-col-4 tr > :nth-child(4), .hide-col-5 tr > :nth-child(5), .hide-col-6 tr > :nth-child(6), .hide-col-7 tr > :nth-child(7), .hide-col-8 tr > :nth-child(8), .hide-col-9 tr > :nth-child(9), .hide-col-10 tr > :nth-child(10), .hide-col-11 tr > :nth-child(11), .hide-col-12 tr > :nth-child(12), .hide-col-13 tr > :nth-child(13), .hide-col-14 tr > :nth-child(14), .hide-col-15 tr > :nth-child(15), .hide-col-16 tr > :nth-child(16), .hide-col-17 tr > :nth-child(17), .hide-col-18 tr > :nth-child(18), .hide-col-19 tr > :nth-child(19), .hide-col-20 tr > :nth-child(20) { display: none; }
+

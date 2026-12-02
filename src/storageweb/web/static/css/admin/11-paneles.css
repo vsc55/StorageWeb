@@ -1,0 +1,29 @@
+/* Vista Paneles (usuarios, grupos, roles): la lista y la ficha hasta abajo de la ventana. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* --- grupos B: maestro-detalle --- */
+.master-detail { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+                 min-height: 480px; background: var(--surface); }
+/* Paneles (usuarios, grupos, roles): hasta abajo de la ventana, no solo lo que mida la ficha */
+.page:has(> .master-detail) { display: flex; flex-direction: column; }
+.page > .master-detail { flex: 1 1 auto; }
+.md-detail.is-loading { opacity: .55; transition: opacity .15s .1s; }    /* cambiando de ficha sin recargar (panels.js) */
+/* En pantallas grandes, del alto de la zona de trabajo: la página no se desplaza; la lista y la ficha, cada una por su
+   cuenta (con muchos usuarios o roles, la ficha no se va hacia arriba al bajar por la lista) */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .app:has(.page > .master-detail) { height: 100vh; }
+  .app:has(.page > .master-detail) > .app-main { min-height: 0; }
+  .app-main > :is(.zone-layout, .zone-full):has(> .page > .master-detail) { display: flex; flex: 1 1 0; min-height: 0; }
+  .zone-layout:has(> .page > .master-detail) > .zone-nav { overflow-y: auto; }
+  .page:has(> .master-detail) { min-height: 0; padding-bottom: 20px; }
+  .page > .master-detail { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
+  .page > .master-detail > .md-list, .page > .master-detail > .md-detail { overflow-y: auto; }
+}
+.md-list { flex: 1 1 260px; max-width: 340px; background: var(--surface-head); border-right: 1px solid var(--line); }
+.md-list ul { list-style: none; margin: 0; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; }   /* el mismo margen arriba que a los lados */
+.md-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
+           border-radius: 8px; border: 1px solid transparent; color: var(--fg); }
+.md-item:hover { text-decoration: none; background: var(--bg-hover); }
+.md-item.active { background: var(--surface); border-color: var(--primary); }
+.md-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; text-align: left; }   /* a la izquierda, sea corto o largo */
+.md-item-line { display: flex; align-items: center; gap: 6px; }   /* nombre e icono */
+.md-item > .badge { flex: none; white-space: nowrap; }

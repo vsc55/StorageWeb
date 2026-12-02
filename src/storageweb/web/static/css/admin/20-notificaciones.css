@@ -1,5 +1,5 @@
-/* Notificaciones (admin y Mi perfil), los paneles de estado de las tarjetas y la comprobación de Microsoft 365. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
-   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Notificaciones (administración y Mi perfil), los paneles de estado de las tarjetas y la comprobación de Microsoft 365. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Sistema → Notificaciones: la matriz de qué se avisa (un grupo por tbody) y el ejemplo del JSON del webhook */
 .notify-matrix td.num, .notify-matrix th.num { text-align: center; width: 7.5em; }
 .notify-matrix tr.notify-group th { background: var(--surface-head); text-align: left; font-size: .8rem;

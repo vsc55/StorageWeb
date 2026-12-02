@@ -73,6 +73,7 @@ python tools/screenshots/demo.py --serve        # solo la demo en marcha, para m
 - La demo **no sale del equipo**: cualquier conexión que no sea local falla al momento, así que nunca habla con Microsoft. Funciona como detrás de un proxy HTTPS en `https://archivos.ejemplo.com`, las carpetas se ven bajo `/srv/storageweb` y el disco es de 2 TB, aunque todo esté en la carpeta temporal de tu equipo; ninguna ruta tuya aparece en las capturas.
 - `tools/screenshots/capture.mjs` maneja **Edge o Chrome sin ventana** por su protocolo de depuración, con Node 18 o posterior y sin dependencias: inicia sesión, abre cada página, hace lo que pida la captura (seleccionar archivos, abrir el buscador…) y la guarda en WebP. El navegador se busca en las rutas habituales o en `STORAGEWEB_BROWSER`, y Node en `STORAGEWEB_NODE`.
 - Qué se captura está en la lista `plan()` de `demo.py`. Una captura nueva es una línea más (`file`, `path`, el usuario con el que entra y, si hace falta, el JavaScript que prepara la pantalla), y luego se enlaza desde la página con `![texto](../img/…)`.
+- `--out <carpeta> --format png --styles` saca las capturas a otra carpeta, sin pérdida y con el estilo calculado de cada elemento: sirve para comprobar con `tools/screenshots/compare_css.py` que un cambio de CSS no cambia nada (ver [Estilos (CSS)](extender.md#estilos-css)).
 
 ## Publicación
 

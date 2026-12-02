@@ -1,0 +1,45 @@
+/* Pestañas de las páginas (.js-tabs) y las que no se pueden usar en este servidor. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Una pestaña de algo que no se puede usar en este servidor (forms.js, data-tab-unavailable) */
+.tab.is-unavailable { opacity: .75; }
+.tab .tab-unavailable { margin-left: 6px; vertical-align: -1px; color: var(--warn-bar); }
+.mapping-table { border-collapse: collapse; margin: 6px 0; }
+.mapping-table td { padding: 3px 6px 3px 0; }
+.mapping-table input { min-width: 240px; }
+
+/* Pestañas de las páginas (.js-tabs, admin/forms.js, que le pone .tabs-side): en columna a la izquierda, como el
+   menú de cada zona, del ancho de su texto más largo (como mucho 240 px); la activa, marcada en azul. En pantallas
+   estrechas, arriba */
+.js-tabs > .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+.js-tabs.tabs-side { display: grid; grid-template-columns: fit-content(240px) minmax(0, 1fr); gap: 20px;
+                     align-items: start; }
+.js-tabs.tabs-side > .tabs { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; gap: 2px;
+                             margin: 0; border-bottom: 0; border-left: 1px solid var(--line); position: sticky; top: 12px; }
+.js-tabs.tabs-side > .tabs .tab { display: block; text-decoration: none; text-align: left; border: 0; border-left: 3px solid transparent; margin: 0 0 0 -1px;
+                                        padding: 9px 14px; border-radius: 0 8px 8px 0; color: var(--muted); font-weight: 500; }
+.js-tabs.tabs-side > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
+.js-tabs.tabs-side > .tabs .tab.active { border-left-color: var(--primary); background: var(--primary-soft);
+                                               color: var(--primary-ink); font-weight: 600; }
+.js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
+/* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
+.tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
+  padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+/* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
+.js-tabs.tabs-side > .save-bar { grid-column: 2; grid-row: 2; }
+@media (max-width: 760px) {
+  .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
+  .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; border-left: 0; border-bottom: 1px solid var(--line);
+                               position: static; }
+  .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar { grid-column: 1; grid-row: auto; }
+}
+/* En una página de ajustes (sueltas o dentro de su formulario), las pestañas salen de la línea del menú de la zona (su borde derecho): la columna llega
+   hasta él (el margen de .page es de 28 px) y la marca de la activa queda sobre esa línea. Solo mientras el menú está
+   a la izquierda (más de 900 px); dentro de una tarjeta (Entra ID), con su propia línea */
+@media (min-width: 901px) {
+  .page > .js-tabs.tabs-side > .tabs,
+  .settings-main > .js-tabs.tabs-side > .tabs, .settings-main > form > .js-tabs.tabs-side > .tabs { margin-left: -29px;
+                                                                                         border-left: 0; }
+  .page > .js-tabs.tabs-side > .tabs .tab,
+  .settings-main > .js-tabs.tabs-side > .tabs .tab,
+  .settings-main > form > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 26px; }
+}
