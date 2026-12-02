@@ -9,6 +9,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Añadido
 
 - **Más herramientas de desarrollo** (`serve --dev`, el panel de la píldora DEV): el tiempo del servidor partido (SQL, plantillas, la vista), las consultas con su tiempo y sus parámetros y las **repetidas**, las últimas peticiones al servidor (también las de detrás) con los eventos de auditoría, las notificaciones y el log que dejaron, la sesión, los ajustes de la página con su origen, los componentes, «¿de dónde sale este estilo?», los textos sin traducir, lo básico de accesibilidad y «ver como» (tema, idioma, ancho). La píldora se pone en ámbar con avisos. Lo del servidor está en `web/devtools.py`, que solo instala `serve --dev`.
+- **Y más en la píldora DEV**: de dónde sale cada consulta y enlaces para abrir la vista, las plantillas y el código en VS Code; «¿de qué plantilla sale esto?» al elegir un elemento; ver como otra persona o un rol; el **correo de prueba** (en desarrollo las notificaciones no se envían: se ven en el panel); simular lentitud o un error y adelantar el reloj; el programador, los trabajos y las tareas; las cachés del proceso y vaciarlas; recargar el CSS sin recargar la página (Ctrl+Mayús+S) y copiar una petición como `curl`.
 
 ## [0.7.0] - 2026-12-02
 

@@ -11,6 +11,9 @@
 //   peticiones al servidor con lo que dejaron (auditoría, notificaciones, log: web/devtools.py, /_dev/requests), la
 //   sesión, los ajustes de la página con su origen, los componentes, «¿de dónde sale este estilo?», los textos sin
 //   traducir, lo básico de accesibilidad y «ver como» (tema, idioma, ancho).
+// * Más: de dónde sale cada consulta y abrirlo en VS Code, de qué plantilla sale un elemento, ver como otra persona o
+//   un rol, el correo de prueba (las notificaciones no se envían: se ven aquí), simular lentitud, fallos o adelantar
+//   el reloj, lo que corre por detrás, las cachés, recargar el CSS sin recargar la página y copiar como curl.
 // * La píldora avisa sin abrirla: en rojo con errores, en ámbar con consultas repetidas, muchas o lentas, textos
 //   sin traducir o componentes sin preparar (el porqué, en su title).
 // * SW.debug en la consola: help(), info, requests(), errors(), data(), store(), sql(), trace(true|false), panel().
@@ -156,6 +159,7 @@
       var url = String((input && input.url) || input).replace(location.origin, "");
       return realFetch.apply(this, arguments).then(function (r) {
         var entry = { hora: now(), "método": method.toUpperCase(), "dirección": url, estado: r.status,
+                      _curl: curlOf(method, url, headersOf(init), init && init.body),
                       tiempo: ms(performance.now() - started), "tamaño": r.headers.get("Content-Length") || "—",
                       servidor: (r.headers.get("Server-Timing") || "").replace(/^.*dur=([\d.]+).*$/, "$1 ms") };
         push(requests, entry);
@@ -246,7 +250,7 @@
     head.appendChild(el("th", "sw-dev-copy-col"));
     t.appendChild(el("thead")).appendChild(head);
     var body = el("tbody");
-    function text(v) { return typeof v === "object" ? JSON.stringify(v) : String(v === undefined ? "" : v); }
+    function text(v) { return v && v.nodeType ? v.textContent : typeof v === "object" ? JSON.stringify(v) : String(v === undefined ? "" : v); }
     rows.slice().reverse().forEach(function (r) {
       var tr = el("tr", r._dim ? "is-dim" : (r._warn ? "is-warn" : null));
       if (r._targets) {
@@ -255,7 +259,11 @@
         tr.addEventListener("mouseleave", unoutline);
         tr.addEventListener("click", function (e) { if (!e.target.closest("button")) reveal(r._targets()); });
       }
-      cols.forEach(function (c) { tr.appendChild(el("td", null, text(r[c]))); });
+      cols.forEach(function (c) {
+        var v = r[c], td = el("td", typeof v === "number" ? "is-num" : null);
+        if (v && v.nodeType) td.appendChild(v); else td.textContent = text(v);
+        tr.appendChild(td);
+      });
       // Copiar la línea: una consulta SQL, tal cual; lo demás, «columna: valor» por línea
       var cell = el("td", "sw-dev-copy-col");
       var b = el("button", "sw-dev-row-copy", "⧉");
@@ -267,6 +275,13 @@
         copyText(out, b, "✓");
       });
       cell.appendChild(b);
+      if (r._curl) {
+        var cb = el("button", "sw-dev-row-copy", "curl");
+        cb.type = "button";
+        cb.title = "Copiar como curl (la cookie de sesión, en $SESSION)";
+        cb.addEventListener("click", function () { copyText(r._curl, cb, "✓"); });
+        cell.appendChild(cb);
+      }
       tr.appendChild(cell);
       body.appendChild(tr);
     });
@@ -342,7 +357,10 @@
       section(inner, "Auditoría", r.audit.map(function (a) { return { "acción": a.action, nivel: a.level, persona: a.user || "", objeto: a.target || "", detalle: a.detail || "" }; }));
       section(inner, "Notificaciones puestas en cola", r.notify.map(function (n) { return { aviso: n.event, canal: n.channel, para: n.audience + (n.user_id ? " #" + n.user_id : "") }; }));
       section(inner, "Log", r.logs.map(function (l) { return { nivel: l.level, origen: l.logger, mensaje: l.message, _warn: l.level !== "INFO" }; }));
-      section(inner, "Consultas repetidas", r.repeated.map(function (q) { return { veces: q.times, consulta: q.sql }; }));
+      section(inner, "Consultas repetidas", r.repeated.map(function (q) { return { veces: q.times, consulta: q.sql, "de dónde": originsNode(q) }; }));
+      var curl = el("div", "sw-dev-bar");
+      curl.appendChild(button("Copiar como curl", function (e) { copyText(curlOf(r.method, r.path, {}, null) + (r.method !== "GET" ? "   # sin el cuerpo" : ""), e.target); }));
+      inner.appendChild(curl);
       section(inner, "Consultas lentas", r.slow.map(function (q) { return { ms: q.ms, consulta: q.sql }; }));
       section(inner, "Textos sin traducir", r.untranslated.map(function (t) { return { texto: t }; }));
       d.appendChild(inner);
@@ -354,11 +372,11 @@
   function sqlTab() {
     var s = server(), box = el("div");
     section(box, "Repetidas: la misma consulta varias veces (¿una por fila? se puede pedir todo de una vez)",
-            (s.repeated || []).map(function (r) { return { veces: r.times, consulta: r.sql }; }));
+            (s.repeated || []).map(function (r) { return { veces: r.times, consulta: r.sql, "de dónde": originsNode(r) }; }));
     box.appendChild(el("p", "sw-dev-note", (s.sql_count || 0) + " consultas · " + (s.sql_ms || 0) +
                        " ms (hasta la primera fila; en ámbar, las de 20 ms o más)"));
     box.appendChild(table((s.sql || []).map(function (q, i) {
-      return { "#": i + 1, ms: q.ms, consulta: q.sql, "parámetros": q.params, _warn: q.ms >= 20 };
+      return { "#": i + 1, ms: q.ms, consulta: q.sql, "parámetros": q.params, "de dónde": whereNode(q.where), _warn: q.ms >= 20 };
     })));
     return box;
   }
@@ -498,9 +516,14 @@
     if (picked) bar.appendChild(el("span", "sw-dev-note", describe(picked)));
     box.appendChild(bar);
     if (!picked) {
-      box.appendChild(el("p", "sw-dev-empty", "Elige un elemento de la página: salen las reglas que le aplican, de qué fichero y en qué orden ganan (las de abajo ganan; tachado, lo que pisa otra)."));
+      box.appendChild(el("p", "sw-dev-empty", "Elige un elemento de la página: de qué plantilla sale (con enlace para abrirla) y las reglas de estilo que le aplican, de qué fichero y en qué orden ganan (las de abajo ganan; tachado, lo que pisa otra)."));
       return box;
     }
+    var chain = templatesOf(picked);
+    var tpl = el("p", "sw-dev-note", "Plantillas (de fuera a dentro): ");
+    if (!chain.length) tpl.appendChild(document.createTextNode("ninguna marca (la pintó JavaScript, o es el documento)"));
+    chain.forEach(function (name, i) { if (i) tpl.appendChild(document.createTextNode(" › ")); tpl.appendChild(templateLink(name)); });
+    box.appendChild(tpl);
     var rules = matchingRules(picked);
     if (!rules.length) { box.appendChild(el("p", "sw-dev-empty", "Ninguna regla de las hojas de la aplicación.")); return box; }
     var list = el("div", "sw-dev-rules");
@@ -631,6 +654,7 @@
       { label: "English", on: forced === "en", go: function () { lang("en"); } },
       { label: "El de siempre", on: !forced, go: function () { lang("off"); } },
     ]);
+    box.appendChild(peopleBox());
     function sized(w, h) { return function () { window.open(location.href, "sw-dev-" + w, "width=" + w + ",height=" + h); }; }
     group("Ancho (en una ventana aparte):", [
       { label: "Móvil 390×844", go: sized(390, 844) }, { label: "Tablet 820×1180", go: sized(820, 1180) },
@@ -640,29 +664,303 @@
   }
 
   // ------------------------------------------------------------------ la píldora: los avisos sin abrir el panel
-  function warnings() {
+  // Los avisos de la píldora (ámbar), cada uno con la pestaña donde se ve el porqué
+  function warningItems() {
     var s = server(), out = [];
-    if ((s.repeated || []).length) out.push(s.repeated.length + " consultas repetidas");
-    if ((s.sql_count || 0) > 40) out.push(s.sql_count + " consultas");
-    if ((info.server_ms || 0) > 500) out.push("respuesta lenta (" + ms(info.server_ms) + ")");
+    if ((s.repeated || []).length) out.push({ text: s.repeated.length + (s.repeated.length === 1 ? " consulta repetida" : " consultas repetidas") + " (la misma varias veces: ¿una por fila?)", tab: "sql" });
+    if ((s.sql_count || 0) > 40) out.push({ text: s.sql_count + " consultas (más de 40)", tab: "sql" });
+    if ((info.server_ms || 0) > 500) out.push({ text: "respuesta lenta (" + ms(info.server_ms) + ")", tab: "page" });
     var texts = untranslated().length;
-    if (texts && info.locale !== "en") out.push(texts + " textos sin traducir");
-    if (SW.component && SW.component.pending && SW.component.pending().length) out.push(SW.component.pending().length + " sin preparar");
+    if (texts && info.locale !== "en") out.push({ text: texts + " textos sin traducir", tab: "texts" });
+    if (SW.component && SW.component.pending && SW.component.pending().length) out.push({ text: SW.component.pending().length + " elementos sin preparar", tab: "components" });
     return out;
+  }
+  function warnings() { return warningItems().map(function (w) { return w.text; }); }
+
+  // ------------------------------------------------------------------ peticiones al panel del servidor (/_dev/)
+  function devGet(url) {
+    return (realFetch || window.fetch)(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); });
+  }
+  function devPost(url, body) {
+    return (realFetch || window.fetch)(url, {
+      method: "POST", credentials: "same-origin", body: JSON.stringify(body || {}),
+      headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": SW.csrf || "" },
+    }).then(function (r) { return r.json(); });
+  }
+  function button(label, onClick, cls) {
+    var b = el("button", "sw-dev-btn" + (cls ? " " + cls : ""), label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function devState() { return server().dev || {}; }
+
+  // ------------------------------------------------------------------ abrir en VS Code
+  function vscode(file, line, text) {
+    var a = el("a", "sw-dev-link", text || (file.split(/[\\/]/).pop() + (line ? ":" + line : "")));
+    a.href = "vscode://file/" + String(file).replace(/\\/g, "/") + (line ? ":" + line : "");
+    a.title = "Abrir en VS Code: " + file + (line ? ":" + line : "");
+    return a;
+  }
+  function templateFile(name) {
+    var files = server().template_files || {};
+    return files[String(name).split("#")[0]] || null;
+  }
+  function templateLink(name) {
+    var file = templateFile(name);
+    return file ? vscode(file, null, name) : el("span", null, name);
+  }
+  // De dónde salió una consulta repetida: cada sitio en su línea, con las veces si son varias
+  function originsNode(r) {
+    if (!r.origins || r.origins.length < 2) return whereNode(r.where);
+    var box = el("div");
+    r.origins.forEach(function (o) {
+      var line = el("div", "sw-dev-origin");
+      line.appendChild(el("span", "sw-dev-times", o.times + "×"));
+      line.appendChild(whereNode(o.where));
+      box.appendChild(line);
+    });
+    return box;
+  }
+  function whereNode(where) {
+    var box = el("span", "sw-dev-where");
+    (where || []).forEach(function (w, i) {
+      if (i) box.appendChild(document.createTextNode(" ← "));
+      box.appendChild(vscode(w.file, w.line, w.at + " " + w.fn + "()"));
+    });
+    return box;
+  }
+
+  // ------------------------------------------------------------------ ¿de qué plantilla sale este elemento?
+  // Las marcas que deja el servidor en desarrollo (web/devtools.py): <!--sw-tpl nombre--> … <!--/sw-tpl nombre-->
+  function templatesOf(node) {
+    var stack = [];
+    var it = document.createNodeIterator(document, NodeFilter.SHOW_COMMENT);   // la del documento, antes de <html>
+    for (var c = it.nextNode(); c; c = it.nextNode()) {
+      if (!(c.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) break;   // ya pasado el elemento
+      var data = c.data;
+      if (data.indexOf("sw-tpl ") === 0) stack.push(data.slice(7));
+      else if (data.indexOf("/sw-tpl ") === 0) {
+        var name = data.slice(8), at = stack.lastIndexOf(name);
+        if (at >= 0) stack.splice(at, 1);
+      }
+    }
+    return stack;
+  }
+
+  // ------------------------------------------------------------------ recargar el CSS sin recargar la página
+  function reloadCss() {
+    var n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+      var url;
+      try { url = new URL(link.href); } catch (e) { return; }
+      if (url.origin !== location.origin) return;
+      url.searchParams.set("_v", String(Date.now()));
+      var fresh = link.cloneNode();
+      fresh.href = url.toString();
+      fresh.onload = fresh.onerror = function () { link.remove(); };       // sin parpadeo: la vieja hasta que llega
+      link.after(fresh);
+      n += 1;
+    });
+    console.log("%c↻ CSS%c " + n + " hojas recargadas", "color:#12b76a;" + BOLD, "");
+    return n;
+  }
+
+  // ------------------------------------------------------------------ copiar como curl
+  function shell(text) { return "'" + String(text).replace(/'/g, "'\\''") + "'"; }
+  function curlOf(method, url, headers, body) {
+    var parts = ["curl", "-X", (method || "GET").toUpperCase(), shell(location.origin + url)];
+    // La sesión es una cookie HttpOnly: no la ve el JavaScript. Cópiala de las herramientas del navegador
+    parts.push("-b", shell("session=$SESSION"));
+    Object.keys(headers || {}).forEach(function (k) { parts.push("-H", shell(k + ": " + headers[k])); });
+    if (body instanceof FormData) {
+      body.forEach(function (v, k) { parts.push("-F", shell(k + "=" + (typeof v === "string" ? v : "@" + (v.name || "archivo")))); });
+    } else if (body !== undefined && body !== null && body !== "") {
+      parts.push("--data-raw", shell(String(body)));
+    }
+    return parts.join(" ");
+  }
+  function headersOf(init) {
+    var out = {};
+    var h = init && init.headers;
+    if (!h) return out;
+    if (typeof h.forEach === "function" && !(h instanceof Array)) h.forEach(function (v, k) { out[k] = v; });
+    else Object.keys(h).forEach(function (k) { out[k] = h[k]; });
+    return out;
+  }
+
+  // ------------------------------------------------------------------ correo de prueba (lo que se habría enviado)
+  var outbox = { capture: true, messages: [] };
+  function loadOutbox() {
+    devGet("/_dev/outbox").then(function (data) { outbox = data; renderPanel(); }).catch(function () { /* nada */ });
+  }
+  function outboxTab() {
+    var box = el("div");
+    var bar = el("div", "sw-dev-bar");
+    bar.appendChild(button(outbox.capture ? "Correo de prueba: activado" : "Correo de prueba: apagado (se envía de verdad)", function () {
+      devPost("/_dev/outbox/capture", { on: !outbox.capture }).then(loadOutbox);
+    }, outbox.capture ? "is-on" : null));
+    bar.appendChild(button("Actualizar", loadOutbox));
+    bar.appendChild(button("Vaciar", function () { devPost("/_dev/outbox/clear").then(loadOutbox); }));
+    box.appendChild(bar);
+    box.appendChild(el("p", "sw-dev-note", "Con el correo de prueba, las notificaciones no salen del equipo: aquí se ve cómo quedaría cada una (correo, Microsoft 365, Teams, Telegram, webhook)."));
+    if (!outbox.messages.length) { box.appendChild(el("p", "sw-dev-empty", "Nada todavía.")); return box; }
+    outbox.messages.slice().reverse().forEach(function (m) {
+      var d = el("details", "sw-dev-req");
+      d.appendChild(el("summary", null, m.at + "  " + m.channel + "  " + ((m.to || []).join(", ") || "—") + (m.subject ? "  ·  " + m.subject : "")));
+      var inner = el("div", "sw-dev-req-body");
+      if (m.has_html) inner.appendChild(button("Ver el correo", function () { window.open("/_dev/outbox/" + m.id, "sw-dev-mail-" + m.id); }));
+      if (m.text) inner.appendChild(el("pre", "sw-dev-pre", m.text));
+      (m.texts || []).forEach(function (t) { inner.appendChild(el("pre", "sw-dev-pre", t)); });
+      if (m.silent !== undefined) inner.appendChild(el("p", "sw-dev-note", (m.silent ? "sin sonido" : "con sonido") + (m.thread ? " · tema " + m.thread : "")));
+      if (m.card) inner.appendChild(el("pre", "sw-dev-pre", JSON.stringify(m.card, null, 2)));
+      if (m.payload) inner.appendChild(el("pre", "sw-dev-pre", JSON.stringify(m.payload, null, 2)));
+      d.appendChild(inner);
+      box.appendChild(d);
+    });
+    return box;
+  }
+
+  // ------------------------------------------------------------------ simular: lentitud, fallos y el reloj
+  function simulateTab() {
+    var box = el("div"), dev = devState(), sim = dev.simulate || {};
+    function arm(body) { devPost("/_dev/simulate", body).then(function (d) { info.server.dev.simulate = d.simulate; pill(); renderPanel(); }); }
+    var row = el("div", "sw-dev-bar");
+    row.appendChild(el("span", "sw-dev-note", "Las siguientes peticiones al servidor (no las del panel):"));
+    row.appendChild(button("+3 s a la siguiente", function () { arm({ delay_ms: 3000, times: 1 }); }));
+    row.appendChild(button("+3 s a las 5 siguientes", function () { arm({ delay_ms: 3000, times: 5 }); }));
+    [500, 503, 404, 403, 409].forEach(function (status) {
+      row.appendChild(button(status + " en la siguiente", function () { arm({ status: status, times: 1 }); }));
+    });
+    row.appendChild(button("Quitar", function () { arm({ times: 0 }); }));
+    box.appendChild(row);
+    box.appendChild(el("p", "sw-dev-note", sim.times ? "Pendiente: " + sim.times + " peticiones" + (sim.delay_ms ? " · +" + sim.delay_ms + " ms" : "") + (sim.status ? " · error " + sim.status : "") : "Nada simulado."));
+    var clockRow = el("div", "sw-dev-bar");
+    clockRow.appendChild(el("span", "sw-dev-note", "Reloj de la aplicación:"));
+    [1, 7, 30, 90, 365].forEach(function (days) {
+      clockRow.appendChild(button("+" + days + " d", function () {
+        devPost("/_dev/clock", { days: (dev.clock_days || 0) + days }).then(function (d) { info.server.dev.clock_days = d.days; pill(); renderPanel(); });
+      }));
+    });
+    clockRow.appendChild(button("Hora real", function () {
+      devPost("/_dev/clock", { days: 0 }).then(function (d) { info.server.dev.clock_days = d.days; pill(); renderPanel(); });
+    }, !dev.clock_days ? "is-on" : null));
+    box.appendChild(clockRow);
+    box.appendChild(el("p", "sw-dev-note", (dev.clock_days ? "Adelantado " + dev.clock_days + " días. " : "") +
+      "Recarga la página para verlo. Ojo: con el reloj adelantado caducan las sesiones, los enlaces y los códigos; solo afecta a este servidor de desarrollo."));
+    return box;
+  }
+
+  // ------------------------------------------------------------------ ver como otra persona o un rol
+  var people = null;
+  function viewAs(spec) {
+    var url = new URL(location.href);
+    url.searchParams.set("_as", spec);
+    location.href = url.toString();
+  }
+  function peopleBox() {
+    var box = el("div");
+    var current = server().view_as;
+    var row = el("div", "sw-dev-bar");
+    row.appendChild(el("span", "sw-dev-note", "Persona o rol (solo si entraste como administrador):"));
+    if (current) row.appendChild(button("Volver a " + current.real, function () { viewAs("off"); }, "is-on"));
+    box.appendChild(row);
+    if (current) box.appendChild(el("p", "sw-dev-note", "Viendo como " + current.label + " (tú eres " + current.real + "): lo que hagas, lo haces como esa persona."));
+    if (!people) {
+      devGet("/_dev/people").then(function (d) { people = d; renderPanel(); }).catch(function () { people = { people: [], roles: [] }; });
+      box.appendChild(el("p", "sw-dev-empty", "Cargando…"));
+      return box;
+    }
+    var roles = el("div", "sw-dev-bar");
+    roles.appendChild(el("span", "sw-dev-note", "Rol:"));
+    people.roles.forEach(function (r) {
+      roles.appendChild(button(r.label, function () { viewAs("role:" + r.key); }, current && current.spec === "role:" + r.key ? "is-on" : null));
+    });
+    box.appendChild(roles);
+    var who = el("div", "sw-dev-bar");
+    who.appendChild(el("span", "sw-dev-note", "Persona:"));
+    people.people.forEach(function (p) {
+      who.appendChild(button(p.username + " (" + p.role + ")" + (p.enabled ? "" : " ✗"), function () { viewAs("user:" + p.uid); },
+                             current && current.spec === "user:" + p.uid ? "is-on" : null));
+    });
+    box.appendChild(who);
+    return box;
+  }
+
+  // ------------------------------------------------------------------ lo que corre por detrás
+  var bg = null;
+  function loadBackground() { devGet("/_dev/background").then(function (d) { bg = d; renderPanel(); }).catch(function () { /* nada */ }); }
+  function backgroundTab() {
+    var box = el("div");
+    var bar = el("div", "sw-dev-bar");
+    bar.appendChild(button("Actualizar", loadBackground));
+    box.appendChild(bar);
+    if (!bg) { loadBackground(); box.appendChild(el("p", "sw-dev-empty", "Cargando…")); return box; }
+    var s = bg.scheduler || {};
+    box.appendChild(kv({ "Programador": s.running ? "en marcha" : "parado", "Desde": s.started || "—", "Última vuelta": s.last || "—",
+                         "Siguiente": s.next || "—", "Cada": (s.every || "—") + " s", "Hilos": (bg.threads || []).join(", ") }));
+    section(box, "Trabajos", (bg.jobs || []).map(function (j) {
+      return { trabajo: j.title || j.action || j.id, estado: j.state || (j.done ? "terminado" : "en marcha"),
+               "%": j.percent === null || j.percent === undefined ? "—" : j.percent, persona: j.by || "" };
+    }));
+    box.appendChild(el("p", "sw-dev-note", "Tareas de mantenimiento (Ejecutar = como «Ejecutar ahora», con su barra)"));
+    box.appendChild(table((bg.tasks || []).map(function (t) {
+      return { tarea: t.label, nombre: t.name, "cada (min)": t.minutes === null ? "—" : t.minutes,
+               "": button("Ejecutar", function () { if (SW.jobs) SW.jobs.start({ action: "maintenance", task: t.name }); }) };
+    })));
+    return box;
+  }
+
+  // ------------------------------------------------------------------ cachés del proceso
+  var caches = null;
+  function cachesTab() {
+    var box = el("div");
+    var bar = el("div", "sw-dev-bar");
+    bar.appendChild(button("Vaciar todas", function () { devPost("/_dev/caches/clear").then(function (d) { caches = d.caches; renderPanel(); console.log("%c🧹 cachés vaciadas", "color:#12b76a;" + BOLD); }); }));
+    bar.appendChild(button("Actualizar", function () { caches = null; renderPanel(); }));
+    box.appendChild(bar);
+    if (!caches) {
+      devGet("/_dev/caches").then(function (d) { caches = d.caches; renderPanel(); }).catch(function () { caches = []; });
+      box.appendChild(el("p", "sw-dev-empty", "Cargando…"));
+      return box;
+    }
+    box.appendChild(table(caches.map(function (c) { return { "caché": c.name, "qué guarda": c.what, "tamaño": c.size }; })));
+    return box;
   }
 
   var TABS = {
     page: ["Página", function () {
       var server = info.server || {};
       var box = el("div");
+      var w = warningItems(), bad = realErrors().length;
+      if (bad || w.length) {
+        box.appendChild(el("p", "sw-dev-note", "Por qué la píldora avisa"));
+        var rows = w.map(function (x) {
+          return { aviso: x.text, "": button("Ver", function () { showTab(x.tab); }), _warn: true };
+        });
+        if (bad) rows.unshift({ aviso: bad + (bad === 1 ? " error" : " errores") + " de JavaScript, CSP o red", "": button("Ver", function () { showTab("errors"); }), _warn: true });
+        box.appendChild(table(rows));
+      }
       box.appendChild(kv({ "Vista": info.endpoint, "Dirección": info.method + " " + location.pathname + location.search,
                            "Plantillas": templatesText(server.templates), "Servidor": ms(info.server_ms),
                            "Consultas SQL": server.sql_count || 0, "Persona": info.user ? info.user.username + " (" + info.user.role + ")" : "—",
                            "Idioma · tema": info.locale + " · " + info.theme, "Versión": info.version + " · Python " + info.python + " · Flask " + info.flask }));
+      var src = server.view_source;
+      if (src) {
+        var open = el("p", "sw-dev-note", "Abrir en VS Code: ");
+        open.appendChild(vscode(src.file, src.line, src.name));
+        var seen = {};
+        (server.templates || []).forEach(function (t) {
+          if (seen[t.name]) return;
+          seen[t.name] = true;
+          open.appendChild(document.createTextNode(" · "));
+          open.appendChild(templateLink(t.name));
+        });
+        box.appendChild(open);
+      }
       box.appendChild(el("p", "sw-dev-note", "El tiempo del servidor, partido"));
       box.appendChild(kv(breakdown()));
-      var w = warnings();
-      if (w.length) { box.appendChild(el("p", "sw-dev-note", "Avisos")); box.appendChild(table(w.map(function (x) { return { aviso: x, _warn: true }; }))); }
       var t = timings();
       if (t) box.appendChild(kv(t));
       return box;
@@ -674,15 +972,24 @@
     requests: ["Peticiones", function () { return table(requests); }],
     nav: ["Navegación", function () { return table(navigations); }],
     errors: ["Errores", function () {
-      return table(errors.map(function (x) {
+      var box = el("div");
+      if (errors.length && !realErrors().length) {
+        box.appendChild(el("p", "sw-dev-note", "Ningún error de StorageWeb. Los de abajo (en gris) son de una extensión del navegador: no cuentan."));
+      }
+      box.appendChild(table(errors.map(function (x) {
         return { hora: x.hora, tipo: x.tipo, mensaje: x.mensaje, "dónde": x["dónde"], _dim: x.extension };
-      }));
+      })));
+      return box;
     }],
     components: ["Componentes", componentsTab],
-    styles: ["Estilos", stylesTab],
+    styles: ["Elemento", stylesTab],
     texts: ["Textos", textsTab],
     a11y: ["Accesibilidad", a11yTab],
     view: ["Ver como", viewTab],
+    outbox: ["Correo de prueba", outboxTab],
+    simulate: ["Simular", simulateTab],
+    background: ["Segundo plano", backgroundTab],
+    caches: ["Cachés", cachesTab],
     data: ["Datos", function () { return kv(pageData()); }],
     store: ["Almacenamiento", function () { return kv(storeKeys()); }],
     sw: ["SW", function () { return table(helpers()); }],
@@ -722,6 +1029,10 @@
     texts: untranslated,
     a11y: function () { return a11yIssues().map(function (i) { return { problema: i.problema, elemento: i.elemento }; }); },
     view: function () { return []; },
+    outbox: function () { return outbox.messages.map(function (m) { return { hora: m.at, canal: m.channel, para: (m.to || []).join(", "), asunto: m.subject || "" }; }); },
+    simulate: function () { return [devState()]; },
+    background: function () { return bg ? bg.tasks : []; },
+    caches: function () { return caches || []; },
     requests: function () { return requests; },
     nav: function () { return navigations; },
     errors: function () { return errors; },
@@ -765,10 +1076,22 @@
       var b = el("button", "sw-dev-tab", TABS[key][0]);
       b.type = "button";
       b.dataset.tab = key;
-      b.addEventListener("click", function () { active = key; if (key === "server") loadServer(); renderPanel(); });
+      b.addEventListener("click", function () {
+        active = key;
+        if (key === "server") loadServer();
+        if (key === "outbox") loadOutbox();
+        if (key === "background") loadBackground();
+        if (key === "caches") caches = null;
+        renderPanel();
+      });
       tabs.appendChild(b);
     });
     head.appendChild(tabs);
+    var css = el("button", "sw-dev-close", "Recargar CSS");
+    css.type = "button";
+    css.title = "Recargar las hojas de estilo sin recargar la página (Ctrl+Mayús+S)";
+    css.addEventListener("click", reloadCss);
+    head.appendChild(css);
     var copyTab = el("button", "sw-dev-close", "Copiar");
     copyTab.type = "button";
     copyTab.title = "Copiar esta pestaña (texto con tabuladores)";
@@ -792,6 +1115,12 @@
   function toggle() {
     if (!panel) buildPanel();
     panel.hidden = !panel.hidden;
+    renderPanel();
+  }
+  function showTab(key) {
+    if (!panel) buildPanel();
+    active = key;
+    panel.hidden = false;
     renderPanel();
   }
 
@@ -856,21 +1185,37 @@
       pillNode = el("button", "sw-dev-pill");
       pillNode.type = "button";
       pillNode.title = "Herramientas de desarrollo (Ctrl+Mayús+D)";
-      pillNode.addEventListener("click", function () { if (!moved) toggle(); });
+      pillNode.addEventListener("click", function () {
+        if (moved) return;
+        if (panel && !panel.hidden) { toggle(); return; }
+        // Con errores o avisos, el panel se abre donde se ve el porqué
+        if (realErrors().length) showTab("errors");
+        else if (warningItems().length) showTab("page");
+        else toggle();
+      });
       document.body.appendChild(pillNode);
       draggable(pillNode);
     }
-    var s = server(), warns = warnings();
+    var s = server(), warns = warnings(), dev = s.dev || {}, onNow = [];
+    if (s.view_as) onNow.push("como " + s.view_as.label);
+    if (dev.simulate && dev.simulate.times) onNow.push("simulando");
+    if (dev.clock_days) onNow.push("reloj " + (dev.clock_days > 0 ? "+" : "") + dev.clock_days + " d");
+    var bad = realErrors().length;
     pillNode.textContent = "DEV · " + info.endpoint + " · " + ms(info.server_ms) + " · " + (s.sql_count || 0) + " SQL" +
       ((s.repeated || []).length ? " (" + s.repeated.length + " rep.)" : "") +
-      (realErrors().length ? " · ⚠ " + realErrors().length : (warns.length ? " · ⚠" : ""));
-    pillNode.classList.toggle("has-errors", realErrors().length > 0);
-    pillNode.classList.toggle("has-warn", !realErrors().length && warns.length > 0);
-    pillNode.title = "Herramientas de desarrollo (Ctrl+Mayús+D)" + (warns.length ? "\n· " + warns.join("\n· ") : "");
+      (onNow.length ? " · " + onNow.join(" · ") : "") +
+      (bad ? " · ⚠ " + bad + (bad === 1 ? " error" : " errores")
+           : (warns.length ? " · ⚠ " + warns.length + (warns.length === 1 ? " aviso" : " avisos") : ""));
+    pillNode.classList.toggle("has-errors", bad > 0);
+    pillNode.classList.toggle("has-warn", !bad && (warns.length > 0 || onNow.length > 0));
+    var why = (bad ? [bad + (bad === 1 ? " error" : " errores") + " (pestaña Errores)"] : []).concat(warns, onNow);
+    pillNode.title = "Herramientas de desarrollo (Ctrl+Mayús+D)" +
+      (why.length ? "\n· " + why.join("\n· ") + "\nPulsa para ver el porqué" : "");
   }
 
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey && e.shiftKey && (e.key === "D" || e.key === "d")) { e.preventDefault(); toggle(); }
+    if (e.ctrlKey && e.shiftKey && (e.key === "S" || e.key === "s")) { e.preventDefault(); reloadCss(); }
   });
 
   // ------------------------------------------------------------------ SW.debug
@@ -887,7 +1232,11 @@
         "  .sql()           las consultas SQL de la petición (con su tiempo); .repeated() las repetidas\n" +
         "  .server()        las últimas peticiones al servidor, con lo que dejaron (auditoría, notificaciones, log)\n" +
         "  .untranslated()  los textos sin traducir · .a11y() lo básico de accesibilidad\n" +
-        "  .pick()          elegir un elemento: de dónde sale su estilo\n" +
+        "  .pick()          elegir un elemento: de qué plantilla sale y de dónde su estilo\n" +
+        "  .css()           recargar el CSS sin recargar la página (Ctrl+Mayús+S)\n" +
+        "  .as('role:user') ver como un rol (o 'user:<uid>'); .as('off') para volver\n" +
+        "  .clock(7)        adelantar el reloj 7 días (0: la hora real) · .simulate({delay_ms, status, times})\n" +
+        "  .outbox()        lo que se habría enviado (correo de prueba)\n" +
         "  .trace(true)     registrar cada fetch y tarea larga (false para parar)\n" +
         "  .copy()          copiar todo (JSON) al portapapeles; .report() lo devuelve\n" +
         "  .panel()         abrir o cerrar el panel (Ctrl+Mayús+D)", BLUE + ";" + BOLD, "font-family:monospace");
@@ -903,6 +1252,11 @@
     untranslated: function () { var u = untranslated(); console.table(u); return u; },
     a11y: function () { var a = a11yIssues(); console.table(a.map(function (i) { return { problema: i.problema, elemento: i.elemento }; })); return a; },
     pick: function () { picking = true; return "pulsa un elemento de la página"; },
+    css: reloadCss,
+    as: viewAs,
+    clock: function (days) { return devPost("/_dev/clock", { days: days || 0 }); },
+    simulate: function (body) { return devPost("/_dev/simulate", body || {}); },
+    outbox: function () { return devGet("/_dev/outbox").then(function (d) { console.table(d.messages); return d; }); },
     trace: function (on) { tracing = on !== false; console.log("Registro detallado", tracing ? "activado" : "desactivado"); },
     panel: toggle,
     report: fullReport,

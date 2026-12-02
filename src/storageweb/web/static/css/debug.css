@@ -67,3 +67,13 @@
 .sw-dev-prop.is-over { color: #6b7280; text-decoration: line-through; }
 /* El elemento señalado en la página (componentes, textos, accesibilidad, el inspector) */
 .sw-dev-outline { outline: 2px solid #f79009 !important; outline-offset: 2px !important; }
+/* Enlaces para abrir en VS Code (vscode://file/…) y el texto de lo que se habría enviado */
+.sw-dev-link { color: #93c5fd; text-decoration: none; }
+.sw-dev-link:hover { text-decoration: underline; }
+.sw-dev-pre { margin: 4px 0; padding: 6px 8px; background: #0b1220; border-radius: 6px; white-space: pre-wrap;
+  word-break: break-word; max-height: 260px; overflow: auto; }
+/* Los números no se parten (# y ms); «de dónde» se parte entre un sitio y otro, nunca a mitad de una ruta */
+.sw-dev-table td.is-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-dev-where .sw-dev-link { white-space: nowrap; }
+.sw-dev-origin + .sw-dev-origin { margin-top: 2px; }
+.sw-dev-times { color: #fbbf24; margin-right: 6px; }

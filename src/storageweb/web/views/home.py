@@ -45,8 +45,10 @@ def index():
     available = home.offered(conn, cfg, user)
     chosen = home.chosen(conn, cfg, user, available)
     data = {}
+    # Los tokens, una sola vez para los widgets que los usan
+    mine = home.tokens_of(conn, user) if any(k in available for k in ("account", "devices", "dev", "connect")) else None
     if "account" in available:
-        data["account"] = home.account(conn, cfg, user)
+        data["account"] = home.account(conn, cfg, user, tokens=mine)
     if "space" in available:
         data["space"] = home.space(conn, cfg, user)
     if "shares" in available:
@@ -62,11 +64,11 @@ def index():
     if "trash" in available:
         data["trash"] = home.my_trash(conn, cfg, user)
     if "devices" in available:
-        data["devices"] = home.devices(conn, cfg, user)
+        data["devices"] = home.devices(conn, cfg, user, tokens=mine)
     if "dev" in available or "connect" in available:
         security = cfg["security"]
         data["dev"] = dict(
-            home.vscode(conn, cfg, user), extension=_extension(), vscode_link=_vscode_link(),
+            home.vscode(conn, cfg, user, tokens=mine), extension=_extension(), vscode_link=_vscode_link(),
             new_token=session.pop("new_token", None), api_url=external_url("api_v1.roots"),
             scopes={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
             days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],

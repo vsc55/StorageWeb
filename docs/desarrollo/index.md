@@ -30,20 +30,24 @@ La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un p
 
 | Pestaña | Qué enseña |
 |---|---|
-| Página | La vista, las plantillas, la persona, el idioma; el tiempo del servidor **partido** (SQL, plantillas, la vista y lo demás), los avisos y los tiempos del navegador |
-| SQL | Cada consulta con lo que tardó (hasta la primera fila) y sus parámetros; arriba, las **repetidas** (la misma consulta varias veces: ¿una por fila?); en ámbar, las de 20 ms o más |
-| Servidor | Las últimas 60 peticiones al servidor, **también las de detrás** (las acciones que no recargan, las filas de una tabla, los envíos que redirigen): cada una con su estado, tiempo y consultas, y lo que dejó: los **eventos de auditoría**, las **notificaciones** puestas en cola, los mensajes del **log** y los textos sin traducir |
+| Página | La vista y las plantillas (con enlace para **abrirlas en VS Code**), la persona, el idioma; el tiempo del servidor **partido** (SQL, plantillas, la vista y lo demás), los avisos y los tiempos del navegador |
+| SQL | Cada consulta con lo que tardó (hasta la primera fila) y sus parámetros y **de dónde sale** (el fichero y la línea de StorageWeb que la pidió, con enlace a VS Code); arriba, las **repetidas** (la misma consulta varias veces: ¿una por fila?); en ámbar, las de 20 ms o más |
+| Servidor | Las últimas 60 peticiones al servidor, **también las de detrás** (las acciones que no recargan, las filas de una tabla, los envíos que redirigen): cada una con su estado, tiempo y consultas, y lo que dejó: los **eventos de auditoría**, las **notificaciones** puestas en cola, los mensajes del **log** y los textos sin traducir; «Copiar como curl» |
 | Sesión | Lo que hay en la sesión de Flask, con los secretos tapados (tokens, códigos, el identificador de la sesión…) |
 | Ajustes | En una página de ajustes, cada campo con su valor, su **origen** (de serie, web, config.json o entorno) y si está bloqueado |
-| Peticiones · Navegación · Errores | Cada `fetch`, cada navegación sin recargar, los errores de JavaScript, promesas y CSP |
+| Peticiones · Navegación · Errores | Cada `fetch` (con «curl» para copiarla como orden, la cookie de la sesión en `$SESSION`), cada navegación sin recargar, los errores de JavaScript, promesas y CSP |
 | Componentes | Los componentes registrados (`SW.component`) con cuántos elementos tienen y cuántos sin preparar; pasando el ratón, se señalan en la página |
-| Estilos | «¿De dónde sale este estilo?»: elige un elemento y salen las reglas que le aplican, de qué fichero, con su especificidad y en el orden en que ganan; tachado, lo que pisa otra |
+| Elemento | «¿De qué plantilla sale esto?» y «¿de dónde sale este estilo?»: elige un elemento y salen las plantillas y bloques que lo pintan, de fuera a dentro (con enlace a VS Code; el servidor deja marcas `<!--sw-tpl nombre-->` en el HTML), y las reglas que le aplican, de qué fichero, con su especificidad y en el orden en que ganan; tachado, lo que pisa otra |
 | Textos | Los textos que salen **sin traducir** en esta página (del servidor y de `SW.t`), señalados en la página |
 | Accesibilidad | Lo básico: botones y enlaces sin nombre, imágenes sin `alt`, campos sin etiqueta, ids repetidos |
-| Ver como | Otro tema (solo esta página), otro idioma (`?_lang=en`, se recuerda hasta «El de siempre») y otros anchos (en una ventana aparte) |
+| Ver como | Otro tema (solo esta página), otro idioma (`?_lang=en`, se recuerda hasta «El de siempre»), otros anchos (en una ventana aparte) y **otra persona o un rol** (`?_as=user:<uid>` o `?_as=role:<clave>`, `?_as=off` para volver; solo si entraste como administrador, y lo que hagas lo haces como ella) |
+| Correo de prueba | Las notificaciones **no se envían**: se guardan aquí (correo y Microsoft 365 con su HTML para verlo, Telegram, Teams, webhook). Se puede apagar para enviar de verdad |
+| Simular | Las siguientes peticiones más lentas (+3 s) o con un error (500, 503, 404…), y **adelantar el reloj** de la aplicación (+1, +7, +30 días: caducidades, papelera, avisos; caducan también las sesiones) |
+| Segundo plano | El programador (si está en marcha, la última vuelta, la siguiente), los trabajos y las tareas de mantenimiento, con «Ejecutar» |
+| Cachés | Lo que guarda el proceso en memoria y «Vaciar todas» (las mismas que vacía una restauración, las traducciones y Telegram) |
 | Datos · Almacenamiento · SW | Los bloques JSON de la página, lo que guarda en `localStorage` y las ayudas `SW` |
 
-La píldora **avisa sin abrirla**: en rojo si hay errores; en ámbar si hay consultas repetidas, más de 40 o una respuesta de más de 500 ms, textos sin traducir o componentes sin preparar (el porqué, al pasar el ratón). Lo del servidor lo recoge `web/devtools.py`, que solo instala `serve --dev`; `/_dev/requests` solo contesta desde el propio equipo.
+La píldora **avisa sin abrirla**: en rojo si hay errores; en ámbar si hay consultas repetidas, más de 40 o una respuesta de más de 500 ms, textos sin traducir o componentes sin preparar (el porqué, al pasar el ratón), y también mientras ves como otra persona, simulas algo o el reloj va adelantado. En la cabecera del panel, **Recargar CSS** (Ctrl+Mayús+S) vuelve a pedir las hojas de estilo sin recargar la página. Lo del servidor lo recoge `web/devtools.py`, que solo instala `serve --dev`; `/_dev/` (peticiones, correo de prueba, simular, reloj, segundo plano, cachés) solo contesta desde el propio equipo. Desde la consola, `SW.debug.help()`.
 
 ## Dependencias fijadas
 

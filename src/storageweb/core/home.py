@@ -115,7 +115,13 @@ def save(conn: Connection, cfg: dict, user, keys: list[str] | None) -> list[str]
 
 # --------------------------------------------------------------------------- los datos de cada pieza
 
-def account(conn: Connection, cfg: dict, user) -> dict:
+def tokens_of(conn: Connection, user) -> list:
+    """Los tokens de la persona, leídos una vez para todos los widgets que los usan (cuenta, dispositivos, desarrollo):
+    se pasan como ``tokens=``."""
+    return api_tokens.list_for_user(conn, user["id"])
+
+
+def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dict:
     """Lo que protege la cuenta: cada comprobación con ``ok`` y, la primera que falta, en ``missing``."""
     checks = []
     if mfa.applies(user):
@@ -131,7 +137,7 @@ def account(conn: Connection, cfg: dict, user) -> dict:
     days = int(cfg["security"].get("api_token_unused_days", 90) or 0)      # 0 = sin aviso (como en el Resumen)
     if cfg["security"]["api_tokens"] and days:
         cutoff, now, max_days = iso_ago(days=days), now_iso(), cfg["security"]["api_token_max_days"]
-        forgotten = [t for t in api_tokens.list_for_user(conn, user["id"])
+        forgotten = [t for t in (tokens_of(conn, user) if tokens is None else tokens)
                      if (t["last_used_at"] or t["created_at"]) < cutoff
                      and not ((exp := token_core.effective_expiry(t, max_days)) and exp <= now)]
         checks.append({"key": "tokens", "ok": not forgotten, "label": _l("API tokens in use"),
@@ -215,18 +221,18 @@ def my_trash(conn: Connection, cfg: dict, user) -> dict:
     return {"items": items, "size": size, "keep_days": int(trash.section(cfg).get("keep_days") or 0)}
 
 
-def devices(conn: Connection, cfg: dict, user, limit: int = 4) -> dict:
+def devices(conn: Connection, cfg: dict, user, limit: int = 4, tokens: list | None = None) -> dict:
     sessions = session_repo.list_all(conn, user["id"])
-    tokens = [t for t in api_tokens.list_for_user(conn, user["id"]) if t["last_used_at"]]
-    tokens.sort(key=lambda t: t["last_used_at"], reverse=True)
-    return {"sessions": sessions[:limit], "session_count": len(sessions), "tokens": tokens[:2]}
+    used = [t for t in (tokens_of(conn, user) if tokens is None else tokens) if t["last_used_at"]]
+    used.sort(key=lambda t: t["last_used_at"], reverse=True)
+    return {"sessions": sessions[:limit], "session_count": len(sessions), "tokens": used[:2]}
 
 
-def vscode(conn: Connection, cfg: dict, user) -> dict:
+def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dict:
     """Los tokens vigentes de la extensión de VS Code (se llaman «Visual Studio Code (equipo)»): dónde está conectada
     y cuándo se usó por última vez; y cuántos tokens tiene en total."""
     now = now_iso()
-    mine = api_tokens.list_for_user(conn, user["id"])
+    mine = tokens_of(conn, user) if tokens is None else tokens
     max_days = cfg["security"]["api_token_max_days"]
     valid = [t for t in mine if not ((exp := token_core.effective_expiry(t, max_days)) and exp <= now)]
     connected = []

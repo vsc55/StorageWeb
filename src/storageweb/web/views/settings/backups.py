@@ -127,8 +127,9 @@ def backup_upload():
     return to_section("backups")
 
 
-def _forget_caches() -> None:
-    """Lo que el proceso guarda en memoria de la base de datos anterior."""
+def forget_caches() -> None:
+    """Lo que el proceso guarda en memoria de la base de datos anterior (también el botón de vaciar las cachés del
+    panel de desarrollo, web/devtools.py)."""
     invalidate_settings()
     quota.clear()
     ipban.invalidate()
@@ -165,7 +166,7 @@ def backup_restore(name: str):
             except BackupError as exc:
                 flash(_("The backup could not be restored: %(error)s", error=exc), "error")
                 return redirect(url_for("settings.backup_restore", name=name))
-            _forget_caches()
+            forget_caches()
             back = users.get_by_id(get_db(), me["id"])
             message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
                         "go back. Everyone has to sign in again.", name=name, safety=result["safety"])

@@ -6,8 +6,22 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 
+# En desarrollo se puede adelantar el reloj de la aplicación (web/devtools.py, «adelantar el reloj» del panel): para
+# ver avisos de caducidad sin esperar. Siempre cero fuera de ``serve --dev``
+_offset = timedelta(0)
+
+
+def offset() -> timedelta:
+    return _offset
+
+
+def set_offset(delta: timedelta) -> None:
+    global _offset
+    _offset = delta
+
+
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc) + _offset
 
 
 def iso(when: datetime) -> str:
