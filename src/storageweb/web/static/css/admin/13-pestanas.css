@@ -1,0 +1,71 @@
+/* Pestañas de las páginas (.js-tabs), los permisos de los roles y el botón Columnas de las tablas. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Pestañas de las páginas (.js-tabs, admin/forms.js, que le pone .tabs-side): en columna a la izquierda, como el
+   menú de cada zona, del ancho de su texto más largo (como mucho 240 px); la activa, marcada en azul. En pantallas
+   estrechas, arriba */
+.js-tabs > .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+.js-tabs.tabs-side { display: grid; grid-template-columns: fit-content(240px) minmax(0, 1fr); gap: 20px;
+                     align-items: start; }
+.js-tabs.tabs-side > .tabs { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; gap: 2px;
+                             margin: 0; border-bottom: 0; border-left: 1px solid var(--line); position: sticky; top: 12px; }
+.js-tabs.tabs-side > .tabs .tab { display: block; text-decoration: none; text-align: left; border: 0; border-left: 3px solid transparent; margin: 0 0 0 -1px;
+                                        padding: 9px 14px; border-radius: 0 8px 8px 0; color: var(--muted); font-weight: 500; }
+.js-tabs.tabs-side > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
+.js-tabs.tabs-side > .tabs .tab.active { border-left-color: var(--primary); background: var(--primary-soft);
+                                               color: var(--primary-ink); font-weight: 600; }
+.js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
+/* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
+.tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
+  padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+/* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
+.js-tabs.tabs-side > .save-bar { grid-column: 2; grid-row: 2; }
+@media (max-width: 760px) {
+  .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
+  .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; border-left: 0; border-bottom: 1px solid var(--line);
+                               position: static; }
+  .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar { grid-column: 1; grid-row: auto; }
+}
+/* En una página de ajustes (sueltas o dentro de su formulario), las pestañas salen de la línea del menú de la zona (su borde derecho): la columna llega
+   hasta él (el margen de .page es de 28 px) y la marca de la activa queda sobre esa línea. Solo mientras el menú está
+   a la izquierda (más de 900 px); dentro de una tarjeta (Entra ID), con su propia línea */
+@media (min-width: 901px) {
+  .page > .js-tabs.tabs-side > .tabs,
+  .settings-main > .js-tabs.tabs-side > .tabs, .settings-main > form > .js-tabs.tabs-side > .tabs { margin-left: -29px;
+                                                                                         border-left: 0; }
+  .page > .js-tabs.tabs-side > .tabs .tab,
+  .settings-main > .js-tabs.tabs-side > .tabs .tab,
+  .settings-main > form > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 26px; }
+}
+/* Dentro de la tarjeta de un método de inicio de sesión (Entra ID), salen de su borde izquierdo (margen de 18 px de
+   .provider-card), justo por dentro: encima de él, el fondo de una pestaña al pasar el ratón tapaba ese tramo del borde */
+@media (min-width: 761px) {
+  .provider-card > .js-tabs.tabs-side > .tabs { margin-left: -18px; border-left: 0; }
+  .provider-card > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 16px; }
+}
+/* El asistente de Entra ID y registrar o reparar la aplicación, dentro de su pestaña: a todo el ancho */
+.js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
+/* Acceso → Roles: los permisos de cada rol, en pastillas */
+.perm-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.perm-chips .chip { min-height: 0; padding: 2px 10px; font-size: 12px; }
+.role-perms .checks { margin-top: 4px; }
+
+/* Tablas (tables.js): el botón Columnas encima y las columnas ocultas, por su posición */
+.table-tools { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+/* En la última cabecera (tables.js): el botón a la derecha, su lista fija sobre la página */
+th.has-columns { white-space: nowrap; }
+.th-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0; }
+.th-split-label { min-width: 0; }
+.table-head-tools { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.table-tools { gap: 6px; }
+.table-reload.is-busy .icon, [data-reload].is-busy .icon { animation: sw-spin .8s linear infinite; }
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+/* (es un <details>: sin el margen que llevan los de las tarjetas de ajustes) */
+.table-columns.in-head { display: block; margin: 0; text-align: left; }
+.table-columns.in-head > summary, .table-head-tools .table-reload { min-height: 28px; width: 28px; height: 28px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; }
+.table-columns.in-head .popover-body { position: fixed; top: 0; right: auto; left: 0; z-index: 40; overflow-y: auto; }
+.table-columns-body { width: 240px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.table-columns-body .check { font-size: 13px; }
+.table-columns-body .btn { align-self: flex-start; margin-top: 4px; }
+.hide-col-1 tr > :nth-child(1), .hide-col-2 tr > :nth-child(2), .hide-col-3 tr > :nth-child(3), .hide-col-4 tr > :nth-child(4), .hide-col-5 tr > :nth-child(5), .hide-col-6 tr > :nth-child(6), .hide-col-7 tr > :nth-child(7), .hide-col-8 tr > :nth-child(8), .hide-col-9 tr > :nth-child(9), .hide-col-10 tr > :nth-child(10), .hide-col-11 tr > :nth-child(11), .hide-col-12 tr > :nth-child(12), .hide-col-13 tr > :nth-child(13), .hide-col-14 tr > :nth-child(14), .hide-col-15 tr > :nth-child(15), .hide-col-16 tr > :nth-child(16), .hide-col-17 tr > :nth-child(17), .hide-col-18 tr > :nth-child(18), .hide-col-19 tr > :nth-child(19), .hide-col-20 tr > :nth-child(20) { display: none; }
+

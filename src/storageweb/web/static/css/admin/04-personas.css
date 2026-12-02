@@ -1,0 +1,65 @@
+/* Personas: avatares de personas y grupos, cuentas y grupos desactivados, el hueco de Columnas y la ficha por secciones. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* --- usuarios: piezas comunes --- */
+.avatar-user, .group-avatar { width: 32px; height: 32px; font-size: 12px; font-weight: 700; flex: 0 0 auto; cursor: inherit;
+               background: var(--primary-soft); color: var(--primary-ink); }
+.avatar-user.avatar-lg, .group-avatar.avatar-lg { width: 40px; height: 40px; font-size: 14px; }
+.avatar-user.avatar-xl { width: 52px; height: 52px; font-size: 18px; }
+/* Un grupo: cuadrado de bordes redondeados (una persona, redondo) */
+.group-avatar { border-radius: 9px; }
+.group-avatar.avatar-lg { border-radius: 11px; }
+/* Acciones de la cabecera de una ficha (Clonar, Desactivar, Borrar…) */
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.copy-options { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0;
+                display: flex; flex-direction: column; gap: 6px; }
+.copy-options legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+.avatar-admin { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+/* Cuenta desactivada: avatar gris con el icono de prohibido en la esquina (sin tachar el nombre) */
+.avatar-off { background: var(--line); color: var(--muted); position: relative; }
+.avatar-ban { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; padding: 1px; border-radius: 50%;
+              background: var(--surface); color: var(--danger); fill: none; stroke: currentColor; stroke-width: 2.5;
+              stroke-linecap: round; stroke-linejoin: round; }
+.user-cell { display: flex; align-items: center; gap: 10px; color: var(--fg); }
+.user-cell:hover { text-decoration: none; }
+.user-cell > span:last-child { display: flex; flex-direction: column; }
+/* Los grupos de cada persona en la lista de usuarios (no la lista de etiquetas editable: .tags, más abajo) */
+.group-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.group-tag { padding: 1px 8px; border-radius: 10px; background: var(--bg-hover); font-size: 12px; color: var(--fg); white-space: nowrap; }
+/* Un grupo desactivado en los grupos de una persona: atenuado y con el símbolo de prohibido */
+.group-tag.is-off, .chip.is-off { color: var(--muted); }
+.group-tag.is-off .icon, .chip.is-off .icon { color: var(--danger); margin-right: 3px; vertical-align: -1px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.dot-on { background: var(--ok-dot); }
+.dot-off { background: var(--danger); }
+.is-off { opacity: .65; }
+.user-filters select { max-width: 200px; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
+            border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.bulk-bar.has-selection { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.pager.pager-top { margin: 12px 0; }
+/* El hueco donde tables.js pone el botón Columnas (data-tools): en la línea, sin el margen de su línea propia */
+.table-tools-slot .table-tools { margin: 0; padding: 0; }
+.pager select { width: auto; min-height: 28px; padding: 2px 6px; }
+.pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
+.access-list { list-style: none; margin: 8px 0; padding: 0; }
+.access-list li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.access-list li:first-child { border-top: 0; }
+.access-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.access-level { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.access-level-write { color: var(--primary-ink); }
+.access-level-read { color: var(--muted); }
+.activity { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.activity li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+
+/* --- usuarios A: ficha por secciones --- */
+.user-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 8px 0 16px; }
+.user-head-text { flex: 1 1 260px; min-width: 0; }
+.user-head h1, .user-head .md-title { margin: 0 0 2px; font-size: 22px; }
+.user-head .inline { flex-wrap: wrap; gap: 6px; }
+.user-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.user-main { flex: 3 1 520px; min-width: 0; }
+.user-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.user-side .card { padding: 18px 20px; }
+.user-side .card-title + p { margin: 2px 0 0; }
+

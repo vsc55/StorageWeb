@@ -1,0 +1,153 @@
+/* Notificaciones (admin y Mi perfil), los paneles de estado de las tarjetas y la comprobación de Microsoft 365. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Sistema → Notificaciones: la matriz de qué se avisa (un grupo por tbody) y el ejemplo del JSON del webhook */
+.notify-matrix td.num, .notify-matrix th.num { text-align: center; width: 7.5em; }
+.notify-matrix tr.notify-group th { background: var(--surface-head); text-align: left; font-size: .8rem;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.notify-sample { white-space: pre-wrap; word-break: break-word; background: var(--surface-head); padding: 10px 12px;
+  border-radius: 6px; font-size: .78rem; margin: 8px 0 0; }
+/* Un dato que no se escribe aquí (el remitente con una cuenta: la cuenta que inició sesión) */
+.readonly-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.readonly-value { display: block; padding: 7px 0; font-size: 14px; color: var(--fg); }
+/* Un aviso bajo un campo (el remitente con una aplicación: limitar su buzón) */
+.notify-warn { font-size: 12px; color: var(--warn-bar); }
+/* El correo: SMTP o Microsoft 365 (y en ese caso, aplicación o cuenta). Se enseña solo lo de lo elegido */
+.segmented.is-radio { align-self: flex-start; width: max-content; }
+.segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
+.segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented.is-radio .segment:has(input:checked) { background: var(--bg); color: var(--fg); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.notify-mail-tab:has(input[name=email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
+.notify-mail-tab:has(input[name=email_method][value=graph]:checked) .notify-only-smtp,
+.notify-mail-tab:has(input[name=email_graph_auth][value=app]:checked) .notify-only-graph-user,
+.notify-mail-tab:has(input[name=email_graph_auth][value=user]:checked) .notify-only-graph-app,
+.notify-mail-tab:has(input[name=email_method][value=graph]:checked):has(input[name=email_graph_auth][value=user]:checked) .notify-sender { display: none; }
+.notify-pickers { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Modo cuenta, en dos pasos numerados: 1, con qué aplicación se inicia sesión (dos opciones, la elegida marcada);
+   2, la cuenta que envía */
+.notify-steps { display: flex; flex-direction: column; gap: 12px; }
+.notify-step { display: flex; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-soft); }
+.notify-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 13px; font-weight: 700; }
+.notify-step-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.notify-choice { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; }
+.notify-choice { cursor: pointer; color: var(--fg); font-size: 14px; }
+.notify-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.notify-choice:not(:has(input:checked)):hover { border-color: var(--muted); background: var(--bg-hover); }
+.notify-choice input[type=radio] { margin: 0; accent-color: var(--primary); }
+.notify-choice-title { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* La aplicación propia elegida: su nombre y su identificador, cada uno con su etiqueta */
+.notify-app-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 2px 0 0; }
+.notify-app-facts > div { display: flex; gap: 6px; }
+.notify-app-facts dt { color: var(--muted); }
+.notify-app-facts dt::after { content: ":"; }
+.notify-app-facts dd { margin: 0; }
+.notify-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.notify-account-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Tarjetas con panel de estado (el correo de las notificaciones y Entra ID del inicio de sesión;
+   admin/settings/_state.html): lo que se escribe a la izquierda (.state-main), el estado y las acciones a la
+   derecha (.state-side) */
+.notify-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.notify-head .card-title { margin: 0 0 2px; }
+.notify-head p { margin: 0; }
+.notify-head:last-child { margin-bottom: 0; }
+.notify-flow { margin: 0 0 14px; }
+.state-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+.state-main { display: flex; flex-direction: column; min-width: 0; }
+/* Una casilla con su explicación: la casilla a la altura del título y la explicación debajo (no a continuación) */
+.state-main label.check { align-items: flex-start; gap: 10px; }
+.state-main label.check > input { margin: 3px 0 0; flex: none; }
+.state-main label.check > span > small { display: block; margin-top: 2px; }
+.notify-group + .notify-group { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.notify-group > p { margin: 6px 0 0; }
+.notify-group-title { margin: 0 0 10px !important; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notify-group-title > span:first-child { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.notify-head .switch { flex: none; white-space: nowrap; }
+/* Telegram: el tema de cada grupo de avisos (un número por grupo) */
+.notify-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.notify-topics legend { padding: 0; margin-bottom: 2px; }
+.notify-topics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 4px; }
+.notify-topics-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+/* Mi perfil → Notificaciones: una ficha por canal (encendido, estado, prueba, vincular Telegram) y, por temas, una
+   tabla aviso × canal. La columna de un canal apagado se atenúa */
+.notify-personal { display: flex; flex-direction: column; gap: 18px; }
+.notify-personal > .card { margin: 0; }
+.notify-personal .card-title { margin: 0 0 14px; }
+.notify-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.notify-channel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--bg-soft); }
+.notify-channel.is-on, .notify-channel:has(input[name^=via_]:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.notify-channel:has(input[name^=via_]:not(:checked)) { border-color: var(--line); background: var(--bg-soft); }
+.notify-channel p { margin: 0; }
+.notify-channel-head { display: flex; align-items: center; gap: 10px; }
+.notify-channel-head strong { flex: 1; font-size: 15px; }
+.notify-channel-head .check { margin: 0; }
+.notify-channel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notify-linked { display: flex; align-items: center; gap: 6px; }
+.notify-pick { width: 100%; border-collapse: collapse; }
+.notify-pick th, .notify-pick td { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.notify-pick tr:last-child > * { border-bottom: 0; }
+.notify-pick thead th { padding-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom-color: var(--line); }
+.notify-pick tbody th { text-align: left; font-weight: normal; }
+.notify-pick tbody th span, .notify-pick tbody th small { display: block; }
+.notify-pick tbody th small { margin-top: 2px; }
+.notify-pick [class^=notify-col-] { width: 110px; text-align: center; }
+.notify-pick input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); }
+.notify-personal:has(input[name=via_email]:not(:checked)) .notify-col-email,
+.notify-personal:has(input[name=via_telegram]:not(:checked)) .notify-col-telegram { opacity: .45; }
+.notify-personal-save { justify-content: flex-end; margin: 0; }
+.telegram-link-wait { display: flex; flex-direction: column; gap: 8px; }
+.telegram-link-wait ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+/* La columna de los campos: de dos en dos en pantallas anchas; si no (el panel al lado le quita sitio), uno debajo de
+   otro. Con una consulta de ancho de pantalla: container-type dentro de las pestañas laterales la dejaba vacía */
+@media (max-width: 1500px) { .state-main .form-grid { grid-template-columns: minmax(0, 1fr); } .state-main .form-grid > .span2 { grid-column: auto; } }
+.state-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px;
+  background: var(--bg-soft); border: 1px solid var(--line); }
+.state-side p { margin: 0; }
+.state-side-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.state-actions { display: flex; flex-direction: column; gap: 8px; }
+/* Bloques del panel de estado (Personales: canales, personas, la última semana) */
+.state-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.state-row { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.state-row > a, .state-row > strong:last-child { margin-left: auto; }
+.state-row > a { font-size: 12px; }
+/* Personales: la leyenda alineada con los grupos; cada aviso con su casilla a la altura del título y aire entre ellos */
+.notify-offer { display: flex; flex-direction: column; margin: 14px 0 0; }
+.notify-offer > legend { padding: 0; margin-bottom: 14px; }
+.notify-offer .notify-group { display: flex; flex-direction: column; gap: 14px; }
+.notify-offer .notify-group-title { margin: 0 !important; }
+.notify-offer label.check { align-items: flex-start; gap: 10px; }
+.notify-offer label.check input { margin: 3px 0 0; flex: none; }
+.notify-offer-text { display: flex; flex-direction: column; gap: 2px; }
+.notify-offer-text .pill { margin-left: 6px; vertical-align: 1px; }
+.state-side label.check { align-items: flex-start; }
+.state-side label.check input { margin: 2px 0 0; flex: none; }
+.state-box .link-btn { align-self: flex-start; }
+/* «Ver quiénes»: una fila por persona (avatar, nombre, lo que le falta), que lleva a su ficha */
+.notify-people-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; border: 1px solid var(--line);
+  border-radius: 10px; }
+.notify-people-list li + li { border-top: 1px solid var(--line-soft); }
+.notify-people-list a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: inherit; text-decoration: none; }
+.notify-people-list a:hover, .notify-people-list a:focus-visible { background: var(--bg-hover); }
+.notify-people-list a > .icon { color: var(--muted); flex: none; }
+.notify-person { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.notify-person strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notify-person-missing { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.state-actions .btn { width: 100%; justify-content: flex-start; }
+.state-side .check-list { padding: 8px 10px; background: var(--surface); }
+.state-secret-row { display: flex; justify-content: space-between; gap: 8px; }
+.state-meter { height: 7px; border-radius: 99px; background: var(--surface-head); overflow: hidden; margin: 5px 0 4px; }
+.state-meter > span { display: block; height: 100%; background: var(--ok-dot); }
+.state-secret.is-soon .state-meter > span { background: var(--warn-bar); }
+@media (max-width: 1100px) { .state-split { grid-template-columns: minmax(0, 1fr); } .state-side { position: static; } }
+/* La comprobación de Microsoft 365: una línea (bien / con problemas) con «Ver detalles» (su modal) y «Ocultar» */
+.state-check { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface); }
+.state-check-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.state-check-verdict { display: inline-flex; align-items: center; gap: 6px; }
+.state-check-verdict .icon { color: var(--primary); flex: 0 0 auto; }
+.state-check.is-ok .state-check-verdict .icon { color: var(--ok-dot); }
+.state-check.is-fail .state-check-verdict .icon { color: var(--danger); }
+.state-check-links { display: inline-flex; gap: 10px; white-space: nowrap; }

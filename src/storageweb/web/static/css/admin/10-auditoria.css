@@ -1,0 +1,65 @@
+/* La auditoría (filas y su modal, el detalle), acciones de fila, la ficha de usuario, tablas ordenables y la barra de progreso. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit.js) */
+.audit-row { cursor: pointer; }
+/* El detalle en la tabla: se parte donde haga falta (un texto largo sin espacios no ensancha la tabla) y, como mucho,
+   tres líneas; entero, en el modal de la fila */
+.audit-cell { min-width: 16em; }
+.audit-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  overflow-wrap: anywhere; }
+.audit-row:hover td, .audit-row:focus-visible td { background: var(--bg-hover); }
+.audit-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.audit-detail { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.audit-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; width: 100%; }
+.audit-fields dt { color: var(--muted); font-size: 13px; }
+.audit-fields dd { margin: 0; min-width: 0; }
+.audit-long { white-space: pre-wrap; overflow-wrap: anywhere; }
+.audit-pairs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 6px 0 0;
+               padding: 8px 10px; background: var(--bg-soft); border-radius: var(--radius); font-size: 13px; }
+.audit-pairs dt { font-family: var(--font-mono); }
+.audit-pairs dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Acciones de una fila como botones de icono (Personas → Usuarios) */
+.user-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.user-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
+.user-actions .btn-icon .icon { width: 16px; height: 16px; margin: 0; }
+.user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
+.user-facts { margin-top: 2px; }
+.user-main.stack { gap: 16px; }
+.user-role { max-width: 320px; }
+.user-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.user-row p { margin: 2px 0 0; }
+.user-row .badge { margin-left: 6px; }
+.user-new .form-actions { margin: 0; }
+
+/* Título de tarjeta con una acción o un enlace a la derecha (Sistema → Información) */
+.card-title-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.card-title-row .card-title { margin: 0; }
+
+/* Tablas ordenables (tables.js): la cabecera es un botón con la flecha del orden */
+.sort-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; }
+.sort-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
+.sort-btn::after { content: "↕"; font-size: 11px; color: var(--muted); opacity: .6; }
+th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; color: var(--fg); }
+th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color: var(--fg); }
+
+/* Barra de progreso (la comprobación de vulnerabilidades, admin/system.js) */
+.progress-panel { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.progress-panel p { margin: 0; }
+.sw-progress { width: 100%; height: 10px; appearance: none; border: 0; border-radius: 999px; overflow: hidden;
+               background: var(--line); }
+.sw-progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.sw-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; transition: width .3s; }
+.sw-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+/* Sin total (una tarea de mantenimiento que no sabe cuánto le falta): un trozo que va y viene */
+.sw-progress:indeterminate {
+  background: linear-gradient(90deg, var(--line) 0 35%, var(--primary) 35% 65%, var(--line) 65% 100%);
+  background-size: 300% 100%; animation: sw-indeterminate 1.4s linear infinite; }
+.sw-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+.sw-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes sw-indeterminate { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sw-progress:indeterminate { animation: none; background: var(--primary); }
+}

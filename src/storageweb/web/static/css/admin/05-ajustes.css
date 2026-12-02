@@ -1,0 +1,132 @@
+/* Ajustes: subnavegación, barra de guardar, tarjetas de los métodos de inicio de sesión, asistente y registro de Entra ID, marca. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* --- ajustes: subnavegación por secciones --- */
+.pill-web { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.settings-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.settings-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.settings-head h1 { margin: 0; font-size: 22px; }
+.settings-head p { margin: 2px 0 0; }
+.settings-form { display: flex; flex-direction: column; gap: 14px; }
+.label-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.origin { padding: 0 6px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); font-size: 11px;
+          font-weight: 600; line-height: 18px; }
+.link-btn { border: 0; background: none; padding: 0; color: var(--primary); cursor: pointer; font: inherit; min-height: 0; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn.small { font-size: 12px; }
+.has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
+.field-error { display: block; color: var(--danger); font-size: 12px; }
+/* Barra de guardar: oscura con texto claro en el tema claro; en el oscuro, azul de la marca para que destaque
+   sobre las tarjetas (invertirla la dejaría clara y con «Descartar» ilegible) */
+.save-bar { --save-bg: #1b2230; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12); --save-line: transparent;
+            position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            padding: 10px 14px; border-radius: 10px; border: 1px solid var(--save-line);
+            background: var(--save-bg); color: var(--save-fg); box-shadow: var(--shadow); }
+[data-theme="dark"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
+                                --save-line: #3b67b8; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .save-bar { --save-bg: #1e3a6e; --save-fg: #ffffff; --save-hover: rgba(255, 255, 255, .12);
+                                    --save-line: #3b67b8; }
+}
+.save-bar .btn-ghost { background: transparent; color: var(--save-fg); border-color: transparent; }
+.save-bar .btn-ghost:hover, .save-bar .btn-ghost:focus-visible { background: var(--save-hover); color: var(--save-fg); }
+.js .save-bar.is-idle { display: none; }
+.changed-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.changed-list li { display: flex; gap: 10px; align-items: center; }
+
+/* inicio de sesión: tarjetas por método */
+.provider-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+                 display: flex; flex-direction: column; gap: 12px; }
+.provider-card.is-on { border-color: var(--primary); }
+/* Un método que no puede funcionar en este servidor (AuthMethod.unavailable): activado, el porqué bajo la cabecera;
+   sin activar, su tarjeta solo lo dice (auth/_unavailable.html) */
+.provider-card.is-unavailable .provider-icon { filter: grayscale(1); opacity: .6; }
+.provider-card.is-unavailable .empty-state { padding: 18px 0 8px; }
+.provider-unavailable { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
+.provider-unavailable .icon { color: var(--warn-bar); flex: 0 0 auto; }
+.provider-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.provider-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+                 background: var(--bg-hover); color: var(--fg); flex: 0 0 auto; }
+.provider-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.provider-entra-icon { background: var(--primary-soft); color: var(--primary-ink); }
+.provider-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* Nombre del método con su origen (modificado, config.json…) y Restablecer en la misma línea, sin estirarse */
+.provider-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.switch { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--fg); cursor: pointer; }
+.switch input { width: 18px; height: 18px; }
+.provider-body > summary { color: var(--primary); font-size: 13px; }
+.provider-body .form-grid { margin-top: 12px; }
+.check-list { list-style: none; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg-soft);
+              display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.check-list li { display: flex; gap: 10px; }
+.check-list li > span:first-child { font-weight: 700; width: 14px; flex: 0 0 auto; }
+.check-list .ok > span:first-child { color: var(--ok-dot); }
+.check-list .fail > span:first-child { color: var(--danger); }
+.check-list .pending > span:first-child { color: var(--primary); }
+.field-stack { display: flex; flex-direction: column; gap: 6px; }
+.repair-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.group-name { display: block; min-height: 1em; margin-top: 2px; }
+.group-name:empty { display: none; }
+.check-list .unknown > span:first-child { color: var(--muted); }
+.tab-panel { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tab-panel > legend { font-weight: 600; font-size: 14px; padding: 0; margin: 10px 0 8px; }
+.tab-panel.is-tab > legend { display: none; }
+.tabs button.tab { border: 0; background: transparent; font: inherit; cursor: pointer; min-height: 0; }
+/* Una pestaña de algo que no se puede usar en este servidor (forms.js, data-tab-unavailable) */
+.tab.is-unavailable { opacity: .75; }
+.tab .tab-unavailable { margin-left: 6px; vertical-align: -1px; color: var(--warn-bar); }
+.mapping-table { border-collapse: collapse; margin: 6px 0; }
+.mapping-table td { padding: 3px 6px 3px 0; }
+.mapping-table input { min-width: 240px; }
+
+/* asistente de Entra ID */
+.wizard { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.wizard h1 { margin: 4px 0 0; font-size: 22px; }
+.wizard > p { margin: 0; }
+.copy-row { display: flex; gap: 8px; margin: 8px 0; }
+.copy-row input { flex: 1 1 auto; }
+.source-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* registro automático en Entra ID */
+.device-steps { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+.device-code { font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+               letter-spacing: 3px; text-align: center; max-width: 260px; }
+.device-code-row { max-width: 380px; }
+.register-status { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft);
+                   color: var(--primary-ink); font-size: 13px; }
+.register-status.is-error { background: var(--err-bg); color: var(--danger); }
+.register-summary { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); }
+.register-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+                     padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
+.register-shortcut p { margin: 2px 0 0; }
+
+/* marca, perfil, mantenimiento */
+.rail-brand.has-logo, .brand-mark.has-logo { background: transparent; padding: 0; overflow: hidden; }
+.rail-brand img, .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-logo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.brand-preview { position: static; width: 48px; height: 48px; margin: 0; }
+.art-options { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
+/* Todas del mismo ancho: los nombres largos se parten en dos líneas en vez de separar las miniaturas */
+.art-option { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 92px; color: var(--fg);
+              cursor: pointer; text-align: center; font-size: 12px; line-height: 1.3; }
+.art-option input { position: absolute; opacity: 0; }
+.art-swatch { display: block; flex: 0 0 auto; width: 84px; height: 112px; box-sizing: border-box; border-radius: 10px;
+              border: 2px solid var(--line); }
+.art-random { display: flex; align-items: center; justify-content: center; color: #fff; }
+.art-random .icon { width: 28px; height: 28px; }
+.art-option input:checked + .art-swatch { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.art-option input:focus-visible + .art-swatch { outline: 2px solid var(--primary); outline-offset: 2px; }
+.art-option input:disabled + .art-swatch { opacity: .6; cursor: not-allowed; }
+.art-options.is-overridden { opacity: .55; }   /* con imagen propia, las ilustraciones no se ven */
+.art-custom { display: flex; gap: 14px; align-items: center; margin: 8px 0 4px; }
+.art-custom .art-swatch { border-color: var(--primary); }
+.art-custom-text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.art-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.art-upload label { font-weight: 500; }
+.brand-color { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand-color input[type="color"] { width: 48px; height: var(--control-h); padding: 2px; }
+.ip-form input[name="network"] { min-width: 200px; }
+.token-new { display: flex; flex-direction: column; gap: 8px; }
+.token-new code { word-break: break-all; }
+.js-only { display: none; }
+.js .js-only { display: block; }
+

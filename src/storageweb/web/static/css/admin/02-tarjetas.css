@@ -1,0 +1,62 @@
+/* Vulnerabilidades (versión más nueva), tarjetas y filas que son un enlace, grupos sin dar de alta y listas que llegan al final de la ventana. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* Vulnerabilidades: la versión más nueva que la instalada, que se vea (admin/settings/_advisories.html) */
+.adv-newer { color: var(--warn-bar); }
+.badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.adv-filters .check { display: inline-flex; align-items: center; gap: 6px; }
+.page-head .inline { flex-wrap: wrap; gap: 10px; }
+.page-head p { margin: 2px 0 0; }
+.view-switch .segment { text-decoration: none; }
+.section-gap { margin-top: 16px; }
+.mono { font-family: var(--font-mono); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 30px; border-radius: 16px;
+        background: var(--bg-soft); border: 1px solid var(--line); font-size: 13px; color: var(--fg); }
+.chip .inline { gap: 0; }
+.chip-sync { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
+.chip-sync a { color: inherit; }
+.chip-detected { border-style: dashed; background: var(--bg); color: var(--muted); }
+.chip-detected code { color: var(--fg); }
+/* Tarjetas y filas que son un enlace: el borde del color principal al pasar */
+a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
+.chip-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
+               width: 24px; height: 24px; border-radius: 50%; padding: 0; }
+.chip-remove:hover { background: var(--bg-hover); color: var(--danger); }
+.membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.membership-sync { color: var(--primary-ink); }
+.members-head { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
+.members-head input[type="text"] { min-width: 220px; }
+/* Grupos sin dar de alta: una línea plegada; abierta, una tabla compacta con su propio scroll */
+.detected { margin-top: 14px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); }
+.detected > summary { display: flex; align-items: center; gap: 8px; padding: 8px 14px; cursor: pointer; min-width: 0;
+                      list-style: none; font-size: 14px; }
+.detected > summary::-webkit-details-marker { display: none; }
+.detected > summary::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border: solid var(--muted);
+                             border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+.detected[open] > summary::after { transform: rotate(-135deg); }
+.detected > summary .icon { color: var(--pending); flex: none; }
+.detected > summary strong { flex: none; }
+.detected-hint { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.detected-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.detected-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.detected-head p { margin: 0; }
+.detected-head .inline { margin-left: auto; }
+/* Sin JavaScript, 240 px; con él, hasta el final de la ventana (common.js: data-fit-window) */
+.detected-scroll { max-height: 240px; overflow-y: auto; }
+.detected-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.detected-table td, .detected-table th { padding-top: 5px; padding-bottom: 5px; }
+.detected-table code { word-break: break-all; }
+.source-cards { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.source-cards legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.source-card { flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line);
+               border-radius: 10px; cursor: pointer; color: var(--fg); }
+.source-card > span { display: flex; flex-direction: column; gap: 2px; }
+.source-card input { margin-top: 3px; }
+.source-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+
+.chip-role { background: var(--badge-admin-bg); border-color: transparent; color: var(--badge-admin-fg); }
+.chip-role a { color: inherit; }
+.builtin-note { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px; }
+.builtin-note p { margin: 2px 0 0; }
+

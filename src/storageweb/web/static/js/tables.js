@@ -20,7 +20,7 @@
 // * Con 3 o más columnas que se puedan quitar, un botón «Columnas» encima abre la lista para enseñar u ocultar cada
 //   una (la primera, las casillas y las acciones siempre se ven). Se recuerda por tabla en este navegador
 //   (SW.store; la tabla se identifica por data-table o, si no lo trae, por la página y su posición en ella).
-//   Ocultar es una clase en la tabla (hide-col-N, admin.css): vale también para las filas que lleguen después.
+//   Ocultar es una clase en la tabla (hide-col-N, css/admin/13-pestanas.css): vale también para las filas que lleguen después.
 //   Una <th data-hidden> empieza oculta hasta que la persona elija otra cosa (columnas que están ahí por si acaso).
 //   El botón (solo el icono) va en la última cabecera, a la derecha (la de las acciones; si no hay, la última columna,
 //   que entonces no se puede quitar), sin gastar una línea encima; su lista se abre fija sobre la página (dentro del
@@ -34,7 +34,7 @@
   var t = window.SW.t;
   var lang = (document.documentElement.lang || "en").toLowerCase();
   var collator = new Intl.Collator(lang || undefined, { numeric: true, sensitivity: "base" });
-  var MAX_COLUMNS = 20;          // las clases hide-col-1 … hide-col-20 de admin.css
+  var MAX_COLUMNS = 20;          // las clases hide-col-1 … hide-col-20 de css/admin/13-pestanas.css
 
   // ------------------------------------------------------------------ valores
   function cellValue(row, index) {

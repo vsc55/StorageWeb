@@ -1,0 +1,30 @@
+/* El inicio de sesión con Microsoft (código de dispositivo) en su modal. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* El inicio de sesión con Microsoft (código de dispositivo) en su modal: admin/settings/_device_flow.html */
+.device-modal .device-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 6px; }
+.device-modal-head { display: flex; align-items: center; gap: 12px; }
+.device-modal-head .sw-modal-title, .device-modal-head p { margin: 0; }
+.device-modal-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: var(--surface-head); }
+.device-modal .device-steps { margin: 0; padding-left: 22px; gap: 14px; }
+.device-modal .device-steps li { padding-left: 4px; line-height: 1.5; }
+.device-modal .device-step-do { margin-top: 8px; }
+.device-modal .device-code:focus { outline: none; }
+.device-modal .register-status, .device-modal .device-modal-note { margin: 0; }
+.device-modal .device-modal-actions { align-items: center; padding: 12px 24px 14px; margin-top: 10px; border-top: 1px solid var(--line); }
+/* Cada botón va en su formulario: sin el relleno que .sw-modal da a su formulario (los de confirmar) */
+.device-modal .device-modal-actions form { display: contents; padding: 0; }
+/* Su primer paso (registrar la aplicación del correo): el formulario es el modal entero; el resumen, según la opción */
+.device-modal > form.device-setup { display: block; padding: 0; }
+.device-setup .device-modal-body > label:not(.check), .device-setup .device-modal-body > .field > .label { color: var(--fg); font-weight: 600; }
+.device-setup .device-modal-body > .field code { word-break: break-all; }
+.device-setup .device-modal-body > label input { font-weight: 400; }
+.device-setup .register-summary { line-height: 1.5; font-weight: 400; color: var(--muted); }
+.device-setup .register-summary strong { color: var(--fg); }
+.device-setup[data-delegated="1"] .device-setup-app, .device-setup:not([data-delegated="1"]) .device-setup-user { display: none; }
+/* Al terminar: lo hecho y la comprobación de después, en el mismo modal (device-flow.js) */
+/* La cuenta atrás hasta la siguiente comprobación, junto a Cerrar (vacía: no ocupa) */
+.device-countdown { align-self: center; font-variant-numeric: tabular-nums; }
+.device-countdown:empty { display: none; }
+.device-done-title { margin: 4px 0 -6px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); }

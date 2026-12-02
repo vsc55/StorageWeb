@@ -11,7 +11,23 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/files.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {# Los de administración, por temas (css/admin/): todos y en este orden, que importa (tests/unit/test_css.py) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/01-paginas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/02-tarjetas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/03-paneles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/04-personas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/05-ajustes.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/06-zonas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/07-resumen.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/08-buscador.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/09-campos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/10-auditoria.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/11-mantenimiento.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/12-seguridad.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/13-pestanas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/14-entra-grupos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/15-notificaciones.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/16-codigo-microsoft.css') }}">
   {% if brand.color %}<link rel="stylesheet" href="{{ url_for('brand.stylesheet', v=brand.version) }}">{% endif %}
   {% if brand.logo %}<link rel="icon" href="{{ url_for('brand.logo', v=brand.version) }}">
   {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('brand.favicon', v=brand.version) }}">{% endif %}

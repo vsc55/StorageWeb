@@ -578,7 +578,7 @@
       // «Restablecer» (solo los guardados desde la web; los bloqueados, no), contando las pestañas de dentro
       var changed = new Set();
       panel.querySelectorAll(".js-reset-field").forEach(function (r) { changed.add(r.value); });
-      // (lo pinta admin.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
+      // (lo pinta css/admin/13-pestanas.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
       if (changed.size) {
         b.setAttribute("data-changed", String(changed.size));
         b.title = t("Settings that do not have their default value: %(num)s", { num: changed.size });
@@ -593,9 +593,9 @@
       panel.classList.add("is-tab");
     });
     box.insertBefore(nav, box.firstChild);
-    box.classList.add("tabs-side");      // en columna a la izquierda (admin.css); sin JS, los fieldsets uno tras otro
+    box.classList.add("tabs-side");      // en columna a la izquierda (css/admin/13-pestanas.css); sin JS, los fieldsets uno tras otro
     // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
-    // rejilla, en su segunda fila (admin.css). También la de la ficha de una persona (data-user-save, user-form.js)
+    // rejilla, en su segunda fila (css/admin/13-pestanas.css). También la de la ficha de una persona (data-user-save, user-form.js)
     var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-user-save]");
     if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });

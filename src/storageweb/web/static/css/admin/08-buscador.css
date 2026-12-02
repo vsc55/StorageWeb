@@ -1,0 +1,46 @@
+/* El buscador (Ctrl+K) y los ajustes fijados en config.json o el entorno. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* --- buscador (Ctrl+K) --- */
+.palette { width: min(680px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 120px)); margin: 80px auto auto;
+           padding: 0; border: 0; border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow);
+           flex-direction: column; overflow: hidden; }
+.palette[open] { display: flex; }
+.palette::backdrop { background: var(--backdrop); }
+/* Es un <label>: sin flex-direction heredaría la columna de los label de los formularios (base.css) */
+.palette-input { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px;
+                 border-bottom: 1px solid var(--line); color: var(--fg); font-size: inherit; }
+.palette-input input { flex: 1 1 auto; border: 0; background: transparent; font-size: 16px; outline: none; padding: 10px 0; }
+.palette-input .icon { color: var(--muted); }
+.palette-results, .search-results { list-style: none; margin: 0; padding: 8px; overflow: auto; }
+.search-results { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.result-group { display: block; padding: 8px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted);
+                text-transform: uppercase; letter-spacing: .03em; }
+.result { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; color: var(--fg); }
+.result:hover, .result.is-active { text-decoration: none; background: var(--primary-soft); }
+.result-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+               flex: 0 0 auto; background: var(--bg-hover); color: var(--muted); font-size: 11px; font-weight: 700; }
+.result-icon .icon { width: 16px; height: 16px; }
+.result-action .result-icon { background: var(--primary-soft); color: var(--primary-ink); }
+.result-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.result-text strong { font-weight: 600; }
+.result-text span, .result-hint { font-size: 12px; color: var(--muted); }
+.palette-empty { padding: 20px; text-align: center; color: var(--muted); }
+.palette-foot { display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 18px; border-top: 1px solid var(--line);
+                font-size: 12px; color: var(--muted); }
+.zone-card-head h2.section-label { font-size: 12px; }
+.session-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.session-tools form { display: flex; align-items: center; gap: 8px; margin: 0; }
+.session-tools select { width: auto; }
+.origin-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted); }
+.value-cell { max-width: 420px; overflow-wrap: anywhere; }
+/* Ajustes fijados en config.json o el entorno: candado en el menú de la zona y resumen arriba de la página */
+.zone-marks { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.pill-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted);
+             border: 1px solid var(--line); }
+.locked-summary { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px;
+                  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-head); }
+.locked-summary > .icon { margin-top: 3px; color: var(--muted); flex: none; }
+.locked-summary p { margin: 0 0 6px; }
+.locked-summary ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.locked-summary li { display: inline-flex; gap: 6px; align-items: baseline; }
+

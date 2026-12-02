@@ -1,0 +1,79 @@
+/* Vista Paneles (usuarios, grupos, roles), la estrella del rol de serie y la matriz de accesos. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos, en su
+   orden (base.html), y juntos son lo que era admin.css; el orden importa (a igual especificidad, gana el de después) */
+/* --- grupos B: maestro-detalle --- */
+.master-detail { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+                 min-height: 480px; background: var(--surface); }
+/* Paneles (usuarios, grupos, roles): hasta abajo de la ventana, no solo lo que mida la ficha */
+.page:has(> .master-detail) { display: flex; flex-direction: column; }
+.page > .master-detail { flex: 1 1 auto; }
+.md-detail.is-loading { opacity: .55; transition: opacity .15s .1s; }    /* cambiando de ficha sin recargar (panels.js) */
+/* En pantallas grandes, del alto de la zona de trabajo: la página no se desplaza; la lista y la ficha, cada una por su
+   cuenta (con muchos usuarios o roles, la ficha no se va hacia arriba al bajar por la lista) */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .app:has(.page > .master-detail) { height: 100vh; }
+  .app:has(.page > .master-detail) > .app-main { min-height: 0; }
+  .app-main > :is(.zone-layout, .zone-full):has(> .page > .master-detail) { display: flex; flex: 1 1 0; min-height: 0; }
+  .zone-layout:has(> .page > .master-detail) > .zone-nav { overflow-y: auto; }
+  .page:has(> .master-detail) { min-height: 0; padding-bottom: 20px; }
+  .page > .master-detail { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
+  .page > .master-detail > .md-list, .page > .master-detail > .md-detail { overflow-y: auto; }
+}
+.md-list { flex: 1 1 260px; max-width: 340px; background: var(--surface-head); border-right: 1px solid var(--line); }
+.md-list ul { list-style: none; margin: 0; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; }   /* el mismo margen arriba que a los lados */
+.md-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
+           border-radius: 8px; border: 1px solid transparent; color: var(--fg); }
+.md-item:hover { text-decoration: none; background: var(--bg-hover); }
+.md-item.active { background: var(--surface); border-color: var(--primary); }
+.md-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; text-align: left; }   /* a la izquierda, sea corto o largo */
+.md-item-line { display: flex; align-items: center; gap: 6px; }   /* nombre e icono */
+.md-item > .badge { flex: none; white-space: nowrap; }
+/* Roles: la estrella del rol de las cuentas nuevas (rellena en el elegido; en los demás, un botón) y el icono «de serie» */
+.role-star-form { display: inline-flex; margin: 0; }
+.role-star { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; min-height: 0;
+             padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.role-star .icon { fill: none; }
+.role-star:hover:not(:disabled) { background: var(--bg-hover); color: var(--star-stroke); }
+.role-star:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
+.role-star:disabled { cursor: not-allowed; opacity: .45; }
+.role-star.is-on { cursor: default; color: var(--star-stroke); }
+.role-star.is-on .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
+.role-builtin { display: inline-flex; flex: none; color: var(--muted); }
+.role-builtin .icon { width: 14px; height: 14px; }
+.role-name { display: inline-flex; align-items: center; gap: 6px; }
+.role-name .role-star { margin-left: -4px; }
+.role-desc { padding-left: 28px; }
+.role-title { display: flex; gap: 8px; }
+.role-title .role-builtin .icon { width: 16px; height: 16px; }
+.md-row { position: relative; }
+.md-row > .role-star, .md-row > .role-star-form { position: absolute; left: 8px; top: 8px; z-index: 1; }
+.md-row > .md-item { padding-left: 40px; }
+.md-empty { padding: 8px 12px; }
+.md-detail { flex: 999 1 420px; min-width: 0; padding: 20px 24px; }
+.md-title { margin: 0; font-size: 20px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+.tab { padding: 9px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); }
+.tab:hover { text-decoration: none; color: var(--fg); }
+.tab.active { border-bottom-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
+
+/* --- grupos C: matriz de accesos --- */
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+.matrix-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 22px; height: 16px; border-radius: 4px; }
+.swatch-write { background: var(--primary); }
+.swatch-read { background: var(--primary-soft); border: 1px solid var(--primary); }
+.swatch-none { border: 1px dashed var(--muted); }
+.matrix th[scope="row"] { font-weight: 400; min-width: 200px; }
+.matrix-col { text-align: center !important; }
+.matrix-col > * { display: block; margin: 0 auto; }
+.matrix-cell { text-align: center !important; }
+.matrix select.access { min-width: 110px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.access-write { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+.access-read { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
+.access-none { background: var(--bg); color: var(--muted); border-style: dashed; }
+.access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .source-cards { grid-template-columns: 1fr; }
+  .md-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+
