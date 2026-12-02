@@ -6,6 +6,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-02
+
 ### Notas de actualización
 
 - **Migración 019** (se aplica sola al arrancar): la tabla `notifications` (la cola de envío y su historial) y la columna `users.notify` (los avisos personales que quiere cada persona). Sin configurar nada no se envía ningún aviso.
