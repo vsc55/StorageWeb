@@ -81,7 +81,8 @@ S3 = {"name": "s3", "type": "s3", "bucket": "b", "secret_key": "SECRETO"}
     ({"locations": [S3], "home_location": "otra"}, "home_location"),
     ({"locations": [S3], "shares": [{"name": "d", "location": "otra", "path": "d"}]}, "no existe"),
     ({"locations": [S3], "shares": [{"name": "d", "location": "s3", "path": "../fuera"}]}, "relativa"),
-    ({"locations": [S3], "home_location": "s3", "home_template": "C:/homes/{username}"}, "relativa"),
+    ({"locations": [S3], "home_location": "s3", "home_location_template": "C:/homes/{username}"}, "relativa"),
+    ({"locations": [S3], "home_location": "s3", "home_location_template": "homes"}, "username"),
 ])
 def test_invalid_locations(tmp_path, storage, match):
     with pytest.raises(ConfigError, match=match):
@@ -92,11 +93,11 @@ def test_locations_normalized_and_masked(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"storage": {
         "locations": [S3, {"name": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
                            "password": "CLAVE"}],
-        "home_location": "nas", "home_template": "/homes/{username}/",
+        "home_location": "nas", "home_location_template": "/homes/{username}/",
         "shares": [{"name": "d", "location": "s3", "path": "/docs/"}, {"name": "l", "path": "local"}]}}))
     st = cfg["storage"]
     assert st["locations"][1]["path"] == "a/b" and st["locations"][1]["port"] == 445
-    assert st["home_template"] == "homes/{username}"
+    assert st["home_location_template"] == "homes/{username}"
     assert st["shares"][0]["path"] == "docs" and st["shares"][1]["location"] == ""
     masked = str(mask_secrets(cfg))
     assert "SECRETO" not in masked and "CLAVE" not in masked

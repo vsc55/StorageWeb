@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 23:44+0100\n"
+"POT-Creation-Date: 2026-12-03 00:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5200,6 +5200,10 @@ msgid "Trusted proxies"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
+msgid "Template inside the location"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
 msgid "Personal folder template"
 msgstr ""
 
@@ -6042,6 +6046,11 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 msgid "the personal folders"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-brace-format
+msgid "storage.home_location_template must contain {username}"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -15957,7 +15966,14 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/storage.html
 #, python-brace-format
-msgid "Must contain {username}, which is replaced by the user name."
+msgid "Path on the disk of the server. Must contain {username}, which is replaced by the user name."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/storage.html
+#, python-brace-format
+msgid ""
+"Folder inside the storage location, relative to it (for example homes/{username}). Must contain "
+"{username}."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html

@@ -65,7 +65,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |
 |---|---|---|---|---|---|
-| `storage.home_template` | texto | `"data/homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_TEMPLATE` | Ruta de la carpeta personal. Debe contener `{username}`, que se sustituye por el nombre de usuario saneado. |
+| `storage.home_template` | texto | `"data/homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_TEMPLATE` | Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Debe contener `{username}`, que se sustituye por el nombre de usuario saneado. |
 | `storage.create_home` | booleano | `true` | Sí | `STORAGEWEB_STORAGE__CREATE_HOME` | Crear la carpeta personal en el primer acceso del usuario. |
 | `storage.allowed_folders` | lista | `[]` | Sí | `STORAGEWEB_STORAGE__ALLOWED_FOLDERS` | Carpetas del disco del servidor que se pueden usar: las carpetas compartidas y personales que están en el disco (sin ubicación de almacenamiento) tienen que estar dentro de alguna, y el botón *Examinar* de la administración solo enseña lo que hay en ellas. Rutas absolutas (las relativas, respecto al config.json). Se compara la ruta real: un enlace simbólico que sale de ellas está fuera. Una carpeta que ya existía fuera deja de abrirse («no disponible») hasta que se mueva o se añada su carpeta. Vacío = cualquiera, salvo las rutas de red (`\\equipo\recurso`), que solo valen dentro de una de ellas. Para que solo lo cambie quien administra el servidor, póngase en el config.json o en una variable de entorno: así la web no lo puede ampliar. |
 | `storage.create_shares` | booleano | `false` | Sí | `STORAGEWEB_STORAGE__CREATE_SHARES` | Crear las carpetas compartidas si no existen (útil en desarrollo y Docker). |
@@ -104,7 +104,8 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].quota_exempt` | | | Sí | | Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus cuotas). Por defecto, `false`. |
 | `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Por defecto, `false`. |
 | `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`. |
-| `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor; con una ubicación, `home_template` es una ruta dentro de ella (`homes/{username}`). |
+| `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
+| `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
 ## Permisos (`permissions`)
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .. import providers
-from ..core import locations
+from ..core import locations, storage
 from ..db.repositories import audit, users
 from ..i18n import _, _l
 from .common import command
@@ -32,7 +32,7 @@ def cmd_check_config(cfg, conn, args):
     rows = [
         (_("Config"), cfg["_config_path"]),
         (_("Database"), cfg["database"]),
-        (_("Homes"), locations.where(cfg, cfg["storage"]["home_location"], cfg["storage"]["home_template"])),
+        (_("Homes"), locations.where(cfg, cfg["storage"]["home_location"], storage.home_template_of(cfg))),
         (_("Language"), cfg["default_locale"]),
         (_("Public URL"), cfg["network"]["public_url"] or _("(host of each request)")),
         (_("Proxy"), _("yes, %(hops)s hop(s)", hops=cfg["network"]["proxy_hops"]) if cfg["server"]["behind_proxy"]

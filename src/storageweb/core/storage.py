@@ -63,12 +63,18 @@ def effective_groups(user) -> set[str]:
     return names
 
 
+def home_template_of(cfg: dict) -> str:
+    """La plantilla de las carpetas personales en uso: con ``home_location``, la ruta dentro de la ubicación
+    (``home_location_template``); si no, la del disco del servidor (``home_template``)."""
+    st = cfg["storage"]
+    return st["home_location_template"] if st.get("home_location") else st["home_template"]
+
+
 def home_path_for(user, cfg: dict) -> str:
     """Carpeta personal: ruta en el disco o, con ``home_location``, ruta dentro de esa ubicación."""
     if user["home_path"]:
         return user["home_path"]
-    tmpl = cfg["storage"]["home_template"]
-    return tmpl.replace("{username}", safe_username_for_path(user["username"]))
+    return home_template_of(cfg).replace("{username}", safe_username_for_path(user["username"]))
 
 
 def home_after_rename(user, new_username: str, cfg: dict) -> tuple[dict, str]:

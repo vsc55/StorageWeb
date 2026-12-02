@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 23:44+0100\n"
+"POT-Creation-Date: 2026-12-03 00:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -5345,6 +5345,10 @@ msgid "Trusted proxies"
 msgstr "Proxies de confianza"
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
+msgid "Template inside the location"
+msgstr "Plantilla dentro de la ubicación"
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
 msgid "Personal folder template"
 msgstr "Plantilla de carpeta personal"
 
@@ -6201,6 +6205,11 @@ msgstr "storage.home_template debe contener {username}"
 #: storageweb/settings/loader.py
 msgid "the personal folders"
 msgstr "la carpeta de las carpetas personales"
+
+#: storageweb/settings/loader.py
+#, python-brace-format
+msgid "storage.home_location_template must contain {username}"
+msgstr "storage.home_location_template debe contener {username}"
 
 #: storageweb/settings/loader.py
 #, python-format
@@ -16599,8 +16608,19 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/storage.html
 #, python-brace-format
-msgid "Must contain {username}, which is replaced by the user name."
-msgstr "Debe contener {username}, que se sustituye por el nombre de usuario."
+msgid "Path on the disk of the server. Must contain {username}, which is replaced by the user name."
+msgstr ""
+"Ruta en el disco del servidor. Debe contener {username}, que se sustituye por el nombre de "
+"usuario."
+
+#: storageweb/web/templates/admin/settings/storage.html
+#, python-brace-format
+msgid ""
+"Folder inside the storage location, relative to it (for example homes/{username}). Must contain "
+"{username}."
+msgstr ""
+"Carpeta dentro de la ubicación, relativa a ella (por ejemplo homes/{username}). Debe contener "
+"{username}."
 
 #: storageweb/web/templates/admin/settings/system.html
 msgid "unknown"

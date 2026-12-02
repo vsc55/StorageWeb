@@ -314,7 +314,10 @@ class RuntimeSettings:
                         target.pop(path, None)
                 target_entities = _merge_entities(entities_now, want_entities, base_entities)
                 if touched:
-                    target = store.flatten(self._minimal(self.validate(store.unflatten(target))))
+                    # Con las carpetas y ubicaciones de ahora (viven en sus tablas): un ajuste que nombra una
+                    # (storage.home_location) no se valida sin ellas; _minimal las deja fuera de lo que se guarda
+                    target = store.flatten(self._minimal(self.validate(
+                        self._with_entities(store.unflatten(target), target_entities))))
             if target_entities != entities_now:  # lo de otros más lo mío: se valida el conjunto
                 self.validate(self._with_entities(store.unflatten(target), target_entities))
             self._write(conn, raw, current, target, username)

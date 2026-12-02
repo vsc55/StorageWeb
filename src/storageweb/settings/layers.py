@@ -99,6 +99,11 @@ def get_path(tree: dict, dotted: str):
     return value
 
 
+def set_path(tree: dict, dotted: str, value) -> None:
+    """Pone un campo por su ruta (``auth.entra.client_id``), creando lo que falte."""
+    _set(tree, tuple(dotted.split(".")), value)
+
+
 def _get(d: dict, path: tuple):
     for key in path:
         d = d.get(key, {}) if isinstance(d, dict) else {}

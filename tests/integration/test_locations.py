@@ -84,7 +84,7 @@ def test_shared_folder_in_s3(make_app, s3, nas):
 
 
 def test_personal_folders_in_smb(make_app, s3, nas):
-    app = make_app(_storage(home_location="nas", home_template="homes/{username}"))
+    app = make_app(_storage(home_location="nas", home_location_template="homes/{username}"))
     client, token = signed_in(app, "ana")
     from io import BytesIO
     client.post("/upload/home/", data={"_csrf": token, "files": (BytesIO(b"x"), "nota.txt")},
@@ -368,7 +368,7 @@ def test_explore_a_location(make_app, s3, nas):
     (nas / "viejo" / "sub" / "a.bin").write_bytes(b"x" * 3000)
     (nas / "LEEME.txt").write_text("hola")
     app = make_app(_storage(shares=[{"name": "proyectos", "label": "Proyectos", "path": "proyectos", "location": "nas",
-                                      "users": ["*"]}], home_location="nas", home_template="homes/{username}"))
+                                      "users": ["*"]}], home_location="nas", home_location_template="homes/{username}"))
     add_user(app, "ana")
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     page = client.get("/admin/storage/nas/explore").get_data(as_text=True)
@@ -415,4 +415,20 @@ def test_explore_a_location(make_app, s3, nas):
     assert delete("LEEME.txt", "LEEME.txt").status_code in (400, 409)
     other, _ = signed_in(app, "ana", csrf_url=None, create=False)
     assert other.get("/admin/storage/nas/explore").status_code in (302, 403)
+
+
+def test_personal_folders_in_a_location_made_on_the_web(make_app, s3, nas):
+    """Las carpetas personales en una ubicación creada desde la web (vive en su tabla, no en los ajustes): se guarda
+    (la validación ve las ubicaciones) y la carpeta de cada uno se crea dentro de ella al entrar."""
+    from tests.helpers import page_form
+    app = make_app(_storage())
+    client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/storage")
+    data = page_form(client, "/admin/settings/storage")
+    data["home_location"] = ["nas"]
+    assert client.post("/admin/settings/storage", data=data).status_code == 302
+    with app.app_context():
+        assert settings()["storage"]["home_location"] == "nas"
+    ana, _ = signed_in(app, "ana", csrf_url=None)
+    assert ana.get("/f/home/").status_code == 200
+    assert (nas / "homes" / "ana").is_dir()
 

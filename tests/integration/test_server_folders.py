@@ -58,7 +58,7 @@ def test_saving_checks_the_folders(tmp_path):
     assert exc.value.field == "storage.home_template"
     # En una ubicación no es el disco del servidor: no se mira
     _normalize(tmp_path, {"allowed_folders": [base], "home_location": "nas",
-                          "home_template": "homes/{username}",
+                          "home_template": str(base) + "/homes/{username}", "home_location_template": "homes/{username}",
                           "locations": [{"name": "nas", "type": "smb", "server": "nas", "share": "x"}],
                           "shares": [{"name": "obra", "location": "nas", "path": "/obra"}]})
     with pytest.raises(ConfigError):

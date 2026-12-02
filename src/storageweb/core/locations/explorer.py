@@ -69,7 +69,7 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
         claims.append(Claim(_clean(maint.get("offsite_path") or ""), "offsite", str(_("Copy of the backups outside the server"))))
     home_base, people = None, 0
     if cfg["storage"].get("home_location") == name:
-        template = cfg["storage"].get("home_template") or ""
+        template = storage.home_template_of(cfg)
         parts = [p for p in template.split("/") if p]
         cut = next((i for i, p in enumerate(parts) if "{" in p), len(parts))
         home_base = _clean("/".join(parts[:cut]))

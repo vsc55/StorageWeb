@@ -151,3 +151,39 @@ def test_reset_button_carries_the_default_and_messages_use_labels(app, admin):
     assert "«Crear carpetas compartidas si no existen» vuelve a tener su valor predeterminado." in html
     html = client.get("/admin/settings/system").get_data(as_text=True)
     assert "Tamaño máximo por archivo (MB)" in html and "storage.max_file_size_mb" in html
+
+
+def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
+    """La plantilla del disco fijada en config.json no impide tener las carpetas personales en una ubicación: dentro
+    de ella manda su propia plantilla (home_location_template), que se cambia en la web."""
+    import json
+
+    from storageweb import create_app
+    from storageweb.core import backends, storage
+    from tests.fakes import FakeS3
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
+        "storage": {"home_template": "../homes/{username}",
+                    "locations": [{"name": "s3", "type": "s3", "bucket": "b", "access_key": "a", "secret_key": "s"}]},
+    }), encoding="utf-8")
+    monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: FakeS3())
+    backends.clear_clients()
+    try:
+        app = create_app(str(path))
+        with app.app_context():
+            runtime().save(get_db(), {**runtime().current(get_db()), "default_locale": "es"}, "test")
+        app.testing = True
+        client, _ = signed_in(app, "root", role="admin", csrf_url="/admin/settings/storage")
+        page = client.get("/admin/settings/storage").get_data(as_text=True)
+        assert 'name="home_location_template" value="homes/{username}"' in page and "home-for-disk" in page
+        data = page_form(client, "/admin/settings/storage")
+        data["home_location"] = ["s3"]
+        data["home_location_template"] = ["personales/{username}"]
+        assert client.post("/admin/settings/storage", data=data).status_code == 302
+        with app.app_context():
+            cfg = settings()
+            assert cfg["storage"]["home_location"] == "s3" and storage.home_template_of(cfg) == "personales/{username}"
+            assert cfg["storage"]["home_template"].endswith("{username}")      # la del disco, intacta
+    finally:
+        backends.clear_clients()

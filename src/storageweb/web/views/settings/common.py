@@ -9,6 +9,7 @@ from .... import providers
 from ....core import mfa, network
 from ....i18n import _
 from ....settings import ConfigError, merge_overrides, runtime_view
+from ....settings.layers import get_path, set_path
 from ...context import boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings
 from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
 from ...guards import wants_json
@@ -35,6 +36,12 @@ def save_partial(partial_builder, strict: bool = False, actor: str | None = None
     try:
         base = runtime_view(settings())  # lo que había en pantalla: solo se guarda lo que cambia sobre esto
         draft = merge_overrides(base, partial_builder())
+        # Lo fijado fuera de la web no llega del formulario (su campo está desactivado): en el borrador, lo de antes
+        # (si no, al volver con un error la página lo enseñaría vacío; guardarlo no se guarda nunca)
+        for path in runtime().locked():
+            value = get_path(base, path)
+            if value is not None:
+                set_path(draft, path, value)
         if actor is None:
             _own_second_step(base, draft)
         runtime().save(get_db(), draft, actor or g.user["username"], strict=strict, base=base)

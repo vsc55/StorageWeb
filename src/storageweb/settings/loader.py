@@ -595,14 +595,15 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     tmpl = str(storage["home_template"]).strip()
     if "{username}" not in tmpl:
         raise ConfigError(_("storage.home_template must contain {username}"), "storage.home_template")
-    if storage["home_location"]:
-        tmpl = _inside_location(tmpl, "storage.home_template")
-    else:
-        tmpl = str(_resolve(base_dir, tmpl))
-    storage["home_template"] = tmpl
+    storage["home_template"] = tmpl = str(_resolve(base_dir, tmpl))
     if not storage["home_location"]:
         _check_allowed(tmpl.split("{username}")[0] or tmpl, storage["allowed_folders"], "storage.home_template",
                        _("the personal folders"))
+    inside = str(storage.get("home_location_template") or "").strip()
+    if "{username}" not in inside:
+        raise ConfigError(_("storage.home_location_template must contain {username}"),
+                          "storage.home_location_template")
+    storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
     for key in ("create_home", "create_shares", "show_hidden"):
         storage[key] = bool(storage[key])
     storage["page_size"] = _positive_int(storage.get("page_size"), "storage.page_size")

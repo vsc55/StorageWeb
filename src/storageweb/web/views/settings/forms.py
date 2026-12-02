@@ -103,6 +103,7 @@ def _storage() -> dict:
     return {"storage": {
         "home_location": request.form.get("home_location", "").strip(),
         "home_template": request.form.get("home_template", "").strip(),
+        "home_location_template": request.form.get("home_location_template", "").strip(),
         "create_home": checked("create_home"),
     }}
 

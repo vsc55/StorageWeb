@@ -120,9 +120,15 @@ FIELDS: dict[str, Field] = {
     "session.cookie_secure": Field(
         doc=("Enviar la cookie de sesión solo por HTTPS. Debe ser `true` en producción; `false` solo para pruebas en"
          " `http://localhost`.")),
+    "storage.home_location_template": Field(
+        doc=("Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe "
+             "contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`."),
+        label=_l("Template inside the location"),
+        page="storage",
+        words="home carpeta personal plantilla ubicación almacenamiento s3 smb"),
     "storage.home_template": Field(
-        doc=("Ruta de la carpeta personal. Debe contener `{username}`, que se sustituye por el nombre de usuario "
-         "saneado."),
+        doc=("Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Debe contener "
+             "`{username}`, que se sustituye por el nombre de usuario saneado."),
         label=_l("Personal folder template"),
         page="storage",
         words="home carpeta personal plantilla"),
@@ -253,8 +259,8 @@ FIELDS: dict[str, Field] = {
         page="files",
         words="tamaño límite subida upload size limit"),
     "storage.home_location": Field(
-        doc=("Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor; "
-             "con una ubicación, `home_template` es una ruta dentro de ella (`homes/{username}`)."),
+        doc=("Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor "
+             "(con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`."),
         label=_l("Where personal folders live"),
         page="storage",
         words="ubicación almacenamiento s3 smb nas carpetas personales home"),

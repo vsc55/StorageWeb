@@ -311,7 +311,7 @@ def test_settings_invalid_shows_error_next_to_field(app, admin):
     resp = client.post("/admin/settings/storage", data=data)
     html = resp.get_data(as_text=True)
     assert resp.status_code == 400 and "{username}" in html
-    assert 'class="span2 has-error"' in html and 'class="field-error"' in html
+    assert 'class="span2 home-for-disk has-error"' in html and 'class="field-error"' in html
     assert 'value="/srv/sin-placeholder"' in html                     # se conserva lo escrito
     assert settings_form(client, "storage")["home_template"][0] != "/srv/sin-placeholder"
 

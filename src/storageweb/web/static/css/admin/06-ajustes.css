@@ -243,3 +243,7 @@
 .net-link-text > span { font-size: 13px; opacity: .85; }
 .net-link-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
 .net-setup-badge { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+/* Acceso → Carpetas personales: se ve la plantilla del sitio elegido (la del disco o la de dentro de la ubicación);
+   las dos se envían y se guardan, así cambiar de sitio no pierde la otra */
+.form-grid:has(select[name="home_location"] option[value=""]:checked) .home-for-location,
+.form-grid:has(select[name="home_location"] option:not([value=""]):checked) .home-for-disk { display: none; }

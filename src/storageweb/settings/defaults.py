@@ -185,9 +185,10 @@ DEFAULTS: dict = {
         # [{"name", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
         # en su backend (core/backends/<tipo>.py, settings/location_types.py)
         "locations": [],
-        # Ubicación de las carpetas personales: "" = disco local; si no, el nombre de una ubicación
-        # (y home_template es una ruta dentro de ella, p. ej. "homes/{username}")
+        # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el nombre de una ubicación
+        # y home_location_template, la ruta dentro de ella
         "home_location": "",
+        "home_location_template": "homes/{username}",
     },
     # Permisos del rol "user" (el rol "admin" los tiene todos)
     "permissions": {
