@@ -74,10 +74,10 @@ def test_the_task_downloads_the_list_again(make_app, monkeypatch):
     """La tarea «Lista de contraseñas comunes»: de serie nunca (sale a internet y cambia la de serie por la
     descargada); a mano, la vuelve a descargar, lo apunta en la auditoría y dice si cambió (sin contar la cabecera,
     que lleva la fecha)."""
-    from storageweb.core import maintenance, passwords
+    from storageweb.core import maintenance
     from storageweb.web.context import get_db, settings
-    from tests.helpers import last_audit
-    monkeypatch.setattr(passwords, "_download", lambda url, budget: b"contrasena-uno\ncontrasena-dos\n")
+    from tests.helpers import fake_http, last_audit
+    fake_http(monkeypatch, lambda method, url, body: (200, b"contrasena-uno\ncontrasena-dos\n"))
     app = make_app({"security": {"password_list_urls": ["https://ejemplo.com/lista.txt"]}})
     task = maintenance.find_task("password_list")
     with app.test_request_context():

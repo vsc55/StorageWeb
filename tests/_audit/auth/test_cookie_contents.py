@@ -50,8 +50,10 @@ def test_recovery_codes_not_readable_from_cookie(app):
     with app.app_context():
         assert mfa.status(get_db(), users.get_by_username(get_db(), "ana"))["recovery_left"] > 0
     import re
-    found = re.findall(r"[A-Z0-9]{5}-[A-Z0-9]{5}", shown)
-    assert found and not any(c in content for c in found)
+    # Los códigos, de su lista (``<li><code>…``): en toda la página, el token CSRF (que también va en la cookie) a
+    # veces contiene un trozo con la misma forma
+    found = re.findall(r"<li><code>([A-Z0-9]{5}-[A-Z0-9]{5})</code></li>", shown)
+    assert len(found) >= 8 and not any(c in content for c in found)
 
 
 def test_sso_flow_secrets_in_cookie(entra_app, token_endpoint):
