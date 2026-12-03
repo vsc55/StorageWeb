@@ -190,7 +190,7 @@ def test_outbox_keeps_what_would_be_sent(dev_app):
     from storageweb.core.notify import channels
     cfg = {"notifications": {"telegram": {"chats": ["42"]}}}
     answer = channels.send_email(cfg, ["ana@example.com"], "Asunto", "texto", "<p>hola</p>")
-    assert "no se envió" in answer
+    assert answer.startswith("ana@example.com (desarrollo: no se envió")     # a quién iba, y que no salió
     channels.send_telegram(cfg, ["uno"], silent=True)
     client = dev_app.test_client()
     box = client.get("/_dev/outbox", environ_base=LOCAL).get_json()

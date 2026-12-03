@@ -46,6 +46,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 from collections import deque
 from contextlib import closing
 from datetime import timedelta
@@ -344,10 +345,13 @@ class _RequestLog(logging.Handler):
 # --------------------------------------------------------------------------- el correo de prueba
 
 def _outbox_add(channel: str, **message) -> str:
+    """Guarda el mensaje en el correo de prueba. Devuelve lo que diría el envío de verdad (a quién iba) y que no se
+    envió: «Notificación de prueba enviada a ana@example.com (desarrollo: …)»."""
     entry = {"id": next(_ids), "at": time.strftime("%H:%M:%S"), "channel": channel, **message}
     with _lock:
         _outbox.append(entry)
-    return f"(desarrollo: no se envió; en el panel, #{entry['id']})"
+    to = ", ".join(str(t) for t in message.get("to") or [])
+    return f"{to} (desarrollo: no se envió; en el panel, #{entry['id']})".lstrip()
 
 
 def _capturing(channel: str, original, keep):
@@ -367,11 +371,13 @@ def _install_outbox() -> None:
                                                                          "text": text, "html": html},
         (m365, "send"): lambda conn, key, cfg, to, subject, html: {"to": list(to), "subject": subject, "html": html,
                                                                    "via": "Microsoft 365"},
-        (channels, "send_teams"): lambda cfg, card: {"card": card},
+        (channels, "send_teams"): lambda cfg, card: {"to": ["Teams"], "card": card},
         (channels, "send_telegram"): lambda cfg, texts, chats=None, silent=False, thread=None: {
             "to": list(chats or cfg["notifications"]["telegram"]["chats"]), "texts": list(texts), "silent": silent,
             "thread": thread},
-        (channels, "send_webhook"): lambda cfg, payload: {"payload": payload},
+        (channels, "send_webhook"): lambda cfg, payload: {
+            "to": [urllib.parse.urlsplit(cfg["notifications"]["webhook"]["url"]).hostname or "webhook"],
+            "payload": payload},
     }
     for (module, name), keep in patches.items():
         original = getattr(module, name)
