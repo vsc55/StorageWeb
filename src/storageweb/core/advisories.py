@@ -54,6 +54,7 @@ NPM_URL = "https://registry.npmjs.org/{name}/latest"
 OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch"
 OSV_VULN_API = "https://api.osv.dev/v1/vulns/{vid}"
 OSV_VULN_URL = "https://osv.dev/vulnerability/{vid}"
+CVE_URL = "https://www.cve.org/CVERecord?id={cve}"
 PROJECT_URLS = {"PyPI": "https://pypi.org/project/{name}/{version}/",
                 "npm": "https://www.npmjs.com/package/{name}/v/{version}"}
 ECOSYSTEMS = ("PyPI", "npm")
@@ -67,6 +68,7 @@ STATE_KEY = "advisories"     # en maintenance_state: la última comprobación, p
 
 _NAME_RE = re.compile(r"^(@[a-z0-9][a-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{2,63}$")
+_CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 _NUM_RE = re.compile(r"\d+")
 
 
@@ -99,6 +101,16 @@ def project_url(ecosystem: str, name: str, version: str) -> str:
     """La página de esa versión en PyPI o npm. Se compone aquí: nunca un enlace que venga en la respuesta."""
     template = PROJECT_URLS.get(ecosystem)
     return template.format(name=name, version=version) if template and name and version else ""
+
+
+def cve_of(*names) -> str:
+    """El primer CVE entre los nombres de un aviso (el suyo y sus alias), o ``""``."""
+    return next((str(n) for n in names if _CVE_RE.match(str(n or ""))), "")
+
+
+def cve_url(cve: str) -> str:
+    """La ficha del CVE (cve.org). Se compone aquí y solo para un identificador con forma de CVE."""
+    return CVE_URL.format(cve=cve) if _CVE_RE.match(str(cve or "")) else ""
 
 
 def advisory_url(vid: str) -> str:
@@ -230,16 +242,15 @@ def compare(installed: str, latest: str) -> str:
     return "behind" if b > a else "current"
 
 
-def constraints() -> dict[str, list[tuple[str, str]]]:
-    """Lo que piden de cada paquete los instalados: ``{nombre canónico: [(especificador, quién lo pide)]}``. Los
-    marcadores de entorno se evalúan (``versions.marker_applies``); los de un *extra* solo cuentan los de StorageWeb
-    (los extras de otros paquetes no se sabe si están instalados)."""
-    out: dict[str, list[tuple[str, str]]] = {}
+def _requirements():
+    """Lo que pide cada paquete instalado, ``(nombre canónico, especificador, quién lo pide)``. Los marcadores de
+    entorno se evalúan (``versions.marker_applies``); los de un *extra* solo cuentan los de StorageWeb (los extras de
+    otros paquetes no se sabe si están instalados). Sin poder leer lo instalado, nada."""
     own = diagnostics.canonical("storageweb")
     try:
         dists = list(metadata.distributions())
-    except Exception:  # noqa: BLE001 (sin poder leer lo instalado: sin restricciones, como antes)
-        return out
+    except Exception:  # noqa: BLE001
+        return
     for dist in dists:
         try:
             by = str((dist.metadata or {}).get("Name") or "")
@@ -251,14 +262,31 @@ def constraints() -> dict[str, list[tuple[str, str]]]:
             if not match:
                 continue
             name, spec, marker = match.group(1), match.group(2).strip().strip("()").strip(), match.group(3) or ""
-            if not spec:
-                continue
             if "extra" in marker and diagnostics.canonical(by) != own:
                 continue
             if not versions.marker_applies(marker):
                 continue
-            out.setdefault(diagnostics.canonical(name), []).append((spec, by))
+            yield diagnostics.canonical(name), spec, by
+
+
+def constraints() -> dict[str, list[tuple[str, str]]]:
+    """Lo que piden de cada paquete los instalados: ``{nombre canónico: [(especificador, quién lo pide)]}`` (solo lo
+    que pide una versión concreta)."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for name, spec, by in _requirements():
+        if spec:
+            out.setdefault(name, []).append((spec, by))
     return out
+
+
+def required_by() -> dict[str, list[str]]:
+    """Quién pide cada paquete instalado (con versión o sin ella): ``{nombre canónico: [nombres]}``, sin repetir y
+    por orden alfabético. Lo que no está aquí, no lo pide nadie (se instaló a mano o lo dejó otra cosa)."""
+    out: dict[str, set[str]] = {}
+    for name, _spec, by in _requirements():
+        if by and diagnostics.canonical(by) != name:
+            out.setdefault(name, set()).add(by)
+    return {name: sorted(names, key=str.lower) for name, names in out.items()}
 
 
 def _requires_python_ok(files: list) -> bool:
@@ -414,11 +442,17 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
         got = latest.get((row["ecosystem"], row["name"])) or {}
         newest = str(got.get("latest") or "") if got.get("ok") else ""
         kept = sorted({under.get(i, i) for i in by_pin.get((row["ecosystem"], row["name"], installed)) or []})
-        found = [{"id": i, "url": advisory_url(i), "aliases": sorted(also.get(i) or []), **_grade(details.get(i))}
-                 for i in kept]
+        found = []
+        for i in kept:
+            # Su CVE (si lo tiene: él mismo, uno de los avisos que se juntaron con él o uno de sus alias)
+            cve = cve_of(i, *(also.get(i) or []), *((details.get(i) or {}).get("aliases") or []))
+            found.append({"id": i, "url": advisory_url(i), "aliases": sorted(also.get(i) or []), "cve": cve,
+                          "cve_url": cve_url(cve), **_grade(details.get(i))})
         found.sort(key=lambda v: (-RATINGS.index(v["severity"]) if v["severity"] in RATINGS else 1, v["id"]))
         worst_rank = max((RATINGS.index(v["severity"]) for v in found if v["severity"] in RATINGS), default=0)
         out_rows.append({"name": row["name"], "ecosystem": row["ecosystem"], "group": row.get("group", ""),
+                         # Su origen: lo que activa (un extra) o quién la pide (otra biblioteca)
+                         "feature": str(row.get("feature") or ""), "required_by": list(row.get("required_by") or []),
                          "kind": KINDS.get(row["ecosystem"], row["ecosystem"]),
                          "installed": installed, "latest": newest,
                          # La última publicada, si no se puede instalar aquí, y quién lo impide
@@ -431,14 +465,19 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
                          "risk": worst_rank * 1000 + len(found)})
     # Los vulnerables primero; luego los atrasados; luego por nombre
     out_rows.sort(key=lambda r: (not r["vulns"], r["state"] != "behind", r["name"].lower()))
-    severities = [v["severity"] for r in out_rows for v in r["vulns"]]
     return {"at": now_iso(), "rows": out_rows,
-            "checked": len(out_rows), "behind": sum(1 for r in out_rows if r["state"] == "behind"),
             "vulns_ok": bool(vulns.get("ok")), "vulns_error": "" if vulns.get("ok") else str(vulns.get("error") or ""),
-            "vuln_asked": int(vulns.get("asked") or 0) if vulns.get("ok") else 0,
-            # DISTINTOS: el mismo aviso en dos filas es un aviso
-            "vuln_total": len({v["id"] for r in out_rows for v in r["vulns"]}),
-            "vuln_packages": sum(1 for r in out_rows if r["vulns"]),
+            "vuln_asked": int(vulns.get("asked") or 0) if vulns.get("ok") else 0, **totals(out_rows)}
+
+
+def totals(rows: list[dict]) -> dict:
+    """Las cifras de un resultado a partir de sus filas: ``checked``, ``behind``, ``vuln_total`` (avisos DISTINTOS: el
+    mismo en dos filas es uno), ``vuln_packages`` y ``worst`` (la peor gravedad). También para el simulador de las
+    herramientas de desarrollo (web/devtools.py), que inventa avisos en un resultado guardado."""
+    severities = [v["severity"] for r in rows for v in r.get("vulns") or []]
+    return {"checked": len(rows), "behind": sum(1 for r in rows if r.get("state") == "behind"),
+            "vuln_total": len({v["id"] for r in rows for v in r.get("vulns") or []}),
+            "vuln_packages": sum(1 for r in rows if r.get("vulns")),
             "worst": max(severities, key=lambda s: RATINGS.index(s) if s in RATINGS else -1) if severities else ""}
 
 
@@ -463,15 +502,26 @@ def _vulnerable_packages(ctx):
 # --------------------------------------------------------------------------- qué se comprueba
 
 def default_rows(vendor_dir: Path = VENDOR_DIR) -> list[dict]:
-    """Lo que se comprueba, decidido aquí y nunca por quien lo pide: todo lo instalado en el entorno de Python (con lo
-    que lo pide: StorageWeb, un extra o nadie a mano) y las bibliotecas de JavaScript copiadas (con su nombre en
-    OSV)."""
+    """Lo que se comprueba, decidido aquí y nunca por quien lo pide: todo lo instalado en el entorno de Python (con su
+    origen: ``required`` lo pide StorageWeb, ``optional`` un extra — ``feature``, lo que activa —, ``tools`` las
+    herramientas para desarrollarlo y documentarlo, ``other`` otro paquete o nadie; ``required_by``, quién más la
+    pide: las ramas de core/dependencies) y las bibliotecas de JavaScript copiadas (con su nombre en OSV)."""
     comp = diagnostics.components()
-    group = {diagnostics.canonical(r["name"]): "required" for r in comp["required"]}
+    group = {diagnostics.canonical(n): "tools" for n in comp.get("tools", [])}
+    group.update({diagnostics.canonical(r["name"]): "required" for r in comp["required"]})
     group.update({diagnostics.canonical(r["name"]): "optional" for r in comp["optional"]})
-    rows = [{"name": p["name"], "installed": p["version"], "ecosystem": "PyPI",
-             "group": group.get(diagnostics.canonical(p["name"]), "other")}
-            for p in diagnostics.installed_packages() if diagnostics.canonical(p["name"]) != diagnostics.DISTRIBUTION]
+    feature = {diagnostics.canonical(r["name"]): str(r.get("feature") or r.get("extra") or "") for r in comp["optional"]}
+    own = diagnostics.canonical(diagnostics.DISTRIBUTION)
+    by = {name: [n for n in names if diagnostics.canonical(n) != own] for name, names in required_by().items()}
+    rows = []
+    for p in diagnostics.installed_packages():
+        key = diagnostics.canonical(p["name"])
+        if key == diagnostics.DISTRIBUTION:
+            continue
+        kind = group.get(key, "other")
+        rows.append({"name": p["name"], "installed": p["version"], "ecosystem": "PyPI", "group": kind,
+                     "feature": feature.get(key, "") if kind == "optional" else "",
+                     "required_by": by.get(key, [])})
     rows += [{"name": lib["advisories"], "installed": lib["version"], "ecosystem": "npm", "group": "javascript"}
              for lib in diagnostics.vendored(vendor_dir)]
     return rows
@@ -492,11 +542,12 @@ _PHASES = {"versions": N_("Newest versions: %(done)s of %(total)s"),
            "vulnerabilities": N_("Asking the vulnerability database…"),
            "details": N_("Severity of each vulnerability: %(done)s of %(total)s")}
 _WEIGHTS = {"versions": (0, 70), "vulnerabilities": (70, 10), "details": (80, 20)}
+SUMMARY_NAMES = 20          # los nombres que lleva el resumen de una comprobación (con vulnerabilidades, con versión nueva)
 
 
 def job_status() -> dict:
     """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started``, ``by`` y, al acabar, ``finished`` y
-    ``summary``."""
+    ``summary`` (las cifras, ``checked`` y los nombres de las que tienen vulnerabilidades o versión nueva)."""
     with _JOB_LOCK:
         job = dict(_JOB)
     base, span = _WEIGHTS.get(job.get("phase", ""), (0, 0))
@@ -531,7 +582,10 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     summary: dict = {}
     try:
         result = check(rows, progress=progress)
-        summary = {k: result[k] for k in ("vuln_total", "vuln_packages", "behind", "vulns_ok", "vulns_error")}
+        summary = {k: result[k] for k in ("vuln_total", "vuln_packages", "behind", "vulns_ok", "vulns_error", "checked")}
+        # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
+        summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES]
+        summary["newer"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]
         conn = connect(database)
         try:
             maintenance.put_state(conn, STATE_KEY, result)

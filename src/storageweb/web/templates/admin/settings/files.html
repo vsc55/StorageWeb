@@ -9,7 +9,6 @@
   <fieldset class="tab-panel">
     <legend>{{ _("Files") }}</legend>
   <div class="card form-grid">
-    <label class="check"><input{{ lock('storage.show_hidden') }} type="checkbox" name="show_hidden" {% if st.show_hidden %}checked{% endif %}> {{ _("Show hidden files") }} {{ origin('storage.show_hidden') }}</label>
     <label class="{{ err_class('storage.max_file_size_mb') }}"><span class="label-row">{{ _("Maximum size per file (MB)") }} {{ origin('storage.max_file_size_mb') }}</span>
       <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
       <small class="muted">{{ _("0 = no limit; uploads are sent in parts") }}</small>
@@ -30,15 +29,19 @@
       <input{{ lock('storage.recent_hours') }} type="number" name="recent_hours" value="{{ st.recent_hours }}" min="0" max="720">
       <small class="muted">{{ _("They show «Changed recently» in the file browser and in Recent, where those changed after the person last used them show «Changed after». 0 = no marks.") }}</small>
       {{ field_error('storage.recent_hours') }}</label>
-    <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
     <label class="span2 {{ err_class('storage.hidden') }}"><span class="label-row">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
-      <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" spellcheck="false" placeholder="Thumbs.db&#10;desktop.ini&#10;.DS_Store&#10;*.tmp&#10;.git/">{{ st.hidden|join('\n') }}</textarea>
-      <small class="muted">{{ _("One pattern per line, like .gitignore: «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. They are not listed and cannot be opened or created (web, network drive and API); the files stay on disk.") }}</small>
+      <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
+      <small class="muted">{{ _("Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are the same, on every system. They are not listed and cannot be opened or created (web, network drive and API); the files stay on disk.") }}</small>
       {{ field_error('storage.hidden') }}</label>
     <label class="{{ err_class('storage.upload_stale_hours') }}"><span class="label-row">{{ _("Discard unfinished uploads after (hours)") }} {{ origin('storage.upload_stale_hours') }}</span>
       <input{{ lock('storage.upload_stale_hours') }} type="number" name="upload_stale_hours" value="{{ st.upload_stale_hours }}" min="1" max="720">
       <small class="muted">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted. From 1 to 720.") }}</small>
       {{ field_error('storage.upload_stale_hours') }}</label>
+    {# Los sí/no, juntos al final: una lista de filas con interruptor (css/admin/06-ajustes.css) #}
+    <label class="check"><input{{ lock('storage.show_hidden') }} type="checkbox" name="show_hidden" {% if st.show_hidden %}checked{% endif %}>
+      <span>{{ _("Show hidden files on the web") }} {{ origin('storage.show_hidden') }}
+        <small class="muted">{{ _("Those that start with a dot (.env, .git…). The network drive and the VS Code extension always show them. Not to be confused with «Hidden for everyone», which are seen nowhere.") }}</small></span></label>
+    <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
   </div>
   </fieldset>
   {% call tab(_("Live updates")) %}
@@ -68,3 +71,4 @@
   {{ save_bar() }}
 </form>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}

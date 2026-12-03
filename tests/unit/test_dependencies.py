@@ -1,0 +1,103 @@
+"""Las dependencias entre las bibliotecas comprobadas (core/dependencies): caminos, árbol y datos del diagrama."""
+from __future__ import annotations
+
+from storageweb.core import dependencies
+
+
+def _row(name, group="other", by=(), state="current", vulns=(), feature=""):
+    return {"name": name, "group": group, "required_by": list(by), "state": state, "vulns": list(vulns),
+            "feature": feature, "installed": "1.0", "latest": "2.0" if state == "behind" else "1.0"}
+
+
+ROWS = [
+    _row("Flask", "required"),
+    _row("Werkzeug", "required", by=["Flask"]),
+    _row("Jinja2", by=["Flask", "mkdocs"]),
+    _row("MarkupSafe", by=["Jinja2", "Werkzeug", "mkdocs"]),
+    _row("boto3", "optional", feature="S3", state="behind"),
+    _row("botocore", by=["boto3", "s3transfer"], vulns=[{"id": "X"}]),
+    _row("s3transfer", by=["boto3"]),
+    _row("mkdocs", "tools"),
+    _row("mermaid", "javascript"),
+    _row("pip"),
+    _row("suelta", by=["no-comprobada"]),
+]
+
+
+def test_paths_go_from_storageweb_or_the_tools_down_to_the_library():
+    graph = dependencies.Graph(ROWS)
+    found = graph.paths("markupsafe")
+    steps = [p["steps"] for p in found["paths"]]
+    assert ["Werkzeug", "MarkupSafe"] in steps and ["Flask", "Jinja2", "MarkupSafe"] in steps
+    assert ["Flask", "Werkzeug", "MarkupSafe"] in steps
+    assert found["origin"] == "storageweb" and found["total"] == 5        # 3 desde StorageWeb, 2 desde mkdocs
+    # Primero los de StorageWeb, los cortos antes; los de las herramientas, al final
+    assert found["paths"][0]["root"] == "storageweb" and found["paths"][-1]["root"] == "tools"
+    assert found["more"] == 0
+    many = dependencies.Graph([_row("top", "required")] + [_row(f"m{i}", by=["top"]) for i in range(7)]
+                              + [_row("abajo", by=[f"m{i}" for i in range(7)])]).paths("abajo")
+    assert many["total"] == 7 and len(many["paths"]) == dependencies.SHOWN_PATHS and many["more"] == 2
+    # Con un extra: su nombre en el primer paso
+    boto = graph.paths("botocore")
+    assert {p["feature"] for p in boto["paths"]} == {"S3"} and boto["total"] == 2
+    assert graph.paths("mermaid")["paths"][0]["included"]
+    # Nadie la pide, o la pide una que no se comprobó: sin caminos
+    assert graph.paths("pip") == {"paths": [], "total": 0, "more": 0, "origin": "none"}
+    assert graph.paths("suelta")["origin"] == "none"
+    assert graph.paths("no-existe")["total"] == 0
+
+
+def test_the_tree_shows_each_library_once_and_counts_what_is_inside():
+    graph = dependencies.Graph(ROWS)
+    tree = graph.tree()
+    storageweb, *rest = tree
+    kinds = [b["kind"] for b in storageweb["branches"]]
+    assert kinds == ["required", "optional", "tools"]
+    assert [b["kind"] for b in rest] == ["javascript", "none"]
+    required = storageweb["branches"][0]
+    flask = next(n for n in required["nodes"] if n["key"] == "flask")
+    # Werkzeug la pide StorageWeb: dentro de Flask es «más abajo» (sale entera en su sitio, arriba de la rama)
+    inner = {c["key"]: c for c in flask["children"]}
+    assert inner["werkzeug"]["again"] and inner["werkzeug"]["where"] == "below"
+    assert not inner["jinja2"]["again"]
+    markup = inner["jinja2"]["children"][0]
+    assert markup["key"] == "markupsafe" and not markup["again"]
+    werkzeug = next(n for n in required["nodes"] if n["key"] == "werkzeug")
+    assert werkzeug["children"][0]["again"] and werkzeug["children"][0]["where"] == "above"
+    # Lo de dentro, contado: botocore (vulnerabilidades) cuelga de boto3 (versión nueva)
+    s3 = storageweb["branches"][1]
+    assert s3["feature"] == "S3" and s3["bad"] == 1 and s3["new"] == 1
+    boto3 = s3["nodes"][0]
+    assert boto3["state"] == "new" and boto3["bad"] == 1 and boto3["count"] == 2
+    assert storageweb["bad"] == 1
+    nobody = rest[1]
+    assert {n["key"] for n in nobody["nodes"]} == {"pip", "suelta"}
+
+
+def test_cycles_do_not_loop():
+    rows = [_row("a", "required", by=["b"]), _row("b", by=["a"])]
+    graph = dependencies.Graph(rows)
+    assert graph.reach("a") == {"b"}
+    assert graph.paths("b")["total"] == 1
+    assert graph.tree()[0]["branches"][0]["nodes"][0]["children"][0]["key"] == "b"
+
+
+def test_data_for_the_diagram():
+    data = dependencies.Graph(ROWS).data()
+    assert data["botocore"]["state"] == "bad" and data["botocore"]["parents"] == ["boto3", "s3transfer"]
+    assert data["boto3"]["children"] == ["botocore", "s3transfer"] and data["boto3"]["latest"] == "2.0"
+    assert data["flask"]["latest"] == ""
+    # Sus avisos, para el diagrama: qué fallo, su gravedad y dónde leerlo
+    vulnerable = dependencies.Graph([_row("x", vulns=[{"id": "GHSA-1", "url": "https://osv.dev/GHSA-1", "severity": "high",
+                                                        "score": 8.1, "published": False, "summary": "Algo",
+                                                        "cve": "CVE-2024-1234",
+                                                        "cve_url": "https://www.cve.org/CVERecord?id=CVE-2024-1234"}])]).data()
+    assert vulnerable["x"]["advisories"] == [{"id": "GHSA-1", "url": "https://osv.dev/GHSA-1", "cve": "CVE-2024-1234",
+                                              "cve_url": "https://www.cve.org/CVERecord?id=CVE-2024-1234",
+                                              "severity": "high", "score": 8.1, "summary": "Algo"}]
+    newer = dependencies.Graph([{**_row("y", state="behind"), "url": "https://pypi.org/project/y/2.0/"}]).data()
+    assert newer["y"]["release_url"] == "https://pypi.org/project/y/2.0/"
+    assert data["flask"]["advisories"] == []
+    # Un resultado de antes, sin required_by: sin ramas, sin romper
+    old = dependencies.Graph([{"name": "x", "group": "other"}])
+    assert old.paths("x")["total"] == 0 and old.tree()[-1]["kind"] == "none"

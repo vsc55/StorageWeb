@@ -949,6 +949,21 @@
     box.appendChild(clockRow);
     box.appendChild(el("p", "sw-dev-note", (dev.clock_days ? "Adelantado " + dev.clock_days + " días. " : "") +
       "Recarga la página para verlo. Ojo: con el reloj adelantado caducan las sesiones, los enlaces y los códigos; solo afecta a este servidor de desarrollo."));
+    // Vulnerabilidades (CVE) inventadas en varias bibliotecas (/_dev/advisories): en las comprobaciones siguientes y,
+    // al momento, en el último resultado (Seguridad → Vulnerabilidades, el Resumen, el modal al acabar)
+    var adv = dev.advisories || {};
+    function advSim(body) {
+      devPost("/_dev/advisories", body).then(function (d) { info.server.dev.advisories = d.advisories; pill(); renderPanel(); });
+    }
+    var advRow = el("div", "sw-dev-bar");
+    advRow.appendChild(el("span", "sw-dev-note", "Vulnerabilidades (CVE) y versiones nuevas simuladas en varias bibliotecas:"));
+    advRow.appendChild(button("En las comprobaciones", function () { advSim({ on: !adv.on }); }, adv.on ? "is-on" : null));
+    advRow.appendChild(button("Ya, en el último resultado", function () { advSim({ apply: true }); }, adv.applied ? "is-on" : null));
+    advRow.appendChild(button("Quitarlas", function () { advSim({ on: false, apply: false }); }));
+    box.appendChild(advRow);
+    box.appendChild(el("p", "sw-dev-note", (adv.on ? "Cada comprobación (el botón o la tarea) saldrá con ellas. " : "") +
+      (adv.applied ? "El último resultado las lleva (el real se guarda para «Quitarlas»). " : "") +
+      "Una crítica, dos altas, una moderada y una baja (con su CVE), y versiones nuevas en otras cuatro; en lo que pide StorageWeb, un extra, una dependencia de otra y una de JavaScript. Recarga Seguridad → Vulnerabilidades para verlas."));
     return box;
   }
 
@@ -2419,7 +2434,7 @@
     caches: "caché vaciar memoria", requests: "fetch petición curl red", nav: "navegación softnav historial",
     errors: "error fallo csp promesa excepción",
     live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
-    view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar",
+    view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar cve vulnerabilidad vulnerabilidades seguridad osv",
     proxy: "proxy inverso reverse nginx cdn balanceador traefik x-forwarded-for ip real saltos cabeceras behind_proxy",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
   };
@@ -2476,9 +2491,11 @@
         return { count: s.view_as ? "•" : null, value: s.view_as ? s.view_as.label : (info.user ? info.user.username : "—"),
                  sub: s.view_as ? "en vez de " + s.view_as.real : (info.locale + " · " + info.theme), tone: s.view_as ? "warn" : null };
       case "simulate":
-        var on = (dev.simulate && dev.simulate.times) || dev.clock_days;
+        var advOn = dev.advisories && (dev.advisories.on || dev.advisories.applied);
+        var on = (dev.simulate && dev.simulate.times) || dev.clock_days || advOn;
         return { count: on ? "•" : null, value: on ? "Activo" : "Nada",
-                 sub: (dev.simulate && dev.simulate.times ? dev.simulate.times + " peticiones · " : "") + (dev.clock_days ? "reloj +" + dev.clock_days + " d" : "hora real"),
+                 sub: (dev.simulate && dev.simulate.times ? dev.simulate.times + " peticiones · " : "") + (dev.clock_days ? "reloj +" + dev.clock_days + " d" : "hora real") +
+                      (advOn ? " · CVE simuladas" : ""),
                  tone: on ? "warn" : null };
       case "proxy":
         var px = dev.proxy || {};
@@ -2935,6 +2952,7 @@
     as: viewAs,
     clock: function (days) { return devPost("/_dev/clock", { days: days || 0 }); },
     simulate: function (body) { return devPost("/_dev/simulate", body || {}); },
+    advisories: function (body) { return devPost("/_dev/advisories", body || {}); },
     outbox: function () { return devGet("/_dev/outbox").then(function (d) { console.table(d.messages); return d; }); },
     trace: function (on) { tracing = on !== false; console.log("Registro detallado", tracing ? "activado" : "desactivado"); },
     panel: toggle,

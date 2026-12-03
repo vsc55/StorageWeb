@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from storageweb.core import advisories, maintenance, posture
 from storageweb.db.repositories import ip_rules, users
 from storageweb.web.context import get_db
-from tests.helpers import add_user, stored_settings, signed_in, last_audit
+from tests.helpers import add_user, stored_settings, signed_in, last_audit, update_settings
 
 
 def _result(total=0, worst=""):
@@ -31,7 +31,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
         assert text in page, text
     assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    for text in ("Mantenimiento → Programación", "#f-schedule-dependency_check", 'id="advisories"',
+    for text in ("Cambiar la programación…", "#f-schedule-dependency_check", 'id="advisories"',
                  "/static/js/admin/advisories.js", "/static/js/tables.js"):
         assert text in vuln, text
     assert 'class="js-tabs"' not in vuln and 'class="settings-form"' not in vuln        # solo las bibliotecas
@@ -119,9 +119,10 @@ def test_only_administrators(app, make_app):
     assert client.get("/admin/settings/system/advisories/status").status_code == 403
 
 
-def test_the_full_list_opens_when_there_is_something_to_look_at(app, admin):
-    """La lista de todas las bibliotecas llega abierta si alguna tiene una versión nueva o vulnerabilidades (y cerrada
-    si todo está al día); las de versión nueva, marcadas para los filtros."""
+def test_one_table_by_state_with_the_band(app, admin):
+    """Una sola tabla, por estados (con vulnerabilidades, con versión nueva, al día), cada uno con su fila de título;
+    las de versión nueva, marcadas para los filtros; la banda, verde cuando no hay vulnerabilidades; las que no pide
+    StorageWeb, con su nota."""
     client, _token = admin
     row = {"ecosystem": "PyPI", "kind": "Python", "group": "other", "installed": "1.0", "url": "", "error": "",
            "vulns": [], "risk": 0}
@@ -129,12 +130,35 @@ def test_the_full_list_opens_when_there_is_something_to_look_at(app, admin):
         maintenance.put_state(get_db(), advisories.STATE_KEY,
                               {**_result(), "rows": [{**row, "name": "vieja", "state": "behind", "latest": "2.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    assert 'id="advisories-all" open' in html and "<tr data-newer>" in html and "badge-newer" in html
+    assert 'data-adv-sep="newer"' in html and 'data-adv-sep="ok"' not in html and 'data-adv-sep="vulns"' not in html
+    assert 'data-group="newer" data-newer>' in html and '<strong class="adv-newer">2.0</strong>' in html
+    assert "badge-newer" not in html and "Nadie la pide" in html       # la columna ya se llama «Más nueva»
+    assert 'class="adv-band is-ok"' in html and "Ninguna vulnerabilidad conocida · 1 con una versión más nueva" in html
     with app.app_context():
         maintenance.put_state(get_db(), advisories.STATE_KEY,
                               {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    assert 'id="advisories-all">' in html                                   # cerrada: nada que mirar
+    assert 'data-adv-sep="ok"' in html and 'data-adv-sep="newer"' not in html
+    assert 'class="adv-band is-ok"' in html and "Todo en orden" in html
+    # La columna Origen: lo que llega con StorageWeb, un extra, las herramientas y quién pide las demás
+    origins = [{**row, "name": "flask", "group": "required"}, {**row, "name": "boto3", "group": "optional", "feature": "S3"},
+               {**row, "name": "pytest", "group": "tools"}, {**row, "name": "botocore", "required_by": ["boto3", "s3transfer"]},
+               {**row, "name": "mermaid", "group": "javascript", "ecosystem": "npm"},
+               {**row, "name": "a", "required_by": ["x", "y", "z"]}]
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY,
+                              {**_result(), "rows": [{**r, "state": "current", "latest": "1.0"} for r in origins]})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    for text in (">Origen</th>", '<use href="#i-branch"></use></svg>StorageWeb</span>', "Opcional: S3",
+                 "Para desarrollar StorageWeb", "La piden boto3, s3transfer", "Incluida en StorageWeb",
+                 'title="x, y, z"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-branch"></use></svg>La piden x, y +1'):
+        assert text in html, text
+    # Cada cuánto se comprueba sola, en el menú del botón (de serie, cada día; aquí, en las pruebas, desactivada)
+    assert "Cambiar la programación…" in html and "#f-schedule-dependency_check" in html
+    assert "Solo con el botón: no se comprueba sola" in html
+    update_settings(app, maintenance={"schedule": {"dependency_check": 1440}})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    assert "Se comprueba sola: cada día" in html and "Siguiente: toca ya" in html       # nunca se hizo: toca
     # Una más nueva que no se puede instalar: «al día», con la última aparte y quién la bloquea
     with app.app_context():
         maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "rows": [{
@@ -142,4 +166,40 @@ def test_the_full_list_opens_when_there_is_something_to_look_at(app, admin):
             "newest": "4.0.0", "blocked": [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert "la 4.0.0 no es compatible:" in html and "botocore pide &lt;3.0.0,&gt;=2.1" in html
-    assert "<tr data-newer>" not in html
+    assert " data-newer" not in html
+
+
+def test_dependencies_why_tree_and_diagram_data(app, admin):
+    """Las dependencias: el Origen se abre con todos los caminos hasta ella (1), la vista Árbol (2, recordada) y los
+    datos del diagrama (3) en la página."""
+    client, _token = admin
+    base = {"ecosystem": "PyPI", "kind": "Python", "installed": "1.0", "url": "", "error": "", "vulns": [], "risk": 0,
+            "state": "current", "latest": "1.0", "feature": ""}
+    rows = [{**base, "name": "Flask", "group": "required", "required_by": []},
+            {**base, "name": "Jinja2", "group": "other", "required_by": ["Flask"]},
+            {**base, "name": "boto3", "group": "optional", "feature": "S3", "required_by": [], "state": "behind",
+             "latest": "2.0"},
+            {**base, "name": "botocore", "group": "other", "required_by": ["boto3"]},
+            {**base, "name": "pip", "group": "other", "required_by": []}]
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "rows": rows})
+    html = client.get("/admin/settings/vulnerabilities?view=table").get_data(as_text=True)
+    assert html.count('class="popover adv-why"') == 5
+    assert "Por qué está instalada Jinja2" in html and "Llega con StorageWeb: la pide Flask." in html
+    assert "Opcional: S3" in html and "Hay una más nueva: 2.0" in html
+    assert "No la pide nada de lo instalado" in html                           # pip
+    assert 'id="adv-graph"' in html and '"botocore"' in html and "data-adv-diagram" in html
+    assert "data-adv-tree" not in html
+    tree = client.get("/admin/settings/vulnerabilities?view=tree").get_data(as_text=True)
+    assert "data-adv-tree" in tree and 'id="dep-jinja2"' in tree and "Nadie las pide" in tree
+    assert "Siempre" in tree and "data-sub-newer" in tree and "data-adv-find" in tree
+    # Recordada: sin ?view= sigue en el árbol
+    assert "data-adv-tree" in client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    # 4 · La vista Diagrama: el sitio donde lo dibuja el navegador, con los datos; ni tabla ni árbol
+    diagram = client.get("/admin/settings/vulnerabilities?view=diagram").get_data(as_text=True)
+    assert "data-adv-full" in diagram and 'id="adv-graph"' in diagram and "data-adv-find" in diagram
+    assert "data-adv-tree" not in diagram and "data-adv-table" not in diagram
+    # 4 · La vista Diagrama: el sitio donde lo dibuja el navegador, con los datos; ni tabla ni árbol
+    diagram = client.get("/admin/settings/vulnerabilities?view=diagram").get_data(as_text=True)
+    assert "data-adv-full" in diagram and 'id="adv-graph"' in diagram and "data-adv-find" in diagram
+    assert "data-adv-tree" not in diagram and "data-adv-table" not in diagram

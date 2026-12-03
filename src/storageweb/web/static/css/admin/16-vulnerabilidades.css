@@ -4,5 +4,289 @@
 .adv-newer { color: var(--warn-bar); }
 .adv-blocked { display: block; white-space: normal; max-width: 280px; margin-top: 2px; }   /* la última, si no se puede instalar: por qué */
 .badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
-.adv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.adv-filters .check { display: inline-flex; align-items: center; gap: 6px; }
+/* Qué se ve (admin/advisories.js): un control segmentado con el número de cada opción; las vulnerabilidades, en rojo */
+.adv-filters { align-self: flex-start; flex-wrap: wrap; }
+.adv-num { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--surface-head); color: var(--muted); font-weight: 600; }
+.segment.active .adv-num { background: var(--primary-soft); color: var(--primary-ink); }
+.adv-num.is-bad, .segment.active .adv-num.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border: 1px dashed var(--line);
+  border-radius: 10px; text-align: center; color: var(--muted); }
+.adv-none[hidden] { display: none; }
+.adv-none strong { color: var(--fg); }
+/* La banda de estado (diseño A): icono, qué pasa y cuándo se comprobó, y el botón dentro. Verde: nada que temer;
+   roja: vulnerabilidades o la base no respondió; gris: sin comprobar o comprobando (el icono gira) */
+.adv-band { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 12px 0; border: 1px solid var(--line);
+  border-left-width: 4px; border-radius: 10px; background: var(--surface-head); }
+.adv-band-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface); color: var(--muted); }
+.adv-band-ic .icon { width: 20px; height: 20px; }
+.adv-band-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.adv-band-when .icon { vertical-align: -2px; margin-right: 2px; }
+.adv-band-actions { flex: none; display: flex; gap: 8px; }
+/* Botón partido: «Comprobar ahora» y una flecha con el menú (cada cuánto se comprueba sola, la siguiente) */
+.adv-split { display: inline-flex; }
+.adv-split[hidden] { display: none; }
+.adv-split > .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.adv-more-btn { height: 100%; padding: 0 9px; border-top-left-radius: 0; border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--primary-fg) 35%, transparent); list-style: none; }
+.adv-menu { padding: 6px; gap: 2px; width: min(320px, calc(100vw - 32px)); }
+.adv-menu .menu-label { padding: 6px 10px; }
+.adv-menu .menu-item { font-size: 13px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+.adv-band.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); border-left-color: var(--ok-fg); background: var(--ok-bg); }
+.adv-band.is-ok .adv-band-ic { color: var(--ok-fg); }
+.adv-band.is-bad { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--err-bg); }
+.adv-band.is-bad .adv-band-ic { color: var(--danger); }
+.adv-band.is-idle, .adv-band.is-running { border-left-color: var(--primary); }
+.adv-band.is-running .adv-band-ic { color: var(--primary); }
+.adv-band.is-running .adv-band-ic .icon { animation: sw-spin 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .adv-band.is-running .adv-band-ic .icon { animation: none; } }
+@media (max-width: 640px) {                 /* el botón, debajo y a lo ancho */
+  .adv-band { flex-wrap: wrap; }
+  .adv-band-txt { flex-basis: calc(100% - 48px); }
+  .adv-band-actions, .adv-split { flex-basis: 100%; }
+  .adv-split > .btn { flex: 1; justify-content: center; }
+}
+/* Una tabla, por estados: la fila de título de cada uno, con su color y su número */
+.adv-table tr.adv-sep td { padding: 6px 10px; background: var(--surface-head); font-weight: 600; font-size: 12px;
+  text-transform: uppercase; letter-spacing: .03em; color: var(--muted); border-left: 3px solid var(--line); }
+.adv-table tr.adv-sep.is-vulns td { color: var(--danger); border-left-color: var(--danger); }
+.adv-table tr.adv-sep.is-newer td { color: var(--fg); border-left-color: var(--warn-bar); }
+.adv-table tr.adv-sep.is-ok td { color: var(--ok-fg); border-left-color: var(--ok-fg); }
+.adv-sep-num { margin-left: 8px; padding: 0 6px; border-radius: 999px; background: var(--surface); font-size: 11px; }
+.adv-table tr.adv-sep:hover td { background: var(--surface-head); }
+/* Origen: lo que llega con StorageWeb, en el color de la marca; lo de otros, en gris */
+.adv-origin { min-width: 120px; max-width: 220px; }
+.adv-origin .badge { display: inline-block; white-space: normal; line-height: 1.35; margin-left: -8px; }   /* su texto, a la altura del de las filas sin etiqueta: el relleno sale hacia el margen de la celda */
+.adv-origin .badge.adv-origin-own { background: var(--primary-soft); color: var(--primary-ink); }
+/* La barra de encima: los filtros, el buscador del árbol y Tabla | Árbol */
+.adv-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adv-tools-grow { flex: 1; }
+.adv-tools .adv-filters { align-self: auto; }
+.adv-tree-find input { min-width: 140px; width: 160px; }
+.adv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok-dot); }
+.adv-dot.is-new { background: var(--warn-bar); }
+.adv-dot.is-bad { background: var(--danger); }
+/* 1 · ¿Por qué está instalada? El Origen se pulsa (subrayado de puntos); el globo, debajo sin JavaScript y flotando
+   con él (admin/advisories.js: .is-floating, por encima del desplazamiento de la tabla) */
+.adv-why > summary { cursor: pointer; display: inline; }
+.adv-why > summary .icon { margin-right: 4px; vertical-align: -2px; }
+.adv-why > summary > .badge .icon { margin-right: 3px; }
+.adv-table tr.is-why > td { background: var(--primary-soft); }
+.adv-why > summary > .muted { border-bottom: 1px dashed currentColor; }
+.adv-why > summary:hover > .muted, .adv-why[open] > summary > .muted { color: var(--primary); }
+.adv-why > summary:hover > .badge { box-shadow: 0 0 0 1px var(--primary) inset; }
+.adv-why .popover-body.adv-why-body { position: static; width: auto; margin-top: 8px; box-shadow: none; white-space: normal;
+  gap: 8px; padding: 12px 14px; }
+/* Con JavaScript (.adv-why-js en la tarjeta) flota desde el primer momento: abierto dentro de la fila, la haría crecer
+   y el navegador movería la página antes de colocarlo */
+.adv-why-js .adv-why .popover-body.adv-why-body { position: fixed; z-index: 60; margin: 0; overflow: visible;
+  box-shadow: 0 14px 36px rgba(16, 24, 40, .2); }
+/* Su pico, hacia el Origen (admin/advisories.js pone --pointer; .is-above: el globo encima, el pico abajo) */
+.adv-why-js .adv-why-body.is-floating::before { content: ""; position: absolute; top: -7px; left: var(--pointer, 46px); width: 12px; height: 12px;
+  background: inherit; border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.adv-why-js .adv-why-body.is-floating.is-above::before { top: auto; bottom: -7px; transform: rotate(225deg); }
+.adv-why-title { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: wrap; }
+.adv-path { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 12.5px; }
+.adv-step { padding: 2px 8px; border-radius: 7px; background: var(--surface-head); color: var(--fg); }
+.adv-step.is-root { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.adv-step.is-root.is-dev { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 400; }
+.adv-step.is-me { background: transparent; border: 1.5px solid var(--primary); font-weight: 600; }
+.adv-step.is-me.is-new { border-color: var(--warn-bar); }
+.adv-step.is-me.is-bad { border-color: var(--danger); }
+.adv-arrow { display: inline-flex; color: var(--muted); }
+.adv-via { font-size: 11px; color: var(--muted); }
+.adv-why-more { margin: 0; }
+.adv-why-foot { display: flex; align-items: flex-start; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.adv-why-foot .adv-dot { margin-top: 5px; }
+.adv-why-foot strong { color: var(--fg); }
+.adv-why-text { flex: 1; line-height: 1.45; }
+.adv-link { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none;
+  color: var(--primary); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.adv-link:hover { text-decoration: underline; }
+.adv-link[hidden] { display: none; }
+/* 2 · El árbol: cada nivel, con su raya de guía; las ramas (StorageWeb, siempre, cada extra…) con fondo */
+.adv-tree, .adv-tree ul { list-style: none; margin: 0; padding: 0; }
+.adv-tree-box { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.adv-tree-box[hidden] { display: none; }
+.adv-tree ul ul { margin-left: 15px; padding-left: 12px; border-left: 1px solid var(--line); }
+.adv-tree li[hidden] { display: none; }
+.adv-tn { display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 6px 12px; border-top: 1px solid var(--line);
+  list-style: none; cursor: default; }
+.adv-tree > li:first-child > details > .adv-tn { border-top: 0; }
+summary.adv-tn { cursor: pointer; }
+summary.adv-tn::-webkit-details-marker { display: none; }
+summary.adv-tn::before { content: ""; width: 7px; height: 7px; flex: none; margin: 0 3px 0 1px; border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+details[open] > summary.adv-tn::before { transform: rotate(45deg) translate(-2px, -1px); }
+div.adv-tn { padding-left: 27px; }
+.adv-tn.is-root { background: var(--primary-soft); }
+.adv-tn.is-root .adv-tn-name { color: var(--primary-ink); font-weight: 700; }
+.adv-tn.is-group { background: var(--surface-head); }
+.adv-tn.is-group .adv-tn-name { font-weight: 600; }
+.adv-tn-name { color: var(--fg); }
+.adv-tn-name.is-link { color: var(--primary); cursor: pointer; }
+.adv-tn-name.is-link:hover { text-decoration: underline; }
+.adv-tnode.is-again .adv-tn-name { color: var(--muted); }
+.adv-tn-ver { color: var(--muted); font-size: 12px; }
+.adv-tn-grow { flex: 1; }
+.adv-cnt { font-size: 11px; color: var(--muted); background: var(--surface-head); border-radius: 999px; padding: 0 7px; }
+.adv-tn.is-group .adv-cnt { background: var(--surface); }
+.adv-agg { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; }
+.adv-agg.is-new { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-agg.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-seen { font-size: 12px; color: var(--muted); }
+.adv-seen:hover { color: var(--primary); }
+.adv-tnode[data-newer] > .adv-tn, .adv-tnode[data-newer] > details > .adv-tn { box-shadow: inset 3px 0 0 var(--warn-bar); }
+.adv-tnode[data-vulns] > .adv-tn, .adv-tnode[data-vulns] > details > .adv-tn { box-shadow: inset 3px 0 0 var(--danger); }
+.adv-tnode.is-flash > .adv-tn, .adv-tnode.is-flash > details > .adv-tn { animation: adv-flash 1.6s ease-out; }
+@keyframes adv-flash { from { background: var(--primary-soft); } to { background: transparent; } }
+/* 3 · El diagrama de una biblioteca: su ventana (cabecera con título, cómo está, el buscador y ✕; el diagrama,
+   desplazable si no cabe; la leyenda abajo) */
+.sw-modal.adv-graph-modal { width: min(1200px, calc(100vw - 32px)); }
+.adv-graph-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.adv-graph-title { margin: 0; font-size: 15px; font-weight: 600; }
+.adv-graph-sub { font-size: 12.5px; color: var(--muted); }
+.adv-graph-grow { flex: 1; }
+.adv-graph-find input { min-width: 0; width: 190px; }
+.adv-graph-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 18px; }
+.adv-graph-scroll { overflow: auto; max-height: 64vh; }
+.adv-graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
+.adv-graph-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.adv-graph-dev::before { content: ""; width: 18px; border-top: 1.6px dashed var(--muted); }
+.adv-graph-canvas { position: relative; }
+.adv-graph-lane { position: absolute; top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.adv-graph-edges { position: absolute; inset: 0; overflow: visible; }
+.adv-graph-edges path { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.6; }
+.adv-graph-edges path.is-new { stroke: var(--warn-bar); }
+.adv-graph-edges path.is-bad { stroke: var(--danger); }
+.adv-graph-edges path.is-dev { stroke-dasharray: 5 4; }
+.adv-gnode { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg);
+  font: inherit; text-align: left; overflow: hidden; }
+button.adv-gnode { cursor: pointer; }
+button.adv-gnode:hover { border-color: var(--primary); }
+.adv-gnode strong { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-gnode small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-gnode.is-root { background: var(--primary-soft); border-color: transparent; }
+.adv-gnode.is-root strong { color: var(--primary-ink); }
+.adv-gnode.is-dev { border-style: dashed; }
+.adv-gnode.is-root.is-dev { background: transparent; border-color: var(--line); }
+.adv-gnode.is-none { border-style: dashed; background: transparent; color: var(--muted); }
+.adv-gnode.is-me { border: 2px solid var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.adv-gnode.is-me.is-new { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
+.adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--err-bg); }
+/* El modal mientras comprueba (diseño D: a quién pregunta, una barra partida en las tres fases, el tiempo) y al acabar
+   (E: el resultado y qué hacer con él); admin/advisories.js */
+.sw-modal.adv-check-modal { width: min(540px, calc(100vw - 32px)); }
+.adv-check-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; }
+.adv-check-title { margin: 0; font-size: 17px; font-weight: 650; }
+.adv-check-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--primary-soft); color: var(--primary); }
+.adv-check-ic.is-running .icon { animation: sw-spin 1.6s linear infinite; }
+.adv-check-ic.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.adv-check-ic.is-bad { background: var(--err-bg); color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .adv-check-ic.is-running .icon { animation: none; } }
+.adv-check-sub { margin: 4px 20px 0; font-size: 12.5px; color: var(--muted); }
+.adv-check-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px; }
+.adv-check-sources { display: flex; flex-wrap: wrap; gap: 8px; }
+.adv-check-src { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line);
+  border-radius: 999px; font-size: 12px; color: var(--muted); }
+.adv-check-src .icon { display: none; }
+.adv-check-src.is-now { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.adv-check-src.is-done { border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--line)); color: var(--ok-fg); }
+.adv-check-src.is-done .icon { display: inline-block; }
+.adv-check-bars, .adv-check-labels { display: flex; gap: 4px; }
+.adv-check-seg { flex-basis: 0; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.adv-check-seg > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 999px;
+  transition: width .4s; }
+.adv-check-seg.is-done > span { width: 100%; background: var(--ok-dot); }
+.adv-check-seg.is-busy > span { width: 100% !important; background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  background-size: 200% 100%; animation: sw-indeterminate 1.2s linear infinite; }
+.adv-check-label { flex-basis: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-check-label.is-now { color: var(--fg); font-weight: 600; }
+.adv-check-label.is-done { color: var(--ok-fg); }
+.adv-check-note { margin: 0; font-size: 12.5px; color: var(--muted); }
+.adv-check-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.adv-check-grow { flex: 1; }
+.adv-check-time { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adv-check-result { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.adv-check-result.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); }
+.adv-check-result.is-bad { background: var(--err-bg); border-color: var(--danger-line); }
+.adv-check-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 12.5px; }
+.adv-check-facts dt { color: var(--muted); }
+.adv-check-facts dd { margin: 0; font-weight: 600; }
+/* 4 · El diagrama completo (vista Diagrama): desplazable en los dos sentidos; al pasar por una, solo sus flechas; lo
+   que no lleva a lo filtrado, apagado; lo buscado, marcado */
+.adv-full-box { display: flex; flex-direction: column; gap: 10px; }
+.adv-full-box[hidden] { display: none; }
+.adv-full-scroll { overflow: auto; min-height: 320px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.adv-full-canvas .adv-gnode { padding: 3px 9px; }
+.adv-full-canvas .adv-gnode strong { font-size: 12.5px; }
+.adv-full-canvas .adv-gnode small { font-size: 11px; }
+.adv-full-canvas .adv-graph-edges path { transition: opacity .15s; }
+.adv-full-canvas.is-tracing .adv-graph-edges path:not(.is-traced) { opacity: .12; }
+.adv-full-canvas.is-tracing .adv-graph-edges path.is-traced { stroke-width: 2.2; }
+.adv-full-canvas .adv-graph-edges path.is-dim, .adv-full-canvas .adv-gnode.is-dim { opacity: .2; }
+.adv-full-canvas .adv-gnode.is-found { box-shadow: 0 0 0 3px var(--primary); }
+/* Los dos diagramas: las cajas se distinguen del fondo (más oscuro en el tema oscuro), las flechas se ven, y todo se
+   mueve: arrastrar una caja la cambia de sitio, arrastrar el fondo desplaza (admin/advisories.js, movable) */
+.adv-full-scroll, .adv-graph-scroll { background: var(--bg); }
+.adv-graph-scroll { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.adv-graph-canvas .adv-gnode { background: var(--surface-head); border-color: color-mix(in srgb, var(--muted) 35%, var(--line)); }
+.adv-graph-canvas .adv-gnode.is-root { background: var(--primary-soft); }
+.adv-graph-canvas .adv-gnode.is-root.is-dev, .adv-graph-canvas .adv-gnode.is-none { background: transparent; }
+.adv-graph-canvas { touch-action: none; user-select: none; cursor: grab; }
+.adv-graph-canvas.is-panning, .adv-graph-canvas.is-moving, .adv-graph-canvas.is-moving .adv-gnode { cursor: grabbing; }
+.adv-graph-canvas.is-moving .adv-gnode { transition: none; }
+.adv-graph-canvas.is-moving .adv-graph-edges path { transition: none; }
+/* La línea de encima del diagrama completo: «Mostrar:» (fichas que se encienden), la orientación y plegar */
+.adv-full-opts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adv-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px dashed var(--line);
+  border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.adv-chip .icon { display: none; }
+.adv-chip[aria-pressed="true"] { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.adv-chip[aria-pressed="true"] .icon { display: inline-block; }
+.adv-dir .segment { font-size: 12.5px; padding: 3px 10px; }
+.adv-rot { display: inline-flex; transform: rotate(90deg); }
+/* Plegar lo que cuelga de una caja: su botón, a la derecha de la caja */
+.adv-full-canvas .adv-gnode { padding-right: 30px; }
+.adv-gnode-fold { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); min-width: 18px; height: 18px; padding: 0 4px;
+  box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; }
+.adv-gnode-fold:hover, .adv-gnode-fold:focus-visible { color: var(--primary); border-color: var(--primary); }
+.adv-gnode-fold.is-folded { background: var(--primary-soft); color: var(--primary-ink); border-color: transparent; }
+.adv-gnode-more { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700;
+  letter-spacing: 1px; cursor: help; }
+/* El estado en las cajas de los diagramas: con vulnerabilidades, mucho más marcada (borde rojo grueso, fondo
+   rojizo, halo, la alerta) que con solo una versión nueva (una raya naranja y su flecha); sus flechas, más gruesas */
+.adv-mark { flex: none; width: 14px; height: 14px; }
+.adv-mark.is-bad { color: var(--danger); }
+.adv-mark.is-new { color: var(--warn-bar); }
+.adv-graph-canvas .adv-gnode.is-state-new { box-shadow: inset 3px 0 0 var(--warn-bar); }
+.adv-graph-canvas .adv-gnode.is-state-bad { border: 2px solid var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--surface-head));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 22%, transparent); }
+.adv-graph-canvas .adv-gnode.is-state-bad strong { color: var(--danger); }
+.adv-graph-edges path.is-bad { stroke-width: 2.6; }
+.adv-graph-legend .adv-mark { margin-right: -2px; }
+/* Ampliado: toda la ventana, por encima de los menús (no la pantalla completa del navegador) */
+.adv-full-box.is-max { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 14px 18px; background: var(--bg); }
+html.adv-max-open, html.adv-max-open body { overflow: hidden; }
+/* Sin nada que dibujar: los controles se quedan; por «Mostrar», el aviso en su sitio */
+.adv-full-box.is-empty .adv-full-scroll, .adv-full-box.is-empty .adv-graph-legend { display: none; }
+.adv-full-empty { display: none; margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 10px; text-align: center;
+  color: var(--muted); }
+.adv-full-box.is-empty-show .adv-full-empty { display: block; }
+/* Encima del diagrama de una biblioteca: sus vulnerabilidades (qué aviso, su gravedad, lo que dice) */
+.adv-graph-vulns { padding: 10px 14px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--err-bg);
+  display: flex; flex-direction: column; gap: 6px; }
+.adv-graph-vulns[hidden] { display: none; }
+.adv-graph-vulns-title { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--danger); flex-wrap: wrap; }
+.adv-graph-vulns-fix { color: var(--fg); font-size: 12.5px; }
+.adv-graph-vulns ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.adv-graph-vulns li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.adv-graph-vulns-text { color: var(--muted); }
+/* La página de la versión nueva (sus novedades): un icono pequeño junto a ella; el CVE de un aviso, al lado del suyo */
+.adv-release { display: inline-flex; margin-left: 5px; color: var(--muted); vertical-align: -2px; }
+.adv-release:hover, .adv-release:focus-visible { color: var(--primary); }
+.adv-release .icon { width: 13px; height: 13px; }
+.adv-cve code { color: var(--danger); }

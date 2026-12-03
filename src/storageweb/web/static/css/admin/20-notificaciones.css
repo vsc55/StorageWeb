@@ -1,9 +1,65 @@
 /* Notificaciones (administración y Mi perfil), los paneles de estado de las tarjetas y la comprobación de Microsoft 365. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
-/* Sistema → Notificaciones: la matriz de qué se avisa (un grupo por tbody) y el ejemplo del JSON del webhook */
-.notify-matrix td.num, .notify-matrix th.num { text-align: center; width: 7.5em; }
-.notify-matrix tr.notify-group th { background: var(--surface-head); text-align: left; font-size: .8rem;
-  text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+/* Sistema → Notificaciones → Qué se avisa (static/js/admin/notify-events.js): los canales con su estado arriba; por
+   grupo, una lista de filas (como los sí/no) con un chip por canal —la casilla ev_<aviso> de siempre, escondida—; un
+   canal apagado, chip discontinuo; la raya y ↺ cuando la fila no va como de serie; el aviso si no llega a nadie */
+.nev { display: flex; flex-direction: column; gap: 4px; }
+.nev-channels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg-soft); font-size: 12.5px; }
+.nev-channel { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); text-decoration: none; }
+.nev-channel:hover { border-color: var(--primary); text-decoration: none; }
+.nev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-dot); }
+.nev-channel.is-off { color: var(--muted); border-style: dashed; }   /* como sus chips: discontinuo = apagado */
+.nev-channel.is-off .nev-dot { background: var(--line); }
+.nev-group { display: flex; flex-direction: column; }
+.nev-group-title { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.nev-group-acts { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* Un grupo de dos botones: separados por una línea, y al pasar por encima se resalta solo el suyo */
+.nev-group-acts { padding: 0; gap: 0; overflow: hidden; }
+.nev-group-acts .segment { min-height: 0; padding: 4px 11px; font-size: 12px; border-radius: 0; }
+.nev-group-acts .segment + .segment { border-left: 1px solid var(--line); }
+.nev-group-acts .segment:hover { background: var(--primary-soft); color: var(--primary-ink); }
+.nev-group-acts .segment:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* La fila, en rejilla: el texto, ↺ (su hueco siempre, para que todas las filas queden igual) y los chips; en pantallas
+   estrechas, los chips debajo */
+.nev-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "text reset chips";
+  align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1px solid var(--line); background: var(--surface);
+  position: relative; }
+.nev-row > .nev-text { grid-area: text; }
+.nev-row > .nev-reset { grid-area: reset; }
+.nev-row > .nev-chips { grid-area: chips; }
+.nev-reset:not(.is-shown) { visibility: hidden; }
+@media (max-width: 1100px) {
+  .nev-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text reset" "chips chips"; }
+  .nev-reset { align-self: start; }
+}
+.nev-row + .nev-row { margin-top: -1px; }
+.nev-row:first-of-type { border-radius: 10px 10px 0 0; }
+.nev-row:last-child { border-radius: 0 0 10px 10px; }
+.nev-row:first-of-type:last-child { border-radius: 10px; }
+.nev-row.is-mod { box-shadow: inset 3px 0 0 var(--primary); }
+.nev[data-locked="true"] .nev-row { box-shadow: inset 3px 0 0 var(--line); }
+.nev-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nev-title { font-size: 13.5px; font-weight: 600; }
+.nev-warn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: color-mix(in srgb, var(--warn-bar) 85%, var(--fg)); }
+.nev-warn[hidden] { display: none; }
+.nev-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.nev-chip { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12.5px;
+  cursor: pointer; white-space: nowrap; user-select: none; }
+.nev-chip > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.nev-chip:hover { border-color: var(--primary); }
+.nev-chip:has(> input:checked) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.nev-chip:has(> input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.nev-chip.is-off { border-style: dashed; opacity: .6; }
+/* Marcado en un canal apagado: se distingue (borde azul discontinuo), pero sin el relleno de los que envían */
+.nev-chip.is-off:has(> input:checked) { background: transparent; border-color: var(--primary); color: var(--primary-ink); }
+.nev-chip:has(> input:disabled) { cursor: not-allowed; opacity: .55; }
+/* Sin guardar (forms.js, .is-dirty): en un chip basta el contorno, sin la etiqueta encima */
+.nev-chip.is-dirty { outline-offset: 2px; border-radius: 999px; }
+.nev-chip.is-dirty[data-dirty-label]::after { display: none; }
 .notify-sample { white-space: pre-wrap; word-break: break-word; background: var(--surface-head); padding: 10px 12px;
   border-radius: 6px; font-size: .78rem; margin: 8px 0 0; }
 /* Un dato que no se escribe aquí (el remitente con una cuenta: la cuenta que inició sesión) */

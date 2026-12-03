@@ -1,21 +1,36 @@
 {# Piezas de las páginas de ajustes (importar «with context») #}
 {% from "admin/_page.html" import origin_badge with context %}
 
-{# Origen del valor de un campo: «modificado» (web, con Restablecer al predeterminado) o bloqueado por
-   config.json o por una variable de entorno; un secreto guardado en la web, solo *Borrar* (admin/forms.js pregunta
-   antes: no se puede deshacer). Deja también un ancla (#f-auth-entra-client_id) para el buscador. #}
-{% macro origin(path) -%}
-<span class="field-anchor" id="f-{{ path|replace('.', '-') }}"></span>
-{%- set o = origins.get(path) %}
-{%- if o == 'web' and is_secret is defined and is_secret(path) %}
-<button class="link-btn small js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
-        data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}">{{ _("Delete") }}</button>
-{%- else %} {{ origin_badge(o, path) }}
-{%- if o == 'web' %}
-<button class="link-btn small js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
-        data-default="{{ form_default(path)|tojson|forceescape }}"
-        title="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}">{{ _("Reset") }}</button>{% endif %}
+{# Origen del valor de un campo (va en la línea de su título, dentro del <label>): cambiado en la web = una raya de
+   color a la izquierda del campo (.mod-bar, con «Cambiado · de serie: …» al pasar el ratón y para lectores de
+   pantalla) y ↺ al final de la línea (volver al de serie: admin/forms.js lo pone en el formulario, se aplica al
+   guardar); bloqueado por config.json o una variable de entorno = raya gris discontinua y el candado con de dónde
+   sale; un secreto guardado en la web, solo la papelera (admin/forms.js pregunta antes: no se puede deshacer).
+   Antes de todo eso, ⓘ: qué hace y cómo fijarlo fuera de la web (views/settings/field_info.py,
+   static/js/admin/field-info.js). Deja también un ancla (#f-auth-entra-client_id) para el buscador. CSS en
+   css/admin/06-ajustes.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
+   quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
+{% macro origin(path, marks=True, info_url=None) -%}
+<span class="field-anchor" id="f-{{ path|replace('.', '-')|replace('[]', '') }}"></span>
+{%- set o = origins.get(path) if marks and origins is defined else None %}
+{%- if o == 'web' and not (is_secret is defined and is_secret(path)) %}
+{%- set changed = _('Changed · default: %(value)s', value=default_text(path)) %}
+<span class="mod-bar" title="{{ changed }}" aria-hidden="true"></span><span class="sr-only">{{ changed }}</span>
+{%- elif o in ('env', 'file') %}
+<span class="mod-bar is-lock" aria-hidden="true"></span>
 {%- endif %}
+<span class="mod-actions"><button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ info_url or url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
+        title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
+{%- if o == 'web' and is_secret is defined and is_secret(path) %}
+<button class="mod-reset is-danger js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
+        data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}" aria-label="{{ _('Delete the saved secret') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
+{%- elif o == 'web' %}
+<button class="mod-reset js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
+        data-default="{{ form_default(path)|tojson|forceescape }}"
+        title="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"
+        aria-label="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
+{%- elif o in ('env', 'file') %} {{ origin_badge(o, path) }}
+{%- endif %}</span>
 {%- endmacro %}
 
 {# Atributos de los controles de un campo: a qué ajuste pertenecen (para Restablecer) y, si está bloqueado

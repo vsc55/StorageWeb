@@ -60,3 +60,28 @@ def test_newest_compatible_respects_what_others_ask(monkeypatch):
 def test_constraints_come_from_what_is_installed():
     found = adv.constraints()
     assert any(by.lower() == "botocore" for _spec, by in found.get("python-dateutil", []))
+
+
+def test_the_cve_of_an_advisory_and_its_record():
+    """El CVE de un aviso: el suyo o el primero de sus alias; su ficha, solo para algo con forma de CVE."""
+    assert adv.cve_of("GHSA-abcd-1234", "PYSEC-2024-1", "CVE-2024-12345") == "CVE-2024-12345"
+    assert adv.cve_of("GHSA-abcd-1234") == ""
+    assert adv.cve_url("CVE-2024-12345") == "https://www.cve.org/CVERecord?id=CVE-2024-12345"
+    assert adv.cve_url("javascript:alert(1)") == "" and adv.cve_url("CVE-1") == ""
+
+
+def test_required_by_names_who_asks_for_each_package():
+    """Quién pide cada paquete instalado, también sin versión concreta; ni uno mismo ni repetidos."""
+    found = adv.required_by()
+    assert "boto3" in found.get("botocore", [])
+    assert all(len(names) == len(set(names)) for names in found.values())
+    assert not any(adv.diagnostics.canonical(n) == name for name, names in found.items() for n in names)
+
+
+def test_default_rows_say_where_each_one_comes_from():
+    """El origen de cada fila: StorageWeb, un extra (con lo que activa), las herramientas, otra biblioteca o nadie."""
+    rows = {adv.diagnostics.canonical(r["name"]): r for r in adv.default_rows()}
+    assert rows["flask"]["group"] == "required"
+    assert rows["boto3"]["group"] == "optional" and rows["boto3"]["feature"].startswith("S3")
+    assert rows["pytest"]["group"] == "tools"
+    assert rows["botocore"]["group"] == "other" and "boto3" in rows["botocore"]["required_by"]

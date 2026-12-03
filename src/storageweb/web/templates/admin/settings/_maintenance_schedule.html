@@ -22,8 +22,8 @@
 {%- endmacro %}
 
 {% macro reset(t) -%}
-{%- if t.modified %}<button type="button" class="btn btn-small btn-ghost" data-reset-field="schedule_{{ t.name }}" data-reset-value="{{ t.default_minutes }}"
-  title="{{ _('Back to: %(every)s', every=t.choices|selectattr('0', 'equalto', t.default_minutes)|map(attribute='1')|first|default('')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Reset") }}</button>{% endif %}
+{%- if t.modified %}{% set back = _('Back to: %(every)s', every=t.choices|selectattr('0', 'equalto', t.default_minutes)|map(attribute='1')|first|default('')) %}<button type="button" class="mod-reset" data-reset-field="schedule_{{ t.name }}" data-reset-value="{{ t.default_minutes }}"
+  title="{{ back }}" aria-label="{{ back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}
 {%- endmacro %}
 
 {% macro ext_tag(t) -%}

@@ -1,0 +1,84 @@
+"""La ⓘ de cada ajuste (views/settings/field_info.py): qué hace, su valor y cómo fijarlo fuera de la web."""
+import json
+
+from tests.helpers import signed_in, update_settings, visible
+
+
+def test_only_admins(app, logged):
+    client, _csrf = logged
+    assert client.get("/admin/settings/field-info?path=app_name").status_code in (302, 403)
+
+
+def test_every_field_has_its_button(app, admin):
+    client, _csrf = admin
+    html = client.get("/admin/settings/general").get_data(as_text=True)
+    assert 'data-field-info="app_name"' in html and "/admin/settings/field-info?path=app_name" in html
+
+
+def test_card_of_a_field_changed_on_the_web(app, admin):
+    client, _csrf = admin
+    update_settings(app, app_name="Mi nube")
+    answer = client.get("/admin/settings/field-info?path=app_name")
+    assert answer.status_code == 200
+    text = visible(answer.get_data(as_text=True))
+    assert "Nombre de la aplicación" in text and "Mi nube" in text and "cambiado en la web" in text
+    assert "StorageWeb" in text                                    # el de serie
+    assert "STORAGEWEB_APP_NAME=&#39;Mi nube&#39;" in answer.get_data(as_text=True)
+    assert "&#34;app_name&#34;: &#34;Mi nube&#34;" in answer.get_data(as_text=True)
+    assert "Verlo en la referencia" in text
+
+
+def test_secret_never_comes_back(app, admin):
+    client, _csrf = admin
+    update_settings(app, auth={"entra": {"client_secret": "muy-secreto"}})
+    html = client.get("/admin/settings/field-info?path=auth.entra.client_secret").get_data(as_text=True)
+    assert "muy-secreto" not in html and "enc:v1:…" in html and "encrypt-secret" in html
+
+
+def test_unknown_path(app, admin):
+    client, _csrf = admin
+    assert client.get("/admin/settings/field-info?path=nada.de.nada").status_code == 404
+    assert client.get("/admin/settings/field-info").status_code == 404
+
+
+def test_locked_by_the_environment(monkeypatch, tmp_path):
+    from storageweb import create_app
+
+    monkeypatch.setenv("STORAGEWEB_PREVIEW__MAX_MB", "7")
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"data_dir": "data", "session": {"cookie_secure": False},
+                                "server": {"behind_proxy": False}, "default_locale": "es"}), encoding="utf-8")
+    app = create_app(str(path))
+    app.testing = True
+    client, _csrf = signed_in(app, "root", role="admin")
+    html = client.get("/admin/settings/field-info?path=preview.max_mb").get_data(as_text=True)
+    assert "Lo fija la variable de entorno STORAGEWEB_PREVIEW__MAX_MB" in visible(html)
+    assert "STORAGEWEB_PREVIEW__MAX_MB=7" in html
+    assert html.index('data-fi-tab="env"') < html.index('data-fi-tab="config"')      # primero, la que lo fija
+
+
+def test_an_object_shows_its_keys_and_values(app, admin):
+    """Qué se avisa (un objeto): cada aviso es una clave y los canales sus valores, por separado."""
+    client, _csrf = admin
+    update_settings(app, notifications={"events": {"admin_sign_in": ["email"]}})
+    html = client.get("/admin/settings/field-info?path=notifications.events").get_data(as_text=True)
+    text = visible(html)
+    assert "Claves" in text and "<code>admin_sign_in</code>" in html and "<code>telegram</code>" in html
+    assert html.count('class="is-now"') == 1                      # solo el que tiene su propio valor
+
+
+def test_location_form_has_info_and_never_the_secret(app, admin):
+    """Almacenamiento externo: la misma ⓘ en cada campo; una ubicación se fija entera y su contraseña nunca sale."""
+    client, _csrf = admin
+    html = client.get("/admin/storage/new?type=smb").get_data(as_text=True)
+    assert 'data-field-info="storage.locations[].server"' in html and "/admin/storage/field-info?" in html
+    answer = client.get("/admin/storage/field-info?type=smb&option=server")
+    assert answer.status_code == 200
+    text = answer.get_data(as_text=True)
+    assert "storage.locations[].server" in text and "STORAGEWEB_STORAGE__LOCATIONS" in text
+    update_settings(app, storage={"locations": [{"name": "nas", "type": "smb", "server": "nas.local", "share": "datos",
+                                                 "username": "u", "password": "muy-secreto"}]})
+    text = client.get("/admin/storage/field-info?type=smb&option=password&name=nas").get_data(as_text=True)
+    assert "muy-secreto" not in text and "enc:v1:…" in text and "nas.local" in text
+    assert client.get("/admin/storage/field-info?type=nada&option=server").status_code == 404
+    assert client.get("/admin/storage/field-info?type=smb&option=nada").status_code == 404

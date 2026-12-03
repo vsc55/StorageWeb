@@ -15,7 +15,7 @@ from ...core import backends, locations as core
 from ...core.locations import explorer, modes as location_modes, space as location_space
 from ...core.security import PathError
 from ...i18n import _, _l, format_duration, ngettext
-from ..context import get_db, maintenance_state, settings
+from ..context import get_db, maintenance_state, runtime, settings
 from ..guards import admin_required, audit_event, wants_json
 from ...text import sha256_hex
 from .. import search
@@ -147,7 +147,7 @@ def _test(name: str):
     if error:
         message = _("The connection to «%(label)s» failed: %(error)s", label=loc["label"], error=error)
     else:
-        message = _("Connection to «%(label)s» working: %(where)s", label=loc["label"], where=core.describe(loc))
+        message = _("The connection to «%(label)s» works.", label=loc["label"])     # la dirección ya está al lado
     if wants_json():
         return jsonify(ok=not error, message=message)
     flash(message, "error" if error else "info")
@@ -223,6 +223,29 @@ def test_all():
 @admin_required
 def test(name: str):
     return _test(name)
+
+
+@bp.route("/try", methods=["POST"])
+@admin_required
+def try_draft():
+    """«Probar» del formulario: prueba lo escrito sin guardar nada (los secretos vacíos, los guardados). No se apunta
+    como «última prueba» (no es la ubicación guardada); se audita como ``location_tested`` con ``draft``. JSON para
+    static/js/admin/location-form.js, que solo activa «Guardar» cuando esto pasa con lo que hay escrito."""
+    original = request.form.get("original") or None
+    stored = core.find(_locations(), original) if original else None
+    if original and stored is None:
+        abort(404)
+    try:
+        loc = core.from_form(request.form, stored)
+    except core.LocationError as exc:
+        return jsonify(ok=False, message=exc.message)
+    result = core.check(settings(), loc)
+    audit_event("location_tested", loc["name"] or None, "draft: " + (result["error"] or "ok"))
+    if result["error"]:
+        message = _("It does not connect: %(error)s", error=result["error"])
+    else:
+        message = _("It connects (%(ms)s ms). You can save it now.", ms=result["ms"])
+    return jsonify(ok=result["ok"], message=message)
 
 
 @bp.route("/<name>/delete", methods=["POST"])
@@ -368,3 +391,82 @@ def _search_locations(terms, conn, cfg):
                         icon="folder")
             for loc in cfg["storage"]["locations"]
             if search.matches(terms, loc["label"], loc["name"], loc["type"], core.describe(loc))]
+
+
+# --------------------------------------------------------------------------- ⓘ de cada campo del formulario
+
+def _common_labels() -> dict:
+    return {"label": _("Label"), "name": _("Name"), "quota_exempt": _("Does not count for the quota"),
+            "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when free space falls below")}
+
+
+@bp.route("/field-info")
+@admin_required
+def field_info():
+    """La ⓘ de un campo de una ubicación: la misma ficha que la de los ajustes (admin/settings/_field_info.html), con lo
+    suyo: una ubicación se fija entera en config.json o el entorno (``storage.locations``), no opción a opción; con los
+    valores de esta (``name``, vacía si es nueva) y nunca un secreto."""
+    import json  # noqa: PLC0415
+
+    from markupsafe import Markup  # noqa: PLC0415
+
+    from ...core import markdown  # noqa: PLC0415
+    from ...settings import fields, snippets  # noqa: PLC0415
+    from ...settings.env import env_name  # noqa: PLC0415
+    from ...settings.location_types import get as schema_of  # noqa: PLC0415
+    from .. import nav  # noqa: PLC0415
+    from .settings.field_info import REFERENCE  # noqa: PLC0415
+
+    kind, option, name = request.args.get("type", ""), request.args.get("option", ""), request.args.get("name", "")
+    schema = schema_of(kind)
+    if schema is None:
+        abort(404)
+    common = _common_labels()
+    opt = next((o for o in schema.options if o.name == option), None)
+    if opt is None and option not in common:
+        abort(404)
+    loc = (core.find(_locations(), name) if name else None) or core.blank(kind)
+    blank = core.blank(kind)
+    secret = bool(opt and opt.secret)
+    if opt is not None:
+        label, doc, help_ = str(opt.label), opt.doc, str(opt.help or "")
+    else:
+        info = fields.field(f"storage.locations[].{option}")
+        label, doc, help_ = str(common[option]), (info.doc if info else ""), ""
+    value, default = loc.get(option), blank.get(option)
+    # La ubicación entera, como iría en config.json: lo que tiene valor (los secretos, cifrados; los vacíos, fuera)
+    keep = ["name", "label", "type", *(o.name for o in schema.options), "quota_exempt", "low_space_percent"]
+    if schema.windows_option:
+        keep.append("windows_server")
+    item = {}
+    for key in keep:
+        val = loc.get(key)
+        if key in schema.secrets:
+            if val:
+                item[key] = "enc:v1:…"
+            continue
+        if key in ("name", "type") or (val not in ("", None, False, []) and val != blank.get(key)):
+            item[key] = val
+    item.setdefault("name", name or (schema.name_placeholder or kind))
+    whole = [item]
+    tabs = [("config", json.dumps({"storage": {"locations": whole}}, indent=2, ensure_ascii=False)),
+            ("env", snippets.env_line("storage.locations", whole)),
+            ("docker", snippets.compose("storage.locations", whole))]
+    origin = loc.get("origin") if loc.get("origin") in ("file", "env") else None
+    page = nav.PAGES.get("locations")
+    zone = nav.ZONE_OF.get("locations")
+    kind_text = (_("Secret text: it is kept encrypted and never shown again") if secret else
+                 {"bool": _("On or off"), "number": _("A number"), "text": _("Text"), "list": _("A list (in the environment, as JSON)"),
+                  "object": _("A set of values (in the environment, as JSON)")}[snippets.kind(default if default is not None else "")])
+    return render_template(
+        "admin/settings/_field_info.html", path=f"storage.locations[].{option}", label=label,
+        doc=Markup(markdown.render(doc + (f"\n\n{help_}" if help_ and help_ not in doc else "")).html) if doc else "",
+        tip=_("A location is set whole in config.json or the environment (all its options together, in "
+              "storage.locations), not option by option; this one, with the values it has now."),
+        now=(_("saved") if value else _("empty")) if secret else fields.display(option, value),
+        default=fields.display(option, default) if default not in (None, "") or isinstance(default, bool) else "",
+        default_form="" if secret or default is None else str(default),
+        shape=None, origin=origin, env_var=env_name("storage.locations") if origin == "env" else "",
+        config_file=str(runtime().cfg_path), kind=kind_text,
+        where=f"{zone.label} → {page.label}" if page and zone else "", tabs=tabs, secret=secret,
+        aliases=[], long_name=env_name("storage.locations"), reference=REFERENCE)

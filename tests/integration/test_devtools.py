@@ -422,3 +422,41 @@ def test_simulated_proxies_as_if_behind_proxy(make_app):
     finally:
         app.debug = False
         devtools.uninstall()
+
+
+def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app):
+    """La píldora DEV inventa vulnerabilidades (CVE) en varias bibliotecas de orígenes distintos: al momento en el
+    último resultado (y se quitan, volviendo al real) y en las comprobaciones siguientes."""
+    from storageweb.core import advisories, maintenance
+    from storageweb.web.context import get_db
+    base = {"ecosystem": "PyPI", "kind": "Python", "installed": "1.0", "latest": "1.0", "state": "current", "url": "",
+            "error": "", "vulns": [], "risk": 0, "feature": "", "required_by": []}
+    rows = [{**base, "name": "flask", "group": "required"}, {**base, "name": "boto3", "group": "optional"},
+            {**base, "name": "jinja2", "group": "other", "required_by": ["flask"]},
+            {**base, "name": "mermaid", "group": "javascript", "ecosystem": "npm"}, {**base, "name": "pip", "group": "other"}]
+    real = {"at": "2026-12-01T10:00:00+00:00", "rows": rows, "vulns_ok": True, "vulns_error": "", "vuln_asked": 5,
+            **advisories.totals(rows)}
+    with dev_app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY, real)
+        get_db().commit()
+    client = dev_app.test_client()
+    assert _post(client, "/_dev/advisories", {"apply": True}).get_json()["advisories"] == {"on": False, "applied": True}
+    with dev_app.app_context():
+        faked = maintenance.state(get_db())[advisories.STATE_KEY]
+    vulnerable = {r["name"] for r in faked["rows"] if r["vulns"]}
+    assert vulnerable == {"flask", "boto3", "jinja2", "mermaid"}                  # pip: nadie la pide, no se elige
+    assert faked["vuln_total"] == 4 and faked["vuln_packages"] == 4 and faked["worst"] == "critical"
+    # Y versiones nuevas, en otras (aquí solo queda pip, que no pide nadie: no se elige)
+    newer = {r["name"]: r for r in faked["rows"] if r["state"] == "behind"}
+    assert not set(newer) & vulnerable
+    assert devtools._bumped("1.44.16") == "1.44.17" and devtools._bumped("2.9.0.post0") == "2.9.1"
+    assert _post(client, "/_dev/advisories", {"apply": False}).get_json()["advisories"]["applied"] is False
+    with dev_app.app_context():
+        assert maintenance.state(get_db())[advisories.STATE_KEY]["vuln_total"] == 0
+    # En las comprobaciones: el envoltorio de advisories.check las añade mientras está encendido
+    assert _post(client, "/_dev/advisories", {"on": True}).get_json()["advisories"]["on"] is True
+    original = next(o for m, n, o in devtools._installed["patches"] if m is advisories and n == "check")
+    assert advisories.check is not original
+    assert devtools._with_fake_vulns(real)["vuln_total"] == 4
+    devtools.uninstall()
+    assert devtools._adv_sim == {"on": False, "saved": None}

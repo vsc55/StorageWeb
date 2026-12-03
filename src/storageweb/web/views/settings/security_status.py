@@ -4,9 +4,10 @@ el último resultado; el botón, su barra de progreso y la comprobación en marc
 from __future__ import annotations
 
 
-from ....core import advisories, maintenance, posture
+from .... import __version__
+from ....core import advisories, dependencies, maintenance, posture
 from ....db.repositories import api_tokens, audit, ip_rules, sessions
-from ... import nav
+from ... import forms, nav
 from ...context import boot_config, get_db, maintenance_state, network_diagnosis, runtime
 from ....clock import iso_ago, now_iso
 
@@ -52,5 +53,31 @@ def security_context(cfg: dict) -> dict:
 
 def vulnerabilities_context() -> dict:
     """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
-    return {"advisories": maintenance_state().get(advisories.STATE_KEY),
-            "advisories_job": advisories.job_status()}
+    from datetime import datetime  # noqa: PLC0415
+
+    from ....clock import utcnow  # noqa: PLC0415
+    from ....i18n import format_duration  # noqa: PLC0415
+    last = maintenance_state().get(advisories.STATE_KEY)
+    ago = ""
+    if last and last.get("at"):
+        try:
+            ago = format_duration(max(0, int((utcnow() - datetime.fromisoformat(last["at"])).total_seconds())))
+        except (TypeError, ValueError):
+            ago = ""
+    # Cada cuánto se comprueba sola (la tarea de mantenimiento) y cuándo toca: el menú del botón
+    from ...context import settings  # noqa: PLC0415
+    from .maintenance import how_often, next_text  # noqa: PLC0415
+    task, cfg = maintenance.find_task("dependency_check"), settings()
+    scheduled = bool(task and task.hours(cfg))
+    auto = how_often(task, cfg) if scheduled else ""
+    nxt = next_text(task, cfg, maintenance_state().get(task.name)) if scheduled else ""
+    # Las dependencias entre ellas (¿por qué está instalada?, el árbol y el diagrama) y la vista elegida, recordada
+    graph = dependencies.Graph(last.get("rows") or []) if last else None
+    return {"advisories": last, "advisories_ago": ago, "advisories_job": advisories.job_status(),
+            "advisories_auto": auto[:1].lower() + auto[1:], "advisories_next": nxt[:1].lower() + nxt[1:],
+            "advisories_view": forms.remembered("view", "advisories_view", ADVISORY_VIEWS, "table"),
+            "advisories_graph": graph,
+            "advisories_graph_data": {"version": __version__, "nodes": graph.data()} if graph else None}
+
+
+ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama

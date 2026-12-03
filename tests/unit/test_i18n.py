@@ -133,6 +133,22 @@ def test_js_messages_are_in_catalog(locale):
     assert translated["Are you sure?"] == "¿Seguro?"
 
 
+def test_js_messages_are_translated_on_their_own(locale):
+    """Cada texto del JavaScript se encuentra como texto suelto: uno que en el catálogo solo está como singular de un
+    plural (ngettext de una plantilla) no se traduce y sale en inglés."""
+    from storageweb import i18n
+    from storageweb.web.js_messages import catalog
+
+    locale("es")
+    missing = []
+    i18n.on_missing(missing.append)
+    try:
+        catalog()
+    finally:
+        i18n.on_missing(None)
+    assert missing == []
+
+
 _JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", re.S)
 _SPANISH = re.compile(r"[áéíóúñÁÉÍÓÚÑ¿¡]")
 

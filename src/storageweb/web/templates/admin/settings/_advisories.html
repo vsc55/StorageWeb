@@ -2,17 +2,114 @@
    (el último resultado) y «advisories_job» (la comprobación en marcha), de security_status.security_context #}
 {# Versiones nuevas y vulnerabilidades conocidas (core/advisories.py): solo al pulsar el botón, porque sale a internet #}
 {% set severity_names = {"critical": _("critical"), "high": _("high"), "moderate": _("moderate"), "low": _("low"), "none": _("none")} %}
-{% macro advisory_row(r) -%}
-<tr{% if r.state == 'behind' %} data-newer{% endif %}{% if r.vulns %} data-vulns{% endif %}>
+{% macro icon(name) %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{% endmacro %}
+{# De dónde viene: si actualizarla llega con StorageWeb o depende de lo que la pide (o de quien la instaló). Con
+   ``branch``, el icono de ramas delante (se pulsa: ¿por qué está instalada?) #}
+{% macro origin_text(r, branch=False) -%}
+{% set ic = icon('branch') if branch else '' %}
+{% if r.group == 'required' %}<span class="badge adv-origin-own">{{ ic }}StorageWeb</span>
+{%- elif r.group == 'optional' %}<span class="badge">{{ ic }}{{ _("Optional: %(feature)s", feature=r.feature or "—") }}</span>
+{%- elif r.group == 'tools' %}<span class="muted">{{ ic }}{{ _("To develop StorageWeb") }}</span>
+{%- elif r.group == 'javascript' %}<span class="badge adv-origin-own">{{ ic }}{{ _("Included with StorageWeb") }}</span>
+{%- elif r.required_by %}{% set by = r.required_by %}<span class="muted"{% if by|length > 2 %} title="{{ by|join(', ') }}"{% endif %}>{{ ic }}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", by|length, names=(by[:2]|join(", ")) ~ ((" +" ~ (by|length - 2)) if by|length > 2 else "")) }}</span>
+{%- else %}<span class="muted" title="{{ _('Nothing installed asks for it: someone installed it by hand or it was left behind by something removed.') }}">{{ ic }}{{ _("Nobody asks for it") }}</span>{% endif %}
+{%- endmacro %}
+{# El estado de una en el árbol: al día (un punto), versión nueva o vulnerabilidades #}
+{% macro state_mark(r, state) -%}
+{% if state == 'bad' %}<span class="badge badge-err">{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}</span>
+{%- elif state == 'new' %}<strong class="adv-newer" title="{{ _('Newest') }}">{{ r.latest }}</strong>{{ release_link(r) }}
+{%- else %}<span class="adv-dot is-ok" title="{{ _('Up to date') }}"></span><span class="sr-only">{{ _("Up to date") }}</span>{% endif %}
+{%- endmacro %}
+{# La página de la versión nueva (PyPI, npm): sus novedades y su changelog #}
+{% macro release_link(r) -%}
+{% if r.url %}<a class="adv-release" href="{{ r.url }}" rel="noopener noreferrer" target="_blank" title="{{ _('What is new in %(version)s', version=r.latest) }}" aria-label="{{ _('What is new in %(version)s', version=r.latest) }}">{{ icon('open') }}</a>{% endif %}
+{%- endmacro %}
+{# 1 · ¿Por qué está instalada? Todos los caminos hasta ella, desde StorageWeb o las herramientas de desarrollo, y qué
+   supone para actualizarla. Un desplegable: sin JavaScript se abre debajo; con él, flota con su pico hacia la celda
+   (admin/advisories.js). «Ver el diagrama» abre la 3 (sin JavaScript no hay diagrama: llega escondido) #}
+{% macro why(r) -%}
+{% set w = advisories_graph.paths(r.name) %}{% set state = advisories_graph.state(r) %}
+<details class="popover adv-why">
+  <summary class="adv-why-sum" title="{{ _('Why is it installed?') }}">{{ origin_text(r, branch=True) }}</summary>
+  <div class="popover-body adv-why-body">
+    <p class="adv-why-title">{{ icon('branch') }}<strong>{{ _("Why %(name)s is installed", name=r.name) }}</strong>
+      {%- if w.total %} <span class="muted small">{{ ngettext("%(num)s path", "%(num)s paths", w.total) }}</span>{% endif %}</p>
+    {% for p in w.paths %}
+    <div class="adv-path">
+      <span class="adv-step is-root{% if p.root == 'tools' %} is-dev{% endif %}">{{ "StorageWeb" if p.root == 'storageweb' else _("To develop") }}</span>
+      {%- for step in p.steps %}<span class="adv-arrow" aria-hidden="true">{{ icon('arrow-right') }}</span><span class="adv-step{% if loop.last %} is-me is-{{ state }}{% endif %}">{{ step }}{% if loop.last %} {{ r.installed }}{% endif %}</span>{% endfor %}
+      {%- if p.feature %}<span class="adv-via">({{ _("Optional: %(feature)s", feature=p.feature) }})</span>{% elif p.included %}<span class="adv-via">({{ _("included") }})</span>{% endif %}
+    </div>
+    {% endfor %}
+    {% if w.more %}<p class="muted small adv-why-more">{{ ngettext("and %(num)s more path", "and %(num)s more paths", w.more) }}</p>{% endif %}
+    <div class="adv-why-foot">
+      <span class="adv-dot is-{{ state }}" aria-hidden="true"></span>
+      <span class="adv-why-text"><strong>{% if state == 'bad' %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}{% elif state == 'new' %}{{ _("There is a newer one: %(version)s", version=r.latest) }}{% else %}{{ _("Up to date") }}{% endif %}.</strong>
+        {% if r.group == 'required' %}{{ _("StorageWeb asks for it: it is updated with StorageWeb.") }}
+        {%- elif r.group == 'optional' %}{{ _("An optional part of StorageWeb asks for it: it is updated with StorageWeb.") }}
+        {%- elif r.group == 'javascript' %}{{ _("It comes copied inside StorageWeb: it is updated with StorageWeb.") }}
+        {%- elif r.group == 'tools' %}{{ _("Only to develop and document StorageWeb: the server does not need it.") }}
+        {%- elif w.origin == 'storageweb' %}{{ ngettext("It comes with StorageWeb: %(names)s asks for it.", "It comes with StorageWeb: %(names)s ask for it.", r.required_by|length, names=r.required_by|join(", ")) }}
+        {%- elif w.origin == 'tools' %}{{ _("It comes with the development tools: the server does not need it.") }}
+        {%- elif r.required_by %}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", r.required_by|length, names=r.required_by|join(", ")) }}.
+        {%- else %}{{ _("Nothing installed asks for it: someone installed it by hand or it was left behind by something removed.") }}{% endif %}
+        {#- La última publicada, si aquí no se puede instalar: quién la marca #}
+        {%- if r.newest and r.blocked %} {{ _("%(version)s is not compatible:", version=r.newest) }}
+          {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}.{% endif %}</span>
+      <button type="button" class="adv-link" data-adv-diagram="{{ r.name }}" hidden>{{ icon('diagram') }}{{ _("See the diagram") }}</button>
+    </div>
+  </div>
+</details>
+{%- endmacro %}
+{# Cuántas tiene dentro con versión nueva o vulnerabilidades (un nudo o una rama del árbol; ``words``: dicho entero,
+   la raíz) #}
+{% macro inside(n, words=False) -%}
+{% if n.bad %}<span class="adv-agg is-bad" title="{{ ngettext('%(num)s inside with vulnerabilities', '%(num)s inside with vulnerabilities', n.bad) }}">{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", n.bad) if words else n.bad }}</span>{% endif %}
+{%- if n.new %}<span class="adv-agg is-new" title="{{ ngettext('%(num)s inside with a newer version', '%(num)s inside with a newer version', n.new) }}">{{ ngettext("%(num)s with a newer version", "%(num)s with a newer version", n.new) if words else n.new }}</span>{% endif %}
+{%- endmacro %}
+{# Para los filtros (admin/advisories.js): lo suyo (data-newer/-vulns) y lo de dentro (data-sub-…) #}
+{% macro marks(state, n) -%}
+{% if state == 'new' %} data-newer{% elif state == 'bad' %} data-vulns{% endif %}{% if n.new %} data-sub-newer{% endif %}{% if n.bad %} data-sub-vulns{% endif %}
+{%- endmacro %}
+{# Una biblioteca en el árbol: su nombre (con JavaScript, abre su diagrama), versión, cuántas cuelgan y su estado #}
+{% macro tree_line(n) -%}
+{% set r = n.row %}
+{%- if n.again %}<span class="adv-tn-name">{{ r.name }}</span>
+{%- else %}<span class="adv-tn-name is-link" data-adv-diagram="{{ r.name }}" title="{{ _('Dependency diagram of %(name)s', name=r.name) }}">{{ r.name }}</span><span class="adv-tn-ver">{{ r.installed }}</span>{% endif %}
+{%- if n.children and n.count %}<span class="adv-cnt" title="{{ ngettext('%(num)s library inside', '%(num)s libraries inside', n.count) }}">{{ n.count }}</span>{% endif %}
+<span class="adv-tn-grow"></span>
+{%- if n.again %}<a class="adv-seen" href="#dep-{{ n.key }}">{% if n.where == 'above' %}<span aria-hidden="true">↑</span> {{ _("already above") }}{% else %}<span aria-hidden="true">↓</span> {{ _("further down") }}{% endif %}</a>
+{%- else %}{{ inside(n) }}{{ state_mark(r, n.state) }}{% endif %}
+{%- endmacro %}
+{% macro tree_nodes(nodes) -%}
+<ul>
+{%- for n in nodes recursive %}
+<li class="adv-tnode{% if n.again %} is-again{% endif %}" data-name="{{ n.row.name|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
+  {%- if n.children %}<details{% if n.new or n.bad %} open data-open{% endif %}><summary class="adv-tn">{{ tree_line(n) }}</summary><ul>{{ loop(n.children) }}</ul></details>
+  {%- else %}<div class="adv-tn">{{ tree_line(n) }}</div>{% endif %}
+</li>
+{%- endfor %}
+</ul>
+{%- endmacro %}
+{% macro branch(b) -%}
+<li class="adv-tbranch is-{{ b.kind }}"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-group">
+  <span class="adv-tn-name">{% if b.kind == 'required' %}{{ _("Always") }}{% elif b.kind == 'optional' %}{{ _("Optional: %(feature)s", feature=b.feature or "—") }}{% elif b.kind == 'tools' %}{{ _("To develop StorageWeb") }}{% elif b.kind == 'javascript' %}{{ _("Included with StorageWeb (JavaScript)") }}{% else %}{{ _("Nobody asks for them") }}{% endif %}</span>
+  <span class="adv-cnt" title="{{ ngettext('%(num)s library', '%(num)s libraries', b.size) }}">{{ b.size }}</span><span class="adv-tn-grow"></span>{{ inside(b) }}</summary>
+  {{ tree_nodes(b.nodes) }}</details></li>
+{%- endmacro %}
+{% macro advisory_row(r, group='') -%}
+<tr class="adv-row is-{{ group }}" data-group="{{ group }}"{% if r.state == 'behind' %} data-newer{% endif %}{% if r.vulns %} data-vulns{% endif %}>
   <td>{% if r.url %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
   <td>{{ r.kind or r.ecosystem }}</td>
+  <td class="adv-origin">{% if advisories_graph %}{{ why(r) }}{% else %}{{ origin_text(r) }}{% endif %}</td>
   <td>{{ r.installed }}</td>
-  <td class="nowrap" data-sort-value="{{ r.latest }}">{% if r.state == 'behind' %}<strong class="adv-newer">{{ r.latest }}</strong> <span class="badge badge-newer">{{ _("newer") }}</span>
+  <td class="nowrap" data-sort-value="{{ r.latest }}">{% if r.state == 'behind' %}<strong class="adv-newer">{{ r.latest }}</strong>{{ release_link(r) }}
     {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
     {#- La última publicada, si aquí no se puede instalar: quién lo impide (lo que pide otro paquete o el Python) #}
     {%- if r.newest %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.newest) }}
       {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>
   <td data-sort-value="{{ r.risk|default(r.vulns|length) }}">{% for v in r.vulns %}<div><a href="{{ v.url }}" rel="noopener noreferrer" target="_blank"><code>{{ v.id }}</code></a>
+      {%- if v.cve and v.cve != v.id and v.cve_url %} <a class="adv-cve" href="{{ v.cve_url }}" rel="noopener noreferrer" target="_blank" title="{{ _('The CVE record') }}"><code>{{ v.cve }}</code></a>{% endif %}
       {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score is not none and not v.published %} {{ v.score }}{% endif %}</span>{% endif %}
       {% if v.summary %}<small class="muted">{{ v.summary }}</small>{% endif %}</div>
     {% else %}<span class="muted">—</span>{% endfor %}</td>
@@ -22,51 +119,140 @@
   <h3 class="card-title" id="advisories-title">{{ _("Vulnerabilities and new versions") }}</h3>
   <p class="muted small">{{ _("Asks the public databases about every installed library (Python and JavaScript): the vulnerability database OSV.dev (CVE, GitHub advisories) and PyPI and npm for the newest version. It goes out to the internet (pypi.org, registry.npmjs.org, api.osv.dev, through the system proxy if there is one), so it is only done when you press the button; nothing about this server is sent except the names and versions of the libraries.") }}</p>
   {% set job = advisories_job %}
-  <form method="post" action="{{ url_for('settings.system_advisories') }}" class="section-gap inline" id="advisories-form"
-        data-status="{{ url_for('settings.system_advisories_status') }}"{% if job.running %} data-running{% endif %}>
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <button class="btn btn-primary" type="submit" id="advisories-start"{% if job.running %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Check now") }}</button>
-    <button class="btn" type="button" id="advisories-show"{% if not job.running %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("See the progress") }}</button>
-    <span class="muted small" id="advisories-running"{% if not job.running %} hidden{% endif %}>{{ _("Checking in the background…") }}</span>
-  </form>
-  {% if advisories %}
   {% set adv = advisories %}
-  <p class="section-gap">{{ _("Last check: %(date)s.", date=adv.at|datetime) }}
-    {% if not adv.vulns_ok %}<span class="badge badge-err">{{ _("the vulnerability database did not answer (%(error)s): the vulnerabilities were not checked", error=adv.vulns_error) }}</span>
-    {% elif adv.vuln_total %}<span class="badge badge-err">{{ ngettext("%(num)s vulnerability", "%(num)s vulnerabilities", adv.vuln_total) }}</span>
-      {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vuln_packages) }}
-    {% else %}<span class="badge badge-ok">{{ ngettext("no known vulnerabilities in %(num)s library", "no known vulnerabilities in %(num)s libraries", adv.vuln_asked) }}</span>{% endif %}
-    {% if adv.behind %} · {{ ngettext("%(num)s with a newer version", "%(num)s with a newer version", adv.behind) }}{% endif %}</p>
+  {% if adv %}
   {% set newer = adv.rows|selectattr('state', 'equalto', 'behind')|list|length %}
   {% set vulnerable = adv.rows|selectattr('vulns')|list|length %}
-  {# Filtros de las dos tablas (admin/advisories.js; se recuerdan en este navegador) #}
-  <div class="adv-filters" role="group" aria-label="{{ _('Filter') }}">
-    <label class="check"><input type="checkbox" data-adv-filter="newer"> {{ _("Only with a newer version") }} <span class="muted">({{ newer }})</span></label>
-    <label class="check"><input type="checkbox" data-adv-filter="vulns"> {{ _("Only with vulnerabilities") }} <span class="muted">({{ vulnerable }})</span></label>
-    <span class="muted small" data-adv-none hidden>{{ _("None matches the filter.") }}</span>
+  {% endif %}
+  {# Diseño A: una banda con el estado (verde: nada que temer; roja: vulnerabilidades o la base no respondió; gris:
+     sin comprobar o comprobando), cuándo se comprobó y «Comprobar ahora» dentro (admin/advisories.js: su barra de
+     progreso en un modal, «Ver el progreso» mientras sigue) #}
+  {% set state = 'running' if job.running else ('idle' if not adv else ('bad' if (not adv.vulns_ok or adv.vuln_total) else 'ok')) %}
+  <form method="post" action="{{ url_for('settings.system_advisories') }}" class="adv-band is-{{ state }}" id="advisories-form"
+        data-status="{{ url_for('settings.system_advisories_status') }}"{% if job.running %} data-running{% endif %}>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <span class="adv-band-ic" aria-hidden="true"><svg class="icon"><use href="#i-{{ {'ok': 'check-circle', 'bad': 'alert', 'running': 'sync', 'idle': 'shield'}[state] }}"></use></svg></span>
+    <span class="adv-band-txt">
+      {% if job.running %}
+      <strong>{{ _("Checking in the background…") }}</strong>
+      <span class="small muted">{{ _("It goes on even if you leave the page; the result appears here when it ends.") }}</span>
+      {% elif not adv %}
+      <strong>{{ _("Not checked yet") }}</strong>
+      <span class="small muted">{{ _("Only the names and versions of the libraries are sent.") }}</span>
+      {% else %}
+      <strong>{% if not adv.vulns_ok %}{{ _("The vulnerability database did not answer") }}
+        {%- elif adv.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", adv.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vuln_packages) }}
+        {%- elif newer %}{{ _("No known vulnerability") }}
+        {%- else %}{{ _("Everything in order") }}{% endif %}
+        {%- if adv.vulns_ok and newer %} · {{ ngettext("%(num)s with a newer version", "%(num)s with a newer version", newer) }}{% endif %}</strong>
+      <span class="small muted adv-band-when"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
+        {{ _("Checked on %(date)s", date=adv.at|datetime) }}{% if advisories_ago %} ({{ _("%(time)s ago", time=advisories_ago) }}){% endif %}
+        · {{ ngettext("%(num)s library", "%(num)s libraries", adv.rows|length) }}
+        {%- if not adv.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=adv.vulns_error) }}{% endif %}</span>
+      {% endif %}
+    </span>
+    <span class="adv-band-actions">
+      {# Botón partido: «Comprobar ahora» y, en su flecha, cada cuánto se comprueba sola, cuándo toca y la Programación #}
+      <span class="adv-split" id="advisories-split"{% if job.running %} hidden{% endif %}>
+        <button class="btn btn-primary" type="submit" id="advisories-start"{% if job.running %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") if adv and not adv.vulns_ok else _("Check now") }}</button>
+        <details class="popover adv-more">
+          <summary class="btn btn-primary adv-more-btn" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="popover-body adv-menu">
+            {% if advisories_auto %}
+            <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=advisories_auto) }}</span>
+            <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=advisories_next) }}</span>
+            {% else %}
+            <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Only with the button: it does not check by itself") }}</span>
+            {% endif %}
+            <a class="menu-item" data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          </div>
+        </details>
+      </span>
+      <button class="btn" type="button" id="advisories-show"{% if not job.running %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("See the progress") }}</button>
+      <span class="sr-only" id="advisories-running"{% if not job.running %} hidden{% endif %}>{{ _("Checking in the background…") }}</span>
+    </span>
+  </form>
+  {% if adv %}
+  {# Qué se ve (admin/advisories.js): «Con versión nueva» y «Con vulnerabilidades» se encienden por separado (con las
+     dos, las que tienen una cosa u otra; de serie, las dos); «Todas», ninguna. Se recuerda en este navegador #}
+  {% set view = advisories_view %}
+  <div class="adv-tools">
+  <div class="segmented adv-filters" role="group" aria-label="{{ _('Filter') }}">
+    <button type="button" class="segment" aria-pressed="false" data-adv-filter="all"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("All of them") }} <span class="adv-num">{{ adv.rows|length }}</span></button>
+    <button type="button" class="segment" aria-pressed="false" data-adv-filter="newer"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg>{{ _("With a newer version") }} <span class="adv-num">{{ newer }}</span></button>
+    <button type="button" class="segment" aria-pressed="false" data-adv-filter="vulns"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("With vulnerabilities") }} <span class="adv-num{% if vulnerable %} is-bad{% endif %}">{{ vulnerable }}</span></button>
   </div>
-  {% set notable = adv.rows|selectattr('vulns')|list + adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'behind')|selectattr('group', 'ne', 'other')|list %}
-  {% if notable %}
-  <div class="table-scroll section-gap">
-  <table class="files small js-sortable" data-adv-table>
-    <thead><tr><th data-sort="text">{{ _("Library") }}</th><th data-sort="text">{{ _("Type") }}</th><th data-sort="version">{{ _("Installed") }}</th><th data-sort="version">{{ _("Newest") }}</th><th data-sort="number">{{ _("Known vulnerabilities") }}</th></tr></thead>
-    <tbody>{% for r in notable %}{{ advisory_row(r) }}{% endfor %}</tbody>
+  <span class="adv-tools-grow"></span>
+  {% if view in ('tree', 'diagram') %}<label class="filter adv-tree-find">{{ icon('search') }}<input type="search" data-adv-find placeholder="{{ _('Search in the tree…') if view == 'tree' else _('Search in the diagram…') }}" aria-label="{{ _('Search in the tree') if view == 'tree' else _('Search in the diagram') }}"></label>{% endif %}
+  <nav class="segmented adv-views" aria-label="{{ _('View') }}">
+    <a class="segment{% if view == 'table' %} active{% endif %}" href="{{ url_for('settings.section', name='vulnerabilities', view='table') }}"{% if view == 'table' %} aria-current="page"{% endif %}>{{ icon('list') }}{{ _("Table") }}</a>
+    <a class="segment{% if view == 'tree' %} active{% endif %}" href="{{ url_for('settings.section', name='vulnerabilities', view='tree') }}"{% if view == 'tree' %} aria-current="page"{% endif %}>{{ icon('branch') }}{{ _("Tree") }}</a>
+    <a class="segment{% if view == 'diagram' %} active{% endif %}" href="{{ url_for('settings.section', name='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
+  </nav>
+  </div>
+  <div class="adv-none" data-adv-none hidden>
+    <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+    <strong data-when="newer,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
+    <strong data-when="vulns" hidden>{{ _("No known vulnerability") }}</strong>
+    <strong data-when="newer" hidden>{{ _("Everything is up to date") }}</strong>
+    <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", adv.rows|length, date=adv.at|datetime) }}</span>
+  </div>
+  {# Una sola tabla, por estados: con vulnerabilidades, con versión nueva y al día, cada uno con su fila de título
+     (admin/advisories.js esconde los títulos sin filas a la vista) #}
+  {% set groups = [('vulns', _("With vulnerabilities"), adv.rows|selectattr('vulns')|list),
+                   ('newer', _("With a newer version"), adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'behind')|list),
+                   ('ok', _("Up to date"), adv.rows|rejectattr('vulns')|rejectattr('state', 'equalto', 'behind')|list)] %}
+  {% if view == 'diagram' and advisories_graph %}
+  {# 4 · El diagrama completo, desde StorageWeb: lo dibuja admin/advisories.js con los datos de #adv-graph #}
+  <div class="adv-full-box section-gap" data-adv-full>
+    {# Qué se enseña además de lo de StorageWeb (admin/advisories.js lo recuerda en el navegador) #}
+    <div class="adv-full-opts">
+      <span class="muted small">{{ _("Show:") }}</span>
+      <button type="button" class="adv-chip" data-adv-show="@storageweb" aria-pressed="true">{{ icon('check') }}StorageWeb</button>
+      <button type="button" class="adv-chip" data-adv-show="@tools" aria-pressed="true">{{ icon('check') }}{{ _("To develop") }}</button>
+      <button type="button" class="adv-chip" data-adv-show="@nobody" aria-pressed="true">{{ icon('check') }}{{ _("Nobody asks for them") }}</button>
+      <span class="adv-tools-grow"></span>
+      <div class="segmented adv-dir" role="group" aria-label="{{ _('Orientation') }}">
+        <button type="button" class="segment active" data-adv-dir="h" aria-pressed="true">{{ icon('arrow-right') }}{{ _("Horizontal") }}</button>
+        <button type="button" class="segment" data-adv-dir="v" aria-pressed="false"><span class="adv-rot">{{ icon('arrow-right') }}</span>{{ _("Vertical") }}</button>
+      </div>
+      <button type="button" class="btn btn-small" data-adv-fold-all="expand">{{ _("Expand all") }}</button>
+      <button type="button" class="btn btn-small" data-adv-fold-all="collapse">{{ _("Collapse all") }}</button>
+      <button type="button" class="btn btn-small" data-adv-reset-pos title="{{ _('Put the boxes you moved back in their place') }}">{{ _("Reset positions") }}</button>
+      <button type="button" class="btn btn-small" data-adv-max aria-pressed="false">{{ icon('maximize') }}{{ _("Enlarge") }}</button>
+    </div>
+    <div class="adv-full-scroll"><p class="muted small">{{ _("The diagram needs JavaScript: the Table and Tree views show the same.") }}</p></div>
+  </div>
+  {% elif view == 'tree' and advisories_graph %}
+  {# 2 · El árbol (core/dependencies.Graph.tree): una biblioteca que piden varias sale entera la primera vez y luego
+     «ya arriba» (su enlace la abre). Con los filtros, solo lo que lleva a lo filtrado (admin/advisories.js) #}
+  <div class="adv-tree-box section-gap">
+    <ul class="adv-tree" data-adv-tree>
+    {% for b in advisories_graph.tree() %}
+      {% if b.kind == 'storageweb' %}
+      <li class="adv-tbranch is-root"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-root">
+        <span class="adv-tn-name">StorageWeb</span><span class="adv-tn-ver">{{ advisories_graph_data.version }}</span><span class="adv-tn-grow"></span>{{ inside(b, words=True) }}</summary>
+        <ul>{% for br in b.branches %}{{ branch(br) }}{% endfor %}</ul></details></li>
+      {% else %}{{ branch(b) }}{% endif %}
+    {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="table-scroll section-gap adv-table-box">
+  <table class="files small adv-table" data-adv-table data-adv-all data-table="advisories">
+    <thead><tr><th data-no-sort>{{ _("Library") }}</th><th data-no-sort>{{ _("Type") }}</th><th data-no-sort>{{ _("Origin") }}</th><th data-no-sort>{{ _("Installed") }}</th><th data-no-sort>{{ _("Newest") }}</th><th data-no-sort>{{ _("Known vulnerabilities") }}</th></tr></thead>
+    <tbody>
+      {% for key, label, rows in groups if rows %}
+      <tr class="adv-sep is-{{ key }}" data-adv-sep="{{ key }}"><td colspan="6">{{ label }}<span class="adv-sep-num">{{ rows|length }}</span></td></tr>
+      {% for r in rows %}{{ advisory_row(r, key) }}{% endfor %}
+      {% endfor %}
+    </tbody>
   </table>
   </div>
   {% endif %}
-  {# Abierta de entrada si hay algo que mirar (versiones nuevas o vulnerabilidades) #}
-  <details class="section-gap" id="advisories-all"{% if newer or vulnerable %} open{% endif %}>
-    <summary>{{ ngettext("All %(num)s library checked", "All %(num)s libraries checked", adv.checked) }}</summary>
-    <div class="table-scroll section-gap">
-    <table class="files small js-sortable" data-adv-table data-adv-all>
-      <thead><tr><th data-sort="text">{{ _("Library") }}</th><th data-sort="text">{{ _("Type") }}</th><th data-sort="version">{{ _("Installed") }}</th><th data-sort="version">{{ _("Newest") }}</th><th data-sort="number">{{ _("Known vulnerabilities") }}</th></tr></thead>
-      <tbody>{% for r in adv.rows %}{{ advisory_row(r) }}{% endfor %}</tbody>
-    </table>
-    </div>
-  </details>
+  {# 3 · El diagrama de una (admin/advisories.js, en un modal): quién la pide hasta StorageWeb y qué pide ella #}
+  {% if advisories_graph_data %}<script type="application/json" id="adv-graph">{{ advisories_graph_data|tojson }}</script>{% endif %}
   <p class="muted small">{{ _("The severity is the one the vulnerability database published or, without one, the CVSS score of its vector (shown with the number).") }}</p>
   <p class="muted small">{{ _("A newer version is not always needed: the libraries StorageWeb asks for are updated with StorageWeb. A known vulnerability is worth acting on whatever its origin: it is code that runs on this server.") }}</p>
-  {% else %}
-  <p class="muted small section-gap">{{ _("Never checked.") }}</p>
   {% endif %}
 </section>

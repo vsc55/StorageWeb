@@ -82,6 +82,8 @@
    (admin/location-form.js pone .is-watched y .is-changed; sin JS se ven todos) */
 .loc-buttons { display: flex; flex-direction: column; gap: 8px; }
 .loc-buttons-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.loc-buttons-row > .btn, .loc-buttons-row > form > .btn { flex: 1 1 0; justify-content: center; }   /* los de una fila, iguales */
+.loc-buttons-row > form { display: flex; flex: 1 1 0; }
 .loc-edit.is-watched:not(.is-changed) .is-when-changed,
 .loc-edit.is-changed .is-when-saved { display: none; }
 /* La caja «Espacio» de la ficha: lo libre en grande, la barra, lo que ocupa cada carpeta y el aviso de la ubicación */
@@ -156,3 +158,9 @@
 .ex-state.is-bad > .icon { color: var(--danger); }
 .ex-state p { margin: 6px 0 0; }
 .ex-delete label { display: flex; flex-direction: column; gap: 6px; }
+
+/* «Probar» lo escrito sin guardar (admin/location-form.js): el resultado, en la tarjeta de la última prueba */
+.loc-try-result { margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-head); }
+.loc-try-result.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.loc-try-result.is-bad { background: var(--err-bg); color: var(--danger); }
+[data-loc-save]:disabled { opacity: .5; cursor: not-allowed; }

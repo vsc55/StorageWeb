@@ -215,8 +215,8 @@
         <td class="value-cell">{{ row.value }}</td>
         <td class="nowrap">{{ origin_badge(row.origin, row.path, show_env=True) }}</td>
         <td class="nowrap small muted">{% if row.changed %}{{ row.changed.at|datetime }} · {{ row.changed.by or '—' }}{% endif %}</td>
-        <td class="actions">{% if row.origin == 'web' %}<button class="link-btn small" type="submit" form="reset-field-form" name="path" value="{{ row.path }}"
-                title="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}">{{ _("Reset") }}</button>{% endif %}</td>
+        <td class="actions">{% if row.origin == 'web' %}<button class="mod-reset" type="submit" form="reset-field-form" name="path" value="{{ row.path }}"
+                title="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}" aria-label="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

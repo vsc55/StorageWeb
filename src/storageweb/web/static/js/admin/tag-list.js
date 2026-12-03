@@ -1,7 +1,9 @@
 // Listas como etiquetas (data-list, p. ej. las extensiones del visor en Sistema → Vista previa). Solo en las
 // páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
 // de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → General y marca). data-required:
-// no se guarda vacía. data-list="telegram-chat": chats de Telegram (un número o @canal). data-list="network":
+// no se guarda vacía. data-list="pattern": patrones como los de .gitignore (Ocultos para todos), uno por línea, tal cual
+// (mayúsculas, espacios y comas incluidos); solo Intro los añade. data-list="telegram-chat": chats de Telegram (un
+// número o @canal). data-list="network":
 // direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
 // escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select
@@ -32,6 +34,20 @@
     }).filter(function (x, i, all) { return x && all.indexOf(x) === i; });
   }
 
+  // data-list="pattern": una línea, un elemento, tal cual; sin repetir sin mirar mayúsculas (storageweb/patterns.py
+  // compara así en todos los sistemas: «thumbs.db» y «Thumbs.db» son el mismo patrón)
+  function patternItems(text) {
+    var seen = [];
+    return String(text || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) {
+      var key = x.toLowerCase();
+      if (!x || seen.indexOf(key) >= 0) return false;
+      seen.push(key);
+      return true;
+    });
+  }
+  function itemsOf(source, text) {
+    return source.dataset.list === "pattern" ? patternItems(text) : listItems(text);
+  }
   // Las opciones de un desplegable, las de la lista ``items``; si la elegida ya no está, la anterior (la menor más
   // cercana, en una lista de números) o, si no hay, la siguiente; sin ninguna, vacío. Si cambia lo elegido, se avisa
   // («change»: forms.js lo marca sin guardar)
@@ -101,6 +117,8 @@
     var email = source.dataset.list === "email";
     var telegramChat = source.dataset.list === "telegram-chat";
     var network = source.dataset.list === "network";
+    var pattern = source.dataset.list === "pattern";
+    var items_ = function (text) { return itemsOf(source, text); };
     var box = document.createElement("div");
     box.className = "tags" + (locked ? " is-locked" : "");
     var list = document.createElement("div");
@@ -124,12 +142,12 @@
     source.parentNode.insertBefore(box, source.nextSibling);
 
     var setItems = function (items) {
-      source.value = items.join(", ");
+      source.value = items.join(pattern ? "\n" : ", ");
       source.dispatchEvent(new Event("input", { bubbles: true }));  // «sin guardar», borradores
       render();
     };
     var render = function () {
-      var items = listItems(source.value);
+      var items = items_(source.value);
       list.textContent = "";
       items.forEach(function (item) {
         var tag = document.createElement("span");
@@ -145,7 +163,7 @@
           remove.textContent = "×";
           remove.setAttribute("aria-label", t("Remove %(name)s", { name: item }));
           remove.addEventListener("click", function () {
-            setItems(listItems(source.value).filter(function (x) { return x !== item; }));
+            setItems(items_(source.value).filter(function (x) { return x !== item; }));
             if (input) input.focus();
           });
           tag.appendChild(remove);
@@ -162,16 +180,18 @@
     hint.hidden = true;
     box.appendChild(hint);
     var filter = function () {
-      var q = input ? input.value.trim().toLowerCase().replace(/^\./, "") : "";
+      var q = input ? (pattern ? input.value.trim() : input.value.trim().toLowerCase().replace(/^\./, "")) : "";
       var shown = 0;
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
         var text = tag.firstChild.textContent;
         // En una de correos lo escrito es un nombre que se busca (admin/suggest.js): las demás no se esconden
-        tag.hidden = !email && Boolean(q) && text.indexOf(q) < 0;
-        tag.classList.toggle("is-match", Boolean(q) && text === q);
+        var found = pattern ? text.toLowerCase().indexOf(q.toLowerCase()) >= 0 : text.indexOf(q) >= 0;
+        tag.hidden = !email && Boolean(q) && !found;
+        var same = pattern ? text.toLowerCase() === q.toLowerCase() : text === q;
+        tag.classList.toggle("is-match", Boolean(q) && same);
         if (!tag.hidden) shown++;
-        if (q && text === q) exact = true;
+        if (q && same) exact = true;
       });
       // En una lista de correos, lo que no es una dirección es un nombre que se busca (admin/suggest.js): sin pista
       hint.hidden = !q || (shown > 0 && !exact) || (email && !exact && !EMAIL_ITEM.test(q));
@@ -181,7 +201,7 @@
     var followers = source.form ? Array.prototype.filter.call(source.form.querySelectorAll("select[data-options-from]"),
       function (s) { return s.dataset.optionsFrom === source.name; }) : [];
     var syncFollowers = function () {
-      var items = listItems(source.value);
+      var items = items_(source.value);
       followers.forEach(function (select) { follow(select, items, numeric); });
     };
     var baseRender = render;
@@ -189,7 +209,7 @@
     // Obligatoria: sin ninguna, no se guarda (el formulario no se envía y se dice por qué en el campo)
     if (source.hasAttribute("data-required") && source.form && input) {
       source.form.addEventListener("submit", function (e) {
-        if (listItems(source.value).length) { input.setCustomValidity(""); return; }
+        if (items_(source.value).length) { input.setCustomValidity(""); return; }
         e.preventDefault();
         e.stopImmediatePropagation();
         input.setCustomValidity(t("Add at least one option."));
@@ -203,12 +223,13 @@
     if (!input) return;
 
     var add = function () {
-      var typed = listItems(input.value);
+      var typed = pattern ? (input.value.trim() ? [input.value.trim()] : []) : listItems(input.value);
       if (!typed.length) { input.value = ""; return; }
       var valid = function (x) {
         if (numeric) return NUMBER_ITEM.test(x);
         if (email) return EMAIL_ITEM.test(x);
         if (network) return NETWORK_ITEM.test(x);
+        if (pattern) return x.length <= 300;
         return telegramChat ? TELEGRAM_CHAT.test(x) : LIST_ITEM.test(x);
       };
       var bad = typed.filter(function (x) { return !valid(x); });
@@ -222,32 +243,33 @@
         return;
       }
       input.setCustomValidity("");
-      var items = listItems(source.value);
+      var items = items_(source.value);
       typed.forEach(function (x) {
         var value = numeric ? String(Number(x)) : x;          // «025» es 25
-        if (items.indexOf(value) < 0) items.push(value);
+        var has = pattern ? items.some(function (y) { return y.toLowerCase() === value.toLowerCase(); }) : items.indexOf(value) >= 0;
+        if (!has) items.push(value);
       });
       if (numeric) items.sort(function (a, b) { return Number(a) - Number(b); });
       input.value = "";
       setItems(items);
     };
     input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); }  // Intro no envía el formulario
+      if (e.key === "Enter" || (e.key === "," && !pattern)) { e.preventDefault(); add(); }  // Intro no envía el formulario
       else if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; filter(); }  // borra el filtro
       else if (e.key === "Backspace" && !input.value) {
-        var items = listItems(source.value);
+        var items = items_(source.value);
         if (items.length) { items.pop(); setItems(items); }
       }
     });
     input.addEventListener("input", function () {
       input.setCustomValidity("");
       // pegar «md, txt log» o escribir un espacio: se añaden (en una de correos, el espacio no: se busca un nombre)
-      if ((email ? /[,;]/ : /[\s,]/).test(input.value)) add();
+      if (!pattern && (email ? /[,;]/ : /[\s,]/).test(input.value)) add();
       else filter();
     });
     // Lo que elige un buscador (admin/suggest.js): se añade como si se hubiera escrito; y si ya está
     input.swAdd = function (value) { input.value = value; add(); input.focus(); };
-    input.swHas = function (value) { return listItems(source.value).indexOf(String(value).toLowerCase()) >= 0; };
+    input.swHas = function (value) { return items_(source.value).indexOf(String(value).toLowerCase()) >= 0; };
     box.addEventListener("click", function (e) { if (e.target === box || e.target === list) input.focus(); });
   });
 
@@ -255,7 +277,7 @@
 
   // Antes de volver a la lista predeterminada, qué se añade y qué se quita. Promesa: true = restablecer
   function confirmReset(source, value) {
-    var listOf = function (text) { return listItems(text, true); };
+    var listOf = function (text) { return source.dataset.list === "pattern" ? patternItems(text) : listItems(text, true); };
     var now = listOf(source.value);
     var wanted = listOf(value);
     var added = wanted.filter(function (x) { return now.indexOf(x) < 0; });

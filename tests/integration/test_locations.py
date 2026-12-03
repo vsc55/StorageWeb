@@ -192,7 +192,7 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     assert "ha fallado: La carpeta no existe en el servidor: sftp://ana@files.example/srv/datos" in page
     (remote / "srv" / "datos").mkdir(parents=True)
     client.post("/admin/storage/srv/test", data={"_csrf": token})
-    assert "funciona: sftp://ana@files.example/srv/datos" in client.get("/admin/storage/srv").get_data(as_text=True)
+    assert "La conexión con «Servidor 2» funciona." in client.get("/admin/storage/srv").get_data(as_text=True)
     backends.clear_clients()
 
 
@@ -432,3 +432,22 @@ def test_personal_folders_in_a_location_made_on_the_web(make_app, s3, nas):
     assert ana.get("/f/home/").status_code == 200
     assert (nas / "homes" / "ana").is_dir()
 
+
+
+def test_try_what_is_written_without_saving(make_app, nas):
+    """«Probar» del formulario: prueba lo escrito sin guardar nada (los secretos vacíos, los guardados), en JSON."""
+    app = make_app(_storage())
+    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    form = {"_csrf": token, "type": "smb", "name": "otro", "label": "Otro", "server": "nas", "share": "files",
+            "path": "sw", "port": "445", "username": "u", "password": "CLAVE"}
+    answer = client.post("/admin/storage/try", data=form, headers=headers).get_json()
+    assert answer["ok"] and "Conecta" in answer["message"]
+    with app.test_request_context():
+        assert all(loc["name"] != "otro" for loc in settings()["storage"]["locations"])       # nada guardado
+    answer = client.post("/admin/storage/try", data={**form, "server": ""}, headers=headers).get_json()
+    assert answer["ok"] is False and answer["message"]
+    # Una guardada: la contraseña vacía es la de antes
+    answer = client.post("/admin/storage/try", data={**form, "name": "nas", "original": "nas", "password": ""},
+                         headers=headers).get_json()
+    assert answer["ok"]

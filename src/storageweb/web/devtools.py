@@ -20,6 +20,8 @@ las pide en ``/_dev/requests``. Y para probar sin montar el escenario a mano:
 * el correo de prueba: las notificaciones no se envían, se guardan y el panel enseña cómo quedarían
   (``/_dev/outbox``); se puede apagar;
 * simular lentitud o un fallo en las siguientes peticiones (``/_dev/simulate``) y adelantar el reloj (``/_dev/clock``);
+* simular vulnerabilidades conocidas (CVE) y versiones nuevas en varias bibliotecas (``/_dev/advisories``): en las
+  comprobaciones que se hagan mientras está encendido y, al momento, en el último resultado guardado (y quitarlas);
 * simular uno o varios proxies inversos delante (``/_dev/proxy``, :class:`_ProxySim`): cada petición llega como si
   pasara por ellos, para probar *Red y HTTPS → Comprobar*, la IP real y los bloqueos sin montar un nginx;
 * lo que corre por detrás (el programador, los trabajos, las tareas) y las cachés del proceso, con un botón para
@@ -87,6 +89,9 @@ _ids = itertools.count(1)
 _lock = threading.Lock()
 _state = {"capture": True, "delay_ms": 0, "status": 0, "times": 0}
 _installed: dict = {}         # lo que se cambió al instalar, para deshacerlo (uninstall, los tests)
+# Vulnerabilidades simuladas: ``on`` las pone en cada comprobación; ``saved``, el último resultado real antes de
+# ponérselas a mano (para quitarlas)
+_adv_sim: dict = {"on": False, "saved": None}
 _profiling = threading.Lock()  # un perfil a la vez (el perfilador de Python es uno por proceso)
 # Ver lo tapado: el código que se escribe en la terminal al arrancar (quien lo lee está delante del servidor)
 _unlock = {"code": "", "fails": 0, "until": 0.0}
@@ -372,6 +377,73 @@ def _install_outbox() -> None:
         original = getattr(module, name)
         _installed.setdefault("patches", []).append((module, name, original))
         setattr(module, name, _capturing(name.replace("send_", "") if module is channels else "m365", original, keep))
+
+
+# --------------------------------------------------------------------------- vulnerabilidades simuladas
+
+# Varias bibliotecas, de orígenes distintos (lo que pide StorageWeb, un extra, una dependencia de otra, una de
+# JavaScript), cada una con una gravedad: para ver la página, el árbol, el diagrama, el Resumen y el modal con CVE
+_SIM_PICKS = ("required", "optional", "other", "javascript", "other")
+_SIM_GRADES = (("critical", 9.8), ("high", 8.1), ("moderate", 5.3), ("low", 3.1), ("high", 7.5))
+SIM_NEWER = 4             # las bibliotecas con una versión nueva inventada (otras que las de las vulnerabilidades)
+
+
+def _bumped(version: str) -> str:
+    """La versión siguiente a ``version`` (su última parte numérica, uno más; lo de detrás, fuera): la «más nueva»
+    inventada. ``2.9.0.post0`` → ``2.9.1``."""
+    parts = str(version or "0").split(".")
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i].isdigit():
+            return ".".join([*parts[:i], str(int(parts[i]) + 1)])
+    return f"{version}.1"
+
+
+def _pick(rows: list[dict], taken: list[dict]) -> list[dict]:
+    """Una biblioteca de cada origen de ``_SIM_PICKS`` (una dependencia de otra, de las que alguien pide), sin repetir
+    ninguna de ``taken``."""
+    chosen: list[dict] = []
+    for group in _SIM_PICKS:
+        found = next((r for r in rows if r.get("group") == group and r not in chosen and r not in taken
+                      and (group != "other" or r.get("required_by"))), None)
+        if found is not None:
+            chosen.append(found)
+    return chosen
+
+
+def _with_fake_vulns(result: dict) -> dict:
+    """Una copia de un resultado de la comprobación con vulnerabilidades (``SIM-…``, con su CVE) y versiones nuevas
+    inventadas, cada cosa en varias bibliotecas de orígenes distintos, y sus cifras rehechas (``advisories.totals``)."""
+    from ..core import advisories  # noqa: PLC0415
+    rows = [dict(r, vulns=list(r.get("vulns") or [])) for r in result.get("rows") or []]
+    chosen = _pick(rows, [])
+    # Versiones nuevas en otras (con la página de esa versión, como las de verdad)
+    for row in _pick(rows, chosen)[:SIM_NEWER]:
+        row["latest"] = _bumped(row.get("installed"))
+        row["state"] = "behind"
+        row["url"] = advisories.project_url(row.get("ecosystem", ""), row.get("name", ""), row["latest"])
+    for n, row in enumerate(chosen):
+        severity, score = _SIM_GRADES[n % len(_SIM_GRADES)]
+        cve = f"CVE-2026-9{n:04d}"
+        row["vulns"].append({"id": f"SIM-2026-{n + 1:04d}", "url": "https://osv.dev/", "aliases": [cve],
+                             "cve": cve, "cve_url": advisories.cve_url(cve),
+                             "severity": severity, "score": score, "published": True,
+                             "summary": "Vulnerabilidad simulada (herramientas de desarrollo)"})
+        row["risk"] = advisories.RATINGS.index(severity) * 1000 + len(row["vulns"])
+    rows.sort(key=lambda r: (not r["vulns"], r.get("state") != "behind", str(r.get("name")).lower()))
+    return {**result, "rows": rows, "vulns_ok": True, "vulns_error": "", **advisories.totals(rows)}
+
+
+def _install_advisories_sim() -> None:
+    """Con el simulador encendido, cada comprobación (el botón y la tarea) sale con las vulnerabilidades inventadas."""
+    from ..core import advisories  # noqa: PLC0415
+    original = advisories.check
+
+    def check(*args, **kwargs):
+        result = original(*args, **kwargs)
+        return _with_fake_vulns(result) if _adv_sim["on"] else result
+
+    _installed.setdefault("patches", []).append((advisories, "check", original))
+    advisories.check = check
 
 
 # --------------------------------------------------------------------------- antes y después de cada petición
@@ -678,7 +750,8 @@ def page_info() -> dict:
     data["profiling"] = bool(notes and notes.get("profiler"))
     data["dev"] = {"capture": _state["capture"], "simulate": dict(_state), "clock_days": clock.offset().days,
                    "proxy": {"on": _proxy_sim["on"], "count": len(_proxy_sim["proxies"]), "behind": _proxy_sim["behind"]},
-                   "outbox": len(_outbox), "unmasked_until": _unmasked_until()}
+                   "outbox": len(_outbox), "unmasked_until": _unmasked_until(),
+                   "advisories": {"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None}}
     return data
 
 
@@ -744,6 +817,29 @@ def simulate():
         _state["status"] = int(body.get("status") or 0) if int(body.get("status") or 0) in (400, 403, 404, 409, 500, 502, 503) else 0
         _state["times"] = max(0, min(int(body.get("times") or 0), 20))
     return jsonify(simulate=dict(_state))
+
+
+@bp.post("/_dev/advisories")
+def advisories_sim():
+    """Vulnerabilidades simuladas: ``{"on": bool}`` en las comprobaciones siguientes; ``{"apply": true}`` las pone ya en
+    el último resultado guardado (se guarda el real); ``{"apply": false}`` lo devuelve como era."""
+    from ..core import advisories, maintenance  # noqa: PLC0415
+    from .context import get_db  # noqa: PLC0415
+    body = request.get_json(silent=True) or {}
+    if "on" in body:
+        _adv_sim["on"] = bool(body["on"])
+    if "apply" in body:
+        conn = get_db()
+        last = maintenance.state(conn).get(advisories.STATE_KEY)
+        if body["apply"] and last:
+            if _adv_sim["saved"] is None:
+                _adv_sim["saved"] = last
+            maintenance.put_state(conn, advisories.STATE_KEY, _with_fake_vulns(_adv_sim["saved"]))
+        elif not body["apply"] and _adv_sim["saved"] is not None:
+            maintenance.put_state(conn, advisories.STATE_KEY, _adv_sim["saved"])
+            _adv_sim["saved"] = None
+        conn.commit()
+    return jsonify(advisories={"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None})
 
 
 @bp.route("/_dev/proxy", methods=["GET", "POST"])
@@ -1186,6 +1282,7 @@ def init_devtools(app: Flask) -> None:
         logging.getLogger("storageweb").setLevel(logging.INFO)
     _installed.update(handler=handler)
     _install_outbox()
+    _install_advisories_sim()
     app.register_blueprint(bp)
     # El simulador de proxies, el primero de todos (antes que el filtro de cabeceras de verdad, si lo hay)
     sim = _ProxySim(app.wsgi_app, bool(app.config["SW"]["server"]["behind_proxy"]))
@@ -1229,6 +1326,7 @@ def uninstall() -> None:
         logging.getLogger().removeHandler(handler)
     clock.set_offset(timedelta(0))
     _state.update(capture=True, delay_ms=0, status=0, times=0)
+    _adv_sim.update(on=False, saved=None)
     _proxy_sim.clear()
     _proxy_sim.update(_PROXY_DEFAULT, proxies=[dict(p) for p in _PROXY_DEFAULT["proxies"]])
     _unlock.update(code="", fails=0, until=0.0)

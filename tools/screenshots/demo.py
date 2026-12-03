@@ -710,7 +710,7 @@ def _demo_links(app, conn, runtime, ids) -> None:
 
 # Una biblioteca y un aviso INVENTADOS (nunca se le atribuye un fallo a una biblioteca de verdad): lo que se ve en
 # Seguridad → Vulnerabilidades. Las de verdad salen al día y sin avisos.
-FAKE_LIBRARY = {"name": "visor-pdf-ejemplo", "ecosystem": "PyPI", "installed": "2.4.1", "group": "pdf"}
+FAKE_LIBRARY = {"name": "visor-pdf-ejemplo", "ecosystem": "PyPI", "installed": "2.4.1", "group": "other", "required_by": ["storageweb-pdf"]}
 FAKE_ADVISORY = {"id": "GHSA-demo-ejem-plo1", "aliases": ["CVE-2026-00000"],
                  "summary": "Lectura de archivos fuera de la carpeta al abrir un PDF preparado (ejemplo inventado)",
                  "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"}]}

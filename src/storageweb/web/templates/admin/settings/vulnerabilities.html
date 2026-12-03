@@ -1,9 +1,7 @@
 {% extends "admin/settings/_layout.html" %}
 {% block section %}
 {# Seguridad → Vulnerabilidades: la comprobación de las bibliotecas (botón, barra de progreso y resultado:
-   _advisories.html, admin/advisories.js). Cada cuánto se hace sola, en Sistema → Mantenimiento → Programación #}
+   _advisories.html, admin/advisories.js). Cada cuánto se hace sola, bajo el botón (Sistema → Mantenimiento → Programación) #}
 {% include "admin/settings/_advisories.html" %}
-<p class="muted small section-gap">{{ _("How often it is checked by itself (or only with the button): in") }}
-  <a data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check">{{ _("Maintenance → Schedule") }}</a>.</p>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/advisories.js') }}"></script>{% endblock %}

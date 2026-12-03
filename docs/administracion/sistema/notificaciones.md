@@ -184,7 +184,11 @@ def valido(secreto: str, cabeceras, cuerpo: bytes) -> bool:
 
 ## Qué se avisa
 
-La pestaña **Qué se avisa** es una matriz: una fila por aviso y una columna por canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie. Un canal apagado no envía nada aunque esté marcado.
+La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por aviso con **un chip por canal**: encendido, ese aviso va por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada aviso va a todos los canales o a ninguno).
+
+- Un aviso que no va como de serie lleva la **raya de color** a la izquierda y **↺** para volver a su valor de serie.
+- *Todos a todos* y *Ninguno*, junto al nombre de cada grupo, encienden o apagan todos los chips del grupo.
+- Un canal apagado no envía nada aunque esté marcado: su chip sale con el borde discontinuo y, si un aviso solo está marcado en canales apagados, la fila avisa de que **no llega a nadie**.
 
 ![Sistema → Notificaciones → Qué se avisa: la matriz de avisos por canal, agrupados en Seguridad, Cuentas y Sistema](../../img/admin/notificaciones.webp)
 

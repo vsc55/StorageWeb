@@ -37,9 +37,12 @@ flowchart LR
 """
 
 
+_CHECKS = []      # cuántas comprobaciones lleva (la segunda trae una vulnerabilidad)
+
+
 def _slow_check(rows, timeout=None, progress=None):
     """La comprobación de vulnerabilidades sin salir a internet: avanza por sus fases despacio (para ver la barra y
-    dejarla en segundo plano) y devuelve dos bibliotecas, para ordenar la tabla."""
+    dejarla en segundo plano) y devuelve dos bibliotecas: zeta la pide StorageWeb y pide alfa (las dependencias)."""
     import time
     for done in range(4):
         progress("versions", done, 3)
@@ -47,16 +50,23 @@ def _slow_check(rows, timeout=None, progress=None):
     progress("vulnerabilities", 0, 1)
     time.sleep(0.4)
     progress("details", 1, 1)
+    _CHECKS.append(1)
     row = {"ecosystem": "PyPI", "kind": "Python", "group": "other", "latest": "", "state": "unknown", "url": "",
            "error": "", "vulns": [], "risk": 0}
+    # La segunda vez, alfa con una vulnerabilidad (inventada): el modal se queda con el resultado y el diagrama la marca
+    vulns = [] if len(_CHECKS) == 1 else [{"id": "GHSA-prue-ba00-0001", "url": "https://osv.dev/", "aliases": [],
+                                           "cve": "CVE-2026-00001", "cve_url": "https://www.cve.org/CVERecord?id=CVE-2026-00001",
+                                           "severity": "high", "score": 8.1, "published": True, "summary": "Inventada"}]
     return {"at": "2026-11-21T10:00:00+00:00", "checked": 2, "behind": 0, "vulns_ok": True, "vulns_error": "",
-            "vuln_asked": 2, "vuln_total": 0, "vuln_packages": 0, "worst": "",
-            "rows": [{**row, "name": "zeta", "installed": "1.10.0"}, {**row, "name": "alfa", "installed": "1.9.0"}]}
+            "vuln_asked": 2, "vuln_total": len(vulns), "vuln_packages": int(bool(vulns)), "worst": "high" if vulns else "",
+            "rows": [{**row, "name": "zeta", "installed": "1.10.0", "group": "required", "required_by": []},
+                     {**row, "name": "alfa", "installed": "1.9.0", "required_by": ["zeta"], "vulns": vulns}]}
 
 
 def test_in_a_real_browser(make_app, home, monkeypatch):
     assert NODE and BROWSER, "STORAGEWEB_REQUIRE_BROWSER=1 pero no hay Node 18+ o un navegador"
     from storageweb.core import advisories
+    _CHECKS.clear()
     monkeypatch.setattr(advisories, "check", _slow_check)
     # Entra ID con el directorio simulado: Personas → Importar busca mientras se escribe
     from storageweb.providers.entra import directory as entra_directory

@@ -25,6 +25,7 @@ class Field:
     words: str = ""
     form: object = None  # valor → texto del formulario, si no basta con el general (form_value)
     managed: bool = False  # lo escribe StorageWeb, no la persona: en la web, solo lectura (sin «cambiado» ni Restablecer)
+    tip: object = None     # cómo se ve y se usa en su página (solo en la ⓘ: la referencia habla de config.json)
 
 
 FIELDS: dict[str, Field] = {
@@ -156,7 +157,7 @@ FIELDS: dict[str, Field] = {
         words="compartidas crear shares"),
     "storage.show_hidden": Field(
         doc="Mostrar en la web los archivos y carpetas que empiezan por punto. La unidad de red (WebDAV) los muestra siempre.",
-        label=_l("Show hidden files"),
+        label=_l("Show hidden files on the web"),
         page="files",
         words="ocultos punto hidden dotfiles"),
     "storage.quota_warn_percent": Field(
@@ -232,7 +233,8 @@ FIELDS: dict[str, Field] = {
             "los clientes.",
         label=_l("Hidden for everyone"),
         page="files",
-        words="ocultar ocultos patrones ignorar gitignore excluir hidden"),
+        words="ocultar ocultos patrones ignorar gitignore excluir hidden",
+        form=lambda value: "\n".join(value or ())),          # un patrón por línea (la lista de etiquetas data-list="pattern")
     "storage.home_quota_mb": Field(
         doc="Cuota por defecto de las **carpetas personales**, en MB; `0` = sin cuota. Cada usuario puede tener otra "
             "en su ficha, y cada grupo una para sus miembros (`storage.group_quotas`).",
@@ -1052,6 +1054,9 @@ FIELDS: dict[str, Field] = {
             "`{\"ip_banned\": [\"email\", \"teams\"], \"user_created\": []}`. Los avisos y a dónde van de serie, "
             "en la guía de Notificaciones.",
         label=_l("What is notified, and where"),
+        tip=_l("A chip with a dashed border is a channel that is off: it sends nothing. If it is marked (in blue), that "
+               "notification will start arriving there as soon as the channel is turned on. «All to all» and «None» mark "
+               "or unmark every channel of the group, also those that are off."),
         page="notifications",
         words="notificaciones eventos avisos matriz canales qué se avisa"),
     "notifications.personal": Field(

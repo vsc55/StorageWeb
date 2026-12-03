@@ -381,7 +381,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
         saved = runtime().overrides(get_db())
         assert saved["app_name"] == "Desde la web" and saved["security"] == {"lockout_minutes": 30}
     html = client.get("/admin/settings/general").get_data(as_text=True)
-    assert 'value="app_name"' in html and "Restablecer" in html and "modificado" in html
+    assert 'value="app_name"' in html and 'class="mod-bar"' in html and "Cambiado · de serie: StorageWeb" in html
     assert "Volver al valor predeterminado: StorageWeb" in html
     html = client.get("/admin/settings/system").get_data(as_text=True)
     # Lista de Información: la etiqueta del campo y, al lado, su ruta

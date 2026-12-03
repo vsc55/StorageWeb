@@ -13,6 +13,29 @@
 .link-btn { border: 0; background: none; padding: 0; color: var(--primary); cursor: pointer; font: inherit; min-height: 0; }
 .link-btn:hover { text-decoration: underline; }
 .link-btn.small { font-size: 12px; }
+/* Campo cambiado o bloqueado (la macro origin de admin/settings/_macros.html): una raya a la izquierda del campo —de
+   color si se cambió en la web, gris discontinua si lo fija config.json o el entorno— y, al final de la línea de su
+   título, ↺ (volver al de serie), la papelera de un secreto o el candado. La raya tiene su texto al pasar el ratón;
+   al pulsar ↺ (aún sin guardar) se va con él, y Descartar la devuelve */
+label:has(.mod-bar) { position: relative; }
+.mod-bar { position: absolute; left: -16px; top: 0; bottom: 0; width: 10px; cursor: help;
+  background: linear-gradient(to right, transparent 4px, var(--primary) 4px, var(--primary) 7px, transparent 7px); }
+.mod-bar.is-lock { cursor: default;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 9px) 4px 0 / 3px 100% no-repeat; }
+label:has(.js-reset-field[data-sw-reset-pending]) .mod-bar { display: none; }
+.label-row:has(.mod-actions) { display: flex; flex-wrap: nowrap; }   /* un título largo se parte; ⓘ ↺ no bajan */
+.mod-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+label.check > span:has(.mod-actions) { flex: 1; }
+label.check .mod-actions { float: right; margin-left: 8px; }
+.mod-reset { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-height: 0;
+  padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .6; }
+.mod-reset:hover, .mod-reset:focus-visible, label:hover .mod-reset, tr:hover .mod-reset { opacity: 1; color: var(--primary);
+  background: var(--primary-soft); }
+.mod-reset.is-danger, label:hover .mod-reset.is-danger { color: var(--danger); background: transparent; }
+.mod-reset.is-danger:hover, .mod-reset.is-danger:focus-visible { background: var(--err-bg); }
+@media (hover: none) { .mod-reset { opacity: 1; } }
+/* En una tabla (Mantenimiento → Programación, Información → Ajustes): la raya en la primera celda de la fila */
+tr:has(.mod-reset:not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
 .field-error { display: block; color: var(--danger); font-size: 12px; }
 /* inicio de sesión: tarjetas por método */
@@ -247,3 +270,98 @@
    las dos se envían y se guardan, así cambiar de sitio no pierde la otra */
 .form-grid:has(select[name="home_location"] option[value=""]:checked) .home-for-location,
 .form-grid:has(select[name="home_location"] option:not([value=""]):checked) .home-for-disk { display: none; }
+
+/* ⓘ de cada ajuste (static/js/admin/field-info.js, admin/settings/_field_info.html): la ficha en una ventana junto al
+   botón (.fi-pop) o en un panel fijo a la derecha (.fi-panel, con el contenido apartado y el campo marcado) */
+.mod-reset.is-info:hover, .mod-reset.is-info:focus-visible { color: var(--primary); }
+.fi-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; display: flex;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.fi-dialog:not([open]) { display: none; }
+.fi-dialog::backdrop { background: var(--backdrop); }
+.fi-panel { position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex;
+  border-left: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+/* Solo en pantallas anchas aparta el contenido; en las demás va encima (si no, el formulario queda en columnas de
+   pocas letras) */
+@media (min-width: 1500px) { .fi-panel { box-shadow: none; } body.fi-panel-open .app-main { margin-right: 460px; } }
+.is-fi-target { outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 6px; }
+.fi { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--fg); font-size: 13.5px; }
+.fi:focus { outline: none; }
+.fi-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 12px 10px 16px; }
+.fi-icon { color: var(--primary); margin-top: 3px; flex: none; }
+.fi-title-box { flex: 1; min-width: 0; }
+.fi-title { margin: 0; font-size: 15px; font-weight: 600; }
+.fi-path { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.fi-path code { font-size: 12px; overflow-wrap: anywhere; }
+.fi-body { flex: 1; overflow-y: auto; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.fi-doc p { margin: 0 0 6px; line-height: 1.5; }
+.fi-doc p:last-child { margin-bottom: 0; }
+.fi-tip { padding: 8px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--fg); font-size: 13px; line-height: 1.45; }
+.fi-tip strong { display: block; font-size: 12px; color: var(--primary-ink); margin-bottom: 2px; }
+.fi-tip p { margin: 0; }
+.fi-facts { display: grid; grid-template-columns: 90px 1fr; margin: 0; border-top: 1px solid var(--line-soft); }
+.fi-facts dt { color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.fi-facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center;
+  gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.fi-facts .pill { margin-left: 0; }
+/* Los valores que admite (diseño A): se escribe | qué es (y su ayuda) | ● ahora y ↺ de serie; la fila de ahora, teñida */
+.fi-facts dd.fi-values-dd { display: block; }
+.fi-vt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fi-vt th { padding: 2px 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); }
+.fi-vt td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.fi-vt td:first-child { white-space: nowrap; }
+.fi-vt code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-head); }
+.fi-vt small { display: block; color: var(--muted); font-size: 11.5px; }
+.fi-vt tr.is-now td { background: var(--primary-soft); }
+.fi-vt-ic { width: 1%; white-space: nowrap; text-align: right; }
+.fi-now { color: var(--primary); font-size: 13px; line-height: 1; }
+.fi-def { color: var(--muted); vertical-align: -3px; margin-left: 4px; }
+.fi-legend { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fi-lock { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-head); font-size: 12.5px; line-height: 1.45; }
+.fi-sub { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.fi-note { margin: 0; }
+.fi-tabs { align-self: flex-start; }
+.fi-code { position: relative; }
+.fi-code pre.code { margin: 0; padding-right: 40px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.fi-code .mod-reset { position: absolute; top: 6px; right: 6px; }
+.fi-tab { display: flex; flex-direction: column; gap: 6px; }
+.fi-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
+.fi-foot a { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Ajustes sí/no (un label.check con su casilla del ajuste, input[data-field]): una fila a todo el ancho con el texto
+   y su ayuda a la izquierda y ⓘ ↺ y un interruptor a la derecha (la casilla de siempre, dibujada como interruptor:
+   el formulario, el teclado y los lectores de pantalla la ven igual). Las filas seguidas de una rejilla forman una
+   lista. La raya de cambiado o bloqueado, dentro del borde izquierdo de la fila */
+label.check:has(> input[type=checkbox][data-field]) { grid-column: 1 / -1; display: flex; flex-direction: row;
+  align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--fg); font-size: 14px; position: relative; cursor: pointer; }
+label.check:has(> input[type=checkbox][data-field]) > span:not(.mod-actions, .mod-bar, .sr-only, .field-anchor) {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+label.check:has(> input[type=checkbox][data-field]) > span > :is(small, .muted, .small) { display: block; }
+label.check:has(> input[type=checkbox][data-field]) > .mod-actions { float: none; order: 2; margin-left: 0; flex: none; }
+label.check:has(> input[type=checkbox][data-field]) > .field-anchor { position: absolute; }
+label.check:has(> input[type=checkbox][data-field]) .mod-bar { left: -1px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 2px 2px 0;
+  background: var(--primary); }
+label.check:has(> input[type=checkbox][data-field]) .mod-bar.is-lock { background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 7px); }
+.form-grid > label.check:has(> input[type=checkbox][data-field]) + label.check:has(> input[type=checkbox][data-field]) {
+  margin-top: -15px; border-top-left-radius: 0; border-top-right-radius: 0; }
+/* Un grupo de casillas de un mismo ajuste (los tipos de carácter, los avisos personales que se ofrecen): una lista */
+:is(.inline, .notify-group):has(> label.check > input[type=checkbox][data-field]) { flex-direction: column;
+  align-items: stretch; gap: 0; }
+.notify-offer .notify-group > label.check:first-of-type { margin-top: 10px; }
+:is(.inline, .notify-group) > label.check:has(> input[type=checkbox][data-field]) + label.check:has(> input[type=checkbox][data-field]) {
+  margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
+:is(.form-grid, .inline, .notify-group) > label.check:has(> input[type=checkbox][data-field]):has(+ label.check > input[type=checkbox][data-field]) {
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* El interruptor */
+label.check > input[type=checkbox][data-field] { order: 3; flex: none; appearance: none; -webkit-appearance: none;
+  width: 38px; height: 22px; margin: 0 0 0 auto; border-radius: 999px; cursor: pointer; transition: background-color .15s;
+  background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
+label.check > input[type=checkbox][data-field]:checked {
+  background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
+label.check > input[type=checkbox][data-field]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+label.check > input[type=checkbox][data-field]:disabled { cursor: not-allowed; opacity: .5; }
+label.check:has(> input[type=checkbox][data-field]:disabled) { cursor: default; }
+/* Depende de otro (data-needs, admin/forms.js): apagado el otro, atenuada, sin poder cambiarla y diciendo por qué */
+label.check.is-needs-off { opacity: .6; cursor: not-allowed; }
+label.check.is-needs-off > input { pointer-events: none; }
+.needs-note { flex-basis: 100%; font-size: 12px; color: var(--muted); }

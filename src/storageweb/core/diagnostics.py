@@ -231,16 +231,19 @@ def components() -> dict:
     dist_version = _installed(DISTRIBUTION)
     stale = bool(dist_version) and dist_version != __version__
     if not requires:
-        return {"found": False, "required": [], "optional": [], "missing": 0, "dist_version": dist_version,
-                "stale": stale}
-    required, optional = [], []
+        return {"found": False, "required": [], "optional": [], "tools": [], "missing": 0,
+                "dist_version": dist_version, "stale": stale}
+    required, optional, tools = [], [], []
     for line in requires:
         match = REQUIREMENT_RE.match(line)
         if not match:
             continue
         name, spec, marker = match.group(1), match.group(2).strip(), match.group(3) or ""
         extra, applies = _marker(marker)
-        if not applies or extra in _TOOL_EXTRAS:
+        if not applies:
+            continue
+        if extra in _TOOL_EXTRAS:            # no son del servidor: solo su nombre (el origen en Vulnerabilidades)
+            tools.append(name)
             continue
         have = _installed(name)
         row = {"name": name, "spec": spec, "installed": have, "status": "ok" if have else "missing",
@@ -253,7 +256,7 @@ def components() -> dict:
             required.append(row)
     required.sort(key=lambda r: (r["status"] == "ok", r["name"].lower()))
     optional.sort(key=lambda r: (r["extra"], r["name"].lower()))
-    return {"found": True, "required": required, "optional": optional,
+    return {"found": True, "required": required, "optional": optional, "tools": tools,
             "missing": sum(1 for r in required if r["status"] == "missing"), "dist_version": dist_version,
             "stale": stale}
 

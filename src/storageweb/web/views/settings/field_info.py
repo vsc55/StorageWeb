@@ -1,0 +1,86 @@
+"""La ⓘ de cada ajuste (la macro ``origin`` de ``admin/settings/_macros.html``): qué hace, su valor de ahora y el de
+serie, de dónde sale, y cómo fijarlo fuera de la web —config.json, variable de entorno, Docker Compose— con el valor
+de ahora ya puesto (``settings/snippets.py``). Un trozo de HTML que ``static/js/admin/field-info.js`` enseña en una
+ventana junto al campo o en un panel a la derecha. Un secreto nunca vuelve: solo si está guardado."""
+from __future__ import annotations
+
+import os
+
+from flask import abort, render_template, request
+from markupsafe import Markup
+
+from ....core import markdown
+from ....i18n import _
+from ....settings import fields, snippets
+from ....settings.env import env_name, setting_paths
+from ....settings.layers import get_path
+from ... import nav
+from ...context import get_db, runtime, settings
+from ...guards import admin_required
+from . import bp
+
+REFERENCE = nav.DOCS_URL + "referencia/configuracion/"
+
+
+def _events_shape(value, default) -> dict:
+    """Qué se avisa: cada aviso (la clave; ● si va distinto de su valor de serie) y los canales que puede llevar."""
+    from ....core.notify.channels import CHANNELS  # noqa: PLC0415
+    from ....core.notify.events import ADMIN, CHANNEL_LABELS  # noqa: PLC0415
+    value = value or {}
+    keys = [{"value": e.key, "text": str(e.label), "help": str(e.hint or ""), "now": e.key in value,
+             "default": False} for e in ADMIN]
+    values = [{"value": c, "text": str(CHANNEL_LABELS[c]), "help": "", "now": False, "default": False} for c in CHANNELS]
+    return {"keys": keys, "values": values,
+            "note": _("Each notification takes a list of channels; only those that differ from the default are kept "
+                      "(the default: every channel or none). ● = it has its own value now.")}
+
+
+# Los ajustes que son un objeto: el formulario no dice qué claves y valores admiten; aquí, quien los conoce
+SHAPES = {"notifications.events": _events_shape}
+
+
+def _kind_text(path: str, value) -> str:
+    if fields.is_secret(path):
+        return _("Secret text: it is kept encrypted and never shown again")
+    return {"bool": _("On or off"), "number": _("A number"), "text": _("Text"),
+            "list": _("A list (in the environment, as JSON)"),
+            "object": _("A set of values (in the environment, as JSON)")}[snippets.kind(value)]
+
+
+def _env_set(path: str) -> str:
+    """La variable que lo fija de verdad (un nombre corto de Docker o el largo)."""
+    for name in (*snippets.aliases(path), env_name(path)):
+        if name in os.environ:
+            return name
+    return env_name(path)
+
+
+@bp.route("/field-info")
+@admin_required
+def field_info():
+    path = request.args.get("path", "")
+    info = fields.field(path)
+    if info is None or path not in setting_paths():
+        abort(404)
+    cfg = settings()
+    value = get_path(cfg, path)
+    default = get_path(runtime().defaults(), path)
+    secret = fields.is_secret(path)
+    origin = runtime().lock_of(path) or runtime().origins(get_db(), cfg).get(path)
+    shown = "enc:v1:…" if secret else value            # el secreto nunca: lo que hay que poner, cifrado
+    tabs = {"config": snippets.config_json(path, shown), "env": snippets.env_line(path, shown),
+            "docker": snippets.compose(path, shown)}
+    order = ("env", "config", "docker") if origin == "env" else ("config", "env", "docker")
+    page = nav.PAGES.get(fields.page_of(path))
+    zone = nav.ZONE_OF.get(page.key) if page else None
+    return render_template(
+        "admin/settings/_field_info.html", path=path, label=fields.label(path),
+        doc=Markup(markdown.render(info.doc).html), tip=str(info.tip) if info.tip else "",
+        now=(_("saved") if value else _("empty")) if secret else fields.display(path, value),
+        default=fields.display(path, default) if default is not None else "",
+        default_form="" if secret or default is None else str(fields.form_value(path, default)),
+        shape=SHAPES[path](value, default) if path in SHAPES else None,
+        origin=origin, env_var=_env_set(path) if origin == "env" else "", config_file=str(runtime().cfg_path),
+        kind=_kind_text(path, value), where=f"{zone.label} → {page.label}" if page and zone else "",
+        tabs=[(key, tabs[key]) for key in order], secret=secret, aliases=snippets.aliases(path),
+        long_name=env_name(path), reference=REFERENCE)

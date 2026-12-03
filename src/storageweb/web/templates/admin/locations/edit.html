@@ -1,16 +1,19 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card with context %}
+{% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import type_tile, test_badge, space_box, use_link, test_button, mode_badge, mode_dialog,
     reactivate_button with context %}
 {# Formulario genérico: las opciones, etiquetas y ayudas salen del esquema del tipo (schema), que
    declara su backend en core/backends/<tipo>.py. Un tipo nuevo no necesita tocar esta plantilla. #}
+{# ⓘ de un campo: la misma macro que en los ajustes, sin raya ni ↺ (una ubicación se guarda entera) y con su ficha #}
+{% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, option=name, name=original or '')) }}{%- endmacro %}
 {% macro option_field(o) -%}
 {% set value = loc[o.name] %}
 {% if o.kind == 'bool' %}
-<label class="check span2 loc-check"><input type="checkbox" name="{{ o.name }}" {% if value %}checked{% endif %}>
-  <span>{{ o.label }}{% if o.help %}<small class="muted">{{ o.help }}</small>{% endif %}</span></label>
+<label class="check span2 loc-check"><input type="checkbox" name="{{ o.name }}" data-field="storage.locations[].{{ o.name }}" {% if value %}checked{% endif %}>
+  <span>{{ o.label }} {{ fi(o.name) }}{% if o.help %}<small class="muted">{{ o.help }}</small>{% endif %}</span></label>
 {% else %}
-<label><span class="label-row">{{ o.label }}</span>
+<label><span class="label-row">{{ o.label }} {{ fi(o.name) }}</span>
   {% if o.kind == 'secret' %}
   <input type="password" name="{{ o.name }}" value="" autocomplete="new-password"
          placeholder="{{ _('•••••••• (saved)') if has_secret[o.name] else o.placeholder }}">
@@ -52,18 +55,19 @@
   <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="type" value="{{ loc.type }}">
+  <input type="hidden" name="original" value="{{ original or '' }}">
   <div class="card form-grid">
-    <label><span class="label-row">{{ _("Label") }}</span>
+    <label><span class="label-row">{{ _("Label") }} {{ fi('label') }}</span>
       <input type="text" name="label" value="{{ loc.label }}" placeholder="{{ schema.label_placeholder }}"></label>
-    <label><span class="label-row">{{ _("Name") }}</span>
+    <label><span class="label-row">{{ _("Name") }} {{ fi('name') }}</span>
       <input type="text" name="name" value="{{ loc.name }}" required pattern="[A-Za-z0-9_\-]+" maxlength="64" placeholder="{{ schema.name_placeholder }}"{% if original %} readonly{% endif %}>
       <small class="muted">{{ _("Letters, digits, _ and -. It cannot be changed later: folders refer to it.") }}</small></label>
-    <label class="check span2 loc-check"><input type="checkbox" name="quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
-      <span>{{ _("Does not count for the quota") }}
+    <label class="check span2 loc-check"><input type="checkbox" name="quota_exempt" data-field="storage.locations[].quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
+      <span>{{ _("Does not count for the quota") }} {{ fi('quota_exempt') }}
         <small class="muted">{{ _("Its folders have no quota (a bucket the provider already limits, a NAS with its own quotas) and their usage is not measured.") }}</small></span></label>
     {% if schema.windows_option %}
-    <label class="check span2 loc-check"><input type="checkbox" name="windows_server" {% if loc.windows_server %}checked{% endif %}>
-      <span>{{ _("The server is Windows") }}
+    <label class="check span2 loc-check"><input type="checkbox" name="windows_server" data-field="storage.locations[].windows_server" {% if loc.windows_server %}checked{% endif %}>
+      <span>{{ _("The server is Windows") }} {{ fi('windows_server') }}
         <small class="muted">{{ _("Rejects the names Windows does not take as they are (ending in a dot or a space, with «:» or devices such as CON): there they would open another file, bypassing «Hidden for everyone», or hang the request. Leave it unchecked for Linux servers, where those are valid names.") }}</small></span></label>
     {% endif %}
   </div>
@@ -113,13 +117,17 @@
     <span class="loc-aside-row"><strong>{{ _("Last test") }}</strong>{{ test_badge(test) }}</span>
     {% if test %}<span class="muted small">{{ test.at|datetime }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if test.by == 'task' %} · {{ _("by the maintenance tasks") }}{% endif %}</span>{% endif %}
     {% if test and not test.ok %}<span class="small text-danger">{{ test.error }}</span>{% endif %}
-    {# Guardar va aquí, no en una barra abajo (no es una página de ajustes: sin data-watch ni borradores). Al crear,
-       «Guardar y probar» (un solo botón de guardar); al editar, «Probar ahora» lo guardado y, con cambios sin guardar
-       (admin/location-form.js marca .is-changed), «Guardar y probar» y «Descartar» en su lugar #}
+    {# Guardar va aquí, no en una barra abajo (no es una página de ajustes: sin data-watch ni borradores). Al crear o
+       con cambios sin guardar (admin/location-form.js marca .is-changed): «Probar» lo escrito (sin guardar,
+       locations.try_draft) y «Guardar», que el JS solo activa cuando esa prueba pasa con lo que hay escrito (al
+       guardar se vuelve a probar y queda como última prueba); al editar sin cambios, «Probar ahora» lo guardado #}
+    <p class="small loc-try-result" role="status" hidden></p>
     <div class="loc-buttons">
     {% if not locked_message %}
     <span class="loc-buttons-row{% if original %} is-when-changed{% endif %}">
-      <button class="btn btn-small btn-primary" type="submit" form="loc-form" name="then" value="test"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save and test") }}</button>
+      <button class="btn btn-small" type="button" data-loc-try="{{ url_for('locations.try_draft') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Test") }}</button>
+      <button class="btn btn-small btn-primary" type="submit" form="loc-form" name="then" value="test" data-loc-save
+              data-locked-title="{{ _('Test it first: Save is enabled when the test passes.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
       {% if original %}<button class="btn btn-small btn-ghost" type="reset" form="loc-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Discard") }}</button>{% endif %}
     </span>
     {% endif %}

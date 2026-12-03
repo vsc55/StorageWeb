@@ -416,15 +416,10 @@
       }
       setTimeout(function () {  // el formulario vuelve a sus valores al terminar el evento
         restoreRows(form);   // las filas quitadas vuelven y las añadidas se van
-        // Los Restablecer pendientes también se deshacen: vuelven su etiqueta («modificado») y su botón
+        // Los Restablecer pendientes también se deshacen: vuelven su botón y la raya de «cambiado» (CSS)
         form.querySelectorAll("[data-sw-reset-pending]").forEach(function (b) {
           b.hidden = false;
           b.removeAttribute("data-sw-reset-pending");
-          var badge = b.previousElementSibling;
-          if (badge && badge.hasAttribute("data-sw-text")) {
-            badge.textContent = badge.getAttribute("data-sw-text");
-            badge.classList.remove("origin-pending");
-          }
         });
         renderLists(form);
         refresh();
@@ -462,6 +457,78 @@
     } catch (e) { /* nada */ }
   });
   renderBars();
+
+  // Un <label> sin «for» se asocia con su primer control, y ⓘ y ↺ (la macro origin, en la línea del título) van antes
+  // que el campo: el label sería de ese botón (pulsar el nombre lo dispararía y el campo se quedaría sin nombre).
+  // Se le dice cuál es su campo y el campo toma de nombre el título, sin los botones
+  var labelSeq = 0;
+  window.SW.component("label .mod-actions", function (actions) {
+    var label = actions.closest("label");
+    if (!label || label.htmlFor) return;
+    // Un sí/no (fila con interruptor, css/admin/06-ajustes.css): las plantillas lo escriben con el texto suelto o en un
+    // <span> con la ayuda dentro; se deja siempre igual —el texto y la ayuda en un bloque y ⓘ ↺ en su hueco, antes del
+    // interruptor— para que no queden a media fila ni bajen de línea
+    if (label.matches("label.check") && label.querySelector(":scope > input[type=checkbox][data-field]")) {
+      var text = label.querySelector(":scope > span:not(.mod-actions):not(.mod-bar):not(.sr-only):not(.field-anchor)");
+      if (!text) {
+        text = window.SW.el("span");
+        Array.prototype.slice.call(label.childNodes).forEach(function (node) {
+          if (node.nodeType === 1 && node.matches("input, .mod-actions, .mod-bar, .sr-only, .field-anchor")) return;
+          text.appendChild(node);
+        });
+        label.appendChild(text);
+      }
+      text.classList.add("check-text");
+      label.appendChild(actions);
+    }
+    var control = Array.prototype.filter.call(label.querySelectorAll("input, select, textarea"), function (el) {
+      return !el.closest(".mod-actions") && el.type !== "hidden";
+    })[0];
+    if (!control) return;
+    if (!control.id) control.id = "sw-field-" + (++labelSeq);
+    label.htmlFor = control.id;
+    var row = actions.closest(".label-row") || actions.parentNode;
+    if (!control.hasAttribute("aria-label") && !control.hasAttribute("aria-labelledby")) {
+      var copy = row.cloneNode(true);
+      copy.querySelectorAll(".mod-actions, .sr-only, small").forEach(function (el) { el.remove(); });
+      var name = copy.textContent.replace(/\s+/g, " ").trim();
+      if (name) control.setAttribute("aria-label", name);
+    }
+  });
+
+  // Un sí/no que depende de otro (data-needs="<name de la casilla de la que depende>"): con la otra apagada, su fila se
+  // atenúa, dice por qué y no se puede cambiar. No se desactiva (disabled): una casilla desactivada no se envía y al
+  // guardar se apagaría sin querer
+  window.SW.component("input[type=checkbox][data-needs]", function (box, scope) {
+    var form = box.form || box.closest("form");
+    var main = form && form.querySelector('input[type=checkbox][name="' + box.getAttribute("data-needs") + '"]');
+    var row = box.closest("label");
+    if (!main || !row) return;
+    var note = null;
+    var mainName = function () {
+      var label = main.closest("label");
+      var copy = label ? label.cloneNode(true) : null;
+      if (!copy) return "";
+      copy.querySelectorAll(".mod-actions, .sr-only, small, .muted, .needs-note").forEach(function (el) { el.remove(); });
+      return copy.textContent.replace(/\s+/g, " ").trim();
+    };
+    function update() {
+      var off = !main.checked;
+      row.classList.toggle("is-needs-off", off);
+      box.setAttribute("aria-disabled", off ? "true" : "false");
+      if (off && !note) {
+        note = window.SW.el("span", "needs-note");
+        note.textContent = t("Needs «%(name)s».", { name: mainName() });
+        (row.querySelector(":scope > span") || row).appendChild(note);
+      } else if (!off && note) { note.remove(); note = null; }
+    }
+    // Sin cambiar mientras la otra está apagada (ratón y teclado)
+    scope.on(box, "click", function (e) { if (row.classList.contains("is-needs-off")) e.preventDefault(); });
+    scope.on(main, "change", update);
+    scope.on(form, "reset", function () { setTimeout(update, 0); });
+    scope.on(form, "change", function (e) { if (e.target === main) update(); });
+    update();
+  });
 
   // Restablecer un campo: pone su valor predeterminado en el formulario (se aplica al guardar). Si no
   // encuentra los controles (logo) o es un secreto, el botón envía el formulario de restablecer del servidor.
@@ -516,6 +583,16 @@
           tbody.appendChild(row);
         });
       }
+    } else if (controls.length > 1 && controls.every(function (el) { return el.type === "checkbox"; })) {
+      // Un grupo de casillas de un mismo ajuste (una lista: los tipos de carácter, los avisos que se ofrecen): cada una
+      // según esté en el valor de serie (llega como texto «a, b»); data-item-in="unchecked" = estar en la lista es
+      // estar desmarcada (lo que no se ofrece)
+      var items = Array.isArray(value) ? value.map(String)
+        : String(value || "").split(",").map(function (v) { return v.trim(); }).filter(Boolean);
+      controls.forEach(function (el) {
+        var inList = items.indexOf(el.value) >= 0;
+        el.checked = el.getAttribute("data-item-in") === "unchecked" ? !inList : inList;
+      });
     } else {
       controls.forEach(function (el) {
         if (el.type === "checkbox") el.checked = Boolean(value);
@@ -524,12 +601,8 @@
         if (el.swRenderTags) el.swRenderTags();   // una lista de etiquetas: se vuelve a pintar
       });
     }
-    var badge = btn.previousElementSibling;
-    if (badge && badge.classList.contains("origin")) {
-      if (!badge.hasAttribute("data-sw-text")) badge.setAttribute("data-sw-text", badge.textContent);  // para Descartar
-      badge.textContent = t("default (save to apply)");
-      badge.classList.add("origin-pending");
-    }
+    // Ya tiene el de serie (se aplica al guardar, como cualquier cambio): sin ↺ y sin la raya de «cambiado» (el CSS la
+    // quita al ver data-sw-reset-pending); Descartar los devuelve
     btn.hidden = true;
     btn.setAttribute("data-sw-reset-pending", "");
     if (form) form.dispatchEvent(new Event("change", { bubbles: true }));

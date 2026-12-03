@@ -21,7 +21,19 @@ Las ubicaciones remotas no se consultan al abrir el Resumen: lo hace una vez al 
 
 La instalación, `config.json` y HTTPS están en [Instalación](../instalacion/index.md); ponerlo en producción y resolver problemas, en [Operación](../operacion/produccion.md).
 
-**Ajustes bloqueados:** lo que está en `config.json` o en una variable de entorno no se cambia desde la web. En el menú de cada zona, junto a la página, un candado dice cuántos ajustes suyos están así; arriba de la página, la lista de esos ajustes (con su variable de entorno o `config.json`) enlaza a cada uno, y el campo sale desactivado con su origen.
+**Ajustes bloqueados:** lo que está en `config.json` o en una variable de entorno no se cambia desde la web. En el menú de cada zona, junto a la página, un candado dice cuántos ajustes suyos están así; arriba de la página, la lista de esos ajustes (con su variable de entorno o `config.json`) enlaza a cada uno, y el campo sale desactivado, con una raya gris discontinua a la izquierda y un candado que dice de dónde sale.
+
+**Ajustes cambiados:** un campo con un valor distinto del de serie lleva una **raya de color a la izquierda** (al pasar el ratón dice cuál es el de serie) y, al final de la línea de su título, **↺** para volver al de serie: el campo lo toma al momento y se aplica al guardar, como cualquier cambio (*Descartar* lo deshace). Un secreto guardado lleva una papelera en su lugar, que pregunta antes de borrarlo.
+
+**Qué es cada ajuste (ⓘ):** todos los campos llevan **ⓘ** al final de la línea de su título. Abre una ficha con:
+
+- lo que hace (el mismo texto que la [referencia de configuración](../referencia/configuracion.md)) y su ruta (`preview.max_mb`), para copiarla;
+- el valor de ahora, el de serie, de qué tipo es, qué valores admite (las opciones de un desplegable o los límites de un número) y en qué página está;
+- **cómo fijarlo fuera de la web**, en pestañas *config.json*, *Variable de entorno* y *Docker Compose*, con el valor de ahora ya puesto y *Copiar*. Si ya lo fija `config.json` o el entorno, dice cuál y cómo volver a cambiarlo desde la web. Un secreto nunca se enseña: dice cómo cifrarlo con `storageweb encrypt-secret`.
+
+La ficha sale en una ventana centrada; el botón de su cabecera la pasa a un **panel a la derecha**, que se queda abierto al pulsar ⓘ en otro campo. El navegador recuerda cuál prefieres.
+
+**Ajustes sí/no:** se ven como filas con un interruptor, juntas en una lista: el texto y su explicación a la izquierda; ⓘ, ↺ y el interruptor a la derecha. Si uno depende de otro (en *Vista previa*, ver las imágenes o los PDF necesita *Abrir los archivos en el navegador*), con el otro apagado sale atenuado, dice por qué y no se puede cambiar.
 
 Cada página dice de qué tipo es:
 

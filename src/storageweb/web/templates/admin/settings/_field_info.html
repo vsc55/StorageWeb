@@ -1,0 +1,74 @@
+{# La ⓘ de un ajuste (views/settings/field_info.py): qué hace, su valor, de dónde sale y cómo fijarlo fuera de la
+   web. static/js/admin/field-info.js lo enseña en una ventana junto al campo o en un panel a la derecha (el botón
+   data-fi-mode cambia de uno a otro y se recuerda); las pestañas (data-fi-tab) y Copiar (js-copy) son suyas #}
+{# La tabla de valores (diseño A): se escribe | qué es (con su ayuda) | ● ahora y ↺ de serie, con la leyenda #}
+{% macro values_table(rows, legend=True) -%}
+<table class="fi-vt">
+  <thead><tr><th>{{ _("Written") }}</th><th>{{ _("What it is") }}</th><th><span class="sr-only">{{ _("State") }}</span></th></tr></thead>
+  <tbody>{% for r in rows %}<tr{% if r.now %} class="is-now"{% endif %}><td><code>{{ r.value }}</code></td>
+    <td>{{ r.text }}{% if r.help %}<small>{{ r.help }}</small>{% endif %}</td>
+    <td class="fi-vt-ic">{% if r.now %}<span class="fi-now" title="{{ _('Now') }}">●</span>{% endif %}{% if r.default %}<svg class="icon icon-sm fi-def" aria-label="{{ _('Default') }}"><use href="#i-reset"></use></svg>{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% if legend %}<p class="fi-legend"><span class="fi-now" aria-hidden="true">●</span> {{ _("now") }} · <svg class="icon icon-sm fi-def" aria-hidden="true"><use href="#i-reset"></use></svg> {{ _("by default") }}</p>{% endif %}
+{%- endmacro %}
+<div class="fi" role="dialog" aria-labelledby="fi-title" data-default="{{ default_form }}">
+  <div class="fi-head">
+    <svg class="icon fi-icon" aria-hidden="true"><use href="#i-info"></use></svg>
+    <div class="fi-title-box">
+      <h2 class="fi-title" id="fi-title">{{ label }}</h2>
+      <span class="fi-path"><code id="fi-path">{{ path }}</code>
+        <button type="button" class="mod-reset js-copy" data-copy="#fi-path" title="{{ _('Copy') }}" aria-label="{{ _('Copy') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></button></span>
+    </div>
+    <button type="button" class="mod-reset" data-fi-mode title="{{ _('Show it as a side panel') }}" aria-label="{{ _('Show it as a side panel') }}"
+            data-label-panel="{{ _('Show it as a side panel') }}" data-label-pop="{{ _('Show it next to the field') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg></button>
+    <button type="button" class="mod-reset" data-fi-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="fi-body">
+    <div class="fi-doc">{{ doc }}</div>
+    {% if tip %}<div class="fi-tip"><strong>{{ _("On this page") }}</strong><p>{{ tip }}</p></div>{% endif %}
+    <dl class="fi-facts">
+      <dt>{{ _("Now") }}</dt>
+      <dd>{{ now }}
+        {% if origin == 'web' %}<span class="pill pill-web">{{ _("changed on the web") }}</span>
+        {% elif origin == 'env' %}<span class="origin origin-lock"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("environment") }}</span>
+        {% elif origin == 'file' %}<span class="origin origin-lock"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>config.json</span>{% endif %}</dd>
+      {% if default %}<dt>{{ _("Default") }}</dt><dd>{{ default }}</dd>{% endif %}
+      <dt>{{ _("Kind") }}</dt><dd>{{ kind }}</dd>
+      {# Lo que admite (las opciones de su desplegable, un número con límites): lo pone field-info.js del formulario #}
+      {% if shape %}
+      {# Un objeto (p. ej. Qué se avisa): sus claves y los valores de cada una, por separado (views/settings/field_info) #}
+      <dt>{{ _("Keys") }}</dt><dd class="fi-values-dd">{{ values_table(shape['keys']) }}</dd>
+      <dt>{{ _("Values") }}</dt><dd class="fi-values-dd">{{ values_table(shape['values'], legend=False) }}
+        <p class="fi-legend">{{ shape['note'] }}</p></dd>
+      {% else %}
+      {# Lo que admite: la tabla la rellena static/js/admin/field-info.js con el control del campo (desplegable, botones de
+         opción, casillas, sí/no); un número, sus límites en texto #}
+      <dt data-fi-values hidden>{{ _("Values") }}</dt><dd data-fi-values hidden class="fi-values-dd">{{ values_table([]) }}
+        <p class="fi-legend" data-fi-invert hidden>{{ _("● = it is in the list.") }}</p></dd>
+      {% endif %}
+      {% if where %}<dt>{{ _("Where") }}</dt><dd>{{ where }}</dd>{% endif %}
+    </dl>
+    {% if origin == 'env' %}
+    <p class="fi-lock">{{ _("It is set by the environment variable %(name)s. To change it from the web, remove the variable and restart StorageWeb.", name=env_var) }}</p>
+    {% elif origin == 'file' %}
+    <p class="fi-lock">{{ _("It is set in %(file)s. To change it from the web, remove it from the file and restart StorageWeb.", file=config_file) }}</p>
+    {% endif %}
+    <h3 class="fi-sub">{{ _("Set it outside the web") }}</h3>
+    <p class="muted small fi-note">{{ _("What config.json or the environment set wins over the web and locks the field here.") }}</p>
+    <div class="segmented fi-tabs" role="tablist">
+      {% for key, text in tabs %}<button type="button" role="tab" class="segment{% if loop.first %} active{% endif %}" data-fi-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ {'config': 'config.json', 'env': _('Environment variable'), 'docker': 'Docker Compose'}[key] }}</button>{% endfor %}
+    </div>
+    {% for key, text in tabs %}
+    <div class="fi-tab" data-fi-panel="{{ key }}"{% if not loop.first %} hidden{% endif %}>
+      <div class="fi-code"><pre class="code" id="fi-code-{{ key }}">{{ text }}</pre>
+        <button type="button" class="mod-reset js-copy" data-copy="#fi-code-{{ key }}" title="{{ _('Copy') }}" aria-label="{{ _('Copy') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></button></div>
+      <p class="muted small fi-note">
+        {%- if secret %}{{ _("Encrypt it first with «storageweb encrypt-secret» and put what it returns (enc:v1:…); it also works in clear text, but then it can be read in the file.") }} {% endif %}
+        {%- if key == 'config' %}{{ _("With the value it has now. config.json is read at start-up: restart StorageWeb.") }}
+        {%- elif key == 'env' %}{{ _("With the value it has now. The environment is read at start-up: restart StorageWeb.") }}
+        {%- else %}{{ _("In compose.yaml; «docker compose up -d» applies it.") }}{% if aliases %} {{ _("The short name %(short)s and the long one %(long)s both work.", short=aliases[0], long=long_name) }}{% endif %}{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="fi-foot"><a href="{{ reference }}" target="_blank" rel="noopener"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _("See it in the reference") }}</a></div>
+</div>

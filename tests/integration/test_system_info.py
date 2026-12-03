@@ -125,7 +125,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     from storageweb.core import advisories
     client, token = admin
     page = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    assert 'id="advisories"' in page and "Nunca se ha comprobado" in page          # nada sale solo
+    assert 'id="advisories"' in page and "Sin comprobar todavía" in page          # nada sale solo
     asked = {}
 
     def fake_check(rows, timeout=advisories.TIMEOUT, progress=None):

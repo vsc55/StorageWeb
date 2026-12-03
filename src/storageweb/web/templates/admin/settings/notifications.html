@@ -405,24 +405,47 @@
   <section class="card form-grid" id="notify-events" aria-labelledby="notify-events-title">
     <h3 class="card-title span2" id="notify-events-title">{{ _("What is notified, and where") }} {{ origin('notifications.events') }}</h3>
     <p class="muted small span2">{{ _("Notifications for the administration. A channel that is off sends nothing even if it is marked here. What arrives together goes in one message.") }}</p>
-    <div class="span2 table-scroll">
-    <table class="files notify-matrix" data-plain data-no-columns>
-      <thead><tr><th>{{ _("Notification") }}</th>
-        {% for key, label, on in notify_channels %}<th class="num">{{ label }}{% if not on %}<br><small class="muted">{{ _("off") }}</small>{% endif %}</th>{% endfor %}</tr></thead>
-      {% for group in notify_groups %}
-      <tbody>
-        <tr class="notify-group"><th colspan="{{ notify_channels|length + 1 }}">{{ group.label }}</th></tr>
-        {% for ev in group.events %}
-        <tr>
-          <td><strong>{{ ev.label }}</strong>{% if ev.hint %}<br><small class="muted">{{ ev.hint }}</small>{% endif %}</td>
-          {% for key, label, on in notify_channels %}
-          <td class="num"><input{{ lock('notifications.events') }} type="checkbox" name="ev_{{ ev.key }}" value="{{ key }}" aria-label="{{ ev.label }} · {{ label }}" {% if key in notify_wanted[ev.key] %}checked{% endif %}></td>
-          {% endfor %}
-        </tr>
+    {# Diseño B: cada aviso, una fila con un chip por canal (las casillas ev_<aviso> de siempre, dibujadas como chips;
+       static/js/admin/notify-events.js: la raya y ↺ de la fila según su valor de serie —todos los canales o ninguno—,
+       «Todos a todos / Ninguno» por grupo y el aviso de que no llega a nadie si solo va a canales apagados) #}
+    {% set channel_icons = {'email': 'mail', 'teams': 'users', 'telegram': 'send', 'webhook': 'link'} %}
+    <div class="span2 nev" data-notify-events data-locked="{{ 'true' if is_locked('notifications.events') else 'false' }}">
+      <div class="nev-channels">
+        <span class="muted">{{ _("Channels:") }}</span>
+        {% for key, label, on in notify_channels %}
+        <a class="nev-channel{% if not on %} is-off{% endif %}" href="#f-notifications-{{ key }}-enabled"
+           title="{{ _('Configure %(name)s', name=label) }}"><span class="nev-dot" aria-hidden="true"></span>{{ label }}{% if not on %} · {{ _("off") }}{% endif %}</a>
         {% endfor %}
-      </tbody>
+      </div>
+      {% for group in notify_groups %}
+      <div class="nev-group" data-group="{{ group.key }}">
+        <p class="nev-group-title"><span>{{ group.label }}</span>
+          {% if not is_locked('notifications.events') %}<span class="segmented nev-group-acts" role="group" aria-label="{{ group.label }}">
+            <button type="button" class="segment" data-nev-all="on"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("All to all") }}</button>
+            <button type="button" class="segment" data-nev-all="off"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"></use></svg>{{ _("None of these") }}</button></span>{% endif %}</p>
+        {% for ev in group.events %}
+        {% set mine = notify_wanted[ev.key] %}
+        <div class="nev-row" data-event="{{ ev.key }}" data-default="{{ 'all' if ev.default else 'none' }}">
+          <span class="nev-text"><span class="nev-title">{{ ev.label }}</span>
+            {% if ev.hint %}<small class="muted">{{ ev.hint }}</small>{% endif %}
+            <span class="nev-warn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span></span></span></span>
+          {% if not is_locked('notifications.events') %}
+          <button type="button" class="mod-reset nev-reset"
+                  title="{{ _('Back to the default: %(value)s', value=_('to every channel') if ev.default else _('to no channel')) }}"
+                  aria-label="{{ _('Back to the default: %(value)s', value=_('to every channel') if ev.default else _('to no channel')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
+          {% endif %}
+          <span class="nev-chips" role="group" aria-label="{{ ev.label }}">
+            {% for key, label, on in notify_channels %}
+            <label class="nev-chip{% if not on %} is-off{% endif %}"{% if not on %} title="{{ _('%(name)s is off: it sends nothing', name=label) }}"{% endif %}>
+              <input{{ lock('notifications.events') }} type="checkbox" name="ev_{{ ev.key }}" value="{{ key }}" data-on="{{ 'true' if on else 'false' }}"
+                     aria-label="{{ ev.label }} · {{ label }}" {% if key in mine %}checked{% endif %}>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons.get(key, 'bell') }}"></use></svg>{{ label|replace('Microsoft ', '') }}</label>
+            {% endfor %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
       {% endfor %}
-    </table>
     </div>
     {{ field_error('notifications.events') }}
     <label class="{{ err_class('notifications.language') }}"><span class="label-row">{{ _("Language of the notifications") }} {{ origin('notifications.language') }}</span>
@@ -454,7 +477,7 @@
         <div class="notify-group">
           <p class="notify-group-title"><span>{{ label }}</span></p>
           {% for ev in events %}
-          <label class="check"><input type="checkbox" name="personal_offer" value="{{ ev.key }}" {% if ev.key in notify_offered %}checked{% endif %}>
+          <label class="check"><input type="checkbox" name="personal_offer" value="{{ ev.key }}" data-field="notifications.personal_off" data-item-in="unchecked" {% if ev.key in notify_offered %}checked{% endif %}>
             <span class="notify-offer-text"><span>{{ ev.admin_label }}{% if not ev.default %} <span class="pill">{{ _("off by default") }}</span>{% endif %}</span>
               <small class="muted">{{ ev.admin_hint }}</small></span></label>
           {% endfor %}
@@ -636,6 +659,7 @@
 {% endfor %}
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/notify-events.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/suggest.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/notifications.js') }}"></script>{% endblock %}

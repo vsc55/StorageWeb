@@ -65,7 +65,7 @@ def context(cfg: dict, state: dict) -> dict:
         running = maintenance.is_running(t.name)
         cal = t.calendar(cfg) if hours else None
         rows.append({"name": t.name, "label": t.label, "hint": t.hint, "icon": t.icon, "hours": hours,
-                     "every": _calendar_text(cal) if cal else _every(hours), "last": last, "running": running,
+                     "every": how_often(t, cfg), "last": last, "running": running,
                      # A una hora (Programación): el modo y lo que lleva el formulario
                      **_calendar_fields(cal),
                      "result": described, "result_by": result.get("by") if result else None,
@@ -76,7 +76,7 @@ def context(cfg: dict, state: dict) -> dict:
                      # Para las vistas de prueba: estado, «hace…», «en…», tema y cómo fueron las últimas
                      "tone": "run" if running else ("off" if not hours else (described["tone"] if described else "none")),
                      "headline": described["headline"] if described else _("No result yet"),
-                     "last_rel": _ago(last), "next_rel": _next(t, cfg, last), "next_at": _next_at(t, cfg, last, running),
+                     "last_rel": _ago(last), "next_rel": next_text(t, cfg, last), "next_at": _next_at(t, cfg, last, running),
                      "group": t.group,
                      "group_label": GROUPS.get(t.group, GROUPS["other"]), "tones": tones.get(t.name, []),
                      "details": details})
@@ -280,7 +280,7 @@ def _next_at(t, cfg: dict, last: str | None, running: bool) -> str:
     return "" if when <= now else when.astimezone(now.tzinfo).isoformat()
 
 
-def _next(t, cfg: dict, last: str | None) -> str:
+def next_text(t, cfg: dict, last: str | None) -> str:
     """Cuándo toca otra vez: «en 56 minutos», «Toca ya», «Solo a mano» (cada cuánto o a su hora fija)."""
     now = utcnow()
     when = t.next_run(cfg, last, now)
@@ -424,6 +424,14 @@ def _calendar_from_form(t, key: str) -> str:
         raise ConfigError(_("«%(name)s», at a time: say at what time and, by days, which ones.", name=t.label),
                           "maintenance.schedule_at")
     return calendar_spec(kind if kind in ("weekly", "monthly") else "daily", days, times)
+
+
+def how_often(t, cfg: dict) -> str:
+    """Cada cuánto va sola la tarea ``t``, para leerlo: «Todos los días a las 03:00», «Cada día», «Desactivada (solo a
+    mano)» (la lista de tareas y, junto a su botón, las páginas de lo que hace una, como Vulnerabilidades)."""
+    hours = t.hours(cfg)
+    cal = t.calendar(cfg) if hours else None
+    return _calendar_text(cal) if cal else _every(hours)
 
 
 def _every(hours: float) -> str:
