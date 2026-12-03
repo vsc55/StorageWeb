@@ -212,11 +212,15 @@
     var el = document.getElementById("adv-graph");
     try { return el ? JSON.parse(el.textContent) : null; } catch (err) { return null; }
   }
-  function openDiagram(name) {
+  // ``key``: la de la biblioteca (ecosistema y nombre, «pypi-flask»: core/dependencies.node_key)
+  function openDiagram(key) {
     var data = graphData();
-    if (!data || !data.nodes[canonical(name)]) return;
+    if (!data || !data.nodes[key]) return;
     var t = window.SW.t;
     var nodes = data.nodes;
+    // El buscador va por nombre (el que se enseña: con el ecosistema si hay dos iguales) → su clave
+    var byName = {};
+    Object.keys(nodes).forEach(function (k) { byName[canonical(nodes[k].name)] = k; });
     // Una ventana propia (como el diseño): cabecera con el título, cómo está y el buscador; el diagrama; la leyenda
     var dialog = window.SW.el("dialog", "sw-modal adv-graph-modal");
     dialog.setAttribute("aria-labelledby", "adv-graph-title");
@@ -285,19 +289,19 @@
       scroll.scrollLeft = 0;
     }
     input.addEventListener("change", function () {
-      var wanted = canonical(input.value);
-      if (nodes[wanted]) draw(wanted);
+      var wanted = byName[canonical(input.value)];
+      if (wanted) draw(wanted);
     });
     input.addEventListener("keydown", function (e) {
       if (e.key !== "Enter") return;
       e.preventDefault();
-      var wanted = canonical(input.value);
-      if (nodes[wanted]) draw(wanted);
+      var wanted = byName[canonical(input.value)];
+      if (wanted) draw(wanted);
     });
     close.addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("close", function () { dialog.remove(); });
     dialog.showModal();
-    draw(canonical(name));
+    draw(key);
     close.focus();
   }
 
@@ -713,7 +717,7 @@
       var left = scroll.scrollLeft, top = scroll.scrollTop;
       scroll.textContent = "";
       if (!only || Object.keys(only).length) {
-        scroll.appendChild(renderFull(data, function (key) { openDiagram(data.nodes[key].name); }, only, hidden, vertical()));
+        scroll.appendChild(renderFull(data, function (key) { openDiagram(key); }, only, hidden, vertical()));
       }
       scroll.scrollLeft = left;
       scroll.scrollTop = top;

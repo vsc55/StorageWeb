@@ -633,17 +633,17 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   // 2 · El árbol: StorageWeb → Siempre → zeta → alfa; el buscador deja lo que se llama así y lo que lleva a ello
   await page.evaluate("document.querySelector('.adv-views a[href*=\"view=tree\"]').click()");
   await page.waitFor("document.querySelector('[data-adv-tree]') && document.querySelector('.adv-filters[data-ready]')");
-  assert.ok(await page.evaluate("!!document.querySelector('#dep-zeta #dep-alfa')"), "alfa cuelga de zeta");
+  assert.ok(await page.evaluate("!!document.querySelector('#dep-pypi-zeta #dep-pypi-alfa')"), "alfa cuelga de zeta");
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'alf';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  assert.ok(await page.evaluate("!document.getElementById('dep-alfa').hidden && !document.getElementById('dep-zeta').hidden"));
+  assert.ok(await page.evaluate("!document.getElementById('dep-pypi-alfa').hidden && !document.getElementById('dep-pypi-zeta').hidden"));
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'nada-asi';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   assert.ok(await page.evaluate("document.querySelector('.adv-tree-box').hidden && !document.querySelector('[data-adv-none]').hidden"));
   // 4 · El diagrama completo: StorageWeb → zeta → alfa; el buscador marca la buscada; pulsarla abre su diagrama
   await page.evaluate("document.querySelector('.adv-views a[href*=\"view=diagram\"]').click()");
   await page.waitFor("document.querySelector('[data-adv-full] .adv-gnode[data-name=alfa]')");
-  assert.ok(await page.evaluate("!!document.querySelector('[data-adv-full] path[data-from=\"@storageweb\"][data-to=zeta]') && !!document.querySelector('[data-adv-full] path[data-from=zeta][data-to=alfa]')"));
+  assert.ok(await page.evaluate("!!document.querySelector('[data-adv-full] path[data-from=\"@storageweb\"][data-to=pypi-zeta]') && !!document.querySelector('[data-adv-full] path[data-from=pypi-zeta][data-to=pypi-alfa]')"));
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'alf';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   assert.ok(await page.evaluate("document.querySelector('.adv-gnode[data-name=alfa]').classList.contains('is-found') && document.querySelector('.adv-gnode[data-name=zeta]').classList.contains('is-dim')"));
@@ -651,7 +651,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate(`(() => {
     const n = document.querySelector('.adv-gnode[data-name=zeta]'), w = n.closest('.adv-graph-canvas');
     const r = n.getBoundingClientRect(), left = n.style.left;
-    const path = w.querySelector('path[data-to=zeta]'), d = path.getAttribute('d');
+    const path = w.querySelector('path[data-to=pypi-zeta]'), d = path.getAttribute('d');
     n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 5, clientY: r.y + 5, pointerId: 1 }));
     w.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.x + 65, clientY: r.y + 45, pointerId: 1 }));
     w.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
@@ -659,8 +659,8 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
     return n.style.left !== left && path.getAttribute('d') !== d && !document.querySelector('dialog.adv-graph-modal');
   })()`), "se arrastra");
   // Plegar: lo que cuelga de zeta (alfa) se va y el botón dice cuántas; «Desplegar todo» lo trae; «Plegar todo», fuera
-  await page.evaluate("document.querySelector('[data-adv-fold=zeta]').click()");
-  await page.waitFor("!document.querySelector('.adv-gnode[data-name=alfa]') && document.querySelector('[data-adv-fold=zeta]').textContent === '+1'");
+  await page.evaluate("document.querySelector('[data-adv-fold=pypi-zeta]').click()");
+  await page.waitFor("!document.querySelector('.adv-gnode[data-name=alfa]') && document.querySelector('[data-adv-fold=pypi-zeta]').textContent === '+1'");
   assert.ok(await page.evaluate("!document.querySelector('dialog.adv-graph-modal')"), "plegar no abre el diagrama");
   await page.evaluate("document.querySelector('[data-adv-fold-all=expand]').click()");
   await page.waitFor("!!document.querySelector('.adv-gnode[data-name=alfa]')");

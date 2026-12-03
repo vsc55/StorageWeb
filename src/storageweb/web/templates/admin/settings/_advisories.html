@@ -29,7 +29,7 @@
    supone para actualizarla. Un desplegable: sin JavaScript se abre debajo; con él, flota con su pico hacia la celda
    (admin/advisories.js). «Ver el diagrama» abre la 3 (sin JavaScript no hay diagrama: llega escondido) #}
 {% macro why(r) -%}
-{% set w = advisories_graph.paths(r.name) %}{% set state = advisories_graph.state(r) %}
+{% set w = advisories_graph.paths(r) %}{% set state = advisories_graph.state(r) %}
 <details class="popover adv-why">
   <summary class="adv-why-sum" title="{{ _('Why is it installed?') }}">{{ origin_text(r, branch=True) }}</summary>
   <div class="popover-body adv-why-body">
@@ -57,7 +57,7 @@
         {#- La última publicada, si aquí no se puede instalar: quién la marca #}
         {%- if r.newest and r.blocked %} {{ _("%(version)s is not compatible:", version=r.newest) }}
           {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}.{% endif %}</span>
-      <button type="button" class="adv-link" data-adv-diagram="{{ r.name }}" hidden>{{ icon('diagram') }}{{ _("See the diagram") }}</button>
+      <button type="button" class="adv-link" data-adv-diagram="{{ advisories_graph.key_of(r) }}" hidden>{{ icon('diagram') }}{{ _("See the diagram") }}</button>
     </div>
   </div>
 </details>
@@ -72,11 +72,12 @@
 {% macro marks(state, n) -%}
 {% if state == 'new' %} data-newer{% elif state == 'bad' %} data-vulns{% elif state == 'unknown' %} data-unknown{% endif %}{% if n.new %} data-sub-newer{% endif %}{% if n.bad %} data-sub-vulns{% endif %}{% if n.unknown %} data-sub-unknown{% endif %}
 {%- endmacro %}
-{# Una biblioteca en el árbol: su nombre (con JavaScript, abre su diagrama), versión, cuántas cuelgan y su estado #}
+{# Una biblioteca en el árbol: su nombre (con JavaScript, abre su diagrama), versión, cuántas cuelgan y su estado.
+   Va por su clave (ecosistema y nombre: dependencies.node_key); el nombre, con el ecosistema si otro tiene uno igual #}
 {% macro tree_line(n) -%}
-{% set r = n.row %}
-{%- if n.again %}<span class="adv-tn-name">{{ r.name }}</span>
-{%- else %}<span class="adv-tn-name is-link" data-adv-diagram="{{ r.name }}" title="{{ _('Dependency diagram of %(name)s', name=r.name) }}">{{ r.name }}</span><span class="adv-tn-ver">{{ r.installed }}</span>{% endif %}
+{% set r = n.row %}{% set label = advisories_graph.label(n.key) %}
+{%- if n.again %}<span class="adv-tn-name">{{ label }}</span>
+{%- else %}<span class="adv-tn-name is-link" data-adv-diagram="{{ n.key }}" title="{{ _('Dependency diagram of %(name)s', name=label) }}">{{ label }}</span><span class="adv-tn-ver">{{ r.installed }}</span>{% endif %}
 {%- if n.children and n.count %}<span class="adv-cnt" title="{{ ngettext('%(num)s library inside', '%(num)s libraries inside', n.count) }}">{{ n.count }}</span>{% endif %}
 <span class="adv-tn-grow"></span>
 {%- if n.again %}<a class="adv-seen" href="#dep-{{ n.key }}">{% if n.where == 'above' %}<span aria-hidden="true">↑</span> {{ _("already above") }}{% else %}<span aria-hidden="true">↓</span> {{ _("further down") }}{% endif %}</a>
@@ -85,7 +86,7 @@
 {% macro tree_nodes(nodes) -%}
 <ul>
 {%- for n in nodes recursive %}
-<li class="adv-tnode{% if n.again %} is-again{% endif %}" data-name="{{ n.row.name|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
+<li class="adv-tnode{% if n.again %} is-again{% endif %}" data-name="{{ advisories_graph.label(n.key)|lower }}"{{ marks(n.state, n) }}{% if n.again %} data-again{% else %} id="dep-{{ n.key }}"{% endif %}>
   {%- if n.children %}<details{% if n.new or n.bad %} open data-open{% endif %}><summary class="adv-tn">{{ tree_line(n) }}</summary><ul>{{ loop(n.children) }}</ul></details>
   {%- else %}<div class="adv-tn">{{ tree_line(n) }}</div>{% endif %}
 </li>

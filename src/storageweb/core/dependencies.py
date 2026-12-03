@@ -3,7 +3,11 @@ de las filas guardadas por ``advisories.check`` (``group``, ``feature`` y ``requ
 los caminos de «¿Por qué está instalada?», la vista Árbol y los datos del diagrama (``static/js/admin/advisories.js``).
 
 Todo es puro: lee las filas, nunca lo instalado ni internet. Lo que no tiene ``required_by`` (un resultado de antes)
-sale sin caminos ni ramas, sin romper nada."""
+sale sin caminos ni ramas, sin romper nada.
+
+Cada biblioteca es un nudo con su **clave**: ecosistema y nombre canónico (``pypi-flask``, ``npm-mermaid``; :func:`node_key`),
+así que una de Python y otra de JavaScript que se llamen igual son dos. Quien la pide se busca en su mismo ecosistema
+(``required_by`` sale de los metadatos de los paquetes de Python: solo nombra paquetes de Python)."""
 from __future__ import annotations
 
 from .diagnostics import canonical
@@ -13,6 +17,16 @@ from .diagnostics import canonical
 ROOTS = {"required": "storageweb", "optional": "storageweb", "javascript": "storageweb", "tools": "tools"}
 MAX_PATHS = 50              # los caminos que se cuentan como mucho (la biblioteca de abajo de todo puede tener muchos)
 SHOWN_PATHS = 5             # los que se enseñan en el globo; el resto, «y N más»
+DEFAULT_ECOSYSTEM = "PyPI"  # el de una fila sin él (un resultado de antes)
+
+
+def node_key(name: str, ecosystem: str = DEFAULT_ECOSYSTEM) -> str:
+    """La clave de una biblioteca: ``pypi-flask``. El prefijo es fijo por ecosistema, así que dos nunca chocan."""
+    return f"{str(ecosystem or DEFAULT_ECOSYSTEM).lower()}-{canonical(name)}"
+
+
+def key_of(row: dict) -> str:
+    return node_key(str(row.get("name") or ""), str(row.get("ecosystem") or DEFAULT_ECOSYSTEM))
 
 
 def state_of(row: dict) -> str:
@@ -28,23 +42,32 @@ class Graph:
     nombre canónico; solo entre las comprobadas."""
 
     def __init__(self, rows: list[dict]):
-        self.rows = {canonical(r.get("name")): r for r in rows if r.get("name")}
+        self.rows = {key_of(r): r for r in rows if r.get("name")}
         self.parents: dict[str, list[str]] = {}
-        self.children: dict[str, list[str]] = {key: [] for key in self.rows}
-        for key, row in self.rows.items():
+        self.children: dict[str, list[str]] = {k: [] for k in self.rows}
+        for k, row in self.rows.items():
             mine = []
             for name in row.get("required_by") or []:
-                parent = canonical(name)
-                if parent in self.rows and parent != key and parent not in mine:
+                parent = node_key(name, self._ecosystem(k))           # quien la pide, de su mismo ecosistema
+                if parent in self.rows and parent != k and parent not in mine:
                     mine.append(parent)
-                    self.children[parent].append(key)
-            self.parents[key] = sorted(mine, key=self._sort_key)
-        for key in self.children:
-            self.children[key].sort(key=self._sort_key)
+                    self.children[parent].append(k)
+            self.parents[k] = sorted(mine, key=self._sort_key)
+        for k in self.children:
+            self.children[k].sort(key=self._sort_key)
         self._reach: dict[str, frozenset] = {}
         self._up: dict[str, frozenset] = {}
+        # Los nombres que salen en más de un ecosistema: al enseñarlos, con el suyo (``mermaid · npm``)
+        seen: dict[str, set[str]] = {}
+        for k, row in self.rows.items():
+            seen.setdefault(canonical(row.get("name")), set()).add(self._ecosystem(k))
+        self._repeated = {name for name, ecosystems in seen.items() if len(ecosystems) > 1}
 
     state = staticmethod(state_of)           # para las plantillas: advisories_graph.state(fila)
+    key_of = staticmethod(key_of)            # y advisories_graph.key_of(fila)
+
+    def _ecosystem(self, k: str) -> str:
+        return str(self.rows[k].get("ecosystem") or DEFAULT_ECOSYSTEM)
 
     def _sort_key(self, key: str) -> str:
         return str(self.rows[key].get("name") or key).lower()
@@ -52,17 +75,22 @@ class Graph:
     def name(self, key: str) -> str:
         return str(self.rows[key].get("name") or key)
 
+    def label(self, key: str) -> str:
+        """Su nombre para enseñarlo; si otro ecosistema tiene una con el mismo, con el suyo: ``mermaid · npm``."""
+        name = self.name(key)
+        return f"{name} · {self._ecosystem(key)}" if canonical(name) in self._repeated else name
+
     def root_of(self, key: str) -> str | None:
         return ROOTS.get(str(self.rows[key].get("group") or ""))
 
     # ---------------------------------------------------------------- ¿Por qué está instalada?
 
-    def paths(self, name: str) -> dict:
+    def paths(self, which: str | dict) -> dict:
         """Los caminos hasta ``name`` desde StorageWeb o las herramientas: ``{"paths": [{"root", "feature",
         "steps"}], "total", "more", "origin"}``. ``steps`` va de arriba abajo (la última es ella); ``feature`` es el
         extra del primer paso (``Opcional: S3``). Primero los de StorageWeb y los cortos. ``origin``: ``storageweb``,
-        ``tools`` o ``none`` (nadie la pide)."""
-        key = canonical(name)
+        ``tools`` o ``none`` (nadie la pide). ``which``: su clave o su fila."""
+        key = key_of(which) if isinstance(which, dict) else which
         if key not in self.rows:
             return {"paths": [], "total": 0, "more": 0, "origin": "none"}
         found: list[tuple[str, list[str]]] = []
@@ -86,7 +114,7 @@ class Graph:
         paths = []
         for root, line in found:
             top = self.rows[line[0]]
-            paths.append({"root": root, "steps": [self.name(k) for k in line],
+            paths.append({"root": root, "steps": [self.label(k) for k in line],
                           "feature": str(top.get("feature") or "") if top.get("group") == "optional" else "",
                           "included": top.get("group") == "javascript"})
         roots = self.roots_above(key)          # de todo lo que hay por encima, no solo de los caminos contados
@@ -187,7 +215,8 @@ class Graph:
         """Lo que necesita el diagrama en el navegador: cada biblioteca con su nombre, versión, estado, origen, quién
         la pide y qué pide (por nombre canónico), cuántos caminos llegan a ella, quién frena su versión más nueva
         (``blocked``: el camino que se pinta de su color) y sus vulnerabilidades (``advisories``)."""
-        return {key: {"name": self.name(key), "installed": str(row.get("installed") or ""),
+        return {key: {"name": self.label(key), "ecosystem": self._ecosystem(key),
+                      "installed": str(row.get("installed") or ""),
                       "latest": str(row.get("latest") or "") if row.get("state") == "behind" else "",
                       "state": state_of(row), "group": str(row.get("group") or ""),
                       "feature": str(row.get("feature") or ""), "vulns": len(row.get("vulns") or []),
@@ -200,6 +229,6 @@ class Graph:
                                       "severity": str(v.get("severity") or ""),
                                       "score": v.get("score") if not v.get("published") else None,
                                       "summary": str(v.get("summary") or "")} for v in row.get("vulns") or []],
-                      "blocked": [canonical(b.get("by")) for b in row.get("blocked") or []
+                      "blocked": [node_key(b["by"], self._ecosystem(key)) for b in row.get("blocked") or []
                                   if b.get("by") and b.get("by") != "Python"]}
                 for key, row in self.rows.items()}

@@ -191,7 +191,7 @@ def test_dependencies_why_tree_and_diagram_data(app, admin):
     assert 'id="adv-graph"' in html and '"botocore"' in html and "data-adv-diagram" in html
     assert "data-adv-tree" not in html
     tree = client.get("/admin/settings/vulnerabilities?view=tree").get_data(as_text=True)
-    assert "data-adv-tree" in tree and 'id="dep-jinja2"' in tree and "Nadie las pide" in tree
+    assert "data-adv-tree" in tree and 'id="dep-pypi-jinja2"' in tree and "Nadie las pide" in tree
     assert "Siempre" in tree and "data-sub-newer" in tree and "data-adv-find" in tree
     # Recordada: sin ?view= sigue en el árbol
     assert "data-adv-tree" in client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
