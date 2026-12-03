@@ -93,7 +93,7 @@ def test_telegram_chats_found(monkeypatch):
 # --------------------------------------------------------------------------- Microsoft 365
 
 class FakeMicrosoft:
-    """Lo que contestarían Entra ID y Graph a ``m365._call``."""
+    """Lo que contestarían Entra ID y Graph a las peticiones de Entra ID (``register._request``)."""
 
     def __init__(self):
         self.calls = []
@@ -110,12 +110,13 @@ class FakeMicrosoft:
 
 @pytest.fixture
 def microsoft(monkeypatch):
-    """Entra ID y Graph simulados: las peticiones (``register._request``, por ``m365._call``) y el token de aplicación
-    (el de ``directory.app_token``, el mismo del directorio)."""
+    """Entra ID y Graph simulados: las peticiones (``register._request``, las de ``providers/entra/mail``) y el token
+    de aplicación (el de ``directory.app_token``, el mismo del directorio)."""
+    from storageweb.providers.entra import directory, register
     fake = FakeMicrosoft()
     fake.app_tokens = []
-    monkeypatch.setattr(m365, "_request", fake)
-    monkeypatch.setattr(m365, "entra_app_token", lambda cfg: fake.app_tokens.append(cfg) or "app-token")
+    monkeypatch.setattr(register, "_request", fake)
+    monkeypatch.setattr(directory, "app_token", lambda cfg: fake.app_tokens.append(cfg) or "app-token")
     return fake
 
 
@@ -145,7 +146,8 @@ def test_graph_errors_are_reasons(db_conn, monkeypatch):
 
     def no_token(cfg):
         raise RegisterError("AADSTS7000215: Invalid client secret provided.")
-    monkeypatch.setattr(m365, "entra_app_token", no_token)
+    from storageweb.providers.entra import directory
+    monkeypatch.setattr(directory, "app_token", no_token)
     with pytest.raises(channels.NotifyError, match="^Entra ID: AADSTS7000215: Invalid client secret provided.$"):
         delivery.test(db_conn, _cfg(email=GRAPH_APP), "email", _no_links, "root")
 
@@ -275,8 +277,9 @@ def test_the_expiry_of_a_secret_comes_from_its_hint():
 def test_a_fresh_mail_app_without_the_permission_yet_is_pending(monkeypatch):
     from storageweb.core.notify import m365
     from storageweb.providers.entra import check as entra_check
+    from storageweb.providers.entra import common as entra_common
     monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
-    monkeypatch.setattr(m365, "app_token_request", lambda cfg, timeout: {"access_token": _jwt({"roles": []})})
+    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {"access_token": _jwt({"roles": []})})
     mail = _cfg(email=GRAPH_APP)
     fresh = {r["key"]: r for r in m365.check(None, None, mail, secret_is_new=True)}
     assert fresh["mail_send"]["ok"] is None and fresh["mail_send"]["pending"]

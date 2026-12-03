@@ -443,15 +443,18 @@ def set_security_headers(response):
         response.headers[REASON_HEADER] = g.deny_reason
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    # Los orígenes de los métodos de inicio de sesión (Microsoft, …): adonde lleva su formulario y quién enmarca su
+    # cierre de sesión (cada proveedor declara los suyos: AuthMethod.origins)
+    outside = " ".join(providers.origins())
     if request.endpoint in FRAMED_BY_PROVIDER:
-        response.headers.setdefault("Content-Security-Policy",
-                                    "default-src 'none'; frame-ancestors https://login.microsoftonline.com")
+        ancestors = outside or "'none'"
+        response.headers.setdefault("Content-Security-Policy", f"default-src 'none'; frame-ancestors {ancestors}")
         return response
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault(
         "Content-Security-Policy",
         f"default-src 'self'; img-src 'self' data:; style-src 'self' {NO_FLASH_HASH}; script-src 'self'; "
-        "frame-ancestors 'none'; form-action 'self' https://login.microsoftonline.com; base-uri 'self'",
+        f"frame-ancestors 'none'; form-action 'self'{' ' + outside if outside else ''}; base-uri 'self'",
     )
     if request.is_secure:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")

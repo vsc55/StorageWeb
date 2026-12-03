@@ -23,6 +23,7 @@ from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEI
 from ....db.repositories import notifications as repo
 from ....i18n import LOCALES, _, _l, format_datetime, locale_display_name
 from ....providers.entra import check as entra_check
+from ....providers.entra import mail as graph_mail
 from ....providers.entra import register as entra_register
 from ....providers import telegram
 from ....settings import ConfigError
@@ -442,7 +443,7 @@ def notifications_m365_repair():
 def notifications_m365_connect():
     """Inicia sesión la cuenta que enviará el correo (con la aplicación configurada, si la hay)."""
     client_id, authority = m365.device_client(settings()["notifications"]["email"])
-    return _start("connect", scopes=m365.USER_SCOPES, client_id=client_id, authority=authority)
+    return _start("connect", scopes=graph_mail.USER_SCOPES, client_id=client_id, authority=authority)
 
 
 @bp.route("/notifications/m365/cancel", methods=["POST"])

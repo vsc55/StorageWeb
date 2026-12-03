@@ -11,25 +11,27 @@ Con endpoints propios (otro proveedor OIDC) solo se comprueban los metadatos del
 """
 from __future__ import annotations
 
-import urllib.error
 import urllib.parse
-import urllib.request
 
+from ... import httpclient
 from ...i18n import _, _l, format_datetime
-from ...tls import NoRedirect
 from . import oauth2
 from .common import app_token_request, custom_endpoints, endpoints, MS_LOGIN
 
 
 def _http_get(url: str, timeout: float) -> tuple[int, dict, str]:
-    """GET sin seguir redirecciones: (estado, cabeceras, cuerpo). Lanza OSError si no hay red."""
-    opener = urllib.request.build_opener(NoRedirect)
-    request = urllib.request.Request(url, headers={"Accept": "application/json, text/html"})
+    """GET sin seguir redirecciones (:mod:`storageweb.httpclient`): (estado, cabeceras, el principio del cuerpo,
+    donde va el código ``AADSTS``). Lanza OSError si no hay respuesta."""
     try:
-        with opener.open(request, timeout=timeout) as resp:  # noqa: S310 (URL de la configuración)
-            return resp.status, dict(resp.headers), resp.read(200_000).decode("utf-8", "replace")
-    except urllib.error.HTTPError as exc:
-        return exc.code, dict(exc.headers or {}), exc.read(200_000).decode("utf-8", "replace")
+        answer = httpclient.fetch(url, headers={"Accept": "application/json, text/html"}, timeout=timeout,
+                                  max_bytes=PAGE_BYTES)
+    except httpclient.HTTPFailure as exc:
+        raise OSError(str(exc)) from exc
+    return answer.status, answer.headers, answer.body[:PAGE_CHARS].decode("utf-8", "replace")
+
+
+PAGE_BYTES = 4 << 20          # la página de error de Microsoft (con su script) no llega
+PAGE_CHARS = 200_000          # lo que se mira de ella
 
 
 def _result(key: str, ok: bool | None, message: str) -> dict:

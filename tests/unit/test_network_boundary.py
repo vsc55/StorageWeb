@@ -21,14 +21,11 @@ ALLOWED = {
     "tls.py": "el contexto TLS y no seguir redirecciones (lo usa httpclient)",
     "siem.py": "el envío del registro de auditoría por syslog (UDP, TCP, TLS): un destino, no una fuente",
     "core/backends/": "los almacenamientos externos: cada tipo con su protocolo (S3, Azure, SMB, SFTP, FTP, WebDAV)",
+    "providers/entra/msal.py": "MSAL, la biblioteca opcional de Microsoft para el inicio de sesión (habla por su cuenta)",
 }
 
 # Lo que aún no está en un proveedor (plan de estandarización): al pasarlo, fuera de aquí
 PENDING = {
-    "providers/entra/check.py": "fase 3: las peticiones de Entra ID, por httpclient",
-    "providers/entra/oauth2.py": "fase 3: las peticiones de Entra ID, por httpclient",
-    "providers/entra/register.py": "fase 3: las peticiones de Entra ID, por httpclient",
-    "providers/entra/msal.py": "fase 3: MSAL, la biblioteca opcional de Microsoft para el inicio de sesión",
     "core/notify/channels.py": "fase 4: el correo SMTP (y Teams, el webhook), a sus proveedores",
 }
 

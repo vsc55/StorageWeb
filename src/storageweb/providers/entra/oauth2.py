@@ -12,10 +12,9 @@ import hmac
 import json
 import secrets
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 
+from ... import httpclient
 from ..base import BASE_SCOPES, SSOError
 from .common import MS_LOGIN, MULTI_TENANT, EntraProvider, endpoints
 from ...text import b64url_decode, pkce_challenge
@@ -36,25 +35,17 @@ def scopes_for(ecfg: dict) -> list[str]:
 
 
 def _http_post(url: str, data: dict, timeout: float) -> dict:
-    """POST x-www-form-urlencoded; devuelve el JSON. Respeta HTTPS_PROXY / NO_PROXY."""
-    req = urllib.request.Request(
-        url,
-        data=urllib.parse.urlencode(data).encode("ascii"),
-        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
-        method="POST",
-    )
+    """POST x-www-form-urlencoded; devuelve el JSON (también el de un error: Entra devuelve 400/401 con
+    ``{"error", "error_description"}``). Por :mod:`storageweb.httpclient` (el proxy del sistema, sin redirecciones)."""
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL de config)
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        # Entra devuelve 400/401 con {"error": ..., "error_description": ...}
-        try:
-            return json.loads(exc.read().decode("utf-8"))
-        except ValueError:
-            raise SSOError("http_error", f"HTTP {exc.code} del endpoint de token") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        answer = httpclient.fetch(url, form=data, headers={"Accept": "application/json"}, timeout=timeout)
+    except httpclient.HTTPFailure as exc:
         raise SSOError("network_error", f"No se pudo contactar con el proveedor: {exc}") from exc
+    try:
+        return answer.json()
     except ValueError as exc:
+        if not answer.ok:
+            raise SSOError("http_error", f"HTTP {answer.status} del endpoint de token") from exc
         raise SSOError("invalid_response", "Respuesta no JSON del endpoint de token") from exc
 
 

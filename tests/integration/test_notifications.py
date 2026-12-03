@@ -292,9 +292,10 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
     from storageweb.providers.entra import check as entra_check
+    from storageweb.providers.entra import common as entra_common
     monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
     answers = {"roles": ["Mail.Send", "User.Read.All"]}
-    monkeypatch.setattr(m365, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
+    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
     page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
     html = page.get_data(as_text=True)
     assert "Permiso de aplicación Mail.Send concedido" in html and "User.Read.All" in html    # en su modal
@@ -312,7 +313,7 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     assert hidden.get_json()["ok"] is True
     assert "m365-check-details" not in client.get("/admin/settings/notifications").get_data(as_text=True)
     # Un secreto caducado: «Reparar» trae uno nuevo
-    monkeypatch.setattr(m365, "app_token_request", lambda cfg, timeout: {
+    monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {
         "error": "invalid_client", "error_description": "AADSTS7000222: expired"})
     page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
     assert "El secreto ha caducado" in page.get_data(as_text=True) or "caducado" in page.get_data(as_text=True)

@@ -170,6 +170,9 @@ class AuthMethod:
     provisions: bool = False      # (contraseña) crea la cuenta en el primer inicio de sesión correcto
     external_groups: bool = False # trae grupos del proveedor (pertenencias sincronizadas)
     lowercase_usernames: bool = False
+    # Los orígenes (``https://servidor``) a los que lleva su inicio de sesión y que pueden enmarcar su cierre de
+    # sesión: la CSP de la web los permite (``form-action``, ``frame-ancestors``), y solo esos
+    origins: tuple = ()
 
     # Textos de los grupos de este origen (Personas → Grupos)
     group_hint: object = ""       # «Sincronizado en cada inicio de sesión desde…»

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 14:58+0100\n"
+"POT-Creation-Date: 2026-12-03 15:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2648,13 +2648,12 @@ msgid "The list has no password of %(num)s characters or more: nothing was chang
 msgstr ""
 
 #: storageweb/core/passwords.py
-#, python-format
-msgid "Only https:// addresses: %(url)s"
+msgid "There is no address to download the list from."
 msgstr ""
 
 #: storageweb/core/passwords.py
 #, python-format
-msgid "%(url)s could not be downloaded: %(error)s"
+msgid "Only https:// addresses: %(url)s"
 msgstr ""
 
 #: storageweb/core/passwords.py
@@ -2663,7 +2662,8 @@ msgid "The lists are larger than %(mb)s MB: nothing was changed."
 msgstr ""
 
 #: storageweb/core/passwords.py
-msgid "There is no address to download the list from."
+#, python-format
+msgid "%(url)s could not be downloaded: %(error)s"
 msgstr ""
 
 #: storageweb/core/passwords.py
@@ -4279,38 +4279,6 @@ msgstr ""
 msgid "Write the tenant and the client, or use «Register the application in Entra ID»."
 msgstr ""
 
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "There is no client secret."
-msgstr ""
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-#, python-format
-msgid "The secret could not be checked: %(error)s"
-msgstr ""
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "The Client ID does not exist in this tenant."
-msgstr ""
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "The application exists in the tenant."
-msgstr ""
-
-#: storageweb/core/notify/m365.py
-msgid "Application permission Mail.Send granted with admin consent."
-msgstr ""
-
-#: storageweb/core/notify/m365.py
-msgid "Application permission Mail.Send is not granted with admin consent."
-msgstr ""
-
-#: storageweb/core/notify/m365.py
-#, python-format
-msgid ""
-"The application also has application permissions that sending email does not use: %(perms)s. "
-"Remove them in the Entra admin center if nothing else needs them (least privilege)."
-msgstr ""
-
 #: storageweb/core/notify/m365.py
 msgid "Write the mailbox it sends as in «Sender address»."
 msgstr ""
@@ -4819,8 +4787,16 @@ msgstr ""
 msgid "Custom endpoints: the application and the secret are checked on the first sign-in."
 msgstr ""
 
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "The application exists in the tenant."
+msgstr ""
+
 #: storageweb/providers/entra/check.py
 msgid "The redirect URI is registered in the application."
+msgstr ""
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "The Client ID does not exist in this tenant."
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -4831,6 +4807,15 @@ msgstr ""
 #: storageweb/providers/entra/check.py
 #, python-format
 msgid "The redirect URI could not be checked (HTTP %(status)s)."
+msgstr ""
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "There is no client secret."
+msgstr ""
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+#, python-format
+msgid "The secret could not be checked: %(error)s"
 msgstr ""
 
 #: storageweb/providers/entra/check.py
@@ -4874,6 +4859,21 @@ msgstr ""
 msgid ""
 "The ID token does not include the session (sid) claim: signing out of Microsoft will not close "
 "StorageWeb (last sign-in: %(when)s)."
+msgstr ""
+
+#: storageweb/providers/entra/mail.py
+msgid "Application permission Mail.Send granted with admin consent."
+msgstr ""
+
+#: storageweb/providers/entra/mail.py
+msgid "Application permission Mail.Send is not granted with admin consent."
+msgstr ""
+
+#: storageweb/providers/entra/mail.py
+#, python-format
+msgid ""
+"The application also has application permissions that sending email does not use: %(perms)s. "
+"Remove them in the Entra admin center if nothing else needs them (least privilege)."
 msgstr ""
 
 #: storageweb/providers/entra/method.py

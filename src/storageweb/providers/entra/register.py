@@ -20,15 +20,12 @@ Inspirado en el asistente «Register in Azure» de ServiceSentry.
 """
 from __future__ import annotations
 
-import http.client
-import json
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from ... import httpclient
 from ...i18n import _
 from .common import ADMIN_ROLE, APP_ROLE_MAPPINGS, MS_LOGIN, NONE_ROLE, USER_ROLE
 from . import oauth2
@@ -38,6 +35,7 @@ from ..base import SSOError
 # Microsoft que admite el flujo de código de dispositivo y cualquier permiso delegado de Graph.
 DEVICE_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
 DEVICE_AUTHORITY = f"{MS_LOGIN}/organizations/oauth2/v2.0"
+DEVICE_LOGIN_URL = "https://microsoft.com/devicelogin"     # donde se escribe el código (si Microsoft no la dice)
 REGISTER_SCOPES = ("https://graph.microsoft.com/Application.ReadWrite.All "
                    "https://graph.microsoft.com/DelegatedPermissionGrant.ReadWrite.All "
                    "https://graph.microsoft.com/AppRoleAssignment.ReadWrite.All")
@@ -155,34 +153,29 @@ class RegisterError(Exception):
 
 def _request(method: str, url: str, *, token: str | None = None, form: dict | None = None,
              body: dict | None = None, timeout: float = TIMEOUT) -> tuple[int, dict]:
-    """Petición HTTP que devuelve (estado, JSON). Los errores HTTP no lanzan: devuelven su cuerpo.
+    """Petición HTTP que devuelve (estado, JSON). Los errores HTTP no lanzan: devuelven su cuerpo. Todas las de
+    Entra ID y Microsoft Graph pasan por aquí (y aquí, por :mod:`storageweb.httpclient`: sin redirecciones, con
+    tiempo máximo); sin respuesta, :class:`RegisterError`.
 
     La URL se codifica aquí: las consultas de Graph llevan espacios y comillas (``$filter=appId eq '…'``), y
     Python 3.14 rechaza las URLs con espacios. Lo ya codificado (``%xx``) y los separadores se respetan."""
     url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
     headers = {"Accept": "application/json"}
-    data = None
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    if form is not None:
-        data = urllib.parse.urlencode(form).encode("ascii")
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-    elif body is not None:
-        data = json.dumps(body).encode("utf-8")
-        headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URLs fijas de Microsoft)
-            raw = resp.read()
-            return resp.status, json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as exc:
-        raw = exc.read()
-        try:
-            return exc.code, json.loads(raw) if raw else {}
-        except ValueError:
-            return exc.code, {"error": {"message": raw[:300].decode("utf-8", "replace")}}
-    except (OSError, ValueError, http.client.HTTPException) as exc:
+        answer = httpclient.fetch(url, method=method, form=form, json=body if form is None else None,
+                                  headers=headers, timeout=timeout)
+    except httpclient.HTTPFailure as exc:
         raise RegisterError(_("Could not contact Microsoft: %(error)s", error=exc)) from exc
+    if not answer.body:
+        return answer.status, {}
+    try:
+        return answer.status, answer.json()
+    except ValueError as exc:
+        if answer.ok:
+            raise RegisterError(_("Could not contact Microsoft: %(error)s", error="not JSON")) from exc
+        return answer.status, {"error": {"message": answer.body[:300].decode("utf-8", "replace")}}
 
 
 def _message(data: dict) -> str:

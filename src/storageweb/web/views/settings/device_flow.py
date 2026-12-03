@@ -71,7 +71,7 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
     key = secrets.token_urlsafe(16)
     flow = {"owner": owner, "kind": kind, "options": options, "device_code": code["device_code"],
             "user_code": code["user_code"],
-            "verification_uri": code.get("verification_uri", "https://microsoft.com/devicelogin"),
+            "verification_uri": code.get("verification_uri") or entra_register.DEVICE_LOGIN_URL,
             "expires_at": time.time() + int(code.get("expires_in", 900)), "interval": int(code.get("interval", 5)),
             "user_id": g.user["id"], "client_id": client_id, "authority": authority, "title": title, "who": who,
             "poll": poll, "cancel": cancel}

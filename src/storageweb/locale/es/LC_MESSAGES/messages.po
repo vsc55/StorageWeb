@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 14:58+0100\n"
+"POT-Creation-Date: 2026-12-03 15:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2700,14 +2700,13 @@ msgid "The list has no password of %(num)s characters or more: nothing was chang
 msgstr "La lista no tiene ninguna contraseña de %(num)s caracteres o más: no se ha cambiado nada."
 
 #: storageweb/core/passwords.py
-#, python-format
-msgid "Only https:// addresses: %(url)s"
-msgstr "Solo direcciones https://: %(url)s"
+msgid "There is no address to download the list from."
+msgstr "No hay ninguna dirección de la que descargar la lista."
 
 #: storageweb/core/passwords.py
 #, python-format
-msgid "%(url)s could not be downloaded: %(error)s"
-msgstr "No se pudo descargar %(url)s: %(error)s"
+msgid "Only https:// addresses: %(url)s"
+msgstr "Solo direcciones https://: %(url)s"
 
 #: storageweb/core/passwords.py
 #, python-format
@@ -2715,8 +2714,9 @@ msgid "The lists are larger than %(mb)s MB: nothing was changed."
 msgstr "Las listas ocupan más de %(mb)s MB: no se ha cambiado nada."
 
 #: storageweb/core/passwords.py
-msgid "There is no address to download the list from."
-msgstr "No hay ninguna dirección de la que descargar la lista."
+#, python-format
+msgid "%(url)s could not be downloaded: %(error)s"
+msgstr "No se pudo descargar %(url)s: %(error)s"
 
 #: storageweb/core/passwords.py
 #, python-format
@@ -4363,40 +4363,6 @@ msgstr "Si no has sido tú, puede que alguien esté intentando adivinar tu contr
 msgid "Write the tenant and the client, or use «Register the application in Entra ID»."
 msgstr "Escribe el tenant y el cliente, o usa «Registrar la aplicación en Entra ID»."
 
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "There is no client secret."
-msgstr "No hay secreto de cliente."
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-#, python-format
-msgid "The secret could not be checked: %(error)s"
-msgstr "No se pudo comprobar el secreto: %(error)s"
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "The Client ID does not exist in this tenant."
-msgstr "El Client ID no existe en este tenant."
-
-#: storageweb/core/notify/m365.py storageweb/providers/entra/check.py
-msgid "The application exists in the tenant."
-msgstr "La aplicación existe en el tenant."
-
-#: storageweb/core/notify/m365.py
-msgid "Application permission Mail.Send granted with admin consent."
-msgstr "Permiso de aplicación Mail.Send concedido con el consentimiento de administrador."
-
-#: storageweb/core/notify/m365.py
-msgid "Application permission Mail.Send is not granted with admin consent."
-msgstr "El permiso de aplicación Mail.Send no está concedido con el consentimiento de administrador."
-
-#: storageweb/core/notify/m365.py
-#, python-format
-msgid ""
-"The application also has application permissions that sending email does not use: %(perms)s. "
-"Remove them in the Entra admin center if nothing else needs them (least privilege)."
-msgstr ""
-"La aplicación tiene además permisos de aplicación que el envío de correo no usa: %(perms)s. "
-"Quítalos en el Centro de administración de Entra si nada más los necesita (mínimo privilegio)."
-
 #: storageweb/core/notify/m365.py
 msgid "Write the mailbox it sends as in «Sender address»."
 msgstr "Escribe el buzón como el que envía en «Dirección del remitente»."
@@ -4929,9 +4895,17 @@ msgstr "El endpoint de token respondió: %(error)s"
 msgid "Custom endpoints: the application and the secret are checked on the first sign-in."
 msgstr "Endpoints propios: la aplicación y el secreto se comprueban en el primer inicio de sesión."
 
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "The application exists in the tenant."
+msgstr "La aplicación existe en el tenant."
+
 #: storageweb/providers/entra/check.py
 msgid "The redirect URI is registered in the application."
 msgstr "La Redirect URI está registrada en la aplicación."
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "The Client ID does not exist in this tenant."
+msgstr "El Client ID no existe en este tenant."
 
 #: storageweb/providers/entra/check.py
 #, python-format
@@ -4942,6 +4916,15 @@ msgstr "La Redirect URI %(uri)s no está registrada en la aplicación (Autentica
 #, python-format
 msgid "The redirect URI could not be checked (HTTP %(status)s)."
 msgstr "No se pudo comprobar la Redirect URI (HTTP %(status)s)."
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+msgid "There is no client secret."
+msgstr "No hay secreto de cliente."
+
+#: storageweb/providers/entra/check.py storageweb/providers/entra/mail.py
+#, python-format
+msgid "The secret could not be checked: %(error)s"
+msgstr "No se pudo comprobar el secreto: %(error)s"
 
 #: storageweb/providers/entra/check.py
 #, python-format
@@ -4995,6 +4978,23 @@ msgid ""
 msgstr ""
 "El id_token no incluye el claim de la sesión (sid): cerrar sesión en Microsoft no cerrará "
 "StorageWeb (último inicio de sesión: %(when)s)."
+
+#: storageweb/providers/entra/mail.py
+msgid "Application permission Mail.Send granted with admin consent."
+msgstr "Permiso de aplicación Mail.Send concedido con el consentimiento de administrador."
+
+#: storageweb/providers/entra/mail.py
+msgid "Application permission Mail.Send is not granted with admin consent."
+msgstr "El permiso de aplicación Mail.Send no está concedido con el consentimiento de administrador."
+
+#: storageweb/providers/entra/mail.py
+#, python-format
+msgid ""
+"The application also has application permissions that sending email does not use: %(perms)s. "
+"Remove them in the Entra admin center if nothing else needs them (least privilege)."
+msgstr ""
+"La aplicación tiene además permisos de aplicación que el envío de correo no usa: %(perms)s. "
+"Quítalos en el Centro de administración de Entra si nada más los necesita (mínimo privilegio)."
 
 #: storageweb/providers/entra/method.py
 #, python-format

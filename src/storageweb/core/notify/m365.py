@@ -10,33 +10,28 @@ la autenticación básica de SMTP. Dos formas (``notifications.email.graph_auth`
   como ella (``/me/sendMail``). Con el cliente de la aplicación configurada o, sin ella, el cliente público de
   Microsoft Graph (el mismo del registro en un clic).
 
-Lo de hablar con Microsoft es lo de Entra ID (``providers/entra``): las peticiones (``register._request``), los
-mensajes de error (``register._message``) y la comprobación (``check.metadata_result``/``secret_result``). Aquí solo
-lo propio del correo.
+Lo de hablar con Microsoft (enviar, renovar el token, el cliente del código de dispositivo, la comprobación de la
+aplicación) es del proveedor de Entra ID (``providers/entra/mail``). Aquí, lo de las notificaciones: la cuenta
+conectada (guardada y cifrada), la caché de sus tokens, lo que dicen los ajustes y los errores como
+:class:`~storageweb.core.notify.channels.NotifyError`.
 """
 from __future__ import annotations
 
 import threading
 import time
-import urllib.parse
 from datetime import datetime, timezone
 from sqlite3 import Connection
 
 from ...clock import now_iso
 from ...db.repositories import settings as settings_repo
 from ...i18n import _, format_datetime
-from ...providers.base import SSOError
-from ...providers.entra import oauth2
-from ...providers.entra.check import _app_roles, _result, applying_result, metadata_result, secret_result
-from ...providers.entra.common import MS_LOGIN, app_token_request
-from ...providers.entra.directory import app_token as entra_app_token
-from ...providers.entra.register import DEVICE_AUTHORITY, DEVICE_CLIENT_ID, GRAPH, RegisterError, _message, _request
+from ...providers.entra import mail as graph_mail
+from ...providers.entra.check import _result
 from ...settings import secretbox
 from ...settings.secretbox import MAIL_ACCOUNT_KEY as ACCOUNT_KEY
 from .channels import NotifyError
 
-USER_SCOPES = "https://graph.microsoft.com/Mail.Send offline_access openid profile"
-TIMEOUT = 20.0
+TIMEOUT = graph_mail.TIMEOUT
 SECRET_WARN_DAYS = 30       # sin notifications.email.graph_secret_warn_days (el de serie)
 
 
@@ -45,14 +40,6 @@ def warn_days(mail: dict) -> int:
     return int(mail.get("graph_secret_warn_days") or SECRET_WARN_DAYS)
 _tokens: dict[tuple, tuple[str, float]] = {}        # los de la cuenta conectada: (tenant, cliente, desde) → (token, caduca)
 _lock = threading.Lock()
-
-
-def _call(method: str, url: str, **kwargs) -> tuple[int, dict]:
-    """``register._request`` con el error de las notificaciones (sin red, Microsoft caído…)."""
-    try:
-        return _request(method, url, timeout=TIMEOUT, **kwargs)
-    except RegisterError as exc:
-        raise NotifyError(str(exc)) from exc
 
 
 def app_cfg(mail: dict) -> dict:
@@ -73,10 +60,7 @@ def device_client(mail: dict) -> tuple[str, str]:
     """El cliente y la autoridad con que se inicia sesión con la cuenta: la aplicación propia del modo cuenta (si la
     hay: ``graph_user_client_id``, no la del modo aplicación) en su tenant; si no, el cliente público de Microsoft
     Graph en cualquier organización."""
-    if mail.get("graph_user_client_id"):
-        return mail["graph_user_client_id"], \
-            f"{MS_LOGIN}/{mail.get('graph_user_tenant') or 'organizations'}/oauth2/v2.0"
-    return DEVICE_CLIENT_ID, DEVICE_AUTHORITY
+    return graph_mail.device_client(mail.get("graph_user_client_id") or "", mail.get("graph_user_tenant") or "")
 
 
 def account(conn: Connection) -> dict | None:
@@ -87,18 +71,11 @@ def account(conn: Connection) -> dict | None:
     return {k: v for k, v in stored.items() if k != "refresh_token"}
 
 
-def _claims(token: str) -> dict:
-    try:
-        return oauth2.decode_jwt_claims(token)
-    except SSOError:
-        return {}
-
-
 def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: str, authority: str, by: str) -> dict:
     """Guarda la cuenta que acaba de iniciar sesión (lo que devolvió el código de dispositivo)."""
     if not token_body.get("refresh_token"):
         raise NotifyError("Microsoft did not return a refresh token (offline_access)")
-    claims = _claims(token_body.get("id_token") or token_body.get("access_token") or "")
+    claims = graph_mail.claims(token_body.get("id_token") or token_body.get("access_token") or "")
     stored = {"refresh_token": _seal(key, token_body["refresh_token"]),
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
@@ -131,11 +108,10 @@ def user_token(conn: Connection, key: bytes | None) -> str:
         refresh = secretbox.decrypt(key, stored["refresh_token"])
     except secretbox.SecretError as exc:
         raise NotifyError(str(exc)) from exc
-    status, data = _call("POST", f"{stored.get('authority') or DEVICE_AUTHORITY}/token", form={
-        "grant_type": "refresh_token", "client_id": stored.get("client_id") or DEVICE_CLIENT_ID,
-        "refresh_token": refresh, "scope": USER_SCOPES})
-    if status != 200 or "access_token" not in data:
-        raise NotifyError(f"Entra ID: {_message(data) or f'HTTP {status}'} (sign in with the account again)")
+    try:
+        data = graph_mail.refresh(stored.get("authority") or "", stored.get("client_id") or "", refresh)
+    except graph_mail.MailError as exc:
+        raise NotifyError(str(exc)) from exc
     if data.get("refresh_token") and data["refresh_token"] != refresh:
         settings_repo.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(key, data["refresh_token"])}, "system")
     with _lock:
@@ -150,20 +126,13 @@ def send(conn: Connection, key: bytes | None, cfg: dict, to: list[str], subject:
     mail = cfg["notifications"]["email"]
     if not to:
         raise NotifyError("no recipients")
-    people = [{"emailAddress": {"address": a}} for a in to]
-    message = {"subject": subject, "body": {"contentType": "HTML", "content": html},
-               ("toRecipients" if len(to) == 1 else "bccRecipients"): people}
-    if mail.get("graph_auth") == "user":
-        token, url = user_token(conn, key), f"{GRAPH}/me/sendMail"
-    else:
-        try:
-            token = entra_app_token(app_cfg(mail))
-        except RegisterError as exc:
-            raise NotifyError(f"Entra ID: {exc}") from exc
-        url = f"{GRAPH}/users/{urllib.parse.quote(mail['sender'])}/sendMail"
-    status, data = _call("POST", url, token=token, body={"message": message, "saveToSentItems": False})
-    if status not in (200, 202):
-        raise NotifyError(f"Microsoft Graph: {_message(data) or f'HTTP {status}'}")
+    try:
+        if mail.get("graph_auth") == "user":
+            graph_mail.send(user_token(conn, key), to, subject, html)
+        else:
+            graph_mail.send(graph_mail.app_token(app_cfg(mail)), to, subject, html, sender=mail["sender"])
+    except graph_mail.MailError as exc:
+        raise NotifyError(str(exc)) from exc
     return ", ".join(to)
 
 
@@ -195,40 +164,9 @@ def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
     if not (tenant and client):
         return [_result("client", False, _("Write the tenant and the client, or use «Register the application in "
                                            "Entra ID»."))]
-    results = [metadata_result(f"{MS_LOGIN}/{tenant}/v2.0/.well-known/openid-configuration", TIMEOUT)]
-    if not results[0]["ok"]:
+    results, done = graph_mail.app_checks(app_cfg(mail), secret_is_new)
+    if done:
         return results
-    if not mail.get("graph_client_secret"):
-        results.append({**_result("secret", False, _("There is no client secret.")), "fixable": True})
-        return results
-    try:
-        body = app_token_request(app_cfg(mail), TIMEOUT)
-    except SSOError as exc:
-        results.append(_result("secret", None, _("The secret could not be checked: %(error)s", error=exc)))
-        return results
-    if "AADSTS700016" in str(body.get("error_description") or ""):
-        results.append(_result("client", False, _("The Client ID does not exist in this tenant.")))
-        return results
-    if body.get("access_token"):
-        results.append(_result("client", True, _("The application exists in the tenant.")))
-    results.append(secret_result(body, secret_is_new))
-    if body.get("access_token"):
-        roles = _app_roles(body["access_token"])
-        if "Mail.Send" in roles:
-            results.append(_result("mail_send", True, _("Application permission Mail.Send granted with admin "
-                                                        "consent.")))
-        elif secret_is_new:
-            # Recién registrada o reparada: el permiso tarda unos minutos en llegar a los tokens de Microsoft
-            results.append(applying_result("mail_send", "Mail.Send"))
-        else:
-            results.append({**_result("mail_send", False, _("Application permission Mail.Send is not granted with "
-                                                            "admin consent.")), "fixable": True})
-        extra = sorted(roles - {"Mail.Send"})
-        if extra:
-            results.append({**_result("extra_permissions", None, _(
-                "The application also has application permissions that sending email does not use: %(perms)s. "
-                "Remove them in the Entra admin center if nothing else needs them (least privilege).",
-                perms=", ".join(extra))), "info": True})
     if not mail.get("sender"):
         results.append(_result("sender", False, _("Write the mailbox it sends as in «Sender address».")))
     else:
@@ -264,12 +202,12 @@ def _check_user(conn: Connection, key: bytes | None, mail: dict) -> list[dict]:
                                                  "account again.", error=exc)))
         return results
     results.append(_result("token", True, _("Microsoft renews the token of the account.")))
-    if "Mail.Send" in str(_claims(token).get("scp") or "").split():
+    if graph_mail.can_send(token):
         results.append(_result("mail_send", True, _("The account let StorageWeb send email as it (Mail.Send).")))
     else:
         results.append(_result("mail_send", False, _("The token does not allow sending email (Mail.Send): sign in "
                                                      "with the account again and accept.")))
-    if found.get("client_id") == DEVICE_CLIENT_ID:
+    if graph_mail.is_public_client(found.get("client_id")):
         results.append({**_result("client", None, _("Signed in with the public client of Microsoft Graph.")),
                         "info": True})
     else:

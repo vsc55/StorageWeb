@@ -96,39 +96,25 @@ def test_device_start_and_poll(monkeypatch):
 def test_graph_urls_are_encoded_before_sending(monkeypatch):
     """Las consultas de Graph llevan espacios y comillas ($filter=appId eq '…'): Python 3.14 rechaza esas URLs
     sin codificar. Se prueba hasta la petición HTTP (los demás tests sustituyen _request entero)."""
-    import io
-    import json as _json
-    sent = []
-
-    class Resp(io.BytesIO):
-        status = 200
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-    def fake_urlopen(req, timeout=None):
-        sent.append(req.full_url)
-        return Resp(_json.dumps({"value": [{"id": "sp-graph"}]}).encode())
-
-    monkeypatch.setattr(er.urllib.request, "urlopen", fake_urlopen)
+    from tests.helpers import fake_http
+    asked = fake_http(monkeypatch, lambda method, url, body: (200, {"value": [{"id": "sp-graph"}]}))
     assert er._graph_sp_id("token") == "sp-graph"
+    sent = [url for _method, url, _body in asked]
     assert " " not in sent[0] and "appId%20eq%20'00000003-0000-0000-c000-000000000000'" in sent[0]
     assert "$filter=" in sent[0] and "&$select=id" in sent[0]
     # Lo ya codificado no se codifica dos veces (la búsqueda de grupos codifica el texto antes)
     er._request("GET", f"{er.GRAPH}/groups?$filter=startswith(displayName,'caf%C3%A9')")
-    assert sent[-1].endswith("startswith(displayName,'caf%C3%A9')")
+    assert asked[-1][1].endswith("startswith(displayName,'caf%C3%A9')")
 
 
 def test_connection_errors_become_register_errors(monkeypatch):
-    import http.client
-
-    def broken(req, timeout=None):
-        raise http.client.InvalidURL("bad")
-
-    monkeypatch.setattr(er.urllib.request, "urlopen", broken)
+    from storageweb.httpclient import HTTPFailure
+    from tests.helpers import fake_http
+    fake_http(monkeypatch, lambda method, url, body: HTTPFailure("graph.microsoft.com: bad"))
+    with pytest.raises(er.RegisterError):
+        er._request("GET", f"{er.GRAPH}/x")
+    # Una respuesta correcta que no es JSON, también (un proxy que contesta otra cosa)
+    fake_http(monkeypatch, lambda method, url, body: (200, b"<html>proxy</html>"))
     with pytest.raises(er.RegisterError):
         er._request("GET", f"{er.GRAPH}/x")
 

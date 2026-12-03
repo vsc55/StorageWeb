@@ -59,6 +59,12 @@ def discover() -> list[AuthMethod]:
     return methods()
 
 
+def origins() -> list[str]:
+    """Los orígenes de fuera que usan los métodos de inicio de sesión (``AuthMethod.origins``), sin repetir: los que
+    la CSP de la web permite."""
+    return sorted({o for m in _METHODS.values() for o in m.origins})
+
+
 def methods() -> list[AuthMethod]:
     return sorted(_METHODS.values(), key=lambda m: (m.order, m.key))
 

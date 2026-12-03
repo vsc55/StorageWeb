@@ -2,6 +2,8 @@
 cabeceras se sirve (nunca como página), rangos, auditoría, permisos, ocultos y los ajustes de cada tipo."""
 from __future__ import annotations
 
+import re
+
 from storageweb.db.repositories import audit
 from storageweb.web.context import get_db
 
@@ -133,8 +135,8 @@ def test_each_kind_can_be_turned_off(make_app, home):
 def test_settings_page_saves_each_kind(app, admin):
     client, token = admin
     page = client.get("/admin/settings/preview").get_data(as_text=True)
-    for key in ("images", "pdf", "video", "audio"):
-        assert f'name="preview_{key}" checked' in page
+    for key in ("images", "pdf", "video", "audio"):                   # marcadas (el orden de los atributos, da igual)
+        assert re.search(rf'name="preview_{key}"[^>]*\bchecked', page), key
     client.post("/admin/settings/preview", data={"_csrf": token, "preview_thumbnail_max_mb": "30", "preview_thumbnail_cache_mb": "500", "preview_enabled": "on", "preview_max_mb": "2",
                                                  "preview_images": "on", "preview_audio": "on",
                                                  "preview_extensions": "md, txt", "preview_blocked_extensions": ""})

@@ -15,7 +15,7 @@ from ...settings.fields import Field
 from ..base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
                     Notice)
 from . import access_token, directory
-from .common import APP_ROLE_MAPPINGS, MULTI_TENANT
+from .common import APP_ROLE_MAPPINGS, MULTI_TENANT, MS_LOGIN
 from .oauth2 import GRANTED_KEY
 from .sso import SSO_PROVIDERS, get_sso_provider
 
@@ -327,6 +327,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
 class EntraMethod(AuthMethod):
     key = "entra"
     label = "Entra ID"
+    origins = (MS_LOGIN,)          # el inicio y el cierre de sesión de Microsoft
     description = _l("Microsoft accounts of your organization (SSO)")
     icon = "globe"
     order = 30
