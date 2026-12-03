@@ -12,6 +12,7 @@ from sqlite3 import Connection
 
 from ... import changes
 from ..connection import contains, now_iso, owner_filter, subtree
+from . import users
 
 TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
@@ -100,13 +101,13 @@ def create(conn: Connection, *, uid: str, root: str, owner_id: int | None, owner
     now = now_iso()
     cur = conn.execute(
         """INSERT INTO trash (uid, root, owner_id, owner, location, base, rel, name, is_dir, size, deleted_at,
-                              deleted_by, deleted_by_id, via, state, purged_at, purged_by, purge_reason, batch,
-                              folder, ext, fold, size_complete)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                              deleted_by, deleted_by_id, via, state, purged_at, purged_by, purged_by_id,
+                              purge_reason, batch, folder, ext, fold, size_complete)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (uid, root, owner_id, owner, location or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
          deleted_at or now, deleted_by, deleted_by_id, via, state, now if state == PURGED else None,
-         deleted_by if state == PURGED else None, purge_reason, batch, folder or uid, ext, fold or name.lower(),
-         int(bool(size_complete))))
+         deleted_by if state == PURGED else None, deleted_by_id if state == PURGED else None, purge_reason, batch,
+         folder or uid, ext, fold or name.lower(), int(bool(size_complete))))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
     return int(cur.lastrowid)
@@ -244,8 +245,9 @@ def set_size(conn: Connection, item_id: int, size: int, complete: bool) -> None:
 
 
 def mark_purged(conn: Connection, item_id: int, by: str | None, reason: str) -> None:
-    conn.execute("UPDATE trash SET state = ?, purged_at = ?, purged_by = ?, purge_reason = ? WHERE id = ?",
-                 (PURGED, now_iso(), by, reason, item_id))
+    """Fuera de la papelera para siempre; ``by``: quién (su nombre; su cuenta se guarda en ``purged_by_id``)."""
+    conn.execute("UPDATE trash SET state = ?, purged_at = ?, purged_by = ?, purged_by_id = ?, purge_reason = ? "
+                 "WHERE id = ?", (PURGED, now_iso(), by, users.id_of(conn, by), reason, item_id))
     conn.execute("DELETE FROM trash_favorites WHERE trash_id = ?", (item_id,))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
@@ -253,8 +255,8 @@ def mark_purged(conn: Connection, item_id: int, by: str | None, reason: str) -> 
 
 def unpurge(conn: Connection, item_id: int) -> None:
     """Se dio por desaparecido (``missing``) y vuelve a estar: otra vez en la papelera."""
-    conn.execute("UPDATE trash SET state = ?, purged_at = NULL, purged_by = NULL, purge_reason = NULL WHERE id = ?",
-                 (TRASH, item_id))
+    conn.execute("UPDATE trash SET state = ?, purged_at = NULL, purged_by = NULL, purged_by_id = NULL, "
+                 "purge_reason = NULL WHERE id = ?", (TRASH, item_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 

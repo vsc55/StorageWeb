@@ -16,7 +16,8 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.repositories import api_tokens, mfa as mfa_repo, users
+from ..db.repositories import api_tokens, mfa as mfa_repo
+from . import people
 from ..i18n import _, format_number, ngettext
 from . import advisories, maintenance
 from .permissions import ADMIN, default_role
@@ -100,7 +101,7 @@ def enrolled_ids(conn: Connection) -> set[int]:
 def password_accounts(conn: Connection) -> list:
     """Las cuentas activas que entran con contraseña (las que pueden tener la verificación en dos pasos)."""
     out = []
-    for user in users.list_all(conn):
+    for user in people.list_all(conn):
         method = providers.get(user["source"])
         if user["enabled"] and method is not None and method.password and not method.sso:
             out.append(user)
@@ -298,7 +299,7 @@ def _libraries(ctx: Context) -> dict:
                                "%(num)s known vulnerabilities on %(date)s. Update those libraries.", total,
                                date=when) + " " + auto, "vulnerabilities", "advisories")
     stale = when < (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
-    return result("libraries", "warn" if stale and not hours else "ok", _("Vulnerabilities in the libraries"),
+    return result("libraries", "warn" if stale and not minutes else "ok", _("Vulnerabilities in the libraries"),
                   _("None known on %(date)s.", date=when) + " " + auto, "vulnerabilities", "advisories")
 
 

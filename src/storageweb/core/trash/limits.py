@@ -8,7 +8,7 @@ from sqlite3 import Connection
 from ...clock import iso_ago
 from ...db.repositories import audit
 from ...db.repositories import trash as repo
-from ...db.repositories import users as users_repo
+from .. import people
 from ...i18n import N_, _, ngettext, _l
 from .. import alerts, backends, maintenance, quota, storage
 from . import listing, restoring
@@ -104,7 +104,7 @@ def _cheap_limit(conn: Connection, cfg: dict, place) -> int:
     percent = int(opts.get("max_percent") or 0)
     if percent:
         if place["root"] == HOME:
-            owner = users_repo.get_by_id(conn, place["owner_id"]) if place["owner_id"] else None
+            owner = people.get_by_id(conn, place["owner_id"]) if place["owner_id"] else None
             quota_mb = storage.home_quota_mb(owner, cfg) if owner is not None else 0
         else:
             share = next((s for s in cfg["storage"]["shares"] if s["name"] == place["root"]), None)

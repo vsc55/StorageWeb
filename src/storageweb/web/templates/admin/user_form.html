@@ -1,26 +1,24 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields with context %}
-{% from "admin/users/_macros.html" import user_head, group_chips, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
+{% from "admin/users/_macros.html" import user_head, head_actions, user_groups, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "admin/_page.html" import danger_zone, danger_row with context %}
-{% block title %}{{ _("Edit %(name)s", name=user['username']) if user else _("New user") }} · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% if user %}
 {#
   Ficha de un usuario, ordenada por lo que viene a hacer quien la abre, no por las columnas de la tabla:
-  · cabecera: quién es (se lee, no se edita): nombre, rol, origen, estado, alta y último acceso;
+  · cabecera (users/_macros.user_head): quién es (se lee, no se edita): nombre, su cuenta, y una franja con origen,
+    rol, estado, alta y último acceso; a la derecha, cambiar la contraseña y desactivar o activar (head_actions);
   · Perfil, Acceso (rol + grupos: deciden lo mismo) y Carpeta personal (ruta + cuota + lo que ocupa): lo que se edita,
     con UN modelo de guardar: la barra «Cambios sin guardar» aparece al tocar un campo (sus campos van con
     form="user-form", así que pueden estar en tarjetas con botones inmediatos sin anidar formularios);
   · Inicio de sesión y seguridad: si puede entrar y cómo (2FA, sesiones, tokens), con acciones inmediatas;
-  · Zona peligrosa: desactivar y eliminar, una sola vez cada cosa (sin casilla «activa» que lo duplique).
-  La contraseña no está aquí: tiene su botón en la lista y en los paneles.
+  · Zona peligrosa (pestaña Cuenta): eliminar. Cada acción, una sola vez en la página (sin casilla «activa» que
+    duplique desactivar).
 #}
 {% set from_provider = auth_method(user['source']) and auth_method(user['source']).profile_from_provider %}
 {% set is_sso = auth_method(user['source']) and auth_method(user['source']).sso %}
 {% set stores_pw = auth_method(user['source']) and auth_method(user['source']).stores_password %}
-<a class="small" href="{{ url_for('admin.users_index') }}">← {{ _("Users") }}</a>
-{{ user_head(user, _("User «%(name)s»", name=user['username']), user['display_name']) }}
-
 <form id="user-form" method="post" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
@@ -28,6 +26,9 @@
 {# Una pestaña por sección (admin/forms.js); la barra de guardar, fuera: guarda lo de Perfil, Acceso y Carpeta
    personal (el formulario #user-form, arriba) #}
 <div class="js-tabs user-tabs">
+{# La cabecera, con «Volver» a la izquierda del avatar, en la columna de las pestañas (tabs-head): el menú empieza
+   arriba, a su altura #}
+<div class="tabs-head">{% call user_head(user, back=(url_for('admin.users_index'), _("Users"))) %}{{ head_actions(user, request.path) }}{% endcall %}</div>
 <fieldset class="tab-panel">
   <legend>{{ _("Profile") }}</legend>
   <section class="card form-grid" aria-labelledby="sec-profile">
@@ -38,17 +39,16 @@
   <section class="card stack section-gap" aria-labelledby="sec-access">
     <div>
       <h2 id="sec-access" class="card-title">{{ _("Access") }}</h2>
-      <p class="muted small">{{ _("The role says what they can do; the groups, which shared folders they see. The result is in Effective access.") }}</p>
+      <p class="muted small">{{ _("The role says what they can do; their groups (the Groups tab), which shared folders they see. The result is in Effective access.") }}</p>
     </div>
     <label class="user-role">{{ _("Role") }}
       {{ role_select(form.role, 'user-form') }}
     </label>
-    <div>
-      <span class="label">{{ _("Groups") }}</span>
-      {{ group_chips(user, memberships, unknown_groups, addable_groups, request.path, unknown_names) }}
-      {% if auth_method(user['source']) and auth_method(user['source']).external_groups %}<p class="muted small">{{ _("Groups with a padlock come from %(source)s and are updated on each sign-in: change them there. The others are assigned here and are kept when the user signs in again.", source=SOURCE_LABELS[user['source']]) }}</p>{% endif %}
-    </div>
   </section>
+</fieldset>
+<fieldset class="tab-panel">
+  <legend>{{ _("Groups") }}</legend>
+  {{ user_groups(user, memberships, unknown_groups, addable_groups, request.path, unknown_names, app_roles) }}
 </fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Personal folder") }}</legend>
@@ -96,18 +96,8 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Account") }}</legend>
   {% if user['id'] != current_user['id'] %}
+  {# Desactivar o activar está en la cabecera (head_actions): aquí, una vez, eliminar #}
   {% call danger_zone(_('Access')) %}
-    {% call danger_row(_("Disable access") if user['enabled'] else _("Account disabled"),
-                       status_form(user, 'btn btn-danger' if user['enabled'] else 'btn btn-primary', (_("Disable user"), _("Enable user")))) %}
-          {% if user['enabled'] %}
-            {{ _("The user will not be able to sign in and their open session ends on the next request. Their files and settings are kept.") }}
-          {% else %}
-            {{ _("The user cannot sign in. Enable the account to restore access.") }}
-          {% endif %}
-          {% if not stores_pw %}
-            {{ _("This also applies to %(source)s: the identity stays valid there, but StorageWeb rejects it.", source=SOURCE_LABELS[user['source']]) }}
-          {% endif %}
-    {% endcall %}
     {% call danger_row(_("Delete user"), delete_form(user, 'btn btn-danger')) %}
           {{ _("Removes the account. Their files are not removed.") }}
           {% if is_sso %}
@@ -117,9 +107,9 @@
   {% endcall %}
   {% else %}
   {# La propia cuenta: se ve que existe, pero no se puede (nadie se queda fuera desactivándose a sí mismo) #}
-  {% set own_disable %}<button class="btn btn-danger" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable user") }}</button>{% endset %}
+  {% set own_delete %}<button class="btn btn-danger" type="button" disabled title="{{ _('You cannot delete your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete user") }}</button>{% endset %}
   {% call danger_zone(_('Access')) %}
-    {% call danger_row(_("Disable access"), own_disable) %}{{ _("You cannot disable or delete your own account: another administrator has to do it. This way nobody locks themselves out.") }}{% endcall %}
+    {% call danger_row(_("Delete user"), own_delete) %}{{ _("You cannot disable or delete your own account: another administrator has to do it. This way nobody locks themselves out.") }}{% endcall %}
   {% endcall %}
   {% endif %}
 </fieldset>
@@ -182,6 +172,6 @@
 </form>
 {% endif %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/user-form.js') }}"></script>
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/user-form.js') }}"></script><script src="{{ url_for('static', filename='js/admin/password-modal.js') }}"></script>
 <script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>{% endblock %}

@@ -1,5 +1,6 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, detected_box, group_avatar with context %}
+{% from "_ui.html" import group_avatar with context %}
+{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, detected_box with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% block title %}{{ _("Groups") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -32,5 +33,5 @@
 </table>
 </div>
 
-{{ detected_box(detected, names) }}
+{{ detected_box(detected, names, detected_roles) }}
 {% endblock %}

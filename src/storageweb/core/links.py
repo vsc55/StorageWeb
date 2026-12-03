@@ -23,7 +23,7 @@ from sqlite3 import Connection
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..db.repositories import share_links as repo
-from ..db.repositories import users as user_repo
+from . import people
 from ..i18n import N_, _, _l, ngettext
 from ..settings import secretbox
 from . import backends, maintenance, storage
@@ -230,7 +230,7 @@ def history_link(conn: Connection, uid: str) -> dict | None:
     return {"uid": uid, "owner": first["owner"], "user_id": first["owner_id"], "root": root, "rel": rel, "mode": mode,
             "password_hash": "password" in parts, "created_at": created["at"] if created else first["at"],
             "expires_at": None, "max_downloads": None, "revoked_at": revoked["at"] if revoked else None,
-            "revoked_by": by or None, "revoke_reason": reason or None, "deleted": True}
+            "revoked_by": by or None, "revoked_by_id": None, "revoke_reason": reason or None, "deleted": True}
 
 
 def activity(conn: Connection, uids: list[str]) -> dict[str, dict]:
@@ -247,7 +247,7 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
     puede funcionar (cuenta desactivada, carpeta que ya no tiene, permiso que perdió, enlaces apagados)."""
     if not enabled(cfg):
         raise LinkError(_("Share links are turned off."))
-    owner = user_repo.get_by_id(conn, link["user_id"])
+    owner = people.get_by_id(conn, link["user_id"])
     if owner is None or not owner["enabled"]:
         raise LinkError(_("This link is no longer available."))
     try:

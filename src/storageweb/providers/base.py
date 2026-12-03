@@ -148,6 +148,11 @@ class GroupDirectory:
         ``[{"value", "name", "description"}]``; ``None`` si no se pueden leer o el proveedor no tiene."""
         return None
 
+    def is_role(self, ref: str) -> bool:
+        """Si ``ref``, de lo que el proveedor manda junto a los grupos, es un rol de la aplicación y no un grupo (la
+        pestaña Grupos de una persona los enseña aparte)."""
+        return False
+
     def clear_cache(self) -> None:
         """Olvida lo que tenga guardado en memoria (p. ej. tras restaurar una copia de seguridad)."""
 

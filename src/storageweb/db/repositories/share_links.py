@@ -6,6 +6,7 @@ import uuid
 from sqlite3 import Connection
 
 from ..connection import now_iso, owner_filter, subtree
+from . import users
 
 _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled
              FROM share_links l JOIN users u ON u.id = l.user_id"""
@@ -87,9 +88,10 @@ def matching(conn: Connection, root: str, rel: str, user_id: int | None = None) 
 
 
 def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
-    """Lo deja de compartir sin borrarlo: deja de funcionar y conserva su historial."""
-    conn.execute("UPDATE share_links SET revoked_at = ?, revoked_by = ?, revoke_reason = ? WHERE id = ? "
-                 "AND revoked_at IS NULL", (now_iso(), by, reason, link_id))
+    """Lo deja de compartir sin borrarlo: deja de funcionar y conserva su historial. ``by``: quién (su nombre; su
+    cuenta se guarda en ``revoked_by_id``)."""
+    conn.execute("UPDATE share_links SET revoked_at = ?, revoked_by = ?, revoked_by_id = ?, revoke_reason = ? "
+                 "WHERE id = ? AND revoked_at IS NULL", (now_iso(), by, users.id_of(conn, by), reason, link_id))
     conn.commit()
 
 

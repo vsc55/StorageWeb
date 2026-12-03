@@ -16,7 +16,8 @@ from sqlite3 import Connection
 
 from .. import providers
 from ..db.connection import now_iso, write_lock
-from ..db.repositories import audit, sessions, users
+from ..db.repositories import audit, sessions
+from . import people
 from ..db.repositories import settings as settings_repo
 from ..i18n import _
 from ..providers import AuthDenied, AuthMethod, Identity
@@ -93,7 +94,7 @@ def _auth_alerts(ctx):
 def authenticate_password(conn: Connection, cfg: dict, username: str, password: str):
     """Comprueba usuario y contraseña con el método de la cuenta o, si no existe, con los que dan de alta. ``None``
     si no valen; :class:`AccountError` (código ``disabled``) si valen pero la cuenta está desactivada."""
-    user = users.get_by_username(conn, username)
+    user = people.get_by_username(conn, username)
     identity, used = None, None
     if user is not None:
         used = providers.get(user["source"])
@@ -114,15 +115,15 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
         return None
     if user is None:
         check_folder(conn, username, code="conflict")
-        user = users.get_by_id(conn, users.create(conn, username=username, source=used.key,
+        user = people.get_by_id(conn, people.create(conn, username=username, source=used.key,
                                                   role=identity.role or default_role(cfg), home_path=identity.home))
     if not user["enabled"]:
         # La contraseña es buena: quien la escribe es esa persona, así que se le dice por qué no entra
         raise AccountError(_("Your account is disabled."), "disabled")
-    users.touch_login(conn, user["id"], **({"role": identity.role} if identity.role else {}))
+    people.touch_login(conn, user["id"], **({"role": identity.role} if identity.role else {}))
     if used.external_groups:
         group_core.sync_external(conn, user["id"], used.key, identity.groups)
-    return users.get_by_id(conn, user["id"])
+    return people.get_by_id(conn, user["id"])
 
 
 # --------------------------------------------------------------------------- SSO
@@ -184,7 +185,7 @@ def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str 
     (:func:`storage.home_after_rename`); ``on_rename`` actualiza lo demás que use el nombre (carpetas
     compartidas). Si el nombre nuevo ya es de otra cuenta, no se cambia."""
     old = user["username"]
-    other = users.get_by_username(conn, username)
+    other = people.get_by_username(conn, username)
     if other is not None and other["id"] != user["id"]:
         _log.warning("Account %s cannot be renamed to %s: the name is taken", old, username)
         audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: taken")
@@ -194,14 +195,14 @@ def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str 
         audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: folder")
         return user
     fields, home = storage.home_after_rename(user, username, cfg)
-    users.rename(conn, user["id"], username)
+    people.rename(conn, user["id"], username)
     if fields:
-        users.update(conn, user["id"], **fields)
+        people.update(conn, user["id"], **fields)
     audit.log(conn, "user_renamed", username=username, ip=ip,
               detail=f"{old} -> {username}" + (f"; home {home}" if home else ""))
     if on_rename is not None:
         on_rename(old, username)
-    return users.get_by_id(conn, user["id"])
+    return people.get_by_id(conn, user["id"])
 
 
 def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str | None = None,
@@ -217,14 +218,14 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
     section = cfg["auth"][key]
     username = identity.username
     groups = identity.groups or []
-    user = users.get_by_external(conn, key, identity.external_id)
+    user = people.get_by_external(conn, key, identity.external_id)
     if user is None:
-        existing = users.get_by_username(conn, username)
+        existing = people.get_by_username(conn, username)
         if existing is not None and existing["source"] == key and not existing["external_id"]                 and identity.links_by_name:
             # Cuenta dada de alta previamente por un admin: se vincula en el primer login (si el proveedor responde del
             # nombre: con Entra ID multi-tenant, otra organización podría traer el mismo)
-            users.update(conn, existing["id"], external_id=identity.external_id)
-            user = users.get_by_id(conn, existing["id"])
+            people.update(conn, existing["id"], external_id=identity.external_id)
+            user = people.get_by_id(conn, existing["id"])
             audit.log(conn, "user_linked", username=username, ip=ip, detail=key)
         elif existing is not None:
             # Nunca vincular automáticamente con una cuenta de otro origen con el mismo nombre
@@ -235,16 +236,16 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
                                "not_provisioned")
         else:
             check_folder(conn, username, code="conflict")
-            uid = users.create(conn, username=username, source=key, external_id=identity.external_id,
+            uid = people.create(conn, username=username, source=key, external_id=identity.external_id,
                                role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=identity.display_name,
                                email=identity.email)
-            user = users.get_by_id(conn, uid)
+            user = people.get_by_id(conn, uid)
             audit.log(conn, "user_provisioned", username=username, ip=ip, detail=f"{key}:{user['role']}")
 
-    if reenable and not user["enabled"] and user["disabled_reason"] == users.DIRECTORY:
-        users.update(conn, user["id"], enabled=True, disabled_reason=None)
+    if reenable and not user["enabled"] and user["disabled_reason"] == people.DIRECTORY:
+        people.update(conn, user["id"], enabled=True, disabled_reason=None)
         audit.log(conn, "user_enabled", username=user["username"], ip=ip, detail=f"{key}:signin")
-        user = users.get_by_id(conn, user["id"])
+        user = people.get_by_id(conn, user["id"])
     if not user["enabled"]:
         raise AccountError(_("Your account is disabled."), "disabled")
     if username != user["username"]:
@@ -261,13 +262,13 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
     if role != user["role"]:
         fields["role"] = role
         audit.log(conn, "role_changed", username=username, ip=ip, detail=f"{user['role']}->{role} ({key})")
-    users.touch_login(conn, user["id"], **fields)
+    people.touch_login(conn, user["id"], **fields)
     if identity.granted_scopes is not None:
         record_signin_scopes(conn, key, identity.granted_scopes, claims=["sid"] if identity.session_id else [])
     if identity.groups is not None:
         group_core.sync_external(conn, user["id"], key, groups)
         refresh_group_details(conn, cfg, key, groups)
-    return users.get_by_id(conn, user["id"])
+    return people.get_by_id(conn, user["id"])
 
 
 def refresh_group_details(conn: Connection, cfg: dict, key: str, refs) -> list[str]:
@@ -338,13 +339,13 @@ def create_account(conn: Connection, *, username: str, source: str, role: str = 
         raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."))
     _check_role(conn, role)
     check_home_path(cfg, home_path)
-    if users.get_by_username(conn, username) is not None:
+    if people.get_by_username(conn, username) is not None:
         raise AccountError(_("A user with that name already exists."))
     check_folder(conn, username)
     password_hash = None
     if m.stores_password:
         password_hash = _hash(password, username, password_rules)
-    uid = users.create(conn, username=username, source=source, role=role, password_hash=password_hash,
+    uid = people.create(conn, username=username, source=source, role=role, password_hash=password_hash,
                        display_name=display_name or None, email=email or None,
                        home_path=home_path or None, enabled=enabled)
     if groups:
@@ -369,7 +370,7 @@ def folder_owner(conn: Connection, username: str, exclude_id: int | None = None)
         mine = safe_username_for_path(username)
     except ValueError:
         return None
-    for row in users.names(conn):
+    for row in people.names(conn):
         if row["id"] == exclude_id:
             continue
         try:
@@ -429,7 +430,7 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
         fields["quota_mb"] = quota_mb
     with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
         _guard_last_admin(conn, user, role, enabled)
-        users.update(conn, user["id"], **fields)
+        people.update(conn, user["id"], **fields)
     if groups is not None:
         _set_groups(conn, user["id"], groups)
     if not enabled:
@@ -448,7 +449,7 @@ def set_password(conn: Connection, user, actor, password: str, *, password_rules
     m = providers.get(user["source"])
     if m is None or not m.stores_password:
         raise AccountError(_("Only local users have a password that can be changed."))
-    users.update(conn, user["id"], password_hash=_hash(password, user["username"], password_rules))
+    people.update(conn, user["id"], password_hash=_hash(password, user["username"], password_rules))
     return sessions.delete_for_user(conn, user["id"])
 
 
@@ -461,9 +462,9 @@ def set_role(conn: Connection, user, actor, role: str) -> None:
             raise AccountError(str(group_core.NOT_YOURSELF))
         with write_lock(conn):
             _guard_last_admin(conn, user, role, bool(user["enabled"]))
-            users.update(conn, user["id"], role=role)
+            people.update(conn, user["id"], role=role)
         return
-    users.update(conn, user["id"], role=role)
+    people.update(conn, user["id"], role=role)
 
 
 def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
@@ -479,7 +480,7 @@ def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
     with write_lock(conn):
         if actor is not None:
             _guard_last_admin(conn, user, user["role"], enabled)
-        users.update(conn, user["id"], enabled=enabled, disabled_reason=None)
+        people.update(conn, user["id"], enabled=enabled, disabled_reason=None)
     if not enabled:
         sessions.delete_for_user(conn, user["id"])
         uploads.discard_for_user(conn, user["id"])   # sus subidas a medias: ya no puede seguirlas
@@ -493,6 +494,6 @@ def delete_account(conn: Connection, user, actor) -> None:
             # Desactivada a la vez que se comprueba: desde ya no cuenta como administradora (la eliminación de
             # abajo hace antes otras escrituras)
             _guard_last_admin(conn, user, USER, False)
-            users.update(conn, user["id"], enabled=False)
+            people.update(conn, user["id"], enabled=False)
     uploads.discard_for_user(conn, user["id"])
-    users.delete(conn, user["id"])
+    people.delete(conn, user["id"])

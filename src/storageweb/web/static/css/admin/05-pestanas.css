@@ -20,6 +20,11 @@
 .js-tabs.tabs-side > .tabs .tab:hover { color: var(--fg); background: var(--bg-hover); }
 .js-tabs.tabs-side > .tabs .tab.active { border-left-color: var(--primary); background: var(--primary-soft);
                                                color: var(--primary-ink); font-weight: 600; }
+/* Cada pestaña reserva el ancho de su texto en negrita (una copia invisible y sin alto, data-label: forms.js): la
+   activa va en negrita y, sin esto, la columna (del ancho de la más larga) crecía al elegir una larga y encogía lo de
+   la derecha */
+.js-tabs.tabs-side > .tabs .tab[data-label]::after { content: attr(data-label); display: block; height: 0;
+  overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
 .js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
 /* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
 .tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
@@ -35,12 +40,21 @@
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* La barra de guardar (forms.js la mete en la rejilla): solo bajo los ajustes, la columna de las pestañas libre */
 .js-tabs.tabs-side > .save-bar { grid-column: 2; grid-row: 2; }
+/* Lo que va encima de las pestañas, en su columna (.tabs-head: la cabecera de la ficha de una persona): el menú de
+   pestañas empieza arriba, a su altura, y lo demás baja una fila */
+.js-tabs.tabs-side > .tabs-head { grid-column: 2; grid-row: 1; min-width: 0; }
+.js-tabs.tabs-side:has(> .tabs-head) > .tabs { grid-row: 1 / span 2; }
+.js-tabs.tabs-side:has(> .tabs-head) > .tab-panel { grid-row: 2; }
+.js-tabs.tabs-side:has(> .tabs-head) > .save-bar { grid-row: 3; }
 @media (max-width: 760px) {
   .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
   .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; border-left: 0; border-bottom: 1px solid var(--line);
                                position: static; }
   .tabs .tab .tab-note { display: none; }       /* arriba, en fila: solo el nombre y el punto */
-  .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar { grid-column: 1; grid-row: auto; }
+  .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar,
+  .js-tabs.tabs-side:has(> .tabs-head) > .tab-panel, .js-tabs.tabs-side:has(> .tabs-head) > .save-bar,
+  .js-tabs.tabs-side:has(> .tabs-head) > .tabs { grid-column: 1; grid-row: auto; }
+  .js-tabs.tabs-side > .tabs-head { grid-column: 1; grid-row: auto; order: -1; }      /* la cabecera, arriba del todo */
 }
 /* En una página de ajustes (sueltas o dentro de su formulario), las pestañas salen de la línea del menú de la zona (su borde derecho): la columna llega
    hasta él (el margen de .page es de 28 px) y la marca de la activa queda sobre esa línea. Solo mientras el menú está

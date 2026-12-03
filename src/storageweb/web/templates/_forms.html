@@ -9,12 +9,15 @@
    aceptar del modal; ``forever``: un tercer botón con ese texto que envía además ``forever=1`` (borrar sin pasar por
    la papelera). ``job``: con JavaScript, en vez de enviarse se hace como tarea en segundo plano con su barra (lo que
    se manda a ``POST /jobs``, jobs.js; borrar una carpeta, vaciar la papelera…). ``icon``: el de _icons.html delante
-   del texto (los botones con caja llevan el icono de su acción: guardar, añadir, quitar…). #}
+   del texto (los botones con caja llevan el icono de su acción: guardar, añadir, quitar…). ``quiet``: la acción no
+   recarga la página (data-quiet, common.js; la vista contesta JSON) y renueva esas partes (selectores, separados por
+   comas: data-quiet-swap). #}
 {% macro post_button(action, label=None, btn='btn', confirm=None, next=None, hidden={}, cls='inline', title=None,
-                     disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None) -%}
+                     disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None, quiet=None) -%}
 <form method="post"{% if action %} action="{{ action }}"{% endif %}{% if cls or confirm %} class="{{ cls }}{% if confirm %}{{ ' ' if cls }}js-confirm{% endif %}"{% endif %}
       {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}
-      {%- if forever %} data-confirm-forever="{{ forever }}"{% endif %}{% if job %} data-job="{{ job|tojson|forceescape }}"{% endif %}>
+      {%- if forever %} data-confirm-forever="{{ forever }}"{% endif %}{% if job %} data-job="{{ job|tojson|forceescape }}"{% endif %}
+      {%- if quiet %} data-quiet data-quiet-swap="{{ quiet }}"{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {%- if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {%- for name, value in hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -39,6 +42,11 @@
 {% macro copy_field(id, value, label, small=False, cls='', input_cls='mono') -%}
 <div class="copy-row{% if cls %} {{ cls }}{% endif %}"><input type="text" readonly value="{{ value }}" id="{{ id }}"{% if input_cls %} class="{{ input_cls }}"{% endif %} aria-label="{{ label }}">
   <button type="button" class="btn{% if small %} btn-small{% endif %} js-copy" data-copy="#{{ id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
+{%- endmacro %}
+
+{# Un botón de solo icono que copia el texto de ``target`` (un selector; common.js, js-copy: el icono pasa a ✓) #}
+{% macro copy_icon(target, label=None) -%}
+<button type="button" class="btn btn-small btn-ghost btn-icon js-copy" data-copy="{{ target }}" title="{{ label or _('Copy') }}" aria-label="{{ label or _('Copy') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></button>
 {%- endmacro %}
 
 {# Contraseña nueva y repetirla, con las reglas debajo (password_rules_text). ``name``: el campo de la nueva #}

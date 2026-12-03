@@ -12,7 +12,7 @@ from ....core import backends, backup, ipban, maintenance, monitoring, offsite, 
 from ....core.backup import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect, schema_version
-from ....db.repositories import users
+from ....core import people
 from ....i18n import _, _l
 from ...context import boot_config, close_db, get_db, invalidate_settings, settings
 from ...forms import uploaded
@@ -167,7 +167,7 @@ def backup_restore(name: str):
                 flash(_("The backup could not be restored: %(error)s", error=exc), "error")
                 return redirect(url_for("settings.backup_restore", name=name))
             forget_caches()
-            back = users.get_by_id(get_db(), me["id"])
+            back = people.get_by_id(get_db(), me["id"])
             message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
                         "go back. Everyone has to sign in again.", name=name, safety=result["safety"])
             if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:

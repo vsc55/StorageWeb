@@ -1,5 +1,5 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, who with context %}
 {% from "_forms.html" import post_button with context %}
 {% block section %}
 {# Una pestaña por sección (admin/forms.js) #}
@@ -16,7 +16,7 @@
       {% for r in ip_bans %}
       <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-disabled"{% endif %}>
         <td><code>{{ r['network'] }}</code> {% if r['automatic'] %}<span class="badge">{{ _("automatic") }}</span>{% endif %}</td>
-        <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ r['created_by'] }}</span>{% endif %}</td>
+        <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ who(person(r['created_by'], id=r['created_by_id'])) }}</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         <td class="nowrap">{{ r['expires_at']|datetime if r['expires_at'] else _("indefinitely") }}</td>
         <td class="actions">{{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Unblock"), btn='btn btn-small', icon='unlock') }}</td>
@@ -54,7 +54,7 @@
       {% for r in ip_allows %}
       <tr>
         <td><code>{{ r['network'] }}</code></td>
-        <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ r['created_by'] }}</span>{% endif %}</td>
+        <td>{{ r['reason'] or '—' }}{% if r['created_by'] %} <span class="muted">· {{ who(person(r['created_by'], id=r['created_by_id'])) }}</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         <td class="actions">{{ post_button(url_for('settings.ip_remove', rule_id=r['id']), _("Remove"), btn='btn btn-small', icon='x') }}</td>
       </tr>

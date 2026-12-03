@@ -685,6 +685,9 @@
       b.className = "tab";
       b.setAttribute("role", "tab");
       b.textContent = legend ? legend.textContent : String(i + 1);
+      // Su texto, también aparte: la CSS reserva con él el ancho que tiene en negrita (la activa), para que la columna de
+      // las pestañas no cambie de ancho al elegir una
+      b.dataset.label = b.textContent;
       // Cómo está lo de la pestaña (data-tab-state: ok|warn|err|info, con su texto para el lector de pantalla) y un
       // resumen de una línea (data-tab-note), para ver qué mirar sin abrirla (Sistema → Información)
       var state = panel.getAttribute("data-tab-state");
@@ -784,7 +787,19 @@
   window.SW.pageOn(document, "click", function (e) {
     var opener = e.target.closest && e.target.closest("[data-open-dialog]");
     var dialog = opener && document.getElementById(opener.dataset.openDialog);
-    if (dialog && dialog.showModal) { e.preventDefault(); dialog.showModal(); return; }
+    if (dialog && dialog.showModal) {
+      e.preventDefault();
+      // data-dialog-choose="nombre=valor": esa opción del diálogo, marcada al abrirlo (p. ej. el estado de ahora)
+      var choose = opener.dataset.dialogChoose || "", cut = choose.indexOf("=");
+      if (cut > 0) {
+        var option = dialog.querySelector('input[name="' + choose.slice(0, cut) + '"][value="' + choose.slice(cut + 1) + '"]');
+        if (option) option.checked = true;
+      }
+      var menu = opener.closest("details.popover");                // abierto desde un menú: se cierra
+      if (menu) menu.open = false;
+      dialog.showModal();
+      return;
+    }
     var closer = e.target.closest && e.target.closest("[data-close-dialog]");
     if (closer && closer.closest("dialog")) { e.preventDefault(); closer.closest("dialog").close(); }
   });

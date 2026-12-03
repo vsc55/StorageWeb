@@ -52,6 +52,7 @@ JS_MESSAGES = [
     N_("Unknown"),
     N_("Use «%(text)s» as it is"),
     N_("already added"),
+    N_("already a member"),
     # «Quién entra» de una carpeta compartida (admin/share-access.js)
     N_("group"),
     N_("user"),

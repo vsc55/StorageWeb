@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import back_link with context %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card, location_options with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
 {# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
@@ -24,7 +25,7 @@
     {%- elif e.people %}
     <details class="who-more"><summary><span class="who-stack" aria-hidden="true">{% for u in e.people[:4] %}<span class="avatar avatar-user">{{ u|initials }}</span>{% endfor %}</span>
       {{ ngettext("%(num)s person", "%(num)s people", e.people|length) }}</summary>
-      <ul class="who-list">{% for u in e.people[:60] %}<li>{{ u['display_name'] or u['username'] }}</li>{% endfor %}
+      <ul class="who-list">{% for u in e.people[:60] %}<li>{{ u|shown_name }}</li>{% endfor %}
         {% if e.people|length > 60 %}<li class="muted">{{ _("and %(num)s more", num=e.people|length - 60) }}</li>{% endif %}</ul></details>
     {%- else %}<span class="muted small">{{ _("nobody") }}</span>{% endif %}</td>
   <td><select name="entry_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
@@ -35,10 +36,9 @@
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<p class="small"><a href="{{ url_for('access.folders') }}">← {{ _("Shared folders") }}</a></p>
 <div class="page-head">
   <div>
-    <div class="settings-title"><h1>{{ title }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title">{{ back_link(url_for('access.folders'), _("Shared folders")) }}<h1>{{ title }}</h1>{{ page_kind() }}</div>
     {% if original %}<p class="muted small">/f/{{ share.name }} ·
       {% if exists is none %}<span>{{ _("in %(where)s", where=where) }}</span>
       {% elif exists %}<span>{{ _("the folder exists on the server") }}</span>{% else %}<span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}</p>{% endif %}

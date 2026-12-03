@@ -100,8 +100,8 @@ def test_vacuum_purge_and_csv(app, admin):
     assert "audit/purge" not in page and "audit/export.csv" not in page
     resp = client.get("/admin/audit/export.csv?action=login")
     text = resp.data.decode("utf-8-sig")
-    assert resp.mimetype == "text/csv" and text.splitlines()[0] == "ts,level,username,action,target,ip,detail"
-    assert ",root,login," in text and "db_vacuum" not in text
+    assert resp.mimetype == "text/csv" and text.splitlines()[0] == "ts,level,username,user_uid,action,target,target_uid,ip,detail"
+    assert ",root," in text and ",login," in text and "db_vacuum" not in text     # (entre los dos, el uid de root)
 
 
 def test_every_task_has_a_label_and_hint():

@@ -265,12 +265,12 @@ def status(root: dict) -> dict | None:
 
 def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
     """Las carpetas con cuota: las compartidas que la tienen y la personal de cada cuenta habilitada con cuota."""
-    from ..db.repositories import users as users_repo  # noqa: PLC0415 (storage y los usuarios, solo para la tarea)
+    from . import people
     from . import storage  # noqa: PLC0415
     roots = [storage.make_root(cfg, s["name"], s.get("label") or s["name"], s.get("location", ""), s["path"],
                                quota_mb=s.get("quota_mb", 0))
              for s in cfg["storage"]["shares"] if s.get("quota_mb")]
-    for user in users_repo.list_all(conn, status="active"):
+    for user in people.list_all(conn, status="active"):
         mb = storage.home_quota_mb(user, cfg)
         if mb:
             roots.append(storage.make_root(cfg, "home", user["username"], cfg["storage"].get("home_location", ""),

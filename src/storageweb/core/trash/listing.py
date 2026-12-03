@@ -4,7 +4,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ...db.repositories import trash as repo
-from ...db.repositories import users as users_repo
+from .. import people
 from ...i18n import _
 from ...text import fold
 from .. import backends, storage
@@ -194,7 +194,7 @@ def place_root(conn: Connection, cfg: dict, row) -> dict:
     otra persona) y solo se restaura en otra carpeta."""
     extra = {"read_only": False, "quota_mb": 0, "in_place": False}
     if row["root"] == HOME:
-        owner = users_repo.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
+        owner = people.get_by_id(conn, row["owner_id"]) if row["owner_id"] else None
         extra["owner"] = owner if owner is not None else {"id": row["owner_id"], "username": row["owner"]}
         if owner is not None and storage.home_path_for(owner, cfg) == row["base"] and \
                 (cfg["storage"].get("home_location") or "") == row["location"]:

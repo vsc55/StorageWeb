@@ -34,7 +34,7 @@ def _expired(entry: dict) -> bool:
 
 
 def of(cfg: dict, name: str) -> dict | None:
-    """El estado en vigor de una ubicación (``{mode, message, until, at, by}``) o ``None`` si está activa."""
+    """El estado en vigor de una ubicación (``{mode, message, until, at, by, by_id}``) o ``None`` si está activa."""
     entry = (cfg.get("location_modes") or {}).get(name)
     if not entry or entry.get("mode") not in (READ_ONLY, MAINTENANCE) or _expired(entry):
         return None
@@ -69,8 +69,10 @@ def parse_until(value: str, cfg: dict) -> str | None:
 
 
 def set_mode(conn: Connection, cfg: dict, name: str, mode: str, message: str = "", until: str | None = None,
-             actor: str | None = None) -> dict | None:
-    """Cambia el estado de una ubicación (``active`` lo quita). Devuelve el nuevo (``None``: activa)."""
+             actor: str | None = None, actor_id: int | None = None) -> dict | None:
+    """Cambia el estado de una ubicación (``active`` lo quita). Devuelve el nuevo (``None``: activa). Quién lo puso se
+    guarda por su nombre de entonces (``by``) y por su cuenta (``by_id``), con la que core/people da su nombre de
+    ahora."""
     if mode not in MODES:
         raise ModeError(_("Unknown state: %(mode)s", mode=mode))
     names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
@@ -83,7 +85,7 @@ def set_mode(conn: Connection, cfg: dict, name: str, mode: str, message: str = "
         modes.pop(name, None)
     else:
         entry = {"mode": mode, "message": " ".join(str(message or "").split())[:MAX_MESSAGE], "until": until,
-                 "at": now_iso(), "by": actor}
+                 "at": now_iso(), "by": actor, "by_id": actor_id}
         modes[name] = entry
     store.put_location_modes(conn, modes, actor)
     return entry

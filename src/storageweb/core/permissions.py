@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from ..i18n import _l
-from ..db.repositories.users import groups_of
+from . import people
 from ..settings.defaults import PERMISSIONS, ROLES
 
 ADMIN = "admin"
@@ -65,7 +65,7 @@ def roles_of(user, cfg: dict) -> list[str]:
     """Los roles de una persona: el suyo y los que le dan sus grupos (``cfg["group_roles"]``), sin repetir."""
     found = [user["role"]]
     group_roles = cfg.get("group_roles") or {}
-    for name in sorted(groups_of(user)):
+    for name in sorted(people.groups_of(user)):
         role = group_roles.get(name.lower())
         if role and role != ADMIN and role not in found:     # un grupo nunca hace administrador
             found.append(role)

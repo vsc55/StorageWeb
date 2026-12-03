@@ -53,7 +53,7 @@ def config_leaves(tree: dict, prefix: str = "") -> list[tuple[str, object]]:
     return out
 
 
-LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "type", "quota_exempt", "windows_server",
+LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "description", "type", "quota_exempt", "windows_server",
                                                        "low_space_percent")]
 OPTION_KIND_NAMES = {"text": "texto", "path": "ruta relativa", "server_path": "ruta en el servidor", "url": "URL",
                      "secret": "texto (secreto)", "multiline": "texto de varias líneas (secreto)", "bool": "booleano",

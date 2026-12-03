@@ -21,7 +21,8 @@ from flask import abort, g, request, url_for
 from .....core import accounts, mfa
 from .....core import groups as group_core
 from .....core.permissions import default_role
-from .....db.repositories import api_tokens as token_repo, groups as group_repo, users
+from .....db.repositories import api_tokens as token_repo, groups as group_repo
+from .....core import people
 from .....db.repositories import mfa as mfa_repo, sessions as session_repo
 from .....i18n import _
 from .....providers import local
@@ -35,7 +36,7 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
     """Una cuenta para la API (``mfa_ids``: las que tienen verificación, leídas de una vez para una lista)."""
     return {"uid": row["uid"], "username": row["username"], "display_name": row["display_name"],
             "email": row["email"], "source": row["source"], "role": row["role"], "enabled": bool(row["enabled"]),
-            "disabled_reason": row["disabled_reason"], "groups": sorted(users.groups_of(row)),
+            "disabled_reason": row["disabled_reason"], "groups": sorted(people.groups_of(row)),
             "quota_mb": row["quota_mb"], "home_path": row["home_path"], "created_at": row["created_at"],
             "last_login": row["last_login"],
             "mfa": (row["id"] in mfa_ids) if mfa_ids is not None else mfa.enrolled(get_db(), row)}
@@ -54,7 +55,7 @@ def users_list():
     if args.get("group"):
         group = group_repo.get_by_uid(conn, args["group"])
         group_id = group["id"] if group else -1
-    rows = users.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
+    rows = people.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
                           source=args.get("source") or None, role=args.get("role") or None, group_id=group_id)
     page, total, offset = _page(list(rows))
     enrolled = mfa_repo.enrolled_ids(conn)
@@ -74,7 +75,7 @@ def users_create():
             enabled=_flag(data, "enabled") is not False, password_rules=local.rules(cfg), cfg=cfg)
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
-    row = users.get_by_id(get_db(), user_id)
+    row = people.get_by_id(get_db(), user_id)
     audit_event("user_created", row["username"], f"{source}:{role}")
     return _user(row), 201, {"Location": url_for("api_v1_admin.users_get", uid=row["uid"])}
 
@@ -96,7 +97,7 @@ def users_update(uid: str):
         if enabled is not None and enabled != bool(row["enabled"]):
             accounts.set_enabled(conn, row, g.user, enabled)
             audit_event("user_enabled" if enabled else "user_disabled", row["username"], row["source"])
-            row = users.get_by_id(conn, row["id"])
+            row = people.get_by_id(conn, row["id"])
         if {"display_name", "email", "role", "home_path", "quota_mb", "groups"} & data.keys():
             groups = _group_names(data.get("groups"))
             quota = data["quota_mb"] if "quota_mb" in data else accounts.KEEP
@@ -111,7 +112,7 @@ def users_update(uid: str):
             audit_event("user_updated", row["username"], f"role={role} enabled={bool(row['enabled'])}")
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
-    return _user(users.get_by_id(conn, row["id"]))
+    return _user(people.get_by_id(conn, row["id"]))
 
 
 @admin_bp.route("/users/<uid>", methods=["DELETE"])
@@ -121,7 +122,7 @@ def users_delete(uid: str):
         accounts.delete_account(get_db(), row, g.user)
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
-    audit_event("user_deleted", row["username"])
+    audit_event("user_deleted", row["username"], target_uid=row["uid"])
     return "", 204
 
 

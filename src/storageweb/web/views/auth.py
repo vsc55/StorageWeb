@@ -12,7 +12,8 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from ... import providers
 from ...core import accounts, ipban, mfa
 from ...core import shares as share_core
-from ...db.repositories import audit, sessions as session_repo, users
+from ...db.repositories import audit, sessions as session_repo
+from ...core import people
 from ...i18n import _
 from ...i18n import normalize as normalize_locale
 from ...providers import SSOError
@@ -91,7 +92,7 @@ def change_locale():
     if locale:
         session["locale"] = locale
         if g.get("user") is not None:
-            users.update(get_db(), g.user["id"], locale=locale)
+            people.update(get_db(), g.user["id"], locale=locale)
         audit_event("preference_changed", None, f"locale={locale}")
     return redirect(safe_next(request.form.get("next")))
 

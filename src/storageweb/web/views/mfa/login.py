@@ -7,7 +7,8 @@ import time
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 
 from ....core import ipban, mfa
-from ....db.repositories import audit, users
+from ....db.repositories import audit
+from ....core import people
 from ....i18n import _
 from ...context import get_db, settings, throttle_action, throttle_message
 from ...guards import audit_event, clear_session, client_ip, safe_next, start_session, to_login
@@ -32,7 +33,7 @@ def _pending():
     if not held or held.get("exp", 0) < time.time():
         session.pop(_PENDING, None)
         return None
-    user = users.get_by_id(get_db(), held["user"])
+    user = people.get_by_id(get_db(), held["user"])
     if user is None or not user["enabled"]:
         session.pop(_PENDING, None)
         return None
@@ -95,7 +96,7 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
 
 def _finish(user, held: dict, detail: str):
     """La segunda mitad de la autenticación: vuelve a leer la cuenta, abre la sesión y la registra."""
-    user = users.get_by_id(get_db(), user["id"])
+    user = people.get_by_id(get_db(), user["id"])
     if user is None or not user["enabled"]:
         session.pop(_PENDING, None)
         flash(_("Your account is disabled."), "error")

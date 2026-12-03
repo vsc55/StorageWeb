@@ -224,6 +224,10 @@ class EntraDirectory(GroupDirectory):
     def roles(self) -> list[dict] | None:
         return directory.app_roles(self.section)
 
+    def is_role(self, ref: str) -> bool:
+        # Los grupos llegan siempre por su Object ID (un GUID); un App Role, por su valor («storageweb.admin»)
+        return not GUID_RE.match(str(ref).lower())
+
     def clear_cache(self) -> None:
         directory.clear_cache()
 
@@ -329,7 +333,7 @@ class EntraMethod(AuthMethod):
     label = "Entra ID"
     origins = (MS_LOGIN,)          # el inicio y el cierre de sesión de Microsoft
     description = _l("Microsoft accounts of your organization (SSO)")
-    icon = "globe"
+    icon = "microsoft"         # el logotipo: sus grupos y cuentas se reconocen de un vistazo
     order = 30
     sso = True
     profile_from_provider = True

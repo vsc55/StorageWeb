@@ -90,7 +90,8 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     edited = locations.from_form({"label": "M", "almacen": "b", "cuota": "9", "token": "U"}, loc)
     assert edited["token"] == "U" and edited["almacen"] == "b"
     assert locations.blank("memoria") == {"uid": "", "label": "", "type": "memoria", "almacen": "",
-                                         "cuota": 1234, "token": "", "quota_exempt": False, "low_space_percent": 10}
+                                         "cuota": 1234, "token": "", "description": "", "quota_exempt": False,
+                                         "low_space_percent": 10}
 
     # Referencia generada
     text = load_tool("tools/gen_docs.py").render_location_types()

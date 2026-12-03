@@ -5,15 +5,19 @@ from __future__ import annotations
 import json
 from sqlite3 import Connection
 
+from . import users
+
 KEEP = 200          # las últimas de cada tarea (la de la monitorización va cada 10 minutos: algo más de un día)
 
 
 def add(conn: Connection, task: str, started: str, finished: str, seconds: float, by: str, by_hand: bool,
         result: dict) -> None:
-    """Apunta una ejecución y deja solo las últimas :data:`KEEP` de esa tarea."""
-    conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, by_user, by_hand, result)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                 (task, started, finished, round(seconds, 3), by, int(by_hand), json.dumps(result)))
+    """Apunta una ejecución y deja solo las últimas :data:`KEEP` de esa tarea. ``by``: quién la lanzó (su nombre, o
+    «system»; su cuenta se guarda en ``by_id``)."""
+    conn.execute("""INSERT INTO maintenance_runs (task, started, finished, seconds, by_user, by_id, by_hand, result)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                 (task, started, finished, round(seconds, 3), by, users.id_of(conn, by), int(by_hand),
+                  json.dumps(result)))
     conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (
                         SELECT id FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT 1 OFFSET ?)""",
                  (task, task, KEEP))

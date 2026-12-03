@@ -9,7 +9,7 @@ from ...forms import choice, page_of, per_page
 
 from .... import audit_levels
 from .... import changes
-from ....core import maintenance
+from ....core import maintenance, people
 from ....db.repositories import audit
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
@@ -21,21 +21,36 @@ from . import bp
 # --------------------------------------------------------------------------- auditoría
 
 
+def _who_filter() -> tuple[str | None, str | None, str]:
+    """De quién (``?u=`` el uid de una cuenta, o ``?user=`` un nombre escrito): ``(username, user_uid, el texto del
+    campo)``. Una cuenta sale con todo lo suyo, también lo de antes de renombrarse (core/people.filter_of). El
+    paginador y la exportación llevan los dos (``u`` manda); el formulario, solo el texto."""
+    uid = request.args.get("u", "").strip() or None
+    name = request.args.get("user", "").strip() or None
+    username, user_uid = people.filter_of(get_db(), uid=uid, name=name)
+    shown = name or ""
+    if uid and not name:
+        found = people.one(get_db(), uid=uid)
+        shown = found.username if found is not None else ""
+    return username, user_uid, shown
+
+
 @bp.route("/audit")
 @admin_required
 def audit_log():
-    username = request.args.get("user", "").strip() or None
+    username, user_uid, user_text = _who_filter()
     action = request.args.get("action", "").strip() or None
     level = _level_filter()
     size, sizes = per_page("audit_per_page")
     # Va por páginas: ordena el servidor (?sort=&order=, las cabeceras de la tabla: tables.js)
     sort = choice("sort", tuple(audit.SORTS), "ts")
     order = choice("order", ("asc", "desc"), "desc" if sort == "ts" else "asc")
-    total = audit.count(get_db(), username=username, action=action, min_level=level)
+    total = audit.count(get_db(), username=username, action=action, min_level=level, user_uid=user_uid)
     page, pages = page_of(total, size)
     rows = audit.recent(get_db(), limit=size, offset=(page - 1) * size, username=username, action=action,
-                        min_level=level, sort=sort, descending=order == "desc")
-    return render_template("admin/audit.html", rows=rows, user_filter=username or "", action_filter=action or "",
+                        min_level=level, sort=sort, descending=order == "desc", user_uid=user_uid)
+    return render_template("admin/audit.html", rows=rows, user_filter=user_text, action_filter=action or "",
+                           uid_filter=request.args.get("u", "").strip(),
                            level_filter=level or "", total=total, page=page, pages=pages, page_size=size,
                            page_sizes=sizes, sort=sort, order=order,
                            retention_days=settings()["maintenance"]["audit_retention_days"],
@@ -68,13 +83,12 @@ def _level_filter() -> str | None:
 @admin_required
 def audit_export():
     """Toda la auditoría (o la filtrada) en CSV, con BOM para que Excel respete los acentos."""
-    username = request.args.get("user", "").strip() or None
+    username, user_uid, _text = _who_filter()
     action = request.args.get("action", "").strip() or None
-    rows = audit.recent(get_db(), limit=1_000_000, username=username, action=action, min_level=_level_filter())
+    rows = audit.recent(get_db(), limit=1_000_000, username=username, action=action, min_level=_level_filter(),
+                        user_uid=user_uid)
     audit_event("audit_exported", None, f"{len(rows)} rows")
-    return csv_response(["ts", "level", "username", "action", "target", "ip", "detail"],
-                        ([r["ts"], r["level"], r["username"] or "", r["action"], r["target"] or "", r["ip"] or "",
-                          r["detail"] or ""] for r in rows),
+    return csv_response(list(audit.CSV_COLUMNS), audit.csv_cells(rows),
                         f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}.csv")
 
 

@@ -17,13 +17,13 @@ from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, 
 from ...core import groups as group_core, named
 from ... import providers
 from ...core import accounts
-from ...db.repositories import users
+from ...core import people
 from ...db.repositories import groups as repo
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
 from ..forms import MAX_QUERY, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view
-from ..guards import admin_required, audit_event, user_or_404
+from ..guards import admin_required, audit_event, user_or_404, wants_json
 from .. import search
 from .settings.common import save_partial
 from ...settings.layers import CONFIG_ORIGINS
@@ -117,6 +117,33 @@ def directory_names(ids, only: str | None = None) -> dict[str, str]:
     return {ref: name for ref, (_key, name) in directory_lookup(ids, only).items()}
 
 
+def provider_roles(refs, source: str) -> tuple[list[str], list[dict]]:
+    """Separa, de lo que el proveedor ``source`` manda junto a los grupos (``refs``, sin dar de alta), los roles de la
+    aplicación (Entra ID: App Roles): ``(grupos, roles)``, cada rol ``{"value", "name", "role"}`` (su nombre si se puede
+    leer; ``role``: el rol de StorageWeb que da por el mapeo de roles del método, o "")."""
+    refs = list(refs)
+    for method, directory in _directories(source):
+        values = [r for r in refs if directory.is_role(r)]
+        if not values:
+            return refs, []
+        known = {str(r["value"]).lower(): r["name"] for r in directory.roles() or []}
+        mappings = {str(k).strip().lower(): v for k, v in (method.section(settings()).get("role_mappings") or {}).items()}
+        return ([r for r in refs if r not in values],
+                [{"value": v, "name": known.get(v.lower(), ""), "role": mappings.get(v.lower(), "")} for v in values])
+    return refs, []
+
+
+def split_detected(detected: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Los grupos detectados (``group_core.detected``) en dos: los grupos y los roles de la aplicación que su proveedor
+    manda junto a ellos (:func:`provider_roles`: con ``name`` y ``role``), en el mismo orden."""
+    roles: dict[str, dict] = {}
+    for source in {d["source"] for d in detected if d["source"]}:
+        _plain, found = provider_roles([d["id"] for d in detected if d["source"] == source], source)
+        roles.update({r["value"]: r for r in found})
+    return ([d for d in detected if d["id"] not in roles],
+            [{**d, "name": roles[d["id"]]["name"], "role": roles[d["id"]]["role"]} for d in detected if d["id"] in roles])
+
+
 @bp.route("/directory/<method>/search", methods=["POST"])
 @admin_required
 def directory_search(method: str):
@@ -165,7 +192,9 @@ def _group_methods() -> list[dict]:
 def _labels():
     return {"GROUP_SOURCE_LABELS": group_core.group_source_labels(), "SOURCE_LABELS": accounts.source_labels(),
             "GROUP_SOURCES": group_core.group_sources(), "group_methods": _group_methods,
-            "group_importers": _importers}
+            "group_importers": _importers,
+            # Lo de serie del grupo admins (la sugerencia de sus campos en Perfil)
+            "builtin_label": str(group_core.BUILTIN_LABEL), "builtin_description": str(group_core.BUILTIN_DESCRIPTION)}
 
 
 def _get_group(group_uid: str):
@@ -204,10 +233,10 @@ def list_view():
     use_view("groups_view", "list")
     filters, rows = _filtered()
     shares = _shares()
-    detected = group_core.detected(get_db(), shares)
+    detected, detected_roles = split_detected(group_core.detected(get_db(), shares))
     return render_template("admin/groups/list.html", groups=rows, filters=filters,
                            shares_by_group={r["id"]: group_core.shares_of(r, shares) for r in rows},
-                           detected=detected, names=directory_names(
+                           detected=detected, detected_roles=detected_roles, names=directory_names(
                                [d["id"] for d in detected] + [r["external_id"] for r in rows if r["external_id"]]))
 
 
@@ -323,7 +352,7 @@ def _fill_from_directory(form: dict) -> None:
 def register_detected():
     """Da de alta de una vez los grupos sin dar de alta que llegan de un proveedor, con el nombre y la
     descripción de su directorio (Entra ID) y un identificador sacado del nombre."""
-    pending = [d for d in group_core.detected(get_db(), _shares()) if d["source"]]
+    pending = [d for d in split_detected(group_core.detected(get_db(), _shares()))[0] if d["source"]]   # sin App Roles
     wanted = set(request.form.getlist("id"))
     if wanted:
         pending = [d for d in pending if d["id"] in wanted]
@@ -402,7 +431,11 @@ def edit(group_uid: str):
     group, from_directory = _sync_from_directory(_get_group(group_uid))
     form = dict(group)
     if request.method == "POST" and group["builtin"]:
-        flash(_("This group comes with StorageWeb and cannot be changed."), "error")
+        # Del de serie, solo el nombre visible y la descripción (vacíos: los de serie, traducidos)
+        group_core.update_builtin(get_db(), group, label=request.form.get("label", ""),
+                                  description=request.form.get("description", ""))
+        _audit("group_updated", group["name"], "label/description")
+        flash(_("Changes saved."), "info")
         return back(url_for("groups.edit", group_uid=group_uid))
     if request.method == "POST":
         data = _form_data()
@@ -465,20 +498,46 @@ def delete(group_uid: str):
     return redirect(url_for("groups.index"))
 
 
+MEMBER_CHOICES = 20      # las personas que enseña el buscador de «Añadir» (escribiendo más, se acota)
+
+
+def _member_done(group_uid: str, message: str, ok: bool = True):
+    """Lo que contesta añadir o quitar un miembro: sin recargar (JSON a ``form[data-quiet]``, que renueva la lista y su
+    número) o, sin JavaScript, el aviso y vuelta a la página."""
+    if wants_json():
+        return jsonify(ok=ok, message=message)
+    flash(message, "info" if ok else "error")
+    return back(url_for("groups.edit", group_uid=group_uid))
+
+
+@bp.route("/<group_uid>/members/candidates", methods=["POST"])
+@admin_required
+def member_candidates(group_uid: str):
+    """El buscador de «Añadir» de los miembros (JSON; lo buscado en el cuerpo, nunca en la URL): personas por nombre,
+    usuario o correo (core/people.search); las que ya son miembros, marcadas."""
+    group = _get_group(group_uid)
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("q") or "")[:MAX_QUERY].strip()
+    inside = {m["uid"] for m in group_core.members(get_db(), group)}
+    found = people.search(get_db(), text)
+    return jsonify(people=[{**people.choice(u), "member": u["uid"] in inside} for u in found[:MEMBER_CHOICES]],
+                   more=max(0, len(found) - MEMBER_CHOICES))
+
+
 @bp.route("/<group_uid>/members", methods=["POST"])
 @admin_required
 def member_add(group_uid: str):
+    """Añade a una persona: la elegida en el buscador (``user``, su uid) o, sin JavaScript, la escrita (``username``)."""
     group = _get_group(group_uid)
+    uid = request.form.get("user", "").strip()
     username = request.form.get("username", "").strip()
-    user = users.get_by_username(get_db(), username) if username else None
+    user = people.get_by_uid(get_db(), uid) if uid else (people.get_by_username(get_db(), username) if username else None)
     if user is None:
-        flash(_("The user %(name)s does not exist.", name=repr(username)), "error")
-    else:
-        group_core.add_member(get_db(), group, user)
-        _audit("group_member_added", group["name"], user["username"])
-        flash(_("«%(user)s» added to the group «%(group)s».", user=user["username"],
-                group=group_core.label(group)), "info")
-    return back(url_for("groups.edit", group_uid=group_uid))
+        return _member_done(group_uid, _("The user %(name)s does not exist.", name=repr(username or uid)), ok=False)
+    group_core.add_member(get_db(), group, user)
+    _audit("group_member_added", group["name"], user["username"])
+    return _member_done(group_uid, _("«%(user)s» added to the group «%(group)s».", user=people.shown_name(user),
+                                     group=group_core.label(group)))
 
 
 @bp.route("/<group_uid>/members/<user_uid>/remove", methods=["POST"])
@@ -489,12 +548,10 @@ def member_remove(group_uid: str, user_uid: str):
     try:
         group_core.remove_member(get_db(), group, user, g.user)
     except group_core.GroupError as exc:
-        flash(exc.message, "error")
-    else:
-        _audit("group_member_removed", group["name"], user["username"])
-        flash(_("«%(user)s» removed from the group «%(group)s».", user=user["username"],
-                group=group_core.label(group)), "info")
-    return back(url_for("groups.edit", group_uid=group_uid))
+        return _member_done(group_uid, exc.message, ok=False)
+    _audit("group_member_removed", group["name"], user["username"])
+    return _member_done(group_uid, _("«%(user)s» removed from the group «%(group)s».", user=people.shown_name(user),
+                                     group=group_core.label(group)))
 
 
 # --------------------------------------------------------------------------- vista B
@@ -514,8 +571,8 @@ def panel_view():
                "form": {**dict(current), "home_quota_mb": _shares_quota(current["name"])},
                "quota_lock": _quota_lock(current["name"])}
     return render_template("admin/groups/panel.html", groups=rows, current=current, tab=tab, filters=filters,
-                           detected=(detected := group_core.detected(get_db(), _shares())),
-                           names=directory_names([d["id"] for d in detected]), **ctx)
+                           detected=(split := split_detected(group_core.detected(get_db(), _shares())))[0],
+                           detected_roles=split[1], names=directory_names([d["id"] for d in split[0]]), **ctx)
 
 
 # --------------------------------------------------------------------------- importar de un directorio

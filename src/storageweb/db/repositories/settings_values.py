@@ -9,10 +9,11 @@ import json
 from sqlite3 import Connection
 
 from ..connection import now_iso
+from . import users
 
 
 def rows(conn: Connection, profile: str) -> list:
-    return conn.execute("SELECT path, value, secret, updated_at, updated_by FROM settings_values "
+    return conn.execute("SELECT path, value, secret, updated_at, updated_by, updated_by_id FROM settings_values "
                         "WHERE profile = ? ORDER BY path", (profile,)).fetchall()
 
 
@@ -22,11 +23,13 @@ def values(conn: Connection, profile: str) -> dict:
 
 
 def upsert(conn: Connection, profile: str, path: str, value, *, secret: bool, username: str | None) -> None:
-    conn.execute("""INSERT INTO settings_values (profile, path, value, secret, updated_at, updated_by)
-                    VALUES (?, ?, ?, ?, ?, ?)
+    conn.execute("""INSERT INTO settings_values (profile, path, value, secret, updated_at, updated_by, updated_by_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(profile, path) DO UPDATE SET value = excluded.value, secret = excluded.secret,
-                        updated_at = excluded.updated_at, updated_by = excluded.updated_by""",
-                 (profile, path, json.dumps(value, ensure_ascii=False), int(secret), now_iso(), username))
+                        updated_at = excluded.updated_at, updated_by = excluded.updated_by,
+                        updated_by_id = excluded.updated_by_id""",
+                 (profile, path, json.dumps(value, ensure_ascii=False), int(secret), now_iso(), username,
+                  users.id_of(conn, username)))
 
 
 def delete(conn: Connection, profile: str, path: str) -> None:
@@ -34,10 +37,12 @@ def delete(conn: Connection, profile: str, path: str) -> None:
 
 
 def bump(conn: Connection, profile: str, username: str | None) -> None:
-    conn.execute("""INSERT INTO settings_profiles (name, revision, updated_at, updated_by) VALUES (?, 1, ?, ?)
+    conn.execute("""INSERT INTO settings_profiles (name, revision, updated_at, updated_by, updated_by_id)
+                    VALUES (?, 1, ?, ?, ?)
                     ON CONFLICT(name) DO UPDATE SET revision = settings_profiles.revision + 1,
-                        updated_at = excluded.updated_at, updated_by = excluded.updated_by""",
-                 (profile, now_iso(), username))
+                        updated_at = excluded.updated_at, updated_by = excluded.updated_by,
+                        updated_by_id = excluded.updated_by_id""",
+                 (profile, now_iso(), username, users.id_of(conn, username)))
 
 
 def revision(conn: Connection, profile: str) -> int:
@@ -46,13 +51,14 @@ def revision(conn: Connection, profile: str) -> int:
 
 
 def info(conn: Connection, profile: str):
-    """Último cambio del perfil: ``revision``, ``updated_at``, ``updated_by`` (o ``None``)."""
-    return conn.execute("SELECT revision, updated_at, updated_by FROM settings_profiles WHERE name = ?",
+    """Último cambio del perfil: ``revision``, ``updated_at``, ``updated_by`` (y su cuenta, ``updated_by_id``) o
+    ``None``."""
+    return conn.execute("SELECT revision, updated_at, updated_by, updated_by_id FROM settings_profiles WHERE name = ?",
                         (profile,)).fetchone()
 
 
 def profiles(conn: Connection) -> list:
     """Perfiles con ajustes guardados: nombre, número de campos y último cambio."""
-    return conn.execute("""SELECT p.name, p.updated_at, p.updated_by,
+    return conn.execute("""SELECT p.name, p.updated_at, p.updated_by, p.updated_by_id,
                                   (SELECT COUNT(*) FROM settings_values v WHERE v.profile = p.name) AS fields
                            FROM settings_profiles p ORDER BY p.name""").fetchall()

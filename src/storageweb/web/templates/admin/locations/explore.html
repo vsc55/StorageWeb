@@ -1,7 +1,7 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, back_link with context %}
 {% block title %}{{ _("Explore") }} · {{ loc.label }} · {{ app_name }}{% endblock %}
 
 {# Para qué es una carpeta: una etiqueta con su icono (core/locations/explorer.purpose) #}
@@ -47,11 +47,9 @@
 
 {% block admin_content %}
 {# Volver a donde se vino: la lista (from=list, a la tarjeta de la ubicación) o la ficha #}
-{% if came_from == 'list' %}<p class="small"><a href="{{ url_for('locations.index') }}#loc-{{ loc.uid }}">← {{ _("Storage locations") }}</a></p>
-{% else %}<p class="small"><a href="{{ url_for('locations.edit', uid=loc.uid) }}">← {{ loc.label }}</a></p>{% endif %}
 <div class="page-head">
   <div>
-    <div class="settings-title"><h1>{{ _("Explore «%(label)s»", label=loc.label) }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title">{% if came_from == 'list' %}{{ back_link(url_for('locations.index') ~ '#loc-' ~ loc.uid, _("Storage locations")) }}{% else %}{{ back_link(url_for('locations.edit', uid=loc.uid), loc.label) }}{% endif %}<h1>{{ _("Explore «%(label)s»", label=loc.label) }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ location_type(loc.type).label }} · <code>{{ where }}</code></p>
   </div>
   {% if not error %}

@@ -1,14 +1,14 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import back_link with context %}
 {% from "admin/_page.html" import page_kind, locked_notice with context %}
 {% from "admin/locations/_status.html" import type_tile with context %}
 {% block title %}{{ _("New storage location") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Nueva ubicación, primero el tipo: una tarjeta por cada uno (su icono, su nombre y para qué sirve; lo declara su
    esquema en core/backends/<tipo>.py) que lleva a su formulario #}
-<p class="small"><a href="{{ url_for('locations.index') }}">← {{ _("Storage locations") }}</a></p>
 <div class="page-head">
   <div>
-    <div class="settings-title"><h1>{{ _("New storage location") }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title">{{ back_link(url_for('locations.index'), _("Storage locations")) }}<h1>{{ _("New storage location") }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ _("It is where the files will be. Then each shared folder, or the personal folders, chooses which location it uses.") }}</p>
   </div>
 </div>

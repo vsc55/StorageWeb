@@ -197,7 +197,7 @@ class Places:
         return self.labels.get(root, root)
 
 
-def entry(row, username: str, places: Places) -> dict:
+def entry(row, user_uid: str, places: Places) -> dict:
     """Una fila de la auditoría lista para enseñar: ``parts`` (la frase), ``icon``, ``tone`` (file, del, link,
     acct, warn, admin), ``kind``, ``where`` (la carpeta, con ``root``/``folder`` para abrirla), ``via``, ``ip``,
     ``hint`` (``failed``: qué hacer si no fue ella), ``by`` (you | admin | system | others)."""
@@ -212,7 +212,7 @@ def entry(row, username: str, places: Places) -> dict:
     if root:
         parent = posixpath.dirname(rel)
         out["where"] = places.label(root) + (f" / {parent}" if parent else "")
-    if action in MEMBER or (actor != username and action in ABOUT):
+    if action in MEMBER or (row["user_uid"] != user_uid and action in ABOUT):
         out["by"] = "system" if actor in SYSTEM_ACTORS else "admin"
         out["via"] = out["by"]
         template, icon = ABOUT_SENTENCES[action]
@@ -236,7 +236,7 @@ def entry(row, username: str, places: Places) -> dict:
     if "%(name)s" in template:
         if action in ("api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized"):
             # Desde el perfil el destino es la persona y el detalle el token; desde /connect, el destino es el token
-            names["name"] = detail if (row["target"] or "") == username else (row["target"] or detail)
+            names["name"] = detail if (row["target"] or "") == (actor or "") else (row["target"] or detail)
         elif action == "role_changed":
             names["name"] = detail.split(" ")[0].replace("->", " → ")
         else:
@@ -292,16 +292,16 @@ def hidden(entry_: dict, cfg: dict) -> bool:
 def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "",
             limit: int = 25, offset: int = 0, sort: str = "ts", descending: bool = True) -> list[dict]:
     """Una página de lo de ``user``, lo más nuevo primero o por ``sort`` (:data:`SORTS`), sin lo oculto para todos."""
-    username = user["username"]
-    rows = audit.mine(conn, username, mine(kind), since_of(cfg, period), fold(query) if query else "", limit, offset,
+    uid = user["uid"]
+    rows = audit.mine(conn, uid, mine(kind), since_of(cfg, period), fold(query) if query else "", limit, offset,
                       sort if sort in SORTS else "ts", descending)
     places = Places.of(cfg)
-    return [e for e in (entry(r, username, places) for r in rows) if not hidden(e, cfg)]
+    return [e for e in (entry(r, uid, places) for r in rows) if not hidden(e, cfg)]
 
 
 def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "") -> int:
     """Cuántas hay con esos filtros (para las páginas y los números de cada tipo)."""
-    return audit.mine_count(conn, user["username"], mine(kind), since_of(cfg, period), fold(query) if query else "")
+    return audit.mine_count(conn, user["uid"], mine(kind), since_of(cfg, period), fold(query) if query else "")
 
 
 # --------------------------------------------------------------------------- la línea de tiempo
@@ -372,12 +372,12 @@ def timeline(conn: Connection, cfg: dict, user, kind: str = "all", period: str =
              offset: int = 0, chunk: int = TIMELINE_CHUNK) -> tuple[list[dict], int | None]:
     """Un trozo de la línea de tiempo desde ``offset``: las entradas juntadas (:func:`runs`) hasta sumar ``chunk``,
     sin partir un grupo (mira hasta :data:`RUN_REACH` más), y dónde empieza el siguiente (``None``: no hay más)."""
-    username, reach = user["username"], chunk + RUN_REACH
-    rows = audit.mine(conn, username, mine(kind), since_of(cfg, period), fold(query) if query else "", reach, offset)
+    uid, reach = user["uid"], chunk + RUN_REACH
+    rows = audit.mine(conn, uid, mine(kind), since_of(cfg, period), fold(query) if query else "", reach, offset)
     places = Places.of(cfg)
     items = []
     for pos, row in enumerate(rows, 1):          # pos: filas leídas hasta esta (lo oculto también cuenta para seguir)
-        e = entry(row, username, places)
+        e = entry(row, uid, places)
         if not hidden(e, cfg):
             items.append({**e, "pos": pos})
     kept, used, read = [], 0, 0
@@ -399,7 +399,7 @@ FIGURES = (("upload", _l("Uploads")), ("download", _l("Downloads")), ("delete", 
            ("link_created", _l("Links created")), ("login", _l("Sign-ins")))
 
 
-def week(conn: Connection, cfg: dict, username: str) -> tuple[dict[str, int], list[dict]]:
+def week(conn: Connection, cfg: dict, user_uid: str) -> tuple[dict[str, int], list[dict]]:
     """Los últimos 7 días (en la zona horaria de StorageWeb, hoy incluido): cuántas de cada acción y las barras del
     gráfico (``label``, ``count``, ``percent`` sobre el día con más)."""
     from .overview import local_days, tz_offset  # noqa: PLC0415
@@ -407,8 +407,8 @@ def week(conn: Connection, cfg: dict, username: str) -> tuple[dict[str, int], li
     labels = local_days(cfg, 7)
     first = datetime.fromisoformat(f"{labels[0]}T00:00:00").replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc)
     since = first.isoformat()
-    per_action = audit.mine_per_action(conn, username, which, since)
-    per_day = audit.mine_per_day(conn, username, which, since, tz_offset(cfg))
+    per_action = audit.mine_per_action(conn, user_uid, which, since)
+    per_day = audit.mine_per_day(conn, user_uid, which, since, tz_offset(cfg))
     top = max([per_day.get(d, 0) for d in labels] or [0]) or 1
     bars = [{"day": d, "label": format_date(d, "EEE"), "count": per_day.get(d, 0),
              "percent": round(per_day.get(d, 0) * 100 / top)} for d in labels]
@@ -419,13 +419,13 @@ def summary(conn: Connection, cfg: dict, user) -> dict:
     """Lo de arriba de la página: las cifras de los últimos 7 días, cuántas por día (para el gráfico) y el estado de
     su cuenta (último inicio de sesión, intentos fallidos, VS Code conectado)."""
     from . import home  # noqa: PLC0415 (home importa casi todo core)
-    username = user["username"]
-    per_action, bars = week(conn, cfg, username)
+    uid = user["uid"]
+    per_action, bars = week(conn, cfg, uid)
     figures = [{"key": key, "label": str(label), "value": per_action.get(key, 0)} for key, label in FIGURES]
     failed = per_action.get("login_failed", 0) + per_action.get("login_blocked", 0)
     figures.append({"key": "failed", "label": str(_("Failed attempts")), "value": failed, "bad": bool(failed)})
-    last_login = audit.last_of(conn, username, "login")
-    last_failed = audit.last_of(conn, username, "login_failed")
+    last_login = audit.last_of(conn, uid, "login")
+    last_failed = audit.last_of(conn, uid, "login_failed")
     return {"figures": figures, "bars": bars,
             "last_login": dict(last_login) if last_login else None,
             "failed": failed, "last_failed": dict(last_failed) if failed and last_failed else None,
@@ -434,7 +434,7 @@ def summary(conn: Connection, cfg: dict, user) -> dict:
 
 def glance(conn: Connection, cfg: dict, user, limit: int = 5) -> dict:
     """El widget del Inicio: el gráfico de la semana, cuántas lleva y las últimas ``limit`` (con lo seguido junto)."""
-    per_action, bars = week(conn, cfg, user["username"])
+    per_action, bars = week(conn, cfg, user["uid"])
     items = runs(entries(conn, cfg, user, "all", "7", limit=limit * 3))[:limit]
     return {"bars": bars, "total": sum(per_action.values()), "items": items,
             "failed": per_action.get("login_failed", 0) + per_action.get("login_blocked", 0)}

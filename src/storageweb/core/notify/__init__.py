@@ -23,7 +23,7 @@ from sqlite3 import Connection
 from ...clock import iso_ago
 from ...db.repositories import audit as audit_repo
 from ...db.repositories import notifications as repo
-from ...db.repositories import users as users_repo
+from .. import people as people_core
 from .channels import CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels
 from .events import ADMIN, BY_ACTION, BY_KEY, EVENTS, PERSONAL, Event
 
@@ -144,7 +144,7 @@ def save_choices(conn: Connection, user, chosen: dict, channels: list[str] | Non
     kept = _stored(user).get("_via") if channels is None else channels
     if isinstance(kept, list):
         clean["_via"] = [c for c in kept if c in PERSONAL_CHANNELS]
-    users_repo.update(conn, user["id"], notify=json.dumps(clean) if clean else None)
+    people_core.update(conn, user["id"], notify=json.dumps(clean) if clean else None)
 
 
 def reachable(user, channel: str) -> bool:
@@ -198,7 +198,7 @@ def personal(conn: Connection, user, key: str, payload: dict, *, ref: str | None
     if _config is None or not _config["personal"] or key in _config["personal_off"]:
         return False
     if isinstance(user, int):
-        user = users_repo.get_by_id(conn, user)
+        user = people_core.get_by_id(conn, user)
     if user is None or not user["enabled"]:
         return False
     on, wanted_here = via(user), channels_of(user, key)
@@ -223,7 +223,12 @@ def _on_audit(conn: Connection, event: dict) -> None:
     """Cada evento guardado en la auditoría: si algún aviso lo escucha, a la cola."""
     if _config is None:
         return
-    for kind in BY_ACTION.get(event["action"], ()):
+    kinds = BY_ACTION.get(event["action"], ())
+    if kinds and event.get("user"):
+        # Quién lo hizo, con el nombre que se enseña (el visible de su cuenta, no el UPN): el aviso lo dice así
+        who = people_core.one(conn, event["user"], uid=event.get("user_uid"))
+        event = {**event, "user_name": who.name if who else event["user"]}
+    for kind in kinds:
         if kind.personal:
             _personal_audit(conn, kind, event)
         elif _targets(kind) and _admin_matches(conn, kind, event):
@@ -232,30 +237,25 @@ def _on_audit(conn: Connection, event: dict) -> None:
 
 def _admin_matches(conn: Connection, kind: Event, event: dict) -> bool:
     if kind.key == "admin_sign_in":         # solo las cuentas de administrador
-        user = users_repo.get_by_username(conn, event.get("user") or "")
+        user = people_core.get_by_uid(conn, event["user_uid"]) if event.get("user_uid") else None
         return user is not None and user["role"] == "admin"
     return True
 
 
 def _owner_of(event: dict) -> str | None:
-    """A quién le pasa: el dueño del enlace (``owner=`` del detalle), la cuenta sobre la que actuó un administrador
-    (``target``) o quien lo hizo."""
+    """A quién le pasa, por su cuenta (uid, lo guardó la auditoría al escribir): el dueño del enlace o la cuenta sobre
+    la que actuó un administrador (``target_uid``), o quien lo hizo (``user_uid``)."""
     action = event["action"]
-    if action in ("link_upload", "link_download"):
-        for part in (event.get("detail") or "").split():
-            if part.startswith("owner="):
-                return part[6:]
-        return None
-    if action.endswith("_by_admin"):
-        return event.get("target")
-    return event.get("user")
+    if action in ("link_upload", "link_download") or action.endswith("_by_admin"):
+        return event.get("target_uid")
+    return event.get("user_uid")
 
 
 def _personal_audit(conn: Connection, kind: Event, event: dict) -> None:
     if not _config["personal"] or kind.key in _config["personal_off"]:
         return
-    name = _owner_of(event)
-    user = users_repo.get_by_username(conn, name) if name else None
+    uid = _owner_of(event)
+    user = people_core.get_by_uid(conn, uid) if uid else None
     if user is None:
         return
     if kind.key == "new_sign_in" and not _new_address(conn, user["username"], event.get("ip")):

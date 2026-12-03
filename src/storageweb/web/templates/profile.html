@@ -6,7 +6,7 @@
 {% block title %}{{ section_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py SECTIONS) #}
-{% set shown_name = user['display_name'] or user['username'] %}
+{% set shown_name = user|shown_name %}
 {% set shown_initials = user|initials %}
 {% set method = auth_method(user['source']) %}
 <div class="zone-layout">

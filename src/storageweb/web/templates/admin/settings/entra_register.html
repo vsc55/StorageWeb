@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import back_link with context %}
 {% from "admin/settings/_auth_tabs.html" import auth_tabs with context %}
 {% from "_forms.html" import post_button, copy_field with context %}
 {% from "admin/settings/auth/_entra_register_fields.html" import register_fields with context %}
@@ -10,8 +11,7 @@
   {{ auth_tabs('entra') }}
   <div class="tab-panel">
 <div class="wizard">
-  <a class="small" href="{{ url_for('settings.section', name='auth') }}">← {{ _("Sign-in settings") }}</a>
-  <h1>{{ _("Register StorageWeb in Entra ID") }}</h1>
+  <div class="title-row">{{ back_link(url_for('settings.section', name='auth'), _("Sign-in settings")) }}<h1>{{ _("Register StorageWeb in Entra ID") }}</h1></div>
   <p class="muted small">{{ _("You sign in with Microsoft once and StorageWeb creates and configures the application for you. Nothing to copy from the Azure portal.") }}</p>
   <form method="post" class="card form-grid" data-device-flow>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

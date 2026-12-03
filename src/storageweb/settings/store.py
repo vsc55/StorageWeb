@@ -74,8 +74,10 @@ def info(conn: Connection, profile: str = DEFAULT_PROFILE):
 
 
 def changes(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict[str, dict]:
-    """Quién y cuándo cambió cada campo guardado: ``{ruta: {"by", "at"}}``."""
-    return {row["path"]: {"by": row["updated_by"], "at": row["updated_at"]} for row in repo.rows(conn, profile)}
+    """Quién (su nombre de entonces y su cuenta) y cuándo cambió cada campo guardado: ``{ruta: {"by", "by_id",
+    "at"}}``."""
+    return {row["path"]: {"by": row["updated_by"], "by_id": row["updated_by_id"], "at": row["updated_at"]}
+            for row in repo.rows(conn, profile)}
 
 
 def profiles(conn: Connection) -> list:

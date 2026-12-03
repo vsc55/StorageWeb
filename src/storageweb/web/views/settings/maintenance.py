@@ -20,8 +20,7 @@ from babel.lists import format_list
 from flask import abort, flash, jsonify, request
 
 from ....clock import utcnow
-from ....core import jobs, maintenance
-from ....db.repositories import users as users_repo
+from ....core import jobs, maintenance, people
 from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
 from ....i18n import (_, _l, format_age, format_datetime, format_number, format_size, format_until, get_locale,
@@ -201,20 +200,18 @@ def background_context() -> dict:
     status["started_rel"] = _ago(status["started"]) if status["started"] else ""
     labels = {t.name: str(t.label) for t in maintenance.tasks()}
     status["last_ran"] = [labels.get(name, name) for name in status["last_ran"]]
-    names = {}
-    rows = []
-    for job in jobs.everyone():
+    rows, running = [], jobs.everyone()
+    found = people.resolve(get_db(), ids=[job.user_id for job in running])     # quién, con su nombre de ahora
+    for job in running:
         view = job.view()
-        if job.user_id not in names:
-            user = users_repo.get_by_id(get_db(), job.user_id)
-            names[job.user_id] = user["username"] if user else "?"
+        who = found.get(None, id=job.user_id)
         what = view["source"] if job.action == "maintenance" else \
             f"{JOB_LABELS.get(job.action, job.action)} · {ngettext('%(num)s item', '%(num)s items', job.total)}"
         where = "" if job.action == "maintenance" else \
             (f"{view['source']} → {view['destination']}" if view["destination"] else view["source"])
         progress = (f"{view['percent']} %" if view["percent"] is not None else "") if job.state == jobs.RUNNING else \
             ((view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}")
-        rows.append({"what": what, "where": where, "who": names[job.user_id], "state": job.state,
+        rows.append({"what": what, "where": where, "who": who.name if who else "?", "state": job.state,
                      "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
                      "current": view["current"] if job.state == jobs.RUNNING else "",
                      "started": _ago(job.started), "elapsed": _took(view["elapsed"])})
@@ -341,10 +338,12 @@ def _calendar_fields(cal: dict | None) -> dict:
 
 def _runs(task: str, limit: int = 50) -> list[dict]:
     """El historial de ``task`` para enseñarlo: las fechas y la duración ya con el formato del idioma."""
-    out = []
-    for run in maintenance.history(get_db(), task, limit):
+    out, runs = [], maintenance.history(get_db(), task, limit)
+    found = people.of_rows(get_db(), runs, id="by_id")       # quién la lanzó, con su nombre de ahora
+    for run in runs:
+        who = found.get(run["by"], id=run["by_id"])
         out.append({**run, "when": format_datetime(run["started"]), "took": _took(run["seconds"]),
-                    "who": run["by"] if run["by"] != "system" else _("Scheduled")})
+                    "who": _("Scheduled") if run["by"] == "system" else (who.name if who else "")})
     return out
 
 

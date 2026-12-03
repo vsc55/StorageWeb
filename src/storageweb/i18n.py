@@ -285,5 +285,20 @@ def format_duration(seconds: float) -> str:
     return _babel_format_timedelta(timedelta(seconds=max(seconds, 1)), locale=get_locale())
 
 
+def duration_since(iso: str | None) -> str:
+    """Cuánto hace de una fecha guardada (ISO, UTC), sin dirección: «2 horas» (para «hace %(time)s»); «» sin fecha o si
+    no se entiende. El ahora es el de ``clock.utcnow`` (el reloj de pruebas de las herramientas de desarrollo)."""
+    from .clock import utcnow  # noqa: PLC0415 (clock no importa i18n, pero así no depende del orden)
+    if not iso:
+        return ""
+    try:
+        when = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return ""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return format_duration((utcnow() - when).total_seconds())
+
+
 def locale_display_name(locale: str) -> str:
     return LOCALE_NAMES.get(locale) or Locale.parse(locale).get_display_name(locale)

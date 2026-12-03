@@ -29,9 +29,13 @@
     var entry;
     try { entry = JSON.parse(row.dataset.entry); } catch (e) { return; }
     var box = tpl.content.firstElementChild.cloneNode(true);
+    // data-if="campo": la fila solo si tiene valor (a quién le pasa); data-optional: sin «—» si está vacío
+    box.querySelectorAll("[data-if]").forEach(function (el) { if (!entry[el.dataset.if]) el.remove(); });
     box.querySelectorAll("[data-f]").forEach(function (el) {
       var value = entry[el.dataset.f];
-      el.textContent = value === "" || value === null || value === undefined ? "—" : String(value);
+      var empty = value === "" || value === null || value === undefined;
+      if (empty && el.hasAttribute("data-optional")) { el.remove(); return; }
+      el.textContent = empty ? "—" : String(value);
     });
     box.querySelectorAll("[data-href]").forEach(function (a) {
       var url = entry[a.dataset.href];
@@ -53,8 +57,10 @@
       dl.hidden = false;
     }
     var button = box.querySelector(".audit-copy");
-    var plain = { id: entry.id, ts: entry.ts, level: entry.level, user: entry.user, action: entry.action,
-                  target: entry.target, ip: entry.ip, detail: entry.detail };
+    // Lo guardado tal cual: el nombre de entonces y la cuenta (uid), de quien lo hizo y de a quién le pasa
+    var plain = { id: entry.id, ts: entry.ts, level: entry.level, username: entry.username, user_uid: entry.user_uid,
+                  action: entry.action, target: entry.target, target_uid: entry.target_uid, ip: entry.ip,
+                  detail: entry.detail };
     button.addEventListener("click", function () { copy(JSON.stringify(plain, null, 2), button); });
     SW.show(entry.action + " · " + entry.when, box).then(function () { row.focus(); });
   }

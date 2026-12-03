@@ -12,7 +12,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, g
 
 from .....core.permissions import is_admin
-from .....db.repositories import users
+from .....core import people
 from .....i18n import _
 from ....context import get_db, settings
 from ....guards import deny
@@ -63,7 +63,7 @@ def _flag(data: dict, key: str):
 
 
 def _user_or_404(uid: str):
-    row = users.get_by_uid(get_db(), uid)
+    row = people.get_by_uid(get_db(), uid)
     if row is None:
         abort(404, description=_("User not found"))
     return row
@@ -72,7 +72,7 @@ def _user_or_404(uid: str):
 def _user_ref(value):
     """Una persona por su ``uid`` o su nombre de usuario (404 si no existe)."""
     conn = get_db()
-    row = users.get_by_uid(conn, str(value or "")) or users.get_by_username(conn, str(value or ""))
+    row = people.get_by_uid(conn, str(value or "")) or people.get_by_username(conn, str(value or ""))
     if row is None:
         abort(404, description=_("User not found: %(name)s", name=value))
     return row

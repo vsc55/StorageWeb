@@ -4,7 +4,8 @@ from __future__ import annotations
 import sys
 
 from .. import i18n, providers
-from ..db.repositories import audit, users
+from ..db.repositories import audit
+from ..core import people
 from ..i18n import _, _l
 from ..core.accounts import stores_password
 from .common import _fail, _get, _groups, _prompt_password, _read_password, command, effective, password_rules
@@ -112,7 +113,7 @@ def cmd_user_set(cfg, conn, args):
     except AccountError as exc:
         _fail(exc.message)
     if fields:
-        users.update(conn, user["id"], **fields)
+        people.update(conn, user["id"], **fields)
     if args.role is not None:
         fields["role"] = args.role
     if enabled is not None:
@@ -133,20 +134,20 @@ def cmd_user_del(cfg, conn, args):
     from ..core.accounts import delete_account
     user = _get(conn, args.username)
     delete_account(conn, user, None)
-    audit.log(conn, "user_deleted", user["username"], username="cli")
+    audit.log(conn, "user_deleted", user["username"], username="cli", target_uid=user["uid"])
     print(_("User %(name)s deleted (their files have NOT been removed).", name=repr(args.username)))
 
 
 @command("user-exists", _l("Exit code 0 if the user exists, 1 if not"), _username_arg, order=35)
 def cmd_user_exists(cfg, conn, args):
-    sys.exit(0 if users.get_by_username(conn, args.username) else 1)
+    sys.exit(0 if people.get_by_username(conn, args.username) else 1)
 
 
 @command("user-list", _l("List users"), order=34)
 def cmd_user_list(cfg, conn, args):
     fmt = "{:<32} {:<6} {:<6} {:<4} {:<25} {:<20} {}"
     print(fmt.format(_("USER"), _("SOURCE"), _("ROLE"), _("ON"), _("GROUPS"), _("LAST SIGN-IN"), _("HOME")))
-    for r in users.list_all(conn):
+    for r in people.list_all(conn):
         print(fmt.format(r["username"], r["source"], r["role"], _("yes") if r["enabled"] else _("no"),
                          (r["groups"] or "")[:25], (r["last_login"] or "-")[:19],
                          r["home_path"] or _("(template)")))

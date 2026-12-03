@@ -38,6 +38,7 @@ SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
 # una ubicación borrada y otra nueva no comparten nada (su estado, sus avisos, su papelera)
 LOCATION_UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
@@ -250,6 +251,11 @@ def _locations(items) -> list[dict]:
         # El servidor es Windows (SFTP, FTP, WebDAV): sus rutas no admiten los nombres especiales de Windows
         loc["windows_server"] = schema.windows_option and str(item.get("windows_server", False)).strip().lower() in (
             "1", "true", "yes", "on")
+        # Común a todos: una nota libre para quien administra (para qué es, quién la gestiona…)
+        loc["description"] = str(item.get("description") or "").strip()
+        if len(loc["description"]) > LOCATION_DESCRIPTION_MAX:
+            raise ConfigError(_("Storage location %(name)s: the description is longer than %(max)s characters",
+                                name=repr(name), max=LOCATION_DESCRIPTION_MAX), "storage.locations")
         loc["origin"] = item.get("origin", "file")
         result.append(loc)
     return result

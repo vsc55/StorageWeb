@@ -1,6 +1,27 @@
 {# Piezas de la interfaz que se repiten en varias páginas (importar «with context»: usan brand y url_for) #}
 
 {# El logo de la marca: el subido en Sistema → General y marca o, sin él, el icono de serie #}
+{# Quién hizo algo, de lo guardado (core/people, global ``person``): su nombre visible de ahora, con la cuenta (su
+   usuario o UPN) al pasar el ratón; una cuenta que ya no existe, con el nombre guardado en gris (nunca tachado); «cli» y
+   «system», como «Línea de órdenes» y «StorageWeb». ``p``: un ``people.Person`` (o None: «—») #}
+{% macro who(p, empty='—') -%}
+{%- if p is none %}{{ empty }}{% else %}<span class="person-name{% if not p.exists %} is-gone{% endif %}"{% if p.title %} title="{{ p.title }}"{% endif %}>{{ p.name }}</span>{% endif -%}
+{%- endmacro %}
+
+{# Volver a la página de la que cuelga esta (la lista de usuarios, la de ubicaciones…): un botón de solo icono con la
+   flecha, a la izquierda del título (o del avatar), en su misma fila; a dónde vuelve, al pasar el ratón y para los
+   lectores de pantalla («Volver a Usuarios») #}
+{% macro back_link(url, label) -%}
+<a class="back-link" href="{{ url }}" title="{{ _('Back to %(place)s', place=label) }}" aria-label="{{ _('Back to %(place)s', place=label) }}"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></a>
+{%- endmacro %}
+
+{# El avatar del grupo: un cuadrado de bordes redondeados con sus iniciales (el de una persona es redondo); gris y
+   con el icono de prohibido si está desactivado #}
+{% macro group_avatar(gr, size='') -%}
+<span class="avatar group-avatar{% if size %} avatar-{{ size }}{% endif %}{% if gr['builtin'] %} avatar-admin{% endif %}{% if not gr['enabled'] %} avatar-off{% endif %}" aria-hidden="true">{{ gr|group_initials }}
+  {%- if not gr['enabled'] %}<svg class="avatar-ban"><use href="#i-ban"></use></svg>{% endif %}</span>
+{%- endmacro %}
+
 {% macro brand_logo() -%}
 {% if brand.logo %}<img src="{{ url_for('brand.logo', v=brand.version) }}" alt="">{% else %}<svg class="icon" aria-hidden="true"><use href="#i-logo"></use></svg>{% endif %}
 {%- endmacro %}

@@ -296,9 +296,10 @@ def _target_text(target: str | None) -> str:
     return rel if root == "home" else f"{root}/{rel}".rstrip("/")
 
 
-def sentence(row) -> dict:
-    """Un suceso de la auditoría para el Resumen: quién, qué (en una frase si la acción es de las conocidas; si no,
-    su nombre) y lo grave que es."""
+def sentence(row, who=None) -> dict:
+    """Un suceso de la auditoría para el Resumen: quién (``who``: su ``people.Person``, con su nombre de ahora; si no
+    se da, el nombre guardado), qué (en una frase si la acción es de las conocidas; si no, su nombre) y lo grave que
+    es."""
     template = SENTENCES.get(row["action"])
     target = _target_text(row["target"])
     detail = row["detail"] or ""
@@ -306,7 +307,10 @@ def sentence(row) -> dict:
         name = detail.split()[0][len("task="):]
         found = maintenance.find_task(name)
         target = f"«{found.label}»" if found is not None and found.label else name
-    who = row["username"] if row["username"] not in (None, "system") else None     # lo del propio servicio: sin quién
+    if row["username"] in (None, "system"):                # lo del propio servicio: sin quién
+        who = None
+    elif who is None:
+        who = row["username"]
     text = str(template) % {"target": target} if template else ""
     if text and not who:
         text = text[:1].upper() + text[1:]

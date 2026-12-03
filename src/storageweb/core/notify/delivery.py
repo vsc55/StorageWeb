@@ -15,7 +15,7 @@ from sqlite3 import Connection
 
 from ...clock import iso, now_iso, utcnow
 from ...db.repositories import notifications as repo
-from ...db.repositories import users as users_repo
+from .. import people
 from ...i18n import _
 from ...providers import telegram
 from . import channels, m365, render
@@ -40,7 +40,7 @@ def admin_recipients(conn: Connection, cfg: dict) -> list[str]:
     mail = cfg["notifications"]["email"]
     found = [a.strip() for a in mail.get("to") or [] if a.strip()]
     if mail.get("admins"):
-        for user in users_repo.list_all(conn, status="active"):
+        for user in people.list_all(conn, status="active"):
             if user["role"] == "admin" and (user["email"] or "").strip():
                 found.append(user["email"].strip())
     seen, out = set(), []
@@ -134,7 +134,7 @@ def deliver(conn: Connection, cfg: dict, link_for, *, now: datetime | None = Non
             continue
         user = None
         if audience == "user":
-            user = users_repo.get_by_id(conn, user_id) if user_id else None
+            user = people.get_by_id(conn, user_id) if user_id else None
             reason = _skip_reason(cfg, user, rows)
             if reason:
                 repo.mark(conn, ids, "skipped", error=reason, tried=False)

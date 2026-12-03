@@ -204,7 +204,8 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
 
 
 def _params(audit: dict) -> dict:
-    return {"target": audit.get("target") or "—", "user": audit.get("user") or "—", "ip": audit.get("ip") or "—"}
+    return {"target": audit.get("target") or "—", "user": audit.get("user_name") or audit.get("user") or "—",
+            "ip": audit.get("ip") or "—"}
 
 
 def _path_of(target: str | None) -> str:
@@ -216,7 +217,8 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
     action = audit["action"]
     params = _params(audit)
     when = (_("When"), format_datetime(audit.get("ts")))
-    data = {k: audit.get(k) for k in ("ts", "level", "user", "action", "target", "ip", "detail")}
+    data = {k: audit.get(k) for k in ("ts", "level", "user", "user_uid", "action", "target", "target_uid", "ip",
+                                      "detail")}
     if personal:
         title = _(PERSONAL_TITLES.get(action, action), **params)
         advice = PERSONAL_ADVICE.get(action)
@@ -233,7 +235,7 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
         return Item(key, title, TONES.get(audit.get("level") or "", "info"), _(advice) if advice else "", facts,
                     link_for(PERSONAL_PAGES.get(action, page), ""), audit.get("ts") or "", data)
     title = _(ADMIN_TITLES.get(action, action), **params)
-    facts = [when, (_("By"), audit.get("user") or _("the system"))]
+    facts = [when, (_("By"), audit.get("user_name") or audit.get("user") or _("the system"))]
     if audit.get("target") and "%(target)s" not in ADMIN_TITLES.get(action, ""):
         facts.append((_("Item"), audit["target"]))
     if audit.get("ip"):

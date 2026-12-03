@@ -59,9 +59,9 @@
 {%- endmacro %}
 
 {# Las pestañas de la ficha: ``tabs`` = [(clave, texto)], ``active`` = la abierta; el «{% call(key) %}» devuelve la
-   dirección de cada una #}
-{% macro tab_nav(label, tabs, active) -%}
-<nav class="tabs" aria-label="{{ label }}">
+   dirección de cada una; ``id``: el suyo (para renovarlas sin recargar, p. ej. el número de miembros de un grupo) #}
+{% macro tab_nav(label, tabs, active, id=None) -%}
+<nav class="tabs" aria-label="{{ label }}"{% if id %} id="{{ id }}"{% endif %}>
   {% for key, text in tabs %}
   <a class="tab{% if active == key %} active{% endif %}" href="{{ caller(key) }}"{% if active == key %} aria-current="page"{% endif %}>{{ text }}</a>
   {% endfor %}

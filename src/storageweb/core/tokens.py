@@ -13,7 +13,7 @@ from sqlite3 import Connection
 
 from ..db import connect
 from ..db.repositories import api_tokens as repo
-from ..db.repositories import users
+from . import people
 from ..i18n import _, _l, ngettext
 from .alerts import alert, source
 from .permissions import is_admin
@@ -143,7 +143,7 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
     expires = effective_expiry(token, max_days_of(token, max_days))
     if expires and expires < now_iso():
         return None, "token_expired"
-    user = users.get_by_id(conn, token["user_id"])
+    user = people.get_by_id(conn, token["user_id"])
     if user is None:
         return None, "token_invalid"
     if not user["enabled"]:

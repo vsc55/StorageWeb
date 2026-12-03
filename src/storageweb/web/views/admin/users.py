@@ -9,10 +9,11 @@ from ....core import accounts, directory, favorites, mfa, roles
 from ....core.permissions import default_role
 from ....core import groups as group_core
 from ....core.permissions import ADMIN, PERMISSION_LABELS, permissions_for, role_label
+from ....core import people as people_core
 from ....core import quota
 from ....providers import local
 from ....core.storage import available_roots, explain_access, home_quota_mb
-from ....db.repositories import api_tokens, audit, users
+from ....db.repositories import api_tokens, audit
 from ....db.repositories import mfa as mfa_repo
 from ....db.repositories import groups as group_repo
 from ....db.repositories import sessions as session_repo
@@ -40,7 +41,7 @@ BULK_ACTIONS = ("disable", "enable", "role_user", "role_admin", "add_group")
 @bp.app_template_filter("initials")
 def _initials(user) -> str:
     """Iniciales para el avatar: de su nombre visible o, si no tiene, de su usuario."""
-    return initials(user["display_name"] or user["username"].split("@")[0])
+    return initials(people_core.shown_name(user).split("@")[0])
 
 
 def _user_filters() -> dict:
@@ -55,7 +56,7 @@ def _user_filters() -> dict:
 
 def _filtered_users(f: dict) -> list:
     group = group_repo.get_by_uid(get_db(), f["group"]) if f["group"] else None
-    return users.list_all(get_db(), search=f["q"], status=None if f["status"] == "all" else f["status"],
+    return people_core.list_all(get_db(), search=f["q"], status=None if f["status"] == "all" else f["status"],
                           source=f["source"] or None, role=f["role"] or None,
                           group_id=group["id"] if group else (-1 if f["group"] else None))
 
@@ -83,7 +84,7 @@ def users_list():
     shown = rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
     return render_template("admin/users.html", users=shown, total=len(rows), page=page, pages=pages,
                            session_count=len(session_repo.list_all(get_db())),
-                           filters=f, search=f["q"], status=f["status"], counts=users.counts(get_db()),
+                           filters=f, search=f["q"], status=f["status"], counts=people_core.counts(get_db()),
                            all_groups=group_repo.list_all(get_db()), group_names=_group_names(shown),
                            page_size=PAGE_SIZE, mfa_users=mfa_users, importers=_importers())
 
@@ -92,7 +93,7 @@ def _sorted_users(rows, f: dict, mfa_users) -> list:
     """La lista ordenada por la columna pulsada (``?sort=``/``?order=``, ver tables.js), antes de partirla en
     páginas. Lo vacío (nunca entró…) va al final en los dos sentidos; a igualdad, por nombre."""
     keys = {
-        "user": lambda u: fold(u["display_name"] or u["username"]),
+        "user": lambda u: fold(people_core.shown_name(u)),
         "source": lambda u: fold(str(accounts.source_labels().get(u["source"], u["source"]))),
         "role": lambda u: fold(str(role_label(settings(), u["role"]))),
         "status": lambda u: 0 if u["enabled"] else 1,
@@ -111,7 +112,7 @@ def _sorted_users(rows, f: dict, mfa_users) -> list:
 def users_bulk():
     """Acción sobre varios usuarios. Se aplica a cada uno con sus protecciones; los errores se listan."""
     action = request.form.get("action", "")
-    ids = [row["id"] for row in (users.get_by_uid(get_db(), x) for x in request.form.getlist("ids")) if row]
+    ids = [row["id"] for row in (people_core.get_by_uid(get_db(), x) for x in request.form.getlist("ids")) if row]
     # «role:<clave>»: cualquier rol (los de serie y los propios); role_user/role_admin, lo de antes
     if action.startswith("role:") and action[5:] in dict(roles.choices(settings())):
         action, wanted_role = "role", action[5:]
@@ -128,7 +129,7 @@ def users_bulk():
             return back(url_for("admin.users_list"))
     done, errors = 0, []
     for uid in ids:
-        user = users.get_by_id(get_db(), uid)
+        user = people_core.get_by_id(get_db(), uid)
         if user is None:
             continue
         try:
@@ -167,7 +168,7 @@ def _user_detail(user) -> dict:
             "user_sessions": session_repo.list_all(get_db(), user["id"]),
             "user_tokens": api_tokens.list_for_user(get_db(), user["id"]),
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
-            "activity": audit.for_user(get_db(), user["username"], 8),
+            "activity": audit.for_user(get_db(), user["uid"], 8),
             "favorites": favorites.for_admin(get_db(), user, cfg),
             "favorite_roots": [(r["name"], r["label"]) for r in available_roots(user, cfg)],
             "mfa": mfa.status(get_db(), user), "mfa_applies": mfa.applies(user),
@@ -187,7 +188,7 @@ def users_panel():
     if current is not None:
         ctx = {**_user_detail(current), "form": {**dict(current), "enabled": bool(current["enabled"])}}
     return render_template("admin/users/panel.html", users=rows, current=current, tab=tab, filters=f, importers=_importers(),
-                           counts=users.counts(get_db()), **ctx)
+                           counts=people_core.counts(get_db()), **ctx)
 
 
 @bp.route("/users/<user_uid>/status", methods=["POST"])
@@ -310,8 +311,8 @@ def user_import():
         failed = found is None
     if found is not None:
         for person in found:
-            existing = users.get_by_external(get_db(), method.key, person.external_id)
-            same_name = users.get_by_username(get_db(), person.username)
+            existing = people_core.get_by_external(get_db(), method.key, person.external_id)
+            same_name = people_core.get_by_username(get_db(), person.username)
             people.append({"person": person, "imported": existing,
                            "conflict": same_name if same_name is not None and existing is None
                            and (same_name["source"] != method.key or same_name["external_id"]) else None})
@@ -352,7 +353,7 @@ def user_new():
         else:
             audit_event("user_created", form["username"], f"{form['source']}:{form['role']}")
             flash(_("User «%(name)s» created.", name=form["username"]), "info")
-            return redirect(url_for("admin.user_edit", user_uid=users.get_by_id(get_db(), uid)["uid"]))
+            return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
     return render_template("admin/user_form.html", user=None, form=form, sources=accounts.sources())
 
@@ -438,8 +439,9 @@ def _user_groups_context(user) -> dict:
     every = group_repo.list_all(get_db())
     mine = {g["id"] for g in rows}
     unknown = sorted(group_core.split(user["external_groups"]) - group_core.refs(rows) - group_core.refs(every))
-    from ..groups import directory_names
-    return {"memberships": rows, "unknown_groups": unknown,
+    from ..groups import directory_names, provider_roles
+    unknown, app_roles = provider_roles(unknown, user["source"])          # los roles de la aplicación, aparte
+    return {"memberships": rows, "unknown_groups": unknown, "app_roles": app_roles,
             "unknown_names": directory_names(unknown, user["source"]),
             "addable_groups": [g for g in every if g["id"] not in mine]}
 
@@ -494,8 +496,11 @@ def user_group_add(user_uid: str):
         abort(404)
     group_core.add_member(get_db(), group, user)
     audit_event("group_member_added", group["name"], user["username"])
-    flash(_("«%(user)s» added to the group «%(group)s».", user=user["username"],
-            group=group_core.label(group)), "info")
+    message = _("«%(user)s» added to the group «%(group)s».", user=people_core.shown_name(user),
+                group=group_core.label(group))
+    if wants_json():                    # desde la pestaña Grupos (data-quiet): sin recargar
+        return jsonify(ok=True, message=message)
+    flash(message, "info")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
@@ -508,7 +513,7 @@ def user_delete(user_uid: str):
     except accounts.AccountError as exc:
         flash(exc.message, "error")
         return redirect(url_for("admin.user_edit", user_uid=user_uid))
-    audit_event("user_deleted", user["username"])
+    audit_event("user_deleted", user["username"], target_uid=user["uid"])
     flash(_("User «%(name)s» deleted (their files have not been removed).", name=user["username"]), "info")
     return back(url_for("admin.users_list"))          # desde los paneles, a los paneles (``next``)
 
@@ -519,8 +524,8 @@ search.action("user", _l("New user"), "admin.user_new", words="alta crear usuari
 @search.provider("user", _l("Users"), order=10)
 def _search_users(terms, conn, cfg):
     # Se filtra aquí y no en SQL para no distinguir tildes (LIKE sí las distingue)
-    return [search.item("user", row["display_name"] or row["username"], f"{row['username']} · {row['source']}",
+    return [search.item("user", people_core.shown_name(row), f"{row['username']} · {row['source']}",
                         url_for("admin.user_edit", user_uid=row["uid"]), "" if row["enabled"] else _("Disabled"),
                         "user")
-            for row in users.list_all(conn) if search.matches(terms, row["username"], row["display_name"],
+            for row in people_core.list_all(conn) if search.matches(terms, row["username"], row["display_name"],
                                                               row["email"])]

@@ -1,6 +1,7 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import group_avatar with context %}
 {% from "_ui.html" import empty_state with context %}
-{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, group_fields, member_list, share_chips, detected_box, group_avatar, group_actions with context %}
+{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, group_fields, member_list, share_chips, detected_box, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "admin/_panels.html" import md_list, md_item, tab_nav with context %}
 {% from "_forms.html" import post_button with context %}
@@ -22,24 +23,20 @@
   <section class="md-detail">
     {% if current %}
     {% set here = url_for('groups.panel_view', g=current['uid'], tab=tab) %}
-    <div class="page-head">
-      <div>
-        <div class="inline">{{ group_avatar(current, 'lg') }}<h2 class="md-title">{{ (current|group_label) }}</h2>{{ source_badge(current['source']) }}{% if not current['enabled'] %}{{ status(current) }}{% endif %}</div>
-        <p class="muted small"><code>{{ current['name'] }}</code>{% if (current|group_description) %} · {{ (current|group_description) }}{% endif %}</p>
-      </div>
+    {% call group_head(current, members, shares, heading='h2', heading_cls='md-title') %}
       {% call group_actions(current, here) %}
       {% if current['builtin'] %}<span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
       {% else %}{{ post_button(url_for('groups.delete', group_uid=current['uid']), _("Delete"), btn='btn btn-small btn-danger',
                      confirm=_('Delete the group «%(name)s»?', name=(current|group_label)), icon='delete') }}{% endif %}
       {% endcall %}
-    </div>
+    {% endcall %}
 
-    {% call(key) tab_nav(_('Sections of the group'), [('members', _("Members (%(count)s)", count=members|length)), ('shares', _("Folders (%(count)s)", count=shares|length)), ('link', _("Settings"))], tab) -%}
+    {% call(key) tab_nav(_('Sections of the group'), [('members', _("Members (%(count)s)", count=members|length)), ('shares', _("Shared folders (%(count)s)", count=shares|length)), ('link', _("Profile, role and quota"))], tab, id='group-tabs') -%}
       {{ url_for('groups.panel_view', g=current['uid'], tab=key) }}
     {%- endcall %}
 
     {% if tab == 'members' %}
-      {{ member_list(current, members, here) }}
+      {{ member_list(current, members, here, swap='#group-tabs, #group-members') }}
     {% elif tab == 'shares' %}
       <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
       {{ share_chips(shares) }}
@@ -62,7 +59,7 @@
   </section>
 </div>
 
-{{ detected_box(detected, names) }}
+{{ detected_box(detected, names, detected_roles) }}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script>
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/panels.js') }}"></script>{% endblock %}

@@ -10,7 +10,7 @@ from ...i18n import N_, _l
 from ...clock import iso_ago, now_iso
 from ...db.repositories import audit
 from ...db.repositories import trash as repo
-from ...db.repositories import users as users_repo
+from .. import people
 from ...text import fold
 from .. import backends, maintenance, quota, storage
 from ..security import TRASH_DIR
@@ -33,7 +33,7 @@ def _known_roots(conn: Connection, cfg: dict) -> list[dict]:
         add(storage.make_root(cfg, share["name"], share["label"], share.get("location", ""), share["path"],
                               read_only=share["read_only"], quota_mb=share.get("quota_mb", 0)))
     home_location = cfg["storage"].get("home_location", "")
-    for user in users_repo.list_all(conn):
+    for user in people.list_all(conn):
         try:
             add({**storage.make_root(cfg, HOME, user["username"], home_location, storage.home_path_for(user, cfg)),
                  "owner": user})

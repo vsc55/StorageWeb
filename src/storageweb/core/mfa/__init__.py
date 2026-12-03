@@ -40,6 +40,7 @@ from ... import providers
 from ...db.repositories import mfa as repo
 from ...settings import secretbox
 from . import cbor, cose, qr, totp, webauthn
+from .. import people
 
 # Diez códigos: bastan para perder alguno y seguir teniendo cómo entrar, y son pocos para que la lista se guarde.
 RECOVERY_COUNT = 10
@@ -241,7 +242,7 @@ def registration_options(conn: Connection, user, *, rp_id: str, rp_name: str, ch
     (las llaves de seguridad tienen pocos huecos)."""
     return {"challenge": challenge, "rp": {"id": rp_id, "name": rp_name},
             "user": {"id": _user_handle(user["uid"]), "name": user["username"],
-                     "displayName": user["display_name"] or user["username"]},
+                     "displayName": people.shown_name(user)},
             "algorithms": list(cose.SUPPORTED), "timeout": CHALLENGE_SECONDS * 1000,
             "exclude": [k["credential_id"] for k in repo.passkeys(conn, user["id"])],
             "residentKey": "preferred" if resident else "discouraged"}

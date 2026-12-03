@@ -44,7 +44,7 @@ def test_one_row_per_field_with_who_and_when(make_app):
     assert rows["app_name"]["updated_by"] == "ana"                            # no lo tocó quien guardó otra cosa
     assert rows["maintenance.audit_retention_days"]["updated_by"] == "eva"
     page = ana.get("/admin/settings/system").get_data(as_text=True)
-    assert "Perfil de ajustes" in page and "<code>default</code>" in page and "· ana" in page and "· eva" in page
+    assert "Perfil de ajustes" in page and "<code>default</code>" in page and '· <span class="person-name" title="ana">ana</span>' in page and 'title="eva">eva</span>' in page
 
     with app.app_context():                                                  # restablecer: se va solo esa fila
         runtime().reset_path(get_db(), "app_name", "ana")

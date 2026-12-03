@@ -13,7 +13,7 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from .....core import links
-from .....db.repositories import users
+from .....core import people
 from .....i18n import _
 from ....context import get_db
 from ....guards import audit_event, client_ip
@@ -36,7 +36,7 @@ def links_list():
     if state:
         items = [i for i in items if i["state"] == state]
     if who:
-        owner = users.get_by_uid(get_db(), who) or users.get_by_username(get_db(), who)
+        owner = people.get_by_uid(get_db(), who) or people.get_by_username(get_db(), who)
         items = [i for i in items if owner is not None and i["owner"] == owner["username"]]
     return {"links": items}
 

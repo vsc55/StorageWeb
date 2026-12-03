@@ -9,10 +9,10 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 
 from ...core import groups as group_core
 from ...core import locations as location_core
+from ...core import people as people_core
 from ...core import quota, storage
 from ...core import shares as share_core
 from ...core import trash as trash_core
-from ...db.repositories import users
 from ...db.repositories import groups as group_repo
 from ...i18n import _, _l, format_size, ngettext
 from ...text import fold, initials
@@ -47,8 +47,8 @@ def _directory() -> dict:
     refs = {ref for s in _shares() for ref in s["groups"] if ref not in groups}
     for ref, (source, name) in directory_lookup(sorted(refs)).items():
         groups[ref] = {"label": name, "source": source, "members": None}
-    every = users.list_all(get_db())
-    people = {u["username"].lower(): u["display_name"] or u["username"] for u in every}
+    every = people_core.list_all(get_db())
+    people = {u["username"].lower(): people_core.shown_name(u) for u in every}
     accounts = {u["username"].lower(): {"email": u["email"] or "", "enabled": bool(u["enabled"])} for u in every}
     return {"groups": groups, "users": people, "people": accounts, "group_rows": rows}
 
@@ -58,7 +58,7 @@ def _people(share: dict) -> dict:
     filas) y, en total, cuántas con escritura y cuántas solo lectura (``write``, ``read``)."""
     by: dict[tuple[str, str], list] = {}
     totals = {"write": 0, "read": 0}
-    for user in users.list_all(get_db(), status="active"):
+    for user in people_core.list_all(get_db(), status="active"):
         uname, ugroups = user["username"].lower(), storage.effective_groups(user)
         level = storage.share_access(share, uname, ugroups)
         if level in totals:
@@ -259,16 +259,8 @@ def candidates():
             detail.append(str(_("disabled: it gives no access")))
         groups.append({"ref": row["name"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
                        "sub": " · ".join(detail), "members": row["members"]})
-    people = []
-    for user in users.list_all(get_db()):
-        name = user["display_name"] or user["username"]
-        if not _matches(query, name, user["username"], user["email"]):
-            continue
-        detail = [user["username"]] + ([user["email"]] if user["email"] else [])
-        if not user["enabled"]:
-            detail.append(str(_("disabled account")))
-        people.append({"ref": user["username"].lower(), "label": name, "initials": initials(name),
-                       "enabled": bool(user["enabled"]), "sub": " · ".join(detail)})
+    people = [{**people_core.choice(user), "ref": user["username"].lower()}
+              for user in people_core.search(get_db(), text)]
     everyone = str(_("All users"))
     return jsonify(groups=groups[:LIMIT], people=people[:LIMIT], more_groups=max(0, len(groups) - LIMIT),
                    more_people=max(0, len(people) - LIMIT), all=_matches(query, everyone, "*", _("everyone")),
@@ -281,7 +273,7 @@ def check_person():
     """«Comprobar a una persona»: con qué permiso entraría y por qué vías, con las entradas que hay ahora en el
     formulario (también las que aún no se han guardado). JSON."""
     data = request.get_json(silent=True) or {}
-    user = users.get_by_username(get_db(), str(data.get("user") or ""))
+    user = people_core.get_by_username(get_db(), str(data.get("user") or ""))
     if user is None:
         abort(404)
     try:
@@ -296,7 +288,7 @@ def check_person():
     level = storage.share_access(share, uname, ugroups)
     labels = {ref: info["label"] for ref, info in _directory()["groups"].items()}
     reasons = storage.share_reasons(share, uname, ugroups, labels)
-    name = user["display_name"] or user["username"]
+    name = people_core.shown_name(user)
     if not user["enabled"]:
         text = _("%(name)s has a disabled account: it does not enter anywhere.", name=name)
         level = "none"

@@ -537,7 +537,15 @@
       window.SW.copy(src.value !== undefined ? src.value : src.textContent).then(function (ok) {
         if (!ok) return;
         var text = b.lastChild && b.lastChild.nodeType === 3 ? b.lastChild : null;   // con icono: solo el texto
-        if (text) text.textContent = t("Copied"); else b.textContent = t("Copied");
+        var use = !text && b.classList.contains("btn-icon") ? b.querySelector("use") : null;
+        if (text) text.textContent = t("Copied");
+        else if (use) {
+          // Solo un icono: una ✓ un momento (y lo dice su título), y vuelve el de copiar
+          var was = use.getAttribute("href"), label = b.getAttribute("title");
+          use.setAttribute("href", "#i-check");
+          b.setAttribute("title", t("Copied"));
+          setTimeout(function () { use.setAttribute("href", was); if (label) b.setAttribute("title", label); }, 1500);
+        } else b.textContent = t("Copied");
       });
     });
   }, { global: true });

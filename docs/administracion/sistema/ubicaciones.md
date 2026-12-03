@@ -90,7 +90,7 @@ flowchart LR
 3. En *Acceso → Carpetas compartidas*, elige la ubicación en **Dónde están los archivos** y pon la **ruta dentro de ella** (`contabilidad`, `proyectos/2026`; vacía = su raíz).
 4. Para las carpetas personales: *Acceso → Carpetas personales → Dónde están las carpetas personales* y, debajo, la **plantilla dentro de la ubicación** (`storage.home_location_template`, por defecto `homes/{username}`). Es distinta de la del disco del servidor (`storage.home_template`): las dos se guardan, así una puede estar fijada en `config.json` y cambiar de sitio desde la web sigue funcionando.
 
-La **lista** enseña cada ubicación en una tarjeta: su tipo, la dirección completa, qué carpetas la usan (con su enlace), la **última prueba** (conecta o falla, hace cuánto, y el motivo) y el **espacio**; arriba, cuántas hay, cuántas se usan, cuántas tienen problemas, cuántas están sin probar, cuántas tienen poco espacio y lo libre en total de las que lo dicen. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). La **ficha** de una ubicación tiene el formulario y, al lado, un resumen: la dirección completa, la última prueba con *Probar ahora*, quién la usa y el espacio.
+La **lista** enseña de cada ubicación su tipo, la dirección completa, qué carpetas la usan (con su enlace), su **estado**, la **última prueba** (conecta o falla, hace cuánto, lo que tardó y el motivo) y el **espacio**, en una de tres vistas que se eligen encima y se recuerdan: **Tarjetas** (arriba el nombre con el estado y los botones; abajo dirección, última prueba y espacio), **Filas** (una línea por ubicación, con la prueba, el espacio y su %, el estado y «⋯» —*Probar*, *Explorar*, *Editar*— en columnas alineadas: para muchas ubicaciones) y **Rejilla** (tarjetas de arriba abajo, varias por fila, con los botones al pie). Arriba, cuántas hay, cuántas se usan, cuántas tienen problemas, cuántas están sin probar, cuántas tienen poco espacio y lo libre en total de las que lo dicen. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). La **ficha** de una ubicación tiene el formulario y, al lado, un resumen: la dirección completa, la última prueba con *Probar ahora*, quién la usa y el espacio.
 
 Nada de eso conecta al abrir la página: la última prueba la apuntan el botón *Probar* y las tareas de mantenimiento que ya prueban las ubicaciones (*Monitorización*, *Espacio del almacenamiento*), y el espacio, *Probar* y la tarea diaria *Espacio del almacenamiento*.
 
@@ -112,7 +112,7 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 ### Explorar
 
-**Explorar** (en la tarjeta de la lista y arriba en la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, agrupado: carpetas compartidas, las que contienen carpetas de StorageWeb, carpetas personales, copias fuera del servidor, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba…) y archivos sueltos. Dentro de una carpeta, una tabla con su tamaño y fecha.
+**Explorar** (en la lista y arriba en la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, agrupado: carpetas compartidas, las que contienen carpetas de StorageWeb, carpetas personales, copias fuera del servidor, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba…) y archivos sueltos. Dentro de una carpeta, una tabla con su tamaño y fecha.
 
 - **Solo para ver**: los archivos no se abren ni se descargan desde aquí; para eso está su carpeta compartida, con sus permisos.
 - **Las carpetas personales** enseñan solo el nombre y lo que ocupan: nunca se entra en ellas. Las que no son de ninguna cuenta (una cuenta borrada) salen como *carpeta personal de una cuenta que ya no existe*.
@@ -122,7 +122,7 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 ### Solo lectura y mantenimiento
 
-Con **Estado…** (en la tarjeta de la lista, o *Cambiar…* en la caja *Estado* de la ficha) una ubicación pasa a:
+El **selector del estado** (en la lista y junto al nombre en el resumen de la ficha) abre un menú que la pone al momento en:
 
 | Estado | Qué pasa |
 |---|---|
@@ -130,7 +130,7 @@ Con **Estado…** (en la tarjeta de la lista, o *Cambiar…* en la caja *Estado*
 | **Solo lectura** | Sus carpetas se ven y se descargan, pero no se escribe nada: para migrar los datos o copiarlos sin que nadie los cambie mientras tanto. |
 | **En mantenimiento** | Sus carpetas no se abren (la web enseña el mensaje; WebDAV, la API y la extensión de VS Code reciben 503 [`location_maintenance`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada) y StorageWeb no se conecta a ella: las tareas (monitorización, espacio, copia fuera del servidor) la saltan y no avisan de que falla ni de que le queda poco espacio. *Probar* sigue funcionando, a mano, para saber si ya está bien. |
 
-Se puede poner un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. *Reactivar* lo hace en el momento. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
+**Mensaje y hora de vuelta…**, en el mismo menú, abre un diálogo (con el estado de ahora marcado) para poner un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *En servicio* la reactiva en el momento. En la lista, una ubicación en mantenimiento o solo lectura lleva una franja de su color y su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
 
 No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 

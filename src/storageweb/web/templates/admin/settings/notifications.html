@@ -1,6 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, check_list, secret_months_input with context %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, who with context %}
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
 {% block section %}
 {# Sistema → Notificaciones: los canales (cada uno con su prueba), qué se avisa y a dónde, los avisos personales y el
@@ -140,7 +140,7 @@
                 <div class="notify-account-text">
                   {% if m365_account %}
                   <span><span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Connected") }}</span> <strong>{{ m365_account.account or '?' }}</strong></span>
-                  <span class="muted small">{{ _("Signed in %(when)s by %(by)s. The email is sent as this account.", when=m365_account.at|datetime, by=m365_account.by or '—') }}</span>
+                  <span class="muted small">{{ _("Signed in %(when)s by %(by)s. The email is sent as this account.", when=m365_account.at|datetime, by=who(person(m365_account.by, id=m365_account.by_id))) }}</span>
                   {% else %}
                   <span><span class="pill tone-warn">{{ _("Not connected") }}</span> <span class="muted small">{{ _("Nothing is sent until someone signs in with the account.") }}</span></span>
                   {% endif %}
@@ -621,7 +621,7 @@
       {% for person in notify_people.none %}
       <li><a href="{{ url_for('admin.user_edit', user_uid=person.uid) }}">
         <span class="avatar avatar-user{% if person.role == 'admin' %} avatar-admin{% endif %}" aria-hidden="true">{{ person|initials }}</span>
-        <span class="notify-person"><strong>{{ person.display_name or person.username }}</strong>
+        <span class="notify-person"><strong>{{ person|shown_name }}</strong>
           {% if person.display_name %}<small class="muted">{{ person.username }}</small>{% endif %}</span>
         <span class="notify-person-missing">
           {% if 'email' in notify_personal_channels %}<span class="pill">{{ _("No email") }}</span>{% endif %}

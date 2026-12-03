@@ -587,7 +587,7 @@ def _view_as() -> None:
     spec = session.get("sw_dev_as")
     if not spec or real is None or real["role"] != "admin":
         return
-    from ..db.repositories import users  # noqa: PLC0415
+    from ..core import people as people_core  # noqa: PLC0415
     from .context import get_db  # noqa: PLC0415
     kind, _, value = spec.partition(":")
     if kind == "role":
@@ -595,7 +595,7 @@ def _view_as() -> None:
         user["role"] = value
         label = f"rol {value}"
     else:
-        found = users.get_by_uid(get_db(), value)
+        found = people_core.get_by_uid(get_db(), value)
         if found is None:
             session.pop("sw_dev_as", None)
             return
@@ -890,10 +890,10 @@ def shift_clock():
 def people():
     """Las personas y los roles para «Ver como»."""
     from ..core import roles  # noqa: PLC0415
-    from ..db.repositories import users  # noqa: PLC0415
+    from ..core import people as people_core  # noqa: PLC0415
     from .context import get_db, settings  # noqa: PLC0415
     found = [{"uid": u["uid"], "username": u["username"], "role": u["role"], "enabled": bool(u["enabled"])}
-             for u in users.list_all(get_db())][:200]
+             for u in people_core.list_all(get_db())][:200]
     return jsonify(people=found, roles=[{"key": k, "label": str(v)} for k, v in roles.choices(settings(), True)])
 
 

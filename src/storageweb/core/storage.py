@@ -10,8 +10,7 @@ from pathlib import Path
 from typing import Callable
 
 from .. import patterns
-from ..db.repositories import users as users_repo
-from ..db.repositories.users import groups_of
+from . import people
 from ..i18n import _, format_datetime, format_size
 from ..settings import server_paths
 from . import backends
@@ -57,7 +56,7 @@ def home_owner(user, *roots: str) -> int | None:
 
 def effective_groups(user) -> set[str]:
     """Los grupos de la persona (los suyos y los del proveedor) y, si es administradora, el de serie ``admins``."""
-    names = groups_of(user)
+    names = people.groups_of(user)
     if user["role"] == ADMIN:
         names.add(ADMINS_GROUP)  # grupo de serie: lo da el rol
     return names
@@ -158,7 +157,7 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
         trimmed = head.rstrip("/\\")
         if len(trimmed) > 2:            # sin la barra final al mostrarla («C:\» y «/» se quedan como están)
             found[-1]["path"] = trimmed
-        found += [row("user", u["uid"], u["username"], u["home_path"]) for u in users_repo.with_own_home(conn)]
+        found += [row("user", u["uid"], u["username"], u["home_path"]) for u in people.with_own_home(conn)]
     found += [row("share", s["name"], s.get("label") or s["name"], s["path"])
               for s in cfg["storage"].get("shares", []) if not s.get("location")]
     return found

@@ -20,7 +20,7 @@ from ..core.permissions import effective_for_root, is_admin, permissions_for, wi
 from ..db.connection import now_iso
 from ..db.repositories import audit
 from ..db.repositories import sessions as session_repo
-from ..db.repositories import users
+from ..core import people
 from ..clock import iso_ago, zone_of
 from ..i18n import LOCALES, _, reset_locale, reset_timezone, set_locale, set_timezone
 from ..i18n import normalize as normalize_locale
@@ -187,7 +187,7 @@ def load_current_user() -> None:
     uid = session.get("uid")
     if uid is None:
         return
-    user = users.get_by_id(get_db(), uid)
+    user = people.get_by_id(get_db(), uid)
     if user is None or not user["enabled"]:
         session.clear()
         g.session_ended = True
@@ -201,7 +201,8 @@ def load_current_user() -> None:
     why = _session_over(row, user)
     if why:
         session_repo.delete(get_db(), sid)
-        audit.log(get_db(), "session_closed", user["username"], username=user["username"], ip=client_ip(), detail=why)
+        audit.log(get_db(), "session_closed", user["username"], username=user["username"], user_uid=user["uid"],
+                  target_uid=user["uid"], ip=client_ip(), detail=why)
         clear_session()
         g.session_ended = True
         return
@@ -323,7 +324,7 @@ def _load_dav_user(header: str) -> None:
         key = _dav_cache_key(username, password)
         with _DAV_CACHE_LOCK:
             cached = _DAV_CACHE.get(key)
-        user = users.get_by_id(get_db(), cached[0]) if cached and cached[2] > time.monotonic() else None
+        user = people.get_by_id(get_db(), cached[0]) if cached and cached[2] > time.monotonic() else None
         if user is None or not user["enabled"] or user["password_hash"] != cached[1] or not _password_method_on(cfg, user):
             try:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
@@ -471,12 +472,15 @@ def with_token(detail: str | None) -> str | None:
 
 
 def audit_event(action: str, target: str | None = None, detail: str | None = None, *, username: str | None = None,
-                level: str | None = None) -> None:
-    """Registra en la auditoría una acción del usuario de la petición (con su IP y, si lo hay, su token). Sin
-    sesión (la pantalla de entrada), ``username`` o nadie."""
+                level: str | None = None, target_uid: str | None = None) -> None:
+    """Registra en la auditoría una acción del usuario de la petición (con su IP y, si lo hay, su token), por su nombre
+    y su cuenta. Sin sesión (la pantalla de entrada), ``username`` o nadie. ``target_uid``: la cuenta a la que le pasa,
+    cuando ya no se puede buscar por su nombre (una cuenta borrada); si no, la busca ``audit.log``."""
     user = g.get("user")
+    mine = user is not None and not username
     audit.log(get_db(), action, target, username=username or (user["username"] if user is not None else None),
-              ip=client_ip(), detail=with_token(detail), level=level)
+              user_uid=user["uid"] if mine else None, target_uid=target_uid, ip=client_ip(),
+              detail=with_token(detail), level=level)
 
 
 def audit_path(action: str, root: dict | str, rel: str, detail: str | None = None) -> None:
@@ -517,7 +521,7 @@ def require_api_tokens() -> None:
 
 def user_or_404(user_uid: str):
     """La cuenta por su identificador público (el de las direcciones); 404 si no existe."""
-    user = users.get_by_uid(get_db(), user_uid)
+    user = people.get_by_uid(get_db(), user_uid)
     if user is None:
         abort(404)
     return user
@@ -552,7 +556,7 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
 
     def check() -> str:
         conn, cfg = get_db(), settings()
-        user = users.get_by_id(conn, uid)
+        user = people.get_by_id(conn, uid)
         if user is None or not user["enabled"]:
             return "account_disabled"
         if sid is not None and session_repo.get(conn, sid) is None:

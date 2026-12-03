@@ -1,11 +1,11 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, who with context %}
 {% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Audit") }} · {{ app_name }}{% endblock %}
 {% from "_pager.html" import pager as list_pager with context %}
 {# La misma paginación encima y debajo de la tabla (_pager.html); arriba, el hueco de Columnas #}
 {% macro pager(where) %}{{ list_pager(where, 'admin.audit_log', page, pages, total, page_size, page_sizes,
-                                      keep={'user': user_filter, 'action': action_filter, 'level': level_filter},
+                                      keep={'u': uid_filter, 'user': user_filter, 'action': action_filter, 'level': level_filter},
                                       tools_id='audit-tools') }}{% endmacro %}
 
 {% block admin_content %}
@@ -31,8 +31,8 @@
       {% for lv in audit_levels[1:] %}<option value="{{ lv }}" {% if level_filter == lv %}selected{% endif %}>{{ _("%(level)s and above", level=level_label(lv)) }}</option>{% endfor %}
     </select></label>
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"></use></svg>{{ _("Filter") }}</button>
-  {% if user_filter or action_filter or level_filter %}<a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
-  <a class="btn btn-ghost" data-no-soft href="{{ url_for('admin.audit_export', user=user_filter or None, action=action_filter or None, level=level_filter or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export CSV") }}</a>
+  {% if uid_filter or user_filter or action_filter or level_filter %}<a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+  <a class="btn btn-ghost" data-no-soft href="{{ url_for('admin.audit_export', u=uid_filter or None, user=user_filter or None, action=action_filter or None, level=level_filter or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export CSV") }}</a>
 </form>
 
 {{ pager('top') }}
@@ -40,17 +40,27 @@
   <thead><tr><th data-sort-server="ts">{{ _("Date") }}</th><th data-sort-server="level">{{ _("Level") }}</th><th data-sort-server="user">{{ _("User") }}</th><th data-sort-server="action">{{ _("Action") }}</th><th data-sort-server="target">{{ _("Object") }}</th>
              <th data-sort-server="ip">IP</th><th>{{ _("Detail") }}</th></tr></thead>
   <tbody>
+    {# Quién hizo cada cosa y a quién le pasó, con su nombre de ahora (core/people): buscados de una vez #}
+    {{- people_for(rows, uid='user_uid') }}{{ people_for(rows, uid='target_uid') -}}
     {% for r in rows %}
-    {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit.js); los datos van en JSON en data-entry #}
+    {% set actor = person(r['username'], uid=r['user_uid']) %}{% set affected = person(None, uid=r['target_uid']) %}
+    {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit.js); los datos van en JSON en data-entry. El
+       filtro por persona va por su cuenta (?u=: también lo de antes de renombrarse) o, sin cuenta, por el nombre #}
     {% set entry = {"id": r['id'], "ts": r['ts'], "when": r['ts']|datetime("medium"), "level": r['level'],
-                    "level_label": level_label(r['level']), "user": r['username'] or '', "action": r['action'],
-                    "target": r['target'] or '', "ip": r['ip'] or '', "detail": r['detail'] or '',
-                    "user_url": url_for('admin.audit_log', user=r['username']) if r['username'] else '',
+                    "level_label": level_label(r['level']), "user": actor.name if actor else '',
+                    "account": actor.title if actor and actor.title != actor.name else '',
+                    "username": r['username'] or '', "user_uid": r['user_uid'] or '', "action": r['action'],
+                    "target": r['target'] or '', "target_uid": r['target_uid'] or '',
+                    "affects": affected.name if affected else '',
+                    "affects_url": url_for('admin.audit_log', u=r['target_uid']) if r['target_uid'] else '',
+                    "ip": r['ip'] or '', "detail": r['detail'] or '',
+                    "user_url": url_for('admin.audit_log', u=r['user_uid']) if r['user_uid']
+                                else (url_for('admin.audit_log', user=r['username']) if r['username'] else ''),
                     "action_url": url_for('admin.audit_log', action=r['action'])} %}
     <tr class="audit-row" tabindex="0" data-entry='{{ entry|tojson }}' aria-label="{{ _('Show the entry') }}">
       <td class="nowrap" title="{{ r['ts'] }}">{{ r['ts']|datetime("medium") }}</td>
       <td><span class="level level-{{ r['level'] }}">{{ level_label(r['level']) }}</span></td>
-      <td>{{ r['username'] or '—' }}</td>
+      <td>{{ who(actor) }}</td>
       <td><code>{{ r['action'] }}</code></td>
       <td class="name">{{ r['target'] or '' }}</td>
       <td>{{ r['ip'] or '' }}</td>
@@ -70,9 +80,10 @@
     <dl class="audit-fields">
       <dt>{{ _("Date") }}</dt><dd><span data-f="when"></span> <span class="muted small mono" data-f="ts"></span></dd>
       <dt>{{ _("Level") }}</dt><dd><span class="level" data-f="level_label"></span></dd>
-      <dt>{{ _("User") }}</dt><dd><span data-f="user"></span> <a class="small" data-href="user_url">{{ _("Filter by this user") }}</a></dd>
+      <dt>{{ _("User") }}</dt><dd><span data-f="user"></span> <span class="muted small" data-f="account" data-optional></span> <a class="small" data-href="user_url">{{ _("Filter by this user") }}</a></dd>
       <dt>{{ _("Action") }}</dt><dd><code data-f="action"></code> <a class="small" data-href="action_url">{{ _("Filter by this action") }}</a></dd>
       <dt>{{ _("Object") }}</dt><dd class="audit-long" data-f="target"></dd>
+      <dt data-if="affects">{{ _("Account affected") }}</dt><dd data-if="affects"><span data-f="affects"></span> <a class="small" data-href="affects_url">{{ _("Filter by this user") }}</a></dd>
       <dt>IP</dt><dd class="mono" data-f="ip"></dd>
       <dt>{{ _("Detail") }}</dt><dd class="audit-long"><span data-f="detail"></span><dl class="audit-pairs" hidden></dl></dd>
       <dt>{{ _("Entry") }}</dt><dd class="muted small mono" data-f="id"></dd>

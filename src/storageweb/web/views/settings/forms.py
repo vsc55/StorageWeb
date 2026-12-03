@@ -11,7 +11,7 @@ from ....core import branding, links, maintenance, offsite, passwords, server_fo
 from ....providers import local
 from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
-from ....db.repositories import users
+from ....core import people
 from ....db.repositories import api_tokens as token_repo
 from ....db.repositories import ip_rules as ip_repo
 from ....db.repositories import sessions as session_repo
@@ -439,7 +439,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    lifetime_hours=boot_config()["session"]["lifetime_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
     if section == "auth":
-        ctx.update(auth_forms.context(cfg), user_counts=users.count_by_source(get_db()))
+        ctx.update(auth_forms.context(cfg), user_counts=people.count_by_source(get_db()))
     if section == "notifications":
         from .notifications import context as notifications_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(notifications_context(cfg))

@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from .. import providers
-from ..core import locations, storage
-from ..db.repositories import audit, users
+from ..core import locations, people, storage
+from ..db.repositories import audit
 from ..i18n import _, _l
 from .common import command
 
@@ -22,7 +22,8 @@ def _audit_args(p):
 
 @command("audit", _l("Show the audit log"), _audit_args, order=100)
 def cmd_audit(cfg, conn, args):
-    for r in audit.recent(conn, args.limit, username=args.user, min_level=args.level):
+    username, user_uid = people.filter_of(conn, name=args.user)   # una cuenta: también lo de antes de renombrarse
+    for r in audit.recent(conn, args.limit, username=username, user_uid=user_uid, min_level=args.level):
         print(f"{r['ts']}  {r['level']:<8} {r['username'] or '-':<25} {r['action']:<16} {r['target'] or '':<40} "
               f"{r['ip'] or ''} {r['detail'] or ''}")
 
@@ -50,7 +51,7 @@ def cmd_check_config(cfg, conn, args):
     width = max(len(label) for label, _value in rows) + 2
     for label, value in rows:
         print(f"{label + ':':<{width}}{value}")
-    if users.count_admins(conn) == 0:
+    if people.count_admins(conn) == 0:
         print(_("WARNING: there is no administrator. Create one with: user-add <user> --role admin"))
     print(_("Valid configuration."))
 

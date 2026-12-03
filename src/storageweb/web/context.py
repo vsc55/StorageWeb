@@ -9,11 +9,38 @@ from sqlite3 import Connection
 
 from flask import current_app, g, request
 
-from ..core import alerts, maintenance, network
+from ..core import alerts, maintenance, network, people
 from ..core.security import LoginThrottle
 from ..i18n import _, ngettext
 from ..db import connect
 from ..settings import RuntimeSettings
+
+
+def known_people() -> people.People:
+    """Las personas ya buscadas en esta petición (core/people): las plantillas (``person``) y las vistas que avisan de
+    toda una lista de una vez (``people_for``) comparten la misma, así cada cuenta se pide una vez por página."""
+    found = g.get("sw_people")
+    if found is None:
+        found = g.sw_people = people.People()
+    return found
+
+
+def person(name: str | None = None, uid: str | None = None, id: int | None = None) -> people.Person | None:
+    """Quién es la persona de una fila guardada (su nombre visible de ahora, o el guardado si la cuenta ya no está).
+    Lo que no sea un uid o un id (lo que falte en lo guardado llega de la plantilla como ``Undefined``), como si no
+    estuviera."""
+    uid = uid if isinstance(uid, str) and uid else None
+    id = id if isinstance(id, int) and not isinstance(id, bool) else None
+    name = name if isinstance(name, str) and name else None
+    found = known_people().need(get_db(), uids=[uid] if uid else (), ids=[id] if id is not None else ())
+    return found.get(name, uid=uid, id=id)
+
+
+def people_for(rows, uid: str | None = None, id: str | None = None) -> str:
+    """Busca de una vez a las personas de una lista (``uid``/``id``: la columna de su cuenta) antes de pintarla fila a
+    fila con ``person``. Devuelve «» para poder llamarla desde una plantilla."""
+    people.of_rows(get_db(), rows, uid=uid, id=id, into=known_people())
+    return ""
 
 
 def get_db() -> Connection:

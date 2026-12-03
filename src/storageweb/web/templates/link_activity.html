@@ -3,13 +3,13 @@
    (share_link_events) se conserva aunque el enlace se quite o se borre #}
 {% block title %}{{ _("Link activity") }} · {{ app_name }}{% endblock %}
 {% from "_link_filter.html" import link_state, link_kind with context %}
+{% from "_ui.html" import who, back_link with context %}
 {% from "_ui.html" import stat_tile with context %}
 {% block content %}
 <div class="page link-activity stack">
-  <p class="small"><a href="{{ back }}">← {{ _("Back") }}</a></p>
   <div class="page-head">
     <div>
-      <h1>{{ link['rel'].split('/')[-1] if link['rel'] else link['root'] }}</h1>
+      <div class="title-row">{{ back_link(back, _("Back")) }}<h1>{{ link['rel'].split('/')[-1] if link['rel'] else link['root'] }}</h1></div>
       <p class="muted small"><span class="mono">{{ link['root'] }}:/{{ link['rel'] }}</span> · {{ link_kind(link['mode'], link['password_hash']) }}
         · {{ _("shared by %(name)s", name=link['owner']) }} · {{ _("created %(when)s", when=link['created_at']|datetime) }}
         {% if state != 'deleted' %}· {{ _("expires %(when)s", when=link['expires_at']|datetime) if link['expires_at'] else _("never expires") }}{% endif %}</p>
@@ -23,7 +23,7 @@
   <p class="muted small">{{ _("This link no longer exists: the cleanup deleted it. Only its history is kept.") }}</p>
   {% endif %}
   {% if link['revoked_at'] %}
-  <p class="muted small">{{ _("Removed %(when)s by %(name)s.", when=link['revoked_at']|datetime, name=link['revoked_by'] or '—') }}
+  <p class="muted small">{{ _("Removed %(when)s by %(name)s.", when=link['revoked_at']|datetime, name=who(person(link['revoked_by'], id=link['revoked_by_id']))) }}
     {% if link['revoke_reason'] == 'deleted' %}{{ _("What it shared was deleted.") }}{% endif %}</p>
   {% endif %}
 

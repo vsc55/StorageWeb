@@ -6,25 +6,99 @@
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
 .loc-type .icon { width: 20px; height: 20px; }
 
-/* La lista: una tarjeta por ubicación */
+.loc-type.is-large { width: 44px; height: 44px; border-radius: 12px; }
+.loc-type.is-large .icon { width: 22px; height: 22px; }
+.loc-type.is-small { width: 36px; height: 36px; }
+.loc-type.is-small .icon { width: 18px; height: 18px; }
+
+/* La lista (admin/locations/_views.html), en tres vistas: «Tarjetas», «Filas» y «Rejilla» (?view=, se recuerda). Todos
+   los controles de una ubicación miden lo mismo (32 px): el selector del estado y los botones */
+.loc-toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .loc-list { display: flex; flex-direction: column; gap: 10px; }
-.loc-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 16px 18px; border: 1px solid var(--line);
-  border-radius: 12px; background: var(--surface); }
-.loc-card.is-bad { border-color: var(--danger-line); }
-.loc-main { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.loc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.loc-title strong { font-size: 15px; }
-.loc-main code { overflow-wrap: anywhere; }
-.loc-state { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.loc-list .loc-state-btn { height: 32px; font-size: 13px; }
+.loc-list .btn-small { min-height: 32px; font-size: 13px; }
+.loc-list .btn-small.btn-icon { width: 32px; height: 32px; min-height: 32px; }
+.loc-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); min-width: 0; }
+.loc-card.is-bad, .loc-row.is-bad { border-color: var(--danger-line); }
+.loc-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.loc-name strong { font-size: 15px; }
 .loc-error { overflow-wrap: anywhere; }
-.loc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-left: auto; }
+/* Lo que se dice de una ubicación: la última prueba (si conecta, hace cuánto, lo que tardó) y el espacio (lo libre, el %
+   a la derecha y la barra) */
+.loc-test-text { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; min-width: 0; }
+.loc-test-text > .icon { margin-top: 2px; flex: none; }
+.loc-test-text > span { display: block; min-width: 0; }
+.loc-test-text .loc-error { display: block; margin-top: 2px; }
+.loc-test-text b { font-weight: 500; }
+.loc-test-text.is-ok > .icon, .loc-test-text.is-ok b { color: var(--ok-fg); }
+.loc-test-text.is-bad > .icon, .loc-test-text.is-bad b { color: var(--danger); }
+.loc-test-text.is-none { color: var(--muted); align-items: center; }
+.loc-test-text.is-none > .icon { margin-top: 0; }
+.loc-space-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.loc-percent { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.loc-space-text .loc-stack { height: 6px; }
+/* En mantenimiento o solo lectura: el mensaje del estado, en una franja de su color */
+.loc-mode-note { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+  background: var(--bg); overflow-wrap: anywhere; }
+.loc-mode-note.is-maintenance { background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface)); }
+.loc-mode-note.is-read_only { background: var(--primary-soft); }
+.loc-mode-inline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-mode-inline.is-maintenance { color: color-mix(in srgb, var(--warn-bar) 75%, var(--fg)); }
+.loc-mode-inline.is-read_only { color: var(--primary-ink); }
+
+/* «Tarjetas»: arriba quién es, con el estado y los botones (solo icono); abajo tres datos con su rótulo */
+.loc-card-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.loc-card-who { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.loc-card-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.loc-card-actions form { margin: 0; }
+.loc-card-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.loc-card-facts > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.loc-card-facts code, .loc-view-grid code, .loc-row-who code { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-fact-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+@media (max-width: 760px) {
+  .loc-card-head { flex-wrap: wrap; }
+  .loc-card-actions { width: 100%; justify-content: flex-start; }
+  .loc-card-facts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+/* «Filas»: una fila por ubicación, como una tabla. Las filas son subgrid de la lista, así cada columna (la prueba, el
+   espacio con su %, el estado y «⋯») empieza y acaba igual en todas */
+.loc-view-rows { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 260px) minmax(0, 200px) auto auto;
+  gap: 8px 16px; }
+.loc-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 10px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.loc-row > [role="cell"] { min-width: 0; }
+.loc-row-who { display: flex; flex-direction: column; gap: 2px; }
+.loc-row-who .loc-name { flex-wrap: nowrap; }                     /* una línea: un nombre largo acaba en «…» */
+.loc-row-who .loc-name a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-row-who .loc-name strong { font-size: 14px; }
+.loc-row-who .loc-name .badge { flex: none; }
+.loc-row-who code { color: var(--muted); }
+.loc-row-head { padding-top: 0; padding-bottom: 0; border-color: transparent; background: none; }
+.loc-row-head > span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.loc-more .popover-body { width: 200px; }
+@media (max-width: 900px) {
+  .loc-view-rows { display: flex; flex-direction: column; gap: 10px; }
+  .loc-row { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+  .loc-row > .loc-row-who { flex: 1 1 200px; }
+  .loc-row > [role="cell"]:nth-child(3), .loc-row > [role="cell"]:nth-child(4) { flex: 1 1 220px; }
+  .loc-row-head { display: none; }
+}
+
+/* «Rejilla»: tarjetas verticales, varias por fila; todo de arriba abajo y los botones al pie */
+.loc-view-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: stretch; }
+.loc-view-grid .loc-card { gap: 14px; padding: 18px; }
+.loc-view-grid .loc-card-head { gap: 12px; }
+.loc-card-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.loc-card-foot form { margin: 0; }
+
 .loc-test { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; border-radius: 999px; font-size: 12.5px;
   white-space: nowrap; background: var(--surface-head); color: var(--muted); }
 .loc-test.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .loc-test.is-bad { background: var(--err-bg); color: var(--danger); }
 /* El espacio (admin/locations/_status.html): la barra en tres partes —lo de StorageWeb, lo de otros y lo libre—, en
    ámbar al llenarse y en rojo con poco espacio; los anchos los pone common.js de data-percent (la CSP no deja style=) */
-.loc-space { display: flex; flex-direction: column; gap: 5px; width: 100%; min-width: 200px; }
 .loc-space-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
 .loc-stack { display: flex; height: 8px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
 .loc-stack > span { display: block; height: 100%; }
@@ -56,7 +130,7 @@
 /* La ficha: el formulario y el resumen al lado (debajo en pantallas estrechas) */
 .loc-edit.has-aside { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .loc-edit-main { flex: 999 1 480px; min-width: 0; }
-.loc-aside { flex: 1 1 280px; max-width: 380px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
+.loc-aside { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
 .loc-box { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); }
 .loc-box:first-child { background: var(--surface-head); }
@@ -64,9 +138,46 @@
 .loc-box.is-bad { border-color: var(--danger-line); }
 .loc-box form { margin: 0; }
 .loc-aside-head { display: flex; gap: 10px; align-items: center; }
-.loc-aside-head > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.loc-aside-head > .loc-aside-name { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 3px; }
+.loc-aside-kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* El estado: un selector (punto de color, estado y flecha) a la derecha del nombre, con su menú */
+.loc-state-pick { flex: none; align-self: center; }
+.loc-state-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--bg); color: var(--fg); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.loc-state-btn:hover { border-color: var(--muted); }
+.loc-state-btn .icon { color: var(--muted); }
+.loc-state-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok-fg); }
+.loc-state-dot.is-maintenance { background: var(--warn-bar); }
+.loc-state-dot.is-read_only { background: var(--primary); }
+.loc-state-menu { width: 260px; padding: 6px; gap: 2px; }
+.loc-state-menu form { display: contents; }
+.loc-state-menu .menu-item { align-items: flex-start; padding: 7px 10px; font-size: 13px; }
+.loc-state-menu .menu-item > .loc-state-dot, .loc-state-menu .menu-item > .icon:first-child { margin-top: 5px; }
+.loc-state-menu .menu-item[aria-current] { background: var(--bg-hover); }
+.loc-state-menu .menu-item:disabled { cursor: default; opacity: 1; }
+.loc-state-text { display: flex; flex-direction: column; flex: 1; gap: 1px; }
+.loc-state-text small { font-size: 11px; }
+.loc-state-on { color: var(--ok-fg); margin-top: 3px; }
+.loc-state-sep { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+/* En mantenimiento o solo lectura, el mensaje del estado como franja dentro del resumen */
+.loc-mode-strip { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+  border-left: 3px solid var(--line); }
+.loc-mode-strip.is-maintenance { border-left-color: var(--warn-bar); }
+.loc-mode-strip.is-read_only { border-left-color: var(--primary); }
 .loc-aside-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.loc-address { overflow-wrap: anywhere; }
+/* El resumen de la ficha: lo que la identifica como lista de datos (rótulo gris, valor debajo con su botón de copiar,
+   una raya fina entre ellos). Cada valor en una línea: si no cabe, «…» (el completo en su title; copiar copia el
+   completo) */
+.loc-facts { display: flex; flex-direction: column; margin: 0; }
+.loc-facts > div { padding: 8px 0; border-top: 1px solid var(--line); }
+.loc-facts > div:last-child { padding-bottom: 0; }
+.loc-facts dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.loc-facts dd { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; }
+/* El valor, más presente que su rótulo: el color del texto sobre una franja suave (el fondo de la página) */
+.loc-facts code { flex: 1; min-width: 0; font-size: 12px; color: var(--fg); background: var(--bg); padding: 3px 6px;
+  border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-facts .btn-icon { flex: none; margin-right: -6px; }
+.loc-description { color: var(--fg); overflow-wrap: anywhere; }
 .loc-uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .loc-uses li { display: flex; gap: 8px; align-items: center; }
 .loc-uses .icon { color: var(--muted); }
@@ -98,7 +209,10 @@
 .loc-folders li > .icon { margin-top: 2px; }
 .loc-folder-name { display: flex; flex-direction: column; min-width: 0; }
 .loc-folder-size { white-space: nowrap; text-align: right; }
-.loc-threshold { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-top: 4px; }
+.loc-threshold { display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-top: 4px; padding: 10px 12px;
+  border: 1px solid var(--line); border-left: 3px solid var(--primary); border-radius: 8px; background: var(--bg); }
+.loc-threshold-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.loc-threshold-title .icon { color: var(--primary); flex: none; }
 .loc-threshold-row { display: flex; align-items: center; gap: 6px; }
 .loc-threshold input { width: 80px; }
 /* El estado de la ubicación (core/location_modes): la etiqueta, la tarjeta atenuada en mantenimiento, la caja de la
@@ -108,12 +222,13 @@
 .loc-mode.is-maintenance { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
 .loc-mode.is-read_only { background: var(--primary-soft); color: var(--primary-ink); }
 .loc-mode.is-active { background: var(--ok-bg); color: var(--ok-fg); }
-.loc-card.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); background: var(--surface-head); }
-.loc-card.is-maintenance .loc-type, .loc-card.is-maintenance .loc-state { opacity: .6; }
-.loc-card.is-read_only { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+/* En mantenimiento o solo lectura, la ubicación de la lista se nota (tarjeta o fila): una franja gruesa de su color a la
+   izquierda, pintada por dentro (un borde más grueso movería su contenido respecto a las demás), y el fondo teñido */
+.loc-card.is-maintenance, .loc-row.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line));
+  box-shadow: inset 4px 0 0 var(--warn-bar); background: color-mix(in srgb, var(--warn-bar) 8%, var(--surface)); }
+.loc-card.is-read_only, .loc-row.is-read_only { border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+  box-shadow: inset 4px 0 0 var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .loc-mode-text { overflow-wrap: anywhere; }
-.loc-mode-box.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
-.loc-mode-box.is-read_only { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
 .loc-mode-dialog .sw-modal-title { margin: 0; }
 .loc-mode-dialog label { display: flex; flex-direction: column; gap: 4px; }
 .loc-mode-choices { display: flex; flex-direction: column; gap: 8px; }

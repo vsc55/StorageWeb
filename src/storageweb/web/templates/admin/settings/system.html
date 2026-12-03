@@ -2,6 +2,7 @@
 {% from "admin/_page.html" import origin_badge with context %}
 {% from "_forms.html" import post_button with context %}
 {% from "admin/settings/_macros.html" import tab_state, plate_item with context %}
+{% from "_ui.html" import who with context %}
 {% block section %}
 {# Diagnóstico (web/views/settings/system.py → core/diagnostics.py): lo que se pregunta primero cuando algo falla #}
 {% set sy, db, comp, net = diag.system, diag.database, diag.components, diag.network %}
@@ -198,7 +199,7 @@
   <h3 class="card-title" id="layers-title">{{ _("Where each value comes from") }}</h3>
   <p class="muted small">{{ _("Each layer wins over the previous one, field by field: default values < settings saved from the web < config.json < environment variables. What config.json or an environment variable sets is locked here.") }}
     {{ _("Web settings profile: %(profile)s.", profile=profile) }}
-    {% if info %}{{ _("Last change from the web: %(date)s by %(user)s.", date=info['updated_at']|datetime, user=info['updated_by'] or '—') }}{% endif %}</p>
+    {% if info %}{{ _("Last change from the web: %(date)s by %(user)s.", date=info['updated_at']|datetime, user=who(person(info['updated_by'], id=info['updated_by_id']))) }}{% endif %}</p>
   <div class="info-plate section-gap">
     {% call plate_item(_("From the web")) %}<strong>{{ counts.origins.web }}</strong>{% endcall %}
     {% call plate_item("config.json") %}<strong>{{ counts.origins.file }}</strong>{% endcall %}
@@ -214,7 +215,7 @@
         <td><a href="{{ row.url }}">{{ row.label }}</a>{% if row.label != row.path %} <code class="muted small">{{ row.path }}</code>{% endif %}</td>
         <td class="value-cell">{{ row.value }}</td>
         <td class="nowrap">{{ origin_badge(row.origin, row.path, show_env=True) }}</td>
-        <td class="nowrap small muted">{% if row.changed %}{{ row.changed.at|datetime }} · {{ row.changed.by or '—' }}{% endif %}</td>
+        <td class="nowrap small muted">{% if row.changed %}{{ row.changed.at|datetime }} · {{ who(person(row.changed.by, id=row.changed.by_id)) }}{% endif %}</td>
         <td class="actions">{% if row.origin == 'web' %}<button class="mod-reset" type="submit" form="reset-field-form" name="path" value="{{ row.path }}"
                 title="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}" aria-label="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}</td>
       </tr>

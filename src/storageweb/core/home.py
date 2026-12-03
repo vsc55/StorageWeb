@@ -18,9 +18,8 @@ from ..db.repositories import audit as audit_repo
 from ..db.repositories import share_links as link_repo
 from ..db.repositories import sessions as session_repo
 from ..db.repositories import trash as trash_repo
-from ..db.repositories import users as users_repo
 from ..i18n import _l
-from . import backends, favorites, links, mfa, quota, recent, storage, trash
+from . import backends, favorites, links, mfa, people, quota, recent, storage, trash
 from . import tokens as token_core
 from .permissions import is_admin, permissions_for
 
@@ -108,11 +107,11 @@ def chosen(conn: Connection, cfg: dict, user, available: list[str] | None = None
 def save(conn: Connection, cfg: dict, user, keys: list[str] | None) -> list[str]:
     """Guarda las piezas y su orden (``None``: volver a las de serie). Lo que no puede tener se descarta."""
     if keys is None:
-        users_repo.update(conn, user["id"], home_widgets=None)
+        people.update(conn, user["id"], home_widgets=None)
         return defaults(offered(conn, cfg, user))
     available = offered(conn, cfg, user)
     clean = [k for k in dict.fromkeys(str(k) for k in keys) if k in available]
-    users_repo.update(conn, user["id"], home_widgets=json.dumps(clean))
+    people.update(conn, user["id"], home_widgets=json.dumps(clean))
     return clean
 
 
@@ -188,12 +187,15 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
     since = iso_ago(days=NEWS_DAYS)
     out = []
     if roots:
-        for row in audit_repo.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["username"], limit * 4):
+        rows = audit_repo.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["uid"], limit * 4)
+        found = people.of_rows(conn, rows, uid="user_uid")          # quién, con su nombre de ahora
+        for row in rows:
             root, sep, rel = (row["target"] or "").partition(":/")
             if not sep or root not in roots or storage.is_hidden(cfg, rel):
                 continue
             folder = rel if row["action"] == "mkdir" else backends.parent_rel(rel)
-            out.append({"kind": row["action"], "who": row["username"], "ts": row["ts"], "root": root,
+            out.append({"kind": row["action"], "who": found.get(row["username"], uid=row["user_uid"]), "ts": row["ts"],
+                        "root": root,
                         "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
     for row in link_repo.downloads_by_link(conn, user["id"], since, limit):

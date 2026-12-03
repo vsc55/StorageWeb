@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from ..clock import now_iso, zone_of
 from ..db.connection import connect
 from ..db.repositories import audit
-from ..db.repositories import users as users_repo
+from . import people
 from ..i18n import _, get_locale, ngettext, reset_locale, reset_timezone, set_locale, set_timezone
 from ..settings import store as settings_store
 from . import backends, maintenance, storage, trash
@@ -195,7 +195,7 @@ def dismiss(job_id: str, user_id: int) -> bool:
 def _account(conn, job: Job):
     """La cuenta de quien empezó ``job``, leída otra vez, y como actuaba: sin los poderes de administrador si la
     empezó con un token de lectura o escritura (``permissions.without_admin``)."""
-    user = users_repo.get_by_id(conn, job.user_id)
+    user = people.get_by_id(conn, job.user_id)
     return user if job.admin else without_admin(user)
 
 

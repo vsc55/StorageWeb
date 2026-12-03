@@ -281,6 +281,9 @@ FIELDS: dict[str, Field] = {
             "una borrada (su última prueba, su espacio, su estado).", page="locations"),
     "storage.locations[].label": Field(doc="Nombre visible (obligatorio): lo que ve la gente. Se puede cambiar.",
                                        page="locations"),
+    "storage.locations[].description": Field(
+        doc="Descripción opcional, para quien administra: para qué es, quién la gestiona… (hasta 300 caracteres). "
+            "Se ve en la lista de ubicaciones.", page="locations"),
     "storage.locations[].type": Field(doc="Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo).",
                                       page="locations"),
     "storage.locations[].quota_exempt": Field(

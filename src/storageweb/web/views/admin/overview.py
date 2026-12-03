@@ -16,10 +16,10 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 
 from .... import providers
 from ....clock import iso_ago, utcnow
-from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, trash
+from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, people, trash
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
-from ....db.repositories import api_tokens, audit, users
+from ....db.repositories import api_tokens, audit
 from ....db.repositories import groups as group_repo
 from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l
@@ -79,13 +79,15 @@ def _backups(cfg, state) -> dict:
 
 
 def _recent(conn) -> list[dict]:
-    return [overview.sentence(r) for r in audit.recent(conn, RECENT, min_level="info")]   # sin lo de depuración
+    rows = audit.recent(conn, RECENT, min_level="info")      # sin lo de depuración
+    found = people.of_rows(conn, rows, uid="user_uid")        # quién, con su nombre de ahora, de una vez
+    return [overview.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
 
 
 # --------------------------------------------------------------------------- cada vista
 
 def _zones(conn, cfg, state, posture) -> dict:
-    counts = users.counts(conn)
+    counts = people.counts(conn)
     sessions = session_repo.list_all(conn)
     shares = cfg["storage"]["shares"]
     disks = overview.local_disks(cfg)
@@ -131,7 +133,7 @@ def _space(conn, cfg, state, posture) -> dict:
 
 def _security(conn, cfg, state, posture) -> dict:
     sec = cfg["security"]
-    admins = users.list_all(conn, status="active", role="admin")
+    admins = people.list_all(conn, status="active", role="admin")
     enrolled = {u["id"] for u in admins} & posture_enrolled(conn)
     week = iso_ago(days=7)
     return {"posture": posture, "admins": len(admins), "admins_mfa": len(enrolled),

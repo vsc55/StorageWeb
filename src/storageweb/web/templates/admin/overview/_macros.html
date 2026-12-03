@@ -1,4 +1,5 @@
 {# Piezas de las vistas del Resumen #}
+{% from "_ui.html" import who with context %}
 
 {# El estado de una zona o de algo: ok | warn | bad #}
 {% macro state_pill(state) -%}
@@ -34,7 +35,7 @@
 <li class="ov-event ov-event-{{ e.level }}">
   <span class="ov-dot" aria-hidden="true"></span>
   <span class="ov-event-text">
-    {%- if e.who %}<strong>{{ e.who }}</strong> {% endif -%}
+    {%- if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
     {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif -%}
   </span>
   <span class="muted nowrap">{{ e.ts|datetime }}</span>

@@ -2,8 +2,9 @@
    Contexto: items (trash.visible), more (la fila «Mostrar más» o None), keep_days, query, back (adónde
    vuelven los botones) #}
 {% from "_forms.html" import post_button with context %}
-{% from "_ui.html" import entry_icon with context %}
+{% from "_ui.html" import entry_icon, who with context %}
 {% from "_trash_macros.html" import expiry, size_text, more_row with context %}
+{{- people_for(items, id='deleted_by_id') -}}{# quién borró cada cosa, con su nombre de ahora: de una vez #}
 {% for i in items %}
 <tr class="trash-row" data-uid="{{ i.uid }}" data-name="{{ i.name|lower }}" data-item="{{ i.uid }}" data-dir="{{ '1' if i.is_dir else '0' }}">
   <td class="col-check"><input type="checkbox" class="trash-check" value="{{ i.uid }}" aria-label="{{ _('Select %(name)s', name=i.name) }}"></td>
@@ -15,7 +16,7 @@
   <td class="muted">{{ _("Folder") if i.is_dir else (i.ext or _("File")) }}</td>
   <td class="muted">{{ i.folder_label }}{% if i.where %} / {{ i.where }}{% endif %}</td>
   <td class="num">{{ size_text(i.size, i.size_complete) }}</td>
-  <td class="muted">{{ i.deleted_by or '—' }}{% if i.via == 'webdav' %} <span class="pill">{{ _("network drive") }}</span>{% endif %}</td>
+  <td class="muted">{{ who(person(i.deleted_by, id=i.deleted_by_id)) }}{% if i.via == 'webdav' %} <span class="pill">{{ _("network drive") }}</span>{% endif %}</td>
   <td class="col-date">{{ i.deleted_at|datetime }}</td>
   {% if keep_days %}<td>{{ expiry(i.days_left) }}</td>{% endif %}
   <td class="row-actions">

@@ -7,7 +7,24 @@
 .membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .membership-sync { color: var(--primary-ink); }
 .members-head { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
-.members-head input[type="text"] { min-width: 220px; }
+/* Los grupos sin dar de alta: debajo del nombre, su identificador; aparte, los roles de la aplicación */
+.detected-table .user-cell > span:last-child code { display: block; margin-top: 2px; }
+.detected-subtitle { margin: 18px 0 4px; font-size: 14px; }
+/* «Añadir miembro» (admin/group-members.js): un solo control, la etiqueta como prefijo pegado al buscador dentro del
+   mismo borde (con el foco, el borde del color principal); el desplegable cuelga del campo */
+.member-add { flex-wrap: nowrap; align-items: center; }
+.member-add-field { display: flex; align-items: stretch; min-height: var(--control-h); border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--bg); }
+.member-add-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.member-add-field .member-add-label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0;
+  padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--fg); background: var(--surface-head);
+  border-right: 1px solid var(--line); border-radius: var(--radius) 0 0 var(--radius); cursor: text; }
+.member-add-label .icon { color: var(--primary); }
+.member-add-input { position: relative; display: flex; align-items: center; }
+.member-add-input > .icon { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.member-add-input input[type="text"] { width: 280px; max-width: 50vw; min-height: calc(var(--control-h) - 2px);
+  padding-left: 32px; border: 0; border-radius: 0 var(--radius) var(--radius) 0; background: transparent; }
+.member-add-input input[type="text"]:focus-visible { outline: none; }
 /* Grupos sin dar de alta: una línea plegada; abierta, una tabla compacta con su propio scroll */
 .detected { margin-top: 14px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); }
 .detected > summary { display: flex; align-items: center; gap: 8px; padding: 8px 14px; cursor: pointer; min-width: 0;

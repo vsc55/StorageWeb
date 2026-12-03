@@ -1,34 +1,16 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/groups/_macros.html" import source_badge, group_fields, member_list, share_chips, group_avatar, group_actions with context %}
+{% from "_ui.html" import group_avatar, back_link with context %}
+{% from "admin/groups/_macros.html" import source_badge, group_fields, member_list, share_chips, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "admin/_page.html" import danger_zone, danger_row with context %}
 {% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Group «%(name)s»", name=(group|group_label)) if group else _("New group") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<div class="page-head">
-  <div class="inline">
-    {% if group %}{{ group_avatar(group, 'lg') }}{% endif %}
-    <h1>{% if group %}{{ _("Group «%(name)s»", name=(group|group_label)) }}{% elif original %}{{ _("Clone «%(name)s»", name=(original|group_label)) }}{% else %}{{ _("New group") }}{% endif %}</h1>
-    {% if group %}{{ source_badge(group['source']) }}{% if not group['enabled'] %}{{ status(group) }}{% endif %}{% endif %}
-  </div>
-  <div class="head-actions">
-    {% if group %}{{ group_actions(group, request.path) }}{% endif %}
-    <a class="btn btn-ghost" href="{{ url_for('groups.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
-  </div>
-</div>
-{% if group and not group['enabled'] %}
-<p class="flash flash-error" role="note">{{ _("This group is disabled: its members do not get its shared folders, role or quota until it is enabled again.") }}</p>
-{% endif %}
-
-{% if group and group['builtin'] %}
-<div class="card builtin-note">
-  <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-  <div>
-    <strong>{{ _("Built-in group") }}</strong>
-    <p class="muted small">{{ group|group_description }} {{ _("It comes with StorageWeb: it cannot be edited or deleted. Shared folders can use it with the identifier %(name)s.", name=group['name']) }}</p>
-  </div>
-</div>
-{% else %}
+{# La ficha de un grupo, como la de una persona: la cabecera arriba de la columna de las pestañas (tabs-head) y, a la
+   izquierda, sus secciones: Perfil (nombre, descripción, de dónde vienen sus miembros), Miembros, Carpetas compartidas
+   y Rol y cuota (con eliminar al final). Perfil y Rol y cuota son un solo formulario (#group-form, sus campos con
+   form=) con su botón de guardar en cada pestaña. El alta y el clon, sin pestañas: solo el formulario #}
+{% macro settings_form() -%}
 <form method="post" class="card form-grid">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
@@ -48,31 +30,83 @@
     <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") if group else _("Create group") }}</button>
   </div>
 </form>
-{% endif %}
+{%- endmacro %}
 
 {% if group %}
-<section class="card section-gap" aria-labelledby="members-title">
-  <h2 id="members-title" class="card-title">{{ _("Members (%(count)s)", count=members|length) }}</h2>
-  {{ member_list(group, members, request.path) }}
-</section>
+<form id="group-form" method="post" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+</form>
+{% set save_button %}<div class="span2 form-actions"><button class="btn btn-primary" type="submit" form="group-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button></div>{% endset %}
+<div class="js-tabs group-tabs">
+<div class="tabs-head">
+  {% call group_head(group, members, shares, back=(url_for('groups.index'), _("Groups"))) %}{{ group_actions(group, request.path) }}{% endcall %}
+  {% if not group['enabled'] %}
+  <p class="flash flash-error section-gap" role="note">{{ _("This group is disabled: its members do not get its shared folders, role or quota until it is enabled again.") }}</p>
+  {% endif %}
+</div>
 
-<section class="card section-gap" aria-labelledby="shares-title">
-  <div class="page-head">
-    <h2 id="shares-title" class="card-title">{{ _("Shared folders") }}</h2>
-    <a class="small" href="{{ url_for('groups.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
+<fieldset class="tab-panel">
+  <legend>{{ _("Profile") }}</legend>
+  <section class="card form-grid" aria-labelledby="sec-group-profile">
+    <h2 id="sec-group-profile" class="card-title span2">{{ _("Profile") }}</h2>
+    {{ group_fields(form, group, from_directory, part='profile', form_id='group-form') }}
+    {{ save_button }}
+  </section>
+  {% if group['builtin'] %}
+  <div class="card builtin-note section-gap">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+    <div>
+      <strong>{{ _("Built-in group") }}</strong>
+      <p class="muted small">{{ _("It comes with StorageWeb: it cannot be deleted, and its identifier and the role it gives (Administrator) are fixed. Shared folders can use it with the identifier %(name)s.", name=group['name']) }}</p>
+    </div>
   </div>
-  {{ share_chips(shares) }}
-</section>
+  {% endif %}
+</fieldset>
+
+<fieldset class="tab-panel">
+  <legend>{{ _("Members") }}</legend>
+  <section class="card" aria-labelledby="members-title">
+    <h2 id="members-title" class="card-title">{{ _("Members (%(count)s)", count=members|length) }}</h2>
+    {{ member_list(group, members, request.path, swap='#members-title, #group-members') }}
+  </section>
+</fieldset>
+
+<fieldset class="tab-panel">
+  <legend>{{ _("Shared folders") }}</legend>
+  <section class="card" aria-labelledby="shares-title">
+    <div class="card-head-row">
+      <h2 id="shares-title" class="card-title">{{ _("Shared folders (%(count)s)", count=shares|length) }}</h2>
+      <a class="small" href="{{ url_for('groups.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
+    </div>
+    <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
+    {{ share_chips(shares) }}
+  </section>
+</fieldset>
 
 {% if not group['builtin'] %}
-{% call danger_zone(_('Delete group')) %}
-  {% call danger_row(_("Delete group"), post_button(url_for('groups.delete', group_uid=group['uid']), _("Delete group"), btn='btn btn-danger',
-                                                   confirm=_('Delete the group «%(name)s»?', name=(group|group_label)), icon='delete')) -%}
-    {{ _("Its members lose the access it gives. Users and files are not touched.") }}
-    {% if shares %}{{ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', ')) }}{% endif %}
-  {%- endcall %}
-{% endcall %}
+<fieldset class="tab-panel">
+  <legend>{{ _("Role and quota") }}</legend>
+  <section class="card form-grid" aria-labelledby="sec-group-role">
+    <h2 id="sec-group-role" class="card-title span2">{{ _("Role and quota") }}</h2>
+    {{ group_fields(form, group, from_directory, part='role', form_id='group-form') }}
+    {{ save_button }}
+  </section>
+  {% call danger_zone(_('Delete group')) %}
+    {% call danger_row(_("Delete group"), post_button(url_for('groups.delete', group_uid=group['uid']), _("Delete group"), btn='btn btn-danger',
+                                                     confirm=_('Delete the group «%(name)s»?', name=(group|group_label)), icon='delete')) -%}
+      {{ _("Its members lose the access it gives. Users and files are not touched.") }}
+      {% if shares %}{{ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', ')) }}{% endif %}
+    {%- endcall %}
+  {% endcall %}
+</fieldset>
 {% endif %}
+</div>
+{% else %}
+<div class="page-head">
+  <div class="title-row">{{ back_link(url_for('groups.index'), _("Groups")) }}<h1>{% if original %}{{ _("Clone «%(name)s»", name=(original|group_label)) }}{% else %}{{ _("New group") }}{% endif %}</h1></div>
+</div>
+{{ settings_form() }}
 {% endif %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>{% endblock %}

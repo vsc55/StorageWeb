@@ -154,8 +154,9 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
     "at": "2026-12-01T10:14:41+00:00",
     "link": "https://files.example.com/admin/settings/ips",
     "facts": [{"name": "Cuándo", "value": "1/12/26, 11:14"}, {"name": "Detalle", "value": "auto:login_failed:20"}],
-    "data": {"action": "ip_banned", "target": "203.0.113.7", "user": null, "ip": "203.0.113.7",
-             "detail": "auto:login_failed:20", "level": "critical", "ts": "2026-12-01T10:14:41+00:00"}
+    "data": {"action": "ip_banned", "target": "203.0.113.7", "target_uid": null, "user": null, "user_uid": null,
+             "ip": "203.0.113.7", "detail": "auto:login_failed:20", "level": "critical",
+             "ts": "2026-12-01T10:14:41+00:00"}
   }]
 }
 ```

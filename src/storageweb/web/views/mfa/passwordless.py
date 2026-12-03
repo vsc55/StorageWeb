@@ -4,7 +4,8 @@ from __future__ import annotations
 from flask import g, jsonify, request, session
 
 from ....core import ipban, mfa
-from ....db.repositories import audit, users
+from ....db.repositories import audit
+from ....core import people
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import client_ip, safe_next, start_session
@@ -55,7 +56,7 @@ def passwordless():
     # De quién es la passkey (si es de alguien) antes de comprobarla: con la cuenta, el bloqueo y los fallos son
     # también los de esa cuenta
     owner_id = mfa.passkey_owner(get_db(), str(data.get("id") or ""))
-    owner = users.get_by_id(get_db(), owner_id) if owner_id is not None else None
+    owner = people.get_by_id(get_db(), owner_id) if owner_id is not None else None
     if owner is not None and _limiter().is_blocked(ip, owner["username"]):
         audit.log(get_db(), "login_blocked", username=owner["username"], ip=ip, detail="passkey")
         return _too_many()
@@ -71,13 +72,13 @@ def passwordless():
     except mfa.PasskeyError as exc:
         _passwordless_failed(ip, owner, _reason(exc.reason))
         return _error(_("The passkey was not accepted."))
-    user = users.get_by_id(get_db(), user_id)
+    user = people.get_by_id(get_db(), user_id)
     if user is None or not mfa.passwordless_allowed(cfg, user):
         # Desactivada, o una cuenta de PAM: la passkey es buena pero no basta para entrar en ella
         _passwordless_failed(ip, user, "not_allowed")
         return _error(_("This account cannot sign in with a passkey only. Use your password."))
     _limiter().success(ip, user["username"])
-    users.touch_login(get_db(), user["id"])
+    people.touch_login(get_db(), user["id"])
     start_session(user)
     audit.log(get_db(), "login", username=user["username"], ip=ip, detail=f"{user['source']}+passkey-only")
     return jsonify({"redirect": safe_next(held.get("next"))})

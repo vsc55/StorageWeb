@@ -21,8 +21,8 @@ from datetime import datetime, timezone
 from flask import abort, g, request
 
 from .....audit_levels import RANK
-from .....core import ipban, maintenance
-from .....db.repositories import api_tokens as token_repo, audit, ip_rules, sessions as session_repo, users
+from .....core import ipban, maintenance, people
+from .....db.repositories import api_tokens as token_repo, audit, ip_rules, sessions as session_repo
 from .....i18n import _
 from ....context import get_db, settings
 from ....downloads import csv_response
@@ -46,7 +46,7 @@ def sessions_close(sid: str):
     if sid == g.get("session_id"):
         abort(400, description=_("That is the session you are using."))
     session_repo.delete(get_db(), sid)
-    owner = users.get_by_id(get_db(), row["user_id"])
+    owner = people.get_by_id(get_db(), row["user_id"])
     audit_event("session_closed", owner["username"] if owner else None, row["ip"])
     return "", 204
 
@@ -62,7 +62,7 @@ def tokens_revoke(token_id: int):
     if row is None:
         abort(404)
     token_repo.delete(get_db(), token_id)
-    owner = users.get_by_id(get_db(), row["user_id"])
+    owner = people.get_by_id(get_db(), row["user_id"])
     audit_event("api_token_revoked", owner["username"] if owner else None, row["name"])
     return "", 204
 
@@ -120,7 +120,10 @@ def _audit_filters() -> dict:
     level = args.get("level") or None
     if level is not None and level not in RANK:
         abort(400, description=_("«level» must be one of: %(names)s.", names=", ".join(RANK)))
-    return {"username": args.get("user") or None, "action": args.get("action") or None,
+    # De quién: ``user_uid`` (una cuenta: todo lo suyo, también con el nombre de antes) o ``user`` (un nombre; si
+    # es el de una cuenta, esa cuenta)
+    username, user_uid = people.filter_of(get_db(), uid=args.get("user_uid") or None, name=args.get("user") or None)
+    return {"username": username, "user_uid": user_uid, "action": args.get("action") or None,
             "min_level": None if level == "debug" else level}
 
 
@@ -135,16 +138,14 @@ def audit_list():
     rows = audit.recent(conn, limit=limit, offset=offset, sort=sort,
                         descending=request.args.get("order", "desc") == "desc", **filters)
     return {"total": total, "offset": offset, "events": [
-        {k: r[k] for k in ("id", "ts", "level", "username", "action", "target", "ip", "detail")} for r in rows]}
+        {k: r[k] for k in ("id", *audit.CSV_COLUMNS)} for r in rows]}
 
 
 @admin_bp.route("/audit.csv")
 def audit_csv():
     rows = audit.recent(get_db(), limit=1_000_000, **_audit_filters())
     audit_event("audit_exported", None, f"{len(rows)} rows")
-    return csv_response(["ts", "level", "username", "action", "target", "ip", "detail"],
-                        ([r["ts"], r["level"], r["username"] or "", r["action"], r["target"] or "", r["ip"] or "",
-                          r["detail"] or ""] for r in rows),
+    return csv_response(list(audit.CSV_COLUMNS), audit.csv_cells(rows),
                         f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}.csv")
 
 

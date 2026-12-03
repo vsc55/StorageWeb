@@ -7,7 +7,7 @@
 <section class="card share-page">
 {% if state == 'locked' %}
   <h1>{{ _("This link has a password") }}</h1>
-  <p class="muted">{{ _("%(name)s shared it with a password. Ask them for it.", name=owner['display_name'] or owner['username']) }}</p>
+  <p class="muted">{{ _("%(name)s shared it with a password. Ask them for it.", name=owner|shown_name) }}</p>
   <form method="post" action="{{ url_for('links.public', token=token) }}" class="share-password">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label>{{ _("Password") }}<input type="password" name="password" autocomplete="off" required autofocus></label>
@@ -15,7 +15,7 @@
   </form>
 
 {% else %}
-  {% set who = owner['display_name'] or owner['username'] %}
+  {% set who = owner|shown_name %}
   <p class="muted small share-meta">{{ _("Shared by %(name)s", name=who) }}{% if expires %} · {{ _("available until %(when)s", when=expires) }}{% endif %}{% if left is not none %} · {{ ngettext("%(num)s download left", "%(num)s downloads left", left) }}{% endif %}</p>
   {% if link['note'] %}<p class="share-note">{{ link['note'] }}</p>{% endif %}
 

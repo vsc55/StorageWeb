@@ -11,7 +11,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from ..db.repositories import users
+from ..core import people
 from ..i18n import _
 
 
@@ -88,7 +88,7 @@ def _groups(value: str | None) -> list[str]:
 
 
 def _get(conn, username):
-    user = users.get_by_username(conn, username)
+    user = people.get_by_username(conn, username)
     if user is None:
         _fail(_("The user %(name)s does not exist.", name=repr(username)))
     return user

@@ -59,7 +59,7 @@ def _inside(rel: str, base: str) -> bool:
 
 def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     """Las carpetas de StorageWeb que hay en la ubicación ``loc`` (rutas relativas a ella)."""
-    from ...db.repositories import users as users_repo  # noqa: PLC0415
+    from .. import people as people_core
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
     claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["name"], s["name"])
@@ -73,7 +73,7 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
         parts = [p for p in template.split("/") if p]
         cut = next((i for i, p in enumerate(parts) if "{" in p), len(parts))
         home_base = _clean("/".join(parts[:cut]))
-        for user in users_repo.list_all(conn):       # todas las cuentas: también las deshabilitadas (siguen siendo suyas)
+        for user in people_core.list_all(conn):       # todas las cuentas: también las deshabilitadas (siguen siendo suyas)
             try:
                 claims.append(Claim(_clean(storage.home_path_for(user, cfg)), "home", user["username"], user["username"]))
             except PathError:

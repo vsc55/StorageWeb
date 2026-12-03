@@ -39,9 +39,10 @@ def recent_of(user_id) -> str:
     return f"recent:{user_id}"
 
 
-def activity_of(username: str) -> str:
-    """La «Mi actividad» de una persona (lo que hizo, lo que se hizo sobre su cuenta, lo de sus enlaces)."""
-    return f"activity:{str(username).lower()}"
+def activity_of(user_uid: str) -> str:
+    """La «Mi actividad» de una persona, por el uid de su cuenta (lo que hizo, lo que se hizo sobre su cuenta, lo de sus
+    enlaces): no cambia aunque se renombre."""
+    return f"activity:{user_uid}"
 
 
 def watch_id(key: str) -> str:

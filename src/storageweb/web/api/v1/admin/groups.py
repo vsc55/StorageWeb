@@ -20,7 +20,8 @@ from __future__ import annotations
 from flask import abort, g, request, url_for
 
 from .....core import groups as group_core
-from .....db.repositories import groups as group_repo, users
+from .....db.repositories import groups as group_repo
+from .....core import people
 from .....i18n import _
 from .....settings.layers import CONFIG_ORIGINS, runtime_view
 from ....context import get_db, runtime, settings
@@ -199,7 +200,7 @@ def groups_members_replace(uid: str):
                 errors.append({"user": person["username"], "error": exc.message})
     for user_id in current:
         if user_id not in wanted:
-            person = users.get_by_id(get_db(), user_id)
+            person = people.get_by_id(get_db(), user_id)
             try:
                 group_core.remove_member(get_db(), row, person, g.user)
                 audit_event("group_member_removed", row["name"], person["username"])

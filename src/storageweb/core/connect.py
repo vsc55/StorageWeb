@@ -26,7 +26,7 @@ from sqlite3 import Connection
 from urllib.parse import urlencode
 
 from ..db.repositories import api_tokens as token_repo
-from ..db.repositories import users
+from . import people
 from ..i18n import _
 from . import tokens
 from ..text import pkce_challenge, sha256_hex
@@ -131,7 +131,7 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
     if not verifier or not _VERIFIER.fullmatch(verifier) \
             or not hmac.compare_digest(challenge_of(verifier), grant.challenge):
         raise ConnectError("invalid_grant")
-    user = users.get_by_id(conn, grant.user_id)
+    user = people.get_by_id(conn, grant.user_id)
     if user is None or not user["enabled"]:
         raise ConnectError("invalid_grant")
     plain, name, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,

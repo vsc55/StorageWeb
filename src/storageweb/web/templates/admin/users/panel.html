@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/users/_macros.html" import page_head, avatar, user_head, filters_form, group_chips, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields, password_elsewhere, directory_disabled with context %}
+{% from "admin/users/_macros.html" import page_head, avatar, user_head, head_actions, filters_form, user_groups, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields, password_elsewhere, directory_disabled with context %}
 {% from "admin/_panels.html" import md_list, md_item, tab_nav with context %}
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -12,7 +12,7 @@
     {%- call md_item(url_for('admin.users_panel', u=u['uid'], tab=tab, q=filters.q or None, status=filters.status if filters.status != 'all' else None, source=filters.source or None, role=filters.role or None),
                      current and u['id'] == current['id'], 'md-user') %}
         {{ avatar(u) }}
-        <span class="md-item-text"><strong>{{ u['display_name'] or u['username'] }}</strong>
+        <span class="md-item-text"><strong>{{ u|shown_name }}</strong>
           <span class="muted small">{{ u['username'] }}</span></span>
         <span class="dot {{ 'dot-on' if u['enabled'] else 'dot-off' }}" role="img" aria-label="{{ _('Active') if u['enabled'] else _('Disabled') }}"></span>
     {% endcall -%}
@@ -21,19 +21,7 @@
   <section class="md-detail">
     {% if current %}
     {% set here = url_for('admin.users_panel', u=current['uid'], tab=tab) %}
-    {% call user_head(current, current['display_name'] or current['username'], current['username'], 'h2', 'md-title') %}
-      {% if current['id'] != current_user['id'] %}
-      {{ status_form(current, 'btn btn-small btn-danger' if current['enabled'] else 'btn btn-small', (_("Disable"), _("Enable")), next=here) }}
-      {% else %}
-      <button class="btn btn-small btn-danger" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable") }}</button>
-      {% endif %}
-      {% if current['id'] != current_user['id'] and auth_method(current['source']) and auth_method(current['source']).stores_password %}
-      <a class="btn btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=current['uid'], next=here) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</a>
-      {% endif %}
-      {% if current['id'] != current_user['id'] %}
-      {{ delete_form(current, 'btn btn-small btn-danger', next=url_for('admin.users_panel', tab=tab)) }}
-      {% endif %}
-    {% endcall %}
+    {% call user_head(current, heading='h2', heading_cls='md-title') %}{{ head_actions(current, here, delete=True) }}{% endcall %}
 
     {% call(key) tab_nav(_('Sections of the user'), [('profile', _('Profile')), ('groups', _('Groups (%(count)s)', count=memberships|length)), ('access', _('Effective access')), ('favorites', _('Favorites (%(count)s)', count=favorites|length)), ('security', _('Security')), ('activity', _('Activity'))], tab) -%}
       {{ url_for('admin.users_panel', u=current['uid'], tab=key) }}
@@ -58,7 +46,7 @@
         </div>
       </form>
     {% elif tab == 'groups' %}
-      {{ group_chips(current, memberships, unknown_groups, addable_groups, here, unknown_names) }}
+      {{ user_groups(current, memberships, unknown_groups, addable_groups, here, unknown_names, app_roles) }}
     {% elif tab == 'access' %}
       {{ access_list(current, access, role_permissions) }}
     {% elif tab == 'security' %}

@@ -63,20 +63,6 @@
 {%- endif -%}
 {%- endmacro %}
 
-{# En la tarjeta de la lista: lo libre de lo total, el %, la barra, la leyenda y cuándo se midió #}
-{% macro space_line(space, short_label) -%}
-<span class="loc-space">
-{%- if space.state == 'ok' %}
-  <span class="loc-space-head{% if space.level == 'low' %} text-danger{% endif %}"><span>{{ _("%(free)s free of %(total)s", free=space.free|filesize, total=space.total|filesize) }}</span><span>{{ space.percent }} %</span></span>
-  {{ space_stack(space) }}
-  {{ space_legend(space) }}
-  {% if space.ago %}<span class="muted small">{{ _("Measured %(time)s ago", time=space.ago) }}</span>{% endif %}
-{%- else %}
-  {{ space_other(space, short_label) }}
-{%- endif %}
-</span>
-{%- endmacro %}
-
 {# La caja «Espacio» de la ficha: lo libre en grande, la barra, la leyenda con tamaños, el ritmo, lo que ocupa cada
    carpeta y el aviso de la ubicación (un campo del formulario de al lado: form="loc-form") #}
 {% macro space_box(space, schema, editable, used) -%}
@@ -112,8 +98,9 @@
   {%- endif %}
   {%- if schema.space == 'volume' %}
   {%- if editable %}
-  <label class="loc-threshold"><span>{{ _("Warn when the free space is below") }}</span>
-    <span class="loc-threshold-row"><input type="number" name="low_space_percent" form="loc-form" min="0" max="99" step="1" value="{{ space.threshold }}"> %</span>
+  {# El aviso es un ajuste (se guarda con la ubicación), no una medida: en su propia caja, con su campana #}
+  <label class="loc-threshold"><span class="loc-threshold-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bell"></use></svg>{{ _("Low space warning") }}</span>
+    <span class="loc-threshold-row">{{ _("With less than") }} <input type="number" name="low_space_percent" form="loc-form" min="0" max="99" step="1" value="{{ space.threshold }}" aria-label="{{ _('Warn when the free space is below') }} (%)"> % {{ _("free") }}</span>
     <small class="muted">{{ _("In the Overview and through the notifications. 0 = do not warn.") }}</small></label>
   {%- else %}
   <span class="muted small">{% if space.threshold %}{{ _("Warns with less than %(percent)s %% free.", percent=space.threshold) }}{% else %}{{ _("It does not warn of low space.") }}{% endif %}</span>
@@ -133,6 +120,27 @@
    vuelta; se cambia en un diálogo (data-open-dialog, admin/forms.js) sin recargar: también en las de config.json #}
 {% macro mode_badge(mode) -%}
 {%- if mode %}<span class="loc-mode is-{{ mode.mode }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'wrench' if mode.mode == 'maintenance' else 'lock' }}"></use></svg>{{ mode.label }}</span>{% endif -%}
+{%- endmacro %}
+
+{# El estado de una ubicación: un selector (punto de color, el estado y la flecha) que abre un menú. Cada estado se pone
+   al momento, sin diálogo (solo lectura y mantenimiento, sin mensaje); «Mensaje y hora de vuelta…» abre su diálogo
+   (mode_dialog, con el mismo uid) con el estado de ahora marcado (forms.js, data-dialog-choose). ``swap``: lo que se
+   renueva al cambiarlo (data-quiet); ``back``: a dónde vuelve sin JavaScript #}
+{% macro state_menu(uid, mode, swap, back='') -%}
+{%- set state = mode.mode if mode else 'active' -%}
+<details class="popover loc-state-pick">
+  <summary class="loc-state-btn" title="{{ _('Change the state') }}"><span class="loc-state-dot is-{{ state }}" aria-hidden="true"></span>{{ mode.label if mode else _("In service") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg><span class="sr-only"> · {{ _("Change the state") }}</span></summary>
+  <div class="popover-body loc-state-menu">
+    {% for key, title, text in [('active', _("In service"), _("Used as usual")), ('read_only', _("Read only"), _("Can be seen, not written")), ('maintenance', _("Maintenance"), _("Nobody enters"))] %}
+    <form method="post" action="{{ url_for('locations.mode', uid=uid) }}" data-quiet data-quiet-swap="{{ swap }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="{{ key }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <button class="menu-item" type="submit"{% if state == key %} disabled aria-current="true"{% endif %}><span class="loc-state-dot is-{{ key }}" aria-hidden="true"></span>
+        <span class="loc-state-text">{{ title }}<small class="muted">{{ text }}</small></span>{% if state == key %}<svg class="icon icon-sm loc-state-on" aria-hidden="true"><use href="#i-check"></use></svg>{% endif %}</button>
+    </form>
+    {% endfor %}
+    <hr class="loc-state-sep"><button class="menu-item" type="button" data-open-dialog="mode-{{ uid }}" data-dialog-choose="mode={{ state }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Message and return time…") }}</button>
+  </div>
+</details>
 {%- endmacro %}
 
 {% macro mode_dialog(uid, label, mode, swap, back='') -%}

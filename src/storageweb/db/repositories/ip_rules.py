@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ..connection import now_iso
+from . import users
 
 
 def list_rules(conn: Connection, kind: str | None = None) -> list:
@@ -18,13 +19,16 @@ def get(conn: Connection, rule_id: int):
 
 def add(conn: Connection, kind: str, network: str, *, reason: str = "", automatic: bool = False,
         created_by: str | None = None, expires_at: str | None = None) -> int:
-    """Crea la regla o, si ya existe, la renueva (motivo y caducidad)."""
+    """Crea la regla o, si ya existe, la renueva (motivo y caducidad). ``created_by``: quién (su nombre; su cuenta
+    se guarda en ``created_by_id``)."""
     cur = conn.execute(
-        """INSERT INTO ip_rules (kind, network, reason, automatic, created_at, created_by, expires_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
+        """INSERT INTO ip_rules (kind, network, reason, automatic, created_at, created_by, created_by_id, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(kind, network) DO UPDATE SET reason = excluded.reason, automatic = excluded.automatic,
-               created_at = excluded.created_at, created_by = excluded.created_by, expires_at = excluded.expires_at""",
-        (kind, network, reason, 1 if automatic else 0, now_iso(), created_by, expires_at))
+               created_at = excluded.created_at, created_by = excluded.created_by,
+               created_by_id = excluded.created_by_id, expires_at = excluded.expires_at""",
+        (kind, network, reason, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
+         expires_at))
     conn.commit()
     return cur.lastrowid
 

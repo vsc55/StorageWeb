@@ -102,9 +102,9 @@ def cmd_mfa_reset(cfg, conn, args):
 @command("mfa-status", _l("List which accounts have two-step verification"), order=135)
 def cmd_mfa_status(cfg, conn, args):
     from ..core import mfa
-    from ..db.repositories import users
+    from ..core import people
 
-    for user in users.list_all(conn):
+    for user in people.list_all(conn):
         if not mfa.applies(user):
             continue
         state = mfa.status(conn, user)

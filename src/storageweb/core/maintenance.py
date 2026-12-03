@@ -620,10 +620,12 @@ def recent_tones(conn: Connection, per: int = 12) -> dict[str, list[str]]:
 
 
 def history(conn: Connection, task: str, limit: int = 50) -> list[dict]:
-    """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``system``: la
-    programada), si fue a mano, cuánto tardó y lo que encontró (:func:`describe`)."""
+    """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``by``: su nombre
+    de entonces, ``system`` la programada; ``by_id``: su cuenta), si fue a mano, cuánto tardó y lo que encontró
+    (:func:`describe`)."""
     return [{"started": row["started"], "finished": row["finished"], "seconds": row["seconds"], "by": row["by_user"],
-             "by_hand": bool(row["by_hand"]), "result": describe(row["result"]) or describe({"notes": []})}
+             "by_id": row["by_id"], "by_hand": bool(row["by_hand"]),
+             "result": describe(row["result"]) or describe({"notes": []})}
             for row in runs_repo.recent(conn, task, limit)]
 
 

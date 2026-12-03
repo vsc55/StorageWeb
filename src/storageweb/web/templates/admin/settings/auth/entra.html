@@ -5,7 +5,7 @@
 {% set en = cfg.auth.entra %}
   {# --- Entra ID #}
   <section class="provider-card provider-entra{% if en.enabled %} is-on{% endif %}{{ err_class('auth.entra') }}" aria-labelledby="p-entra">
-    {% call provider_head('entra', 'Microsoft Entra ID', 'globe', icon_cls='provider-entra-icon') %}
+    {% call provider_head('entra', 'Microsoft Entra ID', auth_method('entra').icon, icon_cls='provider-entra-icon') %}
         <span class="muted small">{{ ngettext("%(num)s user", "%(num)s users", user_counts.get('entra', 0)) }}</span>
     {% endcall %}
     {{ field_error('auth.entra.enabled') }}

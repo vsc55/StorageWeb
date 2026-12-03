@@ -103,14 +103,14 @@ def test_reset_password(app, admin):
     uid = add_user(app, "ana")
     ana_client = app.test_client()
     assert login(ana_client, "ana").status_code == 302
-    # Editar ya no cambia la contraseña: tiene su propio botón, en la lista y en los paneles
+    # Editar ya no cambia la contraseña: tiene su propio botón (la lista, los paneles y la cabecera de la ficha)
     client.post(f"/admin/users/{U(uid)}", data={"_csrf": token, "role": "user", "enabled": "on",
                                              "password": "otra-contraseña-9"})
     assert login(app.test_client(), "ana", "otra-contraseña-9").status_code == 200
     url = f"/admin/users/{U(uid)}/password"
     assert url in client.get("/admin/users").get_data(as_text=True)
     record = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
-    assert url not in record and 'name="password"' not in record                # ni campo ni botón en la ficha
+    assert url in record and 'name="password"' not in record                    # su botón, nunca un campo
     for title in ("Perfil", "Acceso", "Carpeta personal", "Cuota (MB)", "Inicio de sesión y seguridad"):
         assert title in record
     page = client.get(url).get_data(as_text=True)
@@ -177,7 +177,7 @@ def test_disable_user(app, admin):
     # Editar no activa ni desactiva (una sola forma de hacerlo: su botón, con confirmación)
     client.post(f"/admin/users/{U(uid)}", data={"_csrf": token, "role": "user"})
     assert get_user(app, "ana")["enabled"]
-    assert 'name="enabled"' not in client.get(f"/admin/users/{U(uid)}").get_data(as_text=True).split("danger-zone")[0]
+    assert client.get(f"/admin/users/{U(uid)}").get_data(as_text=True).count('name="enabled"') == 1    # el de la cabecera
     client.post(f"/admin/users/{U(uid)}/status", data={"_csrf": token, "enabled": "0"})
     assert not get_user(app, "ana")["enabled"]
     other = app.test_client()                                   # con su contraseña buena se le dice por qué
@@ -467,6 +467,34 @@ def test_audit_pagination(app, admin):
     assert "Página 1 de 1" not in client.get("/admin/audit?user=ana&per_page=500").get_data(as_text=True)
 
 
+def test_audit_shows_people_by_their_name_now(app, admin):
+    """Quién hizo cada cosa sale con su nombre visible de ahora (core/people), la cuenta al pasar el ratón; filtrar por
+    una persona va por su cuenta (?u=), también lo de antes de renombrarla; el CSV lleva lo guardado y los uids."""
+    import csv
+    import io
+
+    from storageweb.db.repositories import audit as audit_repo
+    client, _ = admin
+    add_user(app, "ana@old.example", display_name="Ana García")
+    with app.app_context():
+        conn = get_db()
+        audit_repo.log(conn, "upload", "home:/antes.txt", username="ana@old.example")
+        ana = users.get_by_username(conn, "ana@old.example")
+        users.rename(conn, ana["id"], "ana@new.example")           # el UPN cambió
+        audit_repo.log(conn, "upload", "home:/despues.txt", username="ana@new.example")
+    html = client.get("/admin/audit?action=upload").get_data(as_text=True)
+    assert '<span class="person-name" title="ana@new.example">Ana García</span>' in html
+    assert "ana@old.example</td>" not in html
+    by_account = client.get(f"/admin/audit?u={ana['uid']}").get_data(as_text=True)
+    assert "antes.txt" in by_account and "despues.txt" in by_account and f"u={ana['uid']}" in by_account
+    by_name = client.get("/admin/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
+    assert "antes.txt" in by_name and "despues.txt" in by_name
+    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export.csv?u={ana['uid']}").get_data(as_text=True)
+                                           .lstrip("﻿"))))
+    assert {r["username"] for r in rows} >= {"ana@old.example", "ana@new.example"}
+    assert {r["user_uid"] for r in rows if r["action"] == "upload"} == {ana["uid"]} and "target_uid" in rows[0]
+
+
 # --------------------------------------------------------------------------- activar / desactivar
 
 def _toggle(client, token, uid, enabled, **extra):
@@ -560,7 +588,7 @@ def test_entra_delete_warning(app, admin):
     client, _ = admin
     uid = add_user(app, "juan@contoso.com", password=None, source="entra", external_id="o9")
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
-    assert "se vuelve a crear" in html and "Desactivar usuario" in html
+    assert "se vuelve a crear" in html and f'/admin/users/{U(uid)}/status"' in html     # desactivar, en la cabecera
 
 
 def test_change_password_page_never_links_outside(admin, app):

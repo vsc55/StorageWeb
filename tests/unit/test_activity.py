@@ -4,11 +4,22 @@ import csv
 import io
 import json
 
+import pytest
+
 from storageweb.core import activity
-from storageweb.db.repositories import audit
+from storageweb.db.repositories import audit, users
 from storageweb.settings import DEFAULTS
 
-ANA = {"username": "ana", "id": 1}
+ANA = None      # la cuenta de ana (lo de una persona va por su cuenta: audit.Mine, por su uid)
+
+
+@pytest.fixture(autouse=True)
+def accounts(db_conn):
+    """Las cuentas de las que hablan las pruebas (la auditoría las reconoce por su nombre al escribir)."""
+    global ANA
+    for name in ("ana", "beto", "root", "anabel"):
+        users.create(db_conn, username=name, source="local", role="admin" if name == "root" else "user")
+    ANA = users.get_by_username(db_conn, "ana")
 
 
 def cfg(**storage):

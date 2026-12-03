@@ -1872,7 +1872,8 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `user` | consulta | Solo las de esa persona |
+| `user` | consulta | Solo las de esa persona: si es el nombre de una cuenta, todo lo de esa cuenta (también con el nombre de antes); si no, ese nombre tal cual (`cli`, un usuario que no existe) |
+| `user_uid` | consulta | Solo las de esa cuenta, por su uid (manda sobre `user`) |
 | `action` | consulta | Solo esa acción (`login_failed`, `user_created`…) |
 | `level` | consulta | Ese nivel o más grave |
 | `sort` | consulta |  |
@@ -1891,13 +1892,14 @@ Token: **administración**
 
 `GET /api/v1/admin/audit.csv`
 
-Con los mismos filtros (`user`, `action`, `level`); las fechas en UTC. Queda apuntado (`audit_exported`).
+Con los mismos filtros (`user`, `user_uid`, `action`, `level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`).
 
 Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
 | `user` | consulta |  |
+| `user_uid` | consulta |  |
 | `action` | consulta |  |
 | `level` | consulta |  |
 

@@ -273,9 +273,11 @@ components:
         id: {type: integer}
         ts: {type: string}
         level: {type: string}
-        username: {type: [string, "null"]}
+        username: {type: [string, "null"], description: "Quien lo hizo, con el nombre que tenía entonces (en Entra ID, el UPN); `cli` o `system` si no fue una cuenta"}
+        user_uid: {type: [string, "null"], description: "La cuenta de quien lo hizo (sigue siendo la misma aunque se renombre)"}
         action: {type: string}
         target: {type: [string, "null"]}
+        target_uid: {type: [string, "null"], description: "La cuenta a la que le pasa: la cambiada por un administrador, la añadida a un grupo, la dueña del enlace"}
         ip: {type: [string, "null"]}
         detail: {type: [string, "null"]}
     Place:
@@ -2024,7 +2026,8 @@ paths:
       summary: El registro de auditoría
       description: "Lo más reciente primero (o por `sort`), por páginas. Las acciones, en [Auditoría](https://vsc55.github.io/StorageWeb/referencia/auditoria/)."
       parameters:
-        - {name: user, in: query, schema: {type: string}, description: Solo las de esa persona}
+        - {name: user, in: query, schema: {type: string}, description: "Solo las de esa persona: si es el nombre de una cuenta, todo lo de esa cuenta (también con el nombre de antes); si no, ese nombre tal cual (`cli`, un usuario que no existe)"}
+        - {name: user_uid, in: query, schema: {type: string}, description: "Solo las de esa cuenta, por su uid (manda sobre `user`)"}
         - {name: action, in: query, schema: {type: string}, description: "Solo esa acción (`login_failed`, `user_created`…)"}
         - {name: level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
         - {name: sort, in: query, schema: {type: string, enum: [ts, user, action, target, ip, level]}}
@@ -2052,9 +2055,10 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Exportar la auditoría en CSV
-      description: "Con los mismos filtros (`user`, `action`, `level`); las fechas en UTC. Queda apuntado (`audit_exported`)."
+      description: "Con los mismos filtros (`user`, `user_uid`, `action`, `level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`)."
       parameters:
         - {name: user, in: query, schema: {type: string}}
+        - {name: user_uid, in: query, schema: {type: string}}
         - {name: action, in: query, schema: {type: string}}
         - {name: level, in: query, schema: {type: string}}
       responses:

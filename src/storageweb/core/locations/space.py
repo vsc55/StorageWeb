@@ -10,11 +10,11 @@ si una medida falla, la última buena. :func:`view` lo deja listo para la lista 
 from __future__ import annotations
 
 import time
-from datetime import date, datetime
+from datetime import date
 from sqlite3 import Connection
 
 from ...clock import now_iso, utcnow, zone_of
-from ...i18n import _, format_duration, format_size
+from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
 from .. import alerts, backends
 
@@ -74,7 +74,7 @@ def _size(root: dict, deadline: float) -> tuple[int, bool]:
 def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) -> dict:
     """Lo que ocupan ahí las carpetas de StorageWeb (se conecta: solo la tarea):
     ``{used, complete, folders: [{kind, name, label, used, complete, count, quota_mb}]}``."""
-    from ...db.repositories import users as users_repo  # noqa: PLC0415
+    from .. import people
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
     deadline = time.monotonic() + seconds
@@ -88,7 +88,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
                         "used": used, "complete": complete, "quota_mb": int(share.get("quota_mb") or 0)})
     if cfg["storage"].get("home_location") == name:
         used, complete, count = 0, True, 0
-        for user in users_repo.list_all(conn, status="active"):
+        for user in people.list_all(conn, status="active"):
             root = storage.make_root(cfg, storage.HOME, user["username"], name, storage.home_path_for(user, cfg))
             size, done = _size(root, deadline)
             used, complete, count = used + size, complete and done, count + 1
@@ -150,10 +150,7 @@ def rate(history: list[dict], days: int = RATE_DAYS) -> float | None:
 
 
 def _ago(at: str | None) -> str:
-    try:
-        return format_duration((utcnow() - datetime.fromisoformat(at)).total_seconds()) if at else ""
-    except (TypeError, ValueError):
-        return ""
+    return duration_since(at)
 
 
 def view(loc: dict, got: dict | None) -> dict:

@@ -82,6 +82,20 @@ def test_admin_sign_in_only_for_administrators(db_conn):
     assert [r["payload"]["event"]["user"] for r in rows] == ["root"]
 
 
+def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
+    """«Por: …» dice el nombre visible de quien lo hizo (no su UPN) y los datos del webhook llevan las cuentas."""
+    users.create(db_conn, username="root@corp.example", source="entra", role="admin", display_name="Rosa Ortiz")
+    eva = users.get_by_id(db_conn, users.create(db_conn, username="eva", source="local"))
+    notify.configure(_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
+    audit.log(db_conn, "user_created", "eva", username="root@corp.example")
+    row = repo.ready(db_conn, "9999")[0]
+    assert row["payload"]["event"]["user_name"] == "Rosa Ortiz"
+    item = render.message([row], "StorageWeb", "pie", _no_links).items[0]
+    assert ("Por", "Rosa Ortiz") in [(str(n), v) for n, v in item.facts]
+    assert item.data["user"] == "root@corp.example" and item.data["target_uid"] == eva["uid"]
+    assert item.data["user_uid"] == users.get_by_username(db_conn, "root@corp.example")["uid"]
+
+
 def test_personal_notifications_follow_the_owner_and_their_choice(db_conn):
     uid = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     users.create(db_conn, username="eva", source="local")         # sin correo

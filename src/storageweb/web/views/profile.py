@@ -11,7 +11,8 @@ from ...clock import file_stamp
 from ...core import activity, links, mfa, notify, quota, storage, tokens
 from ...core.permissions import is_admin, permissions_for
 from ...core.accounts import source_labels, stores_password
-from ...db.repositories import api_tokens, audit, users
+from ...db.repositories import api_tokens, audit
+from ...core import people
 from ...db.repositories import sessions as session_repo
 from ...i18n import LOCALES, _, _l, format_size, locale_display_name, ngettext
 from ...i18n import normalize as normalize_locale
@@ -58,7 +59,7 @@ def change_theme():
     if theme:
         session["theme"] = theme
         if g.get("user") is not None:
-            users.update(get_db(), g.user["id"], theme=theme)
+            people.update(get_db(), g.user["id"], theme=theme)
         audit_event("preference_changed", None, f"theme={theme}")
     return redirect(safe_next(request.form.get("next")))
 
@@ -213,7 +214,7 @@ def _activity_context(user, cfg) -> dict:
                "activity_exporters": activity.EXPORTERS, "KIND_LABELS": activity.KIND_LABELS,
                "PERIOD_LABELS": activity.PERIOD_LABELS, "VIA_LABELS": activity.VIA_LABELS,
                "retention_days": cfg["maintenance"]["audit_retention_days"],
-               "live": live.config([changes.activity_of(user["username"])])}
+               "live": live.config([changes.activity_of(user["uid"])])}
     if view == "timeline":
         context.update(_timeline_part(conn, cfg, user, kind, period, query, 0), activity_items=counts[kind] > 0)
         return context
@@ -284,7 +285,7 @@ def profile():
         if stores_password(user["source"]):  # en Entra/PAM los datos personales vienen del origen
             fields["display_name"] = request.form.get("display_name", "").strip()[:200] or None
             fields["email"] = request.form.get("email", "").strip()[:200] or None
-        users.update(get_db(), user["id"], **fields)
+        people.update(get_db(), user["id"], **fields)
         _audit("profile_updated", ", ".join(sorted(fields)))
         flash(_("Profile saved."), "info")
         return redirect(url_for("profile.profile"))
@@ -434,7 +435,7 @@ def telegram_poll():
         return answer("pending", "" if wants_json() else _("Telegram has not told yet that you pressed Start: "
                                                            "press it in the bot and try again."))
     session.pop(LINK_KEY, None)
-    users.update(get_db(), g.user["id"], telegram_chat=found["id"])
+    people.update(get_db(), g.user["id"], telegram_chat=found["id"])
     audit_event("telegram_linked", None, found["name"][:100])
     try:
         telegram.send(token, [found["id"]], [_("This Telegram is linked to %(app)s (%(user)s): your personal notices "
@@ -457,7 +458,7 @@ def telegram_cancel():
 def telegram_unlink():
     """Desvincula el Telegram de la persona: sus avisos personales dejan de ir allí."""
     if g.user["telegram_chat"]:
-        users.update(get_db(), g.user["id"], telegram_chat=None)
+        people.update(get_db(), g.user["id"], telegram_chat=None)
         audit_event("telegram_unlinked")
         flash(_("Telegram unlinked: your personal notices no longer go there."), "info")
     return redirect(url_for("profile.section", section="notifications"))
@@ -521,7 +522,7 @@ def change_password():
         flash(_("The new password must be different from the current one."), "error")
     else:
         try:
-            users.update(get_db(), user["id"], password_hash=local.hash_password(
+            people.update(get_db(), user["id"], password_hash=local.hash_password(
                 new, username=user["username"], **local.rules(settings())))
         except ValueError as exc:
             flash(str(exc), "error")

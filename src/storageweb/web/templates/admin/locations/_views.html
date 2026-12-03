@@ -1,0 +1,136 @@
+{# Las tres vistas de la lista de ubicaciones (Sistema → Almacenamiento externo; la elegida se recuerda): «Tarjetas»
+   (cabecera con el estado y los botones; abajo dirección, última prueba y espacio), «Filas» (una fila por ubicación, con
+   las columnas alineadas entre filas: una rejilla con subgrid) y «Rejilla» (tarjetas verticales, varias por fila). Cada
+   ubicación es #loc-<uid>: «Probar» y el estado renuevan solo esa y el resumen (#loc-plate) sin recargar #}
+{% from "admin/_page.html" import origin_badge with context %}
+{% from "_ui.html" import who with context %}
+{% from "admin/locations/_status.html" import type_tile, space_stack, space_other, space_badge, use_link, mode_dialog,
+    state_menu with context %}
+
+{% macro swap(row) -%}#loc-{{ row.loc.uid }}, #loc-plate{%- endmacro %}
+
+{# La clase de cada ubicación según cómo está: en mantenimiento o solo lectura (su color), o con problemas #}
+{% macro tone(row) -%}
+{%- if row.mode %} is-{{ row.mode.mode }}{% elif (row.test and not row.test.ok) or row.space.level == 'low' %} is-bad{% endif -%}
+{%- endmacro %}
+
+{% macro name_line(row) -%}
+{%- set loc = row.loc -%}
+<span class="loc-name"><a href="{{ url_for('locations.edit', uid=loc.uid) }}" title="{{ loc.label }}"><strong>{{ loc.label }}</strong></a>
+  <span class="badge" title="{{ location_type(loc.type).label }}">{{ location_type(loc.type).short_label }}</span>
+  {%- if loc.origin in ('file', 'env') %} {{ origin_badge(loc.origin) }}{% endif %}{% if not row.mode %}{{ space_badge(row.space) }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro uses_line(row) -%}
+<span class="muted small">{% if row.uses %}{{ _("Used by:") }} {% for u in row.uses %}{{ use_link(u) }}{% if not loop.last %}, {% endif %}{% endfor %}
+  {%- else %}{{ _("No folder uses it yet.") }}{% endif %}</span>
+{%- endmacro %}
+
+{# En mantenimiento o solo lectura: el mensaje y desde cuándo (y quién) #}
+{% macro mode_note(row) -%}
+{%- if row.mode %}<span class="loc-mode-note is-{{ row.mode.mode }}"><span>{{ row.mode.text }}</span>
+  <span class="muted small">{{ _("Since %(time)s", time=row.mode.at|datetime) }}{% if row.mode.by %} · {{ who(person(row.mode.by, id=row.mode.by_id)) }}{% endif %}</span></span>{% endif -%}
+{%- endmacro %}
+
+{# La última prueba en una línea: si conecta, hace cuánto y lo que tardó; si no, el error debajo #}
+{% macro test_text(test, error=True) -%}
+{%- if not test -%}
+<span class="loc-test-text is-none"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg><span>{{ _("Not tested") }}</span></span>
+{%- else -%}
+<span class="loc-test-text is-{{ 'ok' if test.ok else 'bad' }}" title="{{ test.at|datetime }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if test.ok else 'alert' }}"></use></svg>
+  <span><b>{{ _("Connects") if test.ok else _("Fails") }}</b> <span class="muted">· {{ _("%(time)s ago", time=test.ago) }}{% if test.ok and test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}</span>
+  {%- if error and not test.ok %}<span class="small text-danger loc-error">{{ test.error }}</span>{% endif %}</span></span>
+{%- endif -%}
+{%- endmacro %}
+
+{# El espacio: lo libre de lo total, el % y la barra; si no se sabe, lo que se sabe #}
+{% macro space_text(space, short_label) -%}
+{%- if space.state == 'ok' -%}
+<span class="loc-space-text"{% if space.ago %} title="{{ _('Measured %(time)s ago', time=space.ago) }}"{% endif %}><span class="loc-space-head{% if space.level == 'low' %} text-danger{% endif %}"><span>{{ _("%(free)s free of %(total)s", free=space.free|filesize, total=space.total|filesize) }}</span><span class="loc-percent">{{ space.percent }} %</span></span>
+  {{ space_stack(space) }}</span>
+{%- else -%}
+<span class="loc-space-text">{{ space_other(space, short_label) }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro test_form(row, cls='btn btn-small', text=True) -%}
+<form method="post" action="{{ url_for('locations.test', uid=row.loc.uid) }}" class="inline" data-quiet data-quiet-swap="{{ swap(row) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="list">
+  <button class="{{ cls }}" type="submit"{% if not text %} title="{{ _('Test') }}" aria-label="{{ _('Test') }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{% if text %}{{ _("Test") }}{% endif %}</button>
+</form>
+{%- endmacro %}
+
+{% macro explore_link(row, cls='btn btn-small', text=True) -%}
+<a class="{{ cls }}" href="{{ url_for('locations.explore', uid=row.loc.uid, **{'from': 'list'}) }}"{% if not text %} title="{{ _('Explore') }}" aria-label="{{ _('Explore') }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{% if text %}{{ _("Explore") }}{% endif %}</a>
+{%- endmacro %}
+
+{% macro edit_link(row, cls='btn btn-small', text=True) -%}
+<a class="{{ cls }}" href="{{ url_for('locations.edit', uid=row.loc.uid) }}"{% if not text %} title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{% if text %}{{ _("Edit") }}{% endif %}</a>
+{%- endmacro %}
+
+{# --------------------------------------------------------------------------- «Tarjetas» #}
+{% macro cards(rows) -%}
+<div class="loc-list loc-view-cards" id="loc-list">
+  {% for row in rows %}{% set loc = row.loc %}
+  <article class="loc-card{{ tone(row) }}" id="loc-{{ loc.uid }}">
+    <div class="loc-card-head">{{ type_tile(loc.type, 'large') }}
+      <div class="loc-card-who">{{ name_line(row) }}{{ uses_line(row) }}
+        {% if loc.description %}<span class="small loc-description">{{ loc.description }}</span>{% endif %}</div>
+      <div class="loc-card-actions">{{ state_menu(loc.uid, row.mode, swap(row), back='list') }}
+        {{ test_form(row, 'btn btn-small btn-icon', text=False) }}{{ explore_link(row, 'btn btn-small btn-icon', text=False) }}{{ edit_link(row, 'btn btn-small btn-icon', text=False) }}</div>
+    </div>
+    {{ mode_note(row) }}
+    <div class="loc-card-facts">
+      <div><span class="loc-fact-label">{{ _("Address") }}</span><code title="{{ row.where }}">{{ row.where }}</code></div>
+      <div><span class="loc-fact-label">{{ _("Last test") }}</span>{{ test_text(row.test) }}</div>
+      <div><span class="loc-fact-label">{{ _("Space") }}</span>{{ space_text(row.space, location_type(loc.type).short_label) }}</div>
+    </div>
+    {{ mode_dialog(loc.uid, loc.label, row.mode, swap(row), back='list') }}
+  </article>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# --------------------------------------------------------------------------- «Filas» #}
+{% macro rows_view(rows) -%}
+<div class="loc-list loc-view-rows" id="loc-list" role="table" aria-label="{{ _('Storage locations') }}">
+  <div class="loc-row loc-row-head" role="row"><span role="columnheader"><span class="sr-only">{{ _("Type") }}</span></span><span role="columnheader">{{ _("Location") }}</span>
+    <span role="columnheader">{{ _("Last test") }}</span><span role="columnheader">{{ _("Space") }}</span><span role="columnheader">{{ _("State") }}</span>
+    <span role="columnheader"><span class="sr-only">{{ _("Actions") }}</span></span></div>
+  {% for row in rows %}{% set loc = row.loc %}
+  <div class="loc-row{{ tone(row) }}" id="loc-{{ loc.uid }}" role="row">
+    <span role="cell">{{ type_tile(loc.type, 'small') }}</span>
+    <span role="cell" class="loc-row-who">{{ name_line(row) }}
+      {%- if row.mode %}<span class="small loc-mode-inline is-{{ row.mode.mode }}">{{ row.mode.text }}</span>
+      {%- else %}<code class="small" title="{{ row.where }}">{{ row.where }}</code>{% endif %}</span>
+    <span role="cell">{{ test_text(row.test, error=False) }}</span>
+    <span role="cell">{{ space_text(row.space, location_type(loc.type).short_label) }}</span>
+    <span role="cell">{{ state_menu(loc.uid, row.mode, swap(row), back='list') }}</span>
+    <span role="cell"><details class="popover loc-more">
+      <summary class="btn btn-small btn-icon" title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-more"></use></svg></summary>
+      <div class="popover-body loc-state-menu">{{ test_form(row, 'menu-item') }}{{ explore_link(row, 'menu-item') }}{{ edit_link(row, 'menu-item') }}</div>
+    </details>{{ mode_dialog(loc.uid, loc.label, row.mode, swap(row), back='list') }}</span>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# --------------------------------------------------------------------------- «Rejilla» #}
+{% macro grid(rows) -%}
+<div class="loc-list loc-view-grid" id="loc-list">
+  {% for row in rows %}{% set loc = row.loc %}
+  <article class="loc-card{{ tone(row) }}" id="loc-{{ loc.uid }}">
+    <div class="loc-card-head">{{ type_tile(loc.type, 'large') }}<div class="loc-card-who">{{ name_line(row) }}</div></div>
+    <div>{{ state_menu(loc.uid, row.mode, swap(row), back='list') }}</div>
+    {{ mode_note(row) }}
+    {% if loc.description %}<span class="small loc-description">{{ loc.description }}</span>{% endif %}
+    <code class="small" title="{{ row.where }}">{{ row.where }}</code>
+    {{ uses_line(row) }}
+    {{ test_text(row.test) }}
+    {{ space_text(row.space, location_type(loc.type).short_label) }}
+    <div class="loc-card-foot">{{ test_form(row) }}{{ explore_link(row) }}{{ edit_link(row) }}</div>
+    {{ mode_dialog(loc.uid, loc.label, row.mode, swap(row), back='list') }}
+  </article>
+  {% endfor %}
+</div>
+{%- endmacro %}

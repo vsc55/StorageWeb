@@ -8,7 +8,7 @@
 {# El Inicio de cada persona (web/views/home.py, core/home.py): piezas con lo suyo. Se ven las elegidas (chosen), en
    su orden; las demás que puede tener van ocultas y salen en la bandeja de «Personalizar» (static/js/home.js: quitar,
    añadir, mover con las flechas o arrastrando, Restablecer; «Listo» lo guarda). Sin JavaScript, las elegidas. #}
-{% set display = user['display_name'] or user['username'] %}
+{% set display = user|shown_name %}
 <div class="page home-page" id="home" data-save="{{ url_for('home.save_widgets') }}">
   <header class="home-head">
     <div>
@@ -181,8 +181,8 @@
           <span class="home-news-text"><span class="home-av home-av-link" aria-hidden="true">↓</span>
             <span>{{ ngettext("Your link to «%(name)s» was downloaded %(num)s time", "Your link to «%(name)s» was downloaded %(num)s times", e.count, name=e.name) }}</span></span>
           {% else %}
-          <span class="home-news-text"><span class="home-av" aria-hidden="true">{{ e.who[:2]|upper }}</span>
-            <span><strong>{{ e.who }}</strong>
+          <span class="home-news-text"><span class="home-av" aria-hidden="true">{{ e.who|initials }}</span>
+            <span><strong title="{{ e.who.title }}">{{ e.who.name }}</strong>
             {% if e.kind == 'upload' %}{{ _("uploaded") }}{% elif e.kind == 'edit' %}{{ _("changed") }}{% elif e.kind == 'mkdir' %}{{ _("created the folder") }}{% elif e.kind == 'rename' %}{{ _("renamed or moved") }}{% else %}{{ _("deleted") }}{% endif %}
             {% if e.gone %}<span>{{ e.root_label }} / {{ e.rel }}</span>
             {% else %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>

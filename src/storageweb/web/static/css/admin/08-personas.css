@@ -18,10 +18,11 @@
 .avatar-user, .group-avatar { width: 32px; height: 32px; font-size: 12px; font-weight: 700; flex: 0 0 auto; cursor: inherit;
                background: var(--primary-soft); color: var(--primary-ink); }
 .avatar-user.avatar-lg, .group-avatar.avatar-lg { width: 40px; height: 40px; font-size: 14px; }
-.avatar-user.avatar-xl { width: 52px; height: 52px; font-size: 18px; }
+.avatar-user.avatar-xl, .group-avatar.avatar-xl { width: 52px; height: 52px; font-size: 18px; }
 /* Un grupo: cuadrado de bordes redondeados (una persona, redondo) */
 .group-avatar { border-radius: 9px; }
 .group-avatar.avatar-lg { border-radius: 11px; }
+.group-avatar.avatar-xl { border-radius: 14px; }
 /* Acciones de la cabecera de una ficha (Clonar, Desactivar, Borrar…) */
 .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .copy-options { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0;
@@ -53,10 +54,41 @@
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .pager.pager-top { margin: 12px 0; }
 /* --- usuarios A: ficha por secciones --- */
-.user-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 8px 0 16px; }
-.user-head-text { flex: 1 1 260px; min-width: 0; }
-.user-head h1, .user-head .md-title { margin: 0 0 2px; font-size: 22px; }
-.user-head .inline { flex-wrap: wrap; gap: 6px; }
+/* La cabecera de una persona (users/_macros.user_head): el avatar, el nombre grande con su cuenta y copiar y los
+   botones arriba a la derecha; debajo, a todo lo ancho, la franja de datos (info-plate) */
+.user-head { margin: 8px 0 16px; }
+.tabs-head > .user-head { margin: 0; }          /* en la columna de las pestañas (la ficha): el hueco lo pone la rejilla */
+.user-head-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 16px;
+  grid-template-areas: "face text actions" "plate plate plate"; }
+.user-head-top.has-back { grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "back face text actions" "plate plate plate plate"; }
+.user-head-top > .back-link { grid-area: back; }
+.user-head-top > .avatar { grid-area: face; }
+.user-head-top > .user-head-text { grid-area: text; }
+.user-head-top > .user-plate { grid-area: plate; }
+.user-head-top > .user-head-actions { grid-area: actions; align-self: start; }
+.user-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.user-head h1, .user-head .md-title { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.user-account { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
+.user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.user-head-actions form { margin: 0; }
+/* La pestaña Grupos de una persona (users/_macros.user_groups): el título de la tarjeta y, a su derecha, «Añadir a un
+   grupo» */
+.card-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.card-head-row .card-title { margin: 0; }
+.card-head-row form { margin: 0; }
+/* El icono del proveedor de un grupo que aún no está en StorageWeb (el logotipo de Microsoft), del tamaño de un avatar */
+.provider-avatar { flex: none; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--surface-head); border: 1px solid var(--line); }
+.provider-avatar .icon { width: 16px; height: 16px; }
+.user-plate { margin: 2px 0 0; }
+.user-plate .info-plate-value { font-size: 14px; gap: 6px; }
+.user-plate .info-plate-value .muted { font-size: 12px; }
+.user-plate .info-plate-value > .muted:only-child { font-size: inherit; }   /* «Ninguno», «Nunca»: el valor, no una nota */
+.user-plate-source, .user-plate-admin { display: inline-flex; align-items: center; gap: 6px; }
+.user-plate-source .icon { color: var(--primary-ink); }
+.user-plate-admin { color: var(--badge-admin-fg); }
 .user-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .user-main { flex: 3 1 520px; min-width: 0; }
 .user-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -70,7 +102,6 @@
 .user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
-.user-facts { margin-top: 2px; }
 .user-main.stack { gap: 16px; }
 .user-role { max-width: 320px; }
 .user-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }

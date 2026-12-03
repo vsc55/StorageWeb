@@ -7,12 +7,16 @@ Cada acción relevante se guarda en la tabla `audit_log`. Se puede consultar en 
 | Campo | Contenido |
 |---|---|
 | `ts` | Fecha y hora en UTC (ISO 8601) |
-| `username` | Usuario que hace la acción (`cli` para comandos de administración) |
+| `username` | Usuario que hace la acción, con el nombre que tenía entonces (en Entra ID, su UPN; `cli` para comandos de administración, `system` para lo que hace StorageWeb solo) |
+| `user_uid` | La cuenta de quien la hace: sigue siendo la misma aunque se renombre (vacío para `cli`, `system` o un usuario que no existe) |
 | `action` | Tipo de evento (tabla siguiente) |
 | `target` | Objeto afectado: `raíz:/ruta` en archivos, nombre de usuario o fichero de copia |
+| `target_uid` | La cuenta a la que le pasa la acción: la que cambia un administrador (objetivo = su nombre), la que se añade o se quita de un grupo (detalle = su nombre) o la dueña de un enlace (`owner=` en el detalle) |
 | `ip` | IP del cliente (real si `server.behind_proxy` está activo detrás de un proxy) |
 | `detail` | Información adicional |
 | `level` | Nivel del evento: `debug`, `info`, `warning`, `error` o `critical` (ver *Niveles*) |
+
+Las cuentas (`user_uid`, `target_uid`) se guardan al escribir el evento, cuando el nombre aún es de esa cuenta. Por eso la página enseña a cada persona con su **nombre visible de ahora** (su cuenta, al pasar el ratón; una cuenta ya eliminada, con el nombre guardado), y filtrar por una persona, *Mi actividad* y su ficha incluyen lo que hizo con un nombre anterior (el UPN de Entra ID puede cambiar). El CSV y el SIEM llevan lo guardado tal cual: el nombre de entonces y las cuentas.
 
 ## Niveles
 

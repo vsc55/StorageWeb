@@ -24,7 +24,7 @@ from typing import Iterable
 from .. import providers
 from ..db.connection import write_lock
 from ..db.repositories import groups as repo
-from ..db.repositories import users
+from . import people
 from ..i18n import _, _l
 from .permissions import ADMIN, USER
 from ..settings.errors import UserError
@@ -54,14 +54,18 @@ class GroupError(UserError):
 
 
 def label(group) -> str:
-    """Nombre visible; el del grupo de serie se traduce."""
-    return _("Administrators") if group["builtin"] else group["label"]
+    """Nombre visible; el del grupo de serie, si no se ha cambiado, traducido (:data:`BUILTIN_LABEL`)."""
+    return (group["label"] or str(BUILTIN_LABEL)) if group["builtin"] else group["label"]
 
 
 def description(group) -> str:
-    if group["builtin"]:
-        return _("Users with the administrator role. Adding or removing members changes their role.")
-    return group["description"]
+    """Descripción; la del grupo de serie, si no se ha cambiado, traducida (:data:`BUILTIN_DESCRIPTION`)."""
+    return (group["description"] or str(BUILTIN_DESCRIPTION)) if group["builtin"] else group["description"]
+
+
+# Lo de serie del grupo admins, en el idioma de cada uno (migración 024: vacío en la base = esto)
+BUILTIN_LABEL = _l("Administrators")
+BUILTIN_DESCRIPTION = _l("Users with the administrator role. Adding or removing members changes their role.")
 
 
 def members(conn: Connection, group) -> list:
@@ -88,7 +92,7 @@ LAST_ADMIN = _l("At least one active administrator must remain.")
 
 def is_last_admin(conn: Connection, user) -> bool:
     """Si ``user`` es el único administrador activo (quitarle el rol o desactivarlo dejaría el servidor sin)."""
-    return bool(user["enabled"]) and users.count_admins(conn, exclude_id=user["id"]) == 0
+    return bool(user["enabled"]) and people.count_admins(conn, exclude_id=user["id"]) == 0
 
 
 def _guard_admin_removal(conn: Connection, user, actor) -> None:
@@ -112,11 +116,11 @@ _clean = clean_names
 
 def refresh_user(conn: Connection, user_id: int) -> None:
     """Recalcula ``users.groups`` = grupos del proveedor + nombres de sus grupos, sin los desactivados."""
-    user = users.get_by_id(conn, user_id)
+    user = people.get_by_id(conn, user_id)
     if user is None:
         return
     effective = (split(user["external_groups"]) | repo.member_names(conn, user_id)) - repo.disabled_refs(conn)
-    users.update(conn, user_id, groups=sorted(effective))
+    people.update(conn, user_id, groups=sorted(effective))
 
 
 def sync_user(conn: Connection, user) -> None:
@@ -131,8 +135,8 @@ def sync_user(conn: Connection, user) -> None:
 
 def sync_external(conn: Connection, user_id: int, source: str, external: Iterable[str]) -> None:
     """Guarda los grupos que da el proveedor al iniciar sesión y sincroniza las pertenencias."""
-    users.update(conn, user_id, external_groups=_clean(external))
-    user = users.get_by_id(conn, user_id)
+    people.update(conn, user_id, external_groups=_clean(external))
+    user = people.get_by_id(conn, user_id)
     if user["source"] == source:
         sync_user(conn, user)
 
@@ -140,9 +144,9 @@ def sync_external(conn: Connection, user_id: int, source: str, external: Iterabl
 def _resync(conn: Connection, user_ids: Iterable[int], source: str | None) -> None:
     ids = set(user_ids)
     if source in external_sources():
-        ids |= {u["id"] for u in users.list_all(conn) if u["source"] == source}
+        ids |= {u["id"] for u in people.list_all(conn) if u["source"] == source}
     for uid in sorted(ids):
-        user = users.get_by_id(conn, uid)
+        user = people.get_by_id(conn, uid)
         if user is not None:
             sync_user(conn, user)
 
@@ -181,6 +185,12 @@ def create_group(conn: Connection, *, name: str, label: str = "", description: s
                       external_id=external_id)
     _resync(conn, [], source)
     return gid
+
+
+def update_builtin(conn: Connection, group, *, label: str, description: str) -> None:
+    """Del grupo de serie solo se cambian el nombre visible y la descripción (vacíos: los de serie, traducidos); su
+    identificador, el rol que da y que no se puede borrar son fijos."""
+    repo.update(conn, group["id"], label=(label or "").strip()[:200], description=(description or "").strip()[:500])
 
 
 def update_group(conn: Connection, group, *, label: str, description: str, source: str,
@@ -228,7 +238,7 @@ def set_enabled(conn: Connection, group, enabled: bool) -> bool:
         return False
     repo.update(conn, group["id"], enabled=1 if enabled else 0)
     # Sus miembros y quien lo traiga del proveedor (también sin pertenencia guardada)
-    for user in users.list_all(conn):
+    for user in people.list_all(conn):
         refresh_user(conn, user["id"])
     return True
 
@@ -257,7 +267,7 @@ def delete_group(conn: Connection, group) -> None:
 
 def add_member(conn: Connection, group, user) -> None:
     if group["builtin"]:
-        users.update(conn, user["id"], role=ADMIN)
+        people.update(conn, user["id"], role=ADMIN)
         return
     repo.add_member(conn, user["id"], group["id"], "manual")
     refresh_user(conn, user["id"])
@@ -268,7 +278,7 @@ def remove_member(conn: Connection, group, user, actor=None) -> None:
         if user["role"] == ADMIN:
             with write_lock(conn):     # comprobar que queda otro administrador y quitárselo, sin nadie entre medias
                 _guard_admin_removal(conn, user, actor)
-                users.update(conn, user["id"], role=USER)
+                people.update(conn, user["id"], role=USER)
         return
     membership = repo.get_membership(conn, user["id"], group["id"])
     if membership is None:
@@ -277,7 +287,7 @@ def remove_member(conn: Connection, group, user, actor=None) -> None:
         raise GroupError(_("This membership comes from %(source)s and is changed there.",
                            source=group_source_labels().get(group["source"], group["source"])))
     repo.remove_member(conn, user["id"], group["id"])
-    sync_user(conn, users.get_by_id(conn, user["id"]))  # si también le corresponde por el proveedor, vuelve como 'sync'
+    sync_user(conn, people.get_by_id(conn, user["id"]))  # si también le corresponde por el proveedor, vuelve como 'sync'
 
 
 def set_manual_groups(conn: Connection, user_id: int, names: Iterable[str], create_missing: bool = True) -> None:
@@ -298,7 +308,7 @@ def set_manual_groups(conn: Connection, user_id: int, names: Iterable[str], crea
             repo.remove_member(conn, user_id, row["id"])
     for gid in wanted:
         repo.add_member(conn, user_id, gid, "manual")
-    sync_user(conn, users.get_by_id(conn, user_id))
+    sync_user(conn, people.get_by_id(conn, user_id))
 
 
 # --------------------------------------------------------------------------- grupos sin dar de alta
@@ -311,7 +321,7 @@ def detected(conn: Connection, shares: list[dict]) -> list[dict]:
     known_ids = {g["external_id"] for g in registered if g["external_id"]}
     external = external_sources()
     found: dict[str, dict] = {}
-    for user in users.list_all(conn):
+    for user in people.list_all(conn):
         if user["source"] not in external:
             continue
         for ext in split(user["external_groups"]):

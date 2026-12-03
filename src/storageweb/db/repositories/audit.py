@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from sqlite3 import Connection
 
 from ..connection import contains, now_iso
+from . import users
 from ... import audit_levels, changes, metrics, siem
 
 _log = logging.getLogger(__name__)
@@ -24,29 +25,66 @@ def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict
     return fn
 
 
+# La persona a la que se refiere una acción (``target_uid``) cuando quien llama no la da: dónde está su nombre. En el
+# objetivo, las acciones sobre una cuenta; en el detalle, las altas y bajas en grupos (el objetivo es el grupo); y
+# ``owner=<nombre>`` en el detalle, lo que pasa con un enlace (su dueño). La migración 023 usó las mismas.
+PERSON_IN_TARGET = frozenset({
+    "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
+    "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
+    "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin"})
+PERSON_IN_DETAIL = frozenset({"group_member_added", "group_member_removed"})
+_OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
+
+
+def _affected(conn: Connection, action: str, target: str | None, detail: str | None) -> str | None:
+    if action in PERSON_IN_TARGET:
+        name = target
+    elif action in PERSON_IN_DETAIL:
+        name = detail
+    else:
+        owner = _OWNER_RE.search(detail or "")
+        name = owner and owner.group(1)
+    account = users.account_of(conn, name)
+    return account["uid"] if account is not None else None
+
+
 def log(conn: Connection, action: str, target: str | None = None, *, username: str | None = None,
-        ip: str | None = None, detail: str | None = None, level: str | None = None) -> None:
+        user_uid: str | None = None, target_uid: str | None = None, ip: str | None = None, detail: str | None = None,
+        level: str | None = None) -> None:
     """Registra un evento. Nunca lanza excepciones: la auditoría no debe romper la operación. ``level``: el de la
     acción si no se da (``audit_levels.level_of``); por debajo de ``audit.min_level`` no se guarda. Cada evento
     suma también en la métrica ``storageweb_events_total`` (inicios de sesión, fallos, subidas, descargas…) y, si
-    ``audit.*`` lo pide, se reenvía al SIEM (``storageweb/siem.py``, en segundo plano)."""
+    ``audit.*`` lo pide, se reenvía al SIEM (``storageweb/siem.py``, en segundo plano).
+
+    Quién lo hizo va por su nombre (``username``, el de ese momento: en Entra ID, el UPN; «cli», «system») y por su
+    cuenta (``user_uid``); a quién le pasa, por su cuenta (``target_uid``: :data:`PERSON_IN_TARGET`…). Si quien llama
+    no los da, se buscan ahora por el nombre, que en este momento es de esa cuenta; una cuenta ya borrada hay que
+    darla (``user_deleted``)."""
     metrics.inc("storageweb_events_total", action=action)
     level = level if level in audit_levels.RANK else audit_levels.level_of(action, detail)
     if not audit_levels.recorded(level):
         return
     ts = now_iso()
-    event = siem.event_of(ts, username, action, target, ip, detail, level)
+    try:
+        if user_uid is None and username:
+            account = users.account_of(conn, username)
+            user_uid = account["uid"] if account is not None else None
+        if target_uid is None:
+            target_uid = _affected(conn, action, target, detail)
+    except sqlite3.Error:
+        _log.exception("No se pudo leer la cuenta de un evento de auditoría")
+    event = siem.event_of(ts, username, action, target, ip, detail, level, user_uid=user_uid, target_uid=target_uid)
     siem.emit(event)   # a la cola del SIEM, si lo hay
     try:
         conn.execute(
-            "INSERT INTO audit_log (ts, username, action, target, ip, detail, level) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (ts, username, action, target, ip, detail, level),
+            "INSERT INTO audit_log (ts, username, user_uid, action, target, target_uid, ip, detail, level) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (ts, username, user_uid, action, target, target_uid, ip, detail, level),
         )
         conn.commit()
-        # La página de la auditoría y la «Mi actividad» de quien lo hizo y de sobre quién se hizo, abiertas, se ponen al
+        # La página de la auditoría y la «Mi actividad» de quien lo hizo y de a quién le pasa, abiertas, se ponen al
         # día solas (web/live.py)
-        owner = _OWNER_RE.search(detail or "")
-        changes.bump(changes.AUDIT, *(changes.activity_of(n) for n in {username, target, owner and owner.group(1)} if n))
+        changes.bump(changes.AUDIT, *(changes.activity_of(u) for u in {user_uid, target_uid} if u))
     except sqlite3.Error:
         _log.exception("No se pudo escribir en audit_log")
     for listener in LISTENERS:
@@ -56,23 +94,35 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
             _log.exception("Audit listener failed")
 
 
-def for_user(conn: Connection, username: str, limit: int = 10) -> list:
-    """Eventos hechos por el usuario o sobre él (``target`` o ``detail`` = su nombre)."""
+# La exportación CSV (la página y la API): lo guardado tal cual, el nombre de entonces y la cuenta (uid) de quien lo
+# hizo y de a quién le pasa
+CSV_COLUMNS = ("ts", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail")
+
+
+def csv_cells(rows):
+    """Las filas para ``downloads.csv_response`` (vacío en vez de NULL)."""
+    return ([r[c] if r[c] is not None else "" for c in CSV_COLUMNS] for r in rows)
+
+
+def for_user(conn: Connection, user_uid: str, limit: int = 10) -> list:
+    """Eventos hechos por una cuenta o que le pasan a ella (por su uid: también los de antes de renombrarse)."""
     return conn.execute(
-        "SELECT * FROM audit_log WHERE username = ? OR target = ? OR detail = ? ORDER BY id DESC LIMIT ?",
-        (username, username, username, int(limit))).fetchall()
+        "SELECT * FROM audit_log WHERE user_uid = ? OR target_uid = ? ORDER BY id DESC LIMIT ?",
+        (user_uid, user_uid, int(limit))).fetchall()
 
 
-_OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
 
-
-def _filters(username: str | None, action: str | None, min_level: str | None = None) -> tuple[str, list]:
+def _filters(username: str | None, action: str | None, min_level: str | None = None,
+             user_uid: str | None = None) -> tuple[str, list]:
     where, params = " WHERE 1=1", []
     if min_level and min_level != "debug":
         levels = audit_levels.levels_from(min_level)
         where += f" AND level IN ({', '.join('?' * len(levels))})"
         params.extend(levels)
-    if username:
+    if user_uid:                    # una cuenta: todo lo suyo, también con el nombre que tenía antes
+        where += " AND user_uid = ?"
+        params.append(user_uid)
+    elif username:                  # un nombre que no es una cuenta («cli», un intento con un usuario que no existe)
         where += " AND username = ?"
         params.append(username)
     if action:
@@ -90,10 +140,10 @@ SORTS = {"ts": "id", "user": "username COLLATE NOCASE", "action": "action", "tar
 
 def recent(conn: Connection, limit: int = 100, username: str | None = None,
            action: str | None = None, offset: int = 0, min_level: str | None = None, sort: str = "ts",
-           descending: bool = True) -> list:
+           descending: bool = True, user_uid: str | None = None) -> list:
     """Las más recientes primero (o por ``sort``, una de :data:`SORTS`; lo vacío al final); ``offset`` para paginar;
-    ``min_level``: de ese nivel hacia arriba."""
-    where, params = _filters(username, action, min_level)
+    ``min_level``: de ese nivel hacia arriba; ``user_uid`` (o ``username``, si no es una cuenta): de quién."""
+    where, params = _filters(username, action, min_level, user_uid)
     column = SORTS.get(sort, SORTS["ts"])
     order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
     return conn.execute(f"SELECT * FROM audit_log{where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608 (fija)
@@ -101,8 +151,8 @@ def recent(conn: Connection, limit: int = 100, username: str | None = None,
 
 
 def count(conn: Connection, username: str | None = None, action: str | None = None,
-          min_level: str | None = None) -> int:
-    where, params = _filters(username, action, min_level)
+          min_level: str | None = None, user_uid: str | None = None) -> int:
+    where, params = _filters(username, action, min_level, user_uid)
     return conn.execute(f"SELECT COUNT(*) FROM audit_log{where}", params).fetchone()[0]
 
 
@@ -111,29 +161,30 @@ def count_since(conn: Connection, action: str, since_iso: str) -> int:
                         (action, since_iso)).fetchone()[0]
 
 
-def by_others_in_roots(conn: Connection, roots, actions, since_iso: str, username: str, limit: int) -> list:
-    """Lo último que han hecho otras personas (no ``username`` ni el sistema) con ``actions`` en las carpetas de
-    StorageWeb ``roots`` (objetivo ``<raíz>:/…``) desde ``since_iso``, lo más nuevo primero (el Inicio, core/home)."""
+def by_others_in_roots(conn: Connection, roots, actions, since_iso: str, user_uid: str, limit: int) -> list:
+    """Lo último que han hecho otras personas (no la cuenta ``user_uid`` ni el sistema) con ``actions`` en las carpetas
+    de StorageWeb ``roots`` (objetivo ``<raíz>:/…``) desde ``since_iso``, lo más nuevo primero (el Inicio, core/home)."""
     roots, actions = list(roots), list(actions)
     if not roots or not actions:
         return []
     likes = " OR ".join("target LIKE ?" for _ in roots)       # «_» casa con cualquiera: quien llama mira la raíz
     marks = ", ".join("?" for _ in actions)
     return conn.execute(
-        f"""SELECT ts, username, action, target FROM audit_log
-            WHERE ts >= ? AND action IN ({marks}) AND username IS NOT NULL AND username <> ? AND ({likes})
+        f"""SELECT ts, username, user_uid, action, target FROM audit_log
+            WHERE ts >= ? AND action IN ({marks}) AND username IS NOT NULL AND COALESCE(user_uid, '') <> ?
+              AND ({likes})
             ORDER BY id DESC LIMIT ?""",  # noqa: S608 (solo marcadores)
-        [since_iso, *actions, username, *(f"{name}:/%" for name in roots), limit]).fetchall()
+        [since_iso, *actions, user_uid, *(f"{name}:/%" for name in roots), limit]).fetchall()
 
 
 # --------------------------------------------------------------------------- «Mi actividad» (lo de una persona)
 
 @dataclass(frozen=True)
 class Mine:
-    """Qué es «lo de» una persona en la auditoría (lo arma ``core/activity``): lo que hizo ella (``own``: su nombre en
-    ``username``), lo que hizo otro sobre su cuenta (``about``: su nombre en ``target``), sus altas y bajas en grupos
-    (``member``: su nombre en ``detail``) y lo que otros hicieron con sus enlaces (``links``: ``owner=<nombre>`` en
-    ``detail``). Cada vía va por su índice (migración 021)."""
+    """Qué es «lo de» una persona en la auditoría (lo arma ``core/activity``), por el uid de su cuenta (así no se pierde
+    al renombrarla): lo que hizo ella (``own``: ``user_uid``), lo que hizo otro sobre su cuenta (``about``) y sus altas
+    y bajas en grupos (``member``: ``target_uid``, quien lo hizo es otro) y lo que pasó con sus enlaces (``links``:
+    ``target_uid``, el dueño). Va por los índices de la migración 023."""
     own: tuple = ()
     about: tuple = ()
     member: tuple = ()
@@ -144,20 +195,18 @@ def _in(values) -> str:
     return ", ".join("?" for _ in values)
 
 
-def _mine_where(username: str, mine: Mine, since: str | None, text: str) -> tuple[str, list]:
+def _mine_where(user_uid: str, mine: Mine, since: str | None, text: str) -> tuple[str, list]:
     branches, args = [], []
     if mine.own:
-        branches.append(f"(username = ? AND action IN ({_in(mine.own)}))")
-        args += [username, *mine.own]
-    if mine.about:
-        branches.append(f"(target = ? AND COALESCE(username, '') <> ? AND action IN ({_in(mine.about)}))")
-        args += [username, username, *mine.about]
-    if mine.member:
-        branches.append(f"(action IN ({_in(mine.member)}) AND detail = ? AND COALESCE(username, '') <> ?)")
-        args += [*mine.member, username, username]
+        branches.append(f"(user_uid = ? AND action IN ({_in(mine.own)}))")
+        args += [user_uid, *mine.own]
+    by_others = mine.about + mine.member
+    if by_others:
+        branches.append(f"(target_uid = ? AND COALESCE(user_uid, '') <> ? AND action IN ({_in(by_others)}))")
+        args += [user_uid, user_uid, *by_others]
     if mine.links:
-        branches.append(f"(action IN ({_in(mine.links)}) AND instr(' ' || COALESCE(detail, '') || ' ', ?) > 0)")
-        args += [*mine.links, f" owner={username} "]
+        branches.append(f"(target_uid = ? AND action IN ({_in(mine.links)}))")
+        args += [user_uid, *mine.links]
     sql = "(" + (" OR ".join(branches) or "0") + ")"
     if since:
         sql += " AND ts >= ?"
@@ -169,38 +218,38 @@ def _mine_where(username: str, mine: Mine, since: str | None, text: str) -> tupl
     return sql, args
 
 
-def mine(conn: Connection, username: str, which: Mine, since: str | None = None, text: str = "", limit: int = 25,
+def mine(conn: Connection, user_uid: str, which: Mine, since: str | None = None, text: str = "", limit: int = 25,
          offset: int = 0, sort: str = "ts", descending: bool = True) -> list:
-    """Lo de ``username`` (:class:`Mine`), lo más nuevo primero (o por ``sort``, una de :data:`SORTS`; lo vacío al
+    """Lo de la cuenta ``user_uid`` (:class:`Mine`), lo más nuevo primero (o por ``sort``, una de :data:`SORTS`; lo vacío al
     final); ``since``: desde esa fecha (ISO, UTC); ``text``: ya plegado (``text.fold``), lo que contiene la ruta o el
     detalle."""
-    where, args = _mine_where(username, which, since, text)
+    where, args = _mine_where(user_uid, which, since, text)
     column = SORTS.get(sort, SORTS["ts"]) if sort != "ts" else "ts"
     order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
     return conn.execute(f"SELECT * FROM audit_log WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608
                         [*args, int(limit), max(int(offset), 0)]).fetchall()
 
 
-def mine_count(conn: Connection, username: str, which: Mine, since: str | None = None, text: str = "") -> int:
-    where, args = _mine_where(username, which, since, text)
+def mine_count(conn: Connection, user_uid: str, which: Mine, since: str | None = None, text: str = "") -> int:
+    where, args = _mine_where(user_uid, which, since, text)
     return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]  # noqa: S608
 
 
-def mine_per_action(conn: Connection, username: str, which: Mine, since: str) -> dict[str, int]:
+def mine_per_action(conn: Connection, user_uid: str, which: Mine, since: str) -> dict[str, int]:
     """Cuántas de cada acción desde ``since`` (las cifras de la cabecera)."""
-    where, args = _mine_where(username, which, since, "")
+    where, args = _mine_where(user_uid, which, since, "")
     return {r[0]: r[1] for r in conn.execute(
         f"SELECT action, COUNT(*) FROM audit_log WHERE {where} GROUP BY action", args)}  # noqa: S608
 
 
-def mine_per_day(conn: Connection, username: str, which: Mine, since: str, offset: str) -> dict[str, int]:
+def mine_per_day(conn: Connection, user_uid: str, which: Mine, since: str, offset: str) -> dict[str, int]:
     """Cuántas por día desde ``since``, en la zona horaria de StorageWeb (``offset``: ``+60 minutes``)."""
-    where, args = _mine_where(username, which, since, "")
+    where, args = _mine_where(user_uid, which, since, "")
     return {r[0]: r[1] for r in conn.execute(
         f"SELECT date(ts, ?) AS d, COUNT(*) FROM audit_log WHERE {where} GROUP BY d", [offset, *args])}  # noqa: S608
 
 
-def last_of(conn: Connection, username: str, action: str):
-    """La última ``action`` hecha por ``username`` (su último inicio de sesión, su último intento fallido…)."""
-    return conn.execute("SELECT * FROM audit_log WHERE username = ? AND action = ? ORDER BY ts DESC, id DESC LIMIT 1",
-                        (username, action)).fetchone()
+def last_of(conn: Connection, user_uid: str, action: str):
+    """La última ``action`` de la cuenta ``user_uid`` (su último inicio de sesión, su último intento fallido…)."""
+    return conn.execute("SELECT * FROM audit_log WHERE user_uid = ? AND action = ? ORDER BY ts DESC, id DESC LIMIT 1",
+                        (user_uid, action)).fetchone()

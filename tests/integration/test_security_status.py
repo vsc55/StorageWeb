@@ -65,6 +65,15 @@ def test_posture_checks(app, make_app):
         ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notes": []}, True)
         libraries = {r["key"]: r for r in posture.collect(ctx)}["libraries"]
     assert libraries["state"] == "bad" and "3 vulnerabilidades" in libraries["detail"]
+    # Sin ninguna conocida pero de hace más de 30 días: a revisar si no se comprueba sola, al día si sí
+    old = {**_result(), "at": (datetime.now(timezone.utc) - timedelta(days=40)).isoformat(timespec="seconds")}
+    for minutes, state in ((0, "warn"), (1440, "ok")):
+        update_settings(app, maintenance={"schedule": {"dependency_check": minutes}})
+        with app.app_context():
+            maintenance.put_state(get_db(), advisories.STATE_KEY, old)
+            ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notes": []},
+                                  True)
+            assert {r["key"]: r for r in posture.collect(ctx)}["libraries"]["state"] == state
 
 
 def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):

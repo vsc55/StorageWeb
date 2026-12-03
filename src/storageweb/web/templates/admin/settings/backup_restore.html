@@ -1,9 +1,9 @@
 {% extends "admin/_layout.html" %}
+{% from "_ui.html" import back_link with context %}
 {% block title %}{{ _("Restore a backup") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <div class="wizard">
-  <a class="small" href="{{ url_for('settings.section', name='backups') }}">← {{ _("Backups and database") }}</a>
-  <h1>{{ _("Restore a backup") }}</h1>
+  <div class="title-row">{{ back_link(url_for('settings.section', name='backups'), _("Backups and database")) }}<h1>{{ _("Restore a backup") }}</h1></div>
 
   <section class="card">
     <dl class="kv">

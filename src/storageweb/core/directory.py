@@ -11,10 +11,11 @@ import logging
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.repositories import audit, sessions, users
+from ..db.repositories import audit, sessions
 from ..i18n import N_, _, _l
 from . import groups as group_core
 from . import maintenance, uploads
+from . import people as people_core
 from .accounts import AccountError, check_folder, refresh_group_details, resolve_role
 from .permissions import default_role
 
@@ -44,8 +45,8 @@ def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT
         seen.add(email.casefold())
         found.append({"email": email, "name": name or "", "source": source})
 
-    for row in users.list_all(conn, text, status="active")[:limit]:
-        add(row["email"], row["display_name"] or row["username"], _("StorageWeb account"))
+    for row in people_core.list_all(conn, text, status="active")[:limit]:
+        add(row["email"], people_core.shown_name(row), _("StorageWeb account"))
     for method in import_methods(cfg):
         try:
             people = method.search_people(method.section(cfg), text, limit) or []
@@ -54,7 +55,7 @@ def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT
             continue
         for person in people:
             if person.enabled:
-                add(person.email, person.display_name or person.username, str(method.label))
+                add(person.email, people_core.shown_name(person), str(method.label))
     return found
 
 
@@ -79,27 +80,27 @@ def import_account(conn: Connection, cfg: dict, key: str, external_id: str) -> t
     person = method.get_person(section, external_id)
     if person is None:
         raise AccountError(_("That person was not found in the directory (or it could not be read)."), "not_found")
-    if users.get_by_external(conn, key, person.external_id) is not None:
+    if people_core.get_by_external(conn, key, person.external_id) is not None:
         raise AccountError(_("«%(name)s» is already imported.", name=person.username), "exists")
     allowed = {x.lower() for x in section.get("allowed_groups") or []}
     if allowed and person.groups is not None and not allowed & set(person.groups):
         raise AccountError(_("«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not "
                              "enter.", name=person.username, method=method.label), "not_allowed")
-    existing = users.get_by_username(conn, person.username)
+    existing = people_core.get_by_username(conn, person.username)
     if existing is not None:
         if existing["source"] == key and not existing["external_id"]:
             # Dada de alta antes a mano (sin identificador): se enlaza, como haría su primer inicio de sesión
-            users.update(conn, existing["id"], external_id=person.external_id)
-            return users.get_by_id(conn, existing["id"]), "linked", person.warning
+            people_core.update(conn, existing["id"], external_id=person.external_id)
+            return people_core.get_by_id(conn, existing["id"]), "linked", person.warning
         raise AccountError(_("There is already an account called «%(name)s».", name=person.username), "conflict")
     check_folder(conn, person.username, code="conflict")
     groups = person.groups or []
-    uid = users.create(conn, username=person.username, source=key, external_id=person.external_id,
+    uid = people_core.create(conn, username=person.username, source=key, external_id=person.external_id,
                        role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=person.display_name or None,
                        email=person.email or None, enabled=person.enabled)
     if method.external_groups and person.groups is not None:
         group_core.sync_external(conn, uid, key, person.groups)
-    return users.get_by_id(conn, uid), "created", person.warning
+    return people_core.get_by_id(conn, uid), "created", person.warning
 
 
 # --------------------------------------------------------------------------- revisión contra el directorio
@@ -111,7 +112,7 @@ def _can_sync(cfg: dict) -> bool:
 
 
 def _disable_by_directory(conn: Connection, user, key: str, why: str) -> None:
-    users.update(conn, user["id"], enabled=False, disabled_reason=users.DIRECTORY)
+    people_core.update(conn, user["id"], enabled=False, disabled_reason=people_core.DIRECTORY)
     closed = sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
     _log.warning("Account %s disabled: %s in %s", user["username"], why, key)
@@ -137,7 +138,7 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
         if section is None or (only and m.key != only) or not m.can_sync(section):
             continue
         done = {"checked": 0, "disabled": 0, "enabled": 0, "updated": 0, "unknown": 0, "groups": 0}
-        candidates = users.directory_candidates(conn, m.key)
+        candidates = people_core.directory_candidates(conn, m.key)
         if run is not None:
             run.total += len(candidates)
         for user in candidates:
@@ -156,7 +157,7 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
                     done["disabled"] += 1
                 continue
             if not user["enabled"]:
-                users.update(conn, user["id"], enabled=True, disabled_reason=None)
+                people_core.update(conn, user["id"], enabled=True, disabled_reason=None)
                 audit.log(conn, "user_enabled", user["username"], username="system", detail=f"{m.key}:directory")
                 done["enabled"] += 1
             if found.groups is None:
@@ -166,7 +167,7 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
             if set(found.groups) != before or role != user["role"]:
                 group_core.sync_external(conn, user["id"], m.key, found.groups)
                 if role != user["role"]:
-                    users.update(conn, user["id"], role=role)
+                    people_core.update(conn, user["id"], role=role)
                     audit.log(conn, "role_changed", user["username"], username="system",
                               detail=f"{user['role']}->{role} ({m.key}:directory)")
                 done["updated"] += 1

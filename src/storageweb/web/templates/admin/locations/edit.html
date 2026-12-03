@@ -1,11 +1,13 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_kind, locked_notice, remove_card with context %}
+{% from "_ui.html" import who, back_link with context %}
 {% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import type_tile, test_badge, space_box, use_link, test_button, mode_badge, mode_dialog,
-    reactivate_button with context %}
+    reactivate_button, state_menu with context %}
 {# Formulario genérico: las opciones, etiquetas y ayudas salen del esquema del tipo (schema), que
    declara su backend en core/backends/<tipo>.py. Un tipo nuevo no necesita tocar esta plantilla. #}
 {# ⓘ de un campo: la misma macro que en los ajustes, sin raya ni ↺ (una ubicación se guarda entera) y con su ficha #}
+{% from "_forms.html" import copy_icon with context %}
 {% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, option=name, uid=original or '')) }}{%- endmacro %}
 {% macro option_field(o) -%}
 {% set value = loc[o.name] %}
@@ -35,10 +37,9 @@
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<p class="small"><a href="{{ url_for('locations.index') }}">← {{ _("Storage locations") }}</a></p>
 <div class="page-head">
   <div>
-    <div class="settings-title"><h1>{{ title }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title">{{ back_link(url_for('locations.index'), _("Storage locations")) }}<h1>{{ title }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ schema.label }}{% if original %} ·
       {% if used_by %}{{ _("Used by: %(names)s", names=used_by|join(", ")) }}{% else %}{{ _("No folder uses it yet.") }}{% endif %}{% endif %}</p>
   </div>
@@ -57,9 +58,10 @@
   <input type="hidden" name="type" value="{{ loc.type }}">
   <input type="hidden" name="original" value="{{ original or '' }}">
   <div class="card form-grid">
-    <label><span class="label-row">{{ _("Label") }} {{ fi('label') }}</span>
-      <input type="text" name="label" value="{{ loc.label }}" required maxlength="80" placeholder="{{ schema.label_placeholder }}">
-      <small class="muted">{{ _("The name people see. It can be changed later: folders refer to the location by its own identifier.") }}</small></label>
+    <label class="span2"><span class="label-row">{{ _("Label") }} {{ fi('label') }}</span>
+      <input type="text" name="label" value="{{ loc.label }}" required maxlength="80" placeholder="{{ schema.label_placeholder }}"></label>
+    <label class="span2"><span class="label-row">{{ _("Description") }} {{ fi('description') }}</span>
+      <textarea name="description" rows="2" maxlength="300" placeholder="{{ _('Optional: what it is for, who manages it…') }}">{{ loc.description or '' }}</textarea></label>
     <label class="check span2 loc-check"><input type="checkbox" name="quota_exempt" data-field="storage.locations[].quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
       <span>{{ _("Does not count for the quota") }} {{ fi('quota_exempt') }}
         <small class="muted">{{ _("Its folders have no quota (a bucket the provider already limits, a NAS with its own quotas) and their usage is not measured.") }}</small></span></label>
@@ -91,26 +93,28 @@
 </div>
 <aside class="loc-aside" id="loc-summary" aria-label="{{ _('Summary') }}">
   <div class="loc-box">
-    <span class="loc-aside-head">{{ type_tile(loc.type) }}<span><strong>{{ loc.label if original else _("New storage location") }}</strong>
-      <span class="muted small">{{ schema.short_label }}</span></span></span>
+    {# El estado: el selector con su menú (_status.state_menu), a la derecha del nombre #}
+    <span class="loc-aside-head">{{ type_tile(loc.type) }}<span class="loc-aside-name"><strong>{{ loc.label if original else _("New storage location") }}</strong>
+      <span class="muted small">{{ schema.short_label }}</span></span>
+      {% if original %}{{ state_menu(original, mode, '#loc-summary') }}{% endif %}</span>
+    {% if original and mode %}<div class="loc-mode-strip is-{{ mode.mode }}"><span class="small">{{ mode.text }}</span>
+      <span class="muted small">{{ _("Since %(time)s", time=mode.at|datetime) }}{% if mode.by %} · {{ who(person(mode.by, id=mode.by_id)) }}{% endif %}</span>
+      <span class="loc-buttons-row">{{ reactivate_button(original, '#loc-summary') }}</span></div>{% endif %}
+    {% if original %}{{ mode_dialog(original, loc.label or original, mode, '#loc-summary') }}{% endif %}
     {% if original %}
-    <span class="muted small">{{ _("Full address") }}</span>
-    <code class="loc-address">{{ where }}</code>
+    {# Lo que la identifica, como lista de datos: rótulo y valor, cada uno con su botón de copiar. El identificador (no
+       se cambia) es el que se escribe en config.json o en la API (la «location» de una carpeta) #}
+    <dl class="loc-facts">
+      <div><dt>{{ _("Full address") }}</dt>
+        <dd><code id="loc-where" title="{{ where }}">{{ where }}</code>{{ copy_icon('#loc-where') }}</dd></div>
+      <div><dt>{{ _("Identifier") }}</dt>
+        <dd><code id="loc-uid" title="{{ original }}">{{ original }}</code>{{ copy_icon('#loc-uid') }}</dd></div>
+    </dl>
     {% else %}
     {% if schema.description %}<span class="small">{{ schema.description }}</span>{% endif %}
-    <span class="muted small">{{ _("The full address shows when it is saved.") }}</span>
+    <span class="muted small">{{ _("The full address and its identifier show when it is saved.") }}</span>
     {% endif %}
   </div>
-  {% if original %}
-  <div class="loc-box loc-mode-box{% if mode %} is-{{ mode.mode }}{% endif %}">
-    <span class="loc-aside-row"><strong>{{ _("State") }}</strong>{% if mode %}{{ mode_badge(mode) }}{% else %}<span class="loc-mode is-active">{{ _("In service") }}</span>{% endif %}</span>
-    {% if mode %}<span class="small">{{ mode.text }}</span>
-    <span class="muted small">{{ _("Since %(time)s", time=mode.at|datetime) }}{% if mode.by %} · {{ mode.by }}{% endif %}</span>{% endif %}
-    <span class="loc-buttons-row">{% if mode %}{{ reactivate_button(original, '#loc-summary') }}{% endif %}
-      <button class="btn btn-small" type="button" data-open-dialog="mode-{{ original }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Change…") }}</button></span>
-    {{ mode_dialog(original, loc.label or original, mode, '#loc-summary') }}
-  </div>
-  {% endif %}
   <div class="loc-box{% if test and not test.ok %} is-bad{% elif test %} is-ok{% endif %}">
     <span class="loc-aside-row"><strong>{{ _("Last test") }}</strong>{{ test_badge(test) }}</span>
     {% if test %}<span class="muted small">{{ test.at|datetime }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if test.by == 'task' %} · {{ _("by the maintenance tasks") }}{% endif %}</span>{% endif %}

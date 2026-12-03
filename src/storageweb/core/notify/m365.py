@@ -24,6 +24,7 @@ from sqlite3 import Connection
 
 from ...clock import now_iso
 from ...db.repositories import settings as settings_repo
+from .. import people
 from ...i18n import _, format_datetime
 from ...providers.entra import mail as graph_mail
 from ...providers.entra.check import _result
@@ -79,7 +80,7 @@ def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: st
     stored = {"refresh_token": _seal(key, token_body["refresh_token"]),
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
-              "authority": authority, "at": now_iso(), "by": by}
+              "authority": authority, "at": now_iso(), "by": by, "by_id": people.id_of(conn, by)}
     settings_repo.put(conn, ACCOUNT_KEY, stored, by)
     forget_tokens()
     return {k: v for k, v in stored.items() if k != "refresh_token"}

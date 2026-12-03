@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import abort, flash, g, request, url_for
 
-from ....db.repositories import users
+from ....core import people
 from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l, ngettext
 from ....db.repositories import api_tokens as token_repo
@@ -79,7 +79,7 @@ def session_close(sid: str):
     row = session_repo.get(get_db(), sid)
     if row is not None:
         session_repo.delete(get_db(), sid)
-        user = users.get_by_id(get_db(), row["user_id"])
+        user = people.get_by_id(get_db(), row["user_id"])
         audit_event("session_closed", user["username"] if user else None, row["ip"])
         flash(_("Session closed."), "info")
     return back(url_for("settings.section", name="sessions"))

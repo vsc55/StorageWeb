@@ -6,16 +6,16 @@ dejarlos vacíos conserva los guardados.
 """
 from __future__ import annotations
 
-from datetime import datetime
 
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ...clock import iso_from_ts, utcnow
+from ...clock import iso_from_ts
 from ...core import backends, locations as core
 from ...core.locations import explorer, modes as location_modes, space as location_space
 from ...core.security import PathError
-from ...i18n import _, _l, format_duration, ngettext
+from ...i18n import _, _l, duration_since, format_duration, ngettext
 from ..context import get_db, maintenance_state, runtime, settings
+from ..forms import remembered
 from ..guards import admin_required, audit_event, wants_json
 from ...text import sha256_hex
 from .. import search
@@ -50,11 +50,7 @@ def _status(loc: dict) -> dict:
     state = maintenance_state()
     test = core.last_tests(state).get(loc["uid"])
     if test:
-        try:
-            seconds = (utcnow() - datetime.fromisoformat(test["at"])).total_seconds()
-        except (KeyError, TypeError, ValueError):
-            seconds = 0
-        test = {**test, "ago": format_duration(seconds)}
+        test = {**test, "ago": duration_since(test.get("at")) or format_duration(0)}
     return {"test": test, "space": location_space.view(loc, location_space.last(state).get(loc["uid"])),
             "mode": location_modes.views(settings()).get(loc["uid"])}
 
@@ -83,8 +79,12 @@ def index():
               "untested": sum(1 for r in rows if not r["test"]),
               **location_space.summary(cfg, maintenance_state()),
               "paused": sum(1 for r in rows if r["mode"])}
-    return render_template("admin/locations/index.html", rows=rows, counts=counts, schemas=core.schemas(),
+    view = remembered("view", "locations_view", LIST_VIEWS, "cards")
+    return render_template("admin/locations/index.html", rows=rows, counts=counts, schemas=core.schemas(), view=view,
                            **_lock_context())
+
+
+LIST_VIEWS = ("cards", "rows", "grid")      # cómo se ve la lista de ubicaciones (admin/locations/_views.html)
 
 
 def _store(original: str | None):
@@ -179,7 +179,7 @@ def mode(uid: str):
         until = (location_modes.parse_until(request.form.get("until", ""), cfg)
                  if wanted != location_modes.ACTIVE else None)
         entry = location_modes.set_mode(get_db(), cfg, uid, wanted, request.form.get("message", ""), until,
-                                        g.user["username"])
+                                        g.user["username"], g.user["id"])
     except location_modes.ModeError as exc:
         ok, message = False, exc.message
     else:
@@ -400,13 +400,13 @@ def _search_locations(terms, conn, cfg):
     return [search.item("location", loc["label"], core.describe(loc), url_for("locations.edit", uid=loc["uid"]),
                         icon="folder")
             for loc in cfg["storage"]["locations"]
-            if search.matches(terms, loc["label"], loc["type"], core.describe(loc))]
+            if search.matches(terms, loc["label"], loc.get("description", ""), loc["type"], core.describe(loc))]
 
 
 # --------------------------------------------------------------------------- ⓘ de cada campo del formulario
 
 def _common_labels() -> dict:
-    return {"label": _("Label"), "quota_exempt": _("Does not count for the quota"),
+    return {"label": _("Label"), "description": _("Description"), "quota_exempt": _("Does not count for the quota"),
             "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when free space falls below")}
 
 
@@ -446,7 +446,8 @@ def field_info():
         label, doc, help_ = str(common[option]), (info.doc if info else ""), ""
     value, default = loc.get(option), blank.get(option)
     # La ubicación entera, como iría en config.json: lo que tiene valor (los secretos, cifrados; los vacíos, fuera)
-    keep = ["uid", "label", "type", *(o.name for o in schema.options), "quota_exempt", "low_space_percent"]
+    keep = ["uid", "label", "description", "type", *(o.name for o in schema.options), "quota_exempt",
+            "low_space_percent"]
     if schema.windows_option:
         keep.append("windows_server")
     item = {}

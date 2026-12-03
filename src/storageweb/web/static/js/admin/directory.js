@@ -13,19 +13,26 @@
   function wire(input) {
     if (input.swDirectory) return;
     input.swDirectory = true;
+    // Los campos del mismo formulario: form.elements, que incluye los que están fuera de él con form= (la ficha de un
+    // grupo reparte los suyos en pestañas); sin formulario, la página
     var form = input.form || document;
+    function field(name) {
+      return form.elements ? form.elements.namedItem(name) : document.querySelector("[name=" + name + "]");
+    }
     var known = {};                       // id (en minúsculas) → grupo ({name, description, suggested_name})
     var asked = {};                       // dirección + texto → promesa
     function url() {
-      var checked = form.querySelector("input[name=source]:checked");
+      var radios = field("source");
+      var list = radios && radios.length !== undefined && !radios.tagName ? Array.prototype.slice.call(radios) : [radios];
+      var checked = list.filter(function (r) { return r && r.checked; })[0];
       return checked ? checked.getAttribute("data-directory-search") : null;
     }
     function searchable(query) {
       var q = query.trim();
       return Boolean(url()) && q.length >= 2 && !GUID.test(q);
     }
-    function fill(field, value) {
-      var el = form.querySelector("input[name=" + field + "]");
+    function fill(name, value) {
+      var el = field(name);
       if (el && !el.value && value) {
         el.value = value;
         el.dispatchEvent(new Event("input", { bubbles: true }));

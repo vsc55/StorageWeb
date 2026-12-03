@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 20:43+0100\n"
+"POT-Creation-Date: 2026-12-04 00:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -213,7 +213,8 @@ msgstr ""
 msgid "Sign-in"
 msgstr ""
 
-#: storageweb/cli/config.py storageweb/web/templates/_ui.html storageweb/web/templates/browse.html
+#: storageweb/cli/config.py storageweb/web/templates/_ui.html
+#: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html
 msgid "Location"
@@ -801,8 +802,8 @@ msgstr ""
 msgid "The personal folder %(path)s is outside the allowed server folders: %(allowed)s."
 msgstr ""
 
-#: storageweb/core/accounts.py storageweb/web/templates/admin/user_form.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/core/accounts.py storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "You cannot disable your own account."
 msgstr ""
 
@@ -818,7 +819,7 @@ msgstr ""
 msgid "Only local users have a password that can be changed."
 msgstr ""
 
-#: storageweb/core/accounts.py
+#: storageweb/core/accounts.py storageweb/web/templates/admin/user_form.html
 msgid "You cannot delete your own account."
 msgstr ""
 
@@ -1598,7 +1599,7 @@ msgstr ""
 msgid "A group with that identifier already exists."
 msgstr ""
 
-#: storageweb/core/groups.py storageweb/web/views/groups.py
+#: storageweb/core/groups.py
 msgid "This group comes with StorageWeb and cannot be changed."
 msgstr ""
 
@@ -1945,6 +1946,7 @@ msgid "Deleted"
 msgstr ""
 
 #: storageweb/core/links.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Created"
 msgstr ""
 
@@ -2713,6 +2715,23 @@ msgstr ""
 
 #: storageweb/core/pathpicker.py
 msgid "Outside the allowed server folders: only what is inside them is listed."
+msgstr ""
+
+#: storageweb/core/people.py storageweb/web/templates/admin/access/folder.html
+msgid "disabled account"
+msgstr ""
+
+#: storageweb/core/people.py
+msgid "Command line"
+msgstr ""
+
+#: storageweb/core/people.py storageweb/web/templates/admin/locations/_status.html
+msgid "StorageWeb"
+msgstr ""
+
+#: storageweb/core/people.py
+#, python-format
+msgid "%(name)s (deleted account)"
 msgstr ""
 
 #: storageweb/core/permissions.py
@@ -3728,7 +3747,8 @@ msgstr ""
 msgid "In Nextcloud and ownCloud, better an app password (Settings → Security)."
 msgstr ""
 
-#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/settings/security_status.html
+#: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/profile.html
 msgid "Address"
 msgstr ""
@@ -3818,7 +3838,6 @@ msgid "Write the name of the folder to confirm."
 msgstr ""
 
 #: storageweb/core/locations/modes.py storageweb/web/templates/admin/locations/_status.html
-#: storageweb/web/templates/admin/locations/edit.html
 msgid "In service"
 msgstr ""
 
@@ -4000,7 +4019,7 @@ msgstr ""
 msgid "Created by hand, imported or on its first sign-in."
 msgstr ""
 
-#: storageweb/core/notify/events.py storageweb/web/templates/admin/user_form.html
+#: storageweb/core/notify/events.py
 msgid "Account disabled"
 msgstr ""
 
@@ -5721,7 +5740,9 @@ msgid "Where personal folders live"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/locations/index.html
 #: storageweb/web/templates/admin/locations/types.html
@@ -6313,6 +6334,11 @@ msgstr ""
 #: storageweb/settings/loader.py
 #, python-format
 msgid "Storage location %(name)s: warn with less free space than"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "Storage location %(name)s: the description is longer than %(max)s characters"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -6960,6 +6986,7 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Group"
 msgstr ""
 
@@ -7028,7 +7055,8 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
@@ -7048,7 +7076,8 @@ msgid "The directory cannot be read: type the Object ID."
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/trash_item.html
 msgid "Type"
@@ -7067,6 +7096,10 @@ msgstr ""
 msgid "already added"
 msgstr ""
 
+#: storageweb/web/js_messages.py
+msgid "already a member"
+msgstr ""
+
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
 #, python-format
 msgid "Permission for %(name)s"
@@ -7081,10 +7114,11 @@ msgid "Every enabled account"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/panel.html storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/user_form.html
-#: storageweb/web/templates/admin/users.html storageweb/web/views/groups.py
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/form.html
+#: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/panel.html
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
+#: storageweb/web/views/groups.py
 msgid "Groups"
 msgstr ""
 
@@ -7586,7 +7620,8 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Never"
 msgstr ""
 
@@ -8458,7 +8493,8 @@ msgstr ""
 msgid "Create, restore, automatic and outside the server"
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/pending.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/overview/pending.html
 msgid "Maintenance"
 msgstr ""
 
@@ -8502,15 +8538,16 @@ msgstr ""
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/ips.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/browse.html storageweb/web/templates/profile.html
-#: storageweb/web/templates/recent.html storageweb/web/templates/trash_item.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/trash_item.html
 msgid "Actions"
 msgstr ""
 
@@ -8519,8 +8556,7 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: storageweb/web/search.py storageweb/web/templates/admin/groups/panel.html
-#: storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/search.py storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/templates/admin/settings/sharing.html
 msgid "Settings"
 msgstr ""
@@ -9118,7 +9154,7 @@ msgstr ""
 msgid "Period"
 msgstr ""
 
-#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/locations/index.html
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/maintenance.html storageweb/web/templates/trash.html
 #: storageweb/web/templates/view.html
@@ -9282,7 +9318,6 @@ msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/maintenance.html
@@ -9391,6 +9426,11 @@ msgstr[1] ""
 
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 msgid "Empty folder"
+msgstr ""
+
+#: storageweb/web/templates/_ui.html
+#, python-format
+msgid "Back to %(place)s"
 msgstr ""
 
 #: storageweb/web/templates/api_docs.html
@@ -10152,9 +10192,8 @@ msgstr ""
 msgid "Link activity"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/import.html
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/user_import.html
-#: storageweb/web/templates/admin/user_password.html storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/user_form.html
+#: storageweb/web/templates/admin/user_import.html storageweb/web/templates/link_activity.html
 msgid "Back"
 msgstr ""
 
@@ -10391,7 +10430,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/_user_password_form.html
 #: storageweb/web/templates/admin/user_password.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "Change password"
 msgstr ""
 
@@ -10649,7 +10688,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "Status"
 msgstr ""
 
@@ -11193,7 +11232,7 @@ msgstr ""
 msgid "Copy all"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/view.html
 msgid "Edit"
@@ -11307,7 +11346,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -11445,6 +11484,10 @@ msgid "Filter by this action"
 msgstr ""
 
 #: storageweb/web/templates/admin/audit.html
+msgid "Account affected"
+msgstr ""
+
+#: storageweb/web/templates/admin/audit.html
 msgid "Entry"
 msgstr ""
 
@@ -11493,26 +11536,15 @@ msgstr ""
 msgid "New user"
 msgstr ""
 
-#: storageweb/web/templates/admin/user_form.html
-#, python-format
-msgid "User «%(name)s»"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/user_form.html
+#: storageweb/web/templates/admin/users/panel.html
 msgid "Profile"
 msgstr ""
 
 #: storageweb/web/templates/admin/user_form.html
 msgid ""
-"The role says what they can do; the groups, which shared folders they see. The result is in "
-"Effective access."
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-#, python-format
-msgid ""
-"Groups with a padlock come from %(source)s and are updated on each sign-in: change them there. "
-"The others are assigned here and are kept when the user signs in again."
+"The role says what they can do; their groups (the Groups tab), which shared folders they see. The"
+" result is in Effective access."
 msgstr ""
 
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users/_macros.html
@@ -11543,33 +11575,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/views/profile.py
 msgid "Account"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid "Disable access"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid "Disable user"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid "Enable user"
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid ""
-"The user will not be able to sign in and their open session ends on the next request. Their files"
-" and settings are kept."
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-msgid "The user cannot sign in. Enable the account to restore access."
-msgstr ""
-
-#: storageweb/web/templates/admin/user_form.html
-#, python-format
-msgid "This also applies to %(source)s: the identity stays valid there, but StorageWeb rejects it."
 msgstr ""
 
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users/_macros.html
@@ -11682,12 +11687,12 @@ msgid "Change role to %(role)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Enable"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Disable"
 msgstr ""
 
@@ -11695,11 +11700,11 @@ msgstr ""
 msgid "Group…"
 msgstr ""
 
-#: storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
 msgid "Last sign-in"
 msgstr ""
 
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/users.html
 msgid "Disabled group: it gives nothing until it is enabled again."
 msgstr ""
 
@@ -11732,11 +11737,7 @@ msgstr[1] ""
 msgid "disabled: it gives no access"
 msgstr ""
 
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/views/access.py
-msgid "disabled account"
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/access/folder.html
 msgid "not registered"
 msgstr ""
 
@@ -12021,7 +12022,9 @@ msgid "No group in the directory starts with «%(text)s»."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/views/locations.py
 msgid "Description"
 msgstr ""
 
@@ -12043,6 +12046,27 @@ msgstr ""
 msgid ""
 "Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is "
 "enabled again; nothing is deleted."
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
+msgid "Copy the identifier"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
+msgid "Role it gives"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
+msgid "No role"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/form.html
+#: storageweb/web/templates/admin/groups/list.html
+msgid "Members"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
+msgid "Linked to"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/matrix.html
@@ -12076,6 +12100,7 @@ msgid "All sources"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/users/_macros.html
 msgid "Identifier"
 msgstr ""
 
@@ -12089,6 +12114,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
 msgid "e.g. Human Resources"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
+#, python-format
+msgid "Empty: «%(name)s», in the language of each person."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
@@ -12140,11 +12170,11 @@ msgid "Leave it empty for local groups."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
-msgid "Add user"
+msgid "Add a member"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
-msgid "User name…"
+msgid "Name, user or email…"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
@@ -12153,7 +12183,7 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
 msgid "Membership"
 msgstr ""
 
@@ -12165,7 +12195,7 @@ msgstr ""
 msgid "Synchronized"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
 msgid "Manual"
 msgstr ""
 
@@ -12208,6 +12238,13 @@ msgid "Groups not registered (%(count)s)"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
+#, python-format
+msgid "%(num)s application role"
+msgid_plural "%(num)s application roles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
 msgid ""
 "They arrive at sign-in or shared folders use them, but they have no name. Register them to manage"
 " them here."
@@ -12233,36 +12270,51 @@ msgid_plural "Register %(num)s groups with the data from their provider?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Group of %(source)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+msgid "Name unknown"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
 msgid "Register"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html
+msgid ""
+"They arrive with the groups at sign-in but they are not groups: with the role mapping of their "
+"provider they give a StorageWeb role, and a group registered with that value gives its shared "
+"folders."
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+msgid "In StorageWeb"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Application role of %(source)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Gives the role %(role)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+msgid "Gives no role"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
+msgid "Register as a group"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/form.html
 #, python-format
 msgid "Group «%(name)s»"
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/form.html
-#, python-format
-msgid "Clone «%(name)s»"
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/form.html
-msgid ""
-"This group is disabled: its members do not get its shared folders, role or quota until it is "
-"enabled again."
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/panel.html
-msgid "Built-in group"
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
-#, python-format
-msgid ""
-"It comes with StorageWeb: it cannot be edited or deleted. Shared folders can use it with the "
-"identifier %(name)s."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/form.html
@@ -12294,13 +12346,44 @@ msgstr ""
 msgid "Create group"
 msgstr ""
 
+#: storageweb/web/templates/admin/groups/form.html
+msgid ""
+"This group is disabled: its members do not get its shared folders, role or quota until it is "
+"enabled again."
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/list.html
+#: storageweb/web/templates/admin/groups/panel.html
+msgid "Built-in group"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html
+#, python-format
+msgid ""
+"It comes with StorageWeb: it cannot be deleted, and its identifier and the role it gives "
+"(Administrator) are fixed. Shared folders can use it with the identifier %(name)s."
+msgstr ""
+
 #: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
 #, python-format
 msgid "Members (%(count)s)"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
+#, python-format
+msgid "Shared folders (%(count)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
 msgid "Change in the access matrix"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
+msgid "Shared folders this group gives access to."
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html
+msgid "Role and quota"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/form.html
@@ -12319,6 +12402,11 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/form.html
 #, python-format
 msgid "Shared folders that use it: %(shares)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/form.html
+#, python-format
+msgid "Clone «%(name)s»"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/import.html
@@ -12347,20 +12435,11 @@ msgid "Import the selected groups"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/list.html
-msgid "Linked to"
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/list.html
-msgid "Members"
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/list.html
 #, python-format
 msgid "+%(num)s manual"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/panel.html
-#: storageweb/web/templates/admin/users/_macros.html
 msgid "No groups."
 msgstr ""
 
@@ -12427,12 +12506,14 @@ msgid "Sections of the group"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/panel.html
-#, python-format
-msgid "Folders (%(count)s)"
+msgid "Profile, role and quota"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/panel.html
-msgid "Shared folders this group gives access to."
+#, python-format
+msgid ""
+"It comes with StorageWeb: it cannot be edited or deleted. Shared folders can use it with the "
+"identifier %(name)s."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/panel.html
@@ -12440,21 +12521,26 @@ msgid "A group gives the same shared folders, role and quota to several people a
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/locations/index.html
 msgid "Not tested"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 msgid "Connects"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "%(time)s ago"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 msgid "Fails"
 msgstr ""
 
@@ -12470,10 +12556,6 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/explore.html
 #, python-format
 msgid "at least %(size)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/_status.html
-msgid "StorageWeb"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
@@ -12522,18 +12604,15 @@ msgid "The folders of StorageWeb take %(size)s."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
-#, python-format
-msgid "%(free)s free of %(total)s"
+#: storageweb/web/templates/admin/locations/_views.html storageweb/web/views/admin/overview.py
+#: storageweb/web/views/profile.py
+msgid "Space"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 #, python-format
 msgid "Measured %(time)s ago"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/_status.html storageweb/web/views/admin/overview.py
-#: storageweb/web/views/profile.py
-msgid "Space"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
@@ -12568,7 +12647,19 @@ msgid "What the folders of StorageWeb take there is measured by the daily task �
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+msgid "Low space warning"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "With less than"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
 msgid "Warn when the free space is below"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "free"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
@@ -12582,6 +12673,26 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
 msgid "It does not warn of low space."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "Change the state"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "Used as usual"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "Can be seen, not written"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "Nobody enters"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_status.html
+msgid "Message and return time…"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
@@ -12626,12 +12737,54 @@ msgid "Reactivate"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Test"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
 msgid "Test now"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+msgid "Used by:"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "No folder uses it yet."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "Since %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(ms)s ms"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#, python-format
+msgid "%(free)s free of %(total)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/locations/explore.html
+msgid "Explore"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Last test"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/_views.html
+msgid "More actions"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -12652,18 +12805,7 @@ msgid "Used by: %(names)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/index.html
-msgid "No folder uses it yet."
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/locations/index.html
-msgid "Explore"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-msgid "The name people see. It can be changed later: folders refer to the location by its own identifier."
+msgid "Optional: what it is for, who manages it…"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
@@ -12728,25 +12870,7 @@ msgid "Full address"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
-msgid "The full address shows when it is saved."
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-#, python-format
-msgid "Since %(time)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-msgid "Change…"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-msgid "Last test"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-#, python-format
-msgid "%(ms)s ms"
+msgid "The full address and its identifier show when it is saved."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -12923,11 +13047,15 @@ msgid "Free in those that tell it"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
-msgid "Used by:"
+msgid "Cards"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
-msgid "State…"
+msgid "Rows"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/index.html
+msgid "Grid"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
@@ -15638,6 +15766,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Value"
 msgstr ""
 
@@ -17846,29 +17975,69 @@ msgid "Any role"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
-msgid "Given by the administrator role."
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "by role"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
 #, python-format
-msgid "Comes from %(source)s and is updated on each sign-in."
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-#, python-format
-msgid "Remove from the group %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "Not registered: click to register it"
+msgid "Member of (%(count)s)"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Add to a group…"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Their groups give them their shared folders (the result is in Effective access)."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid ""
+"The synchronized ones come from %(source)s and are updated on each sign-in: change them there. "
+"The others are assigned here and are kept when they sign in again."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "disabled: it gives nothing"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "By the administrator role"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Synchronized from %(source)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "In no group"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Add them to a group to give them its shared folders."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "In %(source)s, not registered (%(count)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid ""
+"%(source)s says they belong to these groups, but they do not exist in StorageWeb: they give "
+"nothing until you register them."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Application roles in %(source)s (%(count)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid ""
+"%(source)s gives them these roles of the StorageWeb application. They are not groups: with the "
+"role mapping of its settings they give a StorageWeb role, and a group registered with that value "
+"gives its shared folders."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -17914,20 +18083,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Add a favorite"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "will be linked on first sign-in"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-#, python-format
-msgid "Created %(when)s."
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
-#, python-format
-msgid "last sign-in %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -17977,6 +18132,14 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "last used %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Copy the account"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "will be linked on first sign-in"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html

@@ -75,7 +75,7 @@
 {%- endmacro %}
 
 {% if current_user %}
-{% set display = current_user['display_name'] or current_user['username'] %}
+{% set display = current_user|shown_name %}
 {% set initials = current_user|initials %}
 <div class="app">
   {# data-soft-rail: sus enlaces, también sin recargar (softnav.js); las mismas secciones que .app-main #}

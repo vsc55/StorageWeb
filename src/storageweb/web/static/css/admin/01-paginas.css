@@ -5,6 +5,14 @@
 .page-head-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .page-head h1 { margin: 0; font-size: 22px; }
 .page-head form { margin: 0; }
+/* Volver a la página de la que cuelga (_ui.back_link): un botón de solo icono a la izquierda del título, en su misma
+   fila (.title-row, .settings-title o la cabecera de una persona) */
+.back-link { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  border: 1px solid var(--line); border-radius: 8px; color: var(--fg); text-decoration: none; }
+.back-link:hover { background: var(--bg-hover); border-color: var(--muted); text-decoration: none; }
+.back-link .icon { width: 18px; height: 18px; }
+.title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.title-row > h1 { margin: 0; }
 /* separate (no collapse): con collapse el navegador ignora border-radius y el borde se dibuja con esquinas rectas */
 .page .files { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface);
   border-collapse: separate; border-spacing: 0; }
