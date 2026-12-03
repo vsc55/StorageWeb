@@ -19,6 +19,7 @@ Todas pasan por :data:`transport`: las pruebas lo sustituyen (``tests/helpers.fa
 """
 from __future__ import annotations
 
+import http.client
 import json as jsonlib
 import ssl
 import urllib.error
@@ -74,6 +75,17 @@ class Response:
         return text[:300]
 
 
+def _whole(answer, max_bytes: int) -> bytes:
+    """El cuerpo, hasta ``max_bytes`` + 1. Si la conexión se cierra antes de lo que anunciaba ``Content-Length``,
+    ``read(n)`` devuelve el trozo sin avisar: eso es :class:`http.client.IncompleteRead`, no una respuesta (una lista
+    de palabras a medias, un JSON cortado)."""
+    body = answer.read(max_bytes + 1)
+    left = getattr(answer, "length", None)          # lo que faltaba por leer de lo anunciado (None: no lo dijo)
+    if left and len(body) <= max_bytes:
+        raise http.client.IncompleteRead(body, left)
+    return body
+
+
 def _urllib(method: str, url: str, headers: dict, data: bytes | None, timeout: float, verify: bool,
             max_bytes: int) -> Response:
     """El transporte de verdad (``urllib``): sin redirecciones, con el TLS de siempre y el proxy del sistema. Lee un
@@ -81,12 +93,14 @@ def _urllib(method: str, url: str, headers: dict, data: bytes | None, timeout: f
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
     opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=client_context(verify)))
     try:
-        with opener.open(req, timeout=timeout) as answer:
-            return Response(answer.status, answer.read(max_bytes + 1), dict(answer.headers))
-    except urllib.error.HTTPError as exc:
-        return Response(exc.code, exc.read(max_bytes + 1) if exc.fp else b"", dict(exc.headers or {}))
-    except (urllib.error.URLError, OSError, ssl.SSLError) as exc:
-        reason = getattr(exc, "reason", None) or exc
+        try:
+            with opener.open(req, timeout=timeout) as answer:
+                return Response(answer.status, _whole(answer, max_bytes), dict(answer.headers))
+        except urllib.error.HTTPError as exc:      # un error HTTP también es una respuesta (su cuerpo, entero)
+            return Response(exc.code, _whole(exc, max_bytes) if exc.fp else b"", dict(exc.headers or {}))
+    except (urllib.error.URLError, OSError, ssl.SSLError, http.client.HTTPException) as exc:
+        # HTTPException: una respuesta cortada a medias (IncompleteRead) o que no es HTTP; tampoco hubo respuesta
+        reason = getattr(exc, "reason", None) or exc or type(exc).__name__
         raise HTTPFailure(f"{urllib.parse.urlsplit(url).hostname}: {reason}") from exc
 
 

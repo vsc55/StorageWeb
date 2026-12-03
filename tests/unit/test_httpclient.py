@@ -64,3 +64,69 @@ def test_the_tests_never_reach_internet():
     with pytest.raises(httpclient.HTTPFailure, match="no internet in the tests"):
         httpclient.fetch("https://pypi.org/pypi/flask/json")
     assert httpclient.fetch_json("https://api.osv.dev/v1/querybatch", json={})["error"] == "unreachable"
+
+
+def test_the_tls_context_is_made_once(tmp_path, monkeypatch):
+    """Hacer un contexto TLS carga los certificados del sistema (en Windows, ~200 ms y sin paralelismo): se reusa, con
+    y sin comprobar el certificado por separado, y se rehace si cambia el fichero de la CA propia o pasa su tiempo."""
+    import os
+    import ssl
+
+    from storageweb import tls
+    pem = _any_ca()
+    monkeypatch.setattr(tls, "_contexts", {})
+    made = []
+    real = ssl.create_default_context
+    monkeypatch.setattr(tls.ssl, "create_default_context", lambda **kw: made.append(kw) or real(**kw))
+    checked = tls.client_context()
+    assert tls.client_context() is checked and len(made) == 1
+    loose = tls.client_context(False)
+    assert loose is not checked and loose.verify_mode == ssl.CERT_NONE and not loose.check_hostname
+    assert checked.verify_mode == ssl.CERT_REQUIRED and len(made) == 2
+    # Una CA propia: la misma mientras el fichero no cambie
+    ca = tmp_path / "ca.pem"
+    ca.write_text(pem, encoding="ascii")
+    own = tls.client_context(True, str(ca))
+    assert tls.client_context(True, str(ca)) is own and len(made) == 3
+    os.utime(ca, ns=(1, 1))
+    assert tls.client_context(True, str(ca)) is not own and len(made) == 4
+    assert sum(1 for key in tls._contexts if key[1] == str(ca)) == 1          # el viejo, fuera
+    # Pasado su tiempo, se rehace (el almacén del sistema puede haber cambiado)
+    monkeypatch.setattr(tls, "CONTEXT_SECONDS", 0)
+    assert tls.client_context() is not checked
+
+
+def _any_ca() -> str:
+    """Un certificado de CA cualquiera, de los del sistema (en PEM)."""
+    import ssl
+    for cert in ssl.create_default_context().get_ca_certs(binary_form=True):
+        return ssl.DER_cert_to_PEM_cert(cert)
+    pytest.skip("sin certificados de CA en el sistema")
+
+
+def test_a_cut_answer_is_no_answer():
+    """Una respuesta que se corta a medias (``IncompleteRead`` de ``http.client``, que no es un ``OSError``) es
+    :class:`HTTPFailure`, como no tener respuesta: quien pregunta la trata igual (p. ej. el sondeo del código de
+    dispositivo de Microsoft sigue esperando en vez de dar un error 500)."""
+    import socket
+    import threading
+
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+
+    def answer():
+        for _ in range(2):
+            conn, _addr = server.accept()
+            conn.recv(4096)
+            conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\nContent-Type: application/json\r\n\r\n{\"a\"")
+            conn.close()
+    thread = threading.Thread(target=answer, daemon=True)
+    thread.start()
+    try:
+        with pytest.raises(httpclient.HTTPFailure):
+            httpclient.fetch(f"http://127.0.0.1:{server.getsockname()[1]}/", timeout=5)
+        assert httpclient.fetch_json(f"http://127.0.0.1:{server.getsockname()[1]}/")["error"] == "unreachable"
+    finally:
+        thread.join(5)
+        server.close()
