@@ -130,3 +130,18 @@ def test_a_cut_answer_is_no_answer():
     finally:
         thread.join(5)
         server.close()
+
+
+def test_a_huge_2xx_still_delivers_a_notice(monkeypatch):
+    """Teams y el webhook no usan la respuesta: un 2xx de más de lo que se lee es «entregado» (si no, el aviso se
+    volvería a enviar); un error grande sigue siendo un error. Lo que sí usa la respuesta, demasiado grande, falla."""
+    from storageweb.providers import msteams, webhook
+    fake_http(monkeypatch, lambda method, url, body: (200, b"x" * (httpclient.IGNORED_BYTES + 10)))
+    assert msteams.post("https://flow.example.com/hook", {"type": "AdaptiveCard"}) == "Teams"
+    assert webhook.post("https://hook.example.com/in", {"kind": "test"}, event="test") == "hook.example.com"
+    with pytest.raises(httpclient.TooLarge) as exc:
+        httpclient.fetch("https://hook.example.com/in", max_bytes=10)
+    assert exc.value.status == 200
+    fake_http(monkeypatch, lambda method, url, body: (500, b"x" * (httpclient.IGNORED_BYTES + 10)))
+    with pytest.raises(webhook.WebhookError):
+        webhook.post("https://hook.example.com/in", {"kind": "test"}, event="test")

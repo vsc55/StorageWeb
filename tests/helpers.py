@@ -361,24 +361,33 @@ def page_form(client, url: str) -> dict:
     return reader.data
 
 
+class Asked(list):
+    """Lo pedido a :func:`fake_http`: ``(method, url, body)`` por petición; ``headers``, las cabeceras de cada una."""
+
+    def __init__(self):
+        super().__init__()
+        self.headers: list[dict] = []
+
+
 def fake_http(monkeypatch, answer):
     """La red de las pruebas, en su único punto (``storageweb.httpclient.transport``): ``answer(method, url, body)``
-    devuelve ``(código, datos)`` — un dict o una lista se mandan como JSON, unos bytes tal cual — o una excepción
-    (``HTTPFailure``: no hubo respuesta). Devuelve la lista de lo pedido, ``(method, url, body)``."""
+    devuelve ``(código, datos)`` o ``(código, datos, cabeceras)`` — un dict o una lista se mandan como JSON, unos
+    bytes tal cual — o una excepción (``HTTPFailure``: no hubo respuesta). Devuelve lo pedido (:class:`Asked`)."""
     import json
 
     from storageweb import httpclient
 
-    asked = []
+    asked = Asked()
 
     def transport(method, url, headers, data, timeout, verify, max_bytes):
         asked.append((method, url, data))
+        asked.headers.append(dict(headers))
         got = answer(method, url, data)
         if isinstance(got, Exception):
             raise got
-        status, payload = got
+        status, payload, *rest = got
         body = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
-        return httpclient.Response(status, body, {})
+        return httpclient.Response(status, body, dict(rest[0]) if rest else {})
 
     monkeypatch.setattr(httpclient, "transport", transport)
     return asked

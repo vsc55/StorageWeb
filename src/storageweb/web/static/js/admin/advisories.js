@@ -62,7 +62,9 @@
     var none = document.querySelector("[data-adv-none]");
     if (none) {
       none.hidden = shown > 0;
-      var key = on.slice().sort().join(",");
+      // Buscando (árbol, diagrama) y sin nada que enseñar: no hay coincidencias, no «todo al día»
+      var find = document.querySelector("[data-adv-find]");
+      var key = find && find.value.trim() ? "search" : on.slice().sort().join(",");
       none.querySelectorAll("[data-when]").forEach(function (el) { el.hidden = el.getAttribute("data-when") !== key; });
     }
   }
@@ -1180,6 +1182,7 @@
   }
 
   function finished(job) {
+    round += 1;                    // lo que esté en camino de esta comprobación ya no toca nada (p. ej. «en marcha»)
     clearInterval(polling);
     polling = null;
     setBusy(false);                // ya no corre: «Comprobar ahora» (y «Reintentar», que lo usa) vuelve a funcionar

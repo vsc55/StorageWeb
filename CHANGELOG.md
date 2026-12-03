@@ -23,6 +23,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Ubicaciones: la contraseña guardada solo va al mismo sitio.** Al cambiar a dónde se conecta (servidor, dirección, puerto, usuario…) con la contraseña en blanco, ni *Probar* ni *Guardar* reusan la guardada: un aviso pide escribirla otra vez (la guardada no se borra). Una ubicación fijada en `config.json` o el entorno se prueba tal cual está, y lo que se prueba sin guardar no deja su conexión en memoria.
 - Una ubicación ya no puede llamarse como una página de *Ubicaciones* (`new`, `test-all`, `try`, `field-info`): su dirección abría esa página en vez de la ubicación.
 - Una respuesta HTTP cortada a medias (la conexión se cierra antes de lo anunciado) ya no se toma por completa: es un fallo de conexión, como no tener respuesta.
 - El título de un campo con ↺ (o ahora ⓘ) delante quedaba asociado a ese botón y no al campo: pulsar el nombre lo disparaba y el campo se quedaba sin nombre para los lectores de pantalla.

@@ -41,7 +41,12 @@ class HTTPFailure(Exception):
 
 
 class TooLarge(HTTPFailure):
-    """La respuesta pasaba de ``max_bytes``: no se usa un documento cortado."""
+    """La respuesta pasaba de ``max_bytes``: no se usa un documento cortado. ``status``: el código que traía (quien
+    no necesita el cuerpo puede dar por buena una respuesta 2xx)."""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -129,15 +134,27 @@ def fetch(url: str, *, method: str | None = None, body: bytes | None = None, jso
     answer = transport(method or ("POST" if body is not None else "GET"), url, {**base, **(headers or {})}, body,
                        timeout, verify, max_bytes)
     if len(answer.body) > max_bytes:
-        raise TooLarge(f"{urllib.parse.urlsplit(url).hostname}: the answer is too large")
+        raise TooLarge(f"{urllib.parse.urlsplit(url).hostname}: the answer is too large", status=answer.status)
     return answer
 
 
+IGNORED_BYTES = 64 << 10      # lo que se lee de una respuesta que no se usa (la de enviar un aviso)
+
+
 def request(url: str, *, body: bytes | None = None, headers: dict | None = None, verify: bool = True,
-            timeout: float = TIMEOUT) -> bytes:
+            timeout: float = TIMEOUT, answer_needed: bool = True) -> bytes:
     """GET (sin ``body``) o POST de JSON (con él) a ``url``; devuelve el cuerpo de la respuesta. Un error HTTP es
-    :class:`HTTPFailure` con lo que dijo el servidor (:meth:`Response.detail`)."""
-    answer = fetch(url, body=body, headers=headers, verify=verify, timeout=timeout)
+    :class:`HTTPFailure` con lo que dijo el servidor (:meth:`Response.detail`).
+
+    Con ``answer_needed=False`` (enviar algo cuya respuesta no se usa: un aviso a Teams o a un webhook) solo se leen
+    :data:`IGNORED_BYTES`, y un 2xx más grande vale igual: el destino ya lo aceptó (si no, se volvería a enviar)."""
+    try:
+        answer = fetch(url, body=body, headers=headers, verify=verify, timeout=timeout,
+                       max_bytes=MAX_BODY if answer_needed else IGNORED_BYTES)
+    except TooLarge as exc:
+        if not answer_needed and exc.status is not None and 200 <= exc.status < 300:
+            return b""
+        raise
     if not answer.ok:
         detail = answer.detail()
         raise HTTPFailure(f"HTTP {answer.status}" + (f": {detail}" if detail else ""))

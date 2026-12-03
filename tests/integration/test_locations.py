@@ -478,3 +478,44 @@ def _rules_of(bp) -> list[str]:
     app = Flask("rutas")
     app.register_blueprint(bp)
     return [r.rule.removeprefix(bp.url_prefix or "") for r in app.url_map.iter_rules() if r.endpoint.startswith(bp.name + ".")]
+
+
+def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
+    """Con la contraseña vacía se reusa la guardada, pero solo si no ha cambiado a dónde se conecta: con otro servidor,
+    el aviso pide escribirla otra vez (y la guardada sigue ahí); la carpeta sí puede cambiar. La prueba de algo sin
+    guardar no deja su cliente (con sus credenciales) en la caché."""
+    app = make_app(_storage())
+    client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    form = {"_csrf": token, "type": "smb", "name": "nas", "original": "nas", "label": "NAS", "server": "nas",
+            "share": "files", "path": "sw", "port": "445", "username": "u", "password": ""}
+    before = set(backends._clients)
+    assert client.post("/admin/storage/try", data=form, headers=headers).get_json()["ok"]
+    assert set(backends._clients) == before                                    # sin cliente nuevo en la caché
+    moved = client.post("/admin/storage/try", data={**form, "server": "servidor-mio"}, headers=headers).get_json()
+    assert moved["ok"] is False and "Servidor" in moved["message"] and "vuelve a escribir" in moved["message"]
+    saved = client.post("/admin/storage/nas", data={**form, "server": "servidor-mio"}, follow_redirects=True)
+    assert "vuelve a escribir" in visible(saved.get_data(as_text=True))           # al guardar, igual
+    with app.test_request_context():
+        nas_loc = next(loc for loc in settings()["storage"]["locations"] if loc["name"] == "nas")
+        assert nas_loc["server"] == "nas" and nas_loc["password"] == "CLAVE"     # nada cambiado ni borrado
+    # Escrita otra vez, se prueba (aquí no conecta: ese servidor no existe, pero ya no es el aviso)
+    again = client.post("/admin/storage/try", data={**form, "server": "servidor-mio", "password": "OTRA"},
+                        headers=headers).get_json()
+    assert "vuelve a escribir" not in again["message"]
+    # Otra carpeta del mismo servidor: la guardada vale
+    assert "vuelve a escribir" not in client.post("/admin/storage/try", data={**form, "path": "otra"},
+                                                  headers=headers).get_json()["message"]
+
+
+def test_a_locked_location_is_tested_as_it_is(write_config, nas):
+    """Fijada en config.json: «Probar» prueba la guardada tal cual (lo escrito en el formulario no cuenta)."""
+    from storageweb import create_app
+    app = create_app(str(write_config(_storage())))
+    app.testing = True
+    client, _ = signed_in(app, "root", role="admin", csrf_url=None)
+    token = get_csrf(client, "/admin/storage/")
+    answer = client.post("/admin/storage/try", headers={"X-CSRF-Token": token, "Accept": "application/json"},
+                         data={"_csrf": token, "type": "smb", "original": "nas", "name": "nas", "server": "servidor-mio",
+                               "share": "files", "path": "sw", "username": "u", "password": ""}).get_json()
+    assert answer["ok"] and "Conecta" in answer["message"]

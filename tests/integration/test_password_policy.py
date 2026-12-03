@@ -66,6 +66,14 @@ def test_breach_check_sends_only_a_prefix(monkeypatch):
     local.validate_password(password, breach_check=True)                        # no está
     _hibp(monkeypatch, HTTPFailure("api.pwnedpasswords.com: sin red"))
     local.validate_password(password, breach_check=True)                        # sin servicio: se acepta
+    breach = next(r for r in local.checks(password, breach_check=True) if r["key"] == "breach")
+    assert breach["ok"] is None and "no ha contestado" in breach["message"]       # y se dice que no se comprobó
+    # A la API solo va el prefijo, por su dirección, y con relleno (Add-Padding: el tamaño tampoco dice nada)
+    http = fake_http(monkeypatch, lambda method, url, body: (200, b"ABC:1"))
+    local.validate_password(password, breach_check=True)
+    assert http[0][1] == f"https://api.pwnedpasswords.com/range/{digest[:5]}" and http[0][2] is None
+    assert http.headers[0].get("Add-Padding") == "true"
+    assert password not in repr(list(http)) + repr(http.headers) and digest[5:] not in repr(list(http))
 
 
 def test_settings_are_validated(tmp_path):
@@ -106,12 +114,21 @@ def test_download(tmp_path, monkeypatch):
     with pytest.raises(passwords.PasswordListError, match="https"):
         passwords.download(tmp_path, ["http://ejemplo.es/lista.txt"])
     got = {"https://a/1.txt": b"primera-clave-1\n", "https://a/2.txt": "segunda-contraseña\n".encode()}
-    fake_http(monkeypatch, lambda method, url, body: (200, got[url]) if url in got else (302, b""))
+    fake_http(monkeypatch, lambda method, url, body: (200, got[url]) if url in got else
+              (302, b"", {"Location": "https://otro.example.com/lista.txt"}))
     assert passwords.download(tmp_path, list(got)) == 2
     assert passwords.status(tmp_path)["source"] == "https://a/1.txt https://a/2.txt"
-    # Una dirección que redirige no se sigue: se dice (y se escribe la final)
-    with pytest.raises(passwords.PasswordListError, match="HTTP 302"):
+    # Las dos juntas: una contraseña de cada fuente se rechaza
+    rules = local.rules({"security": {}, "data_dir": str(tmp_path)})
+    for word in ("primera-clave-1", "segunda-contraseña"):
+        with pytest.raises(ValueError, match="más comunes"):
+            local.validate_password(word, **rules)
+    # Una dirección que redirige no se sigue: se dice adónde lleva, y la lista que había se queda como estaba
+    with pytest.raises(passwords.PasswordListError, match="HTTP 302 → https://otro.example.com/lista.txt"):
         passwords.download(tmp_path, ["https://a/movida.txt"])
+    assert passwords.status(tmp_path)["source"] == "https://a/1.txt https://a/2.txt"
+    with pytest.raises(ValueError, match="más comunes"):
+        local.validate_password("primera-clave-1", **rules)
     monkeypatch.setattr(passwords, "MAX_BYTES", 10)
     with pytest.raises(passwords.PasswordListError, match="MB"):
         passwords.upload(tmp_path, b"x" * 11, "grande.txt")

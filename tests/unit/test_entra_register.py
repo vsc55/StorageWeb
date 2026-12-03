@@ -231,3 +231,13 @@ def test_repair_describes_the_app_roles_created_with_the_old_text(graph):
     assert by_value["StorageWeb.Admin"]["description"] != old[0]["description"]
     assert by_value["StorageWeb.User"]["description"] == "La de nuestro equipo"
     assert any("StorageWeb.Admin" in f and "StorageWeb.None" in f for f in result["fixed"])
+
+
+
+def test_a_redirect_from_microsoft_is_not_an_answer(monkeypatch):
+    """Las redirecciones no se siguen; una de Microsoft no es una respuesta de la API (sin cuerpo, el sondeo del código
+    de dispositivo la tomaría por «sin token» y daría el flujo por acabado): es RegisterError, y el sondeo sigue."""
+    from tests.helpers import fake_http
+    fake_http(monkeypatch, lambda method, url, body: (302, b""))
+    with pytest.raises(er.RegisterError, match="302"):
+        er.device_poll("dc")

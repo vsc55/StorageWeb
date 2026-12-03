@@ -74,6 +74,19 @@ def clear_clients() -> None:
         _clients.clear()
 
 
+def forget_client(location: dict) -> None:
+    """Olvida (y cierra, si se puede) el cliente de ``location``: el de una prueba de algo sin guardar, para que no
+    se quede en memoria con sus credenciales."""
+    with _lock:
+        client = _clients.pop(json.dumps(location, sort_keys=True), None)
+    close = getattr(client, "close", None)
+    if callable(close) and not inspect.ismodule(client):     # smb: el cliente es el módulo smbclient
+        try:
+            close()
+        except Exception:  # noqa: BLE001 (cerrar lo que ya no se usa: un fallo no importa)
+            pass
+
+
 def find_location(cfg: dict, name: str) -> dict | None:
     return named.find(cfg["storage"].get("locations", []), name)
 

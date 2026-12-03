@@ -197,6 +197,7 @@
   <div class="adv-none" data-adv-none hidden>
     <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
     <strong data-when="newer,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
+    <strong data-when="search" hidden>{{ _("No library matches the search") }}</strong>
     <strong data-when="vulns" hidden>{{ _("No known vulnerability") }}</strong>
     <strong data-when="newer" hidden>{{ _("Everything is up to date") }}</strong>
     <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", adv.rows|length, date=adv.at|datetime) }}</span>

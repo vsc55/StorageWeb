@@ -19,7 +19,7 @@ from ..context import get_db, maintenance_state, runtime, settings
 from ..guards import admin_required, audit_event, wants_json
 from ...text import sha256_hex
 from .. import search
-from .access import lock_context, refuse_if_locked
+from .access import entity_lock, lock_context, refuse_if_locked
 from .settings.common import save_partial
 
 bp = Blueprint("locations", __name__, url_prefix="/admin/storage")
@@ -89,8 +89,10 @@ def _store(original: str | None):
         return refused
     try:
         loc = core.from_form(request.form, stored)
-    except core.LocationError:
-        abort(400)
+    except core.LocationError as exc:
+        if getattr(exc, "location", None) is None:
+            abort(400)
+        return _render(exc.location, original, 400, exc.message)      # el aviso, con lo escrito
     try:
         new_list = core.replace(_locations(), original, loc)
     except core.LocationError as exc:
@@ -235,11 +237,14 @@ def try_draft():
     stored = core.find(_locations(), original) if original else None
     if original and stored is None:
         abort(404)
-    try:
-        loc = core.from_form(request.form, stored)
-    except core.LocationError as exc:
-        return jsonify(ok=False, message=exc.message)
-    result = core.check(settings(), loc)
+    if entity_lock("locations", stored):
+        loc = stored                    # fijada en config.json o el entorno: no se cambia desde aquí, se prueba esa
+    else:
+        try:
+            loc = core.from_form(request.form, stored)
+        except core.LocationError as exc:
+            return jsonify(ok=False, message=exc.message)
+    result = core.check(settings(), loc, draft=loc is not stored)
     audit_event("location_tested", loc["name"] or None, "draft: " + (result["error"] or "ok"))
     if result["error"]:
         message = _("It does not connect: %(error)s", error=result["error"])

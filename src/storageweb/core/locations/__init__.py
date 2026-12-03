@@ -43,8 +43,15 @@ def blank(kind: str) -> dict:
     return {**schema(kind).blank(), "quota_exempt": False, "low_space_percent": LOW_DEFAULT}
 
 
+# Las opciones que dicen a dónde y con quién se conecta (servidor, dirección, puerto, usuario, cuenta…): si cambia
+# alguna, el secreto guardado no se reusa (si no, se mandaría a otro servidor sin que nadie lo volviera a escribir)
+DESTINATION_KINDS = ("text", "url", "port", "multiline")
+
+
 def from_form(form: dict, original: dict | None) -> dict:
-    """La ubicación del formulario (sin validar: lo hace el cargador). Un secreto vacío conserva el anterior."""
+    """La ubicación del formulario (sin validar: lo hace el cargador). Un secreto vacío conserva el anterior, salvo
+    que haya cambiado a dónde se conecta (:data:`DESTINATION_KINDS`): entonces :class:`LocationError` pide que se
+    vuelva a escribir. El guardado no se borra: sigue ahí hasta que se guarde otro."""
     kind = original["type"] if original else str(form.get("type", ""))
     loc = blank(kind)
     loc["name"] = original["name"] if original else str(form.get("name", "")).strip()
@@ -62,7 +69,25 @@ def from_form(form: dict, original: dict | None) -> dict:
             loc[option.name] = str(form.get(option.name, "")).strip()
         if option.secret and not loc[option.name] and original:
             loc[option.name] = original.get(option.name, "")
+    _check_kept_secrets(kind, loc, original)
     return loc
+
+
+def _check_kept_secrets(kind: str, loc: dict, original: dict | None) -> None:
+    """Un secreto que se reusa (vacío en el formulario) solo va al mismo destino que antes."""
+    if not original:
+        return
+    options = schema(kind).options
+    moved = [o for o in options if o.kind in DESTINATION_KINDS and not o.secret
+             and str(loc.get(o.name) or "") != str(original.get(o.name) or "")]
+    kept = [o for o in options if o.secret and original.get(o.name) and loc.get(o.name) == original.get(o.name)]
+    if moved and kept:
+        error = LocationError(_(
+            "You changed where it connects (%(changed)s): write %(secrets)s again. The saved one is not sent to "
+            "another server, and it is kept until you save a new one.",
+            changed=", ".join(str(o.label) for o in moved), secrets=", ".join(str(o.label) for o in kept)))
+        error.location = {**loc, **{o.name: "" for o in kept}}     # lo escrito, para volver a enseñarlo (sin secretos)
+        raise error
 
 
 def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict]:
@@ -121,11 +146,17 @@ def local_exists(location: str, path: str) -> bool | None:
 TESTS_KEY = "location_tests"        # en maintenance_state: la última prueba de cada ubicación
 
 
-def check(cfg: dict, loc: dict) -> dict:
-    """Prueba la conexión y cuánto tardó: ``{ok, error, ms, at}`` (lo que se guarda con :func:`note_tests`)."""
+def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
+    """Prueba la conexión y cuánto tardó: ``{ok, error, ms, at}`` (lo que se guarda con :func:`note_tests`). Con
+    ``draft`` (algo escrito sin guardar), su cliente se olvida al acabar: no se queda en la caché con sus
+    credenciales, pase o falle."""
     from ...clock import now_iso  # noqa: PLC0415
     start = time.monotonic()
-    error = test(cfg, loc)
+    try:
+        error = test(cfg, loc)
+    finally:
+        if draft:
+            backends.forget_client(loc)
     return {"ok": error is None, "error": error, "ms": int((time.monotonic() - start) * 1000), "at": now_iso()}
 
 

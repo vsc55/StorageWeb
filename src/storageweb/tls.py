@@ -20,8 +20,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 # Hacer un contexto carga los certificados del sistema: en Windows, unos 200 ms y sin poder hacerse a la vez en
 # varios hilos (la consulta de versiones de *Vulnerabilidades* pasó de 4 s a 16 s). Se guarda y se reusa (un
 # ``SSLContext`` se puede usar en varias conexiones y en varios hilos); se rehace pasado este tiempo, para ver los
-# cambios del almacén del sistema, o si cambia el fichero de la CA propia.
-CONTEXT_SECONDS = 3600
+# cambios del almacén del sistema (una CA quitada deja de valer como mucho en este tiempo, para las conexiones nuevas),
+# o si cambia el fichero de la CA propia. Corto a propósito: rehacerlo cada 5 minutos no se nota.
+CONTEXT_SECONDS = 300
 _contexts: dict[tuple, tuple[float, ssl.SSLContext]] = {}
 _contexts_lock = threading.Lock()
 

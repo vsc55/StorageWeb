@@ -84,7 +84,7 @@ Layering under `src/storageweb/` (enforced by review, see CONTRIBUTING.md): `web
 - **Audit docs**: every action name used in code must be listed in `docs/referencia/auditoria.md` (enforced by `tests/unit/test_docs.py`).
 - **Shared helpers — reuse, never copy**:
   - Dates: `storageweb/clock.py` (`utcnow`, `now_iso`, `iso_ago`/`iso_in`, `iso_from_ts`, `file_stamp`, `zone_of(cfg)` — the `timezone` setting or the system's). Stored in UTC; shown in that zone: `i18n.set_timezone` (a ContextVar like the locale: set per request in `guards`, in job threads and in the scheduler; unset = as stored) is applied by `i18n.format_datetime`/`format_date` (date-only strings are not shifted). CSV exports stay UTC. Tests run with `timezone: UTC` (conftest).
-  - TLS: `tls.client_context` (shared and kept an hour, `CONTEXT_SECONDS`: building one loads the system certificates, ~200 ms on Windows — never modify the one you get).
+  - TLS: `tls.client_context` (shared and kept 5 minutes, `CONTEXT_SECONDS`: a removed CA stops counting within that; building one loads the system certificates, ~200 ms on Windows — never modify the one you get).
   - Files: `fsutil.atomic_write` (tmp + `os.replace`) and `fsutil.write_private` (0600 keys).
   - Text: `text.py` (`fold`, `slug`, `initials`, `sha256_hex`, `b64url_*`, `pkce_challenge`, `offered_days`, `csv_names`/`clean_names`).
   - Settings checks: `settings/checks.py` (`int_range`, `positive_int`, `str_list`, `syslog_target`); `layers.CONFIG_ORIGINS`/`without_origin`/`flatten`; `loader.decrypted_layers`.

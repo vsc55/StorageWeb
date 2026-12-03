@@ -39,7 +39,8 @@ def post(url: str, payload: dict, *, event: str, secret: str = "", verify: bool 
         stamp = str(int(time.time()))
         headers.update({"X-StorageWeb-Timestamp": stamp, "X-StorageWeb-Signature": signature(secret, stamp, body)})
     try:
-        request(url, body=body, headers=headers, verify=verify, timeout=TIMEOUT)
+        request(url, body=body, headers=headers, verify=verify, timeout=TIMEOUT,
+                answer_needed=False)            # su respuesta no se usa: un 2xx, aunque sea enorme, es entregado
     except HTTPFailure as exc:
         raise WebhookError(str(exc)) from exc
     return urllib.parse.urlsplit(url).hostname or "webhook"

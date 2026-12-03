@@ -81,8 +81,13 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
     backend = backends.backend_for(loc, "docs", tmp_path)
     assert backend.client == {"conectado": "a"}
     assert locations.describe(loc, "docs") == "mem://a/docs"
-    edited = locations.from_form({"label": "M", "almacen": "b", "cuota": "9", "token": ""}, loc)
-    assert edited["token"] == "T" and edited["almacen"] == "b"
+    # El secreto vacío es el guardado, si no cambia a dónde se conecta; si cambia, hay que escribirlo otra vez
+    edited = locations.from_form({"label": "M", "almacen": "a", "cuota": "1234", "token": ""}, loc)
+    assert edited["token"] == "T" and edited["label"] == "M"
+    with pytest.raises(locations.LocationError, match="Almacén"):
+        locations.from_form({"label": "M", "almacen": "b", "cuota": "1234", "token": ""}, loc)
+    edited = locations.from_form({"label": "M", "almacen": "b", "cuota": "9", "token": "U"}, loc)
+    assert edited["token"] == "U" and edited["almacen"] == "b"
     assert locations.blank("memoria") == {"name": "", "label": "", "type": "memoria", "almacen": "",
                                          "cuota": 1234, "token": "", "quota_exempt": False, "low_space_percent": 10}
 

@@ -29,7 +29,8 @@ def payload(card: dict) -> dict:
 def post(url: str, card: dict) -> str:
     """Publica ``card`` en el canal del flujo de ``url``. Devuelve ``"Teams"`` (a dónde fue, para el historial)."""
     try:
-        request(url, body=json.dumps(payload(card), ensure_ascii=False).encode("utf-8"), timeout=TIMEOUT)
+        request(url, body=json.dumps(payload(card), ensure_ascii=False).encode("utf-8"), timeout=TIMEOUT,
+                answer_needed=False)            # su respuesta no se usa: un 2xx, aunque sea enorme, es entregado
     except HTTPFailure as exc:
         raise TeamsError(str(exc)) from exc
     return "Teams"

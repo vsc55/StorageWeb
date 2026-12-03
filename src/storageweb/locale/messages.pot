@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 17:25+0100\n"
+"POT-Creation-Date: 2026-12-03 18:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3739,6 +3739,13 @@ msgstr ""
 
 #: storageweb/core/backends/webdav.py
 msgid "Folder inside that address where everything goes (empty = its root)."
+msgstr ""
+
+#: storageweb/core/locations/__init__.py
+#, python-format
+msgid ""
+"You changed where it connects (%(changed)s): write %(secrets)s again. The saved one is not sent "
+"to another server, and it is kept until you save a new one."
 msgstr ""
 
 #: storageweb/core/locations/__init__.py
@@ -14010,6 +14017,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Nothing to do: everything is up to date and no known vulnerability"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "No library matches the search"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html

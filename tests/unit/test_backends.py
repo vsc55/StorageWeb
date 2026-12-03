@@ -253,6 +253,9 @@ def test_locations_helpers():
     stored = {**nas, "password": "viejo", "username": "u", "port": 445, "encrypt": True}
     form = {"label": "NAS 2", "server": "srv2", "share": "files", "path": "", "username": "u", "password": "",
             "port": "445", "encrypt": "on"}
-    edited = locations.from_form(form, stored)
-    assert edited["password"] == "viejo" and edited["name"] == "nas" and edited["server"] == "srv2"
+    # Otro servidor con la contraseña vacía: no se reusa la guardada (iría a otro sitio), se pide otra vez
+    with pytest.raises(locations.LocationError, match="srv2|Servidor"):
+        locations.from_form(form, stored)
+    edited = locations.from_form({**form, "server": stored["server"]}, stored)
+    assert edited["password"] == "viejo" and edited["name"] == "nas" and edited["label"] == "NAS 2"
     assert locations.from_form({**form, "password": "nuevo"}, stored)["password"] == "nuevo"
