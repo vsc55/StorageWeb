@@ -74,13 +74,17 @@ def clear_clients() -> None:
         _clients.clear()
 
 
-def forget_client(location: dict) -> None:
-    """Olvida (y cierra, si se puede) el cliente de ``location``: el de una prueba de algo sin guardar, para que no
-    se quede en memoria con sus credenciales."""
-    with _lock:
-        client = _clients.pop(json.dumps(location, sort_keys=True), None)
+def new_client(location: dict):
+    """Un cliente solo para quien lo pide, fuera de la caché (el de probar algo sin guardar): nadie más lo usa, y
+    :func:`close_client` lo cierra al acabar."""
+    return CLIENT_FACTORIES[type_of(location).schema.kind](location)
+
+
+def close_client(client) -> None:
+    """Cierra un cliente de :func:`new_client`, si se puede. SMB no: su cliente es el módulo ``smbclient``, que
+    comparte la sesión de cada servidor con las ubicaciones guardadas (cerrarla las cortaría)."""
     close = getattr(client, "close", None)
-    if callable(close) and not inspect.ismodule(client):     # smb: el cliente es el módulo smbclient
+    if callable(close) and not inspect.ismodule(client):
         try:
             close()
         except Exception:  # noqa: BLE001 (cerrar lo que ya no se usa: un fallo no importa)
@@ -103,13 +107,14 @@ def address(location: dict, path: str = "") -> str:
     return type_of(location).address(location, path)
 
 
-def backend_for(location: dict | None, base: str, staging: Path) -> Backend:
-    """Backend de una raíz: ``base`` es la ruta local (sin ubicación) o la ruta dentro de la ubicación."""
+def backend_for(location: dict | None, base: str, staging: Path, client=None) -> Backend:
+    """Backend de una raíz: ``base`` es la ruta local (sin ubicación) o la ruta dentro de la ubicación. ``client``:
+    uno propio (:func:`new_client`) en vez del compartido de la caché."""
     if not location:
         return LocalBackend(Path(base), staging)
     try:
         cls = type_of(location)
-        backend = cls.create(_client(location), location, base, staging)
+        backend = cls.create(client if client is not None else _client(location), location, base, staging)
         backend.windows_names = bool(location.get("windows_server"))
         return backend
     except BackendError as exc:

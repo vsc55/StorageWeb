@@ -45,7 +45,9 @@ def blank(kind: str) -> dict:
 
 # Las opciones que dicen a dónde y con quién se conecta (servidor, dirección, puerto, usuario, cuenta…): si cambia
 # alguna, el secreto guardado no se reusa (si no, se mandaría a otro servidor sin que nadie lo volviera a escribir)
-DESTINATION_KINDS = ("text", "url", "port", "multiline")
+# Los interruptores también (cifrar en FTP, comprobar el certificado…): quitarlos mandaría la guardada con menos
+# protección. La carpeta (path) y el tiempo de espera no.
+DESTINATION_KINDS = ("text", "url", "port", "multiline", "bool")
 
 
 def from_form(form: dict, original: dict | None) -> dict:
@@ -62,6 +64,7 @@ def from_form(form: dict, original: dict | None) -> dict:
     low = str(form.get("low_space_percent", "")).strip()
     loc["low_space_percent"] = (int(low) if low.isdigit() else low) if low else         (original or {}).get("low_space_percent", blank(kind)["low_space_percent"])
     loc["windows_server"] = schema(kind).windows_option and form.get("windows_server") == "on"
+    kept = []                                   # los secretos que venían en blanco: se reusa el guardado
     for option in schema(kind).options:
         if option.kind == "bool":
             loc[option.name] = form.get(option.name) == "on"
@@ -69,18 +72,19 @@ def from_form(form: dict, original: dict | None) -> dict:
             loc[option.name] = str(form.get(option.name, "")).strip()
         if option.secret and not loc[option.name] and original:
             loc[option.name] = original.get(option.name, "")
-    _check_kept_secrets(kind, loc, original)
+            if loc[option.name]:
+                kept.append(option)
+    _check_kept_secrets(kind, loc, original, kept)
     return loc
 
 
-def _check_kept_secrets(kind: str, loc: dict, original: dict | None) -> None:
-    """Un secreto que se reusa (vacío en el formulario) solo va al mismo destino que antes."""
-    if not original:
+def _check_kept_secrets(kind: str, loc: dict, original: dict | None, kept: list) -> None:
+    """Un secreto que se reusa (``kept``: vacío en el formulario, no uno escrito otra vez) solo va al mismo destino
+    que antes."""
+    if not original or not kept:
         return
-    options = schema(kind).options
-    moved = [o for o in options if o.kind in DESTINATION_KINDS and not o.secret
-             and str(loc.get(o.name) or "") != str(original.get(o.name) or "")]
-    kept = [o for o in options if o.secret and original.get(o.name) and loc.get(o.name) == original.get(o.name)]
+    moved = [o for o in schema(kind).options if o.kind in DESTINATION_KINDS and not o.secret
+             and _same_form(loc.get(o.name)) != _same_form(original.get(o.name))]
     if moved and kept:
         error = LocationError(_(
             "You changed where it connects (%(changed)s): write %(secrets)s again. The saved one is not sent to "
@@ -88,6 +92,12 @@ def _check_kept_secrets(kind: str, loc: dict, original: dict | None) -> None:
             changed=", ".join(str(o.label) for o in moved), secrets=", ".join(str(o.label) for o in kept)))
         error.location = {**loc, **{o.name: "" for o in kept}}     # lo escrito, para volver a enseñarlo (sin secretos)
         raise error
+
+
+def _same_form(value) -> str:
+    """Para comparar una opción del formulario con la guardada: un interruptor, ``True``/``False``; lo demás, texto
+    (el puerto llega como texto del formulario y guardado como número)."""
+    return str(bool(value)) if isinstance(value, bool) else str(value if value is not None else "")
 
 
 def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict]:
@@ -148,15 +158,20 @@ TESTS_KEY = "location_tests"        # en maintenance_state: la última prueba de
 
 def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
     """Prueba la conexión y cuánto tardó: ``{ok, error, ms, at}`` (lo que se guarda con :func:`note_tests`). Con
-    ``draft`` (algo escrito sin guardar), su cliente se olvida al acabar: no se queda en la caché con sus
-    credenciales, pase o falle."""
+    ``draft`` (algo escrito sin guardar), con un cliente propio que se cierra al acabar: no pasa por la caché (ni
+    se queda en ella con sus credenciales, ni comparte el de otra prueba o una ubicación guardada)."""
     from ...clock import now_iso  # noqa: PLC0415
     start = time.monotonic()
+    client = None
     try:
-        error = test(cfg, loc)
-    finally:
         if draft:
-            backends.forget_client(loc)
+            client = backends.new_client(loc)
+        error = test(cfg, loc, client)
+    except Exception as exc:  # noqa: BLE001 (crear el cliente: una biblioteca que falta, una opción mala…)
+        error = backends.error_text(exc)
+    finally:
+        if client is not None:
+            backends.close_client(client)
     return {"ok": error is None, "error": error, "ms": int((time.monotonic() - start) * 1000), "at": now_iso()}
 
 
@@ -202,10 +217,11 @@ def last_tests(state: dict) -> dict[str, dict]:
     return state.get(TESTS_KEY) or {}
 
 
-def test(cfg: dict, loc: dict) -> str | None:
-    """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien."""
+def test(cfg: dict, loc: dict, client=None) -> str | None:
+    """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien. ``client``: uno propio
+    (:func:`storageweb.core.backends.new_client`) en vez del de la caché."""
     try:
-        backends.backend_for(loc, "", backends.staging_dir(cfg)).check()
+        backends.backend_for(loc, "", backends.staging_dir(cfg), client).check()
     except Exception as exc:  # noqa: BLE001 (red, DNS, certificados…: se muestra tal cual)
         return backends.error_text(exc)
     return None

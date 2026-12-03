@@ -259,3 +259,24 @@ def test_locations_helpers():
     edited = locations.from_form({**form, "server": stored["server"]}, stored)
     assert edited["password"] == "viejo" and edited["name"] == "nas" and edited["label"] == "NAS 2"
     assert locations.from_form({**form, "password": "nuevo"}, stored)["password"] == "nuevo"
+
+
+def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
+    """Probar algo sin guardar usa un cliente propio (no el de la caché, que comparten las ubicaciones guardadas) y lo
+    cierra al acabar; el de SMB es el módulo smbclient, que se comparte por servidor: ese no se cierra."""
+    import types
+
+    closed = []
+
+    class Client:
+        def close(self):
+            closed.append(self)
+
+    monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: Client())
+    backends.clear_clients()
+    loc = {"type": "smb", "server": "srv", "share": "s"}
+    mine = backends.new_client(loc)
+    assert isinstance(mine, Client) and backends._clients == {}               # fuera de la caché
+    backends.close_client(mine)
+    assert closed == [mine]
+    backends.close_client(types.ModuleType("smbclient"))                       # un módulo: no se toca

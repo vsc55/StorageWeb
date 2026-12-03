@@ -440,7 +440,7 @@ def test_try_what_is_written_without_saving(make_app, nas):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     form = {"_csrf": token, "type": "smb", "name": "otro", "label": "Otro", "server": "nas", "share": "files",
-            "path": "sw", "port": "445", "username": "u", "password": "CLAVE"}
+            "path": "sw", "port": "445", "username": "u", "password": "CLAVE", "encrypt": "on"}
     answer = client.post("/admin/storage/try", data=form, headers=headers).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]
     with app.test_request_context():
@@ -488,7 +488,7 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/storage/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     form = {"_csrf": token, "type": "smb", "name": "nas", "original": "nas", "label": "NAS", "server": "nas",
-            "share": "files", "path": "sw", "port": "445", "username": "u", "password": ""}
+            "share": "files", "path": "sw", "port": "445", "username": "u", "password": "", "encrypt": "on"}
     before = set(backends._clients)
     assert client.post("/admin/storage/try", data=form, headers=headers).get_json()["ok"]
     assert set(backends._clients) == before                                    # sin cliente nuevo en la caché
@@ -506,6 +506,14 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     # Otra carpeta del mismo servidor: la guardada vale
     assert "vuelve a escribir" not in client.post("/admin/storage/try", data={**form, "path": "otra"},
                                                   headers=headers).get_json()["message"]
+    # Quitar el cifrado también cuenta (la guardada iría con menos protección)
+    plain = {k: v for k, v in form.items() if k != "encrypt"}
+    weaker = client.post("/admin/storage/try", data=plain, headers=headers).get_json()
+    assert weaker["ok"] is False and "Cifrar" in weaker["message"]
+    # Escribir otra vez la misma contraseña con otro servidor: es una escrita, no la guardada reusada (sin aviso)
+    same = client.post("/admin/storage/try", data={**form, "server": "servidor-mio", "password": "CLAVE"},
+                       headers=headers).get_json()
+    assert "vuelve a escribir" not in same["message"]
 
 
 def test_a_locked_location_is_tested_as_it_is(write_config, nas):

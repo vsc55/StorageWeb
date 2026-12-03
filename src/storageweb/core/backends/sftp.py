@@ -86,6 +86,13 @@ class SFTPSession:
             transport.auth_password(loc.get("username") or "", loc.get("password") or "")
         return transport
 
+    def close(self) -> None:
+        """Cierra la conexión (la de una prueba de algo sin guardar: ``backends.close_client``)."""
+        with self._lock:
+            transport, self._transport = self._transport, None
+        if transport is not None:
+            transport.close()
+
     def sftp(self):
         with self._lock:
             if self._transport is None or not self._transport.is_active():
