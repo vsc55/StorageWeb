@@ -161,6 +161,16 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
 6. **Dependencias**: impórtalas dentro de las funciones (como `providers/entra/msal.py`) y declara un extra opcional en `pyproject.toml`.
 7. **Tests**: `tests/unit/test_auth_methods.py` define dos métodos completos en el propio test (uno de contraseña y uno SSO) y comprueba la configuración, el login, el SSO, los grupos, el Resumen y la página de ajustes.
 
+## Añadir una fuente de datos externa (un proveedor)
+
+Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) vive en **su carpeta** de `src/storageweb/providers/`: sus direcciones, su formato, sus errores y los enlaces a sus páginas. Si el servicio cambia, se arregla ahí y en ningún sitio más; quien lo usa (`core/advisories`, las notificaciones…) solo llama a sus funciones.
+
+1. Crea `providers/mi_fuente/__init__.py` con lo que se puede preguntar, en funciones que **nunca lanzan**: devuelven `{"ok": True, …}` o `{"ok": False, "error": …}`, y quien pregunta decide qué decir de cada error.
+2. **Habla con internet solo por `storageweb.httpclient`**: `fetch_json(url, json=…)` para una fuente de datos (nunca lanza; `not_found`, `http`, `unreachable`, `too_large`, `not_json`), `fetch` si necesitas el código o las cabeceras, `request` si un error HTTP debe ser una excepción. No sigue redirecciones, tiene tiempo máximo y tamaño máximo, usa el TLS de `tls.py` y el proxy del sistema.
+3. **Los enlaces se componen en el proveedor**, con identificadores que se validan (nunca un enlace que venga en la respuesta): `osv.advisory_url`, `osv.cve_url`, `pypi.project_page`.
+4. **Tests**: `tests/helpers.fake_http(monkeypatch, answer)` sustituye el único punto por el que sale todo (`httpclient.transport`); `answer(method, url, body)` devuelve `(código, datos)` o una `HTTPFailure`. Sin él, `tests/conftest.no_internet` contesta «inalcanzable» a todo lo que no sea el propio equipo.
+5. `tests/unit/test_network_boundary.py` falla si un módulo fuera de `httpclient`, `tls`, `siem` y `core/backends/` importa una biblioteca de red (`urllib.request`, `smtplib`, `socket`, `msal`…). Lo que aún no se ha pasado a un proveedor está en su lista `PENDING`, con su fase: al pasarlo, se quita de ahí.
+
 ## Añadir un tipo de almacenamiento externo
 
 Los tipos de ubicación (S3, SMB…) se descubren solos: basta con **un fichero nuevo** en `src/storageweb/core/backends/`, sin tocar el cargador de ajustes, las plantillas ni la documentación generada ([ADR 0014](../arquitectura/decisiones/0014-almacenamiento-externo.md)).

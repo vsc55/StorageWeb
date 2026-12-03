@@ -23,7 +23,7 @@ from importlib import metadata
 from importlib.util import find_spec
 from pathlib import Path
 
-from .. import __version__
+from .. import __version__, versions
 from ..db.connection import available_migrations, db_size
 from ..settings import location_types
 from ..clock import iso_from_ts
@@ -286,12 +286,8 @@ def vendored(vendor_dir: Path) -> list[dict]:
     return out
 
 
-_CANON_RE = re.compile(r"[-_.]+")
-
-
-def canonical(name: str) -> str:
-    """Un nombre de paquete como los compara PEP 503: minúsculas y cada tramo de ``-_.`` un guion."""
-    return _CANON_RE.sub("-", str(name or "").strip()).lower()
+# Un nombre de paquete como los compara PEP 503 (storageweb/versions: también lo usan los proveedores)
+canonical = versions.canonical
 
 
 def installed_packages() -> list[dict]:

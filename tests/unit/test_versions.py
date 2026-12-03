@@ -3,6 +3,7 @@ import pytest
 
 from storageweb import versions
 from storageweb.core import advisories as adv
+from tests.helpers import fake_http
 
 
 @pytest.mark.parametrize("low, high", [("1.0.dev1", "1.0a1"), ("1.0a1", "1.0b2"), ("1.0rc1", "1.0"), ("1.0", "1.0.post1"),
@@ -43,16 +44,16 @@ def test_newest_compatible_respects_what_others_ask(monkeypatch):
     y la 4.0.0 sale aparte con quién la bloquea. Las previas, las retiradas y las de otro Python no cuentan."""
     releases = {"2.8.2": [{"requires_python": ">=2.7"}], "2.9.0.post0": [{"requires_python": ">=2.7"}],
                 "3.0.0rc1": [{}], "2.9.1": [{"yanked": True}], "4.0.0": [{"requires_python": ">=3.9"}]}
-    monkeypatch.setattr(adv, "_get_json", lambda url, timeout, data=None: {
-        "ok": True, "data": {"info": {"version": "4.0.0"}, "releases": releases}})
+    asked = fake_http(monkeypatch, lambda method, url, body: (200, {"info": {"version": "4.0.0"}, "releases": releases}))
     got = adv.latest_version(("PyPI", "python-dateutil"), wanted={"python-dateutil": [("<3.0.0,>=2.1", "botocore")]})
     assert got["latest"] == "2.9.0.post0" and got["newest"] == "4.0.0"
     assert got["blocked"] == [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]
     free = adv.latest_version(("PyPI", "python-dateutil"), wanted={})
     assert free["latest"] == "4.0.0" and "newest" not in free
+    assert asked[0][1] == "https://pypi.org/pypi/python-dateutil/json"          # el proveedor de PyPI
     # Una que exige otro Python
-    monkeypatch.setattr(adv, "_get_json", lambda url, timeout, data=None: {"ok": True, "data": {
-        "info": {"version": "9.0"}, "releases": {"1.0": [{"requires_python": ""}], "9.0": [{"requires_python": ">=3.99"}]}}})
+    fake_http(monkeypatch, lambda method, url, body: (200, {
+        "info": {"version": "9.0"}, "releases": {"1.0": [{"requires_python": ""}], "9.0": [{"requires_python": ">=3.99"}]}}))
     got = adv.latest_version(("PyPI", "algo"), wanted={})
     assert got["latest"] == "1.0" and got["blocked"] == [{"by": "Python", "spec": ">=3.99"}]
 
@@ -64,10 +65,11 @@ def test_constraints_come_from_what_is_installed():
 
 def test_the_cve_of_an_advisory_and_its_record():
     """El CVE de un aviso: el suyo o el primero de sus alias; su ficha, solo para algo con forma de CVE."""
-    assert adv.cve_of("GHSA-abcd-1234", "PYSEC-2024-1", "CVE-2024-12345") == "CVE-2024-12345"
-    assert adv.cve_of("GHSA-abcd-1234") == ""
-    assert adv.cve_url("CVE-2024-12345") == "https://www.cve.org/CVERecord?id=CVE-2024-12345"
-    assert adv.cve_url("javascript:alert(1)") == "" and adv.cve_url("CVE-1") == ""
+    from storageweb.providers import osv
+    assert osv.cve_of("GHSA-abcd-1234", "PYSEC-2024-1", "CVE-2024-12345") == "CVE-2024-12345"
+    assert osv.cve_of("GHSA-abcd-1234") == ""
+    assert osv.cve_url("CVE-2024-12345") == "https://www.cve.org/CVERecord?id=CVE-2024-12345"
+    assert osv.cve_url("javascript:alert(1)") == "" and osv.cve_url("CVE-1") == ""
 
 
 def test_required_by_names_who_asks_for_each_package():

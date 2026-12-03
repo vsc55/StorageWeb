@@ -414,6 +414,7 @@ def _with_fake_vulns(result: dict) -> dict:
     """Una copia de un resultado de la comprobación con vulnerabilidades (``SIM-…``, con su CVE) y versiones nuevas
     inventadas, cada cosa en varias bibliotecas de orígenes distintos, y sus cifras rehechas (``advisories.totals``)."""
     from ..core import advisories  # noqa: PLC0415
+    from ..providers import osv  # noqa: PLC0415
     rows = [dict(r, vulns=list(r.get("vulns") or [])) for r in result.get("rows") or []]
     chosen = _pick(rows, [])
     # Versiones nuevas en otras (con la página de esa versión, como las de verdad)
@@ -425,7 +426,7 @@ def _with_fake_vulns(result: dict) -> dict:
         severity, score = _SIM_GRADES[n % len(_SIM_GRADES)]
         cve = f"CVE-2026-9{n:04d}"
         row["vulns"].append({"id": f"SIM-2026-{n + 1:04d}", "url": "https://osv.dev/", "aliases": [cve],
-                             "cve": cve, "cve_url": advisories.cve_url(cve),
+                             "cve": cve, "cve_url": osv.cve_url(cve),
                              "severity": severity, "score": score, "published": True,
                              "summary": "Vulnerabilidad simulada (herramientas de desarrollo)"})
         row["risk"] = advisories.RATINGS.index(severity) * 1000 + len(row["vulns"])

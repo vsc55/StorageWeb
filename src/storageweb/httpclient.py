@@ -1,57 +1,150 @@
-"""Peticiones HTTP salientes, sin dependencias: nunca siguen redirecciones, esperan como mucho :data:`TIMEOUT` y usan
-el TLS de :mod:`storageweb.tls`. Las usan los canales de las notificaciones (Teams, el webhook) y el proveedor de
-Telegram. Un fallo es :class:`HTTPFailure`, con un motivo que no lleva la dirección (puede llevar un token: la de
-Telegram lo lleva en la ruta), solo su servidor.
+"""Peticiones HTTP salientes: el ÚNICO sitio por el que StorageWeb habla con un servicio de internet (los proveedores
+de ``storageweb/providers`` y los canales de aviso). Sin dependencias.
+
+* **Nunca siguen redirecciones**: un cuerpo, una firma o un token no acaban en otra dirección (llega su código).
+* Esperan como mucho :data:`TIMEOUT` y leen como mucho ``max_bytes`` (un documento mayor es un fallo, no uno cortado).
+* Usan el TLS de :mod:`storageweb.tls` (``verify=False``: un servidor interno con certificado propio, lo elige el
+  administrador) y el proxy del sistema (``HTTPS_PROXY``, como cualquier programa).
+* Un fallo es :class:`HTTPFailure`, con un motivo que no lleva la dirección entera (puede llevar un token: la de
+  Telegram lo lleva en la ruta), solo su servidor.
+
+Tres formas de pedir, según lo que necesite quien pregunta:
+
+* :func:`fetch` — la respuesta tal cual (:class:`Response`: código, cabeceras, cuerpo); solo lanza si no hubo respuesta.
+* :func:`request` — el cuerpo, o :class:`HTTPFailure` también con un error HTTP (los canales de aviso, Telegram).
+* :func:`fetch_json` — para las fuentes de datos (OSV.dev, PyPI, npm…): nunca lanza; ``{"ok": True, "data": …}`` o
+  ``{"ok": False, "error": not_found|http|unreachable|too_large|not_json}``.
+
+Todas pasan por :data:`transport`: las pruebas lo sustituyen (``tests/helpers.fake_http``) y ninguna sale a internet.
 """
 from __future__ import annotations
 
-import json
+import json as jsonlib
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
+from dataclasses import dataclass, field
 
 from . import __version__
 from .tls import NoRedirect, client_context
 
 TIMEOUT = 15.0
+# Lo más que se lee de una respuesta: el documento de PyPI de un proyecto lleva TODAS sus versiones y ficheros (el de
+# cryptography pasa de 3 MB)
+MAX_BODY = 16 << 20
 
 
 class HTTPFailure(Exception):
     """No se pudo: el texto es el motivo (código y lo que dijo el servidor, o por qué no se llegó), sin secretos."""
 
 
-def request(url: str, *, body: bytes | None = None, headers: dict | None = None, verify: bool = True,
-            timeout: float = TIMEOUT) -> bytes:
-    """GET (sin ``body``) o POST de JSON (con él) a ``url``; devuelve el cuerpo de la respuesta. Un error HTTP lleva
-    lo que dijo el servidor (``description`` o ``error.message`` si es JSON, como las API de Telegram)."""
-    if not url.lower().startswith(("https://", "http://")):
-        raise HTTPFailure("the address must start with https://")
-    base = {"User-Agent": f"StorageWeb/{__version__}"}
-    if body is not None:
-        base["Content-Type"] = "application/json; charset=utf-8"
-    req = urllib.request.Request(url, data=body, method="POST" if body is not None else "GET",
-                                 headers={**base, **(headers or {})})
+class TooLarge(HTTPFailure):
+    """La respuesta pasaba de ``max_bytes``: no se usa un documento cortado."""
+
+
+@dataclass(frozen=True)
+class Response:
+    """Lo que contestó el servidor (también un 4xx/5xx: quien pregunta decide qué hacer con él)."""
+    status: int
+    body: bytes = b""
+    headers: dict = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return 200 <= self.status < 300
+
+    def json(self):
+        """El cuerpo como JSON (``ValueError`` si no lo es)."""
+        return jsonlib.loads(self.body.decode("utf-8", errors="replace"))
+
+    def detail(self) -> str:
+        """Lo que dijo el servidor de un error, en corto: ``description`` o ``error.message`` si es JSON (las API de
+        Telegram o Microsoft), si no el principio del texto."""
+        text = self.body[:2000].decode("utf-8", "replace").strip()
+        try:
+            data = jsonlib.loads(text)
+        except ValueError:
+            return text[:300]
+        if isinstance(data, dict):
+            error = data.get("error")
+            found = data.get("description") or (error.get("message") if isinstance(error, dict) else None)
+            if found:
+                return str(found)[:300]
+        return text[:300]
+
+
+def _urllib(method: str, url: str, headers: dict, data: bytes | None, timeout: float, verify: bool,
+            max_bytes: int) -> Response:
+    """El transporte de verdad (``urllib``): sin redirecciones, con el TLS de siempre y el proxy del sistema. Lee un
+    byte más que ``max_bytes``: llegar a él se detecta en vez de devolver un documento cortado."""
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=client_context(verify)))
     try:
         with opener.open(req, timeout=timeout) as answer:
-            return answer.read()
+            return Response(answer.status, answer.read(max_bytes + 1), dict(answer.headers))
     except urllib.error.HTTPError as exc:
-        detail = _detail(exc)
-        raise HTTPFailure(f"HTTP {exc.code}" + (f": {detail}" if detail else "")) from exc
+        return Response(exc.code, exc.read(max_bytes + 1) if exc.fp else b"", dict(exc.headers or {}))
     except (urllib.error.URLError, OSError, ssl.SSLError) as exc:
         reason = getattr(exc, "reason", None) or exc
-        raise HTTPFailure(f"{urllib.request.urlparse(url).hostname}: {reason}") from exc
+        raise HTTPFailure(f"{urllib.parse.urlsplit(url).hostname}: {reason}") from exc
 
 
-def _detail(exc: urllib.error.HTTPError) -> str:
-    text = exc.read(2000).decode("utf-8", "replace").strip()
+# El transporte: ``transport(method, url, headers, data, timeout, verify, max_bytes) -> Response`` (o HTTPFailure si
+# no hubo respuesta). Las pruebas lo cambian; nada más lo toca
+transport = _urllib
+
+
+def fetch(url: str, *, method: str | None = None, body: bytes | None = None, json=None, form: dict | None = None,
+          headers: dict | None = None, verify: bool = True, timeout: float = TIMEOUT,
+          max_bytes: int = MAX_BODY) -> Response:
+    """Una petición a ``url`` (``http(s)://``). ``json`` o ``form`` la hacen POST con ese cuerpo (o ``body``, ya
+    hecho); ``method`` la cambia (``PATCH``, ``DELETE``…). Devuelve la respuesta, también un error HTTP; solo lanza
+    :class:`HTTPFailure` si no hubo respuesta (sin red, sin nombre, tiempo agotado, TLS) o era mayor que ``max_bytes``."""
+    if not url.lower().startswith(("https://", "http://")):
+        raise HTTPFailure("the address must start with https://")
+    base = {"User-Agent": f"StorageWeb/{__version__}"}
+    if json is not None:
+        body = jsonlib.dumps(json).encode("utf-8")
+        base["Content-Type"] = "application/json; charset=utf-8"
+    elif form is not None:
+        body = urllib.parse.urlencode(form).encode("ascii")
+        base["Content-Type"] = "application/x-www-form-urlencoded"
+    elif body is not None:
+        base["Content-Type"] = "application/json; charset=utf-8"
+    answer = transport(method or ("POST" if body is not None else "GET"), url, {**base, **(headers or {})}, body,
+                       timeout, verify, max_bytes)
+    if len(answer.body) > max_bytes:
+        raise TooLarge(f"{urllib.parse.urlsplit(url).hostname}: the answer is too large")
+    return answer
+
+
+def request(url: str, *, body: bytes | None = None, headers: dict | None = None, verify: bool = True,
+            timeout: float = TIMEOUT) -> bytes:
+    """GET (sin ``body``) o POST de JSON (con él) a ``url``; devuelve el cuerpo de la respuesta. Un error HTTP es
+    :class:`HTTPFailure` con lo que dijo el servidor (:meth:`Response.detail`)."""
+    answer = fetch(url, body=body, headers=headers, verify=verify, timeout=timeout)
+    if not answer.ok:
+        detail = answer.detail()
+        raise HTTPFailure(f"HTTP {answer.status}" + (f": {detail}" if detail else ""))
+    return answer.body
+
+
+def fetch_json(url: str, *, json=None, headers: dict | None = None, timeout: float = TIMEOUT,
+               max_bytes: int = MAX_BODY) -> dict:
+    """Para las fuentes de datos: GET (o POST de ``json``) que pide JSON y nunca lanza. ``{"ok": True, "data": …}``
+    o ``{"ok": False, "error": …}`` (``not_found``, ``http`` con ``status``, ``unreachable`` con ``detail``,
+    ``too_large``, ``not_json``): quien pregunta decide qué decir de cada uno."""
     try:
-        data = json.loads(text)
+        answer = fetch(url, json=json, headers={"Accept": "application/json", **(headers or {})}, timeout=timeout,
+                       max_bytes=max_bytes)
+    except TooLarge:
+        return {"ok": False, "error": "too_large"}
+    except HTTPFailure as exc:
+        return {"ok": False, "error": "unreachable", "detail": str(exc)[:200]}
+    if not answer.ok:
+        return {"ok": False, "error": "not_found" if answer.status == 404 else "http", "status": answer.status}
+    try:
+        return {"ok": True, "data": answer.json()}
     except ValueError:
-        return text[:300]
-    if isinstance(data, dict):
-        error = data.get("error")
-        found = data.get("description") or (error.get("message") if isinstance(error, dict) else None)
-        if found:
-            return str(found)[:300]
-    return text[:300]
+        return {"ok": False, "error": "not_json"}

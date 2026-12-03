@@ -26,6 +26,15 @@ _INF = float("inf")
 _CLAUSE_RE = re.compile(r"^\s*(~=|===|==|!=|<=|>=|<|>)\s*([^\s,]+)\s*$")
 
 
+_CANON_RE = re.compile(r"[-_.]+")
+
+
+def canonical(name: str) -> str:
+    """Un nombre de paquete como los compara PEP 503: minúsculas y cada tramo de ``-_.`` un guion (también como lo
+    sirve PyPI sin redirigir)."""
+    return _CANON_RE.sub("-", str(name or "").strip()).lower()
+
+
 def _parts(value: str):
     m = _VERSION_RE.match(str(value or ""))
     if not m:

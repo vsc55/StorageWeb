@@ -359,3 +359,26 @@ def page_form(client, url: str) -> dict:
     reader.feed(client.get(url).get_data(as_text=True))
     assert reader.data, f"{url} no tiene formulario de ajustes"
     return reader.data
+
+
+def fake_http(monkeypatch, answer):
+    """La red de las pruebas, en su único punto (``storageweb.httpclient.transport``): ``answer(method, url, body)``
+    devuelve ``(código, datos)`` — un dict o una lista se mandan como JSON, unos bytes tal cual — o una excepción
+    (``HTTPFailure``: no hubo respuesta). Devuelve la lista de lo pedido, ``(method, url, body)``."""
+    import json
+
+    from storageweb import httpclient
+
+    asked = []
+
+    def transport(method, url, headers, data, timeout, verify, max_bytes):
+        asked.append((method, url, data))
+        got = answer(method, url, data)
+        if isinstance(got, Exception):
+            raise got
+        status, payload = got
+        body = payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
+        return httpclient.Response(status, body, {})
+
+    monkeypatch.setattr(httpclient, "transport", transport)
+    return asked

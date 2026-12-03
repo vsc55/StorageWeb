@@ -7,6 +7,8 @@ import json
 import pytest
 
 from storageweb.core import advisories as adv
+from storageweb.providers import npm, osv, pypi
+from tests.helpers import fake_http
 
 
 @pytest.mark.parametrize("vector, score", [
@@ -22,19 +24,19 @@ from storageweb.core import advisories as adv
     ("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", 7.5),
 ])
 def test_cvss_scores_as_the_specification_says(vector, score):
-    assert adv.cvss_score(vector) == score
+    assert osv.cvss_score(vector) == score
 
 
 @pytest.mark.parametrize("vector", ["CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P", "CVSS:3.1/AV:N/AC:L",
                                     "CVSS:3.1/AV:Z/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "nada", "", None])
 def test_what_is_not_a_vector_scores_nothing(vector):
-    assert adv.cvss_score(vector) is None
+    assert osv.cvss_score(vector) is None
 
 
 @pytest.mark.parametrize("score, band", [(0.0, "none"), (3.9, "low"), (4.0, "moderate"), (7.0, "high"),
                                          (9.0, "critical"), (None, "")])
 def test_bands(score, band):
-    assert adv.rating_of(score) == band
+    assert osv.rating_of(score) == band
 
 
 def test_versions_compare_and_unknown_is_not_a_verdict():
@@ -43,8 +45,8 @@ def test_versions_compare_and_unknown_is_not_a_verdict():
 
 
 def test_links_are_built_here():
-    assert adv.advisory_url("GHSA-abcd-1234") == "https://osv.dev/vulnerability/GHSA-abcd-1234"
-    assert adv.advisory_url("javascript:alert(1)") == "" and adv.advisory_url("../x") == ""
+    assert osv.advisory_url("GHSA-abcd-1234") == "https://osv.dev/vulnerability/GHSA-abcd-1234"
+    assert osv.advisory_url("javascript:alert(1)") == "" and osv.advisory_url("../x") == ""
     assert adv.project_url("npm", "mermaid", "12.3.0") == "https://www.npmjs.com/package/mermaid/v/12.3.0"
     assert adv.latest_version(("PyPI", "../../etc"))["error"] == "bad_name"
 
@@ -58,32 +60,32 @@ def test_aliases_count_once():
 
 @pytest.fixture
 def network(monkeypatch):
-    """Respuestas por URL; lo que no está, inalcanzable."""
+    """Respuestas por URL (en el transporte de storageweb.httpclient: lo que usan los proveedores); lo que no está,
+    inalcanzable."""
+    from storageweb.httpclient import HTTPFailure
     answers: dict = {}
     asked: list = []
 
-    def fake(url, timeout, data=None):
-        asked.append((url, json.loads(data) if data else None))
+    def answer(method, url, body):
+        asked.append((url, json.loads(body) if body else None))
         got = answers.get(url)
-        if got is None:
-            return {"ok": False, "error": "unreachable"}
-        return got(data) if callable(got) else {"ok": True, "data": got}
+        return HTTPFailure("unreachable") if got is None else (200, got)
 
-    monkeypatch.setattr(adv, "_get_json", fake)
+    fake_http(monkeypatch, answer)
     return answers, asked
 
 
 def test_full_check(network):
     answers, asked = network
-    answers[adv.PYPI_URL.format(name="flask")] = {"info": {"version": "3.2.0"}}
-    answers[adv.PYPI_URL.format(name="waitress")] = {"info": {"version": "3.0.2"}}
-    answers[adv.NPM_URL.format(name="mermaid")] = {"version": "12.3.0"}
-    answers[adv.OSV_BATCH_URL] = {"results": [{"vulns": [{"id": "GHSA-aaaa-1111"}, {"id": "PYSEC-2026-1"}]},
+    answers[pypi.JSON_URL.format(name="flask")] = {"info": {"version": "3.2.0"}}
+    answers[pypi.JSON_URL.format(name="waitress")] = {"info": {"version": "3.0.2"}}
+    answers[npm.LATEST_URL.format(name="mermaid")] = {"version": "12.3.0"}
+    answers[osv.BATCH_URL] = {"results": [{"vulns": [{"id": "GHSA-aaaa-1111"}, {"id": "PYSEC-2026-1"}]},
                                               {}, {"vulns": [{"id": "<script>"}]}]}
-    answers[adv.OSV_VULN_API.format(vid="GHSA-aaaa-1111")] = {
+    answers[osv.VULN_API.format(vid="GHSA-aaaa-1111")] = {
         "aliases": ["PYSEC-2026-1"], "summary": "Algo grave", "database_specific": {"severity": "HIGH"},
         "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]}
-    answers[adv.OSV_VULN_API.format(vid="PYSEC-2026-1")] = {"aliases": ["GHSA-aaaa-1111"]}
+    answers[osv.VULN_API.format(vid="PYSEC-2026-1")] = {"aliases": ["GHSA-aaaa-1111"]}
     rows = [{"name": "flask", "installed": "3.1.0", "ecosystem": "PyPI", "group": "required"},
             {"name": "waitress", "installed": "3.0.2", "ecosystem": "PyPI", "group": "required"},
             {"name": "mermaid", "installed": "12.3.0", "ecosystem": "npm", "group": "javascript"},
@@ -99,7 +101,7 @@ def test_full_check(network):
     assert mermaid["vulns"] == [] and mermaid["state"] == "current"         # «<script>» no es un identificador
     assert (flask["kind"], mermaid["kind"]) == ("Python", "JavaScript")     # la columna Tipo
     assert result["vuln_total"] == 1 and result["vuln_packages"] == 1 and result["worst"] == "high"
-    batch = next(body for url, body in asked if url == adv.OSV_BATCH_URL)
+    batch = next(body for url, body in asked if url == osv.BATCH_URL)
     assert {"package": {"name": "mermaid", "ecosystem": "npm"}, "version": "12.3.0"} in batch["queries"]
 
 
@@ -109,7 +111,7 @@ def test_osv_down_or_answering_the_wrong_length(network):
     result = adv.check(rows)                                     # nada contesta: valores, no excepciones
     assert not result["vulns_ok"] and result["vulns_error"] == "unreachable" and result["vuln_total"] == 0
     assert result["rows"][0]["state"] == "unknown" and result["rows"][0]["error"] == "unreachable"
-    answers[adv.OSV_BATCH_URL] = {"results": []}
+    answers[osv.BATCH_URL] = {"results": []}
     assert adv.check(rows)["vulns_error"] == "length_mismatch"
 
 

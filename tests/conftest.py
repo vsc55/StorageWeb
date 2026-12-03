@@ -43,10 +43,20 @@ def no_leftover_connect():
 
 @pytest.fixture(autouse=True)
 def no_internet(monkeypatch):
-    """Las consultas de core/advisories (PyPI, npm, OSV.dev) no salen nunca de los tests: contestan «inalcanzable»
-    salvo que un test ponga sus respuestas (tests/unit/test_advisories.py)."""
-    from storageweb.core import advisories
-    monkeypatch.setattr(advisories, "_get_json", lambda url, timeout, data=None: {"ok": False, "error": "unreachable"})
+    """Nada sale a internet desde los tests: lo que pasa por ``storageweb.httpclient`` (los proveedores: OSV.dev, PyPI,
+    npm, Telegram…, y los canales de aviso) contesta «inalcanzable», salvo al propio equipo (un servidor de prueba) o
+    lo que un test ponga con ``tests/helpers.fake_http``."""
+    import urllib.parse
+
+    from storageweb import httpclient
+    real = httpclient.transport
+
+    def offline(method, url, headers, data, timeout, verify, max_bytes):
+        if urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1"):
+            return real(method, url, headers, data, timeout, verify, max_bytes)
+        raise httpclient.HTTPFailure(f"{urllib.parse.urlsplit(url).hostname}: no internet in the tests")
+
+    monkeypatch.setattr(httpclient, "transport", offline)
 
 
 @pytest.fixture

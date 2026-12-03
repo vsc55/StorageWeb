@@ -12,9 +12,11 @@ Lo único de *Sistema → Información* que sale a internet, así que:
 * **La lista la hace el servidor** (lo instalado y las bibliotecas de JavaScript copiadas), nunca la petición: si el
   navegador pudiera nombrar los paquetes, StorageWeb preguntaría a un servicio externo lo que otro quisiera.
 
-**Dos fuentes.** OSV.dev contesta las vulnerabilidades de todo en UNA petición (y luego una por aviso distinto, para
-saber lo grave que es); la versión más nueva es una petición pequeña por paquete a PyPI o a npm, en un grupo
-pequeño. Por eso la mitad de las vulnerabilidades sigue funcionando donde pypi.org está bloqueado.
+**Dos fuentes**, cada una su proveedor (``storageweb/providers``: lo de hablar con ellas, sus direcciones y su
+formato, está allí; aquí, la comprobación). OSV.dev (``providers/osv``) contesta las vulnerabilidades de todo en UNA
+petición (y luego una por aviso distinto, para saber lo grave que es); la versión más nueva es una petición pequeña
+por paquete a PyPI o a npm (``providers/pypi``, ``providers/npm``), en un grupo pequeño. Por eso la mitad de las
+vulnerabilidades sigue funcionando donde pypi.org está bloqueado.
 
 Las gravedades no son opinión de StorageWeb: la publicada por la base de datos o, si solo hay un vector CVSS 3.x, la
 puntuación base que define su especificación.
@@ -22,21 +24,18 @@ puntuación base que define su especificación.
 from __future__ import annotations
 
 import concurrent.futures
-import json
 import logging
 import re
 import threading
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 import functools
-import sys
 from importlib import metadata
 
 from .. import __version__, versions
 from ..db import connect
+from ..providers import npm, osv, pypi
+from ..providers.osv import RATINGS
 from ..db.repositories import audit
 from ..i18n import N_, _, ngettext, _l
 from . import diagnostics, maintenance
@@ -48,160 +47,22 @@ _log = logging.getLogger(__name__)
 # Las bibliotecas de JavaScript copiadas (tools/vendor.py): una ruta del paquete, no un import de la capa web
 VENDOR_DIR = Path(__file__).resolve().parents[1] / "web" / "static" / "vendor"
 
-# Solo por HTTPS: estas respuestas deciden qué se actualiza, y una petición degradada la contesta otro
-PYPI_URL = "https://pypi.org/pypi/{name}/json"
-NPM_URL = "https://registry.npmjs.org/{name}/latest"
-OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch"
-OSV_VULN_API = "https://api.osv.dev/v1/vulns/{vid}"
-OSV_VULN_URL = "https://osv.dev/vulnerability/{vid}"
-CVE_URL = "https://www.cve.org/CVERecord?id={cve}"
-PROJECT_URLS = {"PyPI": "https://pypi.org/project/{name}/{version}/",
-                "npm": "https://www.npmjs.com/package/{name}/v/{version}"}
-ECOSYSTEMS = ("PyPI", "npm")
+# Quién dice la versión más nueva de cada ecosistema (el mismo ``newest``/``project_page`` en cada proveedor)
+SOURCES = {"PyPI": pypi, "npm": npm}
+ECOSYSTEMS = tuple(SOURCES)
 
 TIMEOUT = 6.0
-# El documento de PyPI de un proyecto lleva TODAS sus versiones y ficheros: el de cryptography pasa de 3 MB
-MAX_BODY = 16 << 20
 WORKERS = 8           # pocas conexiones a la vez: un proxy de empresa no tiene por qué ver un abanico
 MAX_DETAILS = 60      # avisos distintos de los que se pide el detalle (más, y la columna no es lo primero)
 STATE_KEY = "advisories"     # en maintenance_state: la última comprobación, para la página y el Resumen
 
-_NAME_RE = re.compile(r"^(@[a-z0-9][a-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{2,63}$")
-_CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 _NUM_RE = re.compile(r"\d+")
 
 
-def _headers() -> dict:
-    # Un servicio que limita por cliente quiere saber quién pregunta: la petición anónima es la primera que frena
-    return {"Accept": "application/json", "User-Agent": f"StorageWeb/{__version__} (diagnostics)"}
-
-
-def _get_json(url: str, timeout: float, data: bytes | None = None) -> dict:
-    """GET (o POST con ``data``) a una URL fija de arriba; ``{"ok": False, "error": …}`` en vez de lanzar."""
-    headers = {**_headers(), **({"Content-Type": "application/json"} if data is not None else {})}
-    req = urllib.request.Request(url, data=data, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:      # noqa: S310 (solo https, URLs fijas)
-            # Un byte más que el límite: llegar a él se DETECTA en vez de leer un documento cortado
-            body = resp.read(MAX_BODY + 1)
-    except urllib.error.HTTPError as exc:
-        return {"ok": False, "error": "not_found" if exc.code == 404 else "http", "status": int(exc.code)}
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        return {"ok": False, "error": "unreachable", "detail": str(exc)[:200]}
-    if len(body) > MAX_BODY:
-        return {"ok": False, "error": "too_large"}
-    try:
-        return {"ok": True, "data": json.loads(body.decode("utf-8", errors="replace"))}
-    except ValueError:
-        return {"ok": False, "error": "not_json"}
-
-
 def project_url(ecosystem: str, name: str, version: str) -> str:
-    """La página de esa versión en PyPI o npm. Se compone aquí: nunca un enlace que venga en la respuesta."""
-    template = PROJECT_URLS.get(ecosystem)
-    return template.format(name=name, version=version) if template and name and version else ""
-
-
-def cve_of(*names) -> str:
-    """El primer CVE entre los nombres de un aviso (el suyo y sus alias), o ``""``."""
-    return next((str(n) for n in names if _CVE_RE.match(str(n or ""))), "")
-
-
-def cve_url(cve: str) -> str:
-    """La ficha del CVE (cve.org). Se compone aquí y solo para un identificador con forma de CVE."""
-    return CVE_URL.format(cve=cve) if _CVE_RE.match(str(cve or "")) else ""
-
-
-def advisory_url(vid: str) -> str:
-    """Dónde se lee un aviso (osv.dev), o ``""`` si el identificador no lo parece."""
-    return OSV_VULN_URL.format(vid=vid) if _ID_RE.match(str(vid or "")) else ""
-
-
-# --------------------------------------------------------------------------- gravedad (CVSS 3.x)
-
-_CVSS_W = {
-    "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2},
-    "AC": {"L": 0.77, "H": 0.44},
-    "UI": {"N": 0.85, "R": 0.62},
-    "C": {"H": 0.56, "L": 0.22, "N": 0.0},
-    "I": {"H": 0.56, "L": 0.22, "N": 0.0},
-    "A": {"H": 0.56, "L": 0.22, "N": 0.0},
-}
-# Los privilegios dependen del alcance: con el alcance cambiado valían más
-_CVSS_PR = {False: {"N": 0.85, "L": 0.62, "H": 0.27}, True: {"N": 0.85, "L": 0.68, "H": 0.50}}
-RATINGS = ("none", "low", "moderate", "high", "critical")
-
-
-def _roundup(value: float) -> float:
-    """Un decimal, siempre hacia arriba: el redondeo de la especificación, sobre enteros (``math.ceil(x * 10) / 10``
-    discrepa de las puntuaciones publicadas cuando el producto se queda un pelo por debajo de una décima)."""
-    scaled = int(round(value * 100000))
-    if scaled % 10000 == 0:
-        return scaled / 100000.0
-    return (scaled // 10000 + 1) / 10.0
-
-
-def cvss_score(vector: str) -> float | None:
-    """La puntuación base CVSS 3.x de un vector, o ``None`` si no lo es (desconocido no es 0.0: cero es la de una
-    vulnerabilidad sin impacto)."""
-    text = str(vector or "")
-    if not text.upper().startswith("CVSS:3"):
-        return None
-    parts = {}
-    for chunk in text.split("/")[1:]:
-        key, _sep, val = chunk.partition(":")
-        parts[key.strip().upper()] = val.strip().upper()
-    try:
-        changed = parts["S"] == "C"
-        av, ac, ui = _CVSS_W["AV"][parts["AV"]], _CVSS_W["AC"][parts["AC"]], _CVSS_W["UI"][parts["UI"]]
-        pr = _CVSS_PR[changed][parts["PR"]]
-        conf, integ, avail = _CVSS_W["C"][parts["C"]], _CVSS_W["I"][parts["I"]], _CVSS_W["A"][parts["A"]]
-    except KeyError:
-        return None
-    iss = 1.0 - ((1.0 - conf) * (1.0 - integ) * (1.0 - avail))
-    impact = 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15 if changed else 6.42 * iss
-    if impact <= 0:
-        return 0.0
-    total = impact + 8.22 * av * ac * pr * ui
-    return _roundup(min(total * 1.08 if changed else total, 10.0))
-
-
-def rating_of(score: float | None) -> str:
-    if score is None:
-        return ""
-    if score <= 0:
-        return "none"
-    if score < 4.0:
-        return "low"
-    if score < 7.0:
-        return "moderate"
-    return "high" if score < 9.0 else "critical"
-
-
-def _published_rating(record: dict) -> str:
-    """La gravedad que publicó la propia base de datos (los avisos de GitHub la llevan; los PYSEC, no)."""
-    raw = str(((record or {}).get("database_specific") or {}).get("severity") or "").lower()
-    return "moderate" if raw == "medium" else (raw if raw in RATINGS else "")
-
-
-def advisory_details(vid: str, timeout: float = TIMEOUT) -> dict:
-    """Lo grave que es un aviso y de qué trata, de su propio registro. Nunca lanza."""
-    if not advisory_url(vid):
-        return {"ok": False, "error": "bad_id"}
-    got = _get_json(OSV_VULN_API.format(vid=vid), timeout)
-    if not got["ok"]:
-        return got
-    record = got["data"] if isinstance(got["data"], dict) else {}
-    score, vector = None, ""
-    for entry in record.get("severity") or []:
-        value = cvss_score(entry.get("score")) if isinstance(entry, dict) else None
-        if value is not None and (score is None or value > score):
-            score, vector = value, str(entry.get("score") or "")
-    published = _published_rating(record)
-    return {"ok": True, "aliases": [str(a) for a in (record.get("aliases") or []) if a],
-            "severity": published or rating_of(score), "published": bool(published), "score": score,
-            "vector": vector, "summary": str(record.get("summary") or "")[:300]}
+    """La página de esa versión (sus novedades): la compone el proveedor de su ecosistema."""
+    source = SOURCES.get(ecosystem)
+    return source.project_page(name, version) if source and version else ""
 
 
 def _pool(fn, items, timeout: float, on_each=None) -> dict:
@@ -289,88 +150,24 @@ def required_by() -> dict[str, list[str]]:
     return {name: sorted(names, key=str.lower) for name, names in out.items()}
 
 
-def _requires_python_ok(files: list) -> bool:
-    """Si alguno de los archivos de una versión se puede instalar con este Python (``requires_python``)."""
-    here = "%d.%d.%d" % sys.version_info[:3]
-    return any(versions.satisfies(here, str(f.get("requires_python") or "")) for f in files)
-
-
-def _compatible(releases: dict, wanted: list[tuple[str, str]]) -> str:
-    """La versión más nueva de ``releases`` (lo de PyPI) que se podría instalar: final (ni previa ni de desarrollo),
-    no retirada, para este Python y que cumple todo lo que piden los demás."""
-    best, best_key = "", None
-    for version, files in (releases or {}).items():
-        if not files or versions.is_prerelease(version):
-            continue
-        usable = [f for f in files if isinstance(f, dict) and not f.get("yanked")]
-        if not usable or not _requires_python_ok(usable):
-            continue
-        if not all(versions.satisfies(version, spec) for spec, _by in wanted):
-            continue
-        k = versions.key(version)
-        if k is not None and (best_key is None or k > best_key):
-            best, best_key = version, k
-    return best
-
-
 def latest_version(pin: tuple[str, str], timeout: float = TIMEOUT,
                    wanted: dict[str, list[tuple[str, str]]] | None = None) -> dict:
     """La versión más nueva de ``(ecosistema, nombre)`` que se podría instalar aquí (``latest``) y, si la última
-    publicada no lo es, cuál es (``newest``) y por qué (``blocked``: lo que piden los otros paquetes, o el Python
-    que exige). ``wanted``: :func:`constraints` (en npm no hay)."""
+    publicada no lo es, cuál es (``newest``) y por qué (``blocked``). La pregunta el proveedor de su ecosistema;
+    ``wanted``: :func:`constraints` (lo que piden los instalados; en npm no hay)."""
     ecosystem, name = pin
-    if ecosystem not in ECOSYSTEMS or not _NAME_RE.match(str(name or "")):
+    source = SOURCES.get(ecosystem)
+    if source is None:
         return {"ok": False, "error": "bad_name"}
-    if ecosystem != "PyPI":
-        got = _get_json(NPM_URL.format(name=urllib.parse.quote(name, safe="@")), timeout)
-        if not got["ok"]:
-            return got
-        return {"ok": True, "latest": str((got.get("data") or {}).get("version") or "")}
-    got = _get_json(PYPI_URL.format(name=name), timeout)
-    if not got["ok"]:
-        return got
-    data = got.get("data") or {}
-    newest = str((data.get("info") or {}).get("version") or "")
-    releases = data.get("releases") or {}
-    if not releases:
-        return {"ok": True, "latest": newest}
-    rules = (wanted or {}).get(diagnostics.canonical(name), [])
-    compatible = _compatible(releases, rules) or newest
-    out = {"ok": True, "latest": compatible}
-    if newest and compatible != newest and version_key(newest) > version_key(compatible):
-        blocked = [{"by": by, "spec": spec} for spec, by in rules if not versions.satisfies(newest, spec)]
-        files = [f for f in releases.get(newest) or [] if isinstance(f, dict)]
-        if files and not _requires_python_ok(files):
-            blocked.append({"by": "Python", "spec": str(files[0].get("requires_python") or "")})
-        out.update(newest=newest, blocked=blocked)
-    return out
+    return source.newest(name, (wanted or {}).get(diagnostics.canonical(name), []), timeout)
 
 
 # --------------------------------------------------------------------------- vulnerabilidades
 
 def vulnerabilities(rows: list[dict], timeout: float = TIMEOUT) -> dict:
-    """Los avisos conocidos de cada ``(ecosistema, nombre, versión)``, en UNA petición a OSV.dev. Por la terna y
-    no por el nombre: el mismo nombre puede estar en dos ecosistemas."""
-    queries, pins = [], []
-    for row in rows:
-        if not row.get("installed"):
-            continue                        # lo que no está instalado no es vulnerable
-        pins.append((row["ecosystem"], row["name"], row["installed"]))
-        queries.append({"package": {"name": row["name"], "ecosystem": row["ecosystem"]}, "version": row["installed"]})
-    if not queries:
-        return {"ok": True, "by_pin": {}, "asked": 0}
-    got = _get_json(OSV_BATCH_URL, timeout, json.dumps({"queries": queries}).encode())
-    if not got["ok"]:
-        return got
-    results = (got["data"] or {}).get("results") if isinstance(got["data"], dict) else None
-    # La respuesta va en el orden de la pregunta; con otra longitud, emparejar sería nombrar el paquete equivocado
-    if not isinstance(results, list) or len(results) != len(pins):
-        return {"ok": False, "error": "length_mismatch" if isinstance(results, list) else "not_json"}
-    by_pin = {}
-    for pin, res in zip(pins, results):
-        ids = [str(v.get("id") or "") for v in ((res or {}).get("vulns") or []) if isinstance(v, dict)]
-        by_pin[pin] = sorted(i for i in ids if _ID_RE.match(i))   # llegan de la red y acaban en una URL
-    return {"ok": True, "by_pin": by_pin, "asked": len(queries)}
+    """Los avisos conocidos de cada ``(ecosistema, nombre, versión)`` instalada, en UNA petición a OSV.dev (lo que no
+    está instalado no es vulnerable)."""
+    return osv.query([(r["ecosystem"], r["name"], r["installed"]) for r in rows if r.get("installed")], timeout)
 
 
 def collapse_aliases(ids, details: dict) -> dict:
@@ -430,7 +227,7 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
     every_id = sorted({i for ids in by_pin.values() for i in ids})
     wanted = every_id[:MAX_DETAILS]
     report("details", 0, len(wanted))
-    details = _pool(advisory_details, wanted, timeout, on_each=lambda n: report("details", n, len(wanted)))
+    details = _pool(osv.details, wanted, timeout, on_each=lambda n: report("details", n, len(wanted)))
     under = collapse_aliases(every_id, details)
     also: dict = {}
     for vid, keeper in under.items():
@@ -445,9 +242,9 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
         found = []
         for i in kept:
             # Su CVE (si lo tiene: él mismo, uno de los avisos que se juntaron con él o uno de sus alias)
-            cve = cve_of(i, *(also.get(i) or []), *((details.get(i) or {}).get("aliases") or []))
-            found.append({"id": i, "url": advisory_url(i), "aliases": sorted(also.get(i) or []), "cve": cve,
-                          "cve_url": cve_url(cve), **_grade(details.get(i))})
+            cve = osv.cve_of(i, *(also.get(i) or []), *((details.get(i) or {}).get("aliases") or []))
+            found.append({"id": i, "url": osv.advisory_url(i), "aliases": sorted(also.get(i) or []), "cve": cve,
+                          "cve_url": osv.cve_url(cve), **_grade(details.get(i))})
         found.sort(key=lambda v: (-RATINGS.index(v["severity"]) if v["severity"] in RATINGS else 1, v["id"]))
         worst_rank = max((RATINGS.index(v["severity"]) for v in found if v["severity"] in RATINGS), default=0)
         out_rows.append({"name": row["name"], "ecosystem": row["ecosystem"], "group": row.get("group", ""),

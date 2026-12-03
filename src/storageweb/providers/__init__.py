@@ -1,10 +1,20 @@
-"""Proveedores de identidad: un método de inicio de sesión por carpeta, que se descubre solo.
+"""Proveedores: todo lo de hablar con un servicio de fuera, una carpeta por servicio. Si un servicio cambia (una
+dirección, un formato, un error), se arregla en su carpeta y en ningún sitio más. Hablan con internet solo por
+:mod:`storageweb.httpclient` (``tests/unit/test_network_boundary.py`` lo vigila).
+
+**Métodos de inicio de sesión**, uno por carpeta, que se descubren solos:
 
 * ``local/`` — contraseñas de usuarios locales (SQLite)
 * ``pam/``   — usuarios del sistema operativo
 * ``entra/`` — Microsoft Entra ID: SSO (``oauth2`` propio, por defecto, y ``msal``), comprobación,
   directorio de grupos y registro de la aplicación
-* ``telegram/`` — no es un método de inicio de sesión: la API de Telegram (el bot de las notificaciones)
+
+**Fuentes de datos y servicios** (no son métodos de inicio de sesión: funciones que nunca lanzan, ``{"ok", …}``):
+
+* ``osv/``      — OSV.dev: vulnerabilidades conocidas, su gravedad (CVSS) y sus alias (CVE)
+* ``pypi/``     — PyPI: la versión más nueva instalable de un paquete de Python y la página de cada versión
+* ``npm/``      — npm: la versión más nueva de un paquete de JavaScript y la página de cada versión
+* ``telegram/`` — la API de Telegram (el bot de las notificaciones)
 
 Cada carpeta define una subclase de :class:`AuthMethod` (``base.py``) con su configuración.
 :func:`discover` importa el paquete y registra cada una (también su configuración en

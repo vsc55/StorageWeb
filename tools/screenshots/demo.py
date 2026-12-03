@@ -721,29 +721,38 @@ def _fake_advisories(conn) -> None:
     inventadas: la demo no sale del equipo."""
     import urllib.parse
 
+    from storageweb import httpclient, versions
     from storageweb.core import advisories, maintenance
+    from storageweb.providers import osv
 
     # También para la comprobación automática del servidor (dependency_check), que la repite al arrancar
     real_rows = advisories.default_rows
     advisories.default_rows = lambda *args, **kwargs: real_rows(*args, **kwargs) + [FAKE_LIBRARY]
     rows = advisories.default_rows()
-    installed = {r["name"].lower(): r["installed"] for r in rows}
+    installed = {versions.canonical(r["name"]): r["installed"] for r in rows}
 
-    def answer(url, timeout, data=None):
-        if url == advisories.OSV_BATCH_URL:
+    # Lo que contestarían OSV.dev, PyPI y npm, en el único punto por el que salen los proveedores
+    # (storageweb.httpclient.transport); lo demás, al transporte de verdad (que no sale del equipo: _block_outbound)
+    real = httpclient.transport
+    sources = ("api.osv.dev", "pypi.org", "registry.npmjs.org")
+
+    def answer(method, url, headers, data, timeout, verify, max_bytes):
+        if urllib.parse.urlsplit(url).hostname not in sources:
+            return real(method, url, headers, data, timeout, verify, max_bytes)
+        if url == osv.BATCH_URL:
             queries = json.loads(data)["queries"]
-            return {"ok": True, "data": {"results": [
+            payload = {"results": [
                 {"vulns": [{"id": FAKE_ADVISORY["id"]}]} if q["package"]["name"] == FAKE_LIBRARY["name"] else {}
-                for q in queries]}}
-        if url.startswith(advisories.OSV_VULN_API.split("{")[0]):
-            return {"ok": True, "data": FAKE_ADVISORY}
-        name = urllib.parse.unquote(url.rstrip("/").split("/")[-2])      # …/<nombre>/json o …/<nombre>/latest
-        version = "2.6.0" if name == FAKE_LIBRARY["name"] else installed.get(name.lower(), "")
-        if url.startswith("https://pypi.org/"):
-            return {"ok": True, "data": {"info": {"version": version}}}
-        return {"ok": True, "data": {"version": version}}
+                for q in queries]}
+        elif url.startswith(osv.VULN_API.split("{")[0]):
+            payload = FAKE_ADVISORY
+        else:
+            name = urllib.parse.unquote(url.rstrip("/").split("/")[-2])      # …/<nombre>/json o …/<nombre>/latest
+            version = "2.6.0" if name == FAKE_LIBRARY["name"] else installed.get(versions.canonical(name), "")
+            payload = {"info": {"version": version}} if url.startswith("https://pypi.org/") else {"version": version}
+        return httpclient.Response(200, json.dumps(payload).encode("utf-8"))
 
-    advisories._get_json = answer  # noqa: SLF001
+    httpclient.transport = answer
     maintenance.put_state(conn, advisories.STATE_KEY, advisories.check(rows))
     conn.commit()
 
