@@ -6,6 +6,12 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-03
+
+### Notas de actualización
+
+- **Migración 021** (se aplica sola al arrancar): índices de la auditoría por persona, por destino y por acción, para *Mi actividad*. No cambia ningún dato.
+
 ### Añadido
 
 - **Mi actividad** (*Mi perfil*): cada persona ve lo suyo de la auditoría: lo que hizo con archivos, enlaces y su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta, sin decir quién. Arriba, las cifras de la semana, un gráfico por día y el estado de la cuenta (último inicio de sesión, intentos fallidos); filtros por tipo, búsqueda y periodo; vista en tabla o en línea de tiempo por días que junta lo seguido («Subiste 14 archivos»); el detalle de cada entrada en un diálogo (abrir la carpeta, verlo en la papelera) y *Exportar* a CSV o JSON con los filtros puestos (audita `activity_exported`). Se pone al día sola. También como pieza del Inicio. Ajuste `audit.own_activity` (de serie, activado) en *Seguridad → Auditoría*.
