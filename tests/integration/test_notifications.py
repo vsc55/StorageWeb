@@ -22,13 +22,16 @@ def _reset():
 
 @pytest.fixture
 def posted(monkeypatch):
-    """Lo que se habría enviado por HTTP (Teams y webhook)."""
+    """Lo que se habría enviado por HTTP (Teams y webhook), en el punto único de la red (``httpclient.transport``); de
+    las cabeceras, las propias (``X-StorageWeb-*``)."""
+    from storageweb import httpclient
     sent = []
 
-    def fake_post(url, body, headers, verify=True):
-        sent.append({"url": url, "body": body, "headers": headers})
-        return 202
-    monkeypatch.setattr(channels, "_post", fake_post)
+    def transport(method, url, headers, data, timeout, verify, max_bytes):
+        sent.append({"url": url, "body": data,
+                     "headers": {k: v for k, v in headers.items() if k.startswith("X-StorageWeb-")}})
+        return httpclient.Response(202, b"", {})
+    monkeypatch.setattr(httpclient, "transport", transport)
     return sent
 
 

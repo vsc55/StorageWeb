@@ -1,6 +1,7 @@
 """Proveedores: todo lo de hablar con un servicio de fuera, una carpeta por servicio. Si un servicio cambia (una
 dirección, un formato, un error), se arregla en su carpeta y en ningún sitio más. Hablan con internet solo por
-:mod:`storageweb.httpclient` (``tests/unit/test_network_boundary.py`` lo vigila).
+:mod:`storageweb.httpclient` (``tests/unit/test_network_boundary.py`` lo vigila); el correo SMTP, que no es HTTP,
+por ``smtplib`` en su carpeta.
 
 **Métodos de inicio de sesión**, uno por carpeta, que se descubren solos:
 
@@ -16,7 +17,13 @@ dirección, un formato, un error), se arregla en su carpeta y en ningún sitio m
 * ``npm/``      — npm: la versión más nueva de un paquete de JavaScript y la página de cada versión
 * ``hibp/``     — Have I Been Pwned: si una contraseña aparece en filtraciones (k-anonimato)
 * ``wordlists/`` — descargar listas de palabras por HTTPS (la de contraseñas comunes; de serie, SecLists)
-* ``telegram/`` — la API de Telegram (el bot de las notificaciones)
+
+**Canales de las notificaciones** (los usa ``core/notify/channels.py``; lanzan su error con el motivo):
+
+* ``smtp/``     — correo por un servidor SMTP (el de Microsoft 365 es ``entra/mail.py``)
+* ``msteams/``  — Microsoft Teams: una tarjeta adaptativa a un flujo de *Workflows*
+* ``telegram/`` — la API de Telegram (el bot de las notificaciones, el enlace para vincular el de una persona)
+* ``webhook/``  — un POST de JSON propio, firmado con HMAC si hay secreto
 
 Cada carpeta define una subclase de :class:`AuthMethod` (``base.py``) con su configuración.
 :func:`discover` importa el paquete y registra cada una (también su configuración en

@@ -405,7 +405,7 @@ def telegram_link():
         return redirect(back)
     code = secrets.token_urlsafe(16)
     session[LINK_KEY] = {"user": g.user["id"], "code": code, "until": time.time() + LINK_SECONDS,
-                         "url": f"https://t.me/{bot['username']}?start={code}", "bot": bot["username"]}
+                         "url": telegram.start_link(bot["username"], code), "bot": bot["username"]}
     return redirect(back)
 
 

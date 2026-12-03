@@ -21,6 +21,7 @@ from ...httpclient import HTTPFailure, request
 from ...i18n import _, _l
 
 API = "https://api.telegram.org"
+LINKS = "https://t.me"        # los enlaces a un bot o un chat
 MAX = 4096                  # caracteres de un mensaje
 RECENT_SECONDS = 60         # los chats recientes, guardados este tiempo (las sugerencias preguntan al escribir)
 INFO_SECONDS = 3600         # el bot (getMe) y si un chat es un grupo con temas (getChat), guardados este tiempo
@@ -157,6 +158,12 @@ def recent_chats(token: str) -> list[dict]:
     if cached and time.time() - cached[0] < RECENT_SECONDS:
         return cached[1]
     return chats(token)
+
+
+def start_link(bot: str, code: str) -> str:
+    """El enlace que abre el bot ``bot`` (su @nombre) con *Iniciar* = ``/start <code>`` (lo que busca
+    :func:`start_code`)."""
+    return f"{LINKS}/{bot}?start={code}"
 
 
 def start_code(token: str, code: str) -> dict | None:

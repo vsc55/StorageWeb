@@ -22,12 +22,11 @@ ALLOWED = {
     "siem.py": "el envío del registro de auditoría por syslog (UDP, TCP, TLS): un destino, no una fuente",
     "core/backends/": "los almacenamientos externos: cada tipo con su protocolo (S3, Azure, SMB, SFTP, FTP, WebDAV)",
     "providers/entra/msal.py": "MSAL, la biblioteca opcional de Microsoft para el inicio de sesión (habla por su cuenta)",
+    "providers/smtp/": "el correo por SMTP (smtplib): un protocolo propio, no HTTP",
 }
 
 # Lo que aún no está en un proveedor (plan de estandarización): al pasarlo, fuera de aquí
-PENDING = {
-    "core/notify/channels.py": "fase 4: el correo SMTP (y Teams, el webhook), a sus proveedores",
-}
+PENDING: dict[str, str] = {}
 
 
 def _imports(path: Path) -> set[str]:

@@ -272,7 +272,8 @@ def test_email_goes_to_the_list_and_the_administrators(db_conn, monkeypatch):
         def send_message(self, msg):
             sent["msg"] = msg
             return {}
-    monkeypatch.setattr(channels.smtplib, "SMTP", FakeSMTP)
+    from storageweb.providers import smtp
+    monkeypatch.setattr(smtp.smtplib, "SMTP", FakeSMTP)
     to = delivery.test(db_conn, cfg, "email", _no_links, "root")
     assert to == "it@example.com, Root@example.com" and sent["where"] == ("smtp.example.com", 587) and sent["tls"]
     msg = sent["msg"]
