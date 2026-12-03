@@ -38,6 +38,20 @@ flowchart LR
 
 
 _CHECKS = []      # cuántas comprobaciones lleva (la segunda trae una vulnerabilidad)
+FAILURE_LINES = 25   # de cada escenario que falla, las líneas de su error que se enseñan
+
+
+def failures(text: str) -> str:
+    """De la salida de ``node --test``, cada escenario que falla con su error: «not ok N - …» (TAP, el formato sin
+    terminal, el del CI de Windows) o «✖ …» (spec) y las líneas que lo siguen. El final de la salida no basta: con
+    muchos escenarios, los fallos quedan más arriba."""
+    lines = text.splitlines()
+    found = []
+    for i, line in enumerate(lines):
+        bare = line.strip()
+        if bare.startswith("not ok ") or (bare.startswith("✖ ") and "failing tests" not in bare):
+            found.append("\n".join(lines[i:i + FAILURE_LINES]))
+    return "\n---\n".join(found)
 
 
 def _slow_check(rows, timeout=None, progress=None):
@@ -178,6 +192,8 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
                                 capture_output=True, text=True, encoding="utf-8", timeout=600)
     output = result.stdout[-6000:] + result.stderr[-3000:]
     if result.returncode != 0:
+        # Primero qué falló (con su error) y luego el final de la salida
+        output = f"{failures(result.stdout) or '(sin «not ok» ni «✖» en la salida)'}\n=== final de la salida ===\n{output}"
         sys.stderr.write(output)
     assert result.returncode == 0, output
     assert "fail 0" in result.stdout and "skipped 0" in result.stdout, output   # nada se omite
