@@ -10,11 +10,23 @@ import pytest
 
 from storageweb.core import passwords
 from storageweb.providers import local
-from storageweb.providers.local import breach
 from storageweb.settings import ConfigError
 from storageweb.settings.loader import normalize
 from storageweb.web.context import boot_config
-from tests.helpers import PASSWORD, get_csrf, run_cli, settings_form, stored_settings, visible, signed_in
+from storageweb.httpclient import HTTPFailure
+from tests.helpers import PASSWORD, fake_http, get_csrf, run_cli, settings_form, stored_settings, visible, signed_in
+
+
+def _hibp(monkeypatch, text):
+    """Pwned Passwords contesta ``text`` (o, con una excepción, no contesta); devuelve los prefijos pedidos."""
+    asked = []
+
+    def answer(method, url, body):
+        asked.append(url.rsplit("/", 1)[-1])
+        return text if isinstance(text, Exception) else (200, text.encode("ascii"))
+
+    fake_http(monkeypatch, answer)
+    return asked
 
 
 def test_the_rules():
@@ -43,22 +55,16 @@ def test_the_rules():
 def test_breach_check_sends_only_a_prefix(monkeypatch):
     password = "caballo-grapa-bateria"
     digest = hashlib.sha1(password.encode()).hexdigest().upper()
-    asked = []
-
-    def fake(prefix, timeout):
-        asked.append(prefix)
-        return f"0000000000000000000000000000000000A:3\r\n{digest[5:]}:42\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0"
-    monkeypatch.setattr(breach, "_fetch", fake)
+    asked = _hibp(monkeypatch,
+                  f"0000000000000000000000000000000000A:3\r\n{digest[5:]}:42\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0")
     with pytest.raises(ValueError, match="42 filtraciones"):
         local.validate_password(password, breach_check=True)
     assert asked == [digest[:5]]                                                 # solo los 5 primeros
     local.validate_password(password, breach_check=False)                       # apagado: no pregunta
     assert len(asked) == 1
-    monkeypatch.setattr(breach, "_fetch", lambda prefix, timeout: "ABC:1")
+    _hibp(monkeypatch, "ABC:1")
     local.validate_password(password, breach_check=True)                        # no está
-    def down(prefix, timeout):
-        raise OSError("sin red")
-    monkeypatch.setattr(breach, "_fetch", down)
+    _hibp(monkeypatch, HTTPFailure("api.pwnedpasswords.com: sin red"))
     local.validate_password(password, breach_check=True)                        # sin servicio: se acepta
 
 
@@ -100,12 +106,17 @@ def test_download(tmp_path, monkeypatch):
     with pytest.raises(passwords.PasswordListError, match="https"):
         passwords.download(tmp_path, ["http://ejemplo.es/lista.txt"])
     got = {"https://a/1.txt": b"primera-clave-1\n", "https://a/2.txt": "segunda-contraseña\n".encode()}
-    monkeypatch.setattr(passwords, "_download", lambda url, budget: got[url])
+    fake_http(monkeypatch, lambda method, url, body: (200, got[url]) if url in got else (302, b""))
     assert passwords.download(tmp_path, list(got)) == 2
     assert passwords.status(tmp_path)["source"] == "https://a/1.txt https://a/2.txt"
+    # Una dirección que redirige no se sigue: se dice (y se escribe la final)
+    with pytest.raises(passwords.PasswordListError, match="HTTP 302"):
+        passwords.download(tmp_path, ["https://a/movida.txt"])
     monkeypatch.setattr(passwords, "MAX_BYTES", 10)
     with pytest.raises(passwords.PasswordListError, match="MB"):
         passwords.upload(tmp_path, b"x" * 11, "grande.txt")
+    with pytest.raises(passwords.PasswordListError, match="MB"):
+        passwords.download(tmp_path, ["https://a/1.txt", "https://a/2.txt"])
 
 
 def test_the_page(app, admin, monkeypatch):
@@ -121,7 +132,7 @@ def test_the_page(app, admin, monkeypatch):
     assert sec["password_require"] == ["upper", "digit"] and sec["password_blocklist"] == ["contoso"]
     assert sec["password_min_distinct"] == 6 and sec["password_breach_check"] is True
     # Lo que se pide se dice al poner una contraseña
-    monkeypatch.setattr(breach, "_fetch", lambda prefix, timeout: "")
+    _hibp(monkeypatch, "")
     ana, _ = signed_in(app, "ana", csrf_url=None)
     assert "con una mayúscula, un número" in ana.get("/profile/security").get_data(as_text=True)
     t = get_csrf(ana, "/profile/security")
@@ -147,7 +158,7 @@ def test_the_page(app, admin, monkeypatch):
     with app.app_context():
         assert not passwords.status(boot_config()["data_dir"])["own"]
     # Descargar: de las direcciones guardadas
-    monkeypatch.setattr(passwords, "_download", lambda url, budget: b"descargada-clave-1\n")
+    fake_http(monkeypatch, lambda method, url, body: (200, b"descargada-clave-1\n"))
     response = client.post("/admin/settings/passwords/list/download", data={"_csrf": token}, follow_redirects=True)
     assert "1 contraseñas" in response.get_data(as_text=True)
 
@@ -179,9 +190,7 @@ def test_the_tester(app, admin, monkeypatch):
     # Con las filtraciones: sin servicio, «sin comprobar», y no cuenta como fallo
     from tests.helpers import update_settings
     update_settings(app, security={"password_breach_check": True, "password_require": ["upper"]})
-    def down(prefix, timeout):
-        raise OSError("sin red")
-    monkeypatch.setattr(breach, "_fetch", down)
+    _hibp(monkeypatch, HTTPFailure("api.pwnedpasswords.com: sin red"))
     got = client.post("/admin/settings/passwords/test", data={"test_password": "Caballo-grapa-bateria"},
                       headers=h).get_json()
     by_key = {c["key"]: c for c in got["checks"]}
@@ -200,7 +209,7 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
     de la validación; nunca guarda nada."""
     client, token = admin
     h = {"X-CSRF-Token": token}
-    monkeypatch.setattr(breach, "_fetch", lambda prefix, timeout: "")
+    _hibp(monkeypatch, "")
     page = settings_form(client, "passwords")
     page.update({"password_breach_check": ["on"], "password_require": ["upper"], "from_page": ["1"],
                  "test_password": ["caballo-grapa-bateria"]})

@@ -17,12 +17,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from storageweb.providers import wordlists  # noqa: E402
 from storageweb.providers.local import COMMON_PASSWORDS_FILE, MIN_PASSWORD_LENGTH  # noqa: E402
 
 COMMIT = "00f80ec9cc39bed63ee40cf6805a6b1b77e87644"     # SecLists, 31-10-2026
@@ -46,8 +46,10 @@ def _sha256(data: bytes) -> str:
 def build() -> bytes:
     found: set[str] = set()
     for path, first, digest in SOURCES:
-        with urllib.request.urlopen(BASE + path, timeout=60) as resp:   # noqa: S310 (URL fija, de arriba)
-            data = resp.read()
+        got = wordlists.download([BASE + path])
+        if not got["ok"]:
+            sys.exit(f"{path}: {got['error']} {got['detail']}")
+        data = got["files"][0][1]
         got = _sha256(data)
         if got != digest:
             sys.exit(f"{path}: SHA-256 {got}, se esperaba {digest}")

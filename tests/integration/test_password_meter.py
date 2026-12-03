@@ -111,7 +111,7 @@ def test_the_tester_has_the_strength_and_generates_with_the_page_rules(app):
 
 def test_the_tester_while_typing_does_not_go_to_the_internet(app, monkeypatch):
     """Mientras se escribe (live=1) no se pregunta a Have I Been Pwned en cada tecla: solo con el botón «Probar»."""
-    from storageweb.providers.local import breach
+    from storageweb.providers import hibp as breach
     asked = []
     monkeypatch.setattr(breach, "times_breached", lambda password: asked.append(password) or 0)
     update_settings(app, security={"password_breach_check": True})

@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import urllib.error
-import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -20,15 +18,14 @@ from sqlite3 import Connection
 
 from ..db.repositories import audit
 from ..i18n import N_, _, _l
-from ..providers import local
+from ..providers import local, wordlists
 from . import maintenance
 from ..settings.errors import UserError
 from ..clock import now_iso
 from ..fsutil import atomic_write
 
 FILE_NAME = "common_passwords.txt"
-MAX_BYTES = 64 * 1024 * 1024          # entre todas las fuentes: la de SecLists con un millón son unos 8 MB
-TIMEOUT = 60
+MAX_BYTES = wordlists.MAX_BYTES       # entre todas las fuentes (también al subirla a mano)
 
 
 class PasswordListError(UserError):
@@ -92,33 +89,21 @@ def install(data_dir: str | os.PathLike, texts: Iterable[str], source: str) -> i
     return len(words)
 
 
-def _download(url: str, budget: int) -> bytes:
-    if not url.lower().startswith("https://"):
-        raise PasswordListError(_("Only https:// addresses: %(url)s", url=url))
-    request = urllib.request.Request(url, headers={"User-Agent": "StorageWeb"})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:  # noqa: S310 (solo https, lo comprueba arriba)
-            data = resp.read(budget + 1)
-    except (OSError, urllib.error.URLError, ValueError) as exc:
-        raise PasswordListError(_("%(url)s could not be downloaded: %(error)s", url=url,
-                                  error=getattr(exc, "reason", None) or exc)) from exc
-    if len(data) > budget:
-        raise PasswordListError(_("The lists are larger than %(mb)s MB: nothing was changed.",
-                                  mb=MAX_BYTES // (1024 * 1024)))
-    return data
-
-
 def download(data_dir: str | os.PathLike, urls: list[str]) -> int:
-    """Descarga y junta las listas de ``urls`` (``security.password_list_urls``) como lista propia."""
+    """Descarga y junta las listas de ``urls`` (``security.password_list_urls``) como lista propia; la descarga es
+    del proveedor de listas de palabras (``providers/wordlists``), y un fallo, un :class:`PasswordListError`."""
     urls = [u.strip() for u in urls if u and u.strip()]
     if not urls:
         raise PasswordListError(_("There is no address to download the list from."))
-    texts, budget = [], MAX_BYTES
-    for url in urls:
-        data = _download(url, budget)
-        budget -= len(data)
-        texts.append(data.decode("utf-8", errors="replace"))
-    return install(data_dir, texts, " ".join(urls))
+    got = wordlists.download(urls, MAX_BYTES)
+    if not got["ok"]:
+        if got["error"] == "not_https":
+            raise PasswordListError(_("Only https:// addresses: %(url)s", url=got["url"]))
+        if got["error"] == "too_large":
+            raise PasswordListError(_("The lists are larger than %(mb)s MB: nothing was changed.",
+                                      mb=MAX_BYTES // (1024 * 1024)))
+        raise PasswordListError(_("%(url)s could not be downloaded: %(error)s", url=got["url"], error=got["detail"]))
+    return install(data_dir, [data.decode("utf-8", errors="replace") for _url, data in got["files"]], " ".join(urls))
 
 
 def upload(data_dir: str | os.PathLike, data: bytes, name: str) -> int:

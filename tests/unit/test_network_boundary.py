@@ -25,8 +25,6 @@ ALLOWED = {
 
 # Lo que aún no está en un proveedor (plan de estandarización): al pasarlo, fuera de aquí
 PENDING = {
-    "providers/local/breach.py": "fase 2: Have I Been Pwned, a providers/hibp",
-    "core/passwords.py": "fase 2: la lista de contraseñas comunes (SecLists), a providers/seclists",
     "providers/entra/check.py": "fase 3: las peticiones de Entra ID, por httpclient",
     "providers/entra/oauth2.py": "fase 3: las peticiones de Entra ID, por httpclient",
     "providers/entra/register.py": "fase 3: las peticiones de Entra ID, por httpclient",

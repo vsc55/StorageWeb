@@ -47,7 +47,8 @@ con la CLI:
 
 - **Descargar ahora** la junta de las direcciones de `security.password_list_urls` (de serie, la versión actual de
   las mismas listas de SecLists: el millón de las más usadas, de las que se quedan las de 10 caracteres o más). Solo
-  `https://`, con un tope de 64 MB. Para tenerla al día sin acordarse, la tarea *Lista de contraseñas comunes* la
+  `https://`, con un tope de 64 MB; una dirección que redirige no se sigue (el error dice adónde lleva: escribe esa).
+  Para tenerla al día sin acordarse, la tarea *Lista de contraseñas comunes* la
   vuelve a descargar cada cuánto se diga en [*Sistema → Mantenimiento → Programación*](../sistema/mantenimiento.md) (de serie,
   *Nunca*: sale a internet y cambia la de serie por la descargada).
 - **Subir una lista**: un fichero de texto con una por línea (la de tu organización, o una descargada en otro

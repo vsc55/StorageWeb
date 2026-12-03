@@ -121,8 +121,8 @@ def checks(password: str, *, username: str = "", min_length: int = MIN_PASSWORD_
                    _("That password is one of the most common ones: choose another.")
                    if low in common_passwords(common_file or None) else None)
     if breach_check:
-        from . import breach  # noqa: PLC0415 (solo si está activado)
-        times = breach.times_breached(password)
+        from .. import hibp  # noqa: PLC0415 (solo si está activado)
+        times = hibp.times_breached(password)
         result = item("breach", _("Does not appear in known data breaches"),
                       ngettext("That password appears in %(num)s known data breach: choose another.",
                                "That password appears in %(num)s known data breaches: choose another.", times)

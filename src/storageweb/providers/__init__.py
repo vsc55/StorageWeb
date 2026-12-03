@@ -14,6 +14,8 @@ dirección, un formato, un error), se arregla en su carpeta y en ningún sitio m
 * ``osv/``      — OSV.dev: vulnerabilidades conocidas, su gravedad (CVSS) y sus alias (CVE)
 * ``pypi/``     — PyPI: la versión más nueva instalable de un paquete de Python y la página de cada versión
 * ``npm/``      — npm: la versión más nueva de un paquete de JavaScript y la página de cada versión
+* ``hibp/``     — Have I Been Pwned: si una contraseña aparece en filtraciones (k-anonimato)
+* ``wordlists/`` — descargar listas de palabras por HTTPS (la de contraseñas comunes; de serie, SecLists)
 * ``telegram/`` — la API de Telegram (el bot de las notificaciones)
 
 Cada carpeta define una subclase de :class:`AuthMethod` (``base.py``) con su configuración.
