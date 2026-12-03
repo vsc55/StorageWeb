@@ -130,3 +130,26 @@ def test_the_origin_does_not_depend_on_the_paths_counted():
                                                                      "zzz-de-storageweb"])]
     found = dependencies.Graph(rows).paths("abajo")
     assert found["origin"] == "storageweb" and found["paths"][0]["root"] == "storageweb"
+
+
+
+def test_a_long_chain_of_tools_does_not_hide_storageweb():
+    """Una cadena de más de MAX_PATHS bibliotecas de las herramientas que acaba en una que pide StorageWeb: cada una
+    es un camino de las herramientas, pero el de StorageWeb (al final de la cadena) se cuenta igual."""
+    many = dependencies.MAX_PATHS + 5
+    rows = [_row("de-storageweb", "required")]
+    rows += [_row(f"t{i:03d}", "tools", by=[f"t{i + 1:03d}" if i + 1 < many else "de-storageweb"])
+             for i in range(many)]
+    rows.append(_row("abajo", by=["t000"]))
+    found = dependencies.Graph(rows).paths("abajo")
+    assert found["origin"] == "storageweb" and found["paths"][0]["root"] == "storageweb"
+    assert found["paths"][0]["steps"][0] == "de-storageweb" and found["total"] == dependencies.MAX_PATHS
+
+
+def test_a_library_whose_newest_version_is_not_known_is_not_ok():
+    """Sin saber su versión más nueva (PyPI o npm no la dijo) es ``unknown``, contada aparte: no «al día»."""
+    rows = [_row("raiz", "required"), _row("hoja", by=["raiz"], state="unknown")]
+    graph = dependencies.Graph(rows)
+    assert dependencies.state_of(graph.rows["hoja"]) == "unknown"
+    assert dependencies.state_of(_row("x", state="unknown", vulns=[{"id": "X"}])) == "bad"
+    assert graph.tree()[0]["unknown"] == 1 and graph.data()["hoja"]["state"] == "unknown"

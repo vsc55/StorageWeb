@@ -16,10 +16,11 @@ SHOWN_PATHS = 5             # los que se enseñan en el globo; el resto, «y N m
 
 
 def state_of(row: dict) -> str:
-    """``bad`` con vulnerabilidades conocidas, ``new`` con una versión más nueva, ``ok`` si no."""
+    """``bad`` con vulnerabilidades conocidas, ``new`` con una versión más nueva, ``unknown`` si no se supo su versión
+    más nueva (PyPI o npm no la dijo: no se puede decir que esté al día) y ``ok`` si no."""
     if row.get("vulns"):
         return "bad"
-    return "new" if row.get("state") == "behind" else "ok"
+    return {"behind": "new", "unknown": "unknown"}.get(str(row.get("state") or ""), "ok")
 
 
 class Graph:
@@ -66,19 +67,21 @@ class Graph:
             return {"paths": [], "total": 0, "more": 0, "origin": "none"}
         found: list[tuple[str, list[str]]] = []
 
-        def walk(node: str, trail: list[str]) -> None:
+        def walk(node: str, trail: list[str], want: str) -> None:
+            """Los caminos que acaban en el origen ``want``, subiendo solo por donde se llega a él."""
             if len(found) >= MAX_PATHS:
                 return
             line = [node, *trail]
-            root = self.root_of(node)
-            if root:
-                found.append((root, line))
-            # Primero por donde se llega a StorageWeb: con muchos caminos, el recorte no deja fuera los suyos
-            for parent in sorted(self.parents.get(node, []), key=lambda k: "storageweb" not in self.roots_above(k)):
-                if parent not in line:
-                    walk(parent, line)
+            if self.root_of(node) == want:
+                found.append((want, line))
+            for parent in self.parents.get(node, []):
+                if parent not in line and want in self.roots_above(parent):
+                    walk(parent, line, want)
 
-        walk(key, [])
+        # Primero los de StorageWeb y luego los de las herramientas: con muchos caminos, el recorte de MAX_PATHS
+        # nunca deja fuera los de StorageWeb (aunque cuelgue de una cadena larga de herramientas)
+        for want in ("storageweb", "tools"):
+            walk(key, [], want)
         found.sort(key=lambda p: (p[0] != "storageweb", len(p[1]), [self._sort_key(k) for k in p[1]]))
         paths = []
         for root, line in found:
@@ -121,7 +124,8 @@ class Graph:
 
     def _tally(self, keys) -> dict:
         states = [state_of(self.rows[k]) for k in keys]
-        return {"count": len(states), "new": states.count("new"), "bad": states.count("bad")}
+        return {"count": len(states), "new": states.count("new"), "bad": states.count("bad"),
+                "unknown": states.count("unknown")}
 
     def tree(self) -> list[dict]:
         """Las ramas de la vista Árbol: StorageWeb (lo que pide siempre, cada extra, lo de desarrollar), las incluidas

@@ -273,6 +273,7 @@ def totals(rows: list[dict]) -> dict:
     herramientas de desarrollo (web/devtools.py), que inventa avisos en un resultado guardado."""
     severities = [v["severity"] for r in rows for v in r.get("vulns") or []]
     return {"checked": len(rows), "behind": sum(1 for r in rows if r.get("state") == "behind"),
+            "unknown": sum(1 for r in rows if r.get("state") == "unknown" and not r.get("vulns")),
             "vuln_total": len({v["id"] for r in rows for v in r.get("vulns") or []}),
             "vuln_packages": sum(1 for r in rows if r.get("vulns")),
             "worst": max(severities, key=lambda s: RATINGS.index(s) if s in RATINGS else -1) if severities else ""}
@@ -379,7 +380,8 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
     summary: dict = {}
     try:
         result = check(rows, progress=progress)
-        summary = {k: result[k] for k in ("vuln_total", "vuln_packages", "behind", "vulns_ok", "vulns_error", "checked")}
+        summary = {k: result.get(k, 0) for k in ("vuln_total", "vuln_packages", "behind", "unknown", "vulns_ok",
+                                                 "vulns_error", "checked")}
         # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
         summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES]
         summary["newer"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]

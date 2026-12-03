@@ -18,6 +18,7 @@
 {% macro state_mark(r, state) -%}
 {% if state == 'bad' %}<span class="badge badge-err">{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}</span>
 {%- elif state == 'new' %}<strong class="adv-newer" title="{{ _('Newest') }}">{{ r.latest }}</strong>{{ release_link(r) }}
+{%- elif state == 'unknown' %}<span class="adv-dot is-unknown" title="{{ _('Newest version not known') }}"></span><span class="sr-only">{{ _("Newest version not known") }}</span>
 {%- else %}<span class="adv-dot is-ok" title="{{ _('Up to date') }}"></span><span class="sr-only">{{ _("Up to date") }}</span>{% endif %}
 {%- endmacro %}
 {# La página de la versión nueva (PyPI, npm): sus novedades y su changelog #}
@@ -44,7 +45,7 @@
     {% if w.more %}<p class="muted small adv-why-more">{{ ngettext("and %(num)s more path", "and %(num)s more paths", w.more) }}</p>{% endif %}
     <div class="adv-why-foot">
       <span class="adv-dot is-{{ state }}" aria-hidden="true"></span>
-      <span class="adv-why-text"><strong>{% if state == 'bad' %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}{% elif state == 'new' %}{{ _("There is a newer one: %(version)s", version=r.latest) }}{% else %}{{ _("Up to date") }}{% endif %}.</strong>
+      <span class="adv-why-text"><strong>{% if state == 'bad' %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", r.vulns|length) }}{% elif state == 'new' %}{{ _("There is a newer one: %(version)s", version=r.latest) }}{% elif state == 'unknown' %}{{ _("Newest version not known") }}{% else %}{{ _("Up to date") }}{% endif %}.</strong>
         {% if r.group == 'required' %}{{ _("StorageWeb asks for it: it is updated with StorageWeb.") }}
         {%- elif r.group == 'optional' %}{{ _("An optional part of StorageWeb asks for it: it is updated with StorageWeb.") }}
         {%- elif r.group == 'javascript' %}{{ _("It comes copied inside StorageWeb: it is updated with StorageWeb.") }}
@@ -69,7 +70,7 @@
 {%- endmacro %}
 {# Para los filtros (admin/advisories.js): lo suyo (data-newer/-vulns) y lo de dentro (data-sub-…) #}
 {% macro marks(state, n) -%}
-{% if state == 'new' %} data-newer{% elif state == 'bad' %} data-vulns{% endif %}{% if n.new %} data-sub-newer{% endif %}{% if n.bad %} data-sub-vulns{% endif %}
+{% if state == 'new' %} data-newer{% elif state == 'bad' %} data-vulns{% elif state == 'unknown' %} data-unknown{% endif %}{% if n.new %} data-sub-newer{% endif %}{% if n.bad %} data-sub-vulns{% endif %}{% if n.unknown %} data-sub-unknown{% endif %}
 {%- endmacro %}
 {# Una biblioteca en el árbol: su nombre (con JavaScript, abre su diagrama), versión, cuántas cuelgan y su estado #}
 {% macro tree_line(n) -%}
@@ -98,7 +99,7 @@
   {{ tree_nodes(b.nodes) }}</details></li>
 {%- endmacro %}
 {% macro advisory_row(r, group='') -%}
-<tr class="adv-row is-{{ group }}" data-group="{{ group }}"{% if r.state == 'behind' %} data-newer{% endif %}{% if r.vulns %} data-vulns{% endif %}>
+<tr class="adv-row is-{{ group }}" data-group="{{ group }}"{% if r.state == 'behind' %} data-newer{% endif %}{% if r.vulns %} data-vulns{% elif r.state == 'unknown' %} data-unknown{% endif %}>
   <td>{% if r.url %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
   <td>{{ r.kind or r.ecosystem }}</td>
   <td class="adv-origin">{% if advisories_graph %}{{ why(r) }}{% else %}{{ origin_text(r) }}{% endif %}</td>
@@ -122,6 +123,7 @@
   {% set adv = advisories %}
   {% if adv %}
   {% set newer = adv.rows|selectattr('state', 'equalto', 'behind')|list|length %}
+  {% set unknown = adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'unknown')|list|length %}
   {% set vulnerable = adv.rows|selectattr('vulns')|list|length %}
   {% endif %}
   {# Diseño A: una banda con el estado (verde: nada que temer; roja: vulnerabilidades o la base no respondió; gris:
@@ -142,9 +144,10 @@
       {% else %}
       <strong>{% if not adv.vulns_ok %}{{ _("The vulnerability database did not answer") }}
         {%- elif adv.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", adv.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vuln_packages) }}
-        {%- elif newer %}{{ _("No known vulnerability") }}
+        {%- elif newer or unknown %}{{ _("No known vulnerability") }}
         {%- else %}{{ _("Everything in order") }}{% endif %}
-        {%- if adv.vulns_ok and newer %} · {{ ngettext("%(num)s with a newer version", "%(num)s with a newer version", newer) }}{% endif %}</strong>
+        {%- if adv.vulns_ok and newer %} · {{ ngettext("%(num)s with a newer version", "%(num)s with a newer version", newer) }}{% endif %}
+        {%- if unknown %} · {{ ngettext("%(num)s without knowing its newest version", "%(num)s without knowing their newest version", unknown) }}{% endif %}</strong>
       <span class="small muted adv-band-when"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
         {{ _("Checked on %(date)s", date=adv.at|datetime) }}{% if advisories_ago %} ({{ _("%(time)s ago", time=advisories_ago) }}){% endif %}
         · {{ ngettext("%(num)s library", "%(num)s libraries", adv.rows|length) }}

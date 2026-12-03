@@ -269,6 +269,8 @@ JS_MESSAGES = [
     N_("Center on %(name)s"),
     N_("Up to date"),
     N_("With a newer version"),
+    N_("Newest version not known"),
+    N_("%(num)s without knowing the newest version"),
     N_("With vulnerabilities"),
     N_("To develop"),
     N_("tests and documentation"),

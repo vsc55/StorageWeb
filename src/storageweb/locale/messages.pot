@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 16:56+0100\n"
+"POT-Creation-Date: 2026-12-03 17:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7913,6 +7913,15 @@ msgid "Up to date"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+msgid "Newest version not known"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s without knowing the newest version"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
 msgid "With vulnerabilities"
 msgstr ""
 
@@ -13930,6 +13939,13 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
+msgid "%(num)s without knowing its newest version"
+msgid_plural "%(num)s without knowing their newest version"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
 msgid "Checked on %(date)s"
 msgstr ""
 
@@ -14006,10 +14022,6 @@ msgid "In the %(num)s library checked on %(date)s."
 msgid_plural "In the %(num)s libraries checked on %(date)s."
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Newest version not known"
-msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Show:"

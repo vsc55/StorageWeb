@@ -12,10 +12,13 @@
   var FILTER_KEY = "sw.advisories.view";
   // El estado de una biblioteca que busca cada filtro (el diagrama completo; arriba: sus componentes se preparan al
   // cargar el script, antes de llegar a lo de más abajo)
-  var STATE_OF = { newer: "new", vulns: "bad" };
+  var STATE_OF = { newer: "new", vulns: "bad", unknown: "unknown" };
   // Los nombres de la gravedad de un aviso (se traducen al enseñarlos)
   var SEVERITIES = { critical: "critical", high: "high", moderate: "moderate", low: "low", none: "none" };
   var FILTERS = ["newer", "vulns"];
+  // Con un filtro puesto, lo que no se pudo comprobar se enseña siempre: no se sabe si está al día (y si se escondiera,
+  // la página diría «todo al día»)
+  function withUnknown(on) { return on.length ? on.concat(["unknown"]) : on; }
   function currentOn() {
     var saved = window.SW.store(FILTER_KEY);
     if (saved === null || saved === undefined) return FILTERS.slice();
@@ -35,8 +38,9 @@
       b.setAttribute("aria-pressed", active ? "true" : "false");
     });
     var shown = 0;
+    var keys = withUnknown(on);
     document.querySelectorAll("[data-adv-table] tbody tr:not(.adv-sep)").forEach(function (row) {
-      var keep = !on.length || on.some(function (f) { return row.hasAttribute("data-" + f); });
+      var keep = !keys.length || keys.some(function (f) { return row.hasAttribute("data-" + f); });
       row.hidden = !keep;
       if (keep) shown += 1;
     });
@@ -70,6 +74,7 @@
     var find = document.querySelector("[data-adv-find]");
     var q = find ? find.value.trim().toLowerCase() : "";
     var shown = 0;
+    on = withUnknown(on);
     tree.querySelectorAll("li").forEach(function (li) {
       var byState = !on.length || on.some(function (f) {
         return li.hasAttribute("data-" + f) || li.hasAttribute("data-sub-" + f);
@@ -264,6 +269,8 @@
                              : t("there is a newer one: %(version)s", { version: n.latest }));
       } else if (n.state === "bad") {
         parts.push(t("%(num)s vulnerabilities", { num: n.vulns }));
+      } else if (n.state === "unknown") {
+        parts.push(t("Newest version not known"));
       }
       if (n.paths) parts.push(n.paths === 1 ? t("1 path to it") : t("%(num)s paths to it", { num: n.paths }));
       return parts.join(" · ");
@@ -327,6 +334,7 @@
   function stateMark(state) {
     if (state === "bad") return window.SW.icon("alert", "icon-sm adv-mark is-bad");
     if (state === "new") return window.SW.icon("trend", "icon-sm adv-mark is-new");
+    if (state === "unknown") return window.SW.el("span", "adv-dot is-unknown");
     return window.SW.el("span", "adv-dot is-ok");
   }
 
@@ -466,7 +474,8 @@
   function graphLegend(hint) {
     var t = window.SW.t;
     var legend = window.SW.el("div", "adv-graph-legend");
-    [["ok", t("Up to date")], ["new", t("With a newer version")], ["bad", t("With vulnerabilities")]].forEach(function (l) {
+    [["ok", t("Up to date")], ["new", t("With a newer version")], ["bad", t("With vulnerabilities")],
+     ["unknown", t("Newest version not known")]].forEach(function (l) {
       var item = window.SW.el("span");
       item.appendChild(stateMark(l[0]));
       item.appendChild(document.createTextNode(l[1]));
@@ -665,7 +674,7 @@
     var scroll = box.querySelector(".adv-full-scroll");
     var find = document.querySelector("[data-adv-find]");
     var q = find ? find.value.trim().toLowerCase() : "";
-    var wanted = on.map(function (f) { return STATE_OF[f]; });
+    var wanted = withUnknown(on).map(function (f) { return STATE_OF[f]; });
     // Lo que cuelga de los orígenes que se enseñan (sin las de desarrollar o las que nadie pide, si se esconden)
     var hidden = hiddenRoots();
     var folded = Object.keys(collapsed).filter(function (k) { return data.nodes[k]; }).sort();
@@ -904,6 +913,9 @@
 
   var panel = null;        // las piezas del modal mientras está abierto
   var polling = null;
+  // Cada comprobación lanzada desde aquí es una vuelta: lo que llega tarde de la anterior (una respuesta de estado que
+  // tardó, los pasos del final del modal) ya no toca nada de la nueva
+  var round = 0;
   var libraries = 0;       // cuántas se comprueban (el total de la primera fase)
 
   // Las tres fases, con el ancho de su trozo de barra (las versiones son casi todo el tiempo) y a quién preguntan
@@ -1122,8 +1134,9 @@
   function headline(s) {
     var parts = [];
     if (s.vuln_total) parts.push(s.vuln_total === 1 ? t("1 known vulnerability") : t("%(num)s known vulnerabilities", { num: s.vuln_total }));
-    else parts.push(s.behind ? t("No known vulnerability") : t("Everything in order"));
+    else parts.push(s.behind || s.unknown ? t("No known vulnerability") : t("Everything in order"));
     if (s.behind) parts.push(s.behind === 1 ? t("1 with a newer version") : t("%(num)s with newer versions", { num: s.behind }));
+    if (s.unknown) parts.push(t("%(num)s without knowing the newest version", { num: s.unknown }));
     return parts.join(" · ");
   }
 
@@ -1136,6 +1149,7 @@
   // Lo que acabó entre dos preguntas al servidor (la consulta a OSV y la gravedad suelen durar menos de un segundo) se
   // deja ver un momento, tramo a tramo, y al final todo en verde; luego ``then``
   function catchUp(job, then) {
+    var mine = round;
     var steps = [];
     var at = typeof panel.at === "number" ? panel.at : -1;
     if (at < 0) steps.push({ phase: "versions", done: libraries || 1, total: libraries || 1 });
@@ -1143,6 +1157,7 @@
     if (at < 2) steps.push({ phase: "details", done: 1, total: 1 });
     var i = 0;
     (function next() {
+      if (mine !== round) return;                        // ya se lanzó otra: lo de esta, fuera
       if (!panel || panel.done) { then(); return; }
       if (i < steps.length) {
         paint(Object.assign({}, job, steps[i++]));
@@ -1156,7 +1171,7 @@
         chip.classList.add("is-done");
       });
       panel.bars.setAttribute("aria-valuenow", "100");
-      setTimeout(then, STEP_MS);
+      setTimeout(function () { if (mine === round) then(); }, STEP_MS);
     })();
   }
 
@@ -1187,8 +1202,10 @@
   }
 
   function refresh() {
+    var mine = round;
     return window.SW.getJSON(statusUrl)
       .then(function (job) {
+        if (mine !== round) return;                     // la pidió la comprobación anterior: ya no cuenta
         if (!job.running) { if (polling || (panel && !panel.done)) finished(job); return; }
         setBusy(true);
         paint(job);
@@ -1207,6 +1224,7 @@
   function start() {
     if (startBtn.disabled) return;
     startBtn.disabled = true;
+    round += 1;
     window.SW.fetch(form.action, { method: "POST" }).then(function (r) {
       // 202: empezada; 409: ya había una en marcha (otra pestaña u otro administrador): se sigue esa
       if (r.status !== 202 && r.status !== 409) throw new Error(r.status);

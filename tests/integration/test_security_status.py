@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from storageweb.core import advisories, maintenance, posture
 from storageweb.db.repositories import ip_rules, users
 from storageweb.web.context import get_db
-from tests.helpers import add_user, stored_settings, signed_in, last_audit, update_settings
+from tests.helpers import add_user, stored_settings, signed_in, last_audit, update_settings, visible
 
 
 def _result(total=0, worst=""):
@@ -220,3 +220,10 @@ def test_a_library_whose_version_was_not_told_is_not_up_to_date(app, admin):
     assert 'data-adv-sep="unknown"' in html and 'data-adv-sep="ok"' in html
     unknown, ok = html.index('data-adv-sep="unknown"'), html.index('data-adv-sep="ok"')
     assert unknown < html.index(">werkzeug<") < ok < html.index(">flask<")
+    # La fila lo dice (admin/advisories.js la enseña con cualquier filtro puesto) y la banda no dice «Todo en orden»
+    assert 'data-group="unknown" data-unknown>' in html
+    text = visible(html)
+    assert "Ninguna vulnerabilidad conocida · 1 sin saber su versión más nueva" in text and "Todo en orden" not in text
+    # En el árbol, su propia marca (no «Al día»)
+    tree = client.get("/admin/settings/vulnerabilities?view=tree").get_data(as_text=True)
+    assert 'class="adv-dot is-unknown" title="Sin saber la versión más nueva"' in tree and "data-unknown" in tree
