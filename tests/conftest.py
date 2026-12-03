@@ -93,6 +93,69 @@ def write_config(tmp_path: Path):
     return _write
 
 
+class SharedBytecode:
+    """Las plantillas compiladas, compartidas por todas las apps de las pruebas (cada prueba crea la suya, y cada app
+    las compilaba otra vez: más de la mitad del tiempo de una prueba típica). Es una ``jinja2.BytecodeCache`` en
+    memoria; Jinja guarda con cada una la suma de su fuente y la vuelve a compilar si cambia. Todas las apps tienen
+    el mismo entorno (las mismas extensiones; las herramientas de desarrollo solo cambian la clase de la plantilla,
+    no el código compilado)."""
+
+    def __new__(cls):
+        import jinja2
+
+        class Cache(jinja2.BytecodeCache):
+            def __init__(self):
+                self.codes: dict[str, bytes] = {}
+
+            def load_bytecode(self, bucket):
+                code = self.codes.get(bucket.key)
+                if code is not None:
+                    bucket.bytecode_from_string(code)
+
+            def dump_bytecode(self, bucket):
+                self.codes[bucket.key] = bucket.bytecode_to_string()
+
+        return Cache()
+
+
+@pytest.fixture(autouse=True, scope="session")
+def shared_templates():
+    """Cada app de las pruebas usa :class:`SharedBytecode` (la pone al preparar sus plantillas)."""
+    from storageweb.web import templating
+
+    cache = SharedBytecode()
+    real = templating.init_templating
+
+    def init_templating(app):
+        real(app)
+        app.jinja_env.bytecode_cache = cache
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(templating, "init_templating", init_templating)
+        yield cache
+
+
+# El hash de las contraseñas en las pruebas: scrypt (el mismo formato y la misma comprobación), pero con un coste
+# pequeño. Con el de serie cada hash tarda ~0,2 s, y cada prueba hace varios (crear la cuenta, entrar; diez códigos
+# de recuperación al activar la verificación en dos pasos). ``check_password_hash`` lee el coste del propio hash.
+TEST_HASH_METHOD = "scrypt:1024:8:1"
+HASHING_MODULES = ("storageweb.providers.local", "storageweb.core.links", "storageweb.core.mfa")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def cheap_password_hashes():
+    import functools
+    import importlib
+
+    from werkzeug.security import generate_password_hash
+
+    cheap = functools.partial(generate_password_hash, method=TEST_HASH_METHOD)
+    with pytest.MonkeyPatch.context() as patch:
+        for name in HASHING_MODULES:
+            patch.setattr(importlib.import_module(name), "generate_password_hash", cheap)
+        yield
+
+
 @pytest.fixture
 def make_app(write_config):
     """App de prueba. Los ajustes editables van a la base de datos (como si los hubiera guardado un
