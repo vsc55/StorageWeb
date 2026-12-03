@@ -171,7 +171,8 @@ def _request(method: str, url: str, *, token: str | None = None, form: dict | No
     if 300 <= answer.status < 400:
         # No se sigue (httpclient nunca sigue redirecciones) y no es una respuesta de la API: sin cuerpo, el sondeo del
         # código de dispositivo la tomaría por «sin token» y daría el flujo por acabado
-        raise RegisterError(_("Could not contact Microsoft: %(error)s", error=f"HTTP {answer.status} (redirect)"))
+        redirect = f"HTTP {answer.status} (redirect)"
+        raise RegisterError(_("Could not contact Microsoft: %(error)s", error=redirect))
     if not answer.body:
         return answer.status, {}
     try:

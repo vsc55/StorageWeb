@@ -14,7 +14,7 @@ from storageweb.db.repositories import users
 from storageweb.settings import ConfigError, server_paths
 from storageweb.settings.loader import normalize
 from storageweb.web.context import get_db, settings
-from tests.helpers import U, add_user, page_form, settings_form, visible, signed_in
+from tests.helpers import L, U, add_user, page_form, settings_form, visible, signed_in
 
 
 def test_inside_compares_the_real_path(tmp_path):
@@ -57,10 +57,10 @@ def test_saving_checks_the_folders(tmp_path):
         _normalize(tmp_path, {"allowed_folders": [base]})                            # las carpetas personales
     assert exc.value.field == "storage.home_template"
     # En una ubicación no es el disco del servidor: no se mira
-    _normalize(tmp_path, {"allowed_folders": [base], "home_location": "nas",
+    _normalize(tmp_path, {"allowed_folders": [base], "home_location": L("nas"),
                           "home_template": str(base) + "/homes/{username}", "home_location_template": "homes/{username}",
-                          "locations": [{"name": "nas", "type": "smb", "server": "nas", "share": "x"}],
-                          "shares": [{"name": "obra", "location": "nas", "path": "/obra"}]})
+                          "locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "x"}],
+                          "shares": [{"name": "obra", "location": L("nas"), "path": "/obra"}]})
     with pytest.raises(ConfigError):
         _normalize(tmp_path, {"allowed_folders": ["/tmp\x00x"]})
 

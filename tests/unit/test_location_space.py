@@ -2,6 +2,7 @@
 aviso; y lo que dicen de su espacio WebDAV (cuotas, RFC 4331) y SFTP (statvfs@openssh.com)."""
 
 import pytest
+from tests.helpers import L
 
 from storageweb.core.locations import space
 from storageweb.core import maintenance
@@ -10,7 +11,7 @@ from storageweb.settings.errors import ConfigError
 from storageweb.settings.loader import normalize
 
 GB = 1024 ** 3
-SMB = {"name": "nas", "label": "NAS", "type": "smb"}
+SMB = {"uid": L("nas"), "label": "NAS", "type": "smb"}
 
 
 def test_states():
@@ -48,20 +49,20 @@ def test_pace_and_when_it_fills():
 def test_note_keeps_history_last_good_and_ours(db_conn):
     cfg = {"timezone": "UTC", "storage": {"locations": [SMB]}}
     ours = {"used": 3, "complete": True, "folders": []}
-    space.note(db_conn, cfg, {"nas": {"ok": True, "total": 100, "free": 40, "at": "x", "ours": ours}})
-    space.note(db_conn, cfg, {"nas": {"ok": False, "error": "caído", "at": "y"}, "borrada": {"ok": True}})
+    space.note(db_conn, cfg, {L("nas"): {"ok": True, "total": 100, "free": 40, "at": "x", "ours": ours}})
+    space.note(db_conn, cfg, {L("nas"): {"ok": False, "error": "caído", "at": "y"}, L("borrada"): {"ok": True}})
     got = space.last(maintenance.state(db_conn))
-    assert list(got) == ["nas"]                                        # la que ya no existe, olvidada
-    assert got["nas"]["last_good"] == {"total": 100, "free": 40, "at": "x"} and got["nas"]["ours"] == ours
-    assert [h["used"] for h in got["nas"]["history"]] == [60]          # un día, una medida (la buena)
+    assert list(got) == [L("nas")]                                        # la que ya no existe, olvidada
+    assert got[L("nas")]["last_good"] == {"total": 100, "free": 40, "at": "x"} and got[L("nas")]["ours"] == ours
+    assert [h["used"] for h in got[L("nas")]["history"]] == [60]          # un día, una medida (la buena)
 
 
 def test_alert_when_little_space_is_left():
     from storageweb.core import alerts
-    state = {space.STATE_KEY: {"locations": {"nas": {"ok": True, "total": 100 * GB, "free": 5 * GB}}}}
+    state = {space.STATE_KEY: {"locations": {L("nas"): {"ok": True, "total": 100 * GB, "free": 5 * GB}}}}
     ctx = alerts.Context({"storage": {"locations": [SMB]}}, {}, state, {}, None)
     found = space._alerts(ctx)
-    assert [a["key"] for a in found] == ["location_space_nas"] and found[0]["anchor"] == "loc-nas"
+    assert [a["key"] for a in found] == [f"location_space_{L('nas')}"] and found[0]["anchor"] == f"loc-{L('nas')}"
     assert not space._alerts(alerts.Context({"storage": {"locations": [{**SMB, "low_space_percent": 3}]}}, {}, state,
                                             {}, None))
 

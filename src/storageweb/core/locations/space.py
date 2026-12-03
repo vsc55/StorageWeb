@@ -76,7 +76,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
     ``{used, complete, folders: [{kind, name, label, used, complete, count, quota_mb}]}``."""
     from ...db.repositories import users as users_repo  # noqa: PLC0415
     from .. import storage  # noqa: PLC0415
-    name = loc["name"]
+    name = loc["uid"]
     deadline = time.monotonic() + seconds
     folders = []
     for share in cfg["storage"]["shares"]:
@@ -134,7 +134,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
             new["ours"] = old["ours"]
         new["history"] = history[-HISTORY_DAYS:]
         known[name] = new
-    names = {loc["name"] for loc in cfg["storage"].get("locations", [])}
+    names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
     maintenance.put_state(conn, STATE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})
 
 
@@ -204,7 +204,7 @@ def view(loc: dict, got: dict | None) -> dict:
 def summary(cfg: dict, state: dict) -> dict:
     """Para la placa de la lista: cuántas tienen poco espacio y lo libre de las que lo dicen."""
     found = last(state)
-    views = [view(loc, found.get(loc["name"])) for loc in cfg["storage"].get("locations", [])]
+    views = [view(loc, found.get(loc["uid"])) for loc in cfg["storage"].get("locations", [])]
     told = [v for v in views if v["state"] == "ok"]
     return {"low": sum(1 for v in told if v["level"] == "low"), "told": len(told),
             "space_free": sum(v["free"] for v in told), "space_total": sum(v["total"] for v in told)}
@@ -218,18 +218,18 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     out = []
     from . import modes  # noqa: PLC0415
     for loc in ctx.cfg["storage"].get("locations", []):
-        if (modes.of(ctx.cfg, loc["name"]) or {}).get("mode") == modes.MAINTENANCE:
+        if (modes.of(ctx.cfg, loc["uid"]) or {}).get("mode") == modes.MAINTENANCE:
             continue
-        space = view(loc, found.get(loc["name"]))
+        space = view(loc, found.get(loc["uid"]))
         if space["state"] != "ok" or space["level"] != "low":
             continue
-        label = loc.get("label") or loc["name"]
+        label = loc.get("label") or loc["uid"]
         detail = _("%(free)s free of %(total)s (%(percent)s %%).", free=format_size(space["free"]),
                    total=format_size(space["total"]), percent=space["free_percent"])
         if space.get("days_left") is not None:
             detail += " " + _("At the pace of the last days (%(rate)s a day) it would be full in about %(time)s.",
                               rate=format_size(int(space["rate"])), time=space["full_in"])
-        out.append(alerts.alert("warn", f"location_space_{loc['name']}",
+        out.append(alerts.alert("warn", f"location_space_{loc['uid']}",
                                 _("Little space left in «%(label)s»", label=label), detail,
-                                "locations", _("Open the location"), f"loc-{loc['name']}"))
+                                "locations", _("Open the location"), f"loc-{loc['uid']}"))
     return out

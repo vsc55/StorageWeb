@@ -3,6 +3,7 @@ import base64
 import ftplib
 import hashlib
 import ssl
+from tests.helpers import L
 
 import pytest
 
@@ -122,9 +123,9 @@ def test_missing_libraries(tmp_path, monkeypatch):
         return real_import(name, *args, **kwargs)
     monkeypatch.setattr(builtins, "__import__", without)
     backends.clear_clients()
-    sftp = backends.backend_for({"name": "s", "type": "sftp", "host": "h", "username": "u"}, "", tmp_path)
+    sftp = backends.backend_for({"uid": L("s"), "label": "s", "type": "sftp", "host": "h", "username": "u"}, "", tmp_path)
     assert "paramiko" in sftp.message and "storageweb[sftp]" in sftp.message
-    azure = backends.backend_for({"name": "a", "type": "azure", "account": "c", "container": "d"}, "", tmp_path)
+    azure = backends.backend_for({"uid": L("a"), "label": "a", "type": "azure", "account": "c", "container": "d"}, "", tmp_path)
     assert "azure-storage-blob" in azure.message and "storageweb[azure]" in azure.message
     backends.clear_clients()
 

@@ -135,12 +135,12 @@
 {%- if mode %}<span class="loc-mode is-{{ mode.mode }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'wrench' if mode.mode == 'maintenance' else 'lock' }}"></use></svg>{{ mode.label }}</span>{% endif -%}
 {%- endmacro %}
 
-{% macro mode_dialog(name, label, mode, swap, back='') -%}
+{% macro mode_dialog(uid, label, mode, swap, back='') -%}
 {%- set current = mode.mode if mode else 'active' -%}
-<dialog class="sw-modal is-wide loc-mode-dialog" id="mode-{{ name }}" aria-labelledby="mode-{{ name }}-title">
-  <form method="post" action="{{ url_for('locations.mode', name=name) }}" data-quiet data-quiet-swap="{{ swap }}">
+<dialog class="sw-modal is-wide loc-mode-dialog" id="mode-{{ uid }}" aria-labelledby="mode-{{ uid }}-title">
+  <form method="post" action="{{ url_for('locations.mode', uid=uid) }}" data-quiet data-quiet-swap="{{ swap }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-    <p class="sw-modal-title" id="mode-{{ name }}-title">{{ _("State of «%(label)s»", label=label) }}</p>
+    <p class="sw-modal-title" id="mode-{{ uid }}-title">{{ _("State of «%(label)s»", label=label) }}</p>
     <div class="loc-mode-choices">
       {%- for key, title, text in [('active', _("In service"), _("Everything works as usual.")),
                                     ('read_only', _("Read only"), _("Its folders can be seen and downloaded, but nothing is written: to migrate or copy the data without changes.")),
@@ -163,16 +163,16 @@
 {%- endmacro %}
 
 {# Reactivar con un clic (sin el diálogo) #}
-{% macro reactivate_button(name, swap, back='') -%}
-<form method="post" action="{{ url_for('locations.mode', name=name) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+{% macro reactivate_button(uid, swap, back='') -%}
+<form method="post" action="{{ url_for('locations.mode', uid=uid) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="active">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   <button class="btn btn-small btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-power"></use></svg>{{ _("Reactivate") }}</button>
 </form>
 {%- endmacro %}
 
 {# «Probar» sin recargar: un aviso y se renuevan las partes de data-quiet-swap (la tarjeta, el resumen…) #}
-{% macro test_button(name, swap, back='', primary=False) -%}
-<form method="post" action="{{ url_for('locations.test', name=name) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+{% macro test_button(uid, swap, back='', primary=False) -%}
+<form method="post" action="{{ url_for('locations.test', uid=uid) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   <button class="btn btn-small{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test") if not primary else _("Test now") }}</button>
 </form>

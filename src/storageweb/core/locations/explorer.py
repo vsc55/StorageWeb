@@ -61,7 +61,7 @@ def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     """Las carpetas de StorageWeb que hay en la ubicación ``loc`` (rutas relativas a ella)."""
     from ...db.repositories import users as users_repo  # noqa: PLC0415
     from .. import storage  # noqa: PLC0415
-    name = loc["name"]
+    name = loc["uid"]
     claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["name"], s["name"])
               for s in cfg["storage"]["shares"] if s.get("location") == name]
     maint = cfg.get("maintenance") or {}
@@ -158,10 +158,10 @@ def known_size(cfg: dict, state: dict, loc: dict, m: Map, rel: str) -> dict | No
     """Lo que ocupa ``rel`` si ya se midió (sin recorrer nada): lo de las cuotas para las carpetas de StorageWeb,
     si no lo del botón «Medir». ``{used, complete}`` o ``None``."""
     from .. import quota, storage  # noqa: PLC0415
-    got = sizes(state, loc["name"]).get(rel)
+    got = sizes(state, loc["uid"]).get(rel)
     claim = next((c for c in m.claims if c.rel == rel), None)
     if claim is not None and claim.kind in ("share", "home"):
-        root = storage.make_root(cfg, claim.name if claim.kind == "share" else storage.HOME, claim.label, loc["name"], rel)
+        root = storage.make_root(cfg, claim.name if claim.kind == "share" else storage.HOME, claim.label, loc["uid"], rel)
         hit = quota.peek(root)
         if hit is not None:
             return {"used": hit[0], "complete": hit[1]}
@@ -182,7 +182,7 @@ def measure(conn: Connection, cfg: dict, loc: dict, rels: list[str], seconds: fl
         used, complete = quota.measure(backend, _clean(rel), seconds=left)
         found[_clean(rel)] = {"used": used, "complete": complete, "at": now_iso()}
     if found:
-        _note_sizes(conn, loc["name"], found)
+        _note_sizes(conn, loc["uid"], found)
     return found
 
 
@@ -194,8 +194,8 @@ def listing(conn: Connection, cfg: dict, state: dict, loc: dict, rel: str = "") 
     :class:`ExplorerError` si no se puede abrir (carpeta personal, en mantenimiento, no existe, sin conexión)."""
     from . import modes  # noqa: PLC0415
     rel = _clean(rel)
-    if (modes.of(cfg, loc["name"]) or {}).get("mode") == modes.MAINTENANCE:
-        raise ExplorerError(modes.text(modes.of(cfg, loc["name"]), loc.get("label") or loc["name"]),
+    if (modes.of(cfg, loc["uid"]) or {}).get("mode") == modes.MAINTENANCE:
+        raise ExplorerError(modes.text(modes.of(cfg, loc["uid"]), loc.get("label") or loc["uid"]),
                             503)
     m = map_of(conn, cfg, loc)
     if not can_enter(m, rel):
@@ -260,9 +260,9 @@ def check_orphan(conn: Connection, cfg: dict, loc: dict, rel: str, confirm: str)
     rel = _clean(rel)
     if not rel:
         raise ExplorerError(_("The root of the location cannot be deleted."))
-    mode = modes.of(cfg, loc["name"])
+    mode = modes.of(cfg, loc["uid"])
     if mode:
-        raise ExplorerError(modes.text(mode, loc.get("label") or loc["name"]), 409)
+        raise ExplorerError(modes.text(mode, loc.get("label") or loc["uid"]), 409)
     found = purpose(map_of(conn, cfg, loc), rel)
     if not found["deletable"]:
         raise ExplorerError(_("Only folders that no folder of StorageWeb uses can be deleted."), 409)
@@ -276,7 +276,7 @@ def delete_orphan(conn: Connection, cfg: dict, loc: dict, rel: str, confirm: str
     a comprobarlo justo antes (algo pudo empezar a usarla). Devuelve lo que se sabía que ocupaba."""
     rel = check_orphan(conn, cfg, loc, rel, confirm)
     from .. import maintenance  # noqa: PLC0415
-    size = sizes(maintenance.state(conn), loc["name"]).get(rel)
+    size = sizes(maintenance.state(conn), loc["uid"]).get(rel)
     backend = backends.backend_for(loc, "", backends.staging_dir(cfg))
     try:
         if not backend.is_dir(rel):
@@ -284,5 +284,5 @@ def delete_orphan(conn: Connection, cfg: dict, loc: dict, rel: str, confirm: str
         backend.delete(rel)
     except backends.BackendError as exc:
         raise ExplorerError(exc.message, 502) from exc
-    _forget_sizes(conn, loc["name"], rel)
+    _forget_sizes(conn, loc["uid"], rel)
     return size

@@ -128,11 +128,12 @@ class LocationSchema:
         return list(groups.items())
 
     def blank(self) -> dict:
-        return {"name": "", "label": "", "type": self.kind, **{o.name: o.empty for o in self.options}}
+        return {"uid": "", "label": "", "type": self.kind, **{o.name: o.empty for o in self.options}}
 
-    def normalize(self, item: dict, name: str) -> dict:
-        where = _("Storage location %(name)s", name=repr(name))
-        loc = {"name": name, "label": str(item.get("label") or name).strip(), "type": self.kind}
+    def normalize(self, item: dict, uid: str) -> dict:
+        label = str(item.get("label") or uid).strip()
+        where = _("Storage location %(name)s", name=repr(label))
+        loc = {"uid": uid, "label": label, "type": self.kind}
         for option in self.options:
             loc[option.name] = option.normalize(item.get(option.name), where)
         return loc

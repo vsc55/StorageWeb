@@ -225,7 +225,7 @@ def groups_access(uid: str):
         if share is None:
             abort(404, description=_("Shared folder not found: %(name)s", name=name))
         if share.get("origin") in CONFIG_ORIGINS:
-            deny(409, "locked", runtime()._entity_lock_message("shares", name, share["origin"]))
+            deny(409, "locked", runtime()._entity_lock_message("shares", share))
         try:
             shares = group_core.apply_access(shares, row, name, str(level))
         except group_core.GroupError as exc:

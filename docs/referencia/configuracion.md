@@ -88,7 +88,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.shares` | lista | `[]` | Sí | `STORAGEWEB_STORAGE__SHARES` | Lista de carpetas compartidas (ver los campos de cada elemento abajo). Las de config.json o del entorno se ven en la web de solo lectura, junto a las creadas desde la web (que se guardan en su propia tabla); si un nombre está en los dos sitios, manda config.json. |
 | `storage.shares[].name` | | | Sí | | Identificador en la URL (`/f/<name>/`): letras, números, `_` y `-`. `home` está reservado. |
 | `storage.shares[].label` | | | Sí | | Nombre visible. Por defecto, `name`. |
-| `storage.shares[].location` | | | Sí | | Ubicación de `storage.locations` donde está la carpeta (S3, SMB). Vacía = el disco del servidor (también lo montado en él: NFS, SMB/CIFS…). |
+| `storage.shares[].location` | | | Sí | | Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del servidor (también lo montado en él: NFS, SMB/CIFS…). |
 | `storage.shares[].path` | | | Sí | | En el disco: ruta en el servidor (relativa = respecto a la carpeta del `config.json`). En una ubicación: ruta dentro de ella (vacía = su raíz). |
 | `storage.shares[].read_only` | | | Sí | | Solo lectura: únicamente se permite descargar, también a los administradores. |
 | `storage.shares[].quota_mb` | | | Sí | | Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa. |
@@ -97,14 +97,14 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.shares[].read_only_users` | | | Sí | | Usuarios de `users` que solo pueden leer; `"*"` = todos los que entran por `["*"]`. Quien entra también por un grupo con escritura puede escribir. |
 | `storage.shares[].groups` | | | Sí | | Grupos con acceso: identificador de un grupo de *Personas → Grupos*, grupo del sistema, u Object ID/App Role de Entra ID. |
 | `storage.shares[].read_only_groups` | | | Sí | | Grupos de `groups` que solo pueden leer (los edita la matriz de accesos). Quien entra también por otro grupo o por `users` con escritura puede escribir. |
-| `storage.locations` | lista | `[]` | Sí | `STORAGEWEB_STORAGE__LOCATIONS` | Almacenamientos externos con nombre, que eligen las carpetas (ver *Tipos de ubicación*, abajo). Los de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que se guardan en su propia tabla). |
-| `storage.locations[].name` | | | Sí | | Identificador: letras, números, `_` y `-`. |
-| `storage.locations[].label` | | | Sí | | Nombre visible. Por defecto, `name`. |
+| `storage.locations` | lista | `[]` | Sí | `STORAGEWEB_STORAGE__LOCATIONS` | Almacenamientos externos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que se guardan en su propia tabla). |
+| `storage.locations[].uid` | | | Sí | | Identificador: un UUID (p. ej. `3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19`; en la web se crea solo, y la ⓘ de cualquier campo de una ubicación nueva trae uno de ejemplo). Las carpetas, las carpetas personales y la copia fuera se refieren a ella por él; no cambia nunca, y una ubicación nueva nunca hereda nada de una borrada (su última prueba, su espacio, su estado). |
+| `storage.locations[].label` | | | Sí | | Nombre visible (obligatorio): lo que ve la gente. Se puede cambiar. |
 | `storage.locations[].type` | | | Sí | | Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo). |
 | `storage.locations[].quota_exempt` | | | Sí | | Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus cuotas). Por defecto, `false`. |
 | `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Por defecto, `false`. |
 | `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`. |
-| `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
+| `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
 | `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
 ## Permisos (`permissions`)
@@ -238,7 +238,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 |---|---|---|---|---|---|
 | `maintenance.audit_retention_days` | entero | `0` | Sí | `STORAGEWEB_MAINTENANCE__AUDIT_RETENTION_DAYS` | Días que se conserva la auditoría; `0` = siempre. La limpieza se hace una vez al día. |
 | `maintenance.backup_keep` | entero | `7` | Sí | `STORAGEWEB_MAINTENANCE__BACKUP_KEEP` | Copias que se conservan en `<data_dir>/backups`; las más antiguas se borran. |
-| `maintenance.offsite_location` | texto | `""` | Sí | `STORAGEWEB_MAINTENANCE__OFFSITE_LOCATION` | Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (S3, SMB, SFTP…); vacío = no. Si el servidor se pierde, desde *Copias de seguridad* de uno nuevo con la misma ubicación se traen y se restauran. |
+| `maintenance.offsite_location` | texto | `""` | Sí | `STORAGEWEB_MAINTENANCE__OFFSITE_LOCATION` | Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (su `uid`; S3, SMB, SFTP…); vacío = no. Si el servidor se pierde, desde *Copias de seguridad* de uno nuevo con la misma ubicación se traen y se restauran. |
 | `maintenance.offsite_path` | texto | `"storageweb-backups"` | Sí | `STORAGEWEB_MAINTENANCE__OFFSITE_PATH` | Carpeta dentro de la ubicación donde se guardan las copias (se crea si no existe). |
 | `maintenance.offsite_keep` | entero | `14` | Sí | `STORAGEWEB_MAINTENANCE__OFFSITE_KEEP` | Copias que se conservan en la ubicación; las más antiguas se borran (las de `antes-de-restaurar` y las subidas a mano, no). |
 | `maintenance.schedule` | objeto | `{}` | Sí | `STORAGEWEB_MAINTENANCE__SCHEDULE` | Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`cleanup`, `trash_check`, `link_cleanup`…); `0` = nunca (solo con *Ejecutar ahora*). Solo las que se cambian: el resto va cada cuánto de serie. De 5 a 43200 minutos. Ej.: `{"trash_check": 360, "link_cleanup": 0}`. |

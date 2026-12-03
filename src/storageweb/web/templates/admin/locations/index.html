@@ -46,12 +46,12 @@
 <div class="loc-list section-gap" id="loc-list">
   {% for row in rows %}
   {% set loc = row.loc %}
-  <article class="loc-card{% if row.mode %} is-{{ row.mode.mode }}{% elif (row.test and not row.test.ok) or row.space.level == 'low' %} is-bad{% endif %}" id="loc-{{ loc.name }}">
+  <article class="loc-card{% if row.mode %} is-{{ row.mode.mode }}{% elif (row.test and not row.test.ok) or row.space.level == 'low' %} is-bad{% endif %}" id="loc-{{ loc.uid }}">
     {{ type_tile(loc.type) }}
     <div class="loc-main">
-      <span class="loc-title"><a href="{{ url_for('locations.edit', name=loc.name) }}"><strong>{{ loc.label }}</strong></a>
+      <span class="loc-title"><a href="{{ url_for('locations.edit', uid=loc.uid) }}"><strong>{{ loc.label }}</strong></a>
         <span class="badge" title="{{ location_type(loc.type).label }}">{{ location_type(loc.type).short_label }}</span>
-        <span class="muted small">{{ loc.name }}</span>{% if loc.origin in ('file', 'env') %} {{ origin_badge(loc.origin) }}{% endif %}{{ mode_badge(row.mode) }}{% if row.mode.mode != 'maintenance' %}{{ space_badge(row.space) }}{% endif %}</span>
+        {% if loc.origin in ('file', 'env') %} {{ origin_badge(loc.origin) }}{% endif %}{{ mode_badge(row.mode) }}{% if row.mode.mode != 'maintenance' %}{{ space_badge(row.space) }}{% endif %}</span>
       <code class="small">{{ row.where }}</code>
       <span class="muted small">{% if row.uses %}{{ _("Used by:") }} {% for u in row.uses %}{{ use_link(u) }}{% if not loop.last %}, {% endif %}{% endfor %}
         {% else %}{{ _("No folder uses it yet.") }}{% endif %}</span>
@@ -63,13 +63,13 @@
       {{ space_line(row.space, location_type(loc.type).short_label) }}
     </div>
     <div class="loc-actions">
-      {% if row.mode %}{{ reactivate_button(loc.name, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}{% endif %}
-      {{ test_button(loc.name, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}
-      <button class="btn btn-small" type="button" data-open-dialog="mode-{{ loc.name }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("State…") }}</button>
-      <a class="btn btn-small" href="{{ url_for('locations.explore', name=loc.name, **{'from': 'list'}) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>
-      <a class="btn btn-small" href="{{ url_for('locations.edit', name=loc.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
+      {% if row.mode %}{{ reactivate_button(loc.uid, '#loc-' ~ loc.uid ~ ', #loc-plate', back='list') }}{% endif %}
+      {{ test_button(loc.uid, '#loc-' ~ loc.uid ~ ', #loc-plate', back='list') }}
+      <button class="btn btn-small" type="button" data-open-dialog="mode-{{ loc.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("State…") }}</button>
+      <a class="btn btn-small" href="{{ url_for('locations.explore', uid=loc.uid, **{'from': 'list'}) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Explore") }}</a>
+      <a class="btn btn-small" href="{{ url_for('locations.edit', uid=loc.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a>
     </div>
-    {{ mode_dialog(loc.name, loc.label or loc.name, row.mode, '#loc-' ~ loc.name ~ ', #loc-plate', back='list') }}
+    {{ mode_dialog(loc.uid, loc.label, row.mode, '#loc-' ~ loc.uid ~ ', #loc-plate', back='list') }}
   </article>
   {% endfor %}
 </div>

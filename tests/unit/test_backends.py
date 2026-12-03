@@ -1,5 +1,6 @@
 """Backends de almacenamiento (disco local, S3, SMB, SFTP, FTP, WebDAV, Azure) con la misma batería de pruebas."""
 import pytest
+from tests.helpers import L
 
 from storageweb.core import backends, locations
 from storageweb.core.backends import BackendError, LocalBackend, UnavailableBackend
@@ -202,7 +203,7 @@ def test_backend_for_and_client_cache(tmp_path, monkeypatch):
     made = []
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: made.append(loc) or FakeS3(loc["bucket"]))
     backends.clear_clients()
-    loc = {"name": "s3", "type": "s3", "bucket": "bucket", "prefix": "base"}
+    loc = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "bucket", "prefix": "base"}
     first = backends.backend_for(loc, "docs", tmp_path)
     assert isinstance(first, S3Backend) and first.prefix == "base/docs"
     backends.backend_for(loc, "otra", tmp_path)
@@ -213,9 +214,9 @@ def test_backend_for_and_client_cache(tmp_path, monkeypatch):
     def broken(_loc):
         raise RuntimeError("DNS")
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", broken)
-    failed = backends.backend_for({"name": "nas", "type": "smb", "server": "x", "share": "y"}, "", tmp_path)
+    failed = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "x", "share": "y"}, "", tmp_path)
     assert isinstance(failed, UnavailableBackend) and "DNS" in failed.message
-    assert locations.test({"data_dir": str(tmp_path)}, {"name": "nas", "type": "smb", "server": "x",
+    assert locations.test({"data_dir": str(tmp_path)}, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "x",
                                                          "share": "y"})
     backends.clear_clients()
 
@@ -230,26 +231,26 @@ def test_missing_library_is_reported(tmp_path, monkeypatch):
         return real_import(name, *args, **kwargs)
     monkeypatch.setattr(builtins, "__import__", no_boto)
     backends.clear_clients()
-    backend = backends.backend_for({"name": "s3", "type": "s3", "bucket": "b"}, "", tmp_path)
+    backend = backends.backend_for({"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b"}, "", tmp_path)
     assert isinstance(backend, UnavailableBackend) and "boto3" in backend.message
-    backend = backends.backend_for({"name": "nas", "type": "smb", "server": "s", "share": "x"}, "", tmp_path)
+    backend = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "s", "share": "x"}, "", tmp_path)
     assert isinstance(backend, UnavailableBackend) and "smbprotocol" in backend.message
 
 
 def test_locations_helpers():
-    s3 = {"name": "s3", "label": "S3", "type": "s3", "bucket": "b", "prefix": "p"}
-    nas = {"name": "nas", "label": "NAS", "type": "smb", "server": "srv", "share": "files", "path": "sw"}
+    s3 = {"uid": L("s3"), "label": "S3", "type": "s3", "bucket": "b", "prefix": "p"}
+    nas = {"uid": L("nas"), "label": "NAS", "type": "smb", "server": "srv", "share": "files", "path": "sw"}
     assert locations.describe(s3, "docs") == "s3://b/p/docs"
     assert locations.describe(nas) == "\\\\srv\\files\\sw"
-    cfg = {"storage": {"locations": [s3, nas], "home_location": "nas",
-                       "shares": [{"name": "docs", "label": "Docs", "location": "s3", "path": "docs"}]}}
-    assert locations.where(cfg, "s3", "docs") == "s3://b/p/docs"
+    cfg = {"storage": {"locations": [s3, nas], "home_location": L("nas"),
+                       "shares": [{"name": "docs", "label": "Docs", "location": L("s3"), "path": "docs"}]}}
+    assert locations.where(cfg, L("s3"), "docs") == "s3://b/p/docs"
     assert locations.where(cfg, "", "/srv/x") == "/srv/x"
-    assert locations.users_of(cfg, "s3") == ["Docs"]
-    assert locations.users_of(cfg, "nas") == ["Carpetas personales"]
+    assert locations.users_of(cfg, L("s3")) == ["Docs"]
+    assert locations.users_of(cfg, L("nas")) == ["Carpetas personales"]
     with pytest.raises(locations.LocationError, match="Docs"):
-        locations.remove(cfg, "s3")
-    assert locations.local_exists("s3", "docs") is None
+        locations.remove(cfg, L("s3"))
+    assert locations.local_exists(L("s3"), "docs") is None
     stored = {**nas, "password": "viejo", "username": "u", "port": 445, "encrypt": True}
     form = {"label": "NAS 2", "server": "srv2", "share": "files", "path": "", "username": "u", "password": "",
             "port": "445", "encrypt": "on"}
@@ -257,7 +258,7 @@ def test_locations_helpers():
     with pytest.raises(locations.LocationError, match="srv2|Servidor"):
         locations.from_form(form, stored)
     edited = locations.from_form({**form, "server": stored["server"]}, stored)
-    assert edited["password"] == "viejo" and edited["name"] == "nas" and edited["label"] == "NAS 2"
+    assert edited["password"] == "viejo" and edited["uid"] == L("nas") and edited["label"] == "NAS 2"
     assert locations.from_form({**form, "password": "nuevo"}, stored)["password"] == "nuevo"
 
 

@@ -21,10 +21,11 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0015](0015-extensiones-que-se-descubren.md) | Extensiones que se registran solas | Aceptada |
 | [0016](0016-conectar-aplicaciones-con-el-navegador.md) | Conectar aplicaciones iniciando sesión en el navegador (PKCE) | Aceptada |
 | [0017](0017-ajustes-web-por-campo.md) | Ajustes web por campo, una fila por perfil y campo | Aceptada |
-| [0018](0018-carpetas-y-ubicaciones-como-entidades.md) | Carpetas compartidas, ubicaciones y cuotas de grupo como entidades | Aceptada |
+| [0018](0018-carpetas-y-ubicaciones-como-entidades.md) | Carpetas compartidas, ubicaciones y cuotas de grupo como entidades | Aceptada (las ubicaciones, por uid: 0022) |
 | [0019](0019-windows-servicio-y-caddy.md) | En Windows, servicio propio sin dependencias y Caddy para el HTTPS | Aceptada |
 | [0020](0020-api-rest-versionada.md) | Una API REST versionada (`/api/v1`) para los programas, aparte de las rutas de la web | Aceptada |
 | [0021](0021-servicios-de-fuera-en-proveedores.md) | Los servicios de fuera, en proveedores, y un solo cliente HTTP | Aceptada |
+| [0022](0022-ubicaciones-con-uid.md) | Las ubicaciones se identifican por un uid, no por un nombre | Aceptada |
 
 ## Cómo proponer uno
 

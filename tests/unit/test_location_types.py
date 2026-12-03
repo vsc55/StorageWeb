@@ -3,6 +3,7 @@
 El tipo ``memoria`` de este fichero demuestra que un tipo nuevo no necesita tocar código general: basta
 con una subclase de RemoteBackend con su ``schema``.
 """
+import re
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from storageweb.settings import ConfigError, load_config, location_types, mask_s
 from storageweb.settings.location_types import LocationSchema, Option
 
 from tests.fakes import FakeS3
-from tests.helpers import load_tool, config_file
+from tests.helpers import L, load_tool, config_file
 
 
 class MemoryBackend(backends.RemoteBackend):
@@ -68,11 +69,11 @@ def test_builtin_types_are_discovered():
 def test_new_type_needs_no_general_code(memoria, tmp_path):
     # Cargador: valida con el esquema (obligatorias, puerto, valores por defecto) y oculta los secretos
     with pytest.raises(ConfigError, match="almacen"):
-        load_config(_cfg(tmp_path, {"locations": [{"name": "m", "type": "memoria"}]}))
+        load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria"}]}))
     with pytest.raises(ConfigError, match="cuota"):
-        load_config(_cfg(tmp_path, {"locations": [{"name": "m", "type": "memoria", "almacen": "a", "cuota": "x"}]}))
-    cfg = load_config(_cfg(tmp_path, {"locations": [{"name": "m", "type": "memoria", "almacen": "a", "token": "T"}],
-                                      "shares": [{"name": "d", "location": "m", "path": "docs"}]}))
+        load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "cuota": "x"}]}))
+    cfg = load_config(_cfg(tmp_path, {"locations": [{"uid": L("m"), "label": "m", "type": "memoria", "almacen": "a", "token": "T"}],
+                                      "shares": [{"name": "d", "location": L("m"), "path": "docs"}]}))
     loc = cfg["storage"]["locations"][0]
     assert loc["cuota"] == 1234 and loc["label"] == "m"
     assert "T" not in str(mask_secrets(cfg)["storage"]["locations"])
@@ -88,7 +89,7 @@ def test_new_type_needs_no_general_code(memoria, tmp_path):
         locations.from_form({"label": "M", "almacen": "b", "cuota": "1234", "token": ""}, loc)
     edited = locations.from_form({"label": "M", "almacen": "b", "cuota": "9", "token": "U"}, loc)
     assert edited["token"] == "U" and edited["almacen"] == "b"
-    assert locations.blank("memoria") == {"name": "", "label": "", "type": "memoria", "almacen": "",
+    assert locations.blank("memoria") == {"uid": "", "label": "", "type": "memoria", "almacen": "",
                                          "cuota": 1234, "token": "", "quota_exempt": False, "low_space_percent": 10}
 
     # Referencia generada
@@ -111,11 +112,16 @@ def test_new_type_in_the_admin(memoria, make_app):
     assert 'name="almacen"' in page and 'name="cuota"' in page and 'type="password" name="token"' in page
     assert "Almacén" in page
     token = get_csrf(client, "/admin/storage/")
-    r = client.post("/admin/storage/new", data={"_csrf": token, "type": "memoria", "name": "m", "label": "",
-                                                "almacen": "a", "cuota": "1234", "token": "T"})
+    # Sin etiqueta no se guarda (es lo que se ve); el uid lo pone el servidor (uno nuevo: lo que llegue no cuenta)
+    form = {"_csrf": token, "type": "memoria", "uid": L("m"), "label": "", "almacen": "a", "cuota": "1234", "token": "T"}
+    assert client.post("/admin/storage/new", data=form).status_code == 400
+    r = client.post("/admin/storage/new", data={**form, "label": "Memoria"})
     assert r.status_code == 302
     with app.app_context():
-        assert settings()["storage"]["locations"][0]["almacen"] == "a"
+        saved = settings()["storage"]["locations"][0]
+    assert saved["almacen"] == "a" and saved["label"] == "Memoria"
+    assert saved["uid"] != L("m") and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                                                    saved["uid"])
     assert "mem://a" in client.get("/admin/storage/").get_data(as_text=True)
     assert client.get("/admin/storage/new?type=nada").status_code == 404
 

@@ -24,7 +24,7 @@ from .. import patterns
 from ..i18n import LOCALES, _
 from .env import env_config
 from .errors import ConfigError
-from .layers import CONFIG_ORIGINS, merge_overrides
+from .layers import CONFIG_ORIGINS, entity_id, merge_overrides
 from . import location_types
 from . import auth_methods
 from . import checks, server_paths
@@ -35,9 +35,9 @@ from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS
 from ..fsutil import write_private
 
 SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-# Los nombres de ubicación que son una página de *Ubicaciones* (/admin/storage/<nombre> sería esa página, no la
-# ubicación): las rutas fijas de web/views/locations.py (una prueba lo comprueba)
-RESERVED_LOCATION_NAMES = {"new", "test-all", "try", "field-info"}
+# El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
+# una ubicación borrada y otra nueva no comparten nada (su estado, sus avisos, su papelera)
+LOCATION_UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
@@ -224,20 +224,23 @@ def _locations(items) -> list[dict]:
     for item in items:
         if not isinstance(item, dict):
             raise ConfigError(_("storage.locations must be a list of objects"), "storage.locations")
-        name = str(item.get("name", "")).strip()
-        if not SHARE_NAME_RE.match(name):
-            raise ConfigError(_("Invalid storage location name %(name)s (letters, digits, _ and -)", name=repr(name)),
+        uid = str(item.get("uid", "")).strip().lower()
+        if not LOCATION_UID_RE.match(uid):
+            raise ConfigError(_("Invalid storage location uid %(uid)s: it must be a UUID (for example "
+                                "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)", uid=repr(uid)), "storage.locations")
+        if uid in seen:
+            raise ConfigError(_("Duplicate storage location uid: %(uid)s", uid=repr(uid)), "storage.locations")
+        seen.add(uid)
+        name = str(item.get("label") or "").strip()
+        if not name:
+            raise ConfigError(_("Storage location %(uid)s: it needs a label (the name people see)", uid=repr(uid)),
                               "storage.locations")
-        if name.lower() in seen or name.lower() in RESERVED_LOCATION_NAMES:
-            raise ConfigError(_("Duplicate or reserved storage location name: %(name)s", name=repr(name)),
-                              "storage.locations")
-        seen.add(name.lower())
         kind = str(item.get("type", "")).strip().lower()
         schema = location_types.get(kind)
         if schema is None:  # los tipos los declara cada backend (core/backends)
             raise ConfigError(_("Storage location %(name)s: the type must be one of: %(values)s", name=repr(name),
                                 values=", ".join(location_types.kinds())), "storage.locations")
-        loc = schema.normalize(item, name)
+        loc = schema.normalize(item, uid)
         # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
         loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
         # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
@@ -543,9 +546,9 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
         if not isinstance(items, list):
             raise ConfigError(_("storage.%(key)s must be a list", key=key), f"storage.{key}")
         config_items = [{**item, "origin": origin} if isinstance(item, dict) else item for item in items]
-        names = {str(i.get("name", "")).strip().lower() for i in config_items if isinstance(i, dict)}
+        names = {entity_id(key, i).lower() for i in config_items if isinstance(i, dict)}
         web_items = [{**item, "origin": "web"} for item in web.get(key, []) if isinstance(item, dict)
-                     and str(item.get("name", "")).strip().lower() not in names]
+                     and entity_id(key, item).lower() not in names]
         storage[key] = config_items + web_items
     config_quotas = storage.get("group_quotas") or {}
     if not isinstance(config_quotas, dict):
@@ -590,11 +593,11 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     storage = cfg["storage"]
     storage["locations"] = _locations(storage.get("locations", []))
-    location_names = {loc["name"] for loc in storage["locations"]}
-    storage["home_location"] = str(storage.get("home_location") or "").strip()
+    location_names = {loc["uid"] for loc in storage["locations"]}       # las referencias van por su uid
+    storage["home_location"] = str(storage.get("home_location") or "").strip().lower()
     if storage["home_location"] and storage["home_location"] not in location_names:
-        raise ConfigError(_("storage.home_location: there is no storage location named %(name)s",
-                            name=repr(storage["home_location"])), "storage.home_location")
+        raise ConfigError(_("storage.home_location: there is no storage location %(uid)s",
+                            uid=repr(storage["home_location"])), "storage.home_location")
     storage["allowed_folders"] = _allowed_folders(storage.get("allowed_folders") or [], base_dir)
     tmpl = str(storage["home_template"]).strip()
     if "{username}" not in tmpl:
@@ -643,7 +646,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
         if name.lower() in seen:
             raise ConfigError(_("Duplicate or reserved shared folder name: %(name)s", name=repr(name)), "storage.shares")
         seen.add(name.lower())
-        location = str(share.get("location") or "").strip()
+        location = str(share.get("location") or "").strip().lower()
         if location and location not in location_names:
             raise ConfigError(_("Shared folder %(name)s uses the storage location %(location)s, which does not exist",
                                 name=repr(name), location=repr(location)), "storage.shares")
@@ -733,11 +736,11 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     maint = cfg["maintenance"]
     maint["audit_retention_days"] = _non_negative_int(maint["audit_retention_days"], "maintenance.audit_retention_days")
     maint["backup_keep"] = _positive_int(maint["backup_keep"], "maintenance.backup_keep")
-    maint["offsite_location"] = str(maint.get("offsite_location") or "").strip()
-    if maint["offsite_location"] and not any(loc["name"] == maint["offsite_location"]
+    maint["offsite_location"] = str(maint.get("offsite_location") or "").strip().lower()
+    if maint["offsite_location"] and not any(loc["uid"] == maint["offsite_location"]
                                              for loc in cfg["storage"]["locations"]):
-        raise ConfigError(_("maintenance.offsite_location: there is no storage location named %(name)s",
-                            name=repr(maint["offsite_location"])), "maintenance.offsite_location")
+        raise ConfigError(_("maintenance.offsite_location: there is no storage location %(uid)s",
+                            uid=repr(maint["offsite_location"])), "maintenance.offsite_location")
     maint["offsite_path"] = _inside_location(maint.get("offsite_path") or "", "maintenance.offsite_path")
     if maint["offsite_location"] and not maint["offsite_path"]:
         raise ConfigError(_("maintenance.offsite_path: choose a folder inside the location for the backups"),

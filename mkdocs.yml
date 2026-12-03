@@ -166,6 +166,7 @@ nav:
           - 0019 Servicio de Windows y Caddy: arquitectura/decisiones/0019-windows-servicio-y-caddy.md
           - 0020 API REST versionada: arquitectura/decisiones/0020-api-rest-versionada.md
           - 0021 Servicios de fuera en proveedores: arquitectura/decisiones/0021-servicios-de-fuera-en-proveedores.md
+          - 0022 Ubicaciones con uid: arquitectura/decisiones/0022-ubicaciones-con-uid.md
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md

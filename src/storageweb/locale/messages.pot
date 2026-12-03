@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 18:48+0100\n"
+"POT-Creation-Date: 2026-12-03 20:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3748,9 +3748,9 @@ msgid ""
 "to another server, and it is kept until you save a new one."
 msgstr ""
 
-#: storageweb/core/locations/__init__.py
+#: storageweb/core/locations/__init__.py storageweb/settings/loader.py
 #, python-format
-msgid "Duplicate storage location name: %(name)s"
+msgid "Duplicate storage location uid: %(uid)s"
 msgstr ""
 
 #: storageweb/core/locations/__init__.py storageweb/core/locations/explorer.py
@@ -6295,12 +6295,14 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "Invalid storage location name %(name)s (letters, digits, _ and -)"
+msgid ""
+"Invalid storage location uid %(uid)s: it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-9e1f-"
+"0a7d5c3b2e19)"
 msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "Duplicate or reserved storage location name: %(name)s"
+msgid "Storage location %(uid)s: it needs a label (the name people see)"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -6475,7 +6477,7 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "storage.home_location: there is no storage location named %(name)s"
+msgid "storage.home_location: there is no storage location %(uid)s"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -6543,7 +6545,7 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "maintenance.offsite_location: there is no storage location named %(name)s"
+msgid "maintenance.offsite_location: there is no storage location %(uid)s"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -9281,7 +9283,6 @@ msgstr ""
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/maintenance.html
@@ -9291,7 +9292,6 @@ msgstr ""
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 #: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
-#: storageweb/web/views/locations.py
 msgid "Name"
 msgstr ""
 
@@ -12663,7 +12663,7 @@ msgid "Explore"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
-msgid "Letters, digits, _ and -. It cannot be changed later: folders refer to it."
+msgid "The name people see. It can be changed later: folders refer to the location by its own identifier."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py

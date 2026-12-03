@@ -12,7 +12,7 @@ from sqlite3 import Connection
 from ..connection import now_iso
 
 SHARE_COLUMNS = ("label", "location", "path", "read_only", "quota_mb", "trash")
-LOCATION_COLUMNS = ("name", "label", "type")
+LOCATION_COLUMNS = ("uid", "label", "type")
 
 
 # --------------------------------------------------------------------------- carpetas compartidas
@@ -82,41 +82,40 @@ def delete_share(conn: Connection, profile: str, name: str) -> None:
 def list_locations(conn: Connection, profile: str) -> list[dict]:
     """Las ubicaciones con sus opciones (los secretos, tal cual: cifrados)."""
     result = []
-    for row in conn.execute("SELECT * FROM locations WHERE profile = ? ORDER BY position, name", (profile,)):
-        loc = {"name": row["name"], "label": row["label"], "type": row["type"]}
+    for row in conn.execute("SELECT * FROM locations WHERE profile = ? ORDER BY position, uid", (profile,)):
+        loc = {"uid": row["uid"], "label": row["label"], "type": row["type"]}
         for opt in conn.execute("SELECT name, value FROM location_options WHERE profile = ? AND location = ? "
-                                "ORDER BY name", (profile, row["name"])):
+                                "ORDER BY name", (profile, row["uid"])):
             loc[opt["name"]] = json.loads(opt["value"])
         result.append(loc)
     return result
 
 
-def save_location(conn: Connection, profile: str, loc: dict, position: int, username: str | None,
-                  original: str | None = None) -> None:
-    old = original or loc["name"]
-    exists = conn.execute("SELECT 1 FROM locations WHERE profile = ? AND name = ?", (profile, old)).fetchone()
+def save_location(conn: Connection, profile: str, loc: dict, position: int, username: str | None) -> None:
+    """Crea o cambia la ubicación ``loc["uid"]`` (su uid no cambia nunca) con sus opciones."""
+    uid = loc["uid"]
+    exists = conn.execute("SELECT 1 FROM locations WHERE profile = ? AND uid = ?", (profile, uid)).fetchone()
     if exists:
-        conn.execute("UPDATE locations SET name = ?, label = ?, type = ?, position = ?, updated_at = ?, updated_by = ? "
-                     "WHERE profile = ? AND name = ?",
-                     (loc["name"], loc.get("label") or loc["name"], loc["type"], position, now_iso(), username,
-                      profile, old))
+        conn.execute("UPDATE locations SET label = ?, type = ?, position = ?, updated_at = ?, updated_by = ? "
+                     "WHERE profile = ? AND uid = ?",
+                     (loc.get("label") or uid, loc["type"], position, now_iso(), username, profile, uid))
     else:
-        conn.execute("INSERT INTO locations (profile, name, label, type, position, updated_at, updated_by) "
+        conn.execute("INSERT INTO locations (profile, uid, label, type, position, updated_at, updated_by) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                     (profile, loc["name"], loc.get("label") or loc["name"], loc["type"], position, now_iso(), username))
-    conn.execute("DELETE FROM location_options WHERE profile = ? AND location = ?", (profile, loc["name"]))
+                     (profile, uid, loc.get("label") or uid, loc["type"], position, now_iso(), username))
+    conn.execute("DELETE FROM location_options WHERE profile = ? AND location = ?", (profile, uid))
     conn.executemany("INSERT INTO location_options (profile, location, name, value, secret) VALUES (?, ?, ?, ?, ?)",
-                     [(profile, loc["name"], key, json.dumps(value, ensure_ascii=False),
+                     [(profile, uid, key, json.dumps(value, ensure_ascii=False),
                        int(isinstance(value, str) and value.startswith("enc:v1:")))
                       for key, value in loc.items() if key not in LOCATION_COLUMNS and key != "origin"])
 
 
-def move_location(conn: Connection, profile: str, name: str, position: int) -> None:
-    conn.execute("UPDATE locations SET position = ? WHERE profile = ? AND name = ?", (position, profile, name))
+def move_location(conn: Connection, profile: str, uid: str, position: int) -> None:
+    conn.execute("UPDATE locations SET position = ? WHERE profile = ? AND uid = ?", (position, profile, uid))
 
 
-def delete_location(conn: Connection, profile: str, name: str) -> None:
-    conn.execute("DELETE FROM locations WHERE profile = ? AND name = ?", (profile, name))
+def delete_location(conn: Connection, profile: str, uid: str) -> None:
+    conn.execute("DELETE FROM locations WHERE profile = ? AND uid = ?", (profile, uid))
 
 
 # --------------------------------------------------------------------------- cuotas de grupo

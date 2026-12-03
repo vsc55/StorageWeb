@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.web.context import get_db, runtime, settings
-from tests.helpers import page_form, signed_in
+from tests.helpers import L, page_form, signed_in
 
 
 @pytest.fixture
@@ -165,7 +165,7 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
     path.write_text(json.dumps({
         "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
         "storage": {"home_template": "../homes/{username}",
-                    "locations": [{"name": "s3", "type": "s3", "bucket": "b", "access_key": "a", "secret_key": "s"}]},
+                    "locations": [{"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "access_key": "a", "secret_key": "s"}]},
     }), encoding="utf-8")
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: FakeS3())
     backends.clear_clients()
@@ -178,12 +178,12 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
         page = client.get("/admin/settings/storage").get_data(as_text=True)
         assert 'name="home_location_template" value="homes/{username}"' in page and "home-for-disk" in page
         data = page_form(client, "/admin/settings/storage")
-        data["home_location"] = ["s3"]
+        data["home_location"] = [L("s3")]
         data["home_location_template"] = ["personales/{username}"]
         assert client.post("/admin/settings/storage", data=data).status_code == 302
         with app.app_context():
             cfg = settings()
-            assert cfg["storage"]["home_location"] == "s3" and storage.home_template_of(cfg) == "personales/{username}"
+            assert cfg["storage"]["home_location"] == L("s3") and storage.home_template_of(cfg) == "personales/{username}"
             assert cfg["storage"]["home_template"].endswith("{username}")      # la del disco, intacta
     finally:
         backends.clear_clients()

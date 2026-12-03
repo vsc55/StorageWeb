@@ -41,6 +41,10 @@ TENANT = "8f2a6c1e-4b7d-4e19-9a3c-5d0e7f1b2c48"   # inventados
 CLIENT = "3c9e1f7a-2d4b-4a8e-b6f0-91c2d5e8a7b3"
 
 
+# El uid de la ubicación de la demo (las ubicaciones se identifican por un UUID): fijo, para que las capturas salgan
+# iguales cada vez
+NAS_UID = "5b1e7c2a-9d34-4f8e-a6b0-3c7d2e9f1a48"
+
 def _block_outbound() -> None:
     """La demo no sale del equipo: cualquier conexión que no sea local falla al momento."""
     real = socket.create_connection
@@ -447,7 +451,7 @@ def build(base: Path, port: int) -> Path:
                 share("marketing", "Marketing", users=[], groups=["comerciales", "diseno"]),
             ],
             "locations": [
-                {"name": "nas-oficina", "type": "smb", "label": "NAS de la oficina", "server": "nas.ejemplo.local",
+                {"uid": NAS_UID, "type": "smb", "label": "NAS de la oficina", "server": "nas.ejemplo.local",
                  "share": "datos", "username": "storageweb", "password": "demo-secreto"},
             ],
             "group_quotas": {"diseno": 10240},
@@ -615,13 +619,13 @@ def _demo_maintenance(conn, runtime) -> None:
     maintenance.put_state(conn, "dependency_check", now_iso())          # (saldría a internet: la demo no puede)
     # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
     from storageweb.core import locations as location_core
-    location_core.note_tests(conn, {"nas-oficina": {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "by": "web"}})
+    location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "by": "web"}})
     # (8 días de historia: unos 4 GB más al día, para el ritmo y «se llenaría en»)
     space = maintenance.state(conn).get("storage_space") or {}
     total, free = 4 * 1024 ** 4, int(1.2 * 1024 ** 4)
     history = [{"date": (NOW - timedelta(days=d)).date().isoformat(), "used": total - free - d * 4 * 1024 ** 3}
                for d in range(7, -1, -1)]
-    space.setdefault("locations", {})["nas-oficina"] = {"ok": True, "total": total, "free": free,
+    space.setdefault("locations", {})[NAS_UID] = {"ok": True, "total": total, "free": free,
                                                         "at": _ago(hours=2), "history": history}
     maintenance.put_state(conn, "storage_space", space)
 

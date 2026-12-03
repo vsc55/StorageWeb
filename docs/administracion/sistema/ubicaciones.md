@@ -62,7 +62,14 @@ Después, en *Acceso → Carpetas compartidas*, crea la carpeta con la ruta del 
 
 ## Ubicaciones externas
 
-Una **ubicación** es una conexión con nombre (`storage.locations`). Se gestionan en *Sistema → Almacenamiento externo*:
+Una **ubicación** es una conexión a un almacenamiento externo (`storage.locations`), con su **etiqueta** (lo que se ve; se puede cambiar cuando quieras) y su **`uid`**, un UUID que la identifica y no cambia nunca:
+
+- En la web se crea solo al guardarla: solo hay que poner la etiqueta.
+- En `config.json` (o en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno. Para sacar uno nuevo: `python -c "import uuid; print(uuid.uuid4())"`, o cópialo del ejemplo de la ⓘ de cualquier campo de una ubicación nueva.
+- Las carpetas compartidas (`location`), las carpetas personales (`storage.home_location`) y la copia fuera (`maintenance.offsite_location`) se refieren a ella por ese `uid`.
+- Una ubicación nueva nunca hereda nada de una borrada (su última prueba, su espacio, su estado, sus avisos), aunque tenga la misma etiqueta.
+
+Se gestionan en *Sistema → Almacenamiento externo*:
 
 ```mermaid
 flowchart LR
@@ -160,7 +167,7 @@ La lista completa de opciones de cada tipo, con sus valores por defecto, está e
 
 ```json
 {"storage": {"locations": [
-  {"name": "minio", "label": "MinIO", "type": "s3", "bucket": "ficheros", "prefix": "storageweb",
+  {"uid": "6f1c0a52-3d4e-4b8a-9c71-2e5d8f0b4a63", "label": "MinIO", "type": "s3", "bucket": "ficheros", "prefix": "storageweb",
    "endpoint_url": "https://minio.empresa.local:9000", "path_style": true,
    "access_key": "storageweb", "secret_key": "…"}
 ]}}
@@ -178,7 +185,7 @@ La lista completa de opciones de cada tipo, con sus valores por defecto, está e
 
 ```json
 {"storage": {"locations": [
-  {"name": "nas", "label": "NAS de la oficina", "type": "smb", "server": "nas.empresa.local",
+  {"uid": "a3d2e8f1-5b7c-4e09-8a6d-1c4f7b2e9d30", "label": "NAS de la oficina", "type": "smb", "server": "nas.empresa.local",
    "share": "ficheros", "path": "storageweb", "username": "EMPRESA\\storageweb", "password": "…"}
 ]}}
 ```
@@ -200,7 +207,7 @@ ssh-keyscan -t ed25519 files.empresa.local     # el valor de host_key
 
 ```json
 {"storage": {"locations": [
-  {"name": "srv", "label": "Servidor de ficheros", "type": "sftp", "host": "files.empresa.local",
+  {"uid": "c8b5f2a7-0e1d-4f36-b9a4-7d2c6e8f1a05", "label": "Servidor de ficheros", "type": "sftp", "host": "files.empresa.local",
    "path": "/srv/storageweb", "host_key": "ssh-ed25519 AAAAC3Nza…", "username": "storageweb",
    "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\n…\n-----END OPENSSH PRIVATE KEY-----"}
 ]}}
@@ -253,8 +260,8 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 ### Secretos y bloqueo
 
 - Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado. `check-config` y *Sistema → Información* los ocultan.
-- Las ubicaciones de `config.json` o de `STORAGEWEB_STORAGE__LOCATIONS` (JSON) se ven en la página con su origen y de solo lectura; junto a ellas se pueden crear otras desde la web, que se guardan en la base de datos. Si un nombre está en los dos sitios, manda el de `config.json`. Lo mismo con las carpetas compartidas (`storage.shares`) y la cuota de cada grupo (`storage.group_quotas`).
-- El nombre de una ubicación no cambia una vez creada (las carpetas lo usan), y no se puede quitar mientras alguna carpeta la use. Quitarla no borra ningún archivo.
+- Las ubicaciones de `config.json` o de `STORAGEWEB_STORAGE__LOCATIONS` (JSON) se ven en la página con su origen y de solo lectura; junto a ellas se pueden crear otras desde la web, que se guardan en la base de datos. Si un `uid` está en los dos sitios, manda el de `config.json`. Lo mismo con las carpetas compartidas (`storage.shares`) y la cuota de cada grupo (`storage.group_quotas`).
+- El `uid` de una ubicación no cambia nunca (las carpetas lo usan); su etiqueta sí. No se puede quitar mientras alguna carpeta la use, y quitarla no borra ningún archivo.
 
 ## Limitaciones
 

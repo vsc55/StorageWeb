@@ -197,7 +197,7 @@ def start_orphan_delete(location: str, rel: str, confirm: str) -> jobs.Job:
         raise jobs.JobError(exc.message, exc.status) from exc
     except PathError:
         abort(404)
-    job = jobs.create_orphan_delete(g.user, loc["name"], loc.get("label") or loc["name"], rel, confirm)
+    job = jobs.create_orphan_delete(g.user, loc["uid"], loc.get("label") or loc["uid"], rel, confirm)
     launch(job, (job, boot_config()["database"], cfg, None, [rel], None, "", client_ip(), get_locale()))
     return job
 

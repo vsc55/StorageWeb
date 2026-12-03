@@ -395,7 +395,8 @@ def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
         return
     job.done, job.state = 1, DONE
     detail = f"{size['used']}{'' if size['complete'] else '+'} B" if size else None
-    audit.log(conn, "location_folder_deleted", f"{loc['name']}:{rel}", username=user["username"], ip=ip, detail=detail)
+    audit.log(conn, "location_folder_deleted", f"{loc.get('label') or loc['uid']}:{rel}", username=user["username"],
+              ip=ip, detail=detail)
 
 
 def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], dst: dict | None = None,

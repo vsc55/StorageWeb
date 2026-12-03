@@ -19,7 +19,7 @@ from ..db.repositories import catalog
 from ..db.repositories import roles as roles_repo
 from ..db.repositories import settings as state_repo
 from ..db.repositories import settings_values as repo
-from .layers import _set, flatten, without_origin
+from .layers import _set, entity_id, flatten, without_origin
 
 DEFAULT_PROFILE = "default"
 _MISSING = object()
@@ -148,7 +148,8 @@ _plain = without_origin
 
 def apply_entities(conn: Connection, profile: str, current: dict, target: dict, username: str | None,
                    encode=None) -> bool:
-    """Deja las entidades del perfil como ``target`` escribiendo solo lo que cambia (por nombre). Sin ``commit``.
+    """Deja las entidades del perfil como ``target`` escribiendo solo lo que cambia (por su clave: el nombre de una
+    carpeta, el uid de una ubicación; ``layers.entity_id``). Sin ``commit``.
     ``encode(clave, elemento)`` prepara lo que se escribe (p. ej. cifrar los secretos de una ubicación); se compara
     sin él. Devuelve si ha cambiado algo. :class:`ConfigError` si una cuota es de un grupo que no existe."""
     from ..i18n import _  # noqa: PLC0415
@@ -159,8 +160,8 @@ def apply_entities(conn: Connection, profile: str, current: dict, target: dict, 
                                      catalog.delete_location)):
         if key not in target:
             continue
-        before = {item["name"]: (i, _plain(item)) for i, item in enumerate(current.get(key, []))}
-        after = {item["name"]: (i, _plain(item)) for i, item in enumerate(target[key])}
+        before = {entity_id(key, item): (i, _plain(item)) for i, item in enumerate(current.get(key, []))}
+        after = {entity_id(key, item): (i, _plain(item)) for i, item in enumerate(target[key])}
         for name in before.keys() - after.keys():
             delete(conn, profile, name)
             changed = True

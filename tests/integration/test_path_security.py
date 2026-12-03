@@ -12,7 +12,7 @@ from storageweb.core import backends
 from storageweb.core.security import PathError
 
 from tests.fakes import FakeFTP, FakeS3, FakeSFTPSession, fake_webdav_client
-from tests.helpers import get_csrf, signed_in
+from tests.helpers import L, get_csrf, signed_in
 
 SECRET = b"SECRETO-NO-DEBE-SALIR"
 
@@ -58,17 +58,17 @@ def world(make_app, tmp_path, monkeypatch):
     app = make_app({"permissions": {"user": {"edit": True}}, "storage": {
         "create_shares": False,
         "locations": [
-            {"name": "s3", "type": "s3", "bucket": "bucket", "prefix": "sw"},
-            {"name": "sftp", "type": "sftp", "host": "h", "username": "u", "path": "/srv"},
-            {"name": "ftp", "type": "ftp", "host": "h", "path": "/srv", "tls": False},
-            {"name": "webdav", "type": "webdav", "url": "https://dav.example/dav/", "path": "srv"},
+            {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "bucket", "prefix": "sw"},
+            {"uid": L("sftp"), "label": "sftp", "type": "sftp", "host": "h", "username": "u", "path": "/srv"},
+            {"uid": L("ftp"), "label": "ftp", "type": "ftp", "host": "h", "path": "/srv", "tls": False},
+            {"uid": L("webdav"), "label": "webdav", "type": "webdav", "url": "https://dav.example/dav/", "path": "srv"},
         ],
         "shares": [
             {"name": "local", "path": str(tmp_path / "shares" / "local"), **everyone},
-            {"name": "s3", "location": "s3", "path": "carpeta", **everyone},
-            {"name": "sftp", "location": "sftp", "path": "carpeta", **everyone},
-            {"name": "ftp", "location": "ftp", "path": "carpeta", **everyone},
-            {"name": "webdav", "location": "webdav", "path": "carpeta", **everyone},
+            {"name": "s3", "location": L("s3"), "path": "carpeta", **everyone},
+            {"name": "sftp", "location": L("sftp"), "path": "carpeta", **everyone},
+            {"name": "ftp", "location": L("ftp"), "path": "carpeta", **everyone},
+            {"name": "webdav", "location": L("webdav"), "path": "carpeta", **everyone},
             {"name": "lectura", "path": str(tmp_path / "shares" / "solo-lectura"), "read_only": True, **everyone},
             {"name": "privada", "path": str(tmp_path / "shares" / "privada"), "users": ["beto"]},
         ]}})
@@ -284,15 +284,15 @@ def test_windows_server_option(make_app, tmp_path, monkeypatch, kind):
             "ftp": {"type": "ftp", "host": "h", "path": "/srv", "tls": False},
             "webdav": {"type": "webdav", "url": "https://dav.example/dav/", "path": "srv"}}[kind]
     backends.clear_clients()
-    app = make_app({"storage": {"locations": [{"name": "loc", **base, "windows_server": True}],
-                                "shares": [{"name": "rem", "location": "loc", "path": "carpeta", "users": ["*"]}]}})
+    app = make_app({"storage": {"locations": [{"uid": L("loc"), "label": "loc", **base, "windows_server": True}],
+                                "shares": [{"name": "rem", "location": L("loc"), "path": "carpeta", "users": ["*"]}]}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert client.get("/download/rem/nota.txt").status_code == 200
     for name in ("nota.txt.", "nota.txt ", "nota.txt::$DATA", "CON", "nul.txt"):
         for route in ("download", "view", "f"):
             assert client.get(f"/{route}/rem/{name}").status_code == 404, (route, name)
     # El backend: con la opción, PathError; sin ella (un Linux), el nombre pasa tal cual
-    loc = {"name": "loc", **base}
+    loc = {"uid": L("loc"), "label": "loc", **base}
     staging = tmp_path / "staging"
     linux = backends.backend_for({**loc, "windows_server": False}, "carpeta", staging)
     windows = backends.backend_for({**loc, "windows_server": True}, "carpeta", staging)

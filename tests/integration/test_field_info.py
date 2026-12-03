@@ -1,7 +1,7 @@
 """La ⓘ de cada ajuste (views/settings/field_info.py): qué hace, su valor y cómo fijarlo fuera de la web."""
 import json
 
-from tests.helpers import signed_in, update_settings, visible
+from tests.helpers import L, signed_in, update_settings, visible
 
 
 def test_only_admins(app, logged):
@@ -76,9 +76,9 @@ def test_location_form_has_info_and_never_the_secret(app, admin):
     assert answer.status_code == 200
     text = answer.get_data(as_text=True)
     assert "storage.locations[].server" in text and "STORAGEWEB_STORAGE__LOCATIONS" in text
-    update_settings(app, storage={"locations": [{"name": "nas", "type": "smb", "server": "nas.local", "share": "datos",
+    update_settings(app, storage={"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas.local", "share": "datos",
                                                  "username": "u", "password": "muy-secreto"}]})
-    text = client.get("/admin/storage/field-info?type=smb&option=password&name=nas").get_data(as_text=True)
+    text = client.get(f"/admin/storage/field-info?type=smb&option=password&uid={L('nas')}").get_data(as_text=True)
     assert "muy-secreto" not in text and "enc:v1:…" in text and "nas.local" in text
     assert client.get("/admin/storage/field-info?type=nada&option=server").status_code == 404
     assert client.get("/admin/storage/field-info?type=smb&option=nada").status_code == 404
@@ -88,7 +88,7 @@ def test_no_secret_inside_another_field_nor_the_session_key(make_app):
     """Los secretos no salen tampoco dentro de un campo que no lo es (las opciones secretas de cada ubicación de
     ``storage.locations``), ni la clave que firma las cookies (``secret_key``: no se cifra, pero nunca se enseña)."""
     app = make_app({"secret_key": "clave-de-las-cookies-" + "x" * 32, "storage": {"locations": [
-        {"name": "nas", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
+        {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
          "password": "CLAVE-DEL-NAS"}]}})
     client, _csrf = signed_in(app, "root", role="admin")
     html = client.get("/admin/settings/field-info?path=storage.locations").get_data(as_text=True)

@@ -183,9 +183,9 @@ def space(conn: Connection, cfg: dict, state: dict) -> dict:
     locations = []
     from . import locations as location_core  # noqa: PLC0415 (locations importa storage, que importa de aquí)
     for loc in cfg["storage"].get("locations", []):
-        got = (sample.get("locations") or {}).get(loc["name"]) or {}
-        row = {"name": loc["name"], "label": loc.get("label") or loc["name"], "type": loc.get("type", ""),
-               "where": location_core.describe(loc), "uses": location_core.users_of(cfg, loc["name"]),
+        got = (sample.get("locations") or {}).get(loc["uid"]) or {}
+        row = {"uid": loc["uid"], "label": loc.get("label") or loc["uid"], "type": loc.get("type", ""),
+               "where": location_core.describe(loc), "uses": location_core.users_of(cfg, loc["uid"]),
                "measured": sample.get("at"), **got}
         if row.get("total"):
             row["used"] = row["total"] - row["free"]
@@ -222,13 +222,13 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
     run.total = len(locations)
     found = {}
     for loc in locations:
-        run.step(loc.get("label") or loc["name"], done=0)
-        if (location_modes.of(cfg, loc["name"]) or {}).get("mode") == location_modes.MAINTENANCE:
+        run.step(loc.get("label") or loc["uid"], done=0)
+        if (location_modes.of(cfg, loc["uid"]) or {}).get("mode") == location_modes.MAINTENANCE:
             run.step(None)               # en mantenimiento: ni se conecta; se queda lo último medido
             continue
-        found[loc["name"]] = location_space.measure(cfg, loc)
-        if found[loc["name"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
-            found[loc["name"]]["ours"] = location_space.ours(conn, cfg, loc)
+        found[loc["uid"]] = location_space.measure(cfg, loc)
+        if found[loc["uid"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
+            found[loc["uid"]]["ours"] = location_space.ours(conn, cfg, loc)
         run.step(None)
     state = maintenance.state(conn).get(STATE_KEY) or {}
     today = utcnow().astimezone(zone_of(cfg)).date().isoformat()

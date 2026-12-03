@@ -46,7 +46,7 @@ def _share_or_404(name: str) -> dict:
 
 def _refuse_locked(share: dict) -> None:
     if share.get("origin") in CONFIG_ORIGINS:
-        deny(409, "locked", runtime()._entity_lock_message("shares", share["name"], share["origin"]))
+        deny(409, "locked", runtime()._entity_lock_message("shares", share))
 
 
 def _store(original: dict | None, data: dict):

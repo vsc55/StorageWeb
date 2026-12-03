@@ -118,7 +118,7 @@ def entity_lock(kind: str, item: dict | None) -> str:
     Las de la web (tabla ``shares``) se editan."""
     if not item or item.get("origin") not in CONFIG_ORIGINS:
         return ""
-    return runtime()._entity_lock_message(kind, item["name"], item["origin"])
+    return runtime()._entity_lock_message(kind, item)
 
 
 def lock_context(kind: str, item: dict | None = None) -> dict:

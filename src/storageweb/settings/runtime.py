@@ -21,7 +21,7 @@ from .defaults import SECRET_FIELDS
 from .env import env_name
 from .errors import ConfigError
 from .layers import (CONFIG_ORIGINS, _get, _set, diff_overrides, drop_path, leaf_paths, runtime_part, runtime_view,
-                     without_origin)
+                     entity_id, without_origin)
 from .loader import normalize
 from . import secretbox, store
 
@@ -34,18 +34,18 @@ def _is_entity(path: str) -> bool:
 
 def _merge_entities(now: dict, wanted: dict, base: dict | None) -> dict:
     """Sobre lo guardado *ahora*, solo lo que quien guarda cambió respecto a lo que tenía en pantalla (``base``):
-    carpetas y ubicaciones por nombre, cuotas por grupo. Así no se deshace lo que otro guardó entre medias."""
+    carpetas por nombre, ubicaciones por uid, cuotas por grupo. Así no se deshace lo que otro guardó entre medias."""
     out = copy.deepcopy(now)
     for key in ("shares", "locations"):
         if key not in wanted:
             continue
-        mine = {i["name"]: i for i in wanted[key]}
-        before = {i["name"]: i for i in (base or {}).get(key, [])}
+        mine = {entity_id(key, i): i for i in wanted[key]}
+        before = {entity_id(key, i): i for i in (base or {}).get(key, [])}
         items = [i for i in out.get(key, [])]
-        names = [i["name"] for i in items]
+        names = [entity_id(key, i) for i in items]
         for name in before.keys() - mine.keys():  # las que quitó
             if name in names:
-                items = [i for i in items if i["name"] != name]
+                items = [i for i in items if entity_id(key, i) != name]
                 names.remove(name)
         for name, item in mine.items():
             if before.get(name) == item:
@@ -140,14 +140,14 @@ class RuntimeSettings:
         return found
 
     def config_entities(self) -> dict:
-        """Lo fijado en config.json o el entorno de cada entidad: ``{"shares": {nombre}, "locations": {nombre},
+        """Lo fijado en config.json o el entorno de cada entidad: ``{"shares": {nombre}, "locations": {uid},
         "group_quotas": {grupo}}``. Esas no se pueden cambiar desde la web."""
         found = {"shares": set(), "locations": set(), "group_quotas": set()}
         for doc in (self.file_cfg, self.env_cfg):
             storage = (doc or {}).get("storage") or {}
             for key in ("shares", "locations"):
                 if isinstance(storage.get(key), list):
-                    found[key] = {str(i.get("name", "")).strip() for i in storage[key] if isinstance(i, dict)}
+                    found[key] = {entity_id(key, i) for i in storage[key] if isinstance(i, dict)}
             if isinstance(storage.get("group_quotas"), dict):
                 found["group_quotas"] |= {str(k).strip().lower() for k in storage["group_quotas"]}
         return found
@@ -239,16 +239,16 @@ class RuntimeSettings:
         for key, label in (("shares", "storage.shares"), ("locations", "storage.locations")):
             if key not in storage:
                 continue
-            wanted = {i.get("name"): i for i in storage[key] if isinstance(i, dict)}
+            wanted = {entity_id(key, i): i for i in storage[key] if isinstance(i, dict)}
             for item in effective[key]:
                 if item.get("origin") not in CONFIG_ORIGINS:
                     continue
-                mine = wanted.get(item["name"])
+                mine = wanted.get(entity_id(key, item))
                 if mine is None or without_origin(mine) != without_origin(item):
-                    raise ConfigError(self._entity_lock_message(key, item["name"], item["origin"]), label)
+                    raise ConfigError(self._entity_lock_message(key, item), label)
                 if mine.get("origin") not in CONFIG_ORIGINS:
-                    raise ConfigError(_("There is already one named %(name)s in config.json.", name=repr(item["name"])),
-                                      label)
+                    raise ConfigError(_("There is already one named %(name)s in config.json.",
+                                        name=repr(entity_id(key, item))), label)
         if "group_quotas" in storage:
             current = effective["group_quotas"]
             for name in self.config_entities()["group_quotas"]:
@@ -256,10 +256,12 @@ class RuntimeSettings:
                     raise ConfigError(_("The quota of the group %(name)s is set in config.json or the environment and "
                                         "cannot be changed from the web.", name=repr(name)), "storage.group_quotas")
 
-    def _entity_lock_message(self, key: str, name: str, origin: str) -> str:
-        what = _("The shared folder %(name)s", name=repr(name)) if key == "shares" else \
-            _("The storage location %(name)s", name=repr(name))
-        if origin == "env":
+    def _entity_lock_message(self, key: str, item: dict) -> str:
+        """Por qué ``item`` no se cambia desde la web (dicho con lo que ve la gente: el nombre de la carpeta, la
+        etiqueta de la ubicación)."""
+        what = _("The shared folder %(name)s", name=repr(item.get("name", ""))) if key == "shares" else \
+            _("The storage location %(name)s", name=repr(item.get("label") or entity_id(key, item)))
+        if item.get("origin") == "env":
             return _("%(what)s is set by an environment variable and cannot be changed from the web.", what=what)
         return _("%(what)s is set in config.json and cannot be changed from the web.", what=what)
 

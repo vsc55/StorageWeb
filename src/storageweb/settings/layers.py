@@ -50,6 +50,16 @@ def diff_overrides(base: dict, new: dict, path: tuple = ()) -> dict:
 CONFIG_ORIGINS = ("file", "env")    # elementos (carpetas, ubicaciones) de config.json o del entorno: no se editan
 
 
+# La clave de cada elemento de las entidades de ``storage``: una carpeta compartida, su nombre; una ubicación, su
+# uid (un UUID, también en config.json: nunca un nombre escrito a mano)
+ENTITY_ID = {"shares": "name", "locations": "uid"}
+
+
+def entity_id(key: str, item: dict) -> str:
+    """La clave de ``item`` en la entidad ``key`` (``shares``, ``locations``)."""
+    return str(item.get(ENTITY_ID[key], "")).strip()
+
+
 def without_origin(item: dict) -> dict:
     """El elemento sin su ``origin`` (de dónde viene no es parte de él: para guardarlo o compararlo)."""
     return {k: v for k, v in item.items() if k != "origin"}

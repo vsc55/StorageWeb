@@ -50,5 +50,5 @@
 {# Las opciones de un desplegable de ubicaciones de almacenamiento (la primera, la del disco o «ninguna», la pone
    quien lo usa) #}
 {% macro location_options(locations, selected) -%}
-{% for loc in locations %}<option value="{{ loc.name }}" {% if selected == loc.name %}selected{% endif %}>{{ loc.label }} · {{ location_type(loc.type).short_label }}</option>{% endfor %}
+{% for loc in locations %}<option value="{{ loc.uid }}" {% if selected == loc.uid %}selected{% endif %}>{{ loc.label }} · {{ location_type(loc.type).short_label }}</option>{% endfor %}
 {%- endmacro %}

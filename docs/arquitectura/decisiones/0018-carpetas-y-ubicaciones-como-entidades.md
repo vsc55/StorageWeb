@@ -1,6 +1,6 @@
 # 0018. Carpetas compartidas, ubicaciones y cuotas de grupo como entidades
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada (las ubicaciones se identifican por su `uid`, no por su nombre: [0022](0022-ubicaciones-con-uid.md))
 - **Fecha:** 2026-11-15
 
 ## Contexto

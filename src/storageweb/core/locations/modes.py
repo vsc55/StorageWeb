@@ -73,7 +73,7 @@ def set_mode(conn: Connection, cfg: dict, name: str, mode: str, message: str = "
     """Cambia el estado de una ubicación (``active`` lo quita). Devuelve el nuevo (``None``: activa)."""
     if mode not in MODES:
         raise ModeError(_("Unknown state: %(mode)s", mode=mode))
-    names = {loc["name"] for loc in cfg["storage"].get("locations", [])}
+    names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
     if name not in names:
         raise ModeError(_("The storage location %(name)s does not exist.", name=name))
     # Lo que ya no vale (vencido o de ubicaciones que ya no existen) se va de paso
@@ -93,10 +93,10 @@ def views(cfg: dict) -> dict[str, dict]:
     """Para la lista y la ficha: el estado en vigor de cada ubicación que no está activa, con su texto y etiqueta."""
     out = {}
     for loc in cfg["storage"].get("locations", []):
-        entry = of(cfg, loc["name"])
+        entry = of(cfg, loc["uid"])
         if entry:
-            out[loc["name"]] = {**entry, "label": str(LABELS[entry["mode"]]),
-                                "text": text(entry, loc.get("label") or loc["name"])}
+            out[loc["uid"]] = {**entry, "label": str(LABELS[entry["mode"]]),
+                                "text": text(entry, loc.get("label") or loc["uid"])}
     return out
 
 
@@ -104,10 +104,10 @@ def views(cfg: dict) -> dict[str, dict]:
 def _alerts(ctx: alerts.Context) -> list[dict]:
     out = []
     for loc in ctx.cfg["storage"].get("locations", []):
-        entry = of(ctx.cfg, loc["name"])
+        entry = of(ctx.cfg, loc["uid"])
         if not entry:
             continue
-        label = loc.get("label") or loc["name"]
+        label = loc.get("label") or loc["uid"]
         title = (_("«%(label)s» is under maintenance", label=label) if entry["mode"] == MAINTENANCE
                  else _("«%(label)s» is read only for now", label=label))
         detail = _("Since %(time)s.", time=format_datetime(entry["at"])) if entry.get("at") else ""
@@ -115,6 +115,6 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             detail = f"{entry['message']}. {detail}".strip()
         if entry.get("until"):
             detail += " " + _("Back around %(time)s.", time=format_datetime(entry["until"]))
-        out.append(alerts.alert("info", f"location_mode_{loc['name']}", title, detail.strip(), "locations",
-                                _("Open the location"), f"loc-{loc['name']}"))
+        out.append(alerts.alert("info", f"location_mode_{loc['uid']}", title, detail.strip(), "locations",
+                                _("Open the location"), f"loc-{loc['uid']}"))
     return out

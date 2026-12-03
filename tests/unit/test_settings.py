@@ -2,7 +2,7 @@
 import pytest
 
 from storageweb.settings import ConfigError, ensure_secret_key, load_config, mask_secrets
-from tests.helpers import config_file
+from tests.helpers import L, config_file
 
 
 def _cfg(tmp_path, data):
@@ -69,20 +69,24 @@ def test_tables_invalid(tmp_path, tables, field):
     assert err.value.field == field
 
 
-S3 = {"name": "s3", "type": "s3", "bucket": "b", "secret_key": "SECRETO"}
+S3 = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "secret_key": "SECRETO"}
 
 
 @pytest.mark.parametrize("storage, match", [
-    ({"locations": [{"name": "x", "type": "gopher"}]}, "tipo"),
-    ({"locations": [{"name": "x", "type": "s3"}]}, "bucket"),
-    ({"locations": [{"name": "x", "type": "smb", "server": "s"}]}, "share"),
+    ({"locations": [{"uid": L("x"), "label": "x", "type": "gopher"}]}, "tipo"),
+    # Se identifican por un uid (un UUID), también en config.json: un nombre no vale; y necesitan su etiqueta
+    ({"locations": [{"name": "nas", "label": "NAS", "type": "s3", "bucket": "b"}]}, "UUID"),
+    ({"locations": [{"uid": "nas", "label": "NAS", "type": "s3", "bucket": "b"}]}, "UUID"),
+    ({"locations": [{"uid": L("x"), "type": "s3", "bucket": "b"}]}, "etiqueta"),
+    ({"locations": [{"uid": L("x"), "label": "x", "type": "s3"}]}, "bucket"),
+    ({"locations": [{"uid": L("x"), "label": "x", "type": "smb", "server": "s"}]}, "share"),
     ({"locations": [S3, S3]}, "repetido"),
     ({"locations": [{**S3, "endpoint_url": "minio:9000"}]}, "https://"),
-    ({"locations": [S3], "home_location": "otra"}, "home_location"),
-    ({"locations": [S3], "shares": [{"name": "d", "location": "otra", "path": "d"}]}, "no existe"),
-    ({"locations": [S3], "shares": [{"name": "d", "location": "s3", "path": "../fuera"}]}, "relativa"),
-    ({"locations": [S3], "home_location": "s3", "home_location_template": "C:/homes/{username}"}, "relativa"),
-    ({"locations": [S3], "home_location": "s3", "home_location_template": "homes"}, "username"),
+    ({"locations": [S3], "home_location": L("otra")}, "home_location"),
+    ({"locations": [S3], "shares": [{"name": "d", "location": L("otra"), "path": "d"}]}, "no existe"),
+    ({"locations": [S3], "shares": [{"name": "d", "location": L("s3"), "path": "../fuera"}]}, "relativa"),
+    ({"locations": [S3], "home_location": L("s3"), "home_location_template": "C:/homes/{username}"}, "relativa"),
+    ({"locations": [S3], "home_location": L("s3"), "home_location_template": "homes"}, "username"),
 ])
 def test_invalid_locations(tmp_path, storage, match):
     with pytest.raises(ConfigError, match=match):
@@ -91,10 +95,10 @@ def test_invalid_locations(tmp_path, storage, match):
 
 def test_locations_normalized_and_masked(tmp_path):
     cfg = load_config(_cfg(tmp_path, {"storage": {
-        "locations": [S3, {"name": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
+        "locations": [S3, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "nas", "share": "f", "path": "\\a\\b\\",
                            "password": "CLAVE"}],
-        "home_location": "nas", "home_location_template": "/homes/{username}/",
-        "shares": [{"name": "d", "location": "s3", "path": "/docs/"}, {"name": "l", "path": "local"}]}}))
+        "home_location": L("nas"), "home_location_template": "/homes/{username}/",
+        "shares": [{"name": "d", "location": L("s3"), "path": "/docs/"}, {"name": "l", "path": "local"}]}}))
     st = cfg["storage"]
     assert st["locations"][1]["path"] == "a/b" and st["locations"][1]["port"] == 445
     assert st["home_location_template"] == "homes/{username}"

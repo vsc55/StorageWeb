@@ -74,15 +74,15 @@ def refresh(cfg: dict, run=None) -> dict:
     found = {}
     for loc in locs:
         if run is not None:
-            run.current = str(loc.get("label") or loc["name"])
-        if (location_modes.of(cfg, loc["name"]) or {}).get("mode") == location_modes.MAINTENANCE:
+            run.current = str(loc.get("label") or loc["uid"])
+        if (location_modes.of(cfg, loc["uid"]) or {}).get("mode") == location_modes.MAINTENANCE:
             if run is not None:          # en mantenimiento: ni se conecta (ni cuenta como caída)
                 run.step()
             continue
         error = locations.test(cfg, loc)
         if run is not None:
             run.step()
-        found[loc["name"]] = {"type": loc.get("type", ""), "up": error is None, "at": time.time(), "error": error}
+        found[loc["uid"]] = {"type": loc.get("type", ""), "up": error is None, "at": time.time(), "error": error}
     with _lock:
         _locations.clear()
         _locations.update(found)
@@ -157,10 +157,10 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     up = F("storageweb_location_up", "gauge", "Whether each remote storage location answered its last check.")
     checked = F("storageweb_location_last_check_timestamp_seconds", "gauge", "When each location was last checked.")
     for loc in cfg["storage"].get("locations", []):
-        state = known.get(loc["name"])
+        state = known.get(loc["uid"])
         if state is not None:
-            up.samples.append(({"location": loc["name"], "type": loc.get("type", "")}, 1 if state["up"] else 0))
-            checked.samples.append(({"location": loc["name"]}, state["at"]))
+            up.samples.append(({"location": loc["uid"], "type": loc.get("type", "")}, 1 if state["up"] else 0))
+            checked.samples.append(({"location": loc["uid"]}, state["at"]))
     out += [up, checked]
 
     # En el estado del mantenimiento hay más que la última vez de cada tarea (sus resultados, las vulnerabilidades,

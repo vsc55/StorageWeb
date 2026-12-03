@@ -6,32 +6,33 @@ import pytest
 from storageweb.clock import utcnow, zone_of
 from storageweb.core import backends, storage
 from storageweb.core.locations import modes
+from tests.helpers import L
 
-LOC = {"name": "nas", "label": "NAS", "type": "s3", "bucket": "b", "prefix": "", "access_key": "a", "secret_key": "s"}
+LOC = {"uid": L("nas"), "label": "NAS", "type": "s3", "bucket": "b", "prefix": "", "access_key": "a", "secret_key": "s"}
 
 
 def _cfg(tmp_path, **entry):
     return {"data_dir": str(tmp_path), "timezone": "UTC", "trash": {},
             "storage": {"locations": [LOC], "allowed_folders": []},
-            "location_modes": {"nas": entry} if entry else {}}
+            "location_modes": {L("nas"): entry} if entry else {}}
 
 
 def test_in_force_until_the_return_time(tmp_path):
     soon = (utcnow() + timedelta(hours=1)).isoformat()
     gone = (utcnow() - timedelta(minutes=1)).isoformat()
-    assert modes.of(_cfg(tmp_path, mode="maintenance", until=soon), "nas")["mode"] == "maintenance"
-    assert modes.of(_cfg(tmp_path, mode="maintenance", until=gone), "nas") is None       # ya volvió sola
-    assert modes.of(_cfg(tmp_path), "nas") is None
+    assert modes.of(_cfg(tmp_path, mode="maintenance", until=soon), L("nas"))["mode"] == "maintenance"
+    assert modes.of(_cfg(tmp_path, mode="maintenance", until=gone), L("nas")) is None       # ya volvió sola
+    assert modes.of(_cfg(tmp_path), L("nas")) is None
     entry = {"mode": "maintenance", "message": "Cambio de discos", "until": None}
     assert modes.text(entry, "NAS") == "«NAS» está en mantenimiento: Cambio de discos."
 
 
 def test_roots_follow_the_state(tmp_path):
-    paused = storage.make_root(_cfg(tmp_path, mode="maintenance", message="x"), "d", "D", "nas", "docs")
+    paused = storage.make_root(_cfg(tmp_path, mode="maintenance", message="x"), "d", "D", L("nas"), "docs")
     assert isinstance(paused["backend"], backends.PausedBackend) and "mantenimiento" in paused["backend"].message
-    read_only = storage.make_root(_cfg(tmp_path, mode="read_only"), "d", "D", "nas", "docs", read_only=False)
+    read_only = storage.make_root(_cfg(tmp_path, mode="read_only"), "d", "D", L("nas"), "docs", read_only=False)
     assert read_only["read_only"] is True and read_only["location_mode"]["mode"] == "read_only"
-    assert not storage.make_root(_cfg(tmp_path), "d", "D", "nas", "docs", read_only=False)["read_only"]
+    assert not storage.make_root(_cfg(tmp_path), "d", "D", L("nas"), "docs", read_only=False)["read_only"]
 
 
 def test_return_time_in_the_zone_of_storageweb(tmp_path):

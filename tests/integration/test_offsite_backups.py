@@ -9,17 +9,17 @@ from storageweb.core import alerts, backends, maintenance, offsite
 from storageweb.db.repositories import audit
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.context import boot_config, get_db, settings
-from tests.helpers import get_csrf, signed_in, config_file
+from tests.helpers import L, get_csrf, signed_in, config_file
 
 BACKUPS = "/admin/settings/backups"
-S3 = {"name": "copias", "label": "Copias", "type": "s3", "bucket": "bucket", "prefix": "",
+S3 = {"uid": L("copias"), "label": "Copias", "type": "s3", "bucket": "bucket", "prefix": "",
       "access_key": "AK", "secret_key": "SECRETO"}
 
 
 @pytest.fixture
 def admin_app(make_app, s3):
     app = make_app({"storage": {"locations": [S3]},
-                    "maintenance": {"offsite_location": "copias", "offsite_path": "sw/copias", "offsite_keep": 2}})
+                    "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias", "offsite_keep": 2}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     return app, client
 
@@ -81,7 +81,7 @@ def test_list_and_bring_back_to_another_server(admin_app, s3, make_app):
     with app.app_context():
         name = maintenance.list_backups(boot_config())[0]["name"]
     other = make_app({"data_dir": "otro", "storage": {"locations": [S3]},
-                      "maintenance": {"offsite_location": "copias", "offsite_path": "sw/copias"}})
+                      "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias"}})
     c2, _ = signed_in(other, "root2", role="admin", csrf_url=None)
     with other.app_context():
         assert maintenance.list_backups(boot_config()) == []          # otro servidor: sin copias propias
@@ -114,6 +114,6 @@ def test_settings_are_validated(tmp_path):
         return load_config(p)
     assert load({})["maintenance"]["offsite_location"] == ""
     with pytest.raises(ConfigError, match="offsite_location"):
-        load({"offsite_location": "nada"})
+        load({"offsite_location": L("nada")})
     with pytest.raises(ConfigError, match="offsite_path"):
-        load({"offsite_location": "copias", "offsite_path": "../fuera"}, [S3])
+        load({"offsite_location": L("copias"), "offsite_path": "../fuera"}, [S3])

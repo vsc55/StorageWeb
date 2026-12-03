@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 18:48+0100\n"
+"POT-Creation-Date: 2026-12-03 20:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3828,10 +3828,10 @@ msgstr ""
 "Has cambiado a dónde se conecta (%(changed)s): vuelve a escribir %(secrets)s. La guardada no se "
 "manda a otro servidor, y se conserva hasta que guardes otra."
 
-#: storageweb/core/locations/__init__.py
+#: storageweb/core/locations/__init__.py storageweb/settings/loader.py
 #, python-format
-msgid "Duplicate storage location name: %(name)s"
-msgstr "Nombre de ubicación de almacenamiento repetido: %(name)s"
+msgid "Duplicate storage location uid: %(uid)s"
+msgstr "Uid de ubicación de almacenamiento repetido: %(uid)s"
 
 #: storageweb/core/locations/__init__.py storageweb/core/locations/explorer.py
 #: storageweb/core/locations/space.py storageweb/web/templates/admin/locations/explore.html
@@ -6451,13 +6451,17 @@ msgstr "storage.locations debe ser una lista de objetos"
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "Invalid storage location name %(name)s (letters, digits, _ and -)"
-msgstr "Nombre de ubicación de almacenamiento no válido %(name)s (letras, dígitos, _ y -)"
+msgid ""
+"Invalid storage location uid %(uid)s: it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-9e1f-"
+"0a7d5c3b2e19)"
+msgstr ""
+"Uid de ubicación de almacenamiento no válido %(uid)s: tiene que ser un UUID (por ejemplo "
+"3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)"
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "Duplicate or reserved storage location name: %(name)s"
-msgstr "Nombre de ubicación de almacenamiento repetido o reservado: %(name)s"
+msgid "Storage location %(uid)s: it needs a label (the name people see)"
+msgstr "Ubicación de almacenamiento %(uid)s: necesita una etiqueta (el nombre que se ve)"
 
 #: storageweb/settings/loader.py
 #, python-format
@@ -6638,8 +6642,8 @@ msgstr "server.instance_id debe tener entre 8 y 64 letras, números, «.», «_�
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "storage.home_location: there is no storage location named %(name)s"
-msgstr "storage.home_location: no hay ninguna ubicación de almacenamiento llamada %(name)s"
+msgid "storage.home_location: there is no storage location %(uid)s"
+msgstr "storage.home_location: no hay ninguna ubicación de almacenamiento %(uid)s"
 
 #: storageweb/settings/loader.py
 #, python-brace-format
@@ -6706,8 +6710,8 @@ msgstr "security.mfa_required tiene que ser uno de: %(values)s"
 
 #: storageweb/settings/loader.py
 #, python-format
-msgid "maintenance.offsite_location: there is no storage location named %(name)s"
-msgstr "maintenance.offsite_location: no hay ninguna ubicación de almacenamiento llamada %(name)s"
+msgid "maintenance.offsite_location: there is no storage location %(uid)s"
+msgstr "maintenance.offsite_location: no hay ninguna ubicación de almacenamiento %(uid)s"
 
 #: storageweb/settings/loader.py
 msgid "maintenance.offsite_path: choose a folder inside the location for the backups"
@@ -9460,7 +9464,6 @@ msgstr "Ruta"
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/maintenance.html
@@ -9470,7 +9473,6 @@ msgstr "Ruta"
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 #: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 #: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
-#: storageweb/web/views/locations.py
 msgid "Name"
 msgstr "Nombre"
 
@@ -12955,8 +12957,10 @@ msgid "Explore"
 msgstr "Explorar"
 
 #: storageweb/web/templates/admin/locations/edit.html
-msgid "Letters, digits, _ and -. It cannot be changed later: folders refer to it."
-msgstr "Letras, dígitos, _ y -. No se puede cambiar después: las carpetas se refieren a él."
+msgid "The name people see. It can be changed later: folders refer to the location by its own identifier."
+msgstr ""
+"El nombre que se ve. Se puede cambiar cuando quieras: las carpetas se refieren a la ubicación por"
+" su propio identificador."
 
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
 msgid "Does not count for the quota"

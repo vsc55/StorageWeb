@@ -1,6 +1,7 @@
 """Uso de las cuotas (core/quota.py): se cuenta lo que escribe StorageWeb, se reconcilia en segundo plano con lo que
 cambien otros (storage.quota_refresh_minutes), «medido hace X», y ubicaciones que no cuentan para la cuota."""
 from __future__ import annotations
+from tests.helpers import L
 
 import json
 import time
@@ -13,7 +14,7 @@ from storageweb.settings import ConfigError, load_config
 from storageweb.i18n import set_locale
 from tests.fakes import FakeS3
 
-S3 = {"name": "bucket", "type": "s3", "bucket": "bucket", "prefix": "", "access_key": "AK", "secret_key": "S",
+S3 = {"uid": L("bucket"), "label": "bucket", "type": "s3", "bucket": "bucket", "prefix": "", "access_key": "AK", "secret_key": "S",
       "quota_exempt": True}
 
 
@@ -84,12 +85,12 @@ def test_locations_that_do_not_count(tmp_path, monkeypatch):
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: FakeS3())
     backends.clear_clients()
     path = tmp_path / "config.json"
-    path.write_text(json.dumps({"storage": {"locations": [S3, {**S3, "name": "otro", "quota_exempt": False}]}}),
+    path.write_text(json.dumps({"storage": {"locations": [S3, {**S3, "uid": L("otro"), "label": "otro", "quota_exempt": False}]}}),
                     encoding="utf-8")
     cfg = load_config(path)
     assert [loc["quota_exempt"] for loc in cfg["storage"]["locations"]] == [True, False]
-    assert storage.make_root(cfg, "s", "S", "bucket", "x", quota_mb=50)["quota_mb"] == 0
-    assert storage.make_root(cfg, "s", "S", "otro", "x", quota_mb=50)["quota_mb"] == 50
+    assert storage.make_root(cfg, "s", "S", S3["uid"], "x", quota_mb=50)["quota_mb"] == 0
+    assert storage.make_root(cfg, "s", "S", L("otro"), "x", quota_mb=50)["quota_mb"] == 50
     backends.clear_clients()
 
 

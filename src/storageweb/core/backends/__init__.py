@@ -91,8 +91,9 @@ def close_client(client) -> None:
             pass
 
 
-def find_location(cfg: dict, name: str) -> dict | None:
-    return named.find(cfg["storage"].get("locations", []), name)
+def find_location(cfg: dict, uid: str) -> dict | None:
+    """La ubicación ``uid`` de la configuración (las referencias a una ubicación van por su uid)."""
+    return named.find(cfg["storage"].get("locations", []), uid, "uid")
 
 
 def type_of(location: dict) -> type[RemoteBackend]:
@@ -121,7 +122,7 @@ def backend_for(location: dict | None, base: str, staging: Path, client=None) ->
         return UnavailableBackend(exc.message, staging)
     except Exception as exc:  # noqa: BLE001 (p. ej. no se puede abrir la sesión SMB)
         return UnavailableBackend(_("Cannot connect to the storage location %(name)s: %(error)s",
-                                    name=location["name"], error=exc), staging)
+                                    name=location.get("label") or location["uid"], error=exc), staging)
 
 
 def staging_dir(cfg: dict) -> Path:

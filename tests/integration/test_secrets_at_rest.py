@@ -8,7 +8,7 @@ from storageweb import create_app
 from storageweb.core import backup, maintenance
 from storageweb.settings import load_config, secretbox
 from storageweb.web.context import boot_config, settings
-from tests.helpers import cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
+from tests.helpers import L, cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
 
 TOKEN = "prometheus-token-1234567890"
 
@@ -30,7 +30,7 @@ def test_encrypt_decrypt_and_documents():
         secretbox.parse_key("corta")
     doc = {"app_name": "X", "auth": {"entra": {"client_secret": "abc", "client_id": "c1"}},
            "metrics": {"token": TOKEN},
-           "storage": {"locations": [{"name": "nas", "type": "smb", "host": "nas", "share": "d", "username": "u",
+           "storage": {"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "host": "nas", "share": "d", "username": "u",
                                       "password": "clave-smb"}]}}
     sealed_doc = secretbox.encrypt_doc(key, doc)
     assert sealed_doc["auth"]["entra"]["client_id"] == "c1" and sealed_doc["app_name"] == "X"

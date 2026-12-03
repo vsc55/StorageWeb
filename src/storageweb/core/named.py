@@ -10,21 +10,23 @@ from collections.abc import Callable, Iterable
 from ..i18n import _
 
 
-def find(items: list[dict], name: str) -> dict | None:
-    return next((item for item in items if item["name"] == name), None)
+def find(items: list[dict], name: str, key: str = "name") -> dict | None:
+    """El elemento cuyo ``key`` es ``name`` (las ubicaciones van por ``uid``)."""
+    return next((item for item in items if item.get(key) == name), None)
 
 
 def replace(items: list[dict], original: str | None, item: dict, *, duplicate: Callable[[], Exception],
-            missing: Callable[[], Exception]) -> list[dict]:
+            missing: Callable[[], Exception], key: str = "name") -> list[dict]:
     """Copia de ``items`` con ``original`` sustituido por ``item``, o con ``item`` añadido si ``original`` es
-    ``None``. Lanza ``duplicate()`` si se añade un nombre que ya está y ``missing()`` si ``original`` no está."""
+    ``None``. Lanza ``duplicate()`` si se añade una clave (``key``) que ya está y ``missing()`` si ``original`` no
+    está."""
     result = copy.deepcopy(items)
     if original is None:
-        if find(result, item["name"]) is not None:
+        if find(result, item[key], key) is not None:
             raise duplicate()
         return result + [item]
     for i, current in enumerate(result):
-        if current["name"] == original:
+        if current.get(key) == original:
             result[i] = item
             return result
     raise missing()

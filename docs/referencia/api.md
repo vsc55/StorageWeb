@@ -1519,7 +1519,7 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `name` * | string | El nombre en las rutas |
 | `label` | string |  |
-| `location` | string | Una ubicación (*Sistema → Ubicaciones*); vacío = el disco del servidor |
+| `location` | string | El uid de una ubicación (*Sistema → Almacenamiento externo*); vacío = el disco del servidor |
 | `path` * | string |  |
 | `read_only` | boolean |  |
 | `trash` | boolean | Con papelera (de serie, sí) |

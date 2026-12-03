@@ -10,7 +10,7 @@ import pytest
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
 from storageweb.web.context import get_db, settings
-from tests.helpers import add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings
+from tests.helpers import L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings
 
 SHARE = "equipo"
 
@@ -479,9 +479,9 @@ def test_settings_page_and_share_switch(app, tmp_path):
 
 
 def test_slow_storage_warns(make_app, s3):
-    app = make_app({"storage": {"locations": [{"name": "nube", "type": "s3", "bucket": "bucket", "prefix": "",
+    app = make_app({"storage": {"locations": [{"uid": L("nube"), "label": "nube", "type": "s3", "bucket": "bucket", "prefix": "",
                                                "access_key": "AK", "secret_key": "S"}],
-                                "shares": [{"name": "s3", "label": "S3", "location": "nube", "path": "datos",
+                                "shares": [{"name": "s3", "label": "S3", "location": L("nube"), "path": "datos",
                                             "users": ["*"]}]}})
     s3.put("datos/a.txt", b"hola")
     s3.put("datos/dir/b.txt", b"b")

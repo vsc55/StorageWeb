@@ -2,7 +2,7 @@
 {% from "admin/_page.html" import page_kind with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {% from "_ui.html" import empty_state with context %}
-{% block title %}{{ _("Explore") }} · {{ loc.label or loc.name }} · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Explore") }} · {{ loc.label }} · {{ app_name }}{% endblock %}
 
 {# Para qué es una carpeta: una etiqueta con su icono (core/locations/explorer.purpose) #}
 {% macro purpose_chip(p) -%}
@@ -18,7 +18,7 @@
 {%- if row.size -%}
 {{ row.size.used|filesize if row.size.complete else _("at least %(size)s", size=row.size.used|filesize) }}
 {%- elif row.is_dir -%}
-<form method="post" action="{{ url_for('locations.explore_measure', name=loc.name) }}" class="inline" data-quiet data-quiet-swap="#{{ row.id }}, #ex-plate">
+<form method="post" action="{{ url_for('locations.explore_measure', uid=loc.uid) }}" class="inline" data-quiet data-quiet-swap="#{{ row.id }}, #ex-plate">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value="{{ row.rel }}"><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
   <button class="btn btn-small" type="submit">{{ _("Measure") }}</button>
 </form>
@@ -38,7 +38,7 @@
 <span class="ex-name">
 {%- if row.is_dir -%}
 <svg class="icon ex-icon{% if row.purpose.kind == 'home' %} is-locked{% endif %}" aria-hidden="true"><use href="#i-{{ 'lock' if row.purpose.kind == 'home' else 'folder' }}"></use></svg>
-{%- if row.purpose.enterable %}<a href="{{ url_for('locations.explore', name=loc.name, p=row.rel, **keep) }}">{{ row.name }}</a>{% else %}<span>{{ row.name }}</span>{% endif -%}
+{%- if row.purpose.enterable %}<a href="{{ url_for('locations.explore', uid=loc.uid, p=row.rel, **keep) }}">{{ row.name }}</a>{% else %}<span>{{ row.name }}</span>{% endif -%}
 {%- else -%}
 <svg class="icon ex-icon is-file" aria-hidden="true"><use href="#i-file"></use></svg><span>{{ row.name }}</span>
 {%- endif -%}
@@ -47,23 +47,23 @@
 
 {% block admin_content %}
 {# Volver a donde se vino: la lista (from=list, a la tarjeta de la ubicación) o la ficha #}
-{% if came_from == 'list' %}<p class="small"><a href="{{ url_for('locations.index') }}#loc-{{ loc.name }}">← {{ _("Storage locations") }}</a></p>
-{% else %}<p class="small"><a href="{{ url_for('locations.edit', name=loc.name) }}">← {{ loc.label or loc.name }}</a></p>{% endif %}
+{% if came_from == 'list' %}<p class="small"><a href="{{ url_for('locations.index') }}#loc-{{ loc.uid }}">← {{ _("Storage locations") }}</a></p>
+{% else %}<p class="small"><a href="{{ url_for('locations.edit', uid=loc.uid) }}">← {{ loc.label }}</a></p>{% endif %}
 <div class="page-head">
   <div>
-    <div class="settings-title"><h1>{{ _("Explore «%(label)s»", label=loc.label or loc.name) }}</h1>{{ page_kind() }}</div>
+    <div class="settings-title"><h1>{{ _("Explore «%(label)s»", label=loc.label) }}</h1>{{ page_kind() }}</div>
     <p class="muted small">{{ location_type(loc.type).label }} · <code>{{ where }}</code></p>
   </div>
   {% if not error %}
   <div class="loc-head-actions" id="ex-actions">
     {% if unmeasured %}
-    <form method="post" action="{{ url_for('locations.explore_measure', name=loc.name) }}" class="inline" data-quiet data-quiet-swap="#ex-list, #ex-plate, #ex-actions">
+    <form method="post" action="{{ url_for('locations.explore_measure', uid=loc.uid) }}" class="inline" data-quiet data-quiet-swap="#ex-list, #ex-plate, #ex-actions">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
       {% for r in unmeasured %}<input type="hidden" name="p" value="{{ r }}">{% endfor %}
       <button class="btn" type="submit">{{ _("Measure all") }}</button>
     </form>
     {% endif %}
-    <a class="btn" href="{{ url_for('locations.explore', name=loc.name, p=rel, **keep) }}" data-reload><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+    <a class="btn" href="{{ url_for('locations.explore', uid=loc.uid, p=rel, **keep) }}" data-reload><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
   </div>
   {% endif %}
 </div>
@@ -75,7 +75,7 @@
 {% elif error %}
 <div class="card ex-state is-bad"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
   <div><strong>{{ _("It could not be listed: %(error)s", error=error.message) }}</strong>
-    <p><a class="btn btn-small" href="{{ url_for('locations.explore', name=loc.name, p=rel, **keep) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") }}</a></p></div></div>
+    <p><a class="btn btn-small" href="{{ url_for('locations.explore', uid=loc.uid, p=rel, **keep) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") }}</a></p></div></div>
 {% else %}
 <div class="info-plate" id="ex-plate">
   {% call plate_item(_("Folders here")) %}<strong>{{ plate.folders }}</strong>{% endcall %}
@@ -93,7 +93,7 @@
 <section class="card ex-group is-{{ key }}">
   <header class="ex-group-head"><strong>{{ titles[key] }}</strong>
     {% if key == 'orphan' %}<span class="ex-chip is-orphan">{{ _("No folder of StorageWeb uses them") }}</span>
-    {% elif key == 'homes' and home_base %}<a class="small" href="{{ url_for('locations.explore', name=loc.name, p=home_base, **keep) }}"><code>{{ home_base }}/</code></a>{% endif %}
+    {% elif key == 'homes' and home_base %}<a class="small" href="{{ url_for('locations.explore', uid=loc.uid, p=home_base, **keep) }}"><code>{{ home_base }}/</code></a>{% endif %}
     <span class="muted small">{{ items|length }}</span></header>
   <ul class="ex-lines">
     {% for row in items %}
@@ -108,7 +108,7 @@
 {% else %}
 {# Dentro de una carpeta: dónde estás y una tabla #}
 <nav class="ex-crumbs" aria-label="{{ _('Folder') }}">
-  {% for label, path in crumbs %}{% if not loop.last %}<a href="{{ url_for('locations.explore', name=loc.name, p=path, **keep) }}">{{ label }}</a><span class="muted">/</span>{% else %}<strong>{{ label }}</strong>{% endif %}{% endfor %}
+  {% for label, path in crumbs %}{% if not loop.last %}<a href="{{ url_for('locations.explore', uid=loc.uid, p=path, **keep) }}">{{ label }}</a><span class="muted">/</span>{% else %}<strong>{{ label }}</strong>{% endif %}{% endfor %}
 </nav>
 <table class="files ex-table" data-table="location-explore" data-dirs-first>
   <thead><tr><th>{{ _("Name") }}</th><th>{{ _("What it is for") }}</th><th class="num">{{ _("Size") }}</th><th class="num">{{ _("Modified") }}</th><th data-no-sort></th></tr></thead>
@@ -131,10 +131,10 @@
 
 {# Borrar para siempre una carpeta que no usa nadie: hay que escribir su nombre. Con JavaScript va como tarea en
    segundo plano (POST /jobs orphan_delete, admin/location-explore.js); sin él, este formulario #}
-<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location="{{ loc.name }}">
-  <form method="post" action="{{ url_for('locations.explore_delete', name=loc.name) }}">
+<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location="{{ loc.uid }}">
+  <form method="post" action="{{ url_for('locations.explore_delete', uid=loc.uid) }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ rel }}">{% if came_from %}<input type="hidden" name="from" value="{{ came_from }}">{% endif %}
-    <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label or loc.name) }}"></p>
+    <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>
       <li data-orphan-facts data-size="{{ _('Size: %(size)s.', size='__SIZE__') }}" data-modified="{{ _('Last modified: %(time)s.', time='__TIME__') }}"></li>

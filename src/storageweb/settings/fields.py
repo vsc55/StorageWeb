@@ -261,20 +261,26 @@ FIELDS: dict[str, Field] = {
         page="files",
         words="tamaño límite subida upload size limit"),
     "storage.home_location": Field(
-        doc=("Ubicación de `storage.locations` donde están las carpetas personales. Vacía = el disco del servidor "
-             "(con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`."),
+        doc=("Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco "
+             "del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es "
+             "`home_location_template`."),
         label=_l("Where personal folders live"),
         page="storage",
         words="ubicación almacenamiento s3 smb nas carpetas personales home"),
     "storage.locations": Field(
-        doc="Almacenamientos externos con nombre, que eligen las carpetas (ver *Tipos de ubicación*, abajo). Los "
+        doc="Almacenamientos externos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
             "de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que "
             "se guardan en su propia tabla).",
         label=_l("Storage locations"),
         page="locations",
         words="almacenamiento externo s3 smb nas minio bucket samba windows ubicación"),
-    "storage.locations[].name": Field(doc="Identificador: letras, números, `_` y `-`.", page="locations"),
-    "storage.locations[].label": Field(doc="Nombre visible. Por defecto, `name`.", page="locations"),
+    "storage.locations[].uid": Field(
+        doc="Identificador: un UUID (p. ej. `3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19`; en la web se crea solo, y la ⓘ "
+            "de cualquier campo de una ubicación nueva trae uno de ejemplo). Las carpetas, las carpetas personales y "
+            "la copia fuera se refieren a ella por él; no cambia nunca, y una ubicación nueva nunca hereda nada de "
+            "una borrada (su última prueba, su espacio, su estado).", page="locations"),
+    "storage.locations[].label": Field(doc="Nombre visible (obligatorio): lo que ve la gente. Se puede cambiar.",
+                                       page="locations"),
     "storage.locations[].type": Field(doc="Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo).",
                                       page="locations"),
     "storage.locations[].quota_exempt": Field(
@@ -297,8 +303,8 @@ FIELDS: dict[str, Field] = {
         page="folders"),
     "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `name`.", page="folders"),
     "storage.shares[].location": Field(
-        doc=("Ubicación de `storage.locations` donde está la carpeta (S3, SMB). Vacía = el disco del servidor "
-             "(también lo montado en él: NFS, SMB/CIFS…)."),
+        doc=("Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del "
+             "servidor (también lo montado en él: NFS, SMB/CIFS…)."),
         page="folders"),
     "storage.shares[].path": Field(
         doc=("En el disco: ruta en el servidor (relativa = respecto a la carpeta del `config.json`). En una "
@@ -730,7 +736,8 @@ FIELDS: dict[str, Field] = {
         words="copias conservar backup retención"),
     "maintenance.offsite_location": Field(
         doc="Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a "
-            "esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (S3, SMB, SFTP…); vacío = no. "
+            "esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (su `uid`; S3, SMB, SFTP…); "
+            "vacío = no. "
             "Si el servidor se pierde, desde *Copias de seguridad* de uno nuevo con la misma ubicación se traen "
             "y se restauran.",
         label=_l("Also send backups to"),
@@ -1178,8 +1185,9 @@ def display(path: str, value, limit: int = 120) -> str:
     if value in ("", [], {}, None):
         return _("empty")
     if isinstance(value, list) and all(isinstance(item, dict) for item in value):
-        # Carpetas, ubicaciones…: por su nombre; nunca su contenido (puede llevar secretos)
-        return ", ".join(str(item.get("name", "?")) for item in value)[:limit]
+        # Carpetas, ubicaciones…: por su nombre (una ubicación, por su etiqueta: su uid no dice nada); nunca su
+        # contenido (puede llevar secretos)
+        return ", ".join(str(item.get("name") or item.get("label") or "?") for item in value)[:limit]
     if isinstance(value, list):
         return ", ".join(map(str, value))[:limit]
     if isinstance(value, dict):

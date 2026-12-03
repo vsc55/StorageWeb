@@ -319,7 +319,7 @@ def _share_rows(rows) -> list[dict]:
 def _slow_locations() -> list[str]:
     """Las ubicaciones donde mandar a la papelera copia cada archivo (S3, Azure)."""
     cfg = settings()
-    return [loc.get("label") or loc["name"] for loc in cfg["storage"]["locations"] if trash.slow_location(cfg, loc["name"])]
+    return [loc.get("label") or loc["uid"] for loc in cfg["storage"]["locations"] if trash.slow_location(cfg, loc["uid"])]
 
 
 def _display(draft: dict | None) -> dict:

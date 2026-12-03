@@ -40,7 +40,7 @@ def cmd_check_config(cfg, conn, args):
         (_("Sign-in"), " ".join(f"{m.key}={m.enabled(cfg)}" for m in providers.methods())),
     ]
     for loc in cfg["storage"]["locations"]:
-        rows.append((_("Location"), f"{loc['name']:<15} {locations.describe(loc)}"))
+        rows.append((_("Location"), f"{loc['label']:<15} {locations.describe(loc)}  {loc['uid']}"))
     for s in cfg["storage"]["shares"]:
         exists = locations.local_exists(s["location"], s["path"])
         state = _("remote") if exists is None else _("OK") if exists else _("MISSING")

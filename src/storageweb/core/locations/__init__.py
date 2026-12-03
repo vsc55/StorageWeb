@@ -1,7 +1,9 @@
 """Ubicaciones de almacenamiento (``storage.locations``): alta, cambios, borrado y prueba de conexión.
 
-Una ubicación es una conexión con nombre a un almacenamiento externo; las carpetas compartidas y las
-personales la eligen con ``location``. El nombre no cambia una vez creada (las carpetas lo usan).
+Una ubicación es una conexión a un almacenamiento externo, con su etiqueta (lo que ve la gente, se puede cambiar)
+y su ``uid`` (un UUID: la web lo crea al guardarla, en config.json se escribe uno; no cambia nunca). Las carpetas
+compartidas y las personales, y la copia fuera, la eligen por su uid (``location``); su estado (la última prueba, el
+espacio, el modo) y sus avisos también van por él, así que una nueva nunca hereda nada de una borrada.
 
 Nada aquí depende del tipo: sus opciones están en su ``schema`` (``settings.location_types``), que
 declara su backend en ``core/backends/<tipo>.py``.
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import time
+import uuid
 from pathlib import Path
 
 from ...i18n import _
@@ -23,7 +26,9 @@ class LocationError(UserError):
     pass
 
 
-find = named.find
+def find(locations: list[dict], uid: str) -> dict | None:
+    """La ubicación ``uid`` de la lista (las ubicaciones van por su uid, nunca por un nombre)."""
+    return named.find(locations, uid, "uid")
 
 
 def schema(kind: str) -> LocationSchema:
@@ -56,7 +61,8 @@ def from_form(form: dict, original: dict | None) -> dict:
     vuelva a escribir. El guardado no se borra: sigue ahí hasta que se guarde otro."""
     kind = original["type"] if original else str(form.get("type", ""))
     loc = blank(kind)
-    loc["name"] = original["name"] if original else str(form.get("name", "")).strip()
+    # Su uid: el de siempre, o uno nuevo y aleatorio (nunca se reusa: una ubicación nueva no hereda nada de otra)
+    loc["uid"] = original["uid"] if original else str(uuid.uuid4())
     loc["label"] = str(form.get("label", "")).strip()
     loc["quota_exempt"] = form.get("quota_exempt") == "on"
     # El aviso de poco espacio (solo en los tipos que lo dicen; vacío o sin el campo = el de antes o el de serie); lo
@@ -103,8 +109,8 @@ def _same_form(value) -> str:
 def replace(locations: list[dict], original: str | None, loc: dict) -> list[dict]:
     return named.replace(
         locations, original, loc,
-        duplicate=lambda: LocationError(_("Duplicate storage location name: %(name)s", name=repr(loc["name"]))),
-        missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original)))
+        duplicate=lambda: LocationError(_("Duplicate storage location uid: %(uid)s", uid=repr(loc["uid"]))),
+        missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original)), key="uid")
 
 
 def uses(cfg: dict, name: str) -> list[dict]:
@@ -127,7 +133,7 @@ def remove(cfg: dict, name: str) -> list[dict]:
     if used:
         raise LocationError(_("It is in use by: %(names)s. Move those folders to another location first.",
                               names=", ".join(used)))
-    return [copy.deepcopy(loc) for loc in cfg["storage"]["locations"] if loc["name"] != name]
+    return [copy.deepcopy(loc) for loc in cfg["storage"]["locations"] if loc["uid"] != name]
 
 
 def describe(loc: dict, path: str = "") -> str:
@@ -135,7 +141,7 @@ def describe(loc: dict, path: str = "") -> str:
     try:
         return backends.address(loc, path)
     except backends.BackendError:
-        return f"{loc.get('type')}://{loc.get('name')}/{path}".rstrip("/")
+        return f"{loc.get('type')}://{loc.get('label') or loc.get('uid')}/{path}".rstrip("/")
 
 
 def where(cfg: dict, location: str, path: str) -> str:
@@ -189,9 +195,9 @@ def probe(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]]:
         return result, (location_space.measure(cfg, loc, checked=True) if result["ok"] else None)
 
     if len(locs) == 1:
-        return {locs[0]["name"]: one(locs[0])}
+        return {locs[0]["uid"]: one(locs[0])}
     with ThreadPoolExecutor(max_workers=min(PROBE_WORKERS, len(locs)) or 1, thread_name_prefix="storageweb-probe") as pool:
-        return dict(zip((loc["name"] for loc in locs), pool.map(one, locs)))
+        return dict(zip((loc["uid"] for loc in locs), pool.map(one, locs)))
 
 
 def note_probes(conn, cfg: dict, found: dict[str, tuple[dict, dict | None]]) -> None:

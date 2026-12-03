@@ -44,6 +44,13 @@ def G(x) -> str:  # noqa: N802
     return _public("groups", x)
 
 
+def L(name: str) -> str:  # noqa: N802
+    """El uid de la ubicación de prueba ``name`` (un UUID, siempre el mismo para ese nombre): las ubicaciones se
+    identifican por su uid, también en config.json; las pruebas las nombran así para leerlas mejor."""
+    import uuid
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"storageweb-test-location:{name}"))
+
+
 def stored_settings(app, profile: str = "default") -> dict:
     """Los ajustes web guardados del perfil, tal cual (los secretos, cifrados si se guardaron desde la web), con las
     carpetas, ubicaciones y cuotas de grupo de sus tablas (solo si hay)."""

@@ -226,7 +226,7 @@ components:
       properties:
         name: {type: string}
         label: {type: string}
-        location: {type: string}
+        location: {type: string, description: "El uid de su ubicación; vacío = el disco del servidor"}
         path: {type: string}
         read_only: {type: boolean}
         trash: {type: boolean}
@@ -1758,7 +1758,7 @@ paths:
               properties:
                 name: {type: string, description: El nombre en las rutas}
                 label: {type: string}
-                location: {type: string, description: "Una ubicación (*Sistema → Ubicaciones*); vacío = el disco del servidor"}
+                location: {type: string, description: "El uid de una ubicación (*Sistema → Almacenamiento externo*); vacío = el disco del servidor"}
                 path: {type: string}
                 read_only: {type: boolean}
                 trash: {type: boolean, description: "Con papelera (de serie, sí)"}
