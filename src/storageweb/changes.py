@@ -39,6 +39,11 @@ def recent_of(user_id) -> str:
     return f"recent:{user_id}"
 
 
+def activity_of(username: str) -> str:
+    """La «Mi actividad» de una persona (lo que hizo, lo que se hizo sobre su cuenta, lo de sus enlaces)."""
+    return f"activity:{str(username).lower()}"
+
+
 def watch_id(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:20]
 

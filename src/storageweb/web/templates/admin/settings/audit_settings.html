@@ -19,6 +19,9 @@
       </select>
       <small class="muted">{{ _("Debug records everything, also listing folders, searching, opening files in the viewer and favorites.") }}</small>
       {{ field_error('audit.min_level') }}</label>
+    <label class="check span2"><input{{ lock('audit.own_activity') }} type="checkbox" name="audit_own_activity" {% if cfg.audit.own_activity %}checked{% endif %}>
+      <span>{{ _("Each person sees their own activity") }} {{ origin('audit.own_activity') }}
+        <small class="muted">{{ _("In My profile → My activity: what they did with files, links and their account, and what an administrator did on their account (without saying who). They can export it.") }}</small></span></label>
   </div>
   </fieldset>
   <fieldset class="tab-panel">

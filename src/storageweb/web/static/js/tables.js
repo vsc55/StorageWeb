@@ -216,7 +216,9 @@
     var columns = cells.filter(function (th, i) {
       return i > 0 && th !== host && !isCheckColumn(th) && !isActionsColumn(th) && !(i === 1 && isCheckColumn(cells[0]));
     }).map(function (th) { return { th: th, label: label(th) }; });
-    if (columns.length < 3) return;                           // tablas pequeñas: no hace falta
+    // Tablas pequeñas: sin Columnas; con su hueco en una barra (data-tools: las que van por páginas), Recargar sí
+    var few = columns.length < 3;
+    if (few && !slot) return;
     var key = tableKey(table);
     var defaults = columns.filter(function (c) { return c.th.hasAttribute("data-hidden"); }).map(function (c) { return c.label; });
 
@@ -281,7 +283,7 @@
       }
       var bar = window.SW.el("div", "table-tools");
       if (reloadBtn) bar.appendChild(reloadBtn);
-      bar.appendChild(menu);
+      if (!few) bar.appendChild(menu);
       slot.appendChild(bar);
     } else {
       // En la celda, una fila: lo que ya tenía (su título, el botón de ordenar) a la izquierda y los botones a la

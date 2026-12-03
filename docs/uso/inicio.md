@@ -16,6 +16,7 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 | **Novedades** | Lo que otras personas han subido, cambiado, movido o eliminado en las carpetas compartidas en la última semana, y las descargas de tus enlaces | Si entras en alguna compartida |
 | **Recientes** | Lo último que has abierto, descargado o subido (como *Recientes* de la barra lateral) | Siempre |
 | **Favoritos** | Las carpetas y archivos que marcaste con la estrella | Siempre |
+| **Mi actividad** | Cuántas cosas has hecho en la última semana, un gráfico por día y lo último, con *Ver todo* para [Mi actividad](cuenta.md#mi-actividad) | Si el administrador no la ha quitado; no sale de serie, se añade al personalizar |
 | **Papelera** | Cuánto tienes en la [papelera](papelera.md) y cuándo se vacía sola | Si puedes ver la papelera |
 | **Dónde has entrado** | Tus sesiones abiertas y los últimos tokens usados (para cerrarlas, *Sesiones*) | Siempre |
 | **Tus archivos, también fuera del navegador** | Accesos a la [unidad de red](unidad-de-red.md), VS Code y los programas | Si el servidor tiene unidad de red o tokens |
@@ -24,6 +25,8 @@ De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpe
 
 !!! note "Las novedades solo son de las carpetas compartidas"
     Lo de tu carpeta personal no aparece en las novedades de nadie: solo lo que pasa en las compartidas en las que entras.
+
+![La pieza Mi actividad: la semana en un gráfico y lo último que has hecho](../img/uso/inicio-actividad.webp)
 
 ## Personalizarlo
 

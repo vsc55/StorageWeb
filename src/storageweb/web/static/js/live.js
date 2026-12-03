@@ -36,6 +36,7 @@
     });
     if (typed) return "un filtro escrito sin enviar";
     if (rowCount(main) > rowsAtStart) return "más filas cargadas al bajar";
+    if (main.querySelector("[data-loaded-more]")) return "más cargado al bajar";   // p. ej. la línea de tiempo de Mi actividad
     return "";
   }
 

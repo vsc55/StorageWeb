@@ -353,6 +353,8 @@ DEFAULTS: dict = {
         "syslog_ca": "",                # CA del colector (tls://); vacío = las del sistema
         "tls_verify": True,
         "file": "",
+        # «Mi actividad» en Mi perfil: cada persona ve lo suyo de la auditoría (core/activity)
+        "own_activity": True,
     },
     # Avisos por correo, Microsoft Teams o un webhook (core/notify/): de lo que pasa en el servidor, a los
     # administradores; y a cada persona de lo suyo, por correo (enlaces, inicios de sesión, cuota…)

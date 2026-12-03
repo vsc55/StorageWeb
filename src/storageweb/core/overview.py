@@ -31,13 +31,13 @@ WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se 
 
 # --------------------------------------------------------------------------- la actividad por días
 
-def _offset(cfg: dict) -> str:
+def tz_offset(cfg: dict) -> str:
     """El desfase de la zona horaria de StorageWeb ahora, para ``date(ts, ?)`` de SQLite (``+60 minutes``)."""
     delta = utcnow().astimezone(zone_of(cfg)).utcoffset() or timedelta(0)
     return f"{int(delta.total_seconds() // 60):+d} minutes"
 
 
-def _local_days(cfg: dict, days: int) -> list[str]:
+def local_days(cfg: dict, days: int) -> list[str]:
     today = utcnow().astimezone(zone_of(cfg)).date()
     return [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
 
@@ -70,7 +70,7 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     """La actividad de los últimos ``days`` días, día a día y en la zona horaria de StorageWeb: entradas, subidas
     (y lo que ocupaban), descargas y entradas fallidas; quién más trabaja con archivos y la comparación con el
     periodo anterior."""
-    off, labels = _offset(cfg), _local_days(cfg, days)
+    off, labels = tz_offset(cfg), local_days(cfg, days)
     since = f"{labels[0]}T00:00:00"
     first = datetime.fromisoformat(since).replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc).isoformat()
     actions = ("login", "upload", "download", "login_failed", "mfa_failed")

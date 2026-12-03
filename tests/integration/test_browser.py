@@ -95,6 +95,15 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     add_user(app, "pepa")      # la de las passkeys (tests/browser/passkeys.test.mjs)
     add_user(app, "luis", email="luis@example.com", display_name="Luis Gil")   # el del modal de contraseña y el
                                                                                # buscador de direcciones (admin.test.mjs)
+    # «Mi actividad» (tests/browser/user.test.mjs): más de una página para pasar de página y abrir el detalle
+    with app.app_context():
+        from storageweb.db.repositories import audit
+        from storageweb.web.context import get_db
+        for i in range(30):
+            audit.log(get_db(), "upload", f"home:/Actividad/a{i:02d}.txt", username="ana", ip="192.0.2.7",
+                      detail=str(1000 + i))
+        for i in range(60):           # carpetas alternas: no se juntan, la línea de tiempo trae más de un trozo
+            audit.log(get_db(), "download", f"home:/{'XY'[i % 2]}/d{i:02d}.txt", username="ana", ip="192.0.2.7")
     # Eliminar varios en segundo plano (tests/browser/user.test.mjs): lento a propósito para ver la barra, dejarlo en
     # segundo plano y cambiar de página mientras sigue
     from storageweb.core import trash as trash_core

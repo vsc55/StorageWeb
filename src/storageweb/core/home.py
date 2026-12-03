@@ -42,6 +42,7 @@ WIDGETS = {w.key: w for w in (
     Widget("links", _l("My links"), _l("downloads and drop boxes"), 1, "link"),
     Widget("news", _l("What is new"), _l("changes in the folders you share"), 2, "bell"),
     Widget("recent", _l("Recent"), _l("the last things you opened"), 2, "clock"),
+    Widget("activity", _l("My activity"), _l("what you did this week"), 2, "audit"),
     Widget("fav", _l("Favorites"), _l("your folders at hand"), 1, "star"),
     Widget("trash", _l("Trash"), _l("what you deleted"), 1, "delete"),
     Widget("devices", _l("Where you are signed in"), _l("sessions and tokens"), 1, "monitor"),
@@ -73,6 +74,8 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
         has.add("links")
     if trash.can_see(cfg, user):
         has.add("trash")
+    if cfg["audit"]["own_activity"]:
+        has.add("activity")
     return [key for key in WIDGETS if key in has]
 
 

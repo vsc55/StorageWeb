@@ -764,6 +764,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
         raise ConfigError(_("audit.syslog_facility must be one of: %(values)s", values=", ".join(SYSLOG_FACILITIES)),
                           "audit.syslog_facility")
     fwd["tls_verify"] = bool(fwd.get("tls_verify", True))
+    fwd["own_activity"] = bool(fwd.get("own_activity", True))
     fwd["syslog_ca"] = str(_resolve(base_dir, fwd["syslog_ca"])) if str(fwd.get("syslog_ca") or "").strip() else ""
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:

@@ -257,6 +257,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `audit.syslog_ca` | texto | `""` | Sí | `STORAGEWEB_AUDIT__SYSLOG_CA` | Con `tls://`: fichero PEM con la CA del colector, si no la firma una de las del sistema. |
 | `audit.tls_verify` | booleano | `true` | Sí | `STORAGEWEB_AUDIT__TLS_VERIFY` | Con `tls://`: comprobar el certificado del colector. Desactivarlo solo para pruebas. |
 | `audit.file` | texto | `""` | Sí | `STORAGEWEB_AUDIT__FILE` | Escribir también cada evento en este fichero, uno en JSON por línea, para que lo lea un agente (Filebeat, Fluent Bit, Wazuh…); vacío = no. Se abre en cada escritura, así que se puede rotar con logrotate. Como el servidor añade líneas a ese fichero: fuera de la carpeta de datos (y nunca el config.json), dentro de `storage.allowed_folders` si las hay, y una ruta de red solo si está en ellas. |
+| `audit.own_activity` | booleano | `true` | Sí | `STORAGEWEB_AUDIT__OWN_ACTIVITY` | Cada persona ve lo suyo de la auditoría en *Mi perfil → Mi actividad*: lo que hizo con archivos, enlaces y su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta (sin decir quién), y puede exportarlo. Desactivado, la sección no sale; la auditoría lo sigue guardando todo. |
 
 ## notifications
 

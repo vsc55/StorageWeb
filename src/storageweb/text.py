@@ -1,12 +1,15 @@
-"""Texto: comparar sin mayúsculas ni tildes, sacar de un nombre una clave legible, base64url, huellas SHA-256 y las
-caducidades que se ofrecen. Sin dependencias ni Flask: lo usan ``core`` (buscar archivos, las claves de los roles,
+"""Texto: comparar sin mayúsculas ni tildes, sacar de un nombre una clave legible, base64url, huellas SHA-256, las
+caducidades que se ofrecen y tablas en CSV sin fórmulas. Sin dependencias ni Flask: lo usan ``core`` (buscar archivos, las claves de los roles,
 los ``id`` de los encabezados de Markdown, enlaces y tokens), ``providers`` (OAuth/PKCE) y ``web``."""
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
+import io
 import re
 import unicodedata
+from collections.abc import Iterable
 
 
 def fold(text: str) -> str:
@@ -69,3 +72,23 @@ def initials(name: str) -> str:
     parts = [p for p in re.split(r"[\s._-]+", name) if p]
     return ("".join(p[0] for p in parts[:2]) if len(parts) > 1 else name[:2]).upper()
 
+
+# Lo que Excel o LibreOffice tomarían por una fórmula al abrir el CSV. Hay textos que vienen de fuera (el usuario que
+# alguien escribió al intentar entrar, el User-Agent de quien abre un enlace, el nombre de un archivo): «=HYPERLINK(…)»
+# o «=cmd|…» se ejecutarían en el equipo de quien abre la hoja. Con un apóstrofo delante se ven como texto.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_cell(value):
+    """``value`` tal cual, salvo un texto que empiece como una fórmula: con ``'`` delante."""
+    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_START) else value
+
+
+def csv_text(header: list[str], rows: Iterable[Iterable]) -> str:
+    """Una tabla en CSV, con BOM para que Excel respete los acentos y sin fórmulas (:func:`csv_cell`)."""
+    out = io.StringIO()
+    out.write("\ufeff")
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows([csv_cell(value) for value in row] for row in rows)
+    return out.getvalue()

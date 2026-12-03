@@ -2,6 +2,7 @@
 {% from "_ui.html" import entry_icon, entry_href with context %}
 {% from "_forms.html" import copy_field with context %}
 {% from "admin/overview/_macros.html" import meter with context %}
+{% from "_activity_macros.html" import sentence, ev_icon, week_bars %}
 {% block title %}{{ _("Home") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# El Inicio de cada persona (web/views/home.py, core/home.py): piezas con lo suyo. Se ven las elegidas (chosen), en
@@ -62,6 +63,7 @@
           'space': (url_for('files.browse', root='home', sub=''), _("Open")),
           'links': (url_for('profile.section', section='links'), _("See all")),
           'recent': (url_for('files.recent'), _("See all")),
+          'activity': (url_for('profile.activity_view') if 'activity' in data else '', _("See all")),
           'trash': (url_for('trash.index') if 'trash' in data else '', _("Open")),
           'devices': (url_for('profile.section', section='security') + '#sessions', _("Sessions")),
         }.get(w.key) %}
@@ -206,6 +208,25 @@
       <p class="muted home-empty">{{ _("The files you open, download or upload from the web will appear here.") }}</p>
       {% endif %}
 
+      {% elif w.key == 'activity' %}{% set a = data.activity %}
+      <div class="home-activity">
+        <div class="home-activity-week">
+          <p><strong class="home-big">{{ a.total }}</strong> <span class="muted">{{ ngettext("thing done in the last 7 days", "things done in the last 7 days", a.total) }}</span></p>
+          {{ week_bars(a.bars) }}
+          {% if a.failed %}<p class="small act-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> {{ ngettext("%(num)s failed sign-in with your name", "%(num)s failed sign-ins with your name", a.failed) }}</p>{% endif %}
+        </div>
+        {% if a['items'] %}
+        <ul class="home-list home-activity-list">
+          {% for e in a['items'] %}
+          <li><span class="act-what">{{ ev_icon(e) }}<span>{{ sentence(e) }}</span></span>
+            <span class="muted small nowrap">{{ e.ts|datetime }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted home-empty">{{ _("What you do will appear here: uploading, downloading, sharing…") }}</p>
+        {% endif %}
+      </div>
+
       {% elif w.key == 'fav' %}
       {% if data.fav %}
       <ul class="home-list">
@@ -256,4 +277,5 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% if 'activity' in data %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endif %}{% endblock %}

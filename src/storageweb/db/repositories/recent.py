@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import owner_filter, subtree
+from ..connection import contains, owner_filter, subtree
 
 
 def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action: str, ts: str) -> None:
@@ -17,8 +17,7 @@ def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action
     changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
 
 
-def _like(text: str) -> str:
-    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+_like = contains          # «contiene», con los comodines escapados (db/connection)
 
 
 def _where(user_id: int, roots, queries) -> tuple[str, list]:

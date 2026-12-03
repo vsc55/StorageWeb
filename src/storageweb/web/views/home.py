@@ -12,7 +12,7 @@ from urllib.parse import quote
 from flask import Blueprint, abort, g, jsonify, render_template, request, send_file, session, url_for
 
 from ... import vsix
-from ...core import home, tokens
+from ...core import activity, home, tokens
 from ...i18n import _
 from ..context import external_url, get_db, settings
 from ..guards import audit_event, login_required
@@ -61,6 +61,8 @@ def index():
         data["recent"] = home.recent_files(conn, cfg, user)
     if "fav" in available:
         data["fav"] = home.favorite_list(conn, cfg, user)
+    if "activity" in available:
+        data["activity"] = activity.glance(conn, cfg, user)
     if "trash" in available:
         data["trash"] = home.my_trash(conn, cfg, user)
     if "devices" in available:

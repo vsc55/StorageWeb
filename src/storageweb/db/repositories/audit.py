@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 from collections.abc import Callable
+from dataclasses import dataclass
 from sqlite3 import Connection
 
-from ..connection import now_iso
+from ..connection import contains, now_iso
 from ... import audit_levels, changes, metrics, siem
 
 _log = logging.getLogger(__name__)
@@ -41,7 +43,10 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
             (ts, username, action, target, ip, detail, level),
         )
         conn.commit()
-        changes.bump(changes.AUDIT)     # la página de la auditoría abierta se pone al día sola (web/live.py)
+        # La página de la auditoría y la «Mi actividad» de quien lo hizo y de sobre quién se hizo, abiertas, se ponen al
+        # día solas (web/live.py)
+        owner = _OWNER_RE.search(detail or "")
+        changes.bump(changes.AUDIT, *(changes.activity_of(n) for n in {username, target, owner and owner.group(1)} if n))
     except sqlite3.Error:
         _log.exception("No se pudo escribir en audit_log")
     for listener in LISTENERS:
@@ -56,6 +61,9 @@ def for_user(conn: Connection, username: str, limit: int = 10) -> list:
     return conn.execute(
         "SELECT * FROM audit_log WHERE username = ? OR target = ? OR detail = ? ORDER BY id DESC LIMIT ?",
         (username, username, username, int(limit))).fetchall()
+
+
+_OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
 
 
 def _filters(username: str | None, action: str | None, min_level: str | None = None) -> tuple[str, list]:
@@ -116,3 +124,83 @@ def by_others_in_roots(conn: Connection, roots, actions, since_iso: str, usernam
             WHERE ts >= ? AND action IN ({marks}) AND username IS NOT NULL AND username <> ? AND ({likes})
             ORDER BY id DESC LIMIT ?""",  # noqa: S608 (solo marcadores)
         [since_iso, *actions, username, *(f"{name}:/%" for name in roots), limit]).fetchall()
+
+
+# --------------------------------------------------------------------------- «Mi actividad» (lo de una persona)
+
+@dataclass(frozen=True)
+class Mine:
+    """Qué es «lo de» una persona en la auditoría (lo arma ``core/activity``): lo que hizo ella (``own``: su nombre en
+    ``username``), lo que hizo otro sobre su cuenta (``about``: su nombre en ``target``), sus altas y bajas en grupos
+    (``member``: su nombre en ``detail``) y lo que otros hicieron con sus enlaces (``links``: ``owner=<nombre>`` en
+    ``detail``). Cada vía va por su índice (migración 021)."""
+    own: tuple = ()
+    about: tuple = ()
+    member: tuple = ()
+    links: tuple = ()
+
+
+def _in(values) -> str:
+    return ", ".join("?" for _ in values)
+
+
+def _mine_where(username: str, mine: Mine, since: str | None, text: str) -> tuple[str, list]:
+    branches, args = [], []
+    if mine.own:
+        branches.append(f"(username = ? AND action IN ({_in(mine.own)}))")
+        args += [username, *mine.own]
+    if mine.about:
+        branches.append(f"(target = ? AND COALESCE(username, '') <> ? AND action IN ({_in(mine.about)}))")
+        args += [username, username, *mine.about]
+    if mine.member:
+        branches.append(f"(action IN ({_in(mine.member)}) AND detail = ? AND COALESCE(username, '') <> ?)")
+        args += [*mine.member, username, username]
+    if mine.links:
+        branches.append(f"(action IN ({_in(mine.links)}) AND instr(' ' || COALESCE(detail, '') || ' ', ?) > 0)")
+        args += [*mine.links, f" owner={username} "]
+    sql = "(" + (" OR ".join(branches) or "0") + ")"
+    if since:
+        sql += " AND ts >= ?"
+        args.append(since)
+    if text:
+        # Sin tildes ni mayúsculas (sw_fold, db/connection) en el destino (la ruta) y el detalle (el nombre nuevo…)
+        sql += " AND (sw_fold(COALESCE(target, '')) LIKE ? ESCAPE '\\' OR sw_fold(COALESCE(detail, '')) LIKE ? ESCAPE '\\')"
+        args += [contains(text), contains(text)]
+    return sql, args
+
+
+def mine(conn: Connection, username: str, which: Mine, since: str | None = None, text: str = "", limit: int = 25,
+         offset: int = 0, sort: str = "ts", descending: bool = True) -> list:
+    """Lo de ``username`` (:class:`Mine`), lo más nuevo primero (o por ``sort``, una de :data:`SORTS`; lo vacío al
+    final); ``since``: desde esa fecha (ISO, UTC); ``text``: ya plegado (``text.fold``), lo que contiene la ruta o el
+    detalle."""
+    where, args = _mine_where(username, which, since, text)
+    column = SORTS.get(sort, SORTS["ts"]) if sort != "ts" else "ts"
+    order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
+    return conn.execute(f"SELECT * FROM audit_log WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608
+                        [*args, int(limit), max(int(offset), 0)]).fetchall()
+
+
+def mine_count(conn: Connection, username: str, which: Mine, since: str | None = None, text: str = "") -> int:
+    where, args = _mine_where(username, which, since, text)
+    return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]  # noqa: S608
+
+
+def mine_per_action(conn: Connection, username: str, which: Mine, since: str) -> dict[str, int]:
+    """Cuántas de cada acción desde ``since`` (las cifras de la cabecera)."""
+    where, args = _mine_where(username, which, since, "")
+    return {r[0]: r[1] for r in conn.execute(
+        f"SELECT action, COUNT(*) FROM audit_log WHERE {where} GROUP BY action", args)}  # noqa: S608
+
+
+def mine_per_day(conn: Connection, username: str, which: Mine, since: str, offset: str) -> dict[str, int]:
+    """Cuántas por día desde ``since``, en la zona horaria de StorageWeb (``offset``: ``+60 minutes``)."""
+    where, args = _mine_where(username, which, since, "")
+    return {r[0]: r[1] for r in conn.execute(
+        f"SELECT date(ts, ?) AS d, COUNT(*) FROM audit_log WHERE {where} GROUP BY d", [offset, *args])}  # noqa: S608
+
+
+def last_of(conn: Connection, username: str, action: str):
+    """La última ``action`` hecha por ``username`` (su último inicio de sesión, su último intento fallido…)."""
+    return conn.execute("SELECT * FROM audit_log WHERE username = ? AND action = ? ORDER BY ts DESC, id DESC LIMIT 1",
+                        (username, action)).fetchone()

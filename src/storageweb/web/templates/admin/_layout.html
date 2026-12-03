@@ -4,23 +4,25 @@
 <div class="{% if nav_zone %}zone-layout{% else %}zone-full{% endif %}">
   {% if nav_zone %}
   <nav class="zone-nav" aria-label="{{ nav_zone.label }}">
-    <p class="zone-title">{{ nav_zone.label }}</p>
-    <ul>
-      {% for p in nav_zone.pages %}
-      {% set here = nav_page and nav_page.key == p.key %}
-      <li><a class="zone-link{% if here %} active{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %}>
-        <span>{{ p.label }}</span>
-        <span class="zone-marks">
-        {% if p.key in nav_alert_pages %}<span class="dot dot-danger" title="{{ _('Needs attention') }}"></span>
-        {% elif nav_changed.get(p.key) %}<span class="pill pill-web" title="{{ ngettext('%(num)s setting does not have its default value', '%(num)s settings do not have their default value', nav_changed[p.key]) }}">{{ nav_changed[p.key] }}</span>{% endif %}
-        {% if nav_locked.get(p.key) %}{% set n = nav_locked[p.key]|length %}<span class="pill pill-lock" title="{{ ngettext('%(num)s setting is fixed in config.json or the environment: it cannot be changed here', '%(num)s settings are fixed in config.json or the environment: they cannot be changed here', n) }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>{{ n }}</span>{% endif %}
-        </span>
-      </a></li>
-      {% endfor %}
-    </ul>
-    {% if nav_zone.hint %}<p class="muted small zone-hint">{{ nav_zone.hint }}</p>{% endif %}
-    {% set help = nav_page and help_url(nav_page.key) %}
-    {% if help %}<a class="zone-help small" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _('Help: %(page)s', page=nav_page.label) }}</a>{% endif %}
+    <div class="zone-nav-body">
+      <p class="zone-title">{{ nav_zone.label }}</p>
+      <ul>
+        {% for p in nav_zone.pages %}
+        {% set here = nav_page and nav_page.key == p.key %}
+        <li><a class="zone-link{% if here %} active{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %}>
+          <span>{{ p.label }}</span>
+          <span class="zone-marks">
+          {% if p.key in nav_alert_pages %}<span class="dot dot-danger" title="{{ _('Needs attention') }}"></span>
+          {% elif nav_changed.get(p.key) %}<span class="pill pill-web" title="{{ ngettext('%(num)s setting does not have its default value', '%(num)s settings do not have their default value', nav_changed[p.key]) }}">{{ nav_changed[p.key] }}</span>{% endif %}
+          {% if nav_locked.get(p.key) %}{% set n = nav_locked[p.key]|length %}<span class="pill pill-lock" title="{{ ngettext('%(num)s setting is fixed in config.json or the environment: it cannot be changed here', '%(num)s settings are fixed in config.json or the environment: they cannot be changed here', n) }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>{{ n }}</span>{% endif %}
+          </span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% if nav_zone.hint %}<p class="muted small zone-hint">{{ nav_zone.hint }}</p>{% endif %}
+      {% set help = nav_page and help_url(nav_page.key) %}
+      {% if help %}<a class="zone-help small" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _('Help: %(page)s', page=nav_page.label) }}</a>{% endif %}
+    </div>
   </nav>
   {% endif %}
   <div class="page">

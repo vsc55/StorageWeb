@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import now_iso, owner_filter, subtree
+from ..connection import contains, now_iso, owner_filter, subtree
 
 TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
@@ -70,8 +70,7 @@ def _hint(kind: str, sort: str) -> str:
     return "INDEXED BY idx_trash_by"
 
 
-def _like(query: str) -> str:
-    return "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+_like = contains          # «contiene», con los comodines escapados (db/connection)
 
 
 def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", first: int = 0) -> tuple[str, list]:

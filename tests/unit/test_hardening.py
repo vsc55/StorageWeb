@@ -11,7 +11,7 @@ from storageweb.core import files as files_core
 from storageweb.core.backends import LocalBackend
 from storageweb.core.backends.smb import SMBBackend
 from storageweb.core.security import PathError, check_short_names
-from storageweb.web.downloads import csv_cell
+from storageweb.text import csv_cell
 from storageweb.web.proxy import TrustedProxyFix
 
 from tests.fakes import FakeSMB

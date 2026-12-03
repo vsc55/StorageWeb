@@ -6,18 +6,23 @@ import time
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
 
-from ...core import links, mfa, notify, quota, storage, tokens
+from ... import changes
+from ...clock import file_stamp
+from ...core import activity, links, mfa, notify, quota, storage, tokens
 from ...core.permissions import is_admin, permissions_for
 from ...core.accounts import source_labels, stores_password
 from ...db.repositories import api_tokens, audit, users
 from ...db.repositories import sessions as session_repo
-from ...i18n import LOCALES, _, _l, locale_display_name, ngettext
+from ...i18n import LOCALES, _, _l, format_size, locale_display_name, ngettext
 from ...i18n import normalize as normalize_locale
 from ...core.notify import delivery
 from ...core.notify.channels import PERSONAL_CHANNELS, personal_channels
 from ...core.notify.events import CHANNEL_LABELS, TOPICS
 from ...providers import local, telegram
+from .. import live
 from ..context import external_url, get_db, runtime, settings
+from ..downloads import attachment
+from ..forms import choice, page_of, per_page, query_arg, remembered
 from ..guards import (audit_event, client_ip, login_required, require_api_tokens, safe_next, user_or_404,
                       wants_json)
 from . import mfa as mfa_views
@@ -67,6 +72,7 @@ SECTIONS = (
      _l("Your folders as a drive in the file explorer (Windows, macOS, Linux) or with rclone, Cyberduck or WinSCP.")),
     ("space", _l("Space"), _l("What your personal folder takes up.")),
     ("links", _l("Share links"), _l("What you have shared with people outside: copy a link again or stop sharing.")),
+    ("activity", _l("My activity"), _l("What you have done in StorageWeb: files, links and your account. Only you see it.")),
     ("notifications", _l("Notifications"),
      _l("What you get by email or Telegram about your things: files received, links, sign-ins and the security of "
         "your account.")),
@@ -86,11 +92,17 @@ def _visible_sections(cfg, home_quota, home_space) -> list[str]:
         shown.add("links")
     if notify.offered(cfg):
         shown.add("notifications")
+    if cfg["audit"]["own_activity"]:
+        shown.add("activity")
     return [key for key, _label, _desc in SECTIONS if key in shown]
 
 
 def section_url(section: str) -> str:
-    return url_for("profile.profile") if section == "account" else url_for("profile.section", section=section)
+    if section == "account":
+        return url_for("profile.profile")
+    if section == "activity":                 # su propia ruta: el paginador construye sus enlaces con ella
+        return url_for("profile.activity_view")
+    return url_for("profile.section", section=section)
 
 
 def _render(section: str):
@@ -152,7 +164,102 @@ def _render(section: str):
         # Filtro: activos de entrada; «borrados» son los que ya no existen y solo conservan su historial
         shown, extra = link_listing(rows, "links_show", user["id"])
         context.update(my_links=shown, **extra)
+    elif section == "activity":
+        context.update(_activity_context(user, cfg))
     return render_template("profile.html", **context)
+
+
+def _activity_filters() -> tuple[str, str, str]:
+    """Los filtros de «Mi actividad»: tipo, periodo y lo buscado (los mismos para la página y para exportar)."""
+    return (choice("kind", activity.KINDS, "all"), choice("period", activity.PERIODS, "30"), query_arg())
+
+
+def _activity_detail(items: list[dict]) -> dict:
+    """Lo que enseña el diálogo de cada entrada (static/js/activity.js), por su id."""
+    detail = {}
+    for e in items:
+        # Lo borrado ya no está en esa carpeta: abrirla no lleva a nada (si está en la papelera, el botón de la papelera)
+        folder_url = (url_for("files.browse", root=e["root"], sub=e["folder"])
+                      if e["root"] and e["kind"] != "account" and not e["gone"] else "")
+        detail[e["id"]] = {"text": activity.plain(e), "note": activity.note(e), "icon": e["icon"], "tone": e["tone"],
+                           "ts": e["ts"], "where": e["where"], "folder_url": folder_url,
+                           "via": str(activity.VIA_LABELS.get(e["via"], e["via"])),
+                           "ip": "" if e["by"] == "admin" else e["ip"],
+                           "size": format_size(e["size"]) if e["size"] is not None else "",
+                           "trash_url": url_for("trash.index", q=e["name"]) if e["to_trash"] else "",
+                           "hint": e["hint"]}
+    return detail
+
+
+def _timeline_part(conn, cfg, user, kind: str, period: str, query: str, offset: int) -> dict:
+    """Un trozo de la línea de tiempo: los días, los datos del detalle de lo que trae y la dirección del siguiente."""
+    groups, following = activity.timeline(conn, cfg, user, kind, period, query, offset)
+    items = [i for g in groups for i in g["run"]]
+    more = (url_for("profile.activity_view", view="timeline", kind=kind, period=period, q=query or None,
+                    offset=following, part=1) if following is not None else "")
+    return {"activity_days": activity.days(groups, cfg), "activity_detail": _activity_detail(items),
+            "activity_more": more}
+
+
+def _activity_context(user, cfg) -> dict:
+    """«Mi actividad»: la cabecera (la semana y la cuenta), los filtros con cuántas hay de cada tipo y lo de la vista:
+    una página de la tabla o el primer trozo de la línea de tiempo (por días, lo seguido junto; «Mostrar más»)."""
+    conn = get_db()
+    view = remembered("view", "activity_view", activity.VIEWS, "table")
+    kind, period, query = _activity_filters()
+    counts = {k: activity.count(conn, cfg, user, k, period, query) for k in activity.KINDS}
+    context = {"activity_view": view, "activity_kind": kind, "activity_period": period, "activity_query": query,
+               "activity_counts": counts, "activity_summary": activity.summary(conn, cfg, user),
+               "activity_exporters": activity.EXPORTERS, "KIND_LABELS": activity.KIND_LABELS,
+               "PERIOD_LABELS": activity.PERIOD_LABELS, "VIA_LABELS": activity.VIA_LABELS,
+               "retention_days": cfg["maintenance"]["audit_retention_days"],
+               "live": live.config([changes.activity_of(user["username"])])}
+    if view == "timeline":
+        context.update(_timeline_part(conn, cfg, user, kind, period, query, 0), activity_items=counts[kind] > 0)
+        return context
+    size, sizes = per_page("activity_per_page")
+    page, pages = page_of(counts[kind], size)
+    # Va por páginas: ordena el servidor (?sort=&order=, las cabeceras de la tabla: tables.js)
+    sort = choice("sort", activity.SORTS, "ts")
+    order = choice("order", ("asc", "desc"), "desc" if sort == "ts" else "asc")
+    items = activity.entries(conn, cfg, user, kind, period, query, limit=size, offset=(page - 1) * size, sort=sort,
+                             descending=order == "desc")
+    context.update(activity_items=items, activity_detail=_activity_detail(items), activity_page=page,
+                   activity_pages=pages, activity_size=size, activity_sizes=sizes, activity_sort=sort,
+                   activity_order=order)
+    return context
+
+
+@bp.route("/profile/activity")
+@login_required
+def activity_view():
+    """«Mi actividad»: lo de la persona, sacado de la auditoría (core/activity). Con ``?part=1&offset=N``, solo el
+    trozo siguiente de la línea de tiempo («Mostrar más», static/js/activity.js)."""
+    if request.args.get("part"):
+        cfg = settings()
+        if not cfg["audit"]["own_activity"]:
+            abort(404)
+        kind, period, query = _activity_filters()
+        offset = max(0, min(request.args.get("offset", 0, type=int), 10_000_000))
+        return render_template("_activity_timeline.html", **_timeline_part(get_db(), cfg, g.user, kind, period, query,
+                                                                             offset), VIA_LABELS=activity.VIA_LABELS)
+    return _render("activity")
+
+
+@bp.route("/profile/activity/export")
+@login_required
+def activity_export():
+    """Exportar «Mi actividad» con los filtros que tenga puestos, en uno de los formatos (``activity.EXPORTERS``)."""
+    cfg = settings()
+    if not cfg["audit"]["own_activity"]:
+        abort(404)
+    fmt = request.args.get("format", "csv")
+    if fmt not in activity.EXPORTERS:
+        abort(404)
+    kind, period, query = _activity_filters()
+    body, exporter, count = activity.export(get_db(), cfg, g.user, fmt, kind, period, query)
+    audit_event("activity_exported", None, f"{fmt} {count}")
+    return attachment(body, exporter.mimetype, f"mi-actividad-{file_stamp()}.{exporter.extension}")
 
 
 @bp.route("/profile", methods=["GET", "POST"])

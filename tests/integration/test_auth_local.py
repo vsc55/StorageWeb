@@ -129,7 +129,7 @@ def test_disabled_user_cannot_login(app, client):
     assert last_audit(app, "login_failed")["detail"] == "account_disabled"
     # Con una contraseña mala, como siempre: no se revela nada
     page = login(client, "ana", password="otra-cosa").get_data(as_text=True)
-    assert "incorrectos" in page and "desactivada" not in page
+    assert "incorrectos" in page and "desactivada" not in visible(page)   # (el catálogo de textos de JS dice «desactivada»)
 
 
 def test_disabling_user_kills_session(app, logged):

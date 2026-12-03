@@ -387,6 +387,9 @@
   window.addEventListener("submit", function (e) {
     var f = e.target;
     if (e.defaultPrevented || !f.closest || !f.closest("[data-soft]") || f.hasAttribute("data-no-soft") || f.target) return;
+    // method="dialog" (o un botón con formmethod="dialog") solo cierra su <dialog>: lo hace el navegador, no es un envío
+    var method = ((e.submitter && e.submitter.getAttribute("formmethod")) || f.getAttribute("method") || "").toLowerCase();
+    if (method === "dialog") return;
     var action = actionOf(f, e.submitter);
     if (action.origin !== location.origin) return;
     if (f.querySelector('input[type="file"]')) return;            // subir: lo hace upload.js (o sin JavaScript)

@@ -123,6 +123,7 @@ ecurso`) |
 | `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la de serie |  |
 | `audit_purged` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
 | `audit_exported` | `info` | Auditoría exportada a CSV | Número de filas |
+| `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | Formato y cuántas entradas (`csv 120`) |
 | `db_vacuum` | `info` | Base de datos compactada | Tamaño antes→después (bytes) |
 | `maintenance_run` | `info` | Un administrador ejecutó ahora una tarea de mantenimiento (*Sistema → Mantenimiento*); se apunta al terminar | `task=` y lo que encontró, por ejemplo `task=trash_check checked=120 missing=0 adopted=0 leftover=0 places=3 skipped=0` (lo revisado, lo que ya no estaba, los huérfanos recuperados, los restos borrados, los sitios con papelera y los que no respondían) |
 | `maintenance_scheduled` | `info` / `debug` | El programador ejecutó una tarea de mantenimiento (usuario `system`); se apunta al terminar. `info` si cambió algo o encontró algo que revisar; `debug` si todo estaba en orden (solo se guarda con `audit.min_level` en `debug`) | `task=` y lo que encontró, como en `maintenance_run` |

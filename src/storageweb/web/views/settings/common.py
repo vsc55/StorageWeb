@@ -37,8 +37,9 @@ def save_partial(partial_builder, strict: bool = False, actor: str | None = None
         base = runtime_view(settings())  # lo que había en pantalla: solo se guarda lo que cambia sobre esto
         draft = merge_overrides(base, partial_builder())
         # Lo fijado fuera de la web no llega del formulario (su campo está desactivado): en el borrador, lo de antes
-        # (si no, al volver con un error la página lo enseñaría vacío; guardarlo no se guarda nunca)
-        for path in runtime().locked():
+        # (si no, al volver con un error la página lo enseñaría vacío; guardarlo no se guarda nunca). Solo en los
+        # formularios: con ``strict`` (la API, cambios por código) intentar cambiar uno tiene que seguir siendo un error
+        for path in () if strict else runtime().locked():
             value = get_path(base, path)
             if value is not None:
                 set_path(draft, path, value)

@@ -822,6 +822,13 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelector('#trash-pick tr[data-dir=\"0\"]')?.click()", "wait": 900},
         {"file": "uso/perfil.webp", "path": "/profile/security", "as": "ana.garcia"},
         {"file": "uso/perfil-tokens.webp", "path": "/profile/tokens", "as": "ana.garcia"},
+        {"file": "uso/mi-actividad.webp", "path": "/profile/activity?view=table&period=7", "as": "ana.garcia",
+         "height": 1150},
+        {"file": "uso/mi-actividad-linea.webp", "path": "/profile/activity?view=timeline&period=7", "as": "ana.garcia",
+         "height": 1150},
+        {"file": "uso/mi-actividad-detalle.webp", "path": "/profile/activity?view=table&period=7", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('#activity .act-open')].find((b) => b.textContent.startsWith('Subiste'))?.click()",
+         "wait": 400},
         {"file": "uso/mfa-alta.webp", "path": "/profile/mfa", "as": "ana.garcia"},
         {"file": "uso/mfa-codigo.webp", "path": "/login/mfa", "as": "luis.martin"},
         {"file": "uso/explorador-oscuro.webp", "path": "/f/home/Documentos/", "as": "ana.garcia", "scheme": "dark"},
@@ -905,6 +912,11 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
         {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
         {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},
+        # La última: deja el widget «Mi actividad» en el Inicio de Ana (las anteriores ven el Inicio de serie)
+        {"file": "uso/inicio-actividad.webp", "path": "/home", "as": "ana.garcia",
+         "js": "SW.fetch('/home/widgets', {method: 'POST', headers: {'Content-Type': 'application/json'},"
+               " body: JSON.stringify({widgets: ['activity', 'recent', 'space', 'fav']})})"
+               ".then(() => SW.nav.reload())", "wait": 2500},
     ]
 
 

@@ -632,3 +632,61 @@ test("«Archivos» de la barra vuelve a la carpeta en la que estabas (tras Recie
   assert.equal(await page.evaluate("window.__sinRecargar"), 2);
   noErrors(page);
 });
+
+test("mi actividad: el detalle se abre, Cerrar no navega y sigue al pasar de página de la tabla", async () => {
+  await page.go(`${BASE}/profile/activity?view=table&kind=files&period=all&per_page=50`);
+  // Recargar en la barra de la paginación y la cabecera arriba del todo al bajar
+  assert.ok(await page.evaluate("!!document.querySelector('#act-tools [data-reload]')"), "botón de recargar");
+  await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
+  await page.waitFor("Math.abs(document.querySelector('.act-table thead th').getBoundingClientRect().top) < 2");
+  await page.evaluate("window.scrollTo(0, 0)");
+  await page.go(`${BASE}/profile/activity?view=table&kind=files&period=all&per_page=10`);
+  const first = "document.querySelector('#activity tbody .act-open')";
+  const title = "document.getElementById('act-detail-title').textContent";
+  await page.evaluate("window.sinRecargar = true");
+  await page.evaluate(`${first}.click()`);
+  await page.waitFor("document.getElementById('activity-detail').open");
+  const before = await page.evaluate(title);
+  assert.equal(before, await page.evaluate(`${first}.textContent`));
+  await page.evaluate("document.querySelector('#activity-detail [data-close]').click()");
+  await page.waitFor("!document.getElementById('activity-detail').open");
+  assert.ok((await page.evaluate("location.href")).includes("/profile/activity"), "Cerrar no sale de la página");
+  // Siguiente página: solo cambian las filas (y los datos del detalle con ellas)
+  await page.evaluate("document.querySelector('.pager a[rel=next], .pager a[href*=\"page=2\"]').click()");
+  await page.waitFor(`${first} && ${first}.textContent !== ${JSON.stringify(before)}`);
+  await page.evaluate(`${first}.click()`);
+  await page.waitFor("document.getElementById('activity-detail').open");
+  assert.equal(await page.evaluate(title), await page.evaluate(`${first}.textContent`));
+  await page.evaluate("document.querySelector('#activity-detail [data-close]').click()");
+  // Ordenar por «Qué» (en el servidor: solo cambian las filas) y el detalle sigue con lo nuevo
+  await page.evaluate("document.querySelector('.act-table th[data-sort-server=action] .sort-btn').click()");
+  await page.waitFor("document.querySelector('.act-table th[data-sort-server=action]').getAttribute('aria-sort') === 'ascending'");
+  await page.evaluate(`${first}.click()`);
+  await page.waitFor("document.getElementById('activity-detail').open");
+  assert.equal(await page.evaluate(title), await page.evaluate(`${first}.textContent`));
+  await page.evaluate("document.querySelector('#activity-detail [data-close]').click()");
+  assert.equal(await page.evaluate("window.sinRecargar"), true, "sin recargar la página");
+  noErrors(page);
+});
+
+test("mi actividad: la línea de tiempo trae más al llegar abajo y el detalle sirve también en lo nuevo", async () => {
+  await page.go(`${BASE}/profile/activity?view=timeline&kind=files&period=all`);
+  const items = "document.querySelectorAll('#act-timeline .act-item').length";
+  const before = await page.evaluate(items);
+  assert.ok(before > 0 && await page.evaluate("!!document.querySelector('#act-timeline [data-more]')"), "hay más");
+  assert.equal(await page.evaluate("!!document.querySelector('.pager')"), false, "sin páginas");
+  await page.evaluate("window.sinRecargar = true");
+  await page.evaluate("document.querySelector('#act-timeline [data-more]').scrollIntoView()");
+  await page.waitFor(`${items} > ${before}`);
+  // Un día que sigue en el trozo nuevo no se repite
+  const days = await page.evaluate("[...document.querySelectorAll('#act-timeline .act-day')].map((d) => d.dataset.day)");
+  assert.equal(new Set(days).size, days.length, "cada día una vez");
+  const last = "[...document.querySelectorAll('#act-timeline .act-body > .act-open')].at(-1)";
+  await page.evaluate(`${last}.click()`);
+  await page.waitFor("document.getElementById('activity-detail').open");
+  assert.equal(await page.evaluate("document.getElementById('act-detail-title').textContent"),
+               await page.evaluate(`${last}.textContent`));
+  await page.evaluate("document.querySelector('#activity-detail [data-close]').click()");
+  assert.equal(await page.evaluate("window.sinRecargar"), true, "sin recargar la página");
+  noErrors(page);
+});

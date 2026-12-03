@@ -52,6 +52,7 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .profile-avatar { width: 40px; height: 40px; font-size: 15px; flex: 0 0 auto; cursor: default; }
 .profile-who-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .profile-who-text strong { overflow-wrap: anywhere; }
+.profile-who-text .small, .profile-who-text .badge { white-space: nowrap; }   /* «Entra ID», el usuario: enteros */
 
 /* Una fila por ajuste: lo que es a la izquierda y su acción a la derecha; al desplegarla, el formulario debajo */
 .card.profile-rows { padding: 0; }

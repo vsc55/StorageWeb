@@ -9,8 +9,6 @@ vídeo y audio **en línea**, pero siempre con el tipo que decide él (``mimetyp
 """
 from __future__ import annotations
 
-import csv
-import io
 import mimetypes
 import time
 from collections.abc import Iterable
@@ -22,6 +20,7 @@ from flask import Response, abort, request, send_file, stream_with_context
 from .. import metrics
 from ..core import backends
 from ..core import files as files_core
+from ..text import csv_text
 
 SANDBOX = "sandbox"
 CHECK_SECONDS = 30.0   # cada cuánto se vuelve a comprobar, mientras se envía, que se puede seguir (ver guarded)
@@ -109,24 +108,8 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     return attachment(stream_with_context(body), "application/zip", files_core.zip_name(items))
 
 
-# Lo que Excel o LibreOffice tomarían por una fórmula al abrir el CSV. Hay textos que vienen de fuera (el usuario que
-# alguien escribió al intentar entrar, el User-Agent de quien abre un enlace): «=HYPERLINK(…)» o «=cmd|…» se
-# ejecutarían en el equipo de quien revisa la auditoría. Con un apóstrofo delante se ven como texto.
-FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
-
-
-def csv_cell(value):
-    """``value`` tal cual, salvo un texto que empiece como una fórmula: con ``'`` delante."""
-    return "'" + value if isinstance(value, str) and value.startswith(FORMULA_START) else value
-
-
 def csv_response(header: list[str], rows: Iterable[list], filename: str) -> Response:
     """Una tabla en CSV para descargar, con BOM para que Excel respete los acentos y sin fórmulas
-    (:func:`csv_cell`)."""
-    out = io.StringIO()
-    out.write("\ufeff")
-    writer = csv.writer(out)
-    writer.writerow(header)
-    writer.writerows([csv_cell(value) for value in row] for row in rows)
-    return attachment(out.getvalue(), "text/csv; charset=utf-8", filename)
+    (``text.csv_text``)."""
+    return attachment(csv_text(header, rows), "text/csv; charset=utf-8", filename)
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 00:28+0100\n"
+"POT-Creation-Date: 2026-12-03 02:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -822,6 +822,429 @@ msgstr ""
 msgid "You cannot delete your own account."
 msgstr ""
 
+#: storageweb/core/activity.py storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/trash.html
+msgid "All"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/base.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Files"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/sharing.html
+msgid "Links"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Account and security"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Today"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "7 days"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/sessions.html
+msgid "30 days"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You uploaded %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You downloaded %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You created the folder %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You renamed %(name)s to %(new)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You deleted %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You edited %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You restored %(name)s from the trash"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You deleted %(name)s from the trash for good"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You emptied the trash"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You shared %(name)s with a link"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You stopped sharing %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Someone downloaded %(name)s with your link"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Someone uploaded %(name)s with your link"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You signed in"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You signed out"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Failed sign-in with your name"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Sign-in blocked for your account"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You set up two-step verification"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You turned off two-step verification"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You signed in with a recovery code"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You made new recovery codes"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You added a passkey"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You removed a passkey"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You changed your password"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "A change of your password failed"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You created the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You renewed the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You revoked the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You connected %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You linked Telegram"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You unlinked Telegram"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "You changed your profile"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Your role changed: %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator changed your account"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator enabled your account"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator disabled your account"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/core/notify/events.py
+msgid "An administrator reset your password"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/core/notify/events.py
+msgid "An administrator reset your two-step verification"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator closed your sessions"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator closed one of your sessions"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator revoked your API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator added you to the group %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator removed you from the group %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Your account was enabled automatically"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Your account was disabled automatically"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Your role changed automatically: %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator changed your role to %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Web"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/core/posture.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
+#: storageweb/web/views/profile.py
+msgid "Network drive"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "API"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "VS Code"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/browse.html
+msgid "Share link"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/base.html
+msgid "Administration"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Automatic"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/core/home.py storageweb/core/storage.py
+#: storageweb/core/trash/listing.py
+msgid "My folder"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You moved %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You renamed or moved %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You downloaded %(name)s as a ZIP"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Someone downloaded %(name)s as a ZIP with your link"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "for good"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "to the trash"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "It went to the trash: it can be restored"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Deleted for good: it cannot be restored"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Someone tried to sign in with your name"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "An administrator did it on your account"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "StorageWeb did it on its own"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "With one of your share links"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You uploaded %(num)s file"
+msgid_plural "You uploaded %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You downloaded %(num)s file"
+msgid_plural "You downloaded %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You deleted %(num)s item"
+msgid_plural "You deleted %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You renamed or moved %(num)s item"
+msgid_plural "You renamed or moved %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You created %(num)s folder"
+msgid_plural "You created %(num)s folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You edited %(num)s file"
+msgid_plural "You edited %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Someone downloaded %(num)s file with your links"
+msgid_plural "Someone downloaded %(num)s files with your links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+msgid "Yesterday"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Uploads"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/link_activity.html storageweb/web/templates/profile.html
+msgid "Downloads"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Deletions"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "Links created"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/templates/admin/overview/trends.html
+msgid "Sign-ins"
+msgstr ""
+
+#: storageweb/core/activity.py storageweb/web/views/settings/forms.py
+msgid "Failed attempts"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "CSV"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "For Excel or a spreadsheet"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "JSON"
+msgstr ""
+
+#: storageweb/core/activity.py
+msgid "For programs: every entry with all its data"
+msgstr ""
+
 #: storageweb/core/advisories.py
 #, python-format
 msgid "%(num)s known vulnerability in the installed libraries"
@@ -1222,10 +1645,6 @@ msgstr ""
 msgid "the extension and your tokens"
 msgstr ""
 
-#: storageweb/core/home.py storageweb/core/storage.py storageweb/core/trash/listing.py
-msgid "My folder"
-msgstr ""
-
 #: storageweb/core/home.py
 msgid "your space and your quota"
 msgstr ""
@@ -1266,6 +1685,14 @@ msgstr ""
 
 #: storageweb/core/home.py
 msgid "the last things you opened"
+msgstr ""
+
+#: storageweb/core/home.py storageweb/web/views/profile.py
+msgid "My activity"
+msgstr ""
+
+#: storageweb/core/home.py
+msgid "what you did this week"
 msgstr ""
 
 #: storageweb/core/home.py storageweb/web/templates/admin/user_form.html
@@ -2480,12 +2907,6 @@ msgstr ""
 msgid "They last %(num)s days at most."
 msgstr ""
 
-#: storageweb/core/posture.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
-#: storageweb/web/views/profile.py
-msgid "Network drive"
-msgstr ""
-
 #: storageweb/core/posture.py
 msgid ""
 "It accepts the account password (saved by Windows, macOS or rclone, and without two-step "
@@ -3512,7 +3933,7 @@ msgstr ""
 msgid "Your links"
 msgstr ""
 
-#: storageweb/core/notify/events.py
+#: storageweb/core/notify/events.py storageweb/web/templates/_profile_activity.html
 msgid "Your account"
 msgstr ""
 
@@ -3810,10 +4231,6 @@ msgid "Your password was changed"
 msgstr ""
 
 #: storageweb/core/notify/events.py
-msgid "An administrator reset your password"
-msgstr ""
-
-#: storageweb/core/notify/events.py
 msgid "Two-step verification was turned on in your account"
 msgstr ""
 
@@ -3827,10 +4244,6 @@ msgstr ""
 
 #: storageweb/core/notify/events.py
 msgid "A passkey was removed from your account"
-msgstr ""
-
-#: storageweb/core/notify/events.py
-msgid "An administrator reset your two-step verification"
 msgstr ""
 
 #: storageweb/core/notify/events.py
@@ -4034,6 +4447,7 @@ msgid "If you can read this, %(app)s can send notifications through this channel
 msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
+#: storageweb/web/templates/_profile_activity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/security_status.html
@@ -4058,8 +4472,9 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: storageweb/core/notify/render.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/explore.html
+#: storageweb/core/notify/render.py storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/system.html
@@ -4073,7 +4488,7 @@ msgstr ""
 msgid "Token"
 msgstr ""
 
-#: storageweb/core/notify/render.py
+#: storageweb/core/notify/render.py storageweb/web/templates/_profile_activity.html
 msgid "IP address"
 msgstr ""
 
@@ -5598,6 +6013,10 @@ msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit_settings.html
 msgid "Check the certificate of the collector"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit_settings.html
+msgid "Each person sees their own activity"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit_settings.html
@@ -7127,7 +7546,8 @@ msgstr ""
 msgid "They do not match yet."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_state.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/base.html
@@ -8065,6 +8485,25 @@ msgstr ""
 msgid "Turn off your own two-step verification in My profile."
 msgstr ""
 
+#: storageweb/web/templates/_activity_macros.html storageweb/web/templates/_profile_activity.html
+msgid "If it was not you,"
+msgstr ""
+
+#: storageweb/web/templates/_activity_macros.html storageweb/web/templates/_profile_activity.html
+msgid "change your password and close your other sessions"
+msgstr ""
+
+#: storageweb/web/templates/_activity_timeline.html
+#, python-format
+msgid "See the %(num)s"
+msgid_plural "See the %(num)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_activity_timeline.html storageweb/web/templates/_trash_macros.html
+msgid "Show more"
+msgstr ""
+
 #: storageweb/web/templates/_file_rows.html
 #, python-format
 msgid "%(ext)s file"
@@ -8132,7 +8571,8 @@ msgstr ""
 msgid "Person"
 msgstr ""
 
-#: storageweb/web/templates/_link_filter.html storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/_link_filter.html storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
 #: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
 msgid "What"
@@ -8277,6 +8717,118 @@ msgstr ""
 
 #: storageweb/web/templates/_passkeys.html
 msgid "Use a passkey"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#, python-format
+msgid "Last sign-in: %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#, python-format
+msgid "%(num)s failed attempt in the last 7 days"
+msgid_plural "%(num)s failed attempts in the last 7 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_profile_activity.html
+#, python-format
+msgid "the last one from %(ip)s"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "No failed attempts in the last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#, python-format
+msgid "VS Code connected on %(num)s computer"
+msgid_plural "VS Code connected on %(num)s computers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile.html
+msgid "Kind"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Search by file name…"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Search by file name"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/overview/trends.html
+msgid "Period"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/maintenance.html storageweb/web/templates/trash.html
+#: storageweb/web/templates/view.html
+msgid "View"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html storageweb/web/views/settings/maintenance.py
+msgid "Table"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Timeline"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Export"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "With the filters you have on."
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "No activity here yet"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Nothing matches these filters"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/home.html
+msgid "What you do will appear here: uploading, downloading, sharing…"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Try another kind, another period or another search."
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Where"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "From"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+#, python-format
+msgid "It is kept %(num)s day."
+msgid_plural "It is kept %(num)s days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "Open the folder"
+msgstr ""
+
+#: storageweb/web/templates/_profile_activity.html
+msgid "See it in the trash"
 msgstr ""
 
 #: storageweb/web/templates/_space.html
@@ -8486,10 +9038,6 @@ msgid_plural "Show more (%(num)d left)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/_trash_macros.html
-msgid "Show more"
-msgstr ""
-
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 msgid "Empty folder"
 msgstr ""
@@ -8508,16 +9056,6 @@ msgstr ""
 
 #: storageweb/web/templates/base.html storageweb/web/templates/home.html
 msgid "Home"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/base.html
-#: storageweb/web/views/settings/maintenance.py
-msgid "Files"
-msgstr ""
-
-#: storageweb/web/templates/base.html
-msgid "Administration"
 msgstr ""
 
 #: storageweb/web/templates/base.html
@@ -8630,10 +9168,6 @@ msgstr ""
 
 #: storageweb/web/templates/browse.html
 msgid "Copy to…"
-msgstr ""
-
-#: storageweb/web/templates/browse.html
-msgid "Share link"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/explore.html storageweb/web/templates/browse.html
@@ -9199,6 +9733,19 @@ msgid "The files you open, download or upload from the web will appear here."
 msgstr ""
 
 #: storageweb/web/templates/home.html
+msgid "thing done in the last 7 days"
+msgid_plural "things done in the last 7 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/home.html
+#, python-format
+msgid "%(num)s failed sign-in with your name"
+msgid_plural "%(num)s failed sign-ins with your name"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/home.html
 msgid "Mark a folder or a file with the star to have it at hand here."
 msgstr ""
 
@@ -9303,11 +9850,6 @@ msgstr ""
 
 #: storageweb/web/templates/link_activity.html
 msgid "Files received"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
-#: storageweb/web/templates/profile.html
-msgid "Downloads"
 msgstr ""
 
 #: storageweb/web/templates/link_activity.html
@@ -9752,11 +10294,6 @@ msgstr ""
 msgid "To create one, confirm it is you with your passkey first in Security."
 msgstr ""
 
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/profile.html
-msgid "Kind"
-msgstr ""
-
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
@@ -10128,15 +10665,6 @@ msgstr ""
 
 #: storageweb/web/templates/trash.html
 msgid "Search in the trash…"
-msgstr ""
-
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/trash.html
-msgid "All"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/maintenance.html storageweb/web/templates/trash.html
-#: storageweb/web/templates/view.html
-msgid "View"
 msgstr ""
 
 #: storageweb/web/templates/trash.html
@@ -12410,14 +12938,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/overview/trends.html
-msgid "Period"
-msgstr ""
-
-#: storageweb/web/templates/admin/overview/trends.html
-msgid "Sign-ins"
-msgstr ""
-
-#: storageweb/web/templates/admin/overview/trends.html
 msgid "Sign-ins per day"
 msgstr ""
 
@@ -13462,6 +13982,12 @@ msgstr ""
 msgid ""
 "Debug records everything, also listing folders, searching, opening files in the viewer and "
 "favorites."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/audit_settings.html
+msgid ""
+"In My profile → My activity: what they did with files, links and their account, and what an "
+"administrator did on their account (without saying who). They can export it."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit_settings.html
@@ -15162,10 +15688,6 @@ msgid "See who"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
-msgid "Last 7 days"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/notifications.html
 #, python-format
 msgid "%(sent)s sent · %(not)s not sent"
 msgstr ""
@@ -15857,10 +16379,6 @@ msgid "Close sessions without activity for more than"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
-msgid "30 days"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
 msgid "Signed in"
 msgstr ""
 
@@ -15914,10 +16432,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
 msgid "People create them in My profile → API tokens, for scripts, the network drive or VS Code."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sharing.html
-msgid "Links"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sharing.html
@@ -17187,6 +17701,10 @@ msgid "What you have shared with people outside: copy a link again or stop shari
 msgstr ""
 
 #: storageweb/web/views/profile.py
+msgid "What you have done in StorageWeb: files, links and your account. Only you see it."
+msgstr ""
+
+#: storageweb/web/views/profile.py
 msgid ""
 "What you get by email or Telegram about your things: files received, links, sign-ins and the "
 "security of your account."
@@ -17988,10 +18506,6 @@ msgid "Maximum size per file"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
-msgid "Failed attempts"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
 msgid "Seconds"
 msgstr ""
 
@@ -18038,10 +18552,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "No result yet"
-msgstr ""
-
-#: storageweb/web/views/settings/maintenance.py
-msgid "Table"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

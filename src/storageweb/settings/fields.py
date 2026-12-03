@@ -811,6 +811,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Check the certificate of the collector"),
         page="audit_settings",
         words="siem syslog tls certificado verificar"),
+    "audit.own_activity": Field(
+        doc="Cada persona ve lo suyo de la auditoría en *Mi perfil → Mi actividad*: lo que hizo con archivos, enlaces y "
+            "su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta (sin decir "
+            "quién), y puede exportarlo. Desactivado, la sección no sale; la auditoría lo sigue guardando todo.",
+        label=_l("Each person sees their own activity"),
+        page="audit_settings",
+        words="mi actividad historial registro perfil usuario exportar"),
     "audit.file": Field(
         doc="Escribir también cada evento en este fichero, uno en JSON por línea, para que lo lea un agente (Filebeat, "
             "Fluent Bit, Wazuh…); vacío = no. Se abre en cada escritura, así que se puede rotar con logrotate. Como el "

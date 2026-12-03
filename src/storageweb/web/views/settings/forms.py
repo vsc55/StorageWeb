@@ -270,6 +270,7 @@ def _audit_settings() -> dict:
         "syslog_ca": request.form.get("audit_syslog_ca", "").strip(),
         "tls_verify": checked("audit_tls_verify"),
         "file": request.form.get("audit_file", "").strip(),
+        "own_activity": checked("audit_own_activity"),
     }}
 
 

@@ -11,21 +11,23 @@
 {% set method = auth_method(user['source']) %}
 <div class="zone-layout">
   <nav class="zone-nav" aria-label="{{ _('My profile') }}">
-    <p class="zone-title">{{ _("My profile") }}</p>
-    <div class="profile-who">
-      <span class="avatar profile-avatar" aria-hidden="true">{{ shown_initials }}</span>
-      <div class="profile-who-text">
-        <strong>{{ shown_name }}</strong>
-        <span class="muted small">{{ user['username'] }}</span>
-        <span><span class="badge badge-{{ user['role'] }}">{{ role_label(user['role']) }}</span>
-          <span class="muted small">{{ SOURCE_LABELS[user['source']] }}</span></span>
+    <div class="zone-nav-body">
+      <p class="zone-title">{{ _("My profile") }}</p>
+      <div class="profile-who">
+        <span class="avatar profile-avatar" aria-hidden="true">{{ shown_initials }}</span>
+        <div class="profile-who-text">
+          <strong>{{ shown_name }}</strong>
+          <span class="muted small">{{ user['username'] }}</span>
+          <span><span class="badge badge-{{ user['role'] }}">{{ role_label(user['role']) }}</span>
+            <span class="muted small">{{ SOURCE_LABELS[user['source']] }}</span></span>
+        </div>
       </div>
+      <ul>
+        {% for key, label, url in sections %}
+        <li><a class="zone-link{% if key == section %} active{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
+        {% endfor %}
+      </ul>
     </div>
-    <ul>
-      {% for key, label, url in sections %}
-      <li><a class="zone-link{% if key == section %} active{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
-      {% endfor %}
-    </ul>
   </nav>
   <div class="page">
     <section class="settings-main profile-main">
@@ -307,6 +309,9 @@
       <div class="card">{{ empty_state('link', _("You have not shared anything yet"), _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link»."), compact=True) }}</div>
       {% endif %}
 
+{% elif section == 'activity' %}
+{% include "_profile_activity.html" %}
+
 {% elif section == 'drive' %}
       <div class="card stack" id="webdav">
         {{ copy_field('webdav-url', webdav_url, _('Address'), cls='profile-copy') }}
@@ -425,4 +430,5 @@
 {% endblock %}
 {% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}
 {% if section == 'security' %}<script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>{% endif %}
-{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile-telegram.js') }}"></script>{% endif %}{% endblock %}
+{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile-telegram.js') }}"></script>{% endif %}
+{% if section == 'activity' %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endif %}{% endblock %}

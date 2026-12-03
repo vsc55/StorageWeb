@@ -61,6 +61,29 @@ Cada token tiene dos acciones: **Rotar** te da un secreto nuevo con el mismo nom
 
 Con un token también puedes conectar tus carpetas como **unidad de red** en Windows, macOS o Linux: ver [Unidad de red](unidad-de-red.md). Y con la [extensión de VS Code](vscode.md) puedes trabajar con tus archivos desde el editor y sincronizar una carpeta del equipo; al **iniciar sesión en el navegador** desde ella, StorageWeb te pregunta si la permites y crea un token llamado «Visual Studio Code (*nombre del equipo*)», que puedes revocar aquí como cualquier otro.
 
+## Mi actividad
+
+En *Mi perfil → Mi actividad* ves lo que has hecho en StorageWeb: lo que subiste, descargaste, renombraste o borraste, los enlaces que creaste o quitaste, tus inicios de sesión, los cambios de contraseña, de la verificación en dos pasos o de tus tokens. También sale lo que otras personas hicieron **con tus enlaces** («Alguien descargó *Informe.pdf* con tu enlace») y lo que **un administrador** hizo sobre tu cuenta (te deshabilitó, te añadió a un grupo, cambió tu rol…), sin decir quién fue. Solo lo ves tú.
+
+Arriba están las cifras de los últimos 7 días, un gráfico con cuántas cosas hiciste cada día y el estado de tu cuenta: el último inicio de sesión y desde dónde, y los intentos fallidos con tu nombre. Si hay alguno que no fuiste tú, cambia la contraseña y cierra las otras sesiones.
+
+![Mi perfil → Mi actividad: las cifras de la semana, el gráfico, tu cuenta y la tabla](../img/uso/mi-actividad.webp)
+
+Debajo puedes filtrar por tipo (*Archivos*, *Enlaces*, *Cuenta y seguridad*), buscar por nombre de archivo (sin importar tildes ni mayúsculas) y elegir el periodo (*Hoy*, *7 días*, *30 días*, *Todos*). Hay dos vistas, y StorageWeb recuerda la que elegiste:
+
+- **Tabla**: cuándo, qué, dónde (con enlace a la carpeta) y desde dónde (la web, la unidad de red, VS Code, la API o un enlace) con la dirección IP, por páginas. Pulsa el título de una columna para ordenar por ella; el botón de recargar, junto a *Columnas*, la trae al día (aunque también se pone al día sola).
+- **Línea de tiempo**: por días (*Hoy*, *Ayer*, la fecha) y con lo seguido junto: si subiste catorce archivos a la misma carpeta en pocos minutos, sale «Subiste 14 archivos» y *Ver los 14* los enseña. No va por páginas: al llegar abajo carga más.
+
+![La línea de tiempo: por días, con lo seguido junto](../img/uso/mi-actividad-linea.webp)
+
+Pulsa en cualquier entrada para ver su **detalle**: la fecha y hora exactas, la carpeta, desde dónde, la dirección IP y el tamaño si se sabe. Desde ahí puedes abrir la carpeta o, si lo borrado está en la [papelera](papelera.md), ir a buscarlo para recuperarlo.
+
+![El detalle de una entrada](../img/uso/mi-actividad-detalle.webp)
+
+**Exportar** descarga lo que ves, con los filtros que tengas puestos, en **CSV** (para Excel o una hoja de cálculo) o **JSON** (para programas). La actividad se guarda lo que el administrador tenga configurado para la auditoría; el pie de la página dice cuántos días. También puedes poner la pieza *Mi actividad* en tu [Inicio](inicio.md).
+
+El administrador puede quitar esta sección a todos en *Seguridad → Auditoría* (*Cada persona ve su propia actividad*, [`audit.own_activity`](../referencia/configuracion.md)); aunque la quite, la auditoría sigue guardándolo todo.
+
 ## Notificaciones
 
 Si el administrador las ha activado, en *Mi perfil → Notificaciones* tienes arriba una ficha por canal: **Correo** (a la dirección de tu cuenta) y **Telegram** (si el administrador lo ofrece). Cada una se enciende o se apaga entera con *Activado* y tiene su botón **Enviar una prueba**, que te manda un aviso de prueba solo por ese canal (con lo guardado). Debajo, agrupados por tema (*Tus enlaces*, *Tu cuenta*, *Tu espacio*), eliges **aviso por aviso por qué canal te llega**: por ejemplo, la seguridad de tu cuenta por los dos y los archivos recibidos solo por Telegram. Los avisos son:

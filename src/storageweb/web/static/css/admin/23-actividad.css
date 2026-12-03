@@ -1,0 +1,92 @@
+/* Mi perfil → Mi actividad (templates/_profile_activity.html): la semana (cifras, gráfico por día y la cuenta), los
+   filtros, la tabla, la línea de tiempo por días y el diálogo del detalle. Parte de los estilos de administración: los
+   ficheros de css/admin/ se cargan todos y en su orden (base.html) */
+.act { display: flex; flex-direction: column; gap: 14px; }
+.act-figures { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.act-figures .stat-tile:hover { background: var(--surface, var(--bg)); }
+.act-week { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.act-chart { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; }
+.act-bars { display: flex; gap: 6px; align-items: flex-end; height: 72px; }
+.act-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.act-bar-fill { display: block; width: 100%; height: 0; border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--primary) 35%, var(--surface)); }
+.act-bar-fill.is-today { background: var(--primary); }
+.act-bar-labels { display: flex; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.act-bar-labels > span { flex: 1; text-align: center; }
+.act-account { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; padding-left: 20px; border-left: 1px solid var(--line); }
+@media (max-width: 760px) { .act-account { padding-left: 0; border-left: 0; } }
+.act-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.act-line .icon { color: var(--muted); flex: none; }
+.act-line .icon.is-ok { color: var(--ok-fg); }
+.act-line.is-warn, .act-line.is-warn .icon { color: color-mix(in srgb, var(--warn-bar) 80%, var(--fg)); }
+
+.act-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.act-search { flex: 1 1 220px; position: relative; display: flex; align-items: center; margin: 0; }
+.act-search > .icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.act-search > input { width: 100%; padding-left: 36px; }
+.act-export-menu { padding: 6px; gap: 2px; }
+.act-export-menu a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; color: var(--fg); }
+.act-export-menu a:hover { background: var(--bg-hover); text-decoration: none; }
+.act-export-menu p { margin: 4px 10px 2px; }
+
+/* Cada entrada: el icono redondo del color de su tipo y la frase, que abre el detalle */
+.act-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
+.act-icon.is-del { background: var(--err-bg); color: var(--danger); }
+.act-icon.is-link { background: var(--ok-bg); color: var(--ok-fg); }
+.act-icon.is-acct { background: var(--surface-head); color: var(--muted); }
+.act-icon.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
+.act-icon.is-admin { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-ink); }
+.act-what { display: inline-flex; align-items: center; gap: 10px; }
+.act-open { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.act-open:hover, .act-open:focus-visible { text-decoration: underline; }
+.act-hint { color: color-mix(in srgb, var(--warn-bar) 80%, var(--fg)); }
+
+/* La línea de tiempo: un día por sección, una raya a la izquierda */
+.act-timeline { display: flex; flex-direction: column; gap: 14px; }
+.act-day-title { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.act-day-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.act-items { list-style: none; margin: 0 0 0 13px; padding: 0 0 0 14px; border-left: 2px solid var(--line-soft); }
+.act-item { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; margin-left: -29px; }
+.act-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.act-run > summary { font-size: 12.5px; color: var(--primary); cursor: pointer; }
+.act-run-names { list-style: none; margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-soft);
+  display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+
+/* El detalle de una entrada (el diálogo): el icono y la frase arriba, con una línea que explica; los datos en filas
+   separadas por una raya; las acciones abajo. El fondo es el de cualquier modal (blanco en el tema claro) */
+.act-detail { width: min(520px, calc(100vw - 32px)); }
+.act-detail-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 18px; }
+.act-detail-head { display: flex; gap: 12px; align-items: flex-start; }
+.act-detail-head .act-icon { width: 40px; height: 40px; border-radius: 10px; }
+.act-detail-head .sw-modal-title, .act-detail-head p { margin: 0; }
+.act-detail-head p + p { margin-top: 2px; }
+.act-facts { margin: 0 -22px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.act-facts > div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 10px 22px;
+  border-bottom: 1px solid var(--line-soft); }
+.act-facts > div[hidden] { display: none; }
+.act-facts dt { color: var(--muted); }
+.act-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* El widget «Mi actividad» del Inicio (home.html): la semana a la izquierda y las últimas a la derecha */
+.home-activity { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.home-activity-week { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
+.home-activity-week > p { margin: 0; }
+.home-activity-week .act-bars { height: 56px; }
+.home-activity-week .act-hint { display: flex; align-items: center; gap: 6px; }
+.home-activity-list { flex: 2 1 280px; }
+.home-activity-list .act-what { min-width: 0; }
+.home-activity-list .act-icon { width: 24px; height: 24px; }
+
+/* «Mostrar más» al final de la línea de tiempo (static/js/activity.js lo carga solo al llegar) */
+.act-more { display: flex; justify-content: center; padding: 4px 0 8px; }
+
+/* La tabla: la cabecera se queda arriba al bajar (sticky respecto a la ventana: sin caja de scroll ni overflow
+   recortado; las esquinas redondeadas, en las celdas) y la paginación pegada a ella, arriba y abajo */
+.act > .pager { margin: 0; }
+.page .files.act-table { overflow: visible; border-collapse: separate; border-spacing: 0; }
+.page .act-table thead th { position: sticky; top: 0; z-index: 2; }
+.page .act-table thead th:first-child { border-top-left-radius: 10px; }
+.page .act-table thead th:last-child { border-top-right-radius: 10px; }
+.page .act-table tbody tr:last-child > td:first-child { border-bottom-left-radius: 10px; }
+.page .act-table tbody tr:last-child > td:last-child { border-bottom-right-radius: 10px; }
