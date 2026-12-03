@@ -11,6 +11,11 @@ un tipo basta con un fichero nuevo aquí.
 
 Los clientes de cada biblioteca se crean una vez por proceso y ubicación. Los tests sustituyen
 :data:`CLIENT_FACTORIES` por clientes en memoria.
+
+**Proveedores de almacenamiento.** Cada tipo es el proveedor de su servicio, como los de ``storageweb/providers``
+(ADR 0021), pero habla su propio protocolo (``boto3``, ``azure-storage-blob``, ``smbprotocol``, ``paramiko``,
+``ftplib``; WebDAV, ``urllib`` con sus métodos y en streaming) en vez de :mod:`storageweb.httpclient`: por eso este
+paquete está entre los permitidos de ``tests/unit/test_network_boundary.py``.
 """
 from __future__ import annotations
 

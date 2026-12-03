@@ -11,7 +11,12 @@ flowchart LR
     A --> FS[/Sistema de ficheros<br/>homes · carpetas compartidas/]
     A -. login SSO .-> E[Microsoft Entra ID]
     A -. login PAM .-> S[Sistema operativo]
+    A -. ubicaciones .-> X[/Almacenamiento externo<br/>S3 · Azure · SMB · SFTP · FTP · WebDAV/]
+    A -. httpclient .-> F[Servicios de fuera<br/>OSV.dev · PyPI · npm · HIBP · Graph · Telegram · Teams · webhook]
+    A -. syslog / JSON .-> SIEM[SIEM]
 ```
+
+Todo lo que sale a internet por HTTP pasa por **un solo cliente** (`storageweb/httpclient.py`), y todo lo de cada servicio vive en su **proveedor** (`storageweb/providers/<servicio>/`). Los almacenamientos externos y el SIEM hablan su propio protocolo y tienen su sitio. Ver [ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md).
 
 ## Capas
 
@@ -21,11 +26,12 @@ Las dependencias van **en un solo sentido**: una capa solo importa las que está
 flowchart TB
     web["web/ — Flask<br/>views (HTML) · api (JSON) · guards · context · nav · templating"]
     core["core/ — lógica de negocio<br/>accounts · storage · permissions · uploads · backup · security"]
-    prov["providers/<br/>local/ · pam/ · entra/ (oauth2 · msal · check · directory · register)"]
+    prov["providers/ — un servicio de fuera por carpeta<br/>inicio de sesión: local · pam · entra<br/>datos: osv · pypi · npm · hibp · wordlists<br/>canales: smtp · msteams · telegram · webhook · entra/mail"]
+    http["httpclient — el único cliente HTTP"]
     db["db/<br/>connection · migrations · repositories"]
     settings["settings/<br/>defaults · fields · layers · env · loader · runtime"]
     web --> core --> db --> settings
-    core --> prov
+    core --> prov --> http
     web --> settings
 ```
 
@@ -33,8 +39,10 @@ flowchart TB
 |---|---|---|
 | `storageweb.settings` | Configuración por capas ([ADR 0013](decisiones/0013-capas-de-configuracion.md)): valores por defecto, registro de campos (`fields`), combinación de capas (`layers`), variables de entorno (`env`), carga y validación de `config.json` (`loader`) y ajustes web con caché por revisión y bloqueos (`RuntimeSettings`) | No |
 | `storageweb.db` | Conexión SQLite, migraciones versionadas, repositorios por entidad. **Todos reciben la conexión como argumento** | No |
-| `storageweb.providers` | Autenticación, **una carpeta por proveedor**: `local/` (contraseñas), `pam/` y `entra/` (SSO `oauth2` y `msal` con la interfaz `SSOProvider` de `base.py`, más la comprobación, el directorio de grupos y el registro de la aplicación en Microsoft Graph) | No |
-| `storageweb.core` | Reglas de negocio: cuentas y roles, raíces de almacenamiento, permisos, subidas por partes, copias, saneado de rutas y nombres | No |
+| `storageweb.providers` | Los servicios de fuera, **una carpeta por servicio** ([ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md)). **Métodos de inicio de sesión**, que se descubren solos: `local/` (contraseñas), `pam/` y `entra/` (SSO `oauth2` y `msal` con la interfaz `SSOProvider` de `base.py`, más la comprobación, el directorio de grupos, el registro de la aplicación en Microsoft Graph y el correo de Microsoft 365). **Fuentes de datos**, que nunca lanzan: `osv/`, `pypi/`, `npm/`, `hibp/`, `wordlists/`. **Canales de notificaciones**: `smtp/`, `msteams/`, `telegram/`, `webhook/` | No |
+| `storageweb.httpclient` | **El único cliente HTTP**: sin redirecciones, con tiempo y tamaño máximos, el TLS común y el proxy del sistema. Las pruebas lo sustituyen en un solo punto (`transport`) | No |
+| `storageweb.core` | Reglas de negocio: cuentas y roles, raíces de almacenamiento, permisos, subidas por partes, copias, saneado de rutas y nombres. Los **proveedores de almacenamiento** están en `core/backends/`, un fichero por tipo de ubicación con su protocolo ([ADR 0014](decisiones/0014-almacenamiento-externo.md)) | No |
+| `storageweb.siem` | El **proveedor de destino** de la auditoría: syslog (UDP, TCP, TLS) o un fichero JSON por líneas, desde un hilo con su cola | No |
 | `storageweb.web` | HTTP: vistas HTML, API JSON, CSRF, control de acceso y cabeceras. `web/context.py` es **el único punto** que une Flask (`g`, `current_app`) con el resto | Sí |
 | `storageweb.i18n` | Idioma activo (`ContextVar`), traducción (`_`, `_l`, `ngettext`) y formatos de fecha y tamaño. Catálogos en `locale/`. Ver [ADR 0010](decisiones/0010-internacionalizacion.md) | No |
 | `storageweb.cli` | Comando `storageweb` (servidor y administración), un módulo por grupo de comandos | Solo para `serve` |

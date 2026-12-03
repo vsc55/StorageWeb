@@ -37,3 +37,4 @@ Todos los archivos estaban en el disco del servidor: cada raíz (carpeta persona
 - `<data_dir>/uploads` necesita espacio para las subidas en curso hacia ubicaciones remotas.
 - Los tests usan clientes falsos (`tests/fakes.py`) que se inyectan con `backends.CLIENT_FACTORIES`, y todos los tipos pasan la misma batería (`tests/unit/test_backends.py`). En el CI no hay servidores reales; en el desarrollo se probaron FTP, FTPS, WebDAV, SFTP y S3 contra servidores locales (pyftpdlib, wsgidav, paramiko y moto). Azure y SMB solo con clientes falsos.
 - Una raíz ya no tiene siempre `path` (`None` si es remota). El código que necesite la ruta en disco debe usar `backend.local_path()`.
+- Cada tipo es el *proveedor de almacenamiento* de su servicio: como los de `providers/`, todo lo de ese servicio está en su fichero, pero habla su propio protocolo y no pasa por el cliente HTTP común ([ADR 0021](0021-servicios-de-fuera-en-proveedores.md)).

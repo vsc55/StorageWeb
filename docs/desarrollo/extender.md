@@ -163,7 +163,7 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
 
 ## Añadir una fuente de datos externa (un proveedor)
 
-Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) vive en **su carpeta** de `src/storageweb/providers/`: sus direcciones, su formato, sus errores y los enlaces a sus páginas. Si el servicio cambia, se arregla ahí y en ningún sitio más; quien lo usa (`core/advisories`, las notificaciones…) solo llama a sus funciones.
+Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) vive en **su carpeta** de `src/storageweb/providers/`: sus direcciones, su formato, sus errores y los enlaces a sus páginas. Si el servicio cambia, se arregla ahí y en ningún sitio más; quien lo usa (`core/advisories`, las notificaciones…) solo llama a sus funciones. El porqué, y qué se queda fuera (los almacenamientos y el SIEM), en el [ADR 0021](../arquitectura/decisiones/0021-servicios-de-fuera-en-proveedores.md).
 
 1. Crea `providers/mi_fuente/__init__.py` con lo que se puede preguntar, en funciones que **nunca lanzan**: devuelven `{"ok": True, …}` o `{"ok": False, "error": …}`, y quien pregunta decide qué decir de cada error.
 2. **Habla con internet solo por `storageweb.httpclient`**: `fetch_json(url, json=…)` para una fuente de datos (nunca lanza; `not_found`, `http`, `unreachable`, `too_large`, `not_json`), `fetch` si necesitas el código o las cabeceras, `request` si un error HTTP debe ser una excepción. No sigue redirecciones, tiene tiempo máximo y tamaño máximo, usa el TLS de `tls.py` y el proxy del sistema.

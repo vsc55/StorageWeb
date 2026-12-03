@@ -3,7 +3,8 @@ almacenamientos externos (cada tipo con su protocolo) y el envío al SIEM. Lo de
 
 Así un cambio de un servicio (una URL, un formato, un error) se arregla en un sitio, y las pruebas lo cortan en uno
 (``tests/conftest.no_internet``). Lo que aún no se ha pasado a un proveedor está en :data:`PENDING`, con su fase del
-plan de estandarización: al pasarlo, se borra de ahí (y la prueba lo exige)."""
+plan de estandarización: al pasarlo, se borra de ahí (y la prueba lo exige). El porqué, en el ADR 0021
+(``docs/arquitectura/decisiones/0021-servicios-de-fuera-en-proveedores.md``)."""
 from __future__ import annotations
 
 import ast
@@ -19,9 +20,9 @@ NETWORK = {"urllib.request", "http.client", "smtplib", "socket", "ftplib", "requ
 ALLOWED = {
     "httpclient.py": "el cliente HTTP común: todo lo de internet pasa por aquí",
     "tls.py": "el contexto TLS y no seguir redirecciones (lo usa httpclient)",
-    "siem.py": "el envío del registro de auditoría por syslog (UDP, TCP, TLS): un destino, no una fuente",
-    "core/backends/": "los almacenamientos externos: cada tipo con su protocolo (S3, Azure, SMB, SFTP, FTP, WebDAV)",
-    "providers/entra/msal.py": "MSAL, la biblioteca opcional de Microsoft para el inicio de sesión (habla por su cuenta)",
+    "siem.py": "el proveedor de destino de la auditoría: syslog (UDP, TCP, TLS), no HTTP",
+    "core/backends/": "los proveedores de almacenamiento, cada tipo con su protocolo (S3, Azure, SMB, SFTP, FTP…)",
+    "providers/entra/msal.py": "MSAL, la biblioteca opcional de Microsoft para iniciar sesión (habla por su cuenta)",
     "providers/smtp/": "el correo por SMTP (smtplib): un protocolo propio, no HTTP",
 }
 

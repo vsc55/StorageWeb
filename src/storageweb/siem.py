@@ -13,6 +13,10 @@ Formatos del syslog (``audit.syslog_format``), todos con cabecera RFC 5424:
 Por TCP cada mensaje va en una línea; por TLS, con su longitud delante (RFC 5425). El fichero JSON (una línea
 por evento) es para un agente que lo lea (Filebeat, Fluent Bit, el de Wazuh…); se abre y se cierra en cada
 escritura, así que se puede rotar con logrotate. Sin dependencias.
+
+Es el **proveedor de destino** de la auditoría (ADR 0021): solo envía, y no es HTTP, así que no pasa por
+:mod:`storageweb.httpclient` (está entre los permitidos de ``tests/unit/test_network_boundary.py``); el TLS es el
+común (:func:`storageweb.tls.client_context`).
 """
 from __future__ import annotations
 
