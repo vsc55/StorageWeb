@@ -101,3 +101,32 @@ def test_data_for_the_diagram():
     # Un resultado de antes, sin required_by: sin ramas, sin romper
     old = dependencies.Graph([{"name": "x", "group": "other"}])
     assert old.paths("x")["total"] == 0 and old.tree()[-1]["kind"] == "none"
+
+
+def test_a_cycle_does_not_leave_half_a_closure():
+    """alpha → beta → alpha y alpha → charlie: lo que cuelga de beta incluye a charlie, se pregunte en el orden que se
+    pregunte (antes, preguntar primero por alpha dejaba guardado a beta sin charlie)."""
+    rows = [_row("alpha", by=["beta"]), _row("beta", by=["alpha"]), _row("charlie", by=["alpha"])]
+    first = dependencies.Graph(rows)
+    first.reach("alpha")
+    assert first.reach("beta") == {"alpha", "charlie"}
+    assert dependencies.Graph(rows).reach("beta") == {"alpha", "charlie"}
+
+
+def test_a_loose_cycle_is_counted():
+    """Un ciclo que nadie pide entra al final en «Nadie las pide», con lo que tiene contado."""
+    rows = [_row("uno", by=["dos"], state="behind"), _row("dos", by=["uno"], vulns=[{"id": "X"}])]
+    nobody = dependencies.Graph(rows).tree()[-1]
+    assert nobody["kind"] == "none" and nobody["size"] == 1
+    assert (nobody["count"], nobody["new"], nobody["bad"]) == (2, 1, 1)
+
+
+def test_the_origin_does_not_depend_on_the_paths_counted():
+    """Con más caminos de las herramientas que MAX_PATHS (delante por orden alfabético), el de StorageWeb se cuenta
+    igual y sale el primero."""
+    many = dependencies.MAX_PATHS + 5
+    rows = [_row(f"tool{i}", "tools") for i in range(many)]
+    rows += [_row("zzz-de-storageweb", "required"), _row("abajo", by=[*(f"tool{i}" for i in range(many)),
+                                                                     "zzz-de-storageweb"])]
+    found = dependencies.Graph(rows).paths("abajo")
+    assert found["origin"] == "storageweb" and found["paths"][0]["root"] == "storageweb"

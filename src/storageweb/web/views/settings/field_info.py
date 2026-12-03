@@ -14,12 +14,17 @@ from ....i18n import _
 from ....settings import fields, snippets
 from ....settings.env import env_name, setting_paths
 from ....settings.layers import get_path
+from ....settings.loader import mask_secrets
 from ... import nav
 from ...context import get_db, runtime, settings
 from ...guards import admin_required
 from . import bp
 
 REFERENCE = nav.DOCS_URL + "referencia/configuracion/"
+ENCRYPTED = "enc:v1:…"          # lo que se enseña de un secreto: cómo se escribe, cifrado
+# Lo que tampoco se enseña nunca, aunque no sea un secreto de los ajustes web (no se cifra: solo va en config.json o
+# en el entorno): la clave que firma las cookies de sesión
+UNSHOWN = {"secret_key"}
 
 
 def _events_shape(value, default) -> dict:
@@ -42,17 +47,18 @@ SHAPES = {"notifications.events": _events_shape}
 def _kind_text(path: str, value) -> str:
     if fields.is_secret(path):
         return _("Secret text: it is kept encrypted and never shown again")
+    if path in UNSHOWN:
+        return _("Secret text: it is never shown")
     return {"bool": _("On or off"), "number": _("A number"), "text": _("Text"),
             "list": _("A list (in the environment, as JSON)"),
             "object": _("A set of values (in the environment, as JSON)")}[snippets.kind(value)]
 
 
-def _env_set(path: str) -> str:
-    """La variable que lo fija de verdad (un nombre corto de Docker o el largo)."""
-    for name in (*snippets.aliases(path), env_name(path)):
-        if name in os.environ:
-            return name
-    return env_name(path)
+def _env_set(path: str) -> list[str]:
+    """Las variables que lo fijan (los nombres cortos de Docker y el largo; sin distinguir mayúsculas, como
+    ``settings.env.env_config``): hay que quitarlas todas para cambiarlo desde la web."""
+    wanted = {name.upper() for name in (*snippets.aliases(path), env_name(path))}
+    return sorted(name for name in os.environ if name.upper() in wanted) or [env_name(path)]
 
 
 @bp.route("/field-info")
@@ -62,12 +68,16 @@ def field_info():
     info = fields.field(path)
     if info is None or path not in setting_paths():
         abort(404)
-    cfg = settings()
+    # Los secretos, tapados en todo lo que sale de aquí: también los de dentro de un campo que no lo es (las opciones
+    # secretas de cada ubicación de storage.locations)
+    cfg = mask_secrets(settings(), ENCRYPTED)
     value = get_path(cfg, path)
     default = get_path(runtime().defaults(), path)
     secret = fields.is_secret(path)
-    origin = runtime().lock_of(path) or runtime().origins(get_db(), cfg).get(path)
-    shown = "enc:v1:…" if secret else value            # el secreto nunca: lo que hay que poner, cifrado
+    hidden = secret or path in UNSHOWN
+    origin = runtime().lock_of(path) or runtime().origins(get_db(), settings()).get(path)
+    # El secreto nunca: lo que hay que poner, cifrado (o, si no se cifra, solo dónde)
+    shown = ENCRYPTED if secret else "********" if hidden else value
     tabs = {"config": snippets.config_json(path, shown), "env": snippets.env_line(path, shown),
             "docker": snippets.compose(path, shown)}
     order = ("env", "config", "docker") if origin == "env" else ("config", "env", "docker")
@@ -76,11 +86,11 @@ def field_info():
     return render_template(
         "admin/settings/_field_info.html", path=path, label=fields.label(path),
         doc=Markup(markdown.render(info.doc).html), tip=str(info.tip) if info.tip else "",
-        now=(_("saved") if value else _("empty")) if secret else fields.display(path, value),
+        now=(_("saved") if value else _("empty")) if hidden else fields.display(path, value),
         default=fields.display(path, default) if default is not None else "",
-        default_form="" if secret or default is None else str(fields.form_value(path, default)),
+        default_form="" if hidden or default is None else str(fields.form_value(path, default)),
         shape=SHAPES[path](value, default) if path in SHAPES else None,
-        origin=origin, env_var=_env_set(path) if origin == "env" else "", config_file=str(runtime().cfg_path),
+        origin=origin, env_vars=_env_set(path) if origin == "env" else [], config_file=str(runtime().cfg_path),
         kind=_kind_text(path, value), where=f"{zone.label} → {page.label}" if page and zone else "",
         tabs=[(key, tabs[key]) for key in order], secret=secret, aliases=snippets.aliases(path),
         long_name=env_name(path), reference=REFERENCE)

@@ -52,6 +52,7 @@
 .adv-table tr.adv-sep.is-vulns td { color: var(--danger); border-left-color: var(--danger); }
 .adv-table tr.adv-sep.is-newer td { color: var(--fg); border-left-color: var(--warn-bar); }
 .adv-table tr.adv-sep.is-ok td { color: var(--ok-fg); border-left-color: var(--ok-fg); }
+.adv-table tr.adv-sep.is-unknown td { color: var(--muted); border-left-color: var(--muted); }
 .adv-sep-num { margin-left: 8px; padding: 0 6px; border-radius: 999px; background: var(--surface); font-size: 11px; }
 .adv-table tr.adv-sep:hover td { background: var(--surface-head); }
 /* Origen: lo que llega con StorageWeb, en el color de la marca; lo de otros, en gris */

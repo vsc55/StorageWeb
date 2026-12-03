@@ -1163,6 +1163,7 @@
   function finished(job) {
     clearInterval(polling);
     polling = null;
+    setBusy(false);                // ya no corre: «Comprobar ahora» (y «Reintentar», que lo usa) vuelve a funcionar
     if (panel && !panel.done && !panel.closing) {
       panel.closing = true;
       catchUp(job, function () { decide(job); });

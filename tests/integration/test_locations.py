@@ -451,3 +451,30 @@ def test_try_what_is_written_without_saving(make_app, nas):
     answer = client.post("/admin/storage/try", data={**form, "name": "nas", "original": "nas", "password": ""},
                          headers=headers).get_json()
     assert answer["ok"]
+
+
+def test_a_location_cannot_take_the_name_of_a_page(write_config):
+    """/admin/storage/<nombre> es la ubicación, salvo que el nombre sea una página de Ubicaciones (new, try…): esos
+    nombres no se aceptan, y la lista coincide con las rutas fijas de la vista."""
+    from storageweb.settings import ConfigError, load_config
+    from storageweb.settings.loader import RESERVED_LOCATION_NAMES
+    from storageweb.web.views import locations
+
+    fixed = set()
+    for rule in _rules_of(locations.bp):
+        first = rule.strip("/").split("/")[0]
+        if first and "<" not in first:
+            fixed.add(first)
+    assert fixed == RESERVED_LOCATION_NAMES
+    for name in ("try", "Field-Info"):
+        path = write_config({"storage": {"locations": [{**NAS_LOC, "name": name}]}})
+        with pytest.raises(ConfigError, match="reservado"):
+            load_config(str(path))
+
+
+def _rules_of(bp) -> list[str]:
+    """Las rutas que declara un blueprint (sin registrarlo en una aplicación)."""
+    from flask import Flask
+    app = Flask("rutas")
+    app.register_blueprint(bp)
+    return [r.rule.removeprefix(bp.url_prefix or "") for r in app.url_map.iter_rules() if r.endpoint.startswith(bp.name + ".")]

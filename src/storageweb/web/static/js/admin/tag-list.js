@@ -316,7 +316,9 @@
         search.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });  // no acepta
         search.addEventListener("input", function () {
           var q = search.value.trim().toLowerCase();
-          Array.prototype.forEach.call(chips.children, function (c) { c.hidden = q && c.textContent.indexOf(q) < 0; });
+          Array.prototype.forEach.call(chips.children, function (c) {
+            c.hidden = q && c.textContent.toLowerCase().indexOf(q) < 0;
+          });
         });
         head.appendChild(search);
       }

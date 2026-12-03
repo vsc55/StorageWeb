@@ -56,9 +56,9 @@ def env_line(path: str, value) -> str:
 
 def compose(path: str, value) -> str:
     """El trozo de ``compose.yaml`` (con el nombre corto si lo tiene): un valor de ``environment`` siempre es texto,
-    entre comillas simples de YAML."""
+    entre comillas simples de YAML, y cada ``$`` doblado (Compose interpola ``$VAR`` también entre comillas)."""
     name = (aliases(path) or [env_name(path)])[0]
-    text = env_value(value).replace("'", "''")
+    text = env_value(value).replace("'", "''").replace("$", "$$")
     return f"services:\n  storageweb:\n    environment:\n      {name}: '{text}'"
 
 

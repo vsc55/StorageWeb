@@ -203,3 +203,20 @@ def test_dependencies_why_tree_and_diagram_data(app, admin):
     diagram = client.get("/admin/settings/vulnerabilities?view=diagram").get_data(as_text=True)
     assert "data-adv-full" in diagram and 'id="adv-graph"' in diagram and "data-adv-find" in diagram
     assert "data-adv-tree" not in diagram and "data-adv-table" not in diagram
+
+
+def test_a_library_whose_version_was_not_told_is_not_up_to_date(app, admin):
+    """Si PyPI o npm no dijo la versión más nueva (``state`` ``unknown``), la biblioteca va en su propio grupo, no en
+    «Al día»: no se sabe."""
+    client, _token = admin
+    row = {"ecosystem": "PyPI", "kind": "Python", "group": "required", "required_by": [], "vulns": [], "newest": "",
+           "blocked": []}
+    result = _result()
+    result["rows"] = [{**row, "name": "flask", "installed": "3.0.0", "latest": "3.0.0", "state": "current"},
+                      {**row, "name": "werkzeug", "installed": "3.0.0", "latest": "", "state": "unknown"}]
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY, result)
+    html = client.get("/admin/settings/vulnerabilities?view=table").get_data(as_text=True)
+    assert 'data-adv-sep="unknown"' in html and 'data-adv-sep="ok"' in html
+    unknown, ok = html.index('data-adv-sep="unknown"'), html.index('data-adv-sep="ok"')
+    assert unknown < html.index(">werkzeug<") < ok < html.index(">flask<")

@@ -41,6 +41,7 @@ class Graph:
         for key in self.children:
             self.children[key].sort(key=self._sort_key)
         self._reach: dict[str, frozenset] = {}
+        self._up: dict[str, frozenset] = {}
 
     state = staticmethod(state_of)           # para las plantillas: advisories_graph.state(fila)
 
@@ -72,7 +73,8 @@ class Graph:
             root = self.root_of(node)
             if root:
                 found.append((root, line))
-            for parent in self.parents.get(node, []):
+            # Primero por donde se llega a StorageWeb: con muchos caminos, el recorte no deja fuera los suyos
+            for parent in sorted(self.parents.get(node, []), key=lambda k: "storageweb" not in self.roots_above(k)):
                 if parent not in line:
                     walk(parent, line)
 
@@ -84,25 +86,38 @@ class Graph:
             paths.append({"root": root, "steps": [self.name(k) for k in line],
                           "feature": str(top.get("feature") or "") if top.get("group") == "optional" else "",
                           "included": top.get("group") == "javascript"})
-        roots = {p["root"] for p in paths}
+        roots = self.roots_above(key)          # de todo lo que hay por encima, no solo de los caminos contados
         origin = "storageweb" if "storageweb" in roots else ("tools" if roots else "none")
         return {"paths": paths[:SHOWN_PATHS], "total": len(paths), "more": max(0, len(paths) - SHOWN_PATHS),
                 "origin": origin}
 
     # ---------------------------------------------------------------- Árbol
 
+    def _closure(self, key: str, links: dict[str, list[str]]) -> frozenset:
+        """Todo lo que se alcanza desde ``key`` siguiendo ``links`` (sin ella), a cualquier profundidad; un ciclo no
+        da vueltas ni deja nada a medias."""
+        out: set[str] = set()
+        todo = list(links.get(key, []))
+        while todo:
+            node = todo.pop()
+            if node == key or node in out:
+                continue
+            out.add(node)
+            todo.extend(links.get(node, []))
+        return frozenset(out)
+
     def reach(self, key: str) -> frozenset:
         """Todo lo que cuelga de ``key`` (sin ella), a cualquier profundidad."""
-        if key in self._reach:
-            return self._reach[key]
-        self._reach[key] = frozenset()              # un ciclo no da vueltas
-        out: set[str] = set()
-        for child in self.children.get(key, []):
-            out.add(child)
-            out |= self.reach(child)
-        out.discard(key)
-        self._reach[key] = frozenset(out)
+        if key not in self._reach:
+            self._reach[key] = self._closure(key, self.children)
         return self._reach[key]
+
+    def roots_above(self, key: str) -> set[str]:
+        """De qué orígenes cuelga ``key`` (``storageweb``, ``tools``), ella incluida: por quién la pide, a cualquier
+        altura."""
+        if key not in self._up:
+            self._up[key] = self._closure(key, self.parents)
+        return {r for r in (self.root_of(k) for k in (key, *self._up[key])) if r}
 
     def _tally(self, keys) -> dict:
         states = [state_of(self.rows[k]) for k in keys]
@@ -153,6 +168,7 @@ class Graph:
         if rest:
             nobody["nodes"] += [node(k, ()) for k in rest if k not in seen]
             nobody["size"] = len(nobody["nodes"])
+            nobody.update(self._tally(set().union(*({n["key"], *self.reach(n["key"])} for n in nobody["nodes"]))))
         top = [b for b in (own, *optional, tools) if b["nodes"]]
         inside: set[str] = set()
         for b in top:

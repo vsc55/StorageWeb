@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 15:58+0100\n"
+"POT-Creation-Date: 2026-12-03 16:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3741,7 +3741,7 @@ msgstr ""
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr ""
 
-#: storageweb/core/locations/__init__.py storageweb/settings/loader.py
+#: storageweb/core/locations/__init__.py
 #, python-format
 msgid "Duplicate storage location name: %(name)s"
 msgstr ""
@@ -6289,6 +6289,11 @@ msgstr ""
 #: storageweb/settings/loader.py
 #, python-format
 msgid "Invalid storage location name %(name)s (letters, digits, _ and -)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "Duplicate or reserved storage location name: %(name)s"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -14003,6 +14008,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Newest version not known"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Show:"
 msgstr ""
 
@@ -14144,7 +14153,11 @@ msgstr ""
 msgid ""
 "It is set by the environment variable %(name)s. To change it from the web, remove the variable "
 "and restart StorageWeb."
-msgstr ""
+msgid_plural ""
+"It is set by the environment variables %(name)s. To change it from the web, remove them all and "
+"restart StorageWeb."
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 #, python-format
@@ -19058,6 +19071,10 @@ msgstr ""
 msgid ""
 "Each notification takes a list of channels; only those that differ from the default are kept (the"
 " default: every channel or none). ● = it has its own value now."
+msgstr ""
+
+#: storageweb/web/views/settings/field_info.py
+msgid "Secret text: it is never shown"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py

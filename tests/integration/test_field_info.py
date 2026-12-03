@@ -82,3 +82,35 @@ def test_location_form_has_info_and_never_the_secret(app, admin):
     assert "muy-secreto" not in text and "enc:v1:…" in text and "nas.local" in text
     assert client.get("/admin/storage/field-info?type=nada&option=server").status_code == 404
     assert client.get("/admin/storage/field-info?type=smb&option=nada").status_code == 404
+
+
+def test_no_secret_inside_another_field_nor_the_session_key(make_app):
+    """Los secretos no salen tampoco dentro de un campo que no lo es (las opciones secretas de cada ubicación de
+    ``storage.locations``), ni la clave que firma las cookies (``secret_key``: no se cifra, pero nunca se enseña)."""
+    app = make_app({"secret_key": "clave-de-las-cookies-" + "x" * 32, "storage": {"locations": [
+        {"name": "nas", "type": "smb", "server": "nas.local", "share": "datos", "username": "u",
+         "password": "CLAVE-DEL-NAS"}]}})
+    client, _csrf = signed_in(app, "root", role="admin")
+    html = client.get("/admin/settings/field-info?path=storage.locations").get_data(as_text=True)
+    assert "CLAVE-DEL-NAS" not in html and "nas.local" in html and "enc:v1:…" in html
+    html = client.get("/admin/settings/field-info?path=secret_key").get_data(as_text=True)
+    assert "clave-de-las-cookies" not in html and "nunca se enseña" in visible(html)
+
+
+def test_every_variable_that_locks_it_and_a_dollar_in_compose(monkeypatch, tmp_path):
+    """Si lo fijan el nombre corto de Docker y el largo, la ficha dice las dos (hay que quitar ambas); en el ejemplo de
+    Docker Compose un «$» va doblado (si no, Compose lo toma por una variable)."""
+    from storageweb import create_app
+    from storageweb.settings import snippets
+
+    monkeypatch.setenv("STORAGEWEB_PUBLIC_URL", "https://uno.example.com")
+    monkeypatch.setenv("STORAGEWEB_NETWORK__PUBLIC_URL", "https://dos.example.com")
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"data_dir": "data", "session": {"cookie_secure": False},
+                                "server": {"behind_proxy": False}, "default_locale": "es"}), encoding="utf-8")
+    app = create_app(str(path))
+    app.testing = True
+    client, _csrf = signed_in(app, "root", role="admin")
+    text = visible(client.get("/admin/settings/field-info?path=network.public_url").get_data(as_text=True))
+    assert "STORAGEWEB_NETWORK__PUBLIC_URL, STORAGEWEB_PUBLIC_URL" in text and "quítalas todas" in text
+    assert snippets.compose("app_name", "Portal $EQUIPO").endswith("'Portal $$EQUIPO'")

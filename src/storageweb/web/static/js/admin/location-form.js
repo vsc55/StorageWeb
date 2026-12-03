@@ -12,7 +12,7 @@
     var state = function () {
       return Array.prototype.map.call(form.elements, function (el) {
         if (!el.name || el.name === "_csrf") return "";
-        return el.name + "=" + (el.type === "checkbox" ? el.checked : el.value);
+        return encodeURIComponent(el.name) + "=" + encodeURIComponent(el.type === "checkbox" ? el.checked : el.value);
       }).join("&");
     };
     var initial = state();

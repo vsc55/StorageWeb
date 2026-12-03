@@ -20,6 +20,7 @@
   }
 
   function close(restoreFocus) {
+    asked++;                       // lo que estuviera por llegar ya no se enseña: se ha cerrado
     if (!holder) return;
     if (holder.open && holder.close) holder.close();
     holder.remove();

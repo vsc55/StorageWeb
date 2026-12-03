@@ -35,6 +35,9 @@ from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS
 from ..fsutil import write_private
 
 SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+# Los nombres de ubicación que son una página de *Ubicaciones* (/admin/storage/<nombre> sería esa página, no la
+# ubicación): las rutas fijas de web/views/locations.py (una prueba lo comprueba)
+RESERVED_LOCATION_NAMES = {"new", "test-all", "try", "field-info"}
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
@@ -225,8 +228,9 @@ def _locations(items) -> list[dict]:
         if not SHARE_NAME_RE.match(name):
             raise ConfigError(_("Invalid storage location name %(name)s (letters, digits, _ and -)", name=repr(name)),
                               "storage.locations")
-        if name.lower() in seen:
-            raise ConfigError(_("Duplicate storage location name: %(name)s", name=repr(name)), "storage.locations")
+        if name.lower() in seen or name.lower() in RESERVED_LOCATION_NAMES:
+            raise ConfigError(_("Duplicate or reserved storage location name: %(name)s", name=repr(name)),
+                              "storage.locations")
         seen.add(name.lower())
         kind = str(item.get("type", "")).strip().lower()
         schema = location_types.get(kind)
@@ -907,9 +911,10 @@ def ensure_secret_key(cfg: dict) -> str:
     return key
 
 
-def mask_secrets(cfg: dict) -> dict:
-    """Copia de ``cfg`` con los secretos (campos y opciones de ubicaciones) tapados: para enseñarla o exportarla."""
+def mask_secrets(cfg: dict, mask: str = "********") -> dict:
+    """Copia de ``cfg`` con los secretos (campos y opciones de ubicaciones) tapados con ``mask``: para enseñarla o
+    exportarla. Los vacíos se quedan vacíos (así se sigue viendo si hay uno guardado)."""
     from .secretbox import _map  # noqa: PLC0415 (secretbox importa de aquí)
-    return _map(cfg, lambda _value: "********")
+    return _map(cfg, lambda _value: mask)
 
 

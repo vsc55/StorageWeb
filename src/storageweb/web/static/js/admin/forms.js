@@ -526,7 +526,7 @@
     scope.on(box, "click", function (e) { if (row.classList.contains("is-needs-off")) e.preventDefault(); });
     scope.on(main, "change", update);
     scope.on(form, "reset", function () { setTimeout(update, 0); });
-    scope.on(form, "change", function (e) { if (e.target === main) update(); });
+    scope.on(form, "change", update);      // también ↺ y los borradores, que avisan desde el formulario
     update();
   });
 

@@ -197,11 +197,13 @@
     <strong data-when="newer" hidden>{{ _("Everything is up to date") }}</strong>
     <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", adv.rows|length, date=adv.at|datetime) }}</span>
   </div>
-  {# Una sola tabla, por estados: con vulnerabilidades, con versión nueva y al día, cada uno con su fila de título
-     (admin/advisories.js esconde los títulos sin filas a la vista) #}
+  {# Una sola tabla, por estados: con vulnerabilidades, con versión nueva, sin comprobar (PyPI o npm no dijo su
+     versión: no se puede decir que esté al día) y al día, cada uno con su fila de título (admin/advisories.js esconde
+     los títulos sin filas a la vista) #}
   {% set groups = [('vulns', _("With vulnerabilities"), adv.rows|selectattr('vulns')|list),
                    ('newer', _("With a newer version"), adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'behind')|list),
-                   ('ok', _("Up to date"), adv.rows|rejectattr('vulns')|rejectattr('state', 'equalto', 'behind')|list)] %}
+                   ('unknown', _("Newest version not known"), adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'unknown')|list),
+                   ('ok', _("Up to date"), adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'current')|list)] %}
   {% if view == 'diagram' and advisories_graph %}
   {# 4 · El diagrama completo, desde StorageWeb: lo dibuja admin/advisories.js con los datos de #adv-graph #}
   <div class="adv-full-box section-gap" data-adv-full>

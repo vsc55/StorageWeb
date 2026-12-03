@@ -38,7 +38,8 @@ def _imports(path: Path) -> set[str]:
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-            names = [node.module]
+            # «from urllib.request import urlopen» y también «from urllib import request»
+            names = [node.module, *(f"{node.module}.{alias.name}" for alias in node.names)]
         for name in names:
             for net in NETWORK:
                 if name == net or name.startswith(net + "."):
@@ -63,3 +64,19 @@ def test_only_the_http_client_and_the_providers_talk_to_internet():
     # Lo pendiente que ya no habla con la red, fuera de la lista (para que se vaya vaciando)
     done = sorted(rel for rel in PENDING if rel not in talking)
     assert not done, f"Ya no hablan con la red por su cuenta: quítalos de PENDING: {done}"
+
+
+def test_the_check_sees_every_way_of_importing():
+    """``from urllib import request`` o ``from http import client`` es lo mismo que ``import urllib.request``."""
+    import tempfile
+
+    for code in ("import urllib.request", "from urllib import request", "from urllib.request import urlopen",
+                 "from http import client", "import smtplib as mail"):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "m.py"
+            path.write_text(code + "\n", encoding="utf-8")
+            assert _imports(path), code
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "m.py"
+        path.write_text("from urllib import parse\nimport json\n", encoding="utf-8")
+        assert not _imports(path)

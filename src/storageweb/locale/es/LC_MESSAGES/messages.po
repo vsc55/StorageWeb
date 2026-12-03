@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 15:58+0100\n"
+"POT-Creation-Date: 2026-12-03 16:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3819,7 +3819,7 @@ msgstr "Nextcloud y ownCloud: https://servidor/remote.php/dav/files/USUARIO/"
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr "Carpeta dentro de esa dirección donde va todo (vacía = su raíz)."
 
-#: storageweb/core/locations/__init__.py storageweb/settings/loader.py
+#: storageweb/core/locations/__init__.py
 #, python-format
 msgid "Duplicate storage location name: %(name)s"
 msgstr "Nombre de ubicación de almacenamiento repetido: %(name)s"
@@ -6444,6 +6444,11 @@ msgstr "storage.locations debe ser una lista de objetos"
 #, python-format
 msgid "Invalid storage location name %(name)s (letters, digits, _ and -)"
 msgstr "Nombre de ubicación de almacenamiento no válido %(name)s (letras, dígitos, _ y -)"
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "Duplicate or reserved storage location name: %(name)s"
+msgstr "Nombre de ubicación de almacenamiento repetido o reservado: %(name)s"
 
 #: storageweb/settings/loader.py
 #, python-format
@@ -14338,6 +14343,10 @@ msgstr[0] "En la %(num)s biblioteca comprobada el %(date)s."
 msgstr[1] "En las %(num)s bibliotecas comprobadas el %(date)s."
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Newest version not known"
+msgstr "Sin saber la versión más nueva"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Show:"
 msgstr "Mostrar:"
 
@@ -14486,8 +14495,14 @@ msgstr "● = está en la lista."
 msgid ""
 "It is set by the environment variable %(name)s. To change it from the web, remove the variable "
 "and restart StorageWeb."
-msgstr ""
+msgid_plural ""
+"It is set by the environment variables %(name)s. To change it from the web, remove them all and "
+"restart StorageWeb."
+msgstr[0] ""
 "Lo fija la variable de entorno %(name)s. Para cambiarlo desde la web, quita la variable y "
+"reinicia StorageWeb."
+msgstr[1] ""
+"Lo fijan las variables de entorno %(name)s. Para cambiarlo desde la web, quítalas todas y "
 "reinicia StorageWeb."
 
 #: storageweb/web/templates/admin/settings/_field_info.html
@@ -19819,6 +19834,10 @@ msgid ""
 msgstr ""
 "Cada aviso lleva una lista de canales; solo se guardan los que no van como de serie (de serie, a "
 "todos o a ninguno). ● = ahora tiene la suya."
+
+#: storageweb/web/views/settings/field_info.py
+msgid "Secret text: it is never shown"
+msgstr "Texto secreto: nunca se enseña"
 
 #: storageweb/web/views/settings/forms.py
 msgid "Name of the application, default language, time zone, tables and lists, logo and color."

@@ -49,7 +49,7 @@
       {% if where %}<dt>{{ _("Where") }}</dt><dd>{{ where }}</dd>{% endif %}
     </dl>
     {% if origin == 'env' %}
-    <p class="fi-lock">{{ _("It is set by the environment variable %(name)s. To change it from the web, remove the variable and restart StorageWeb.", name=env_var) }}</p>
+    <p class="fi-lock">{{ ngettext("It is set by the environment variable %(name)s. To change it from the web, remove the variable and restart StorageWeb.", "It is set by the environment variables %(name)s. To change it from the web, remove them all and restart StorageWeb.", env_vars|length, name=env_vars|join(", ")) }}</p>
     {% elif origin == 'file' %}
     <p class="fi-lock">{{ _("It is set in %(file)s. To change it from the web, remove it from the file and restart StorageWeb.", file=config_file) }}</p>
     {% endif %}
