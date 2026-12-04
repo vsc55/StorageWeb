@@ -1,0 +1,8 @@
+{% extends "admin/_layout.html" %}
+{# Grupos → Sin dar de alta: la tercera vista de Grupos (con Lista y Paneles) #}
+{% from "admin/groups/_macros.html" import page_head, detected_content with context %}
+{% block title %}{{ _("Groups not registered") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{{ page_head('pending', pending) }}
+{{ detected_content(detected, names, detected_roles) }}
+{% endblock %}

@@ -125,13 +125,13 @@ def delete_location(conn: Connection, profile: str, uid: str) -> None:
 # --------------------------------------------------------------------------- cuotas de grupo
 
 def group_quotas(conn: Connection) -> dict[str, int]:
-    return {row["name"]: row["home_quota_mb"] for row in
-            conn.execute("SELECT name, home_quota_mb FROM groups WHERE home_quota_mb IS NOT NULL ORDER BY name")}
+    return {row["uid"]: row["home_quota_mb"] for row in
+            conn.execute("SELECT uid, home_quota_mb FROM groups WHERE home_quota_mb IS NOT NULL ORDER BY uid")}
 
 
 def set_group_quota(conn: Connection, name: str, quota_mb: int | None) -> bool:
     """``False`` si el grupo no existe."""
-    cur = conn.execute("UPDATE groups SET home_quota_mb = ? WHERE name = ?", (quota_mb, name))
+    cur = conn.execute("UPDATE groups SET home_quota_mb = ? WHERE uid = ?", (quota_mb, name))
     return cur.rowcount > 0
 
 

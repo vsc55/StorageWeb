@@ -33,8 +33,6 @@ class LlaveMethod(AuthMethod):
     password = True
     provisions = True
     external_groups = True
-    group_hint = "Grupos del servicio de llaves."
-    group_id_help = "Llave: nombre del grupo."
     config = AuthConfig(
         key="llave",
         defaults={"enabled": False, "realm": "", "api_key": "", "groups": [], "timeout": 5},
@@ -184,5 +182,6 @@ def test_new_method_in_the_web(extra_methods, make_app):
     admin.post("/admin/settings/auth", data={**form, "llave_api_key": ""})
     with app.app_context():
         assert settings()["auth"]["llave"]["api_key"] == "NUEVA"  # secreto vacío: se conserva
-    groups_page = admin.get("/admin/groups/new").get_data(as_text=True)
-    assert 'value="llave"' in groups_page and "Grupos del servicio de llaves." in groups_page
+    # Un método que trae grupos es un origen más de los grupos (el filtro de la lista de grupos)
+    groups_page = admin.get("/admin/groups/list").get_data(as_text=True)
+    assert '<option value="llave"' in groups_page

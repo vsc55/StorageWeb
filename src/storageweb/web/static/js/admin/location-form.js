@@ -31,31 +31,8 @@
       if (!ok && result && !result.hidden && passed !== null) { result.hidden = true; passed = null; }
     };
     var refresh = function () { if (page) page.classList.toggle("is-changed", changed()); gate(); };
-    // Lo que falta o no vale, marcado de una vez (no solo el primero, como haría el navegador): borde rojo y por qué
-    // debajo de cada campo; se quita al escribir en él
-    var unmark = function (label) {
-      label.classList.remove("has-error", "is-missing");
-      var note = label.querySelector(".loc-missing");
-      if (note) note.remove();
-    };
-    var markMissing = function () {
-      form.querySelectorAll("label.is-missing").forEach(unmark);
-      var bad = Array.prototype.filter.call(form.elements, function (el) { return el.willValidate && !el.checkValidity(); });
-      bad.forEach(function (el) {
-        var label = el.closest("label");
-        if (!label) return;
-        label.classList.add("has-error", "is-missing");
-        var note = window.SW.el("span", "field-error loc-missing");
-        note.textContent = el.validity.valueMissing ? window.SW.t("Needed to test it.") : el.validationMessage;
-        label.appendChild(note);
-      });
-      if (bad.length) bad[0].focus();
-      return !bad.length;
-    };
-    scope.on(form, "input", function (e) {
-      var label = e.target.closest && e.target.closest("label.is-missing");
-      if (label && e.target.checkValidity()) unmark(label);
-    });
+    // Lo que falta o no vale, marcado de una vez antes de probar (SW.markInvalid, admin/forms.js)
+    var markMissing = function () { return window.SW.markInvalid(form, window.SW.t("Needed to test it.")); };
     if (tryBtn) {
       scope.on(tryBtn, "click", function () {
         if (!markMissing()) {

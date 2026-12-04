@@ -2,6 +2,7 @@
 (``user_uid``/``target_uid``), así lo de una persona no se pierde al renombrarla y se enseña con su nombre de ahora."""
 from types import SimpleNamespace
 
+from storageweb import uids
 from storageweb.core import activity, people
 from storageweb.db.repositories import audit, users
 from storageweb.settings import DEFAULTS
@@ -38,10 +39,13 @@ def test_cli_and_system_are_never_an_account(db_conn):
     _account(db_conn, "cli")
     audit.log(db_conn, "settings_reset", username="cli")
     audit.log(db_conn, "user_disabled", "ana", username="system")
-    assert [r["user_uid"] for r in audit.recent(db_conn, 10)] == [None, None]
+    # Llevan su uid fijo (uids.py), nunca el de una cuenta que se llame así
+    assert [r["user_uid"] for r in audit.recent(db_conn, 10)] == [uids.ACTOR_SYSTEM, uids.ACTOR_CLI]
     found = people.resolve(db_conn)
     assert found.get("cli").name == "Línea de órdenes" and not found.get("cli").account
     assert found.get("system").name == "StorageWeb"
+    by_uid = people.resolve(db_conn, uids=[uids.ACTOR_CLI])
+    assert by_uid.get(uid=uids.ACTOR_CLI).name == "Línea de órdenes" and not by_uid.get(uid=uids.ACTOR_CLI).account
 
 
 def test_a_renamed_account_keeps_its_activity_and_shows_its_new_name(db_conn):

@@ -56,7 +56,7 @@ def test_permissions_of_a_person_and_of_their_groups(app, admin):
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
         assert permissions_for(ana, settings()) == {"download"}
-        gid = group_core.create_group(get_db(), name="limpieza", label="Limpieza")
+        gid = group_core.create_group(get_db(), label="Limpieza")
         group = group_repo.get_by_id(get_db(), gid)
         group_core.add_member(get_db(), group, ana)
         group_core.set_role(get_db(), group, "borradores")

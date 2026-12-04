@@ -1,24 +1,26 @@
 # Grupos
 
-*Personas → Grupos* reúne los grupos que dan acceso a las carpetas compartidas. Cada grupo tiene un **identificador** (el que usan las carpetas, p. ej. `rrhh`), un nombre visible y un origen:
+*Personas → Grupos* reúne los grupos que dan acceso a las carpetas compartidas. Cada grupo tiene un nombre visible, una descripción, un origen y un **identificador** que pone StorageWeb al darlo de alta (un uid, como `3f2c9a8e-5b1d-4e7a-9c0f-2a6b8d4e1c37`, que se copia desde la cabecera de su ficha): es lo que guardan las carpetas compartidas y las cuotas, y lo que se escribe en `config.json`. Así el nombre se puede cambiar cuando quieras, y un grupo nuevo nunca hereda el acceso de uno borrado aunque se llame igual. La [decisión 0023](../../arquitectura/decisiones/0023-grupos-por-uid.md) lo explica.
 
 | Origen | Miembros |
 |---|---|
-| Local | Los añade el admin a mano. |
-| Entra ID | Se sincronizan en cada inicio de sesión desde el Object ID del grupo o el nombre del App Role (*Grupo externo*). El id_token debe incluir el claim `groups` o `roles`. |
+| Local | Los añade el admin a mano: personas de cualquier origen (cuentas locales, de Entra ID, del servidor). |
+| Entra ID | Se sincronizan en cada inicio de sesión desde el Object ID del grupo o el nombre del App Role. El id_token debe incluir el claim `groups` o `roles`. |
 | Sistema (PAM) | Miembros de un grupo del servidor, sincronizados en cada inicio de sesión. |
 
-El grupo **Administradores** (`admins`) viene de serie y no se puede editar ni eliminar. Sus miembros son los usuarios con rol `admin`: añadir a alguien le da el rol y quitarlo se lo retira, con las mismas protecciones que el rol (no puedes quitártelo a ti mismo y siempre queda un admin activo). Las carpetas compartidas pueden usarlo con el identificador `admins`. Si el rol viene de Entra ID (`role_mappings`) o de PAM (`admin_groups`), se recalcula en el siguiente inicio de sesión.
+**Nuevo grupo** crea un grupo local: su nombre (obligatorio), una descripción de varias líneas, el rol que da a sus miembros, su cuota y sus **miembros**, con el mismo buscador *Añadir miembro* de su ficha (por nombre, usuario o correo; las elegidas quedan en una lista debajo, con ✕ para quitarlas, y se añaden al crearlo). Un grupo de Entra ID o del sistema no se crea aquí: se da de alta desde **Grupos sin dar de alta** (los que traen las personas al iniciar sesión) o con **Importar de Entra ID**, y el formulario llega con el vínculo puesto («Vinculado con un grupo de Entra ID» y su identificador); también ahí se pueden añadir personas a mano.
+
+El grupo **Administradores** viene de serie y no se puede eliminar; de él solo se cambian el nombre visible y la descripción (en *Perfil*; vacíos, los de serie). Sus miembros son los usuarios con rol `admin`: añadir a alguien le da el rol y quitarlo se lo retira, con las mismas protecciones que el rol (no puedes quitártelo a ti mismo y siempre queda un admin activo). Su identificador es siempre `00000000-0000-5000-8000-000000000001`, en todas las instalaciones. Si el rol viene de Entra ID (`role_mappings`) o de PAM (`admin_groups`), se recalcula en el siguiente inicio de sesión.
 
 El **nombre y el email** de los usuarios de Entra ID los pone Entra ID y se actualizan en cada inicio de sesión: en su ficha se ven pero no se pueden editar (se cambian en Entra ID). Si cambia su UPN, la cuenta se renombra al entrar; y las cuentas borradas o desactivadas en Entra ID se desactivan solas (ver [Cuentas al día con Entra ID](entra-id.md#cuentas-al-dia-con-entra-id)).
 
 Un admin también puede añadir a mano a un usuario a un grupo de Entra ID o del sistema. Las pertenencias manuales **se conservan** al volver a iniciar sesión; las sincronizadas se cambian en el proveedor. En la ficha del usuario, los grupos sincronizados se ven con un candado.
 
-Los grupos que llegan del proveedor o que usan las carpetas pero no están dados de alta aparecen como **grupos sin dar de alta**, con un botón para darlos de alta. Siguen funcionando igual mientras tanto: las carpetas pueden referenciar directamente un Object ID.
+Los grupos que llegan del proveedor o que usan las carpetas pero no están dados de alta están en la vista **Sin dar de alta** (la tercera del selector, con cuántos hay), con un botón para darlos de alta. Siguen funcionando igual mientras tanto: las carpetas pueden referenciar directamente un Object ID. Lo que una carpeta usa y no es de ningún grupo (un grupo borrado, un identificador mal escrito) también sale ahí, sin *Dar de alta*: se quita de la carpeta.
 
-Con la lectura del directorio de Entra ID (permiso `Group.Read.All`, ver [Entra ID](entra-id.md)), al darlo de alta el formulario llega relleno con el **nombre** y la **descripción** del grupo en Entra ID y un **identificador** sacado del nombre («Permitir Instalación» → `permitir-instalacion`; si ya existe, `-2`…), que puedes cambiar antes de guardar. **Dar de alta todos** los da de alta de una vez con esos datos; los App Roles, que no están en el directorio, usan su nombre como identificador. Al elegir un grupo con el buscador del alta se rellenan igual.
+Con la lectura del directorio de Entra ID (permiso `Group.Read.All`, ver [Entra ID](entra-id.md)), al darlo de alta el formulario llega relleno con el **nombre** y la **descripción** del grupo en Entra ID, que puedes cambiar antes de guardar. **Dar de alta todos** los da de alta de una vez con esos datos; los App Roles, que no están en el directorio, usan su nombre como nombre visible.
 
-**Importar de Entra ID** (botón junto a *Nuevo grupo*, con la lectura del directorio activada) busca grupos en el directorio mientras escribes, o los lista todos con *Mostrar todos*, y los da de alta igual que *Dar de alta*: con su nombre y descripción de Entra ID y un identificador sacado del nombre. Se pueden marcar varios, también de búsquedas distintas, e importarlos de una vez. Así puedes darles carpetas, rol y cuota antes de que entre ninguno de sus miembros: los miembros llegan en cada inicio de sesión.
+**Importar de Entra ID** (botón junto a *Nuevo grupo*, con la lectura del directorio activada) busca grupos en el directorio mientras escribes, o los lista todos con *Mostrar todos*, y los da de alta igual que *Dar de alta*: con su nombre y descripción de Entra ID. Se pueden marcar varios, también de búsquedas distintas, e importarlos de una vez. Así puedes darles carpetas, rol y cuota antes de que entre ninguno de sus miembros: los miembros llegan en cada inicio de sesión.
 
 **Desactivar** un grupo (en su ficha o en Paneles) lo deja como está, con sus miembros, su rol, su cuota y su acceso a carpetas, pero no da nada a nadie mientras siga desactivado: es como si sus miembros no estuvieran en él, aunque Entra ID o el sistema los sigan mandando. *Activar* lo devuelve tal cual. El grupo de serie no se desactiva. Las personas que Entra ID o el sistema mandan en él siguen apareciendo como miembros sincronizados (sin efecto), así que al activarlo ya están dentro. El **mapeo de roles** y los **grupos permitidos para entrar** de Entra ID van aparte: miran los grupos que manda Microsoft al iniciar sesión, no los de StorageWeb, y siguen aplicándose aunque el grupo con ese identificador esté desactivado aquí. Ver [Los grupos en cada inicio de sesión](entra-id.md#los-grupos-en-cada-inicio-de-sesion). La búsqueda tiene un filtro de estado (*Todos*, *Activos*, *Deshabilitados*).
 
@@ -26,10 +28,11 @@ Con la lectura del directorio de Entra ID (permiso `Group.Read.All`, ver [Entra 
 
 Cada grupo se ve con un **cuadrado con sus iniciales** (las personas, con un círculo); el de un grupo o una persona desactivados sale en gris con un símbolo de prohibido en la esquina.
 
-Hay dos vistas para elegir, con el selector *Lista · Paneles* (se recuerda la última):
+Hay tres vistas para elegir, con el selector *Lista · Paneles · Sin dar de alta* (se recuerda la última):
 
 - **Lista:** tabla de grupos (con su estado) y una ficha por grupo con sus datos, miembros, carpetas, *Clonar*, *Desactivar* y baja.
-- **Paneles:** lista a la izquierda y detalle con *Clonar*, *Desactivar*, *Eliminar* y las pestañas *Miembros*, *Carpetas* y *Ajustes*.
+- **Paneles:** lista a la izquierda y detalle con *Clonar*, *Desactivar*, *Eliminar* y las pestañas *Miembros*, *Carpetas compartidas*, *Propiedades* (nombre y descripción), *Rol* y *Cuota*; cada una guarda solo lo suyo.
+- **Sin dar de alta:** los grupos que llegan al iniciar sesión o usan las carpetas sin estar dados de alta, con *Dar de alta* en cada uno y *Dar de alta todos*; y aparte los roles de la aplicación de Entra ID (App Roles), con el rol que dan y *Dar de alta como grupo*.
 
 ![Personas → Grupos: locales y de Entra ID, con sus miembros y carpetas](../../img/admin/grupos.webp)
 
@@ -37,4 +40,4 @@ La **matriz de accesos** está en *Acceso → Matriz de accesos*: una fila por g
 
 ![Acceso → Matriz de accesos: una fila por grupo y una columna por carpeta](../../img/admin/matriz.webp)
 
-Eliminar un grupo quita el acceso que da; no toca usuarios ni archivos. La [decisión 0011](../../arquitectura/decisiones/0011-grupos-gestionados.md) explica el modelo.
+Eliminar un grupo quita el acceso que da (también lo borra de las carpetas compartidas guardadas desde la web; las de `config.json` conservan su identificador, que ya no da acceso a nadie); no toca usuarios ni archivos. La [decisión 0011](../../arquitectura/decisiones/0011-grupos-gestionados.md) explica el modelo.

@@ -18,7 +18,6 @@ from ...core import groups as group_core, named
 from ... import providers
 from ...core import accounts
 from ...core import people
-from ...db.repositories import groups as repo
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
@@ -31,7 +30,7 @@ from ...text import initials
 
 bp = Blueprint("groups", __name__, url_prefix="/admin/groups")
 
-TABS = ("members", "shares", "link")
+TABS = ("members", "shares", "properties", "role", "quota")   # las de Paneles
 STATUS_FILTERS = ("all", "active", "disabled")
 SEARCH_LIMIT = 25      # importar: al buscar, lo que empieza por lo escrito
 PAGE_SIZE_ALL = 50     # importar: «Mostrar todos», grupos por página (los siguientes, al bajar)
@@ -63,97 +62,14 @@ def _group_initials(group) -> str:
     return initials(group_core.label(group))
 
 
-def _directories(only: str | None = None):
-    """(método, directorio) de los métodos de inicio de sesión que tienen directorio de grupos."""
-    cfg = settings()
-    for method in providers.methods():
-        if only and method.key != only:
-            continue
-        found = method.directory(method.section(cfg))
-        if found is not None:
-            yield method, found
-
-
-def directory_lookup(ids, only: str | None = None) -> dict[str, tuple[str, str]]:
-    """``{id: (método, nombre)}`` de los grupos externos que el directorio de su proveedor sabe nombrar."""
-    ids = list(ids)
-    found: dict[str, tuple[str, str]] = {}
-    for method, directory in _directories(only):
-        for ref, name in directory.names_for([i for i in ids if i not in found]).items():
-            found[ref] = (method.key, name)
-    return found
-
-
-def has_directories() -> bool:
-    """Si algún proveedor tiene directorio de grupos en el que buscar (Entra ID configurado…)."""
-    return any(True for _ in _directories())
-
-
-def search_directories(text: str) -> tuple[list[dict], bool]:
-    """Los grupos de los directorios de los proveedores (Entra ID…) que coinciden con ``text``: ``(grupos, se pudo
-    leer)``; cada uno con ``id``, ``name`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
-    found, readable = [], True
-    for method, directory in _directories():
-        got = directory.search(text)
-        if got is None:
-            readable = False
-            continue
-        found += [{**g, "method": str(method.label)} for g in got]
-    return found, readable
-
-
-def directory_details(ids, only: str | None = None) -> dict[str, dict]:
-    """``{id: {"name", "description"}}`` de los grupos externos que conoce el directorio de su proveedor."""
-    ids = list(ids)
-    found: dict[str, dict] = {}
-    for _method, directory in _directories(only):
-        found.update({ref: info for ref, info in directory.details([i for i in ids if i not in found]).items()
-                      if ref not in found})
-    return found
-
-
-def directory_names(ids, only: str | None = None) -> dict[str, str]:
-    """Nombres legibles de grupos externos (Object IDs de Entra ID…); vacío si no se pueden leer."""
-    return {ref: name for ref, (_key, name) in directory_lookup(ids, only).items()}
-
-
-def provider_roles(refs, source: str) -> tuple[list[str], list[dict]]:
-    """Separa, de lo que el proveedor ``source`` manda junto a los grupos (``refs``, sin dar de alta), los roles de la
-    aplicación (Entra ID: App Roles): ``(grupos, roles)``, cada rol ``{"value", "name", "role"}`` (su nombre si se puede
-    leer; ``role``: el rol de StorageWeb que da por el mapeo de roles del método, o "")."""
-    refs = list(refs)
-    for method, directory in _directories(source):
-        values = [r for r in refs if directory.is_role(r)]
-        if not values:
-            return refs, []
-        known = {str(r["value"]).lower(): r["name"] for r in directory.roles() or []}
-        mappings = {str(k).strip().lower(): v for k, v in (method.section(settings()).get("role_mappings") or {}).items()}
-        return ([r for r in refs if r not in values],
-                [{"value": v, "name": known.get(v.lower(), ""), "role": mappings.get(v.lower(), "")} for v in values])
-    return refs, []
-
-
-def split_detected(detected: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Los grupos detectados (``group_core.detected``) en dos: los grupos y los roles de la aplicación que su proveedor
-    manda junto a ellos (:func:`provider_roles`: con ``name`` y ``role``), en el mismo orden."""
-    roles: dict[str, dict] = {}
-    for source in {d["source"] for d in detected if d["source"]}:
-        _plain, found = provider_roles([d["id"] for d in detected if d["source"] == source], source)
-        roles.update({r["value"]: r for r in found})
-    return ([d for d in detected if d["id"] not in roles],
-            [{**d, "name": roles[d["id"]]["name"], "role": roles[d["id"]]["role"]} for d in detected if d["id"] in roles])
-
-
 @bp.route("/directory/<method>/search", methods=["POST"])
 @admin_required
 def directory_search(method: str):
     """Buscador de grupos por nombre en el directorio de un método (el alta de grupo, los grupos de los ajustes de
     Entra ID): JSON. Lo buscado llega en el cuerpo (``{"q": …}``), nunca en la URL."""
     text = str((request.get_json(silent=True) or {}).get("q") or "")[:MAX_QUERY]
-    for _m, directory in _directories(method):
+    for _m, directory in group_core.directories(settings(), method):
         found = directory.search(text)
-        for item in found or []:  # identificador que se propondría al darlo de alta
-            item["suggested_name"] = group_core.suggest_name(get_db(), item.get("name"), item.get("id"))
         # readable: si se pudo leer (sin permiso o sin red, None: el buscador de los ajustes lo dice)
         return jsonify(groups=found or [], available=directory.configured(), readable=found is not None)
     abort(404)
@@ -164,7 +80,7 @@ def directory_search(method: str):
 def directory_roles(method: str):
     """Los roles de la aplicación del método (Entra ID: sus App Roles), para el buscador de los ajustes (JSON).
     ``readable`` falso si no se pueden leer (falta Application.Read.All…)."""
-    for _m, directory in _directories(method):
+    for _m, directory in group_core.directories(settings(), method):
         found = directory.roles()
         return jsonify(roles=found or [], readable=found is not None)
     abort(404)
@@ -179,19 +95,10 @@ def _importers() -> list:
             and d.configured()]
 
 
-def _group_methods() -> list[dict]:
-    """Orígenes de grupo que vienen de un método de inicio de sesión, para el formulario."""
-    cfg = settings()
-    return [{"key": m.key, "label": m.label, "hint": m.group_hint, "id_help": m.group_id_help,
-             "search": url_for("groups.directory_search", method=m.key)
-             if m.directory(m.section(cfg)) is not None else ""}
-            for m in providers.methods() if m.external_groups]
-
-
 @bp.context_processor
 def _labels():
     return {"GROUP_SOURCE_LABELS": group_core.group_source_labels(), "SOURCE_LABELS": accounts.source_labels(),
-            "GROUP_SOURCES": group_core.group_sources(), "group_methods": _group_methods,
+            "GROUP_SOURCES": group_core.group_sources(),
             "group_importers": _importers,
             # Lo de serie del grupo admins (la sugerencia de sus campos en Perfil)
             "builtin_label": str(group_core.BUILTIN_LABEL), "builtin_description": str(group_core.BUILTIN_DESCRIPTION)}
@@ -199,7 +106,7 @@ def _labels():
 
 def _get_group(group_uid: str):
     """El grupo por su identificador público (el de las direcciones); 404 si no existe."""
-    group = repo.get_by_uid(get_db(), group_uid)
+    group = group_core.get_by_uid(get_db(), group_uid)
     if group is None:
         abort(404)
     return group
@@ -224,7 +131,13 @@ def _filtered() -> tuple[dict, list]:
     """La búsqueda de Lista y Paneles (``?q=``, ``?source=``, ``?status=``) y los grupos que casan."""
     f = {"q": request.args.get("q", "").strip(), "source": choice("source", group_core.group_sources(), ""),
          "status": choice("status", STATUS_FILTERS, "all")}
-    return f, repo.list_all(get_db(), search=f["q"], source=f["source"] or None, status=f["status"])
+    return f, group_core.list_all(get_db(), search=f["q"], source=f["source"] or None, status=f["status"])
+
+
+def _detected() -> tuple[list, list]:
+    """Los grupos sin dar de alta (los que llegan al iniciar sesión o usan las carpetas) y, aparte, los roles de la
+    aplicación que el proveedor manda junto a ellos."""
+    return group_core.split_detected(settings(), group_core.detected(get_db(), _shares()))
 
 
 @bp.route("/list")
@@ -233,17 +146,26 @@ def list_view():
     use_view("groups_view", "list")
     filters, rows = _filtered()
     shares = _shares()
-    detected, detected_roles = split_detected(group_core.detected(get_db(), shares))
-    return render_template("admin/groups/list.html", groups=rows, filters=filters,
+    return render_template("admin/groups/list.html", groups=rows, filters=filters, pending=len(_detected()[0]),
                            shares_by_group={r["id"]: group_core.shares_of(r, shares) for r in rows},
-                           detected=detected, detected_roles=detected_roles, names=directory_names(
-                               [d["id"] for d in detected] + [r["external_id"] for r in rows if r["external_id"]]))
+                           names=group_core.directory_names(settings(), [r["external_id"] for r in rows
+                                                                         if r["external_id"]]))
+
+
+@bp.route("/pending")
+@admin_required
+def pending_view():
+    """La tercera vista de Grupos: los que no están dados de alta, con su nombre del directorio de su proveedor."""
+    use_view("groups_view", "pending")
+    detected, roles = _detected()
+    return render_template("admin/groups/pending.html", detected=detected, detected_roles=roles, pending=len(detected),
+                           names=group_core.directory_names(settings(), [d["id"] for d in detected]))
 
 
 def _original():
     """El grupo que se clona (``?copy=<uid>``, también al enviar), o ``None``."""
     uid = request.values.get("copy", "")
-    return repo.get_by_uid(get_db(), uid) if uid else None
+    return group_core.get_by_uid(get_db(), uid) if uid else None
 
 
 def _after_create(group):
@@ -259,25 +181,27 @@ def new():
     """Alta de un grupo; con ``copy``, **Clonar**: el alta rellena con lo del original (nombre «X (copia)», descripción,
     rol y cuota) y la opción de copiar sus miembros y su acceso a carpetas. El clon siempre es local."""
     original = _original()
-    form = {**_form_data(request.args), "name": request.args.get("name", ""),
+    form = {**_form_data(request.args),
             "source": choice("source", group_core.group_sources(), group_core.LOCAL), "role": "", "home_quota_mb": ""}
     if original is not None:
-        label = named.copy_label(group_core.label(original), [r["label"] for r in repo.list_all(get_db())], 200)
-        form.update(label=label, name=group_core.suggest_name(get_db(), label), source=group_core.LOCAL,
+        label = named.copy_label(group_core.label(original), [r["label"] for r in group_core.list_all(get_db())], 200)
+        form.update(label=label, source=group_core.LOCAL,
                     description=group_core.description(original), external_id="",
                     role="" if original["builtin"] else original["role"] or "",
-                    home_quota_mb=_shares_quota(original["name"]))
+                    home_quota_mb=_shares_quota(original["uid"]))
     elif request.method == "GET":
         _fill_from_directory(form)
     if request.method == "POST":
-        form = {**_form_data(), "name": request.form.get("name", "").strip(), "role": request.form.get("role", ""),
-                "home_quota_mb": request.form.get("home_quota_mb", "")}
-        data = {k: form[k] for k in ("name", "label", "description", "source", "external_id")}
+        form = {**_form_data(), "role": request.form.get("role", ""), "home_quota_mb": request.form.get("home_quota_mb", "")}
+        data = {k: form[k] for k in ("label", "description", "source", "external_id")}
         if original is None:
             _fill_from_directory(data)
+        picked, missing = _picked_people()
         try:
+            if missing:
+                raise group_core.GroupError(_("These users do not exist: %(names)s", names=", ".join(missing)))
             if original is not None:
-                gid = group_core.clone_group(get_db(), original, name=data["name"], label=data["label"],
+                gid = group_core.clone_group(get_db(), original, label=data["label"],
                                              description=data["description"],
                                              members=request.form.get("copy_members") == "1")
             else:
@@ -285,15 +209,36 @@ def new():
         except group_core.GroupError as exc:
             flash(exc.message, "error")
         else:
-            group = repo.get_by_id(get_db(), gid)
-            _audit("group_created", group["name"], f"{group['source']}:{group['external_id'] or ''}"
-                   + (f" copy={original['name']}" if original is not None else ""))
+            group = group_core.get_by_id(get_db(), gid)
+            _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}"
+                   + (f" copy={group_core.label(original)}" if original is not None else ""))
+            for person in picked:
+                group_core.add_member(get_db(), group, person)
+                _audit("group_member_added", group_core.label(group), person["username"])
             _settings_of_new(group, original)
             flash(_("Group «%(name)s» created.", name=group_core.label(group)), "info")
             return _after_create(group)
+    picked = _picked_people()[0] if request.method == "POST" else []
     return render_template("admin/groups/form.html", group=None, form=form, next=request.values.get("next", ""),
-                           from_directory=False, original=original,
+                           from_directory=False, original=original, picked=[people.choice(u) for u in picked],
                            copy_counts=_copy_counts(original) if original is not None else None)
+
+
+def _picked_people() -> tuple[list, list[str]]:
+    """Las personas elegidas en el alta: las del buscador (``members``, su uid) y, sin JavaScript, las escritas
+    (``member_names``, usuarios separados por comas). Devuelve (personas sin repetir, usuarios que no existen)."""
+    found, missing, seen = [], [], set()
+    wanted = [people.get_by_uid(get_db(), uid) for uid in request.form.getlist("members") if uid]
+    for name in [n.strip() for n in request.form.get("member_names", "").split(",") if n.strip()]:
+        person = people.get_by_username(get_db(), name)
+        if person is None:
+            missing.append(name)
+        wanted.append(person)
+    for person in wanted:
+        if person is not None and person["id"] not in seen:
+            seen.add(person["id"])
+            found.append(person)
+    return found, missing
 
 
 def _copy_counts(original) -> dict:
@@ -308,8 +253,8 @@ def _settings_of_new(group, original) -> None:
     try:
         if request.form.get("role") and group_core.set_role(get_db(), group, request.form.get("role"),
                                                             g.user["username"]):
-            _audit("group_role_changed", group["name"], request.form.get("role"))
-        _save_group_quota(group["name"], request.form.get("home_quota_mb"))
+            _audit("group_role_changed", group_core.label(group), request.form.get("role"))
+        _save_group_quota(group["uid"], request.form.get("home_quota_mb"))
     except group_core.GroupError as exc:
         flash(exc.message, "error")
     if original is None or request.form.get("copy_access") != "1":
@@ -321,7 +266,7 @@ def _settings_of_new(group, original) -> None:
             skipped.append(share["label"])
             continue
         shares = group_core.apply_access(shares, group, share["name"], share["level"])
-        copied.append(f"{group['name']}@{share['name']}={share['level']}")
+        copied.append(f"{group_core.label(group)}@{share['name']}={share['level']}")
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
         if error:
@@ -334,31 +279,30 @@ def _settings_of_new(group, original) -> None:
 
 
 def _fill_from_directory(form: dict) -> None:
-    """Grupo externo: lo que falte (nombre, descripción, identificador) sale del directorio de su proveedor
-    (Entra ID: nombre y descripción del grupo); el identificador se propone a partir del nombre."""
+    """Grupo externo: lo que falte (nombre y descripción) sale del directorio de su proveedor (Entra ID)."""
     if form["source"] == group_core.LOCAL or not form["external_id"]:
         return
     if not form["label"] or not form["description"]:
-        info = directory_details([form["external_id"]], form["source"]).get(form["external_id"].lower(), {})
+        info = group_core.directory_details(settings(), [form["external_id"]], form["source"]).get(
+            form["external_id"].lower(), {})
         form["label"] = form["label"] or info.get("name", "")
         if not form["description"] and request.method == "GET":  # al guardar, vacía puede ser a propósito
             form["description"] = info.get("description", "")
-    if not form["name"]:
-        form["name"] = group_core.suggest_name(get_db(), form["label"], form["external_id"])
 
 
 @bp.route("/register-detected", methods=["POST"])
 @admin_required
 def register_detected():
     """Da de alta de una vez los grupos sin dar de alta que llegan de un proveedor, con el nombre y la
-    descripción de su directorio (Entra ID) y un identificador sacado del nombre."""
-    pending = [d for d in split_detected(group_core.detected(get_db(), _shares()))[0] if d["source"]]   # sin App Roles
+    descripción de su directorio (Entra ID)."""
+    pending = [d for d in _detected()[0] if d["source"]]   # sin App Roles
     wanted = set(request.form.getlist("id"))
     if wanted:
         pending = [d for d in pending if d["id"] in wanted]
     infos = {}
     for source in {d["source"] for d in pending}:
-        infos.update(directory_details([d["id"] for d in pending if d["source"] == source], source))
+        infos.update(group_core.directory_details(settings(), [d["id"] for d in pending if d["source"] == source],
+                                                  source))
     created, errors = [], []
     for d in pending:
         try:
@@ -367,8 +311,8 @@ def register_detected():
         except group_core.GroupError as exc:
             errors.append(f"{d['id']}: {exc.message}")
             continue
-        group = repo.get_by_id(get_db(), gid)
-        _audit("group_created", group["name"], f"{group['source']}:{group['external_id'] or ''}")
+        group = group_core.get_by_id(get_db(), gid)
+        _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}")
         created.append(group_core.label(group))
     flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),
                            names=", ".join(created)) if created else None, errors)
@@ -377,23 +321,23 @@ def register_detected():
     return back(url_for("groups.index"))
 
 
-def _quota_lock(name: str) -> str:
-    """Si la cuota de ese grupo está fijada en config.json o en el entorno (las demás se guardan en el grupo)."""
-    if name in runtime().config_entities()["group_quotas"]:
-        return _("The quota of the group %(name)s is set in config.json or the environment and cannot be changed "
-                 "from the web.", name=repr(name))
+def _quota_lock(uid: str) -> str:
+    """Si la cuota de ese grupo (por su uid) está fijada en config.json o en el entorno (las demás se guardan en el
+    grupo)."""
+    if uid in runtime().config_entities()["group_quotas"]:
+        return _("The quota of this group is set in config.json or the environment and cannot be changed from the web.")
     return ""
 
 
-def _shares_quota(name: str):
-    """Cuota de la carpeta personal de los miembros del grupo (MB), o ``""`` si no tiene."""
-    value = settings()["storage"].get("group_quotas", {}).get(name)
+def _shares_quota(uid: str):
+    """Cuota de la carpeta personal de los miembros del grupo (MB, por su uid), o ``""`` si no tiene."""
+    value = settings()["storage"].get("group_quotas", {}).get(uid)
     return "" if value is None else value
 
 
-def _save_group_quota(name: str, raw: str | None) -> None:
-    """Guarda la cuota del grupo en ``storage.group_quotas`` (vacía = sin cuota de grupo). :class:`GroupError` si
-    no es un número o si ese ajuste está fijado en config.json."""
+def _save_group_quota(uid: str, raw: str | None) -> None:
+    """Guarda la cuota del grupo (por su uid) en ``storage.group_quotas`` (vacía = sin cuota de grupo).
+    :class:`GroupError` si no es un número o si ese ajuste está fijado en config.json."""
     if raw is None:
         return
     raw = raw.strip()
@@ -401,13 +345,13 @@ def _save_group_quota(name: str, raw: str | None) -> None:
         raise group_core.GroupError(_("The quota must be a whole number of MB (0 = no quota; empty = none)."))
     current = settings()["storage"].get("group_quotas", {})
     wanted = int(raw) if raw else None
-    if current.get(name) == wanted:
+    if current.get(uid) == wanted:
         return
     quotas = dict(runtime_view(settings())["storage"].get("group_quotas") or {})
     if wanted is None:
-        quotas.pop(name, None)
+        quotas.pop(uid, None)
     else:
-        quotas[name] = wanted
+        quotas[uid] = wanted
     _draft, error = save_partial(lambda: {"storage": {"group_quotas": quotas}}, strict=True)
     if error:
         raise group_core.GroupError(str(error)) from error
@@ -418,11 +362,11 @@ def _sync_from_directory(group):
     (grupo al día, si vienen del directorio)."""
     if group["builtin"] or not group["external_id"] or group["source"] == group_core.LOCAL:
         return group, False
-    info = directory_details([group["external_id"]], group["source"])
+    info = group_core.directory_details(settings(), [group["external_id"]], group["source"])
     if not info:
         return group, False
     group_core.refresh_details(get_db(), group["source"], info)
-    return repo.get_by_id(get_db(), group["id"]), True
+    return group_core.get_by_id(get_db(), group["id"]), True
 
 
 @bp.route("/<group_uid>", methods=["GET", "POST"])
@@ -434,29 +378,33 @@ def edit(group_uid: str):
         # Del de serie, solo el nombre visible y la descripción (vacíos: los de serie, traducidos)
         group_core.update_builtin(get_db(), group, label=request.form.get("label", ""),
                                   description=request.form.get("description", ""))
-        _audit("group_updated", group["name"], "label/description")
+        _audit("group_updated", group_core.label(group), "label/description")
         flash(_("Changes saved."), "info")
         return back(url_for("groups.edit", group_uid=group_uid))
     if request.method == "POST":
         data = _form_data()
+        # Una pestaña de Paneles (Propiedades, Rol, Cuota) envía solo lo suyo: lo que no llega se queda como está
+        for key in ("label", "description", "source", "external_id"):
+            if key not in request.form:
+                data[key] = group[key] or ""
         if from_directory and data["source"] == group["source"] and data["external_id"].lower() == group["external_id"]:
             data.update(label=group["label"], description=group["description"])  # los pone el directorio
         try:
             group_core.update_group(get_db(), group, **data)
-            _save_group_quota(group["name"], request.form.get("home_quota_mb"))
+            _save_group_quota(group["uid"], request.form.get("home_quota_mb"))
             if "role" in request.form and group_core.set_role(get_db(), group, request.form.get("role"),
                                                               g.user["username"]):
-                _audit("group_role_changed", group["name"], request.form.get("role") or "-")
+                _audit("group_role_changed", group_core.label(group), request.form.get("role") or "-")
         except group_core.GroupError as exc:
             flash(exc.message, "error")
             form.update(data)
         else:
-            _audit("group_updated", group["name"], f"{data['source']}:{data['external_id']}")
+            _audit("group_updated", group_core.label(group), f"{data['source']}:{data['external_id']}")
             flash(_("Changes saved."), "info")
             return back(url_for("groups.edit", group_uid=group_uid))
-    form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["name"])
+    form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["uid"])
     return render_template("admin/groups/form.html", group=group, form=form, from_directory=from_directory,
-                           quota_lock=_quota_lock(group["name"]),
+                           quota_lock=_quota_lock(group["uid"]),
                            members=group_core.members(get_db(), group),
                            shares=group_core.shares_of(group, _shares()), next="")
 
@@ -473,7 +421,7 @@ def set_status(group_uid: str):
         flash(exc.message, "error")
     else:
         if changed:
-            _audit("group_enabled" if enabled else "group_disabled", group["name"])
+            _audit("group_enabled" if enabled else "group_disabled", group_core.label(group))
             flash(_("Group «%(name)s» enabled.", name=group_core.label(group)) if enabled else
                   _("Group «%(name)s» disabled: its members no longer get its shared folders, role or quota.",
                     name=group_core.label(group)), "info")
@@ -489,9 +437,9 @@ def delete(group_uid: str):
     except group_core.GroupError as exc:
         flash(exc.message, "error")
         return redirect(url_for("groups.edit", group_uid=group_uid))
-    _audit("group_deleted", group["name"])
+    _audit("group_deleted", group_core.label(group))
     try:
-        _save_group_quota(group["name"], "")  # su cuota ya no aplica a nadie
+        _save_group_quota(group["uid"], "")  # su cuota ya no aplica a nadie
     except group_core.GroupError:
         pass  # fijada en config.json: un grupo que no existe no da cuota a nadie
     flash(_("Group «%(name)s» deleted. Users and files have not been touched.", name=group["label"]), "info")
@@ -516,9 +464,20 @@ def member_candidates(group_uid: str):
     """El buscador de «Añadir» de los miembros (JSON; lo buscado en el cuerpo, nunca en la URL): personas por nombre,
     usuario o correo (core/people.search); las que ya son miembros, marcadas."""
     group = _get_group(group_uid)
-    data = request.get_json(silent=True) or {}
-    text = str(data.get("q") or "")[:MAX_QUERY].strip()
-    inside = {m["uid"] for m in group_core.members(get_db(), group)}
+    return _people_found({m["uid"] for m in group_core.members(get_db(), group)})
+
+
+@bp.route("/members/search", methods=["POST"])
+@admin_required
+def member_search():
+    """El mismo buscador para un grupo que aún no existe (el alta: las personas se eligen antes de crearlo)."""
+    return _people_found(set())
+
+
+def _people_found(inside: set[str]):
+    """Personas por nombre, usuario o correo (core/people.search; lo buscado en el cuerpo, nunca en la URL), con las
+    de ``inside`` (uid) marcadas como miembros."""
+    text = str((request.get_json(silent=True) or {}).get("q") or "")[:MAX_QUERY].strip()
     found = people.search(get_db(), text)
     return jsonify(people=[{**people.choice(u), "member": u["uid"] in inside} for u in found[:MEMBER_CHOICES]],
                    more=max(0, len(found) - MEMBER_CHOICES))
@@ -535,7 +494,7 @@ def member_add(group_uid: str):
     if user is None:
         return _member_done(group_uid, _("The user %(name)s does not exist.", name=repr(username or uid)), ok=False)
     group_core.add_member(get_db(), group, user)
-    _audit("group_member_added", group["name"], user["username"])
+    _audit("group_member_added", group_core.label(group), user["username"])
     return _member_done(group_uid, _("«%(user)s» added to the group «%(group)s».", user=people.shown_name(user),
                                      group=group_core.label(group)))
 
@@ -549,7 +508,7 @@ def member_remove(group_uid: str, user_uid: str):
         group_core.remove_member(get_db(), group, user, g.user)
     except group_core.GroupError as exc:
         return _member_done(group_uid, exc.message, ok=False)
-    _audit("group_member_removed", group["name"], user["username"])
+    _audit("group_member_removed", group_core.label(group), user["username"])
     return _member_done(group_uid, _("«%(user)s» removed from the group «%(group)s».", user=people.shown_name(user),
                                      group=group_core.label(group)))
 
@@ -568,11 +527,10 @@ def panel_view():
         current, from_directory = _sync_from_directory(current)
         ctx = {"from_directory": from_directory, "members": group_core.members(get_db(), current),
                "shares": group_core.shares_of(current, _shares()),
-               "form": {**dict(current), "home_quota_mb": _shares_quota(current["name"])},
-               "quota_lock": _quota_lock(current["name"])}
+               "form": {**dict(current), "home_quota_mb": _shares_quota(current["uid"])},
+               "quota_lock": _quota_lock(current["uid"])}
     return render_template("admin/groups/panel.html", groups=rows, current=current, tab=tab, filters=filters,
-                           detected=(split := split_detected(group_core.detected(get_db(), _shares())))[0],
-                           detected_roles=split[1], names=directory_names([d["id"] for d in split[0]]), **ctx)
+                           pending=len(_detected()[0]), **ctx)
 
 
 # --------------------------------------------------------------------------- importar de un directorio
@@ -608,8 +566,8 @@ def import_view():
             except group_core.GroupError as exc:
                 errors.append(f"{info['name']}: {exc.message}")
                 continue
-            group = repo.get_by_id(get_db(), gid)
-            _audit("group_created", group["name"], f"{group['source']}:{group['external_id'] or ''} import")
+            group = group_core.get_by_id(get_db(), gid)
+            _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''} import")
             created.append(group_core.label(group))
         flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),
                                names=", ".join(created)) if created else None, errors)
@@ -624,7 +582,7 @@ def import_view():
         found, following = page if page is not None else (None, "")
     elif len(query) >= 2:
         found = directory.search(query, SEARCH_LIMIT)
-    rows = [{"group": item, "imported": repo.get_by_external(get_db(), method.key, item["id"])}
+    rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["id"])}
             for item in found or []]
     more = url_for("groups.import_view", source=method.key, all="1", cursor=following, rows="1") if following else ""
     context = {"methods": methods, "method": method, "query": query, "rows": rows, "show_all": show_all,
@@ -651,7 +609,7 @@ def _matrix(rows, shares) -> list[dict]:
 @bp.route("/matrix", methods=["GET", "POST"])
 @admin_required
 def matrix_view():
-    rows = repo.list_all(get_db())
+    rows = group_core.list_all(get_db())
     if request.method == "POST":
         shares = runtime_view(settings())["storage"]["shares"]
         changes = []
@@ -667,7 +625,7 @@ def matrix_view():
                     except group_core.GroupError as exc:
                         flash(exc.message, "error")
                         return redirect(url_for("groups.matrix_view"))
-                    changes.append(f"{row['name']}@{share['name']}={value}")
+                    changes.append(f"{group_core.label(row)}@{share['name']}={value}")
         if changes:
             _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
             if error:
@@ -690,7 +648,7 @@ search.action("users", _l("New group"), "groups.new", words="crear grupo add cre
 
 @search.provider("group", _l("Groups"), order=20)
 def _search_groups(terms, conn, cfg):
-    return [search.item("group", group_core.label(row), row["name"], url_for("groups.edit", group_uid=row["uid"]),
-                        icon="users")
-            for row in repo.list_all(conn)
-            if search.matches(terms, row["name"], group_core.label(row), row["description"], row["external_id"])]
+    return [search.item("group", group_core.label(row), group_core.description(row) or "",
+                        url_for("groups.edit", group_uid=row["uid"]), icon="users")
+            for row in group_core.list_all(conn)
+            if search.matches(terms, group_core.label(row), group_core.description(row), row["external_id"], row["uid"])]

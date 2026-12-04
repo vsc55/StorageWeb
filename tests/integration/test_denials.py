@@ -9,7 +9,8 @@ from storageweb.core import uploads as uploads_core
 from storageweb.db.repositories import uploads as uploads_repo, users
 from storageweb.web import downloads
 from storageweb.web.context import get_db
-from tests.helpers import PASSWORD, add_user, api_token, basic_auth, last_audit, signed_in, update_settings
+from tests.helpers import (PASSWORD, add_user, api_token, basic_auth, last_audit, signed_in, store_settings,
+                           stored_settings, update_settings)
 
 REASON = "X-StorageWeb-Reason"
 BIG = 200_000        # varios trozos de envío
@@ -21,8 +22,20 @@ def app(make_app, tmp_path):
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * BIG)
     return make_app({"storage": {"create_shares": True, "max_file_size_mb": 1, "shares": [
-        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": ["it"]},
+        {"name": "equipo", "label": "Equipo", "path": str(shared), "users": [], "groups": []},   # el grupo IT, con _team
         {"name": "lectura", "path": str(tmp_path / "ro"), "users": ["*"], "read_only": True}]}})
+
+
+def _team(app, username="ana") -> int:
+    """El grupo IT con ``username`` dentro, que entra en «equipo» (las carpetas guardan el uid del grupo)."""
+    with app.app_context():
+        gid = gc.create_group(get_db(), label="IT")
+        group = gc.get_by_id(get_db(), gid)
+        gc.add_member(get_db(), group, users.get_by_username(get_db(), username))
+    current = stored_settings(app)
+    next(s for s in current["storage"]["shares"] if s["name"] == "equipo")["groups"] = [group["uid"]]
+    store_settings(app, current)
+    return gid
 
 
 def _disable(app, username):
@@ -92,9 +105,7 @@ def test_passwords_say_why(app):
 def test_writes_say_why(app, tmp_path):
     add_user(app, "ana")
     client = app.test_client()
-    with app.app_context():
-        gc.add_member(get_db(), gc.repo.get_by_id(get_db(), gc.create_group(get_db(), name="it")),
-                      users.get_by_username(get_db(), "ana"))
+    _team(app)
     write, read = api_token(app), api_token(app, scope="read", name="lectura")
     assert _dav(client, write, "PUT", "/dav/lectura/a.txt", data=b"x").headers[REASON] == "read_only"
     assert _dav(client, read, "PUT", "/dav/equipo/a.txt", data=b"x").headers[REASON] == "token_read_only"
@@ -171,15 +182,13 @@ def test_a_download_stops_when_the_account_is_disabled(app, home, check_always):
 
 def test_a_webdav_download_stops_when_the_group_is_disabled(app, check_always):
     add_user(app, "ana")
-    with app.app_context():
-        gid = gc.create_group(get_db(), name="it")
-        gc.add_member(get_db(), gc.repo.get_by_id(get_db(), gid), users.get_by_username(get_db(), "ana"))
+    gid = _team(app)
     client = app.test_client()
     resp = _dav(client, api_token(app), "GET", "/dav/equipo/grande.bin", buffered=False)
     assert resp.status_code == 200
     body, first = _start(resp)
     with app.app_context():
-        gc.set_enabled(get_db(), gc.repo.get_by_id(get_db(), gid), False)
+        gc.set_enabled(get_db(), gc.get_by_id(get_db(), gid), False)
     assert first + _rest(body) < BIG
     assert last_audit(app, "download_cut")["detail"].startswith("no_access")
 

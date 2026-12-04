@@ -30,8 +30,6 @@ class PamMethod(AuthMethod):
     password = True
     provisions = True
     external_groups = True
-    group_hint = _l("Members of a group of the server.")
-    group_id_help = _l("System: group name.")
     config = AuthConfig(
         key="pam",
         defaults={

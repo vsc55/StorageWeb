@@ -12,9 +12,10 @@
 //   choose(valor): al elegir una opción (clic o Intro).
 //   taken(valor): ya está (sale marcada «ya añadido» y no se elige).
 //   ready: una promesa tras la que se vuelve a pintar si está abierto (datos que llegan al abrir la página).
-// Con el teclado: ↑ ↓, Intro y Esc. Intro nunca envía el formulario; con una opción marcada la elige y no deja que
-// nadie más lo vea (una lista de etiquetas añadiría lo escrito); sin ninguna, sigue su camino. Nunca se sale de la
-// ventana: se abre hacia donde quepa, con su propia barra de desplazamiento.
+// Se abre al entrar en el campo, al escribir y con un clic si estaba cerrado. Con el teclado: ↑ ↓, Intro y Esc.
+// Intro nunca envía el formulario; con una opción marcada la elige y no deja que nadie más lo vea (una lista de
+// etiquetas añadiría lo escrito); sin ninguna, sigue su camino. Nunca se sale de la ventana: se abre hacia donde
+// quepa, con su propia barra de desplazamiento.
 (function () {
   "use strict";
   var t = window.SW.t;
@@ -133,6 +134,9 @@
     window.SW.pageOn(window, "resize", place);
     window.SW.pageOn(window, "scroll", place, true);
     input.addEventListener("focus", function () { if (!input.swQuiet) open(); });
+    // Un clic en el campo con el desplegable cerrado lo abre: tras elegir una opción el foco se queda en el campo
+    // (p. ej. para añadir otra persona) y sin esto no se volvería a abrir hasta salir y volver a entrar
+    input.addEventListener("click", function () { if (menu.hidden && !input.swQuiet) open(); });
     input.addEventListener("input", refresh);
     // Se cierra si el foco se va a otro sitio de la página; no si lo pierde la ventana entera (Alt+Tab, otra
     // ventana delante: el campo sigue teniendo el foco y el desplegable sigue ahí al volver)

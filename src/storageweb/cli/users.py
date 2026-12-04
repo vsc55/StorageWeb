@@ -5,7 +5,7 @@ import sys
 
 from .. import i18n, providers
 from ..db.repositories import audit
-from ..core import people
+from ..core import groups as group_core, people
 from ..i18n import _, _l
 from ..core.accounts import stores_password
 from .common import _fail, _get, _groups, _prompt_password, _read_password, command, effective, password_rules
@@ -149,5 +149,6 @@ def cmd_user_list(cfg, conn, args):
     print(fmt.format(_("USER"), _("SOURCE"), _("ROLE"), _("ON"), _("GROUPS"), _("LAST SIGN-IN"), _("HOME")))
     for r in people.list_all(conn):
         print(fmt.format(r["username"], r["source"], r["role"], _("yes") if r["enabled"] else _("no"),
-                         (r["groups"] or "")[:25], (r["last_login"] or "-")[:19],
+                         ",".join(sorted(group_core.names_of(conn, group_core.split(r["groups"]))))[:25],
+                         (r["last_login"] or "-")[:19],
                          r["home_path"] or _("(template)")))

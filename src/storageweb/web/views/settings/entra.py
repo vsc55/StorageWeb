@@ -149,11 +149,11 @@ def group_lookup(*ids) -> dict:
     (admin/group-picker.js): ``group_picker`` = las URL de la búsqueda por nombre y de los App Roles ("" si la
     aplicación no puede leer el directorio), los App Roles que crea el registro (se ofrecen aunque no se puedan leer)
     y lo que se sabe de los grupos dados (``{id: {name, kind}}``)."""
-    from ..groups import _directories, directory_details  # noqa: PLC0415 (vista hermana; evita un import circular)
-    readable = any(d.configured() for _m, d in _directories("entra"))
+    from ....core import groups as group_core  # noqa: PLC0415
+    readable = any(d.configured() for _m, d in group_core.directories(settings(), "entra"))
     search = url_for("groups.directory_search", method="entra") if readable else ""
     wanted = sorted({str(i).lower() for i in ids if i and GUID_RE.match(str(i))})
-    known = directory_details(wanted, only="entra") if wanted and readable else {}
+    known = group_core.directory_details(settings(), wanted, only="entra") if wanted and readable else {}
     return {"group_names": {k: v["name"] for k, v in known.items()},
             "group_picker": {"search": search,
                              "roles": url_for("groups.directory_roles", method="entra") if readable else "",

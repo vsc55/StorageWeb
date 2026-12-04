@@ -20,7 +20,7 @@ from ....core import advisories, alerts as alert_core, jobs, links, maintenance,
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
 from ....db.repositories import api_tokens, audit
-from ....db.repositories import groups as group_repo
+from ....core import groups as group_core
 from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l
 from ....settings import PERMISSIONS
@@ -93,7 +93,7 @@ def _zones(conn, cfg, state, posture) -> dict:
     disks = overview.local_disks(cfg)
     return {
         "zone_state": _zone_states(admin_alerts()), "user_counts": counts,
-        "groups": len(group_repo.list_all(conn)), "online": len({r["user_id"] for r in sessions}),
+        "groups": len(group_core.list_all(conn)), "online": len({r["user_id"] for r in sessions}),
         "default_role": role_label(cfg, default_role(cfg)), "directory_at": state.get("directory_sync"),
         "shares": len(shares), "quotas": overview.quotas(conn, cfg, limit=3), "links_active": links.active_count(conn),
         "role_perms": [PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],

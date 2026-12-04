@@ -97,7 +97,7 @@ ROLES_STATE = "state:roles"
 
 
 def read_roles(conn: Connection) -> dict:
-    """``{"roles": {clave: {"label", "permissions"}}, "group_roles": {grupo: clave}}``."""
+    """``{"roles": {clave: {"label", "permissions"}}, "group_roles": {uid del grupo: clave}}``."""
     return {"roles": {r["key"]: {"label": r["label"], "permissions": r["permissions"]} for r in roles_repo.list_all(conn)},
             "group_roles": roles_repo.group_roles(conn)}
 

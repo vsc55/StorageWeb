@@ -375,10 +375,10 @@ def test_group_quota_for_personal_folders(quota_app):
     from storageweb.web.context import get_db, settings
     app, _client, _token, _home = quota_app
     with app.app_context():
-        gc.create_group(get_db(), name="rrhh", label="RRHH")
-        gc.create_group(get_db(), name="it", label="IT")
-        gc.add_member(get_db(), gc.repo.get_by_name(get_db(), "rrhh"), users.get_by_username(get_db(), "ana"))
-        gid = gc.repo.get_by_name(get_db(), "rrhh")["id"]
+        gid = gc.create_group(get_db(), label="RRHH")
+        it = gc.get_by_id(get_db(), gc.create_group(get_db(), label="IT"))
+        gc.add_member(get_db(), gc.get_by_id(get_db(), gid), users.get_by_username(get_db(), "ana"))
+    rrhh = G(gid)                                                              # las cuotas van por el uid del grupo
     admin = app.test_client()
     login(admin, "root")
     assert 'name="home_quota_mb"' in admin.get(f"/admin/groups/{G(gid)}").get_data(as_text=True)
@@ -391,22 +391,22 @@ def test_group_quota_for_personal_folders(quota_app):
             return home_quota_mb(users.get_by_username(get_db(), "ana"), settings())
 
     with app.app_context():
-        assert settings()["storage"]["group_quotas"] == {"rrhh": 50}
+        assert settings()["storage"]["group_quotas"] == {rrhh: 50}
     assert ana_quota() == 50                                                   # la del grupo
     with app.app_context():
-        gc.add_member(get_db(), gc.repo.get_by_name(get_db(), "it"), users.get_by_username(get_db(), "ana"))
-    _set_storage(app, group_quotas={"rrhh": 50, "it": 80})
+        gc.add_member(get_db(), it, users.get_by_username(get_db(), "ana"))
+    _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 80})
     assert ana_quota() == 80                                                   # la mayor
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], quota_mb=5)
     assert ana_quota() == 5                                                    # la suya, siempre
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], quota_mb=None)
-    _set_storage(app, group_quotas={"rrhh": 50, "it": 0})
+    _set_storage(app, group_quotas={rrhh: 50, it["uid"]: 0})
     assert ana_quota() == 0                                                    # 0 = sin cuota gana
     admin.post(f"/admin/groups/{G(gid)}", data={**form, "home_quota_mb": ""})     # vacía = sin cuota de grupo
     with app.app_context():
-        assert "rrhh" not in settings()["storage"]["group_quotas"]
+        assert rrhh not in settings()["storage"]["group_quotas"]
 
 
 def test_webdav_reports_quota_to_windows_explorer(quota_app):

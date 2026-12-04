@@ -71,7 +71,7 @@ def world(make_app, tmp_path):
     with app.app_context():
         conn = get_db()
         luis_uid = users.get_by_id(conn, luis_id)["uid"]
-        gid = groups.create(conn, name="equipo", label="Equipo", source="local")
+        gid = groups.create(conn, label="Equipo", description="", source="local", external_id=None)
         guid = conn.execute("SELECT uid FROM groups WHERE id=?", (gid,)).fetchone()[0]
     ctx = {"root": "home", "sub": "x.txt", "user_uid": luis_uid, "group_uid": guid, "key": "user",
            "name": "comun", "token": "abc", "uid": "00000000-0000-4000-8000-000000000000", "upload_id": "u1",

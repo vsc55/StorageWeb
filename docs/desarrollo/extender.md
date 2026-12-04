@@ -139,7 +139,6 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
         password = True                               # entra con el formulario de usuario y contraseña
         provisions = True                             # crea la cuenta en el primer inicio de sesión
         external_groups = True                        # trae grupos (pertenencias sincronizadas)
-        group_hint = _l("Synchronized on each sign-in from an LDAP group.")
         config = AuthConfig(
             key="ldap",
             defaults={"enabled": False, "url": "", "bind_password": "", "groups": []},

@@ -242,8 +242,8 @@ FIELDS: dict[str, Field] = {
         page="quotas",
         words="cuota espacio limite quota personal"),
     "storage.group_quotas": Field(
-        doc="Cuota de la carpeta personal de los miembros de cada grupo, en MB: `{\"rrhh\": 5120}`. Si alguien está en "
-            "varios, la mayor (`0` = sin cuota gana). La del propio usuario manda sobre la de sus grupos. Se edita en la "
+        doc="Cuota de la carpeta personal de los miembros de cada grupo, en MB, por el **identificador del grupo** (su "
+            "uid, el que se copia en su ficha): `{\"3f2c9a8e-…\": 5120}`. Si alguien está en varios, la mayor (`0` = sin cuota gana). La del propio usuario manda sobre la de sus grupos. Se edita en la "
             "ficha de cada grupo (se guarda en el grupo); la de un grupo puesta aquí en config.json no se puede "
             "cambiar desde la web.",
         label=_l("Personal folder quota of the members (MB)"),
@@ -328,8 +328,10 @@ FIELDS: dict[str, Field] = {
          "también por un grupo con escritura puede escribir."),
         page="folders"),
     "storage.shares[].groups": Field(
-        doc=("Grupos con acceso: identificador de un grupo de *Personas → Grupos*, grupo del sistema, u Object "
-         "ID/App Role de Entra ID."),
+        doc=("Grupos con acceso: identificador (uid) de un grupo de *Personas → Grupos* —el de su ficha; el de "
+         "*Administradores* es siempre `00000000-0000-5000-8000-000000000001`—, o el identificador externo de uno "
+         "que llega de un proveedor aunque no esté dado de alta (grupo del sistema con PAM, Object ID o App Role de "
+         "Entra ID). Un uid del rango reservado `00000000-0000-…` que no sea de serie es un error."),
         page="folders"),
     "storage.shares[].read_only_groups": Field(
         doc=("Grupos de `groups` que solo pueden leer (los edita la matriz de accesos). Quien entra también por otro"

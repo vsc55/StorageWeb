@@ -1,5 +1,5 @@
 """Las cuentas de las personas: **la única puerta** a sus datos (tabla ``users``). Nada fuera de este módulo importa
-``db/repositories/users`` (lo vigila ``tests/unit/test_people_boundary.py``): para leer una cuenta, listarlas o
+``db/repositories/users`` (lo vigila ``tests/unit/test_data_doors.py``): para leer una cuenta, listarlas o
 contarlas se llama aquí; las reglas de cambiarlas (roles, el último administrador, renombrar, entrar) son de
 ``core/accounts``, que también escribe por aquí.
 
@@ -23,8 +23,10 @@ from typing import Iterable
 from ..db.repositories import users as repo
 from ..i18n import _
 from ..text import fold, initials
+from ..uids import ACTORS
 
 NOT_ACCOUNTS = repo.NOT_ACCOUNTS        # «cli» y «system»: quien lo hizo no es una cuenta
+_ACTOR_OF = {uid: name for name, uid in ACTORS.items()}     # su uid fijo (uids.py) -> «system» / «cli»
 DIRECTORY = repo.DIRECTORY              # disabled_reason: la desactivó la revisión contra su proveedor
 
 # --------------------------------------------------------------------------- leer cuentas (la fila entera o None)
@@ -101,6 +103,8 @@ class Person:
 
     @property
     def account(self) -> bool:
+        if self.uid in _ACTOR_OF:                     # «system» o «cli», por su uid fijo
+            return False
         return self.uid is not None or self.id is not None or self.username not in NOT_ACCOUNTS
 
     @property
@@ -157,6 +161,8 @@ class People:
         found = (self.by_uid.get(uid) if uid else None) or (self.by_id.get(id) if id is not None else None)
         if found is not None:
             return found
+        if uid in _ACTOR_OF:                          # «system» o «cli»: su uid fijo, no una cuenta
+            return Person(username=_ACTOR_OF[uid], uid=uid, exists=True)
         if not name:
             return None
         return Person(username=name, uid=uid, id=id, exists=not uid and id is None)

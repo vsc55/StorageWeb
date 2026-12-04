@@ -15,7 +15,6 @@ from ....providers import local
 from ....core.storage import available_roots, explain_access, home_quota_mb
 from ....db.repositories import api_tokens, audit
 from ....db.repositories import mfa as mfa_repo
-from ....db.repositories import groups as group_repo
 from ....db.repositories import sessions as session_repo
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
@@ -55,7 +54,7 @@ def _user_filters() -> dict:
 
 
 def _filtered_users(f: dict) -> list:
-    group = group_repo.get_by_uid(get_db(), f["group"]) if f["group"] else None
+    group = group_core.get_by_uid(get_db(), f["group"]) if f["group"] else None
     return people_core.list_all(get_db(), search=f["q"], status=None if f["status"] == "all" else f["status"],
                           source=f["source"] or None, role=f["role"] or None,
                           group_id=group["id"] if group else (-1 if f["group"] else None))
@@ -63,8 +62,9 @@ def _filtered_users(f: dict) -> list:
 
 def _group_names(user_rows) -> dict:
     """Los grupos de cada usuario para la lista: ``[{"label", "enabled"}]`` (los desactivados no le dan nada)."""
-    return {u["id"]: [{"label": group_core.label(m), "enabled": bool(m["enabled"])}
-                      for m in group_core.memberships(get_db(), u)] for u in user_rows}
+    every = group_core.memberships_of(get_db(), user_rows)      # dos consultas para toda la lista, no una por persona
+    return {uid: [{"label": group_core.label(m), "enabled": bool(m["enabled"])} for m in rows]
+            for uid, rows in every.items()}
 
 
 @bp.route("/users/")
@@ -85,7 +85,7 @@ def users_list():
     return render_template("admin/users.html", users=shown, total=len(rows), page=page, pages=pages,
                            session_count=len(session_repo.list_all(get_db())),
                            filters=f, search=f["q"], status=f["status"], counts=people_core.counts(get_db()),
-                           all_groups=group_repo.list_all(get_db()), group_names=_group_names(shown),
+                           all_groups=group_core.list_all(get_db()), group_names=_group_names(shown),
                            page_size=PAGE_SIZE, mfa_users=mfa_users, importers=_importers())
 
 
@@ -123,7 +123,7 @@ def users_bulk():
         return back(url_for("admin.users_list"))
     group = None
     if action == "add_group":
-        group = group_repo.get_by_uid(get_db(), request.form.get("group_uid", ""))
+        group = group_core.get_by_uid(get_db(), request.form.get("group_uid", ""))
         if group is None:
             flash(_("Choose the group."), "error")
             return back(url_for("admin.users_list"))
@@ -141,7 +141,7 @@ def users_bulk():
                 audit_event("user_updated", user["username"], f"role={wanted_role}")
             else:
                 group_core.add_member(get_db(), group, user)
-                audit_event("group_member_added", group["name"], user["username"])
+                audit_event("group_member_added", group_core.label(group), user["username"])
         except accounts.AccountError as exc:
             errors.append(f"{user['username']}: {exc.message}")
         else:
@@ -154,8 +154,8 @@ def _user_detail(user) -> dict:
     """Lo común de la ficha (A), los paneles (B) y la edición rápida (C)."""
     cfg = settings()
     labels = {}
-    for grp in group_repo.list_all(get_db()):
-        labels[grp["name"]] = group_core.label(grp)
+    for grp in group_core.list_all(get_db()):
+        labels[grp["uid"]] = group_core.label(grp)
         if grp["external_id"]:
             labels[grp["external_id"]] = group_core.label(grp)
     perms = permissions_for(user, cfg)
@@ -436,13 +436,12 @@ def user_password(user_uid: str):
 def _user_groups_context(user) -> dict:
     """Grupos del usuario (con origen), grupos a los que se puede añadir y grupos del proveedor sin alta."""
     rows = group_core.memberships(get_db(), user)
-    every = group_repo.list_all(get_db())
+    every = group_core.list_all(get_db())
     mine = {g["id"] for g in rows}
     unknown = sorted(group_core.split(user["external_groups"]) - group_core.refs(rows) - group_core.refs(every))
-    from ..groups import directory_names, provider_roles
-    unknown, app_roles = provider_roles(unknown, user["source"])          # los roles de la aplicación, aparte
+    unknown, app_roles = group_core.provider_roles(settings(), unknown, user["source"])     # los App Roles, aparte
     return {"memberships": rows, "unknown_groups": unknown, "app_roles": app_roles,
-            "unknown_names": directory_names(unknown, user["source"]),
+            "unknown_names": group_core.directory_names(settings(), unknown, user["source"]),
             "addable_groups": [g for g in every if g["id"] not in mine]}
 
 
@@ -491,11 +490,11 @@ def user_favorites_clear(user_uid: str):
 @admin_required
 def user_group_add(user_uid: str):
     user = user_or_404(user_uid)
-    group = group_repo.get_by_uid(get_db(), request.form.get("group_uid", ""))
+    group = group_core.get_by_uid(get_db(), request.form.get("group_uid", ""))
     if group is None:
         abort(404)
     group_core.add_member(get_db(), group, user)
-    audit_event("group_member_added", group["name"], user["username"])
+    audit_event("group_member_added", group_core.label(group), user["username"])
     message = _("«%(user)s» added to the group «%(group)s».", user=people_core.shown_name(user),
                 group=group_core.label(group))
     if wants_json():                    # desde la pestaña Grupos (data-quiet): sin recargar

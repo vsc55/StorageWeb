@@ -606,7 +606,7 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
     A = f"{API}/admin"
 
     # Dejar el grupo «obra» exactamente con estas personas
-    obra = next(g for g in admin.get(f"{A}/groups", params={"q": "obra"}).json()["groups"] if g["name"] == "obra")
+    obra = next(g for g in admin.get(f"{A}/groups", params={"q": "obra"}).json()["groups"] if g["label"] == "obra")
     print(admin.put(f"{A}/groups/{obra['uid']}/members", json={"users": ["ana", "beto"]}).json())
     # {"added": ["beto"], "removed": ["carla"], "errors": []}
 

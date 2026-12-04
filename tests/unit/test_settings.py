@@ -332,3 +332,28 @@ def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
     assert err.value.field == "auth.entra.strip_domain"
     assert load_config(_cfg(tmp_path, {"auth": {"entra": {"tenant_id": "contoso.onmicrosoft.com",
                                                           "strip_domain": True}}}))["auth"]["entra"]["strip_domain"]
+
+
+@pytest.mark.parametrize("storage, field", [
+    ({"shares": [{"name": "s", "path": ".", "groups": ["00000000-0000-5000-8000-000000000002"]}]}, "storage.shares"),
+    ({"shares": [{"name": "s", "path": ".", "groups": ["x"],
+                  "read_only_groups": ["00000000-0000-5000-8000-0000000000AB"]}]}, "storage.shares"),
+    ({"group_quotas": {"00000000-0000-1000-8000-000000000009": 100}}, "storage.group_quotas"),
+])
+def test_unknown_reserved_group_uid_is_an_error(tmp_path, storage, field):
+    """Un uid del rango reservado (uids.py) que no es de serie no lo tiene ningún grupo ni lo tendrá: es un error."""
+    with pytest.raises(ConfigError, match="reservado") as err:
+        load_config(_cfg(tmp_path, {"storage": storage}))
+    assert err.value.field == field
+
+
+def test_group_refs_by_uid_and_builtin_admins(tmp_path):
+    """Los grupos se escriben por su uid (en minúsculas) o por su identificador externo; el de serie, por su uid fijo."""
+    from storageweb import uids
+    cfg = load_config(_cfg(tmp_path, {"storage": {
+        "shares": [{"name": "s", "path": ".", "groups": [uids.GROUP_ADMINS.upper(), " OID-Externo "],
+                    "read_only_groups": ["oid-externo"]}],
+        "group_quotas": {uids.GROUP_ADMINS: 0, "6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C": 2048}}}))
+    share = next(s for s in cfg["storage"]["shares"] if s["name"] == "s")
+    assert share["groups"] == [uids.GROUP_ADMINS, "oid-externo"] and share["read_only_groups"] == ["oid-externo"]
+    assert cfg["storage"]["group_quotas"] == {uids.GROUP_ADMINS: 0, "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c": 2048}

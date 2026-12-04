@@ -21,7 +21,7 @@ from flask import abort, g, request, url_for
 from .....core import accounts, mfa
 from .....core import groups as group_core
 from .....core.permissions import default_role
-from .....db.repositories import api_tokens as token_repo, groups as group_repo
+from .....db.repositories import api_tokens as token_repo
 from .....core import people
 from .....db.repositories import mfa as mfa_repo, sessions as session_repo
 from .....i18n import _
@@ -44,7 +44,7 @@ def _user(row, *, mfa_ids: set | None = None) -> dict:
 
 def _group_names(value) -> list[str] | None:
     if value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
-        abort(400, description=_("«groups» must be a list of group names."))
+        abort(400, description=_("«groups» must be a list of groups (their uid or their name)."))
     return value
 
 
@@ -53,7 +53,7 @@ def users_list():
     conn, args = get_db(), request.args
     group_id = None
     if args.get("group"):
-        group = group_repo.get_by_uid(conn, args["group"])
+        group = group_core.get_by_uid(conn, args["group"])
         group_id = group["id"] if group else -1
     rows = people.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
                           source=args.get("source") or None, role=args.get("role") or None, group_id=group_id)
@@ -83,7 +83,7 @@ def users_create():
 @admin_bp.route("/users/<uid>")
 def users_get(uid: str):
     row = _user_or_404(uid)
-    return {**_user(row), "memberships": [{"uid": m["uid"], "name": m["name"], "origin": m["origin"]}
+    return {**_user(row), "memberships": [{"uid": m["uid"], "label": group_core.label(m), "origin": m["origin"]}
                                           for m in group_core.memberships(get_db(), row)]}
 
 

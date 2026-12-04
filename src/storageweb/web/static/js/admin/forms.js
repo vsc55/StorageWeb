@@ -28,6 +28,81 @@
     row.setAttribute("data-sw-added", "");
     return row;
   }
+  // Lo que falta o no vale en un formulario, marcado de una vez (no solo el primero con un globo, como hace el
+  // navegador): el campo en rojo y, debajo, por qué (obligatorio, o el mensaje del navegador); se quita al escribir
+  // algo que valga. Al enviar un formulario de la administración con campos así (el evento «invalid» de cada uno) y
+  // cuando una página lo pide antes de hacer algo (SW.markInvalid: «Probar» de una ubicación)
+  function markField(el, missingText) {
+    var label = el.closest && el.closest("label");
+    if (!label) return;
+    label.classList.add("has-error", "is-missing");
+    var note = label.querySelector(".field-missing");
+    if (!note) {
+      note = window.SW.el("span", "field-error field-missing");
+      label.appendChild(note);
+    }
+    note.textContent = el.validity.valueMissing ? (missingText || t("Required.")) : el.validationMessage;
+  }
+  function unmarkField(label) {
+    label.classList.remove("has-error", "is-missing");
+    var note = label.querySelector(".field-missing");
+    if (note) note.remove();
+  }
+  window.SW.markInvalid = function (form, missingText) {
+    form.querySelectorAll("label.is-missing").forEach(unmarkField);
+    var bad = Array.prototype.filter.call(form.elements, function (el) { return el.willValidate && !el.checkValidity(); });
+    bad.forEach(function (el) { markField(el, missingText); });
+    if (bad.length) bad[0].focus();
+    return !bad.length;
+  };
+  var firstBad = null;
+  window.SW.pageOn(document, "invalid", function (e) {
+    var el = /** @type {HTMLInputElement} */ (e.target);
+    if (!el.closest || !el.closest("label")) return;          // sin dónde decirlo: el globo del navegador
+    e.preventDefault();
+    markField(el);
+    if (!firstBad) {                                          // cada campo da su «invalid»: el foco, al primero
+      firstBad = el;
+      setTimeout(function () { if (firstBad) firstBad.focus(); firstBad = null; }, 0);
+    }
+  }, true);
+  window.SW.pageOn(document, "input", function (e) {
+    var label = e.target.closest && e.target.closest("label.is-missing");
+    if (label && e.target.checkValidity && e.target.checkValidity()) unmarkField(label);
+  });
+
+  // Una ficha (una persona, un grupo: form[data-record], oculto, con sus campos repartidos por pestañas con form=; o el
+  // de la pestaña abierta en Grupos → Paneles): su barra o su botón de guardar ([data-record-save="<id>"],
+  // admin/_page.html record_save_bar; en Paneles, en la cabecera) aparece solo si algo cambió y desaparece
+  // si se deja como estaba (o con Descartar). Salir con cambios (otro enlace, o un botón inmediato de la ficha) avisa
+  // antes de perderlos. Sin borradores: no es una página de ajustes (form[data-watch]). Un componente: también la
+  // ficha que llega sin recargar (los paneles)
+  window.SW.component("form[data-record]", function (form, scope) {
+    var bar = document.querySelector('[data-record-save="' + form.id + '"]');
+    if (!bar) return;
+    var state = function () {
+      return Array.prototype.map.call(form.elements, function (el) {
+        if (!el.name || el.name === "_csrf") return "";
+        return el.name + "=" + (el.type === "checkbox" ? el.checked : el.value);
+      }).join("&");
+    };
+    var initial = state();
+    var submitting = false;
+    var dirty = function () { return state() !== initial; };
+    var refresh = function () {
+      bar.classList.toggle("is-idle", !dirty());
+      var label = bar.querySelector("[data-record-save-status]");
+      if (label) label.textContent = t("Unsaved changes");
+    };
+    scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
+    scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
+    form.addEventListener("reset", function () { setTimeout(refresh, 0); });
+    form.addEventListener("submit", function () { submitting = true; });
+    // Solo mientras esta ficha esté en la página (otra que llegue después trae su propio aviso)
+    window.SW.guardUnload(function () { return form.isConnected && !submitting && dirty(); });
+    refresh();
+  });
+
   // «Añadir» del mapeo de roles: un componente (también si la tarjeta llega después sin recargar)
   window.SW.component("#add-mapping", function (addBtn) {
     addBtn.addEventListener("click", function () {
@@ -751,8 +826,8 @@
     // de Red y HTTPS, dentro de una tarjeta). Sin JS, los fieldsets uno tras otro
     if (!box.hasAttribute("data-tabs-row")) box.classList.add("tabs-side");
     // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
-    // rejilla, en su segunda fila (css/admin/05-pestanas.css). También la de la ficha de una persona (data-user-save, user-form.js)
-    var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-user-save]");
+    // rejilla, en su segunda fila (css/admin/05-pestanas.css). También la de una ficha (data-record-save: persona, grupo)
+    var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-record-save]");
     if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });
     // El buscador lleva a un campo (#f-…): se abre la pestaña que lo contiene

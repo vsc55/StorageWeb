@@ -56,7 +56,7 @@ def world(make_app):
         conn = get_db()
         roles.create(conn, "Poder", permissions=["upload", "download", "mkdir", "rename", "delete", "edit", "share",
                                                   "trash"], key="poder")
-        gid = group_core.create_group(conn, name="equipo", label="Equipo")
+        gid = group_core.create_group(conn, label="Equipo")
         group_core.set_role(conn, group_repo.get_by_id(conn, gid), "poder")
     root_client, root_csrf = signed_in(app, "root", role="admin")
     ana_client, ana_csrf = signed_in(app, "ana")
@@ -81,7 +81,7 @@ def world(make_app):
         conn = get_db()
         w.uid = {u["username"]: u["uid"] for u in conn.execute("SELECT username, uid FROM users")}
         w.id = {u["username"]: u["id"] for u in conn.execute("SELECT username, id FROM users")}
-        w.group_uid = conn.execute("SELECT uid FROM groups WHERE name='equipo'").fetchone()[0]
+        w.group_uid = group_repo.get_by_id(conn, gid)["uid"]
         w.root_sid = conn.execute("SELECT id FROM sessions WHERE user_id=?", (w.id["root"],)).fetchone()[0]
         w.root_token_id = conn.execute("SELECT id FROM api_tokens WHERE user_id=? AND scope='admin'",
                                        (w.id["root"],)).fetchone()[0]

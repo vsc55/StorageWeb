@@ -8,7 +8,7 @@ Cada acción relevante se guarda en la tabla `audit_log`. Se puede consultar en 
 |---|---|
 | `ts` | Fecha y hora en UTC (ISO 8601) |
 | `username` | Usuario que hace la acción, con el nombre que tenía entonces (en Entra ID, su UPN; `cli` para comandos de administración, `system` para lo que hace StorageWeb solo) |
-| `user_uid` | La cuenta de quien la hace: sigue siendo la misma aunque se renombre (vacío para `cli`, `system` o un usuario que no existe) |
+| `user_uid` | La cuenta de quien la hace: sigue siendo la misma aunque se renombre (vacío para un usuario que no existe; `system` y `cli` tienen uno fijo, `00000000-0000-1000-8000-000000000001` y `…0002`) |
 | `action` | Tipo de evento (tabla siguiente) |
 | `target` | Objeto afectado: `raíz:/ruta` en archivos, nombre de usuario o fichero de copia |
 | `target_uid` | La cuenta a la que le pasa la acción: la que cambia un administrador (objetivo = su nombre), la que se añade o se quita de un grupo (detalle = su nombre) o la dueña de un enlace (`owner=` en el detalle) |

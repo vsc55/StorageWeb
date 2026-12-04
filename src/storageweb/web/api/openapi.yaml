@@ -191,7 +191,7 @@ components:
         role: {type: string}
         enabled: {type: boolean}
         disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio"}
-        groups: {type: array, items: {type: string}, description: Sus grupos efectivos (a mano y del proveedor)}
+        groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están"}
         quota_mb: {type: [integer, "null"]}
         home_path: {type: [string, "null"]}
         created_at: {type: string}
@@ -200,13 +200,12 @@ components:
     Group:
       type: object
       properties:
-        uid: {type: string}
-        name: {type: string}
+        uid: {type: string, description: "Su identificador: lo que usan las carpetas compartidas, las cuotas y config.json"}
         label: {type: string}
         description: {type: string}
         source: {type: string}
         external_id: {type: [string, "null"]}
-        builtin: {type: boolean, description: "El de serie (`admins`)"}
+        builtin: {type: boolean, description: "El de serie (*Administradores*, uid `00000000-0000-5000-8000-000000000001`)"}
         enabled: {type: boolean}
         role: {type: [string, "null"]}
         home_quota_mb: {type: [integer, "null"]}
@@ -1178,7 +1177,7 @@ paths:
                 role: {type: string, description: "Su rol (de serie, `permissions.default_role`)"}
                 display_name: {type: string}
                 email: {type: string}
-                groups: {type: array, items: {type: string}, description: Sus grupos a mano (los que no existan se crean)}
+                groups: {type: array, items: {type: string}, description: "Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre)"}
                 home_path: {type: string, description: "Carpeta personal propia (dentro de las carpetas permitidas)"}
                 enabled: {type: boolean, description: "De serie, `true`"}
       responses:
@@ -1228,7 +1227,7 @@ paths:
                 enabled: {type: boolean}
                 home_path: {type: [string, "null"]}
                 quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie"}
-                groups: {type: array, items: {type: string}}
+                groups: {type: array, items: {type: string}, description: "Por su uid o su nombre"}
       responses:
         "200":
           description: La cuenta, cambiada
@@ -1374,7 +1373,7 @@ paths:
       summary: Los grupos
       description: "El de serie (`admins`) primero y luego por nombre, con cuántos miembros tiene cada uno."
       parameters:
-        - {name: q, in: query, schema: {type: string}, description: Buscar en el nombre, la etiqueta o la descripción}
+        - {name: q, in: query, schema: {type: string}, description: Buscar en el nombre, la descripción o el uid}
         - {name: source, in: query, schema: {type: string}, description: "Solo los de ese origen (`local`, `entra`…)"}
         - {name: status, in: query, schema: {type: string, enum: [all, active, disabled]}}
         - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
@@ -1404,10 +1403,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name]
+              required: [label]
               properties:
-                name: {type: string, description: "En minúsculas: letras, cifras y `. _ @ + -`"}
-                label: {type: string}
+                label: {type: string, description: "Su nombre visible (el uid lo pone StorageWeb)"}
                 description: {type: string}
                 source: {type: string, description: "De serie, `local`"}
                 external_id: {type: string, description: "El id del grupo en el proveedor (Entra ID: su object id)"}

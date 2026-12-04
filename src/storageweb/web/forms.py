@@ -116,16 +116,16 @@ def remembered(arg: str, key: str, allowed, default: str) -> str:
     return value if value in allowed else default
 
 
-VIEWS = ("list", "panel")
+VIEWS = ("list", "panel", "pending")       # «pending»: solo Grupos (Sin dar de alta)
 
 
 def use_view(key: str, view: str) -> None:
-    """Usuarios, grupos y roles tienen dos vistas, Lista y Paneles: anota la que se está viendo (``key`` en la
-    sesión: ``users_view``…) para volver a ella con :func:`last_view`."""
+    """Usuarios, grupos y roles tienen dos vistas, Lista y Paneles (Grupos, una tercera: Sin dar de alta): anota la
+    que se está viendo (``key`` en la sesión: ``users_view``…) para volver a ella con :func:`last_view`."""
     session[key] = view
 
 
 def last_view(key: str) -> str:
-    """La última vista anotada con :func:`use_view` (``list`` o ``panel``); ``list`` si no hay ninguna."""
+    """La última vista anotada con :func:`use_view` (una de :data:`VIEWS`); ``list`` si no hay ninguna."""
     view = session.get(key)
     return view if view in VIEWS else "list"

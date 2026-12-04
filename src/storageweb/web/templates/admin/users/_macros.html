@@ -64,7 +64,7 @@
       <label class="sr-only" for="add-group-{{ user['uid'] }}">{{ _("Add to a group") }}</label>
       <select name="group_uid" id="add-group-{{ user['uid'] }}" required>
         <option value="">{{ _("Add to a group…") }}</option>
-        {% for gr in addable_groups %}<option value="{{ gr['uid'] }}">{{ (gr|group_label) }} ({{ gr['name'] }})</option>{% endfor %}
+        {% for gr in addable_groups %}<option value="{{ gr['uid'] }}">{{ gr|group_label }}</option>{% endfor %}
       </select>
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
     </form>
@@ -80,7 +80,7 @@
     {% for m in memberships %}
       <tr{% if not m['enabled'] %} class="row-disabled"{% endif %}>
         <td class="name"><a class="user-cell" href="{{ url_for('groups.edit', group_uid=m['uid']) }}">{{ group_avatar(m) }}
-          <span><strong>{{ m|group_label }}</strong><span class="muted small">{{ m['name'] }}{% if not m['enabled'] %} · {{ _("disabled: it gives nothing") }}{% endif %}</span></span></a></td>
+          <span><strong>{{ m|group_label }}</strong>{% if not m['enabled'] %}<span class="muted small">{{ _("disabled: it gives nothing") }}</span>{% endif %}</span></a></td>
         <td>{% if m['origin'] == 'role' %}<span class="membership"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("By the administrator role") }}</span>
             {% elif m['origin'] == 'sync' %}{% set prov = auth_method(m['source']) %}<span class="membership membership-sync">{% if prov and prov.icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg>{% endif %}{{ _("Synchronized from %(source)s", source=SOURCE_LABELS[m['source']]) }}</span>
             {% else %}<span class="badge">{{ _("Manual") }}</span>{% endif %}</td>

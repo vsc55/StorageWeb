@@ -2,28 +2,35 @@
 
 Modelo:
 
-* Un grupo tiene un ``name`` (lo que usan las carpetas compartidas), un ``label`` visible y un
-  origen: ``local`` (miembros a mano) o un método de inicio de sesión que trae grupos
-  (``AuthMethod.external_groups``: Entra ID con Object ID o App Role, PAM con el grupo del sistema…).
+* Un grupo se nombra por su ``uid`` (lo que guardan las carpetas compartidas, las cuotas por grupo, la lista
+  efectiva de cada persona y config.json; ADR 0023), tiene un ``label`` visible que se puede cambiar y un origen:
+  ``local`` (miembros a mano) o un método de inicio de sesión que trae grupos (``AuthMethod.external_groups``:
+  Entra ID con Object ID o App Role, PAM con el grupo del sistema…). Uno que aún no está dado de alta se nombra por
+  su identificador externo (``detected``).
 * Las pertenencias son ``manual`` (las pone un admin) o ``sync`` (llegan al iniciar sesión). Al
   sincronizar solo se reemplazan las ``sync``.
-* El grupo de serie ``admins`` (``builtin``) no se borra ni se edita: sus miembros son los usuarios
-  con rol admin. Añadir o quitar a alguien cambia su rol; el control de acceso lo añade en tiempo de
+* El grupo de serie (``builtin``, uid fijo :data:`ADMINS_GROUP`) no se borra; de él solo se cambian el nombre
+  visible y la descripción: sus miembros son los usuarios con rol admin. Añadir o quitar a alguien cambia su rol; el control de acceso lo añade en tiempo de
   ejecución (``storage.available_roots``) para que nunca se desincronice del rol.
 * ``users.groups`` es la lista efectiva: ``users.external_groups`` (lo que dice el proveedor, para
-  que sigan funcionando las carpetas que referencian Object IDs) más los nombres de sus grupos.
+  que sigan funcionando las carpetas que referencian Object IDs) más los uid de sus grupos.
+
+Es **la única puerta** a los datos de los grupos (tabla ``groups`` y ``user_groups``): nada fuera de ``db/`` y de este
+módulo importa ``db/repositories/groups`` (lo vigila ``tests/unit/test_data_doors.py``). Y también a los grupos de los
+directorios de los proveedores (Entra ID…): buscarlos, sus nombres y detalles, y los roles de la aplicación que mandan
+junto a ellos (:func:`directories` y siguientes), así la web y la CLI no hablan con un proveedor por su cuenta.
 """
 from __future__ import annotations
 
 import copy
-import re
-import unicodedata
 from sqlite3 import Connection
 from typing import Iterable
 
 from .. import providers
 from ..db.connection import write_lock
+from ..db.repositories import catalog
 from ..db.repositories import groups as repo
+from .. import uids
 from . import people
 from ..i18n import _, _l
 from .permissions import ADMIN, USER
@@ -44,9 +51,8 @@ def group_sources() -> list[str]:
 
 def group_source_labels() -> dict[str, str]:
     return {LOCAL: str(_l("Local")), **{m.key: str(m.label) for m in providers.methods() if m.external_groups}}
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._@+-]{0,127}$")
 ACCESS_LEVELS = ("none", "read", "write")
-ADMINS_GROUP = "admins"
+ADMINS_GROUP = uids.GROUP_ADMINS         # el uid fijo del grupo de serie (uids.py)
 
 
 class GroupError(UserError):
@@ -78,12 +84,22 @@ members_of = members   # para clone_group, que tiene un parámetro «members»
 
 def memberships(conn: Connection, user) -> list[dict]:
     """Grupos del usuario con el origen de cada pertenencia (``manual``, ``sync`` o ``role``)."""
-    rows = [dict(r) for r in repo.memberships(conn, user["id"])]
-    if user["role"] == ADMIN:
-        admins = repo.get_builtin(conn, ADMINS_GROUP)
-        if admins is not None:
-            rows.insert(0, {**dict(admins), "origin": "role"})
-    return rows
+    return memberships_of(conn, [user])[user["id"]]
+
+
+def memberships_of(conn: Connection, users) -> dict[int, list[dict]]:
+    """Lo de :func:`memberships` para varios usuarios a la vez (una lista de personas): ``{id: [grupos]}``, con dos
+    consultas en total (sus pertenencias y, si hay algún administrador, el grupo de serie), nunca una por persona."""
+    users = list(users)
+    out: dict[int, list[dict]] = {u["id"]: [] for u in users}
+    for row in repo.memberships_of(conn, out):
+        out[row["user_id"]].append({k: row[k] for k in row.keys() if k != "user_id"})
+    admins = repo.get_builtin(conn) if any(u["role"] == ADMIN for u in users) else None
+    if admins is not None:
+        for u in users:
+            if u["role"] == ADMIN:
+                out[u["id"]].insert(0, {**dict(admins), "origin": "role"})
+    return out
 
 
 NOT_YOURSELF = _l("You cannot remove the administrator role from yourself.")
@@ -104,8 +120,8 @@ def _guard_admin_removal(conn: Connection, user, actor) -> None:
 
 def refs(rows) -> set[str]:
     """Cómo se puede nombrar a estos grupos en una lista de grupos (la de una carpeta compartida, los del proveedor
-    de una persona): su nombre y, si lo tienen, su identificador externo."""
-    return {g["name"] for g in rows} | {g["external_id"] for g in rows if g["external_id"]}
+    de una persona): su uid y, si lo tienen, su identificador externo."""
+    return {g["uid"] for g in rows} | {g["external_id"] for g in rows if g["external_id"]}
 
 
 split = csv_names
@@ -115,11 +131,11 @@ _clean = clean_names
 # --------------------------------------------------------------------------- lista efectiva
 
 def refresh_user(conn: Connection, user_id: int) -> None:
-    """Recalcula ``users.groups`` = grupos del proveedor + nombres de sus grupos, sin los desactivados."""
+    """Recalcula ``users.groups`` = grupos del proveedor + uid de sus grupos, sin los desactivados."""
     user = people.get_by_id(conn, user_id)
     if user is None:
         return
-    effective = (split(user["external_groups"]) | repo.member_names(conn, user_id)) - repo.disabled_refs(conn)
+    effective = (split(user["external_groups"]) | repo.member_uids(conn, user_id)) - repo.disabled_refs(conn)
     people.update(conn, user_id, groups=sorted(effective))
 
 
@@ -172,16 +188,12 @@ def _validate(conn: Connection, *, label: str, source: str, external_id: str | N
     return external_id
 
 
-def create_group(conn: Connection, *, name: str, label: str = "", description: str = "",
-                 source: str = LOCAL, external_id: str | None = None) -> int:
-    name = (name or "").strip().lower()
-    if not NAME_RE.match(name):
-        raise GroupError(_("Invalid group identifier (lowercase letters, digits and . _ @ + -)."))
-    if repo.get_by_name(conn, name) is not None:
-        raise GroupError(_("A group with that identifier already exists."))
-    label = (label or "").strip() or name
+def create_group(conn: Connection, *, label: str = "", description: str = "", source: str = LOCAL,
+                 external_id: str | None = None) -> int:
+    """Da de alta un grupo: su uid lo da StorageWeb (nuevo cada vez: uno nuevo nunca hereda nada de uno borrado)."""
+    label = (label or "").strip()[:200]
     external_id = _validate(conn, label=label, source=source, external_id=external_id)
-    gid = repo.create(conn, name=name, label=label, description=(description or "").strip(), source=source,
+    gid = repo.create(conn, label=label, description=(description or "").strip(), source=source,
                       external_id=external_id)
     _resync(conn, [], source)
     return gid
@@ -189,7 +201,7 @@ def create_group(conn: Connection, *, name: str, label: str = "", description: s
 
 def update_builtin(conn: Connection, group, *, label: str, description: str) -> None:
     """Del grupo de serie solo se cambian el nombre visible y la descripción (vacíos: los de serie, traducidos); su
-    identificador, el rol que da y que no se puede borrar son fijos."""
+    uid, el rol que da y que no se puede borrar son fijos."""
     repo.update(conn, group["id"], label=(label or "").strip()[:200], description=(description or "").strip()[:500])
 
 
@@ -204,8 +216,7 @@ def update_group(conn: Connection, group, *, label: str, description: str, sourc
                 external_id=external_id)
     if source != group["source"] or external_id != group["external_id"]:
         # Las pertenencias sincronizadas del origen anterior ya no valen
-        conn.execute("DELETE FROM user_groups WHERE group_id = ? AND origin = 'sync'", (group["id"],))
-        conn.commit()
+        repo.drop_sync_members(conn, group["id"])
         _resync(conn, before, source)
 
 
@@ -243,12 +254,11 @@ def set_enabled(conn: Connection, group, enabled: bool) -> bool:
     return True
 
 
-def clone_group(conn: Connection, original, *, name: str, label: str, description: str = "",
-                members: bool = True) -> int:
+def clone_group(conn: Connection, original, *, label: str, description: str = "", members: bool = True) -> int:
     """Un grupo local nuevo a partir de otro (también de uno de un proveedor o del de serie): sus miembros pasan a ser
     manuales (los del de serie, quienes tienen el rol Administrador; la copia no da ese rol). El rol, la cuota y el
     acceso a carpetas los copia quien llama (son ajustes)."""
-    gid = create_group(conn, name=name, label=label, description=description, source=LOCAL)
+    gid = create_group(conn, label=label, description=description, source=LOCAL)
     if members:
         for member in members_of(conn, original):
             repo.add_member(conn, member["id"], gid, "manual")
@@ -260,7 +270,9 @@ def delete_group(conn: Connection, group) -> None:
     if group["builtin"]:
         raise GroupError(_("This group comes with StorageWeb and cannot be deleted."))
     affected = repo.member_ids(conn, group["id"])
-    repo.delete(conn, group["id"])
+    repo.delete(conn, group["id"])            # también su acceso a las carpetas guardadas desde la web
+    catalog.bump_all(conn, None)              # los ajustes en memoria se recalculan (las carpetas cambiaron)
+    conn.commit()
     for uid in affected:
         refresh_user(conn, uid)
 
@@ -290,18 +302,36 @@ def remove_member(conn: Connection, group, user, actor=None) -> None:
     sync_user(conn, people.get_by_id(conn, user["id"]))  # si también le corresponde por el proveedor, vuelve como 'sync'
 
 
+def names_of(conn: Connection, refs: Iterable[str]) -> list[str]:
+    """Cómo enseñar una lista de grupos tal como se guarda (uid, o el identificador externo de uno del proveedor): el
+    nombre visible de los dados de alta y el identificador de los demás, en el mismo orden."""
+    known: dict[str, str] = {}
+    for row in repo.list_all(conn):
+        known[row["uid"]] = label(row)
+        if row["external_id"]:
+            known.setdefault(row["external_id"].lower(), label(row))
+    return [known.get(str(ref).lower(), ref) for ref in refs]
+
+
+def find(conn: Connection, ref: str):
+    """El grupo que se escribe en una lista (la CLI, el alta de una persona): por su uid o por su nombre visible."""
+    ref = (ref or "").strip()
+    return repo.get_by_uid(conn, ref.lower()) or (repo.get_by_label(conn, ref) if ref else None)
+
+
 def set_manual_groups(conn: Connection, user_id: int, names: Iterable[str], create_missing: bool = True) -> None:
-    """Deja como pertenencias manuales exactamente ``names`` (crea los grupos locales que falten)."""
+    """Deja como pertenencias manuales exactamente ``names`` (uid o nombres visibles; crea como grupos locales los
+    que falten)."""
     wanted = []
-    for name in _clean(names):
-        group = repo.get_by_name(conn, name)
+    for name in [n.strip() for n in names if n and n.strip()]:
+        group = find(conn, name)
         if group is not None and group["builtin"]:
             raise GroupError(_("The group %(name)s is given by the administrator role; change the role instead.",
                                name=repr(name)))
         if group is None:
             if not create_missing:
                 raise GroupError(_("The group %(name)s does not exist.", name=repr(name)))
-            group = repo.get_by_id(conn, create_group(conn, name=name))
+            group = repo.get_by_id(conn, create_group(conn, label=name))
         wanted.append(group["id"])
     for row in repo.memberships(conn, user_id):
         if row["origin"] == "manual" and row["id"] not in wanted and not row["builtin"]:
@@ -316,7 +346,7 @@ def set_manual_groups(conn: Connection, user_id: int, names: Iterable[str], crea
 def detected(conn: Connection, shares: list[dict]) -> list[dict]:
     """Grupos que llegan del proveedor o que usan las carpetas pero no están dados de alta."""
     registered = repo.list_all(conn)
-    names = {g["name"] for g in registered}
+    names = {g["uid"] for g in registered}
     externals = {(g["source"], g["external_id"]) for g in registered if g["external_id"]}
     known_ids = {g["external_id"] for g in registered if g["external_id"]}
     external = external_sources()
@@ -350,25 +380,8 @@ def refresh_details(conn: Connection, source: str, details: dict[str, dict]) -> 
         description = (info.get("description") or "").strip()[:500]
         if (label, description) != (group["label"], group["description"] or ""):
             repo.update(conn, group["id"], label=label, description=description)
-            changed.append(group["name"])
+            changed.append(group["uid"])
     return changed
-
-
-def suggest_name(conn: Connection, *candidates: str | None) -> str:
-    """Identificador libre a partir del primer texto que sirva: «Permitir Instalación» → ``permitir-instalacion``
-    (sin tildes, en minúsculas, lo demás como guiones); si ya existe, ``-2``, ``-3``…"""
-    base = ""
-    for text in candidates:
-        plain = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
-        base = re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9._@+-]+", "-", plain)).strip("-._@+")[:120].rstrip("-._@+")
-        if base:
-            break
-    base = base or "group"
-    name, n = base, 1
-    while repo.get_by_name(conn, name) is not None:
-        n += 1
-        name = f"{base}-{n}"
-    return name
 
 
 def register_external(conn: Connection, *, source: str, external_id: str, info: dict | None = None) -> int:
@@ -381,8 +394,8 @@ def register_external(conn: Connection, *, source: str, external_id: str, info: 
         refresh_details(conn, source, {existing["external_id"]: info} if info else {})
         return existing["id"]
     label = (info.get("name") or "").strip() or external_id
-    return create_group(conn, name=suggest_name(conn, info.get("name"), external_id), label=label[:200],
-                        description=(info.get("description") or "")[:500], source=source, external_id=external_id)
+    return create_group(conn, label=label[:200], description=(info.get("description") or "")[:500], source=source,
+                        external_id=external_id)
 
 
 # --------------------------------------------------------------------------- carpetas compartidas
@@ -392,7 +405,7 @@ def is_member_by_role(user) -> bool:
 
 
 def _refs(group) -> set[str]:
-    refs = {group["name"]}
+    refs = {group["uid"]}
     if group["external_id"]:
         refs.add(group["external_id"])
     return refs
@@ -434,9 +447,101 @@ def apply_access(shares: list[dict], group, share_name: str, level: str) -> list
         current = [g for g in share["groups"] if g not in refs]
         read_only = [g for g in share.get("read_only_groups", []) if g not in refs]
         if level != "none":
-            current.append(group["name"])
+            current.append(group["uid"])
             if level == "read" and not share["read_only"]:
-                read_only.append(group["name"])
+                read_only.append(group["uid"])
         share["groups"] = current
         share["read_only_groups"] = read_only
     return result
+
+
+
+# --------------------------------------------------------------------------- leer grupos (la fila entera o None)
+
+get_by_id = repo.get_by_id                  # por su id (la clave de dentro)
+get_by_uid = repo.get_by_uid                # por su uid (el de las direcciones y la API)
+get_by_external = repo.get_by_external      # por su proveedor y su id en él (Entra ID: Object ID)
+list_all = repo.list_all                    # todos, con sus miembros, búsqueda y filtros
+
+
+# --------------------------------------------------------------------------- los directorios de los proveedores
+
+def directories(cfg: dict, only: str | None = None):
+    """(método, directorio) de los métodos de inicio de sesión que tienen directorio de grupos (Entra ID…)."""
+    for method in providers.methods():
+        if only and method.key != only:
+            continue
+        found = method.directory(method.section(cfg))
+        if found is not None:
+            yield method, found
+
+
+def directory_lookup(cfg: dict, ids, only: str | None = None) -> dict[str, tuple[str, str]]:
+    """``{id: (método, nombre)}`` de los grupos externos que el directorio de su proveedor sabe nombrar."""
+    ids = list(ids)
+    found: dict[str, tuple[str, str]] = {}
+    for method, directory in directories(cfg, only):
+        for ref, name in directory.names_for([i for i in ids if i not in found]).items():
+            found[ref] = (method.key, name)
+    return found
+
+
+def has_directories(cfg: dict) -> bool:
+    """Si algún proveedor tiene directorio de grupos en el que buscar (Entra ID configurado…)."""
+    return any(True for _ in directories(cfg))
+
+
+def search_directories(cfg: dict, text: str) -> tuple[list[dict], bool]:
+    """Los grupos de los directorios de los proveedores (Entra ID…) que coinciden con ``text``: ``(grupos, se pudo
+    leer)``; cada uno con ``id``, ``name`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
+    found, readable = [], True
+    for method, directory in directories(cfg):
+        got = directory.search(text)
+        if got is None:
+            readable = False
+            continue
+        found += [{**g, "method": str(method.label)} for g in got]
+    return found, readable
+
+
+def directory_details(cfg: dict, ids, only: str | None = None) -> dict[str, dict]:
+    """``{id: {"name", "description"}}`` de los grupos externos que conoce el directorio de su proveedor."""
+    ids = list(ids)
+    found: dict[str, dict] = {}
+    for _method, directory in directories(cfg, only):
+        found.update({ref: info for ref, info in directory.details([i for i in ids if i not in found]).items()
+                      if ref not in found})
+    return found
+
+
+def directory_names(cfg: dict, ids, only: str | None = None) -> dict[str, str]:
+    """Nombres legibles de grupos externos (Object IDs de Entra ID…); vacío si no se pueden leer."""
+    return {ref: name for ref, (_key, name) in directory_lookup(cfg, ids, only).items()}
+
+
+def provider_roles(cfg: dict, refs, source: str) -> tuple[list[str], list[dict]]:
+    """Separa, de lo que el proveedor ``source`` manda junto a los grupos (``refs``, sin dar de alta), los roles de la
+    aplicación (Entra ID: App Roles): ``(grupos, roles)``, cada rol ``{"value", "name", "role"}`` (su nombre si se puede
+    leer; ``role``: el rol de StorageWeb que da por el mapeo de roles del método, o "")."""
+    refs = list(refs)
+    for method, directory in directories(cfg, source):
+        values = [r for r in refs if directory.is_role(r)]
+        if not values:
+            return refs, []
+        known = {str(r["value"]).lower(): r["name"] for r in directory.roles() or []}
+        mappings = {str(k).strip().lower(): v for k, v in (method.section(cfg).get("role_mappings") or {}).items()}
+        return ([r for r in refs if r not in values],
+                [{"value": v, "name": known.get(v.lower(), ""), "role": mappings.get(v.lower(), "")} for v in values])
+    return refs, []
+
+
+def split_detected(cfg: dict, detected: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Los grupos detectados (:func:`detected`) en dos: los grupos y los roles de la aplicación que su proveedor manda
+    junto a ellos (:func:`provider_roles`: con ``name`` y ``role``), en el mismo orden."""
+    roles: dict[str, dict] = {}
+    for source in {d["source"] for d in detected if d["source"]}:
+        _plain, found = provider_roles(cfg, [d["id"] for d in detected if d["source"] == source], source)
+        roles.update({r["value"]: r for r in found})
+    return ([d for d in detected if d["id"] not in roles],
+            [{**d, "name": roles[d["id"]]["name"], "role": roles[d["id"]]["role"]}
+             for d in detected if d["id"] in roles])

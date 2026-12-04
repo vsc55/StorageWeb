@@ -71,5 +71,5 @@ def clear_groups(conn: Connection, key: str) -> int:
 
 
 def group_roles(conn: Connection) -> dict[str, str]:
-    """``{nombre del grupo en minúsculas: rol}`` de los grupos que dan un rol a sus miembros."""
-    return {str(name).lower(): role for name, role in conn.execute("SELECT name, role FROM groups WHERE role IS NOT NULL")}
+    """``{uid del grupo: rol}`` de los grupos que dan un rol a sus miembros (``users.groups`` lleva esos uid)."""
+    return {uid: role for uid, role in conn.execute("SELECT uid, role FROM groups WHERE role IS NOT NULL")}

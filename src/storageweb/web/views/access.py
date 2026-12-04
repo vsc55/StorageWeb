@@ -13,14 +13,12 @@ from ...core import people as people_core
 from ...core import quota, storage
 from ...core import shares as share_core
 from ...core import trash as trash_core
-from ...db.repositories import groups as group_repo
 from ...i18n import _, _l, format_size, ngettext
 from ...text import fold, initials
 from ..context import get_db, runtime, settings
 from ..guards import admin_required, audit_event
 from .. import search
 from ..forms import MAX_QUERY
-from .groups import directory_lookup, has_directories, search_directories
 from .settings.common import save_partial
 from ...settings.layers import CONFIG_ORIGINS
 
@@ -36,16 +34,16 @@ def _shares() -> list[dict]:
 
 def _directory() -> dict:
     """Nombres visibles de grupos y usuarios para las entradas de acceso y las sugerencias."""
-    rows = group_repo.list_all(get_db())
+    rows = group_core.list_all(get_db())
     groups: dict[str, dict] = {}
     for row in rows:
         info = {"label": group_core.label(row), "source": row["source"], "members": row["members"],
                 "enabled": bool(row["enabled"])}
-        groups[row["name"]] = info
+        groups[row["uid"]] = info
         if row["external_id"]:
             groups[row["external_id"].lower()] = info
     refs = {ref for s in _shares() for ref in s["groups"] if ref not in groups}
-    for ref, (source, name) in directory_lookup(sorted(refs)).items():
+    for ref, (source, name) in group_core.directory_lookup(settings(), sorted(refs)).items():
         groups[ref] = {"label": name, "source": source, "members": None}
     every = people_core.list_all(get_db())
     people = {u["username"].lower(): people_core.shown_name(u) for u in every}
@@ -161,7 +159,7 @@ def _render_folder(share: dict, original: str | None, status: int = 200, error: 
     return render_template("admin/access/folder.html", share=share, original=original, title=title,
                            cfg_quota_enforce=settings()["storage"]["quota_enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
-                           has_directory=has_directories(),
+                           has_directory=group_core.has_directories(settings()),
                            error=error,
                            exists=location_core.local_exists(share.get("location", ""), share.get("path", "")),
                            where=location_core.where(settings(), share.get("location", ""), share.get("path", "")),
@@ -241,23 +239,23 @@ def candidates():
     if data.get("scope") == "directory":
         if len(query) < 2:
             return jsonify(groups=[], readable=True)
-        known = {(row["external_id"] or "").lower() for row in group_repo.list_all(get_db())}
-        found, readable = search_directories(text)
+        known = {(row["external_id"] or "").lower() for row in group_core.list_all(get_db())}
+        found, readable = group_core.search_directories(settings(), text)
         return jsonify(readable=readable, groups=[
             {"ref": str(g["id"]).lower(), "label": g.get("name") or str(g["id"]), "initials": initials(g.get("name") or "?"),
              "sub": _("%(method)s group · not in StorageWeb yet", method=g["method"])}
             for g in found if str(g["id"]).lower() not in known][:LIMIT])
     groups = []
-    for row in group_repo.list_all(get_db()):
+    for row in group_core.list_all(get_db()):
         label = group_core.label(row)
-        if not _matches(query, label, row["name"], row["description"], row["external_id"]):
+        if not _matches(query, label, row["description"], row["external_id"]):
             continue
         detail = [ngettext("%(num)s member", "%(num)s members", row["members"] or 0)]
         if row["source"] != "local":
             detail.append(str(group_core.group_source_labels().get(row["source"], row["source"])))
         if not row["enabled"]:
             detail.append(str(_("disabled: it gives no access")))
-        groups.append({"ref": row["name"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
+        groups.append({"ref": row["uid"], "label": label, "initials": initials(label), "enabled": bool(row["enabled"]),
                        "sub": " · ".join(detail), "members": row["members"]})
     people = [{**people_core.choice(user), "ref": user["username"].lower()}
               for user in people_core.search(get_db(), text)]

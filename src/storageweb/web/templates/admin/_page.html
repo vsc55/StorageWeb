@@ -52,3 +52,15 @@
 {% macro location_options(locations, selected) -%}
 {% for loc in locations %}<option value="{{ loc.uid }}" {% if selected == loc.uid %}selected{% endif %}>{{ loc.label }} · {{ location_type(loc.type).short_label }}</option>{% endfor %}
 {%- endmacro %}
+
+{# La barra de guardar de una ficha (la de una persona): sus campos van repartidos por pestañas con form="<id>"
+   (junto a botones inmediatos de otros formularios) y el formulario está oculto (form[data-record]). Sale solo si algo
+   cambió (admin/forms.js); va justo después de las pestañas (.js-tabs), que la meten en su columna #}
+{% macro record_save_bar(form_id) -%}
+<div class="save-bar is-idle" data-record-save="{{ form_id }}">
+  <span class="small" data-record-save-status>{{ _("Unsaved changes") }}</span>
+  <span class="toolbar-spacer"></span>
+  <button class="btn btn-ghost" type="reset" form="{{ form_id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Discard") }}</button>
+  <button class="btn btn-primary" type="submit" form="{{ form_id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
+</div>
+{%- endmacro %}

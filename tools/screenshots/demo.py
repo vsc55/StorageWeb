@@ -403,7 +403,6 @@ def build(base: Path, port: int) -> Path:
     from storageweb.core import groups as group_core
     from storageweb.core import ipban, tokens
     from storageweb.db.repositories import audit, sessions, users
-    from storageweb.db.repositories import groups as group_repo
     from storageweb.settings import store
     from storageweb.web.context import get_db
     from werkzeug.security import generate_password_hash
@@ -430,7 +429,8 @@ def build(base: Path, port: int) -> Path:
     for user in ("luis.martin", "elena.navarro", "carlos.diaz"):
         _file(homes / user / "Notas.txt", 3 * KB, 7)
 
-    # Sin «users» una carpeta está abierta a todos (como en config.json): las de grupos llevan users=[]
+    # Sin «users» una carpeta está abierta a todos (como en config.json): las de grupos llevan users=[]. Los grupos se
+    # escriben aquí por su clave de GROUPS y se cambian por su uid al crearlos
     share = lambda name, label, **kw: {"name": name, "label": label, "path": f"{shown}/shares/{name}", **kw}  # noqa: E731
     doc = {
         "app_name": "StorageWeb", "default_locale": "es",
@@ -490,15 +490,21 @@ def build(base: Path, port: int) -> Path:
             users.update(conn, uid, locale="es", theme="system", last_login=_ago(hours=len(ids) * 7 + 1),
                          **({"quota_mb": quota} if quota else {}))
             ids[username] = uid
+        group_uids = {}  # los grupos se nombran por su uid (ADR 0023): las carpetas y las cuotas, abajo, lo usan
         for name, label, description, source, external, members in GROUPS:
-            gid = group_core.create_group(conn, name=name, label=label, description=description, source=source,
+            gid = group_core.create_group(conn, label=label, description=description, source=source,
                                           external_id=external)
-            group = group_repo.get_by_id(conn, gid)
+            group = group_core.get_by_id(conn, gid)
+            group_uids[name] = group["uid"]
             for member in members:
                 if source == "local":
                     group_core.add_member(conn, group, users.get_by_id(conn, ids[member]))
                 else:  # los de Entra ID llegan con el inicio de sesión, como en la realidad
                     group_core.sync_external(conn, ids[member], source, [external])
+        for item in entities["shares"]:
+            for key in ("groups", "read_only_groups"):
+                item[key] = [group_uids.get(g, g) for g in item.get(key, [])]
+        entities["group_quotas"] = {group_uids[g]: mb for g, mb in entities["group_quotas"].items()}
         store.apply_entities(conn, "default", store.read_entities(conn, "default"), entities, "demo")
 
         for username, agent, ip, hours in (("luis.martin", "Firefox en Windows", "192.0.2.41", 1),

@@ -1,7 +1,7 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields with context %}
 {% from "admin/users/_macros.html" import user_head, head_actions, user_groups, access_list, activity_list, favorites_list, signin_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
-{% from "admin/_page.html" import danger_zone, danger_row with context %}
+{% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
 {% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% if user %}
@@ -19,7 +19,7 @@
 {% set from_provider = auth_method(user['source']) and auth_method(user['source']).profile_from_provider %}
 {% set is_sso = auth_method(user['source']) and auth_method(user['source']).sso %}
 {% set stores_pw = auth_method(user['source']) and auth_method(user['source']).stores_password %}
-<form id="user-form" method="post" hidden>
+<form id="user-form" method="post" hidden data-record>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 
@@ -115,12 +115,7 @@
 </fieldset>
 </div>
 
-  <div class="save-bar is-idle" data-user-save>
-    <span class="small" data-user-save-status>{{ _("Unsaved changes") }}</span>
-    <span class="toolbar-spacer"></span>
-    <button class="btn btn-ghost" type="reset" form="user-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Discard") }}</button>
-    <button class="btn btn-primary" type="submit" form="user-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
-  </div>
+  {{ record_save_bar('user-form') }}
 
 {% else %}
 {# Alta: no hay nada inmediato todavía, así que un formulario normal, en el orden en que se piensa una cuenta nueva #}

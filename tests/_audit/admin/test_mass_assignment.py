@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from storageweb import create_app
+from storageweb import create_app, uids
 from tests._audit.admin.conftest import bearer, diff, snapshot
 from tests.helpers import add_user, api_token, get_user
 
@@ -63,15 +63,17 @@ def test_user_patch_role_only_existing(api, role):
 
 
 def test_groups_never_get_admin_role_or_builtin(api):
-    resp = api("POST", "/groups", {"name": "equipo", "role": "admin", "builtin": True, "uid": "x", "id": 1})
+    resp = api("POST", "/groups", {"label": "equipo", "role": "admin", "builtin": True,
+                                   "uid": uids.GROUP_ADMINS, "id": 1})
     rows = api("GET", "/groups").get_json()["groups"]
-    eq = next(g for g in rows if g["name"] == "equipo")
+    eq = next(g for g in rows if g["label"] == "equipo")
+    assert eq["uid"] != uids.GROUP_ADMINS                       # el uid lo pone StorageWeb, nunca el que se mande
     assert eq["role"] is None and eq["builtin"] is False, resp.get_data(as_text=True)
     for role in ("admin", "ADMIN", "Admin", " admin "):
-        r = api("PATCH", f"/groups/{eq['uid']}", {"role": role, "builtin": True, "name": "admins"})
+        r = api("PATCH", f"/groups/{eq['uid']}", {"role": role, "builtin": True, "uid": uids.GROUP_ADMINS})
         assert r.status_code == 400, (role, r.status_code)
     row = api("GET", f"/groups/{eq['uid']}").get_json()
-    assert row["role"] is None and row["builtin"] is False and row["name"] == "equipo"
+    assert row["role"] is None and row["builtin"] is False and row["uid"] == eq["uid"]
     admins = next(g for g in rows if g["builtin"])
     assert api("PATCH", f"/groups/{admins['uid']}", {"role": "user"}).status_code == 400
 

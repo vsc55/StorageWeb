@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .. import providers
-from ..core import locations, people, storage
+from ..core import groups as group_core, locations, people, storage
 from ..db.repositories import audit
 from ..i18n import _, _l
 from .common import command
@@ -47,7 +47,7 @@ def cmd_check_config(cfg, conn, args):
         state = _("remote") if exists is None else _("OK") if exists else _("MISSING")
         rows.append((_("Share"), f"{s['name']:<15} {locations.where(cfg, s['location'], s['path'])} [{state}] "
                                  f"ro={s['read_only']} "
-                                 f"users={s['users']} groups={s['groups']}"))
+                                 f"users={s['users']} groups={group_core.names_of(conn, s['groups'])}"))
     width = max(len(label) for label, _value in rows) + 2
     for label, value in rows:
         print(f"{label + ':':<{width}}{value}")

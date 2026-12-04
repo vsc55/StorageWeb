@@ -139,7 +139,7 @@ test("ficha de usuario: la barra de guardar sale al cambiar algo y se va al desc
   const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
   assert.ok(href, "hay un enlace a una ficha");
   await page.go(`${BASE}${href}`);
-  const bar = "document.querySelector('[data-user-save]')";
+  const bar = "document.querySelector('[data-record-save=\"user-form\"]')";
   assert.ok(await page.evaluate(`${bar}.classList.contains('is-idle')`), "sin cambios, sin barra");
   await page.evaluate(`(() => { const s = document.querySelector('select[name=role][form=user-form]');
     s.value = s.value === 'admin' ? 'user' : 'admin'; s.dispatchEvent(new Event('change', {bubbles: true})); })()`);
@@ -894,9 +894,31 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   await page.evaluate(`(async () => {
     const csrf = document.querySelector('input[name=_csrf]').value;
     for (const name of ['ventas', 'compras']) {
-      await fetch('/admin/groups/new', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, name, label: name, source: 'local' }) });
+      await fetch('/admin/groups/new', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, label: name }) });
     }
   })()`);
+  // Nuevo grupo: «Añadir miembro» busca personas y la elegida pasa a la lista («Quitar»), sin crear nada aún; un clic
+  // en el buscador (que se queda con el foco) vuelve a abrirlo para añadir otra
+  await page.go(`${BASE}/admin/groups/new`);
+  // Crear sin nombre: no se envía y el campo queda marcado («Obligatorio.» debajo) hasta que se escribe
+  await page.evaluate("window.__noEnviado = true; document.querySelector('form.card button[type=submit]').click()");
+  await page.waitFor("!!document.querySelector('label.is-missing input[name=label]')");
+  assert.equal(await page.evaluate("document.querySelector('label.is-missing .field-missing').textContent"), "Obligatorio.");
+  assert.ok(await page.evaluate("window.__noEnviado === true"), "sin nombre no se envía");
+  await page.evaluate("const l = document.querySelector('input[name=label]'); l.value = 'Obra'; l.dispatchEvent(new Event('input', { bubbles: true }))");
+  await page.waitFor("!document.querySelector('label.is-missing')");
+  await page.evaluate("const i = document.querySelector('#new-group-member'); i.focus(); i.value = 'luis'; i.dispatchEvent(new Event('input', { bubbles: true }))");
+  await page.waitFor("!!document.querySelector('.combo-opt:not(.is-done)')");
+  await page.evaluate("document.querySelector('.combo-opt:not(.is-done)').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); document.querySelector('.combo-opt:not(.is-done)').click()");
+  await page.waitFor("document.querySelectorAll('.picked-member input[name=members]').length === 1");
+  assert.equal(await page.evaluate("document.querySelector('#new-group-member').value"), "", "el buscador queda vacío");
+  assert.ok(await page.evaluate("!document.querySelector('#new-group-member').name"), "lo escrito no se envía");
+  assert.ok(await page.evaluate("document.querySelector('.combo-menu').hidden"), "elegir cierra el desplegable");
+  await page.evaluate("document.querySelector('#new-group-member').click()");
+  await page.waitFor("!document.querySelector('.combo-menu').hidden && !!document.querySelector('.combo-opt')");
+  await page.evaluate("document.querySelector('.picked-member [data-unpick]').click()");
+  await page.waitFor("!document.querySelector('.picked-member')");
+
   await page.go(`${BASE}/admin/groups/panel`);
   await page.evaluate("window.__sinRecargar = true");
   await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('ventas')).click()");

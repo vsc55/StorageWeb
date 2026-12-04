@@ -10,7 +10,7 @@ from sqlite3 import Connection
 
 from ..connection import contains, now_iso
 from . import users
-from ... import audit_levels, changes, metrics, siem
+from ... import audit_levels, changes, metrics, siem, uids
 
 _log = logging.getLogger(__name__)
 
@@ -66,7 +66,9 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         return
     ts = now_iso()
     try:
-        if user_uid is None and username:
+        if user_uid is None and username in uids.ACTORS:          # «system», «cli»: su uid fijo (uids.py)
+            user_uid = uids.ACTORS[username]
+        elif user_uid is None and username:
             account = users.account_of(conn, username)
             user_uid = account["uid"] if account is not None else None
         if target_uid is None:

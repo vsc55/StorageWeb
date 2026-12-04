@@ -20,7 +20,6 @@ from __future__ import annotations
 from flask import abort, g, request, url_for
 
 from .....core import groups as group_core
-from .....db.repositories import groups as group_repo
 from .....core import people
 from .....i18n import _
 from .....settings.layers import CONFIG_ORIGINS, runtime_view
@@ -33,10 +32,10 @@ from .common import _flag, _page, _save, _user_or_404, _user_ref, admin_bp
 def _group(row) -> dict:
     """Un grupo para la API (``members``: cuántos, en las listas)."""
     keys = row.keys()
-    return {"uid": row["uid"], "name": row["name"], "label": row["label"], "description": row["description"],
+    return {"uid": row["uid"], "label": group_core.label(row), "description": group_core.description(row),
             "source": row["source"], "external_id": row["external_id"], "builtin": bool(row["builtin"]),
             "enabled": bool(row["enabled"]), "role": row["role"],
-            "home_quota_mb": (settings()["storage"].get("group_quotas") or {}).get(row["name"]),
+            "home_quota_mb": (settings()["storage"].get("group_quotas") or {}).get(row["uid"]),
             **({"members": row["members"]} if "members" in keys else {})}
 
 
@@ -47,7 +46,7 @@ def _member(m) -> dict:
 
 
 def _group_or_404(uid: str):
-    row = group_repo.get_by_uid(get_db(), uid)
+    row = group_core.get_by_uid(get_db(), uid)
     if row is None:
         abort(404, description=_("Group not found"))
     return row
@@ -70,13 +69,13 @@ def _set_role(row, role) -> None:
     except group_core.GroupError as exc:
         abort(400, description=exc.message)
     if changed:
-        audit_event("group_role_changed", row["name"], role or "-")
+        audit_event("group_role_changed", group_core.label(row), role or "-")
 
 
 @admin_bp.route("/groups")
 def groups_list():
     args = request.args
-    rows = group_repo.list_all(get_db(), args.get("q", "").strip(), source=args.get("source") or None,
+    rows = group_core.list_all(get_db(), args.get("q", "").strip(), source=args.get("source") or None,
                                status=args.get("status") or "all")
     page, total, offset = _page(list(rows))
     return {"total": total, "offset": offset, "groups": [_group(r) for r in page]}
@@ -86,19 +85,19 @@ def groups_list():
 def groups_create():
     data, conn = _json(), get_db()
     try:
-        group_id = group_core.create_group(conn, name=str(data.get("name") or ""), label=str(data.get("label") or ""),
+        group_id = group_core.create_group(conn, label=str(data.get("label") or ""),
                                            description=str(data.get("description") or ""),
                                            source=str(data.get("source") or group_core.LOCAL),
                                            external_id=data.get("external_id"))
     except group_core.GroupError as exc:
         abort(400, description=exc.message)
-    row = group_repo.get_by_id(conn, group_id)
-    audit_event("group_created", row["name"], f"{row['source']}:{row['external_id'] or ''}")
+    row = group_core.get_by_id(conn, group_id)
+    audit_event("group_created", group_core.label(row), f"{row['source']}:{row['external_id'] or ''}")
     if data.get("role"):
         _set_role(row, data["role"])
     if "home_quota_mb" in data:
-        _save_quota(row["name"], data["home_quota_mb"])
-    row = group_repo.get_by_id(conn, group_id)
+        _save_quota(row["uid"], data["home_quota_mb"])
+    row = group_core.get_by_id(conn, group_id)
     return _group(row), 201, {"Location": url_for("api_v1_admin.groups_get", uid=row["uid"])}
 
 
@@ -119,18 +118,18 @@ def groups_update(uid: str):
                                     description=str(data.get("description", row["description"]) or ""),
                                     source=str(data.get("source", row["source"])),
                                     external_id=data.get("external_id", row["external_id"]))
-            audit_event("group_updated", row["name"], f"{data.get('source', row['source'])}:"
+            audit_event("group_updated", group_core.label(row), f"{data.get('source', row['source'])}:"
                                                       f"{data.get('external_id', row['external_id']) or ''}")
         enabled = _flag(data, "enabled")
         if enabled is not None and group_core.set_enabled(conn, row, enabled):
-            audit_event("group_enabled" if enabled else "group_disabled", row["name"])
+            audit_event("group_enabled" if enabled else "group_disabled", group_core.label(row))
     except group_core.GroupError as exc:
         abort(400, description=exc.message)
     if "role" in data:
         _set_role(row, data["role"])
     if "home_quota_mb" in data:
-        _save_quota(row["name"], data["home_quota_mb"])
-    return _group(group_repo.get_by_id(conn, row["id"]))
+        _save_quota(row["uid"], data["home_quota_mb"])
+    return _group(group_core.get_by_id(conn, row["id"]))
 
 
 @admin_bp.route("/groups/<uid>", methods=["DELETE"])
@@ -142,10 +141,10 @@ def groups_delete(uid: str):
         abort(400, description=exc.message)
     try:
         from ....views.groups import _save_group_quota  # noqa: PLC0415
-        _save_group_quota(row["name"], "")     # su cuota ya no aplica a nadie
+        _save_group_quota(row["uid"], "")     # su cuota ya no aplica a nadie
     except group_core.GroupError:
         pass                                   # fijada en config.json: un grupo que no existe no da cuota a nadie
-    audit_event("group_deleted", row["name"])
+    audit_event("group_deleted", group_core.label(row))
     return "", 204
 
 
@@ -163,7 +162,7 @@ def groups_member_add(uid: str):
         group_core.add_member(get_db(), row, person)
     except group_core.GroupError as exc:
         abort(400, description=exc.message)
-    audit_event("group_member_added", row["name"], person["username"])
+    audit_event("group_member_added", group_core.label(row), person["username"])
     return {"members": [_member(m) for m in group_core.members(get_db(), row)]}, 201
 
 
@@ -175,7 +174,7 @@ def groups_member_remove(uid: str, user_uid: str):
         group_core.remove_member(get_db(), row, person, g.user)
     except group_core.GroupError as exc:
         abort(400, description=exc.message)
-    audit_event("group_member_removed", row["name"], person["username"])
+    audit_event("group_member_removed", group_core.label(row), person["username"])
     return "", 204
 
 
@@ -194,7 +193,7 @@ def groups_members_replace(uid: str):
         if user_id not in current:
             try:
                 group_core.add_member(get_db(), row, person)
-                audit_event("group_member_added", row["name"], person["username"])
+                audit_event("group_member_added", group_core.label(row), person["username"])
                 added.append(person["username"])
             except group_core.GroupError as exc:
                 errors.append({"user": person["username"], "error": exc.message})
@@ -203,7 +202,7 @@ def groups_members_replace(uid: str):
             person = people.get_by_id(get_db(), user_id)
             try:
                 group_core.remove_member(get_db(), row, person, g.user)
-                audit_event("group_member_removed", row["name"], person["username"])
+                audit_event("group_member_removed", group_core.label(row), person["username"])
                 removed.append(person["username"])
             except group_core.GroupError as exc:
                 errors.append({"user": person["username"], "error": exc.message})
@@ -231,7 +230,7 @@ def groups_access(uid: str):
             shares = group_core.apply_access(shares, row, name, str(level))
         except group_core.GroupError as exc:
             abort(400, description=exc.message)
-        changes.append(f"{row['name']}@{name}={level}")
+        changes.append(f"{group_core.label(row)}@{name}={level}")
     if changes:
         failed = _save({"storage": {"shares": shares}})
         if failed:

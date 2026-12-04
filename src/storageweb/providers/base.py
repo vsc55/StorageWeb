@@ -180,8 +180,6 @@ class AuthMethod:
     origins: tuple = ()
 
     # Textos de los grupos de este origen (Personas → Grupos)
-    group_hint: object = ""       # «Sincronizado en cada inicio de sesión desde…»
-    group_id_help: object = ""    # qué poner como identificador del grupo externo
 
     def section(self, cfg: dict) -> dict:
         return cfg["auth"][self.key]

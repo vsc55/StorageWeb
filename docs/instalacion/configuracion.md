@@ -109,20 +109,20 @@ La CLI usa `STORAGEWEB_LANG`, o `LC_ALL`/`LANG` (por ejemplo `STORAGEWEB_LANG=en
   "max_file_size_mb": 0,
   "shares": [
     {"name": "comun", "label": "Común", "path": "/srv/storageweb/shared", "users": ["*"]},
-    {"name": "rrhh", "label": "RR. HH.", "path": "/srv/rrhh", "groups": ["rrhh"]},
+    {"name": "rrhh", "label": "RR. HH.", "path": "/srv/rrhh", "groups": ["3f2c9a8e-5b1d-4e7a-9c0f-2a6b8d4e1c37"]},
     {"name": "manuales", "label": "Manuales", "path": "/srv/manuales", "read_only": true, "users": ["*"]}
   ]
 }
 ```
 
-El acceso se concede si el usuario aparece en `users` (`*` = todos) **o** pertenece a uno de los `groups`. Cada vía puede ser de solo lectura: `read_only_users` (usuarios de `users`, o `*`) y `read_only_groups` (grupos de `groups`). Se puede escribir si **alguna** de las vías por las que entra el usuario lo permite; `read_only: true` deja la carpeta en solo lectura para todos.
+El acceso se concede si el usuario aparece en `users` (`*` = todos) **o** pertenece a uno de los `groups`. Un grupo se escribe por su **identificador** (su uid, el que se copia en la cabecera de su ficha en *Personas → Grupos*; el de *Administradores* es siempre `00000000-0000-5000-8000-000000000001`), o por el identificador externo de uno que llega de un proveedor (Object ID o App Role de Entra ID, grupo del sistema con PAM) aunque no esté dado de alta. Cada vía puede ser de solo lectura: `read_only_users` (usuarios de `users`, o `*`) y `read_only_groups` (grupos de `groups`). Se puede escribir si **alguna** de las vías por las que entra el usuario lo permite; `read_only: true` deja la carpeta en solo lectura para todos.
 
 ```json
 {"name": "software", "path": "/srv/software", "users": ["*", "ana"], "read_only_users": ["*"],
- "groups": ["sistemas"]}
+ "groups": ["8d0e6b72-1f4a-4c39-a5d8-73e2b9c01f46"]}
 ```
 
-Aquí todos leen, y `ana` y el grupo `sistemas` además escriben. Las rutas deben existir y ser accesibles para el usuario del servicio, salvo que actives `create_shares`.
+Aquí todos leen, y `ana` y ese grupo (*Sistemas*, por ejemplo) además escriben. Las rutas deben existir y ser accesibles para el usuario del servicio, salvo que actives `create_shares`.
 
 ### Permisos del rol `user`
 

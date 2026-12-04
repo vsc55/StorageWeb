@@ -14,7 +14,7 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0008](0008-empaquetado.md) | Paquetes con wheel + venv y dependencias incluidas | Aceptada |
 | [0009](0009-usuario-de-servicio.md) | Un solo usuario de servicio para todos los archivos | Aceptada |
 | [0010](0010-internacionalizacion.md) | Internacionalización con gettext/Babel y textos fuente en inglés | Aceptada |
-| [0011](0011-grupos-gestionados.md) | Grupos gestionados con pertenencias manuales y sincronizadas | Aceptada |
+| [0011](0011-grupos-gestionados.md) | Grupos gestionados con pertenencias manuales y sincronizadas | Aceptada (nombrados por uid: 0023) |
 | [0012](0012-administracion-por-zonas.md) | Administración por zonas con Resumen y buscador | Aceptada |
 | [0013](0013-capas-de-configuracion.md) | Capas de configuración: web < config.json < entorno | Aceptada (el almacenamiento, sustituido por 0017) |
 | [0014](0014-almacenamiento-externo.md) | Almacenamiento externo: backends por raíz | Aceptada |
@@ -26,6 +26,7 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0020](0020-api-rest-versionada.md) | Una API REST versionada (`/api/v1`) para los programas, aparte de las rutas de la web | Aceptada |
 | [0021](0021-servicios-de-fuera-en-proveedores.md) | Los servicios de fuera, en proveedores, y un solo cliente HTTP | Aceptada |
 | [0022](0022-ubicaciones-con-uid.md) | Las ubicaciones se identifican por un uid, no por un nombre | Aceptada |
+| [0023](0023-grupos-por-uid.md) | Los grupos se nombran por su uid; lo de serie, con uid fijos de un rango reservado | Aceptada |
 
 ## Cómo proponer uno
 

@@ -25,33 +25,34 @@
 .member-add-input input[type="text"] { width: 280px; max-width: 50vw; min-height: calc(var(--control-h) - 2px);
   padding-left: 32px; border: 0; border-radius: 0 var(--radius) var(--radius) 0; background: transparent; }
 .member-add-input input[type="text"]:focus-visible { outline: none; }
-/* Grupos sin dar de alta: una línea plegada; abierta, una tabla compacta con su propio scroll */
-.detected { margin-top: 14px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); }
-.detected > summary { display: flex; align-items: center; gap: 8px; padding: 8px 14px; cursor: pointer; min-width: 0;
-                      list-style: none; font-size: 14px; }
-.detected > summary::-webkit-details-marker { display: none; }
-.detected > summary::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border: solid var(--muted);
-                             border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
-.detected[open] > summary::after { transform: rotate(-135deg); }
-.detected > summary .icon { color: var(--pending); flex: none; }
-.detected > summary strong { flex: none; }
-.detected-hint { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.detected-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.detected-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* Grupos → Sin dar de alta (su propia vista): qué son y «Dar de alta todos» encima de una tabla compacta */
+.detected-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+                 margin-bottom: 10px; }
 .detected-head p { margin: 0; }
 .detected-head .inline { margin-left: auto; }
-/* Sin JavaScript, 240 px; con él, hasta el final de la ventana (common.js: data-fit-window) */
-.detected-scroll { max-height: 240px; overflow-y: auto; }
 .detected-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .detected-table td, .detected-table th { padding-top: 5px; padding-bottom: 5px; }
 .detected-table code { word-break: break-all; }
-.source-cards { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.source-cards legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
-.source-card { flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line);
-               border-radius: 10px; cursor: pointer; color: var(--fg); }
-.source-card > span { display: flex; flex-direction: column; gap: 2px; }
-.source-card input { margin-top: 3px; }
-.source-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+
+textarea.text-plain { font-family: inherit; font-size: 14px; }
+
+/* El identificador de la cabecera de un grupo, en una línea: con «Guardar cambios» los botones ocupan más y, partido,
+   movía la cabecera; si no cabe, cortado con «…» (copiar lo copia entero) */
+.user-account code.is-id { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* El alta de un grupo que llega de «Dar de alta»: con qué grupo de fuera está vinculado */
+.group-linked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
+                border-radius: var(--radius); background: var(--bg-soft); }
+.group-linked-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px;
+                     background: var(--bg); }
+.group-linked-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--fg); }
+.group-linked-text code { word-break: break-all; }
+
+/* Los miembros del alta: «Añadir miembro» (el de la pestaña Miembros) y, debajo, la lista de los elegidos */
+.new-members { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.new-members legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.new-members .member-add-input input[type="text"] { width: 360px; }
+.picked-members tbody:has(.picked-member) .row-empty { display: none; }
 
 .chip-role { background: var(--badge-admin-bg); border-color: transparent; color: var(--badge-admin-fg); }
 .chip-role a { color: inherit; }
@@ -76,7 +77,6 @@
 .access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }
 
 @media (max-width: 720px) {
-  .source-cards { grid-template-columns: 1fr; }
   .md-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
 }
 

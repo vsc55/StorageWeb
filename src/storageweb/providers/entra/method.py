@@ -339,8 +339,6 @@ class EntraMethod(AuthMethod):
     profile_from_provider = True
     external_groups = True
     lowercase_usernames = True
-    group_hint = _l("Synchronized on each sign-in from a group or App Role.")
-    group_id_help = _l("Entra ID: Object ID of the group or App Role name (the id_token must include the «groups» or «roles» claim).")
     config = CONFIG
 
     def login_button(self, section: dict) -> LoginButton:

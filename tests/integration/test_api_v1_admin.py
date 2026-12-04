@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from storageweb import create_app
+from storageweb import create_app, uids
 from storageweb.core import tokens
 from tests.helpers import add_user, api_token, get_user, last_audit, signed_in, update_settings, U
 
@@ -167,14 +167,15 @@ def test_users(api):
                                      "email": "beto@example.com", "groups": ["obra"]})
     assert resp.status_code == 201, resp.get_json()
     beto = resp.get_json()
-    assert beto["source"] == "local" and beto["groups"] == ["obra"] and beto["mfa"] is False
+    obra = api("GET", f"/users/{beto['uid']}").get_json()["memberships"]
+    assert [m["label"] for m in obra] == ["obra"]                       # el grupo que no existía, creado con ese nombre
+    assert beto["source"] == "local" and beto["groups"] == [obra[0]["uid"]] and beto["mfa"] is False
     assert resp.headers["Location"].endswith(f"/users/{beto['uid']}")
     detail = last_audit(api.app, "user_created")
     assert detail["username"] == "root" and "automatizar" in detail["detail"]           # el nombre del token
     assert api("POST", "/users", js={"username": "beto", "password": "Una-clave-larga-9"}).status_code == 400
     listing = api("GET", "/users?q=bet").get_json()
     assert listing["total"] == 1 and listing["users"][0]["username"] == "beto"
-    assert [m["name"] for m in api("GET", f"/users/{beto['uid']}").get_json()["memberships"]] == ["obra"]
     resp = api("PATCH", f"/users/{beto['uid']}", js={"display_name": "Beto B.", "quota_mb": 50, "enabled": False})
     assert resp.status_code == 200
     assert resp.get_json()["display_name"] == "Beto B." and resp.get_json()["quota_mb"] == 50
@@ -198,11 +199,14 @@ def test_users(api):
 
 
 def test_groups(api):
-    resp = api("POST", "/groups", js={"name": "obra", "label": "Obra", "role": "none", "home_quota_mb": 200})
+    assert api("POST", "/groups", js={"description": "sin nombre"}).status_code == 400   # el nombre es obligatorio
+    resp = api("POST", "/groups", js={"label": "Obra", "role": "none", "home_quota_mb": 200})
     assert resp.status_code == 201, resp.get_json()
     obra = resp.get_json()
     assert obra["role"] == "none" and obra["home_quota_mb"] == 200 and obra["builtin"] is False
+    assert "name" not in obra and obra["label"] == "Obra"           # el identificador es el uid, que pone StorageWeb
     uid = obra["uid"]
+    assert resp.headers["Location"].endswith(f"/groups/{uid}")
     assert api("POST", f"/groups/{uid}/members", js={"user": "ana"}).status_code == 201
     assert [m["username"] for m in api("GET", f"/groups/{uid}/members").get_json()["members"]] == ["ana"]
     add_user(api.app, "beto")
@@ -215,6 +219,7 @@ def test_groups(api):
     assert resp.get_json()["home_quota_mb"] is None
     assert api("PATCH", f"/groups/{uid}", js={"role": "admin"}).status_code == 400   # un grupo no hace admins
     admins = next(g for g in api("GET", "/groups").get_json()["groups"] if g["builtin"])
+    assert admins["uid"] == uids.GROUP_ADMINS                          # el de serie, con su uid fijo
     assert api("DELETE", f"/groups/{admins['uid']}").status_code == 400
     assert api("DELETE", f"/groups/{uid}").status_code == 204
     assert api("GET", f"/groups/{uid}").status_code == 404
@@ -224,12 +229,12 @@ def test_group_access_to_shares(api, tmp_path):
     (tmp_path / "comun").mkdir()
     assert api("POST", "/shares", js={"name": "comun", "label": "Común", "path": str(tmp_path / "comun"),
                                       "access": [{"kind": "user", "ref": "ana", "level": "write"}]}).status_code == 201
-    uid = api("POST", "/groups", js={"name": "obra"}).get_json()["uid"]
+    uid = api("POST", "/groups", js={"label": "obra"}).get_json()["uid"]
     resp = api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}})
     assert resp.status_code == 200 and [(s["name"], s["level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
     assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
-    assert {"kind": "group", "ref": "obra", "level": "read"} in api("GET", "/shares/comun").get_json()["access"]
+    assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", "/shares/comun").get_json()["access"]
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "mucho"}}).status_code == 400
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {"otra": "read"}}).status_code == 404
 

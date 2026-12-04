@@ -9,18 +9,19 @@ from tests.helpers import add_user, login, visible, U, G, get_user, audit_action
 @pytest.fixture
 def app(make_app, tmp_path):
     return make_app({"storage": {"create_shares": True, "shares": [
-        {"name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": ["it"]},
+        {"name": "software", "label": "Software", "path": str(tmp_path / "sw"), "users": [], "groups": []},
         {"name": "publico", "label": "Público", "path": str(tmp_path / "pub"), "users": ["*"]}]}})
 
 
 def _group(app, name, label):
+    """Un grupo local (``name`` queda solo para leer mejor las pruebas: los grupos se nombran por su uid)."""
     with app.app_context():
-        return gc.create_group(get_db(), name=name, label=label)
+        return gc.create_group(get_db(), label=label)
 
 
-def _join(app, uid, *names):
+def _join(app, uid, *gids):
     with app.app_context():
-        gc.set_manual_groups(get_db(), uid, list(names))
+        gc.set_manual_groups(get_db(), uid, [G(g) for g in gids])
 
 
 @pytest.mark.parametrize("url", ["/admin/users/", "/admin/users/panel"])
@@ -42,7 +43,7 @@ def test_list_filters_and_counts(app, admin):
     client, _ = admin
     gid = _group(app, "it", "Sistemas")
     ana = add_user(app, "ana")
-    _join(app, ana, "it")
+    _join(app, ana, gid)
     add_user(app, "eva@x.com", password=None, source="entra")
     add_user(app, "baja", enabled=False)
 
@@ -85,7 +86,7 @@ def test_bulk_actions(app, admin):
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "role_admin", "ids": [U(a)]})
     assert get_user(app, "ana")["role"] == "admin"
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(gid), "ids": [U(a), U(b)]})
-    assert "it" in get_user(app, "beto")["groups"]
+    assert G(gid) in get_user(app, "beto")["groups"]
     resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "ids": [U(a)],
                                                   "next": "/admin/users?status=active"})
     assert resp.location == "/admin/users?status=active"
@@ -97,10 +98,11 @@ def test_bulk_actions(app, admin):
 
 def test_record_shows_effective_access_and_activity(app, admin):
     client, token = admin
-    _group(app, "it", "Sistemas")
+    gid = _group(app, "it", "Sistemas")
+    client.post("/admin/groups/matrix", data={"_csrf": token, f"access-{G(gid)}-software": "write"})
     ana = add_user(app, "ana")
     login(app.test_client(), "ana")
-    _join(app, ana, "it")
+    _join(app, ana, gid)
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert "Acceso efectivo" in html and "grupo Sistemas" in html and "abierta a todos los usuarios" in html
     assert "Actividad reciente" in html and "<code>login</code>" in html        # la fixture logged inició sesión
@@ -147,7 +149,7 @@ def test_public_ids_in_addresses_and_forms(app, admin):
     with app.app_context():
         from storageweb.core import groups as gc
         from storageweb.web.context import get_db
-        gid = gc.create_group(get_db(), name="fin", label="Finanzas")
+        gid = gc.create_group(get_db(), label="Finanzas")
     assert re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", U(ana))
     assert client.get(f"/admin/users/{ana}").status_code == 404              # el número interno no vale
     assert client.get(f"/admin/groups/{gid}").status_code == 404

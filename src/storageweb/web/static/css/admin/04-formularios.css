@@ -15,6 +15,8 @@
 .save-bar .btn-ghost { background: transparent; color: var(--save-fg); border-color: transparent; }
 .save-bar .btn-ghost:hover, .save-bar .btn-ghost:focus-visible { background: var(--save-hover); color: var(--save-fg); }
 .js .save-bar.is-idle { display: none; }
+/* El «Guardar cambios» de la cabecera de una ficha (Grupos → Paneles): solo con cambios, como la barra */
+.js .head-actions [data-record-save].is-idle { display: none; }
 .changed-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .changed-list li { display: flex; gap: 10px; align-items: center; }
 

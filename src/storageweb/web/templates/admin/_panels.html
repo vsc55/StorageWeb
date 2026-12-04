@@ -3,10 +3,15 @@
    importan desde allí («{% import "admin/_panels.html" as panels with context %}»). #}
 
 {# Lista | Paneles. ``endpoints`` = (el de la lista, el de los paneles) #}
-{% macro view_switch(view, label, endpoints) -%}
+{# ``more``: vistas propias de una sección después de Lista y Paneles (Grupos: «Sin dar de alta»), cada una
+   ``{view, endpoint, label, icon, count}`` (``count``: un número junto al nombre si no es 0) #}
+{% macro view_switch(view, label, endpoints, more=()) -%}
 <nav class="segmented is-views view-switch" aria-label="{{ label }}">
   <a class="segment{% if view == 'list' %} active{% endif %}" href="{{ url_for(endpoints[0]) }}"{% if view == 'list' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("List") }}</a>
   <a class="segment{% if view == 'panel' %} active{% endif %}" href="{{ url_for(endpoints[1]) }}"{% if view == 'panel' %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg>{{ _("Panels") }}</a>
+  {% for v in more %}
+  <a class="segment{% if view == v.view %} active{% endif %}" href="{{ url_for(v.endpoint) }}"{% if view == v.view %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ v.icon }}"></use></svg>{{ v.label }}{% if v.count %} <span class="segment-count">{{ v.count }}</span>{% endif %}</a>
+  {% endfor %}
 </nav>
 {%- endmacro %}
 

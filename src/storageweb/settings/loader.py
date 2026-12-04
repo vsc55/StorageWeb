@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .. import patterns
+from .. import patterns, uids
 from ..i18n import LOCALES, _
 from .env import env_config
 from .errors import ConfigError
@@ -271,6 +271,20 @@ def _networks(value, field: str) -> list[str]:
             raise ConfigError(_("%(field)s: %(value)s is not an IP address or network", field=field, value=item),
                               field) from exc
     return networks
+
+
+def _group_refs(values, field: str) -> list[str]:
+    """Grupos escritos en una lista (carpetas compartidas, cuotas): su uid, o el identificador externo de uno que llega
+    de un proveedor, en minúsculas. Un uid del rango reservado que no sea uno de los de serie (uids.py) es un error: ni
+    se genera ni existe, así que sería un grupo que nunca entra."""
+    out = []
+    for value in values:
+        ref = str(value).strip().lower()
+        if uids.unknown_reserved(ref):
+            raise ConfigError(_("%(field)s: %(uid)s is a reserved identifier that no group has",
+                                field=field, uid=ref), field)
+        out.append(ref)
+    return out
 
 
 def _str_list(value, field: str) -> list[str]:
@@ -640,8 +654,9 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     group_quotas = storage.get("group_quotas") or {}
     if not isinstance(group_quotas, dict):
         raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
-    storage["group_quotas"] = {str(k).strip().lower(): _non_negative_int(v, "storage.group_quotas")
-                               for k, v in group_quotas.items() if str(k).strip()}
+    storage["group_quotas"] = {key: _non_negative_int(v, "storage.group_quotas")
+                               for key, v in zip(_group_refs(group_quotas, "storage.group_quotas"),
+                                                 group_quotas.values()) if key}
 
     seen = {"home"}
     shares = []
@@ -674,9 +689,9 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
             "users": [u.lower() for u in _str_list(share.get("users", ["*"]), f"{name}.users")],
             "read_only_users": [u.lower() for u in _str_list(share.get("read_only_users", []),
                                                              f"{name}.read_only_users")],
-            "groups": [g.lower() for g in _str_list(share.get("groups", []), f"{name}.groups")],
-            "read_only_groups": [g.lower() for g in _str_list(share.get("read_only_groups", []),
-                                                              f"{name}.read_only_groups")],
+            "groups": _group_refs(_str_list(share.get("groups", []), f"{name}.groups"), "storage.shares"),
+            "read_only_groups": _group_refs(_str_list(share.get("read_only_groups", []), f"{name}.read_only_groups"),
+                                            "storage.shares"),
             "origin": share.get("origin", "file"),  # file | env (solo lectura) | web (tabla shares)
         })
     storage["shares"] = shares

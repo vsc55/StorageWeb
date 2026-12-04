@@ -1,6 +1,7 @@
 """Grupos: pertenencias manuales y sincronizadas, lista efectiva y acceso a carpetas."""
 import pytest
 
+from storageweb import uids
 from storageweb.core import accounts
 from storageweb.core import groups as gc
 from storageweb.core.storage import available_roots
@@ -24,35 +25,46 @@ def _eff(conn, uid):
 
 
 def test_create_validates(db_conn):
-    with pytest.raises(gc.GroupError, match="Identificador"):
-        gc.create_group(db_conn, name="Con espacio")
+    with pytest.raises(gc.GroupError, match="nombre visible es obligatorio"):
+        gc.create_group(db_conn, label="  ")
     with pytest.raises(gc.GroupError, match="identificador del grupo externo"):
-        gc.create_group(db_conn, name="it", source="entra")
-    gid = gc.create_group(db_conn, name="RRHH", label="Recursos Humanos")
+        gc.create_group(db_conn, label="IT", source="entra")
+    gid = gc.create_group(db_conn, label="Recursos Humanos")
     group = repo.get_by_id(db_conn, gid)
-    assert group["name"] == "rrhh" and group["source"] == "local" and group["external_id"] is None
-    with pytest.raises(gc.GroupError, match="Ya existe"):
-        gc.create_group(db_conn, name="rrhh")
-    gc.create_group(db_conn, name="it", source="entra", external_id="OID-1")
+    assert group["label"] == "Recursos Humanos" and group["source"] == "local" and group["external_id"] is None
+    assert "name" not in group.keys()                        # se nombra por su uid (migración 025)
+    assert not uids.is_reserved(group["uid"])
+    other = gc.create_group(db_conn, label="Recursos Humanos")  # el nombre visible se puede repetir: otro uid
+    assert repo.get_by_id(db_conn, other)["uid"] != group["uid"]
+    gc.create_group(db_conn, label="IT", source="entra", external_id="OID-1")
     with pytest.raises(gc.GroupError, match="ya está vinculado"):
-        gc.create_group(db_conn, name="it2", source="entra", external_id="oid-1")
+        gc.create_group(db_conn, label="IT 2", source="entra", external_id="oid-1")
+
+
+def test_find_by_uid_or_label(db_conn):
+    group = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Ventas"))
+    assert gc.find(db_conn, group["uid"].upper())["id"] == group["id"]
+    assert gc.find(db_conn, "ventas")["id"] == group["id"]
+    assert gc.find(db_conn, "nadie") is None and gc.find(db_conn, "") is None
+    assert gc.find(db_conn, uids.GROUP_ADMINS)["builtin"] == 1   # por uid sí; por nombre, nunca el de serie
+    assert gc.find(db_conn, "Administradores") is None
 
 
 def test_sso_login_syncs_and_keeps_manual(db_conn):
-    it = repo.get_by_id(db_conn, gc.create_group(db_conn, name="it", source="entra", external_id="oid-it"))
-    fin = repo.get_by_id(db_conn, gc.create_group(db_conn, name="finanzas"))
+    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entra", external_id="oid-it"))
+    fin = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Finanzas"))
     user = _login(db_conn, ["OID-IT", "otro"])
-    assert _eff(db_conn, user["id"]) == {"oid-it", "otro", "it"}
+    assert _eff(db_conn, user["id"]) == {"oid-it", "otro", it["uid"]}
     assert repo.get_membership(db_conn, user["id"], it["id"])["origin"] == "sync"
 
     gc.add_member(db_conn, fin, user)                        # un admin lo añade a mano
     user = _login(db_conn, [])                               # Entra ya no le da grupos
-    assert _eff(db_conn, user["id"]) == {"finanzas"}         # el manual se conserva
+    assert _eff(db_conn, user["id"]) == {fin["uid"]}         # el manual se conserva
     assert repo.get_membership(db_conn, user["id"], it["id"]) is None
 
 
 def test_manual_membership_wins_and_sync_cannot_be_removed(db_conn):
-    it = repo.get_by_id(db_conn, gc.create_group(db_conn, name="it", source="entra", external_id="oid-it"))
+    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entra", external_id="oid-it"))
     user = _login(db_conn, ["oid-it"])
     with pytest.raises(gc.GroupError, match="se cambia allí"):
         gc.remove_member(db_conn, it, user)
@@ -66,11 +78,11 @@ def test_manual_membership_wins_and_sync_cannot_be_removed(db_conn):
 
 def test_registering_group_syncs_existing_users(db_conn):
     user = _login(db_conn, ["oid-nuevo"])
-    gid = gc.create_group(db_conn, name="nuevo", source="entra", external_id="oid-nuevo")
-    assert "nuevo" in _eff(db_conn, user["id"])
+    gid = gc.create_group(db_conn, label="Nuevo", source="entra", external_id="oid-nuevo")
     group = repo.get_by_id(db_conn, gid)
+    assert group["uid"] in _eff(db_conn, user["id"])
     gc.update_group(db_conn, group, label="Nuevo", description="", source="entra", external_id="otro-oid")
-    assert "nuevo" not in _eff(db_conn, user["id"])
+    assert group["uid"] not in _eff(db_conn, user["id"])
     gc.update_group(db_conn, repo.get_by_id(db_conn, gid), label="Nuevo", description="", source="entra",
                     external_id="oid-nuevo")
     gc.delete_group(db_conn, repo.get_by_id(db_conn, gid))
@@ -80,17 +92,20 @@ def test_registering_group_syncs_existing_users(db_conn):
 def test_set_manual_groups_creates_local_groups(db_conn):
     uid = accounts.create_account(db_conn, username="ana", source="local", password="contraseña-larga",
                                   groups=["RRHH", "it"])
-    assert _eff(db_conn, uid) == {"rrhh", "it"}
-    assert repo.get_by_name(db_conn, "rrhh")["source"] == "local"
-    gc.set_manual_groups(db_conn, uid, ["it"])
-    assert _eff(db_conn, uid) == {"it"}
+    rrhh, it = gc.find(db_conn, "rrhh"), gc.find(db_conn, "IT")  # los que faltan, locales con ese nombre
+    assert rrhh["label"] == "RRHH" and rrhh["source"] == "local" and it["label"] == "it"
+    assert _eff(db_conn, uid) == {rrhh["uid"], it["uid"]}
+    gc.set_manual_groups(db_conn, uid, [it["uid"]])          # también por su uid
+    assert _eff(db_conn, uid) == {it["uid"]}
+    with pytest.raises(gc.GroupError, match="no existe"):
+        gc.set_manual_groups(db_conn, uid, ["otro"], create_missing=False)
 
 
 def test_detected_groups(db_conn):
     _login(db_conn, ["oid-a", "oid-b"])
     _login(db_conn, ["oid-a"], oid="o2", name="luis@x.com")
-    gc.create_group(db_conn, name="b", source="entra", external_id="oid-b")
-    shares = [{"name": "s", "label": "S", "groups": ["fantasma", "b"], "users": [], "read_only": False}]
+    b = repo.get_by_id(db_conn, gc.create_group(db_conn, label="B", source="entra", external_id="oid-b"))
+    shares = [{"name": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
     found = {d["id"]: d for d in gc.detected(db_conn, shares)}
     assert set(found) == {"oid-a", "fantasma"}
     assert found["oid-a"]["users"] == 2 and found["oid-a"]["source"] == "entra"
@@ -98,12 +113,12 @@ def test_detected_groups(db_conn):
 
 
 def test_share_levels_and_apply_access(tmp_path):
-    group = {"name": "it", "external_id": "oid-it"}
+    group = {"uid": "6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c", "external_id": "oid-it"}
     share = {"name": "sw", "label": "SW", "path": str(tmp_path), "read_only": False, "users": [],
              "groups": ["oid-it"], "read_only_groups": []}
     assert gc.share_level(group, share) == "write"
-    shares = gc.apply_access([share], group, "sw", "read")
-    assert shares[0]["groups"] == ["it"] and shares[0]["read_only_groups"] == ["it"]
+    shares = gc.apply_access([share], group, "sw", "read")      # se guarda por su uid
+    assert shares[0]["groups"] == [group["uid"]] and shares[0]["read_only_groups"] == [group["uid"]]
     assert gc.share_level(group, shares[0]) == "read"
     assert share["groups"] == ["oid-it"]                     # no modifica el original
     assert gc.apply_access(shares, group, "sw", "none")[0]["groups"] == []
@@ -129,8 +144,9 @@ def test_storage_read_only_per_group(tmp_path):
 
 
 def test_builtin_admins_group(db_conn):
-    admins = repo.get_builtin(db_conn, gc.ADMINS_GROUP)
+    admins = repo.get_builtin(db_conn)
     assert admins is not None and gc.label(admins) == "Administradores"
+    assert admins["uid"] == gc.ADMINS_GROUP == uids.GROUP_ADMINS     # el uid fijo, igual en todas las instalaciones
     a = users.get_by_id(db_conn, accounts.create_account(db_conn, username="a", source="entra", role="admin"))
     b = users.get_by_id(db_conn, accounts.create_account(db_conn, username="b", source="entra"))
     assert [m["username"] for m in gc.members(db_conn, admins)] == ["a"]
@@ -141,7 +157,7 @@ def test_builtin_admins_group(db_conn):
     with pytest.raises(gc.GroupError, match="no se puede cambiar"):
         gc.update_group(db_conn, admins, label="x", description="", source="local", external_id=None)
     with pytest.raises(gc.GroupError, match="cambia el rol"):
-        gc.set_manual_groups(db_conn, b["id"], ["admins"])
+        gc.set_manual_groups(db_conn, b["id"], [uids.GROUP_ADMINS])
 
     gc.add_member(db_conn, admins, b)                        # añadir = dar el rol
     assert users.get_by_id(db_conn, b["id"])["role"] == "admin"
@@ -151,15 +167,54 @@ def test_builtin_admins_group(db_conn):
     assert users.get_by_id(db_conn, a["id"])["role"] == "user"
     with pytest.raises(gc.GroupError, match="al menos un administrador"):
         gc.remove_member(db_conn, admins, users.get_by_id(db_conn, b["id"]), actor=a)
-    assert {m["name"] for m in gc.memberships(db_conn, users.get_by_id(db_conn, b["id"]))} == {"admins"}
+    assert {m["uid"] for m in gc.memberships(db_conn, users.get_by_id(db_conn, b["id"]))} == {uids.GROUP_ADMINS}
 
 
 def test_admins_group_gives_share_access(tmp_path):
     cfg = {"data_dir": str(tmp_path), "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
         {"name": "it", "label": "IT", "path": str(tmp_path / "it"), "read_only": False, "users": [],
-         "groups": ["admins"], "read_only_groups": []}]}}
+         "groups": [uids.GROUP_ADMINS], "read_only_groups": []}]}}
     base = {"username": "x", "home_path": None, "groups": ""}
     assert "it" in {r["name"] for r in available_roots({**base, "role": "admin"}, cfg)}
     assert "it" not in {r["name"] for r in available_roots({**base, "role": "user"}, cfg)}
 
 
+
+
+def test_deleting_a_group_removes_its_access_and_quota(db_conn):
+    """Borrar un grupo quita su acceso a las carpetas guardadas desde la web (y su cuota, que va en el grupo): un
+    grupo nuevo, con otro uid, nunca lo hereda aunque se llame igual."""
+    from storageweb.db.repositories import catalog
+    old = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Obra"))
+    catalog.set_group_quota(db_conn, old["uid"], 500)
+    catalog.save_share(db_conn, "default", {"name": "planos", "path": "/srv/planos", "users": [],
+                                            "groups": [old["uid"], "oid-externo"]}, 0, None)
+    assert catalog.list_shares(db_conn, "default")[0]["groups"] == sorted([old["uid"], "oid-externo"])
+    assert catalog.group_quotas(db_conn) == {old["uid"]: 500}
+    gc.delete_group(db_conn, old)
+    assert catalog.list_shares(db_conn, "default")[0]["groups"] == ["oid-externo"]
+    assert catalog.group_quotas(db_conn) == {}
+    new = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Obra"))
+    assert new["uid"] != old["uid"]
+
+
+def test_memberships_of_a_whole_list_takes_two_queries(db_conn):
+    """La lista de usuarios pide los grupos de todos de una vez: sus pertenencias y el grupo de serie (si hay algún
+    administrador), nunca una consulta por persona (antes, una por persona y otra por cada administrador)."""
+    team = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Equipo"))
+    people = []
+    for n in range(6):
+        uid = users.create(db_conn, username=f"p{n}", source="local", role="admin" if n % 2 else "user")
+        gc.add_member(db_conn, team, users.get_by_id(db_conn, uid))
+        people.append(users.get_by_id(db_conn, uid))
+    seen = []
+    db_conn.set_trace_callback(seen.append)
+    try:
+        every = gc.memberships_of(db_conn, people)
+    finally:
+        db_conn.set_trace_callback(None)
+    assert len(seen) == 2
+    for person in people:
+        assert every[person["id"]] == gc.memberships(db_conn, person)      # lo mismo que de una en una
+        origins = [m["origin"] for m in every[person["id"]]]
+        assert origins == (["role", "manual"] if person["role"] == "admin" else ["manual"])

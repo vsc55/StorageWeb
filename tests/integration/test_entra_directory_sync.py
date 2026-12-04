@@ -223,14 +223,13 @@ def test_signin_records_whether_the_token_has_sid(entra_app, token_endpoint):
 def test_registered_groups_follow_the_directory(entra_app, token_endpoint, directory, make_app):
     app = entra_app()
     with app.app_context():
-        gid = gc.create_group(get_db(), name="ventas", label="Ventas", description="", source="entra",
-                              external_id=G_SALES)
+        gid = gc.create_group(get_db(), label="Ventas", description="", source="entra", external_id=G_SALES)
     directory.details[G_SALES] = {"name": "Ventas España", "description": "Equipo comercial"}
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])         # al entrar
     with app.app_context():
         group = group_repo.get_by_id(get_db(), gid)
     assert (group["label"], group["description"]) == ("Ventas España", "Equipo comercial")
-    assert group["name"] == "ventas"                                       # el identificador no cambia
+    assert group["uid"] == G(gid)                                          # el identificador (su uid) no cambia
 
     directory.details[G_SALES] = {"name": "Ventas", "description": "Comercial"}
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_SALES]}

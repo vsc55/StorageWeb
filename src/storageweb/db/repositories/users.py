@@ -1,12 +1,12 @@
 """Repositorio de usuarios."""
 from __future__ import annotations
 
-import uuid
 from sqlite3 import Connection
 from typing import Iterable
 
 from ..connection import now_iso, update_row
 from ...text import clean_names, csv_names
+from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
@@ -41,7 +41,7 @@ def get_by_external(conn: Connection, source: str, external_id: str):
 
 
 WHO_COLUMNS = "id, uid, username, display_name, source, enabled"     # lo que hace falta para decir quién es (core/people)
-NOT_ACCOUNTS = ("cli", "system")    # quien firma sin ser una cuenta: la línea de órdenes y StorageWeb solo
+NOT_ACCOUNTS = tuple(uids.ACTORS)    # quien firma sin ser una cuenta: «system» (StorageWeb solo), «cli» (la línea de órdenes)
 
 
 def account_of(conn: Connection, username: str | None):
@@ -146,7 +146,7 @@ def create(conn: Connection, *, username: str, source: str, role: str = "user",
                               external_id, groups, home_path, enabled, created_at, uid)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (username, display_name, email, source, role, password_hash, external_id,
-         _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), str(uuid.uuid4())),
+         _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), uids.new()),
     )
     conn.commit()
     return cur.lastrowid

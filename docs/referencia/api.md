@@ -985,7 +985,7 @@ Cuerpo (`application/json`):
 | `role` | string | Su rol (de serie, `permissions.default_role`) |
 | `display_name` | string |  |
 | `email` | string |  |
-| `groups` | lista de string | Sus grupos a mano (los que no existan se crean) |
+| `groups` | lista de string | Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre) |
 | `home_path` | string | Carpeta personal propia (dentro de las carpetas permitidas) |
 | `enabled` | boolean | De serie, `true` |
 
@@ -1040,7 +1040,7 @@ Cuerpo (`application/json`):
 | `enabled` | boolean |  |
 | `home_path` | string o null |  |
 | `quota_mb` | integer o null | Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie |
-| `groups` | lista de string |  |
+| `groups` | lista de string | Por su uid o su nombre |
 
 | Respuesta | Descripción |
 |---|---|
@@ -1150,8 +1150,7 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `name` * | string | En minúsculas: letras, cifras y `. _ @ + -` |
-| `label` | string |  |
+| `label` * | string | Su nombre visible (el uid lo pone StorageWeb) |
 | `description` | string |  |
 | `source` | string | De serie, `local` |
 | `external_id` | string | El id del grupo en el proveedor (Entra ID: su object id) |
@@ -1160,7 +1159,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | El grupo — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `201` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
@@ -1179,7 +1178,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El grupo — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `200` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
@@ -1210,7 +1209,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El grupo, cambiado — `uid`, `name`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
+| `200` | El grupo, cambiado — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |

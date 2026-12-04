@@ -106,7 +106,7 @@ def test_group_role_never_makes_admin_even_if_stored(world):
     from storageweb.settings import store
     with w.app.app_context():
         conn = get_db()
-        conn.execute("UPDATE groups SET role='admin' WHERE name='equipo'")
+        conn.execute("UPDATE groups SET role='admin' WHERE uid = ?", (w.group_uid,))
         conn.commit()
         store.roles_changed(conn)
     assert w.pepe.get("/admin/").status_code == 403
@@ -118,15 +118,19 @@ def test_group_role_never_makes_admin_even_if_stored(world):
 
 
 def test_non_admin_with_group_named_admins_is_not_admin(world):
-    """Un grupo propio no se puede llamar «admins» (el de serie) y el de serie no se puede pedir como manual."""
+    """Un grupo propio que se llame «admins» no es el de serie (ese se nombra por su uid fijo), y el de serie no se
+    puede pedir como pertenencia manual."""
     w = world
+    from storageweb import uids
     from storageweb.core import groups as group_core
     from storageweb.web.context import get_db
     with w.app.app_context():
         conn = get_db()
         import pytest
+        fake = group_core.get_by_id(conn, group_core.create_group(conn, label="admins"))
+        assert fake["uid"] != uids.GROUP_ADMINS and not fake["builtin"]
+        group_core.set_manual_groups(conn, w.id["ana"], ["admins"])        # el falso: no da nada
         with pytest.raises(group_core.GroupError):
-            group_core.create_group(conn, name="admins")
-        with pytest.raises(group_core.GroupError):
-            group_core.set_manual_groups(conn, w.id["ana"], ["admins"])
+            group_core.set_manual_groups(conn, w.id["ana"], [uids.GROUP_ADMINS])
     assert get_user(w.app, "ana")["role"] == "user"
+    assert uids.GROUP_ADMINS not in (get_user(w.app, "ana")["groups"] or "")

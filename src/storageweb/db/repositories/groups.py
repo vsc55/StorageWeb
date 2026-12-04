@@ -1,11 +1,13 @@
-"""Repositorio de grupos y pertenencias (tablas ``groups`` y ``user_groups``)."""
+"""Repositorio de grupos y pertenencias (tablas ``groups`` y ``user_groups``). Un grupo se nombra por su ``uid``
+(migración 025: no hay columna de nombre); el de serie tiene uno fijo (``uids.GROUP_ADMINS``)."""
 from __future__ import annotations
 
-import uuid
+import json
 from sqlite3 import Connection
 from typing import Iterable
 
 from ..connection import now_iso, update_row
+from ... import uids
 
 _UPDATABLE = {"label", "description", "source", "external_id", "role", "enabled"}
 
@@ -27,12 +29,15 @@ def get_by_uid(conn: Connection, uid: str):
     return conn.execute("SELECT * FROM groups WHERE uid = ?", (uid,)).fetchone()
 
 
-def get_by_name(conn: Connection, name: str):
-    return conn.execute("SELECT * FROM groups WHERE name = ?", (name,)).fetchone()
+def get_builtin(conn: Connection):
+    """El grupo de serie (Administradores)."""
+    return conn.execute("SELECT * FROM groups WHERE builtin = 1 AND uid = ?", (uids.GROUP_ADMINS,)).fetchone()
 
 
-def get_builtin(conn: Connection, name: str):
-    return conn.execute("SELECT * FROM groups WHERE builtin = 1 AND name = ?", (name,)).fetchone()
+def get_by_label(conn: Connection, label: str):
+    """Por su nombre visible, sin distinguir mayúsculas (lo que se escribe en la CLI o en el alta de una persona)."""
+    return conn.execute("SELECT * FROM groups WHERE label = ? COLLATE NOCASE AND builtin = 0 ORDER BY id",
+                        (label,)).fetchone()
 
 
 def get_by_external(conn: Connection, source: str, external_id: str):
@@ -48,7 +53,7 @@ def list_all(conn: Connection, search: str = "", source: str | None = None, stat
         params.append(1 if status == "active" else 0)
     if search:
         like = f"%{search}%"
-        where.append("(g.name LIKE ? OR g.label LIKE ? OR g.description LIKE ?)")
+        where.append("(g.uid LIKE ? OR g.label LIKE ? OR g.description LIKE ?)")
         params += [like, like, like]
     if source:
         where.append("g.source = ?")
@@ -58,12 +63,11 @@ def list_all(conn: Connection, search: str = "", source: str | None = None, stat
     return conn.execute(sql, params).fetchall()
 
 
-def create(conn: Connection, *, name: str, label: str, description: str = "", source: str = "local",
+def create(conn: Connection, *, label: str, description: str = "", source: str = "local",
            external_id: str | None = None) -> int:
     cur = conn.execute(
-        "INSERT INTO groups (name, label, description, source, external_id, created_at, uid) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (name, label, description or "", source, external_id or None, now_iso(), str(uuid.uuid4())))
+        "INSERT INTO groups (label, description, source, external_id, created_at, uid) VALUES (?, ?, ?, ?, ?, ?)",
+        (label, description or "", source, external_id or None, now_iso(), uids.new()))
     conn.commit()
     return cur.lastrowid
 
@@ -75,6 +79,11 @@ def update(conn: Connection, group_id: int, **fields) -> None:
 
 
 def delete(conn: Connection, group_id: int) -> None:
+    """Lo borra con sus pertenencias y su acceso a las carpetas compartidas guardadas desde la web (las de config.json
+    no se tocan: nombran un uid que ya no tendrá nadie)."""
+    row = get_by_id(conn, group_id)
+    if row is not None:
+        conn.execute("DELETE FROM share_access WHERE kind = 'group' AND ref = ?", (row["uid"],))
     conn.execute("DELETE FROM groups WHERE id = ?", (group_id,))
     conn.commit()
 
@@ -93,6 +102,12 @@ def members(conn: Connection, group_id: int) -> list:
            WHERE ug.group_id = ? ORDER BY ug.origin, u.username""", (group_id,)).fetchall()
 
 
+def drop_sync_members(conn: Connection, group_id: int) -> None:
+    """Quita las pertenencias sincronizadas de un grupo (cambió de dónde vienen sus miembros)."""
+    conn.execute("DELETE FROM user_groups WHERE group_id = ? AND origin = 'sync'", (group_id,))
+    conn.commit()
+
+
 def member_ids(conn: Connection, group_id: int) -> list[int]:
     return [r[0] for r in conn.execute("SELECT user_id FROM user_groups WHERE group_id = ?", (group_id,))]
 
@@ -102,6 +117,16 @@ def memberships(conn: Connection, user_id: int) -> list:
     return conn.execute(
         """SELECT g.*, ug.origin FROM user_groups ug JOIN groups g ON g.id = ug.group_id
            WHERE ug.user_id = ? ORDER BY g.builtin DESC, g.label COLLATE NOCASE""", (user_id,)).fetchall()
+
+
+def memberships_of(conn: Connection, user_ids) -> list:
+    """Los grupos de varios usuarios de una vez (una lista: nunca una consulta por persona), cada fila con su
+    ``user_id`` y el origen de la pertenencia; los ids van como JSON (sin límite de parámetros)."""
+    return conn.execute(
+        """SELECT ug.user_id, g.*, ug.origin FROM user_groups ug JOIN groups g ON g.id = ug.group_id
+           WHERE ug.user_id IN (SELECT value FROM json_each(?))
+           ORDER BY ug.user_id, g.builtin DESC, g.label COLLATE NOCASE""",
+        (json.dumps([int(i) for i in user_ids]),)).fetchall()
 
 
 def get_membership(conn: Connection, user_id: int, group_id: int):
@@ -139,19 +164,19 @@ def replace_sync(conn: Connection, user_id: int, source: str, group_ids: Iterabl
     conn.commit()
 
 
-def member_names(conn: Connection, user_id: int) -> set[str]:
-    """Los grupos activos de un usuario (los desactivados no dan nada)."""
+def member_uids(conn: Connection, user_id: int) -> set[str]:
+    """Los uid de los grupos activos de un usuario (los desactivados no dan nada)."""
     return {r[0] for r in conn.execute(
-        "SELECT g.name FROM user_groups ug JOIN groups g ON g.id = ug.group_id WHERE ug.user_id = ? AND g.enabled = 1",
+        "SELECT g.uid FROM user_groups ug JOIN groups g ON g.id = ug.group_id WHERE ug.user_id = ? AND g.enabled = 1",
         (user_id,))}
 
 
 def disabled_refs(conn: Connection) -> set[str]:
-    """Nombres e identificadores externos de los grupos desactivados: lo que no puede quedar en la lista efectiva
+    """Uid e identificadores externos de los grupos desactivados: lo que no puede quedar en la lista efectiva
     aunque lo mande el proveedor."""
     refs = set()
-    for name, external_id in conn.execute("SELECT name, external_id FROM groups WHERE enabled = 0"):
-        refs.add(str(name).lower())
+    for uid, external_id in conn.execute("SELECT uid, external_id FROM groups WHERE enabled = 0"):
+        refs.add(str(uid).lower())
         if external_id:
             refs.add(str(external_id).lower())
     return refs

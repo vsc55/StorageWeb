@@ -1,13 +1,13 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import group_avatar with context %}
 {% from "_ui.html" import empty_state with context %}
-{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, group_fields, member_list, share_chips, detected_box, group_actions, group_head with context %}
+{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, group_fields, member_list, share_chips, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "admin/_panels.html" import md_list, md_item, tab_nav with context %}
 {% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Groups") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{{ page_head('panel') }}
+{{ page_head('panel', pending) }}
 {{ filters_form(filters, 'groups.panel_view', '<input type="hidden" name="tab" value="%s">'|format(tab)|safe) }}
 
 <div class="master-detail" data-partial>
@@ -15,7 +15,7 @@
     {%- call md_item(url_for('groups.panel_view', g=gr['uid'], tab=tab, q=filters.q or None, source=filters.source or None, status=filters.status if filters.status != 'all' else None), current and gr['id'] == current['id'], 'md-user') %}
         {{ group_avatar(gr) }}
         <span class="md-item-text"><strong>{{ (gr|group_label) }}</strong>
-          <span class="muted small">{{ gr['name'] }} · {{ ngettext("%(num)s member", "%(num)s members", gr['members']) }}</span></span>
+          <span class="muted small">{{ ngettext("%(num)s member", "%(num)s members", gr['members']) }}</span></span>
         {{ source_badge(gr['source']) }}
     {% endcall -%}
   {% endcall %}
@@ -24,32 +24,32 @@
     {% if current %}
     {% set here = url_for('groups.panel_view', g=current['uid'], tab=tab) %}
     {% call group_head(current, members, shares, heading='h2', heading_cls='md-title') %}
-      {% call group_actions(current, here) %}
-      {% if current['builtin'] %}<span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
-      {% else %}{{ post_button(url_for('groups.delete', group_uid=current['uid']), _("Delete"), btn='btn btn-small btn-danger',
-                     confirm=_('Delete the group «%(name)s»?', name=(current|group_label)), icon='delete') }}{% endif %}
-      {% endcall %}
+      {{ group_actions(current, here, shares, save_form='group-tab-form' if tab in ('properties', 'role', 'quota') else None) }}
     {% endcall %}
 
-    {% call(key) tab_nav(_('Sections of the group'), [('members', _("Members (%(count)s)", count=members|length)), ('shares', _("Shared folders (%(count)s)", count=shares|length)), ('link', _("Profile, role and quota"))], tab, id='group-tabs') -%}
+    {# Miembros, Carpetas compartidas, Propiedades (nombre y descripción), Rol y Cuota (el de serie no tiene rol ni
+       cuota propios: su rol es Administrador); cada pestaña envía solo lo suyo (groups.edit deja lo demás como está) #}
+    {% set sections = [('members', _("Members (%(count)s)", count=members|length)), ('shares', _("Shared folders (%(count)s)", count=shares|length)), ('properties', _("Properties"))] %}
+    {% if not current['builtin'] %}{% set sections = sections + [('role', _("Role")), ('quota', _("Quota"))] %}{% endif %}
+    {% call(key) tab_nav(_('Sections of the group'), sections, tab, id='group-tabs') -%}
       {{ url_for('groups.panel_view', g=current['uid'], tab=key) }}
     {%- endcall %}
 
     {% if tab == 'members' %}
-      {{ member_list(current, members, here, swap='#group-tabs, #group-members') }}
+      {{ member_list(current, members, here, swap='#group-tabs, #group-member-count, #group-members') }}
     {% elif tab == 'shares' %}
       <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
       {{ share_chips(shares) }}
       <p><a class="small" href="{{ url_for('groups.matrix_view') }}">{{ _("Change in the access matrix") }}</a></p>
-    {% elif current['builtin'] %}
-      <p class="muted">{{ current|group_description }} {{ _("It comes with StorageWeb: it cannot be edited or deleted. Shared folders can use it with the identifier %(name)s.", name=current['name']) }}</p>
     {% else %}
-      <form method="post" action="{{ url_for('groups.edit', group_uid=current['uid']) }}" class="form-grid">
+      {# Propiedades (también el de serie: su nombre visible y su descripción), Rol o Cuota: solo sus campos #}
+      {# «Guardar cambios», en la cabecera (group_actions save_form): sale al cambiar algo #}
+      <form method="post" action="{{ url_for('groups.edit', group_uid=current['uid']) }}" class="form-grid" id="group-tab-form" data-record>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ here }}">
-        {{ group_fields(form, current, from_directory) }}
-        <div class="span2 form-actions"><button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button></div>
+        {{ group_fields(form, current, from_directory, part='profile' if tab == 'properties' else tab) }}
       </form>
+      {% if current['builtin'] %}<p class="muted small">{{ _("It comes with StorageWeb: it cannot be deleted, and its identifier and the role it gives (Administrator) are fixed. Shared folders can use it with the identifier %(name)s.", name=current['uid']) }}</p>{% endif %}
     {% endif %}
     {% else %}
     {% call empty_state('users', _("There are no groups yet"), _("A group gives the same shared folders, role and quota to several people at once.")) %}
@@ -59,7 +59,6 @@
   </section>
 </div>
 
-{{ detected_box(detected, names, detected_roles) }}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/directory.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/panels.js') }}"></script>{% endblock %}

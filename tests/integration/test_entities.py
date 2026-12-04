@@ -2,7 +2,7 @@
 junto a las de la web, secretos cifrados y guardados que no se pisan."""
 import json
 
-from storageweb import create_app
+from storageweb import create_app, uids
 from storageweb.core import groups as gc
 from storageweb.settings import runtime_view
 from storageweb.web.context import get_db, runtime, settings
@@ -37,7 +37,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
 
 
 def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
-    path = write_config({"storage": {"locations": [SMB], "group_quotas": {"admins": 10}}})
+    path = write_config({"storage": {"locations": [SMB], "group_quotas": {uids.GROUP_ADMINS: 10}}})
     app = create_app(str(path))
     app.testing = True
     with app.test_request_context():
@@ -50,10 +50,10 @@ def test_web_share_can_use_a_location_from_config_json(write_config, tmp_path):
         cfg = settings()["storage"]
         assert [(s["name"], s["location"], s["origin"]) for s in cfg["shares"]] == [("docs", L("nas"), "web")]
         assert [(loc["uid"], loc["origin"]) for loc in cfg["locations"]] == [(L("nas"), "file")]
-        assert runtime().config_entities()["group_quotas"] == {"admins"}
+        assert runtime().config_entities()["group_quotas"] == {uids.GROUP_ADMINS}
         base = runtime_view(settings())
         changed = json.loads(json.dumps(base))
-        changed["storage"]["group_quotas"]["admins"] = 99                    # la de config.json no se cambia
+        changed["storage"]["group_quotas"][uids.GROUP_ADMINS] = 99                    # la de config.json no se cambia
         try:
             runtime().save(get_db(), changed, "root", strict=True, base=base)
             raise AssertionError("debía rechazarse")
@@ -84,14 +84,14 @@ def test_group_quota_is_a_column_of_the_group(make_app):
     app = make_app()
     add_user(app, "root", role="admin")
     with app.app_context():
-        gid = gc.create_group(get_db(), name="rrhh", label="RRHH")
+        gid = gc.create_group(get_db(), label="RRHH")
     admin = app.test_client()
     login(admin, "root")
     form = {"_csrf": get_csrf(admin, f"/admin/groups/{G(gid)}"), "label": "RRHH", "description": "", "source": "local",
             "external_id": "", "home_quota_mb": "30"}
     admin.post(f"/admin/groups/{G(gid)}", data=form)
-    assert _db(app, "SELECT home_quota_mb FROM groups WHERE name = 'rrhh'") == [{"home_quota_mb": 30}]
+    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(gid)}'") == [{"home_quota_mb": 30}]
     with app.test_request_context():
-        assert settings()["storage"]["group_quotas"] == {"rrhh": 30}
+        assert settings()["storage"]["group_quotas"] == {G(gid): 30}      # por el uid del grupo
     update_settings(app, storage={"group_quotas": {}})       # como si se quitaran todas
-    assert _db(app, "SELECT home_quota_mb FROM groups WHERE name = 'rrhh'") == [{"home_quota_mb": None}]
+    assert _db(app, f"SELECT home_quota_mb FROM groups WHERE uid = '{G(gid)}'") == [{"home_quota_mb": None}]

@@ -6,7 +6,6 @@
 .wizard > p { margin: 0; }
 .copy-row { display: flex; gap: 8px; margin: 8px 0; }
 .copy-row input { flex: 1 1 auto; }
-.source-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* registro automático en Entra ID */
 .device-steps { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
