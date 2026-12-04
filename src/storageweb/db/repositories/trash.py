@@ -74,10 +74,12 @@ def _hint(kind: str, sort: str) -> str:
 _like = contains          # «contiene», con los comodines escapados (db/connection)
 
 
-def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", first: int = 0) -> tuple[str, list]:
+def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", first: int = 0,
+            since: str | None = None, until: str | None = None) -> tuple[str, list]:
     """``SELECT`` de las carpetas (``is_dir`` 1) o los archivos (0) de ``scope``, cada camino por su índice. Con
     varios caminos y ``order``, cada uno trae ya ordenados solo sus ``first`` primeros (lo demás no puede salir en
-    el trozo) y se mezclan después."""
+    el trozo) y se mezclan después. ``since``/``until`` (ISO, UTC): solo lo borrado en ese rango (el filtro de
+    fechas)."""
     selects, args = [], []
     parts = scope.branches()
     for kind, where, values in parts:
@@ -86,6 +88,12 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
         if query:
             sql += " AND fold LIKE ? ESCAPE '\\'"
             args.append(_like(query))
+        if since:
+            sql += " AND deleted_at >= ?"
+            args.append(since)
+        if until:
+            sql += " AND deleted_at < ?"
+            args.append(until)
         if order and len(parts) > 1:
             sql = f"SELECT * FROM ({sql} ORDER BY {order} LIMIT ?)"
             args.append(first)
@@ -120,7 +128,7 @@ def get_by_uid(conn: Connection, uid: str):
 # --------------------------------------------------------------------------- la página
 
 def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name", descending: bool = False,
-         limit: int = 200, offset: int = 0) -> list:
+         limit: int = 200, offset: int = 0, since: str | None = None, until: str | None = None) -> list:
     """Un trozo de lo que ve ``scope``: carpetas primero, por ``sort`` (:data:`SORTS`); ``query`` (ya sin acentos
     ni mayúsculas: ``text.fold``) busca en el nombre. Las carpetas y los archivos se piden por separado (así cada
     orden tiene su índice en los dos sentidos)."""
@@ -132,7 +140,7 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
     limit, offset = max(int(limit), 1), max(int(offset), 0)
 
     def part(is_dir: int, lim: int, off: int) -> list:
-        sql, args = _select(scope, is_dir, sort, query, order, off + lim)
+        sql, args = _select(scope, is_dir, sort, query, order, off + lim, since, until)
         return conn.execute(f"{sql} ORDER BY {order} LIMIT ? OFFSET ?", (*args, lim, off)).fetchall()
 
     dirs = part(1, limit, offset)
@@ -141,7 +149,7 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
     if dirs:
         before = offset + len(dirs)          # las carpetas se acabaron en este trozo
     else:
-        sql, args = _select(scope, 1, "name", query)
+        sql, args = _select(scope, 1, "name", query, since=since, until=until)
         before = conn.execute(f"SELECT COUNT(*) FROM ({sql})", args).fetchone()[0]  # noqa: S608
     return dirs + part(0, limit - len(dirs), max(offset - before, 0))
 

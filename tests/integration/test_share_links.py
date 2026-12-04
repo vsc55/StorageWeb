@@ -356,3 +356,142 @@ def test_the_history_of_a_purged_link_belongs_to_its_account_not_its_name(app, s
     assert other.get(f"/links/{uid}/activity").status_code == 404
     assert other.get(f"/links/{uid}/activity.csv").status_code == 404
     assert uid[:8] not in other.get("/profile/links?show=deleted").get_data(as_text=True)
+
+
+def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(app, sharer):
+    """La columna «Compartido» del explorador: cuántos enlaces activos tiene cada cosa y, al pulsarla, su ventana
+    (links.at): la dirección para quien lo creó, cambiar cuánto dura, el límite, la contraseña y el mensaje
+    (links.edit, con las reglas de crear) y quitarlo (JSON). Nadie más cambia lo de otro."""
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt", days="7")[1]
+    client.post("/files/layout", json={"shown": ["size", "links"]}, headers={"X-CSRF-Token": token})
+    page = client.get("/f/home/Docs").get_data(as_text=True)
+    assert 'data-links-at="/links/at?root=home&amp;path=Docs/plan.txt"' in page
+    modal = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    assert data["url"] in modal and f'/links/{data["uid"]}/edit' in modal and "Ver y descargar" in modal
+    assert "no tiene enlaces activos" in client.get("/links/at?root=home&path=fuera.txt").get_data(as_text=True)
+    assert client.get("/links/at?root=home&path=../x").status_code == 404
+    edit = lambda **form: client.post(f"/links/{data['uid']}/edit", data=form,   # noqa: E731
+                                      headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert edit(days="keep", max_downloads="0").status_code == 400                 # mismas reglas que al crear
+    assert edit(days="keep", password="corta").status_code == 400
+    done = edit(days="0", max_downloads="3", password="una-clave-larga", note="Para el equipo")
+    assert done.status_code == 200 and done.get_json() == {"message": "Enlace cambiado."}
+    with app.app_context():
+        row = links.get(get_db(), data["uid"])
+        assert row["expires_at"] is None and row["max_downloads"] == 3 and row["password_hash"] and row["note"] == "Para el equipo"
+        assert [e["event"] for e in links.events(get_db(), data["uid"])][:1] == ["changed"]
+    assert edit(days="keep", clear_password="1").status_code == 200
+    with app.app_context():
+        assert links.get(get_db(), data["uid"])["password_hash"] is None
+    # Otra persona no lo cambia
+    luis, luis_token = signed_in(app, "luis", csrf_url="/f/home/")
+    assert luis.post(f"/links/{data['uid']}/edit", data={"days": "1"},
+                     headers={"X-CSRF-Token": luis_token, "Accept": "application/json"}).status_code == 400
+    # Quitarlo desde la ventana: JSON, y deja de contar
+    gone = client.post(f"/links/{data['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert gone.status_code == 200 and "ya no funciona" in gone.get_json()["message"]
+    assert "data-links-at" not in client.get("/f/home/Docs").get_data(as_text=True)
+
+
+def test_links_and_favorites_wake_the_open_folder(app, sharer):
+    """La página de una carpeta vigila también sus enlaces y favoritos (changes.around): crear, cambiar o quitar un
+    enlace y marcar un favorito la ponen al día sin tocar ningún archivo (antes no se enteraba)."""
+    from storageweb import changes
+    from storageweb.core import storage
+    assert changes.HOME == storage.HOME
+    client, token = sharer
+    with app.app_context():
+        mine = changes.watch_id(changes.around("home", "Docs", users.id_of(get_db(), "ana")))
+    seen = [changes.version([mine])]
+    data = _share(client, token, "Docs/plan.txt")[1]
+    seen.append(changes.version([mine]))
+    client.post(f"/links/{data['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    seen.append(changes.version([mine]))
+    client.post("/favorites", data={"root": "home", "path": "Docs/plan.txt"}, headers={"X-CSRF-Token": token})
+    seen.append(changes.version([mine]))
+    assert len(set(seen)) == 4                                   # cada paso, un cambio
+
+
+def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sharer):
+    """La ventana de la columna «Compartido» con los activos, los caducados y los quitados en sus pestañas; ampliar
+    manda solo los días: el límite y el mensaje se quedan; uno caducado vuelve a funcionar al ampliarlo; uno quitado,
+    no."""
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt", days="7", max_downloads="5", note="Equipo")[1]
+    old = _share(client, token, "Docs/plan.txt", days="7")[1]
+    gone = _share(client, token, "Docs/plan.txt", days="7")[1]
+    client.post(f"/links/{gone['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    with app.app_context():
+        repo.update(get_db(), links.get(get_db(), old["uid"])["id"], expires_at="2000-01-01T00:00:00+00:00")
+    base = "/links/at?root=home&path=Docs/plan.txt"
+    # «Resumen y actividad»: también los caducados (con Ampliar) y los quitados (sin dirección), cada uno en su pestaña
+    page = client.get(base).get_data(as_text=True)
+    lists = {k: page.split(f'data-screen="list-{k}"', 1)[1].split('</div>', 1)[0] for k in ("active", "expired", "revoked")}
+    assert f"link-{data['uid']}" in lists["active"] and f"link-{old['uid']}" in lists["expired"]
+    assert f"link-{gone['uid']}" in lists["revoked"] and gone["url"] not in page
+    assert "Ampliar 7 días" in page.split(f'data-screen="link-{old["uid"]}"', 1)[1].split('data-screen=', 1)[0]
+    extend = lambda uid: client.post(f"/links/{uid}/edit", data={"days": "7"},   # noqa: E731
+                                     headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert extend(data["uid"]).status_code == 200 and extend(old["uid"]).status_code == 200
+    with app.app_context():
+        kept = links.get(get_db(), data["uid"])
+        assert kept["max_downloads"] == 5 and kept["note"] == "Equipo"
+        assert links.state(links.get(get_db(), old["uid"])) == "ok"                  # vuelve a funcionar
+    assert extend(gone["uid"]).status_code == 400                                     # uno quitado, no
+    # La contraseña como Mantener / Poner una / Quitar
+    edit = lambda **form: client.post(f"/links/{data['uid']}/edit", data=form,   # noqa: E731
+                                      headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert edit(pw="set", password="una-clave-larga").status_code == 200
+    with app.app_context():
+        assert links.get(get_db(), data["uid"])["password_hash"]
+    assert edit(pw="keep", password="ignorada-del-todo").status_code == 200
+    assert edit(pw="clear").status_code == 200
+    with app.app_context():
+        assert links.get(get_db(), data["uid"])["password_hash"] is None
+
+
+def test_the_qr_code_of_a_link_is_an_image_only_for_its_owner(app, sharer):
+    """El código QR de un enlace (links.qr_image) es un PNG de verdad (se copia o se guarda) que solo ve su dueño, con
+    «Descargar QR» como adjunto; quitado el enlace, ya no hay código."""
+    client, token = sharer
+    data = _share(client, token, "Docs/plan.txt", note="Equipo")[1]
+    image = client.get(f"/links/{data['uid']}/qr.png")
+    assert image.status_code == 200 and image.mimetype == "image/png" and image.data.startswith(b"\x89PNG")
+    assert "no-store" in image.headers["Cache-Control"]
+    saved = client.get(f"/links/{data['uid']}/qr.png?download=1")
+    assert "attachment" in saved.headers["Content-Disposition"] and "QR Equipo.png" in saved.headers["Content-Disposition"]
+    modal = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    assert f'src="/links/{data["uid"]}/qr.png"' in modal and "Descargar QR" in modal
+    luis, _ = signed_in(app, "luis", csrf_url=None)
+    assert luis.get(f"/links/{data['uid']}/qr.png").status_code == 404
+    client.post(f"/links/{data['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert client.get(f"/links/{data['uid']}/qr.png").status_code == 404
+
+
+def test_a_link_that_expires_soon_says_so_in_words_with_what_it_has_left(app, sharer):
+    """En «Resumen y actividad», la raya y el color de la barra según lo que le queda: con menos de 2 días, roja y
+    «caduca mañana, HH:MM» («queda 1 día de 1»); con 7 o menos, amarilla; con más, sin raya (la barra en azul). Uno
+    sin descargas, la raya roja y «sin descargas (1 de 1)»."""
+    client, token = sharer
+    soon = _share(client, token, "Docs/plan.txt", days="1", note="Pronto")[1]
+    used = _share(client, token, "Docs/plan.txt", days="7", max_downloads="1", note="Agotado")[1]
+    with app.app_context():
+        repo.count_download(get_db(), links.get(get_db(), used["uid"])["id"])
+    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    soon_row = page.split(f'data-go="link-{soon["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{soon["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert "is-u3" in soon_row and "caduca mañana," in soon_row and "queda 1 día de 1" in soon_row
+    assert soon_row.count('class="is-left"') == 1                       # un día de uno: su único bloque, encendido
+    assert "links-days is-u3" in soon_row
+    # Uno que no caduca pronto lleva su barra también, sin el ámbar
+    normal = _share(client, token, "Docs/plan.txt", days="7", note="Normal")[1]
+    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    row = page.split(f'data-go="link-{normal["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert "links-days is-u1" in row and "quedan 7 días de 7" in row and "is-u1" in row          # 7 días o menos: amarillo
+    # Más de 7 días: su barra, sin raya
+    later = _share(client, token, "Docs/plan.txt", days="30", note="Lejos")[1]
+    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    row = page.split(f'data-go="link-{later["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert 'class="links-days is-many"' in row and "is-u" not in page.split(f'data-go="link-{later["uid"]}"', 1)[0].rsplit("<li>", 1)[1]
+    used_row = page.split(f'data-go="link-{used["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{used["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert "is-bad" in used_row and "sin descargas (1 de 1)" in used_row

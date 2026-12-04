@@ -10,7 +10,8 @@ from ....core import mfa, network
 from ....i18n import _
 from ....settings import ConfigError, merge_overrides, runtime_view
 from ....settings.layers import get_path, set_path
-from ...context import boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings
+from ...context import (boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings,
+                        vscode_link)
 from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
 from ...guards import wants_json
 
@@ -69,7 +70,7 @@ def network_context(cfg: dict) -> dict:
     base = external_url("home.index").rsplit("/home", 1)[0]
     uses = [(_("Share links"), f"{base}/s/…"),
             (_("Notifications (email, Teams, Telegram)"), external_url("home.index")),
-            (_("VS Code extension"), f"vscode://storageweb.storageweb-sync/connect?server={base}")]
+            (_("VS Code extension"), vscode_link())]
     for method in providers.methods():   # la dirección de vuelta de cada inicio de sesión por redirección
         if method.sso and method.enabled(cfg):
             uses.append((_("Return address of %(name)s", name=method.label),

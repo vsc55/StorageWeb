@@ -18,8 +18,8 @@ from sqlite3 import Connection
 from ..clock import iso_from_ts
 from ..i18n import N_, _l
 from .. import __version__, metrics
-from ..db.connection import db_size, now_iso
-from . import alerts, locations, maintenance, quota, storage
+from ..db.connection import db_size
+from . import alerts, ipban, locations, maintenance, people, quota, sessions, storage, tokens
 from .locations import modes as location_modes
 
 _log = logging.getLogger(__name__)
@@ -123,17 +123,15 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
              [({}, metrics.START_TIME)])]
 
     users = F("storageweb_users", "gauge", "Accounts by source and state.")
-    for row in conn.execute("SELECT source, enabled, COUNT(*) FROM users GROUP BY source, enabled"):
-        users.samples.append(({"source": row[0], "state": "enabled" if row[1] else "disabled"}, row[2]))
+    for row in people.count_by_state(conn):
+        users.samples.append(({"source": row["source"], "state": "enabled" if row["enabled"] else "disabled"}, row["n"]))
     out.append(users)
     out.append(F("storageweb_sessions", "gauge", "Open web sessions.",
-                 [({}, conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0])]))
+                 [({}, sessions.count(conn))]))
     out.append(F("storageweb_api_tokens", "gauge", "API tokens that have not expired.",
-                 [({}, conn.execute("SELECT COUNT(*) FROM api_tokens WHERE expires_at IS NULL OR expires_at > ?",
-                                    (now_iso(),)).fetchone()[0])]))
+                 [({}, tokens.count_valid(conn))]))
     out.append(F("storageweb_ip_bans", "gauge", "Blocked IP addresses or networks in force.",
-                 [({}, conn.execute("SELECT COUNT(*) FROM ip_rules WHERE kind = 'ban' AND "
-                                    "(expires_at IS NULL OR expires_at > ?)", (now_iso(),)).fetchone()[0])]))
+                 [({}, ipban.count_bans_in_force(conn))]))
 
     used = F("storageweb_folder_used_bytes", "gauge", "Space used by each shared folder (measured every 10 minutes).")
     limit = F("storageweb_folder_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")

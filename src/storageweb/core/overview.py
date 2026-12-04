@@ -17,7 +17,7 @@ from sqlite3 import Connection
 
 from ..clock import iso_ago, now_iso, utcnow, zone_of
 from ..i18n import N_, _, _l
-from . import maintenance, quota
+from . import audit, maintenance, quota
 from .locations import modes as location_modes, space as location_space
 
 VIEWS = ("zones", "pending", "trends", "space", "security")
@@ -75,14 +75,11 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     first = datetime.fromisoformat(since).replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc).isoformat()
     actions = ("login", "upload", "download", "login_failed", "mfa_failed")
     per_day = {a: dict.fromkeys(labels, 0) for a in actions}
-    for row in conn.execute(
-            f"SELECT date(ts, ?) AS d, action, COUNT(*) AS n FROM audit_log WHERE ts >= ? "
-            f"AND action IN ({','.join('?' * len(actions))}) GROUP BY d, action", (off, first, *actions)):
+    for row in audit.per_day(conn, off, first, actions):
         if row["d"] in per_day[row["action"]]:
             per_day[row["action"]][row["d"]] = row["n"]
     uploaded = dict.fromkeys(labels, 0)
-    for row in conn.execute("SELECT date(ts, ?) AS d, detail FROM audit_log WHERE ts >= ? AND action = 'upload'",
-                            (off, first)):
+    for row in audit.details_per_day(conn, off, first, "upload"):
         if row["d"] in uploaded:
             uploaded[row["d"]] += _uploaded_bytes(row["detail"])
     failed = [per_day["login_failed"][d] + per_day["mfa_failed"][d] for d in labels]
@@ -90,14 +87,9 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     uploads = [per_day["upload"][d] for d in labels]
     sizes = [uploaded[d] for d in labels]
     before = iso_ago(days=days * 2)
-    previous = conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'login' AND ts >= ? AND ts < ?",
-                            (before, first)).fetchone()[0]
-    people = conn.execute("SELECT COUNT(DISTINCT username) FROM audit_log WHERE action = 'login' AND ts >= ?",
-                          (first,)).fetchone()[0]
-    top = [{"username": r["username"], "count": r["n"]} for r in conn.execute(
-        f"SELECT username, COUNT(*) AS n FROM audit_log WHERE ts >= ? AND username IS NOT NULL "
-        f"AND action IN ({','.join('?' * len(FILE_ACTIONS))}) GROUP BY username ORDER BY n DESC LIMIT 5",
-        (first, *FILE_ACTIONS))]
+    previous = audit.count_between(conn, "login", before, first)
+    people = audit.people_since(conn, "login", first)
+    top = [{"username": r["username"], "count": r["n"]} for r in audit.busiest_people(conn, first, FILE_ACTIONS, 5)]
     most = max((t["count"] for t in top), default=0)
     for row in top:
         row["percent"] = round(row["count"] * 100 / most) if most else 0

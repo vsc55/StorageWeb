@@ -20,13 +20,24 @@ def touch(conn: Connection, user_id: int, root: str, rel: str, fold: str, action
 _like = contains          # «contiene», con los comodines escapados (db/connection)
 
 
-def _where(user_id: int, roots, queries) -> tuple[str, list]:
+def _where(user_id: int, roots, queries, actions=(), since: str | None = None, until: str | None = None) -> tuple[str, list]:
     """Lo de ``user_id`` en las carpetas ``roots`` (las que puede abrir ahora) y, con ``queries``, lo que contiene en
     la ruta alguna de ellas (la búsqueda sin acentos ni mayúsculas y, para lo traído de la auditoría al instalar, que
-    solo está en minúsculas, la búsqueda en minúsculas)."""
+    solo está en minúsculas, la búsqueda en minúsculas); con ``actions``, solo lo de esas acciones, y con ``since`` /
+    ``until`` (ISO, UTC), solo lo de ese rango de fechas (los filtros de la página)."""
     roots = list(roots)
     sql = f"user_id = ? AND root IN ({', '.join('?' for _ in roots) or 'NULL'})"
     args: list = [user_id, *roots]
+    actions = list(actions or ())
+    if actions:
+        sql += f" AND action IN ({', '.join('?' for _ in actions)})"
+        args += actions
+    if since:
+        sql += " AND ts >= ?"
+        args.append(since)
+    if until:
+        sql += " AND ts < ?"
+        args.append(until)
     queries = [q for q in dict.fromkeys(queries or ()) if q]
     if queries:
         sql += " AND (" + " OR ".join("fold LIKE ? ESCAPE '\\'" for _ in queries) + ")"
@@ -34,16 +45,53 @@ def _where(user_id: int, roots, queries) -> tuple[str, list]:
     return sql, args
 
 
-def page(conn: Connection, user_id: int, roots, queries=(), limit: int = 30, offset: int = 0) -> list:
+def page(conn: Connection, user_id: int, roots, queries=(), limit: int = 30, offset: int = 0, actions=(),
+         since: str | None = None, until: str | None = None) -> list:
     """Un trozo de los recientes de ``user_id``, lo más nuevo primero (por el índice ``idx_recent_user_ts``)."""
-    where, args = _where(user_id, roots, queries)
+    where, args = _where(user_id, roots, queries, actions, since, until)
     return conn.execute(f"SELECT * FROM recent WHERE {where} ORDER BY ts DESC, rowid DESC LIMIT ? OFFSET ?",
                         (*args, limit, offset)).fetchall()
 
 
-def count(conn: Connection, user_id: int, roots, queries=()) -> int:
-    where, args = _where(user_id, roots, queries)
+def count(conn: Connection, user_id: int, roots, queries=(), actions=(), since: str | None = None,
+          until: str | None = None) -> int:
+    where, args = _where(user_id, roots, queries, actions, since, until)
     return conn.execute(f"SELECT COUNT(*) FROM recent WHERE {where}", args).fetchone()[0]
+
+
+def count_by_action(conn: Connection, user_id: int, roots, queries=(), since: str | None = None,
+                    until: str | None = None) -> dict[str, int]:
+    """Cuántos de cada acción (los números de los filtros de la página)."""
+    where, args = _where(user_id, roots, queries, (), since, until)
+    return {row[0]: row[1] for row in conn.execute(
+        f"SELECT action, COUNT(*) FROM recent WHERE {where} GROUP BY action", args)}
+
+
+def per_day(conn: Connection, user_id: int, roots, start_iso: str, end_iso: str, offset: str, queries=(),
+            actions=()) -> dict[str, int]:
+    """Cuántos por día entre dos fechas (el día en la zona de ``offset``, p. ej. ``+60 minutes``): el calendario."""
+    where, args = _where(user_id, roots, queries, actions, start_iso, end_iso)
+    return {row[0]: row[1] for row in conn.execute(
+        f"SELECT date(ts, ?) AS d, COUNT(*) FROM recent WHERE {where} GROUP BY d", (offset, *args))}
+
+
+def between(conn: Connection, user_id: int, roots, start_iso: str, end_iso: str, queries=(), actions=(),
+            limit: int = 500) -> list:
+    """Los de un rango de fechas (un día del calendario), lo más nuevo primero."""
+    where, args = _where(user_id, roots, queries, actions, start_iso, end_iso)
+    return conn.execute(f"SELECT * FROM recent WHERE {where} ORDER BY ts DESC, rowid DESC LIMIT ?",
+                        (*args, limit)).fetchall()
+
+
+def times_of(conn: Connection, user_id: int, root: str, rels) -> list:
+    """Cuándo usó la persona cada una de ``rels`` de ``root`` (la clave primaria). Filas ``(rel, ts, action)``."""
+    rels, rows = list(rels), []
+    for start in range(0, len(rels), 500):
+        part = rels[start:start + 500]
+        marks = ", ".join("?" for _ in part)
+        rows += conn.execute(f"SELECT rel, ts, action FROM recent WHERE user_id = ? AND root = ? AND rel IN ({marks})",  # noqa: S608
+                             (user_id, root, *part)).fetchall()
+    return rows
 
 
 def remove(conn: Connection, user_id: int, root: str, rel: str) -> int:

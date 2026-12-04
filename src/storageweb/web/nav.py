@@ -110,8 +110,12 @@ ZONES: tuple[Zone, ...] = (
                   words="auditoría retención nivel debug siem syslog wazuh splunk sentinel graylog reenviar"),
     ), _l("How users sign in and how the server defends itself.")),
     Zone("system", _l("System"), "settings", (
-        _settings("general", _l("General and branding"), hint=_l("Name, default language, tables and lists, logo and color"),
-                  words="nombre idioma logo color marca branding language tablas listas paginación por página"),
+        _settings("general", _l("General"), hint=_l("Name, default language and time zone"),
+                  words="nombre idioma zona horaria región language timezone"),
+        _settings("appearance", _l("Appearance"),
+                  hint=_l("Theme, logo and color, tables and lists, and the default file browser"),
+                  words="apariencia aspecto interfaz tema claro oscuro logo color marca branding tablas listas paginación "
+                        "por página explorador columnas carpetas grandes recientes ocultos appearance theme"),
         _settings("network", _l("Network and HTTPS"), hint=_l("Public address, reverse proxy and HTTPS"),
                   words="red https proxy fqdn dominio url pública public certificate"),
         Page("locations", _l("Storage locations"), "locations.index",
@@ -120,8 +124,8 @@ ZONES: tuple[Zone, ...] = (
         _settings("server_folders", _l("Server folders"),
                   hint=_l("Folders of the server disk that shared and personal folders can use"),
                   words="carpetas servidor disco permitidas base raíz restringir límite examinar allowed folders disk"),
-        _settings("files", _l("Files and browser"), hint=_l("Hidden files, largest file and folders with many items"),
-                  words="archivos explorador ocultos hidden tamaño máximo paginar scroll miles listado"),
+        _settings("files", _l("Files"), hint=_l("Largest file, hidden for everyone, live updates and search"),
+                  words="archivos ocultos hidden tamaño máximo subidas buscar búsqueda al día cambios files"),
         _settings("trash", _l("Trash"), hint=_l("Restoring what is deleted: how long, how much and the quota"),
                   words="papelera borrar recuperar restaurar deshacer eliminados días tamaño cuota recycle bin trash"),
         _settings("preview", _l("File preview"), hint=_l("Text and Markdown viewer, diagrams and which files open"),
@@ -168,10 +172,11 @@ HELP = {
     "audit": "administracion/seguridad/auditoria.md",
     "audit_settings": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",
+    "appearance": "administracion/sistema/apariencia.md",
     "network": "instalacion/https.md",
     "locations": "administracion/sistema/ubicaciones.md",
     "server_folders": "administracion/sistema/carpetas-del-servidor.md",
-    "files": "administracion/sistema/ocultos.md",
+    "files": "administracion/sistema/archivos.md",
     "trash": "administracion/sistema/papelera.md",
     "preview": "uso/archivos.md#ver-archivos-en-el-navegador",
     "backups": "administracion/sistema/copias.md",
@@ -195,6 +200,16 @@ def help_url(key: str) -> str | None:
 ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 KIND_LABELS = {"config": _l("Configuration · applies when saved"), "op": _l("Operation · applies at once"),
                "info": _l("Read only")}
+# La ficha del tipo de página en la cabecera de los ajustes (con su icono)
+KIND_CHIPS = {"config": (_l("Applies when saved"), "save"), "op": (_l("Applies at once"), "check"),
+              "info": (_l("Read only"), "eye")}
+# El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
+PAGE_ICONS = {"sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
+              "security_status": "shield", "vulnerabilities": "alert", "auth": "login", "passwords": "key",
+              "security": "lock", "clients": "monitor", "ips": "ban", "audit_settings": "audit", "general": "settings",
+              "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "trash": "delete",
+              "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
+              "notifications": "bell", "system": "info"}
 
 def page_for_path(path: str) -> str:
     """Clave de la página que edita un campo (``auth.entra.client_id`` → ``auth``)."""
@@ -231,5 +246,7 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
         key = page_for_path(path)
         if key in PAGES:
             locked_fields.setdefault(key, []).append({"path": path, "label": fields.label(path), "origin": origin})
+    icon = (PAGE_ICONS.get(page.key) if page else None) or (zone.icon if zone else "settings")
     return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page, "nav_overview": OVERVIEW,
-            "nav_changed": per_page, "nav_locked": locked_fields, "KIND_LABELS": KIND_LABELS}
+            "nav_changed": per_page, "nav_locked": locked_fields, "KIND_LABELS": KIND_LABELS,
+            "KIND_CHIPS": KIND_CHIPS, "nav_page_icon": icon}

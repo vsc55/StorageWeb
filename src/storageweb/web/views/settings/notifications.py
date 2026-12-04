@@ -20,7 +20,6 @@ from ....core import directory, notify
 from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
 from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
-from ....db.repositories import notifications as repo
 from ....i18n import LOCALES, _, _l, format_datetime, locale_display_name
 from ....providers.entra import check as entra_check
 from ....providers.entra import mail as graph_mail
@@ -165,15 +164,15 @@ def context(cfg: dict) -> dict:
                               "webhook_url": bool(saved["webhook"]["url"]),
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
-        "notify_history": repo.history(get_db(), HISTORY_ROWS), "notify_event_labels": labels,
-        "notify_counts": repo.counts(get_db(), iso_ago(days=7)),
+        "notify_history": notify.history(get_db(), HISTORY_ROWS), "notify_event_labels": labels,
+        "notify_counts": notify.counts(get_db(), iso_ago(days=7)),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)
         "notify_personal_topics": [(label, [e for e in PERSONAL if e.topic == key]) for key, label in THEIR_TOPICS.items()],
         "notify_people": notify.people(get_db(), settings()),
         "notify_personal_channels": personal_channels(settings()),
-        "notify_personal_counts": repo.counts(get_db(), iso_ago(days=7), audience="user"),
+        "notify_personal_counts": notify.counts(get_db(), iso_ago(days=7), audience="user"),
         "notify_state_labels": STATE_LABELS, "notify_channel_labels": CHANNEL_LABELS, "notify_skip_labels": SKIP_LABELS,
         "m365_account": m365.account(get_db()), **_m365_card(saved["email"]),
         "m365_app_name": default_app_name(), "m365_months": saved["email"]["graph_secret_months"],

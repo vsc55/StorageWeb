@@ -14,7 +14,7 @@ DAY = 24 * 3600
 def _marks(html: str) -> dict[str, str]:
     """Nombre → marca de cada fila (las filas sin marca no salen)."""
     out = {}
-    for row in re.findall(r"<tr[^>]*>.*?</tr>", html, re.S):
+    for row in re.findall(r"<tr[^>]*>.*?</tr>|<li class=\"recent-row[^>]*>.*?</li>", html, re.S):
         mark = re.search(r'class="mark mark-(\w+)"', row)
         name = re.search(r'data-name="([^"]+)"', row) or re.search(r'<a href="[^"]*">([^<]+)</a>', row)
         if mark and name:

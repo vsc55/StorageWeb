@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import g, jsonify, request, session
 
 from ....core import ipban, mfa
-from ....db.repositories import audit
+from ....core import audit
 from ....core import people
 from ....i18n import _
 from ...context import get_db, settings

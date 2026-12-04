@@ -1,7 +1,9 @@
-"""Los datos de las personas y de los grupos tienen cada uno una sola puerta en core: ``core/people.py`` para las
-cuentas (``db/repositories/users``) y ``core/groups.py`` para los grupos (``db/repositories/groups``, también los
-directorios de los proveedores). Nada más de la aplicación (core, web, cli…) importa esos repositorios; dentro de
-``db/`` sí (los repositorios que guardan quién hizo algo buscan su cuenta al escribir: ``users.id_of``/``account_of``)."""
+"""Cada tabla tiene una sola puerta en core, y nada más de la aplicación (core, web, cli…) importa su repositorio:
+``core/people.py`` para las cuentas (``db/repositories/users``), ``core/groups.py`` para los grupos (también los
+directorios de los proveedores), ``core/tokens.py`` para los tokens… (``DOORS``; una puerta que termina en ``/`` es un
+paquete entero). Dentro de ``db/`` sí (los repositorios que guardan quién hizo algo buscan su cuenta al escribir:
+``users.id_of``/``account_of``), y en la capa de ajustes (``settings/``): está por debajo de core y guarda lo suyo
+(``secretbox`` vuelve a cifrar las semillas de la verificación en dos pasos)."""
 import ast
 import pathlib
 
@@ -10,7 +12,29 @@ import storageweb
 import pytest
 
 ROOT = pathlib.Path(storageweb.__file__).parent
-DOORS = {"users": "core/people.py", "groups": "core/groups.py"}      # repositorio -> la única puerta a él
+DOORS = {                                     # repositorio -> la única puerta a él (un archivo o un paquete, «/»)
+    "users": "core/people.py",
+    "groups": "core/groups.py",
+    "api_tokens": "core/tokens.py",
+    "mfa": "core/mfa/",
+    "ip_rules": "core/ipban.py",
+    "notifications": "core/notify/",
+    "share_links": "core/links.py",
+    "uploads": "core/uploads.py",
+    "trash": "core/trash/",
+    "sessions": "core/sessions.py",
+    "audit": "core/audit.py",
+    "settings": "core/state.py",                  # el estado interno (clave → JSON), no los ajustes
+    "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes
+    "catalog": "core/groups.py",                  # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las
+                                                  # cuotas de grupo
+    "roles": "core/roles.py",
+    "favorites": "core/favorites.py",
+    "recent": "core/recent.py",
+    "maintenance_runs": "core/maintenance.py",
+    "alert_snoozes": "core/alerts.py",
+}
+BELOW_CORE = ("db/", "settings/")             # donde viven los repositorios y la capa de debajo de core
 
 
 def _imports_repo(tree, repo: str) -> list[int]:
@@ -32,7 +56,7 @@ def test_only_the_door_reads_or_writes(repo):
     door, offenders = DOORS[repo], []
     for path in sorted(ROOT.rglob("*.py")):
         rel = path.relative_to(ROOT).as_posix()
-        if rel.startswith("db/") or rel == door:
+        if rel.startswith(BELOW_CORE) or rel == door or (door.endswith("/") and rel.startswith(door)):
             continue
         for line in _imports_repo(ast.parse(path.read_text(encoding="utf-8")), repo):
             offenders.append(f"{rel}:{line}")
@@ -48,3 +72,29 @@ def test_the_door_offers_what_the_repository_has():
               and getattr(getattr(users, name), "__module__", "") == users.__name__}
     internal = {"account_of", "who_by"}                   # para los repositorios y para people mismo
     assert sorted(public - internal - set(vars(people))) == []
+
+
+def test_every_repository_has_a_door():
+    """Una tabla nueva trae su repositorio y su puerta: todo módulo de db/repositories está en ``DOORS``."""
+    repos = {p.stem for p in (ROOT / "db" / "repositories").glob("*.py") if not p.stem.startswith("_")}
+    assert sorted(repos - set(DOORS)) == []
+    assert all((ROOT / door).exists() for door in DOORS.values())
+
+
+SQL_ALLOWED = {"web/devtools.py"}      # la conexión cronometrada y la consola SQL de las herramientas de desarrollo
+
+
+def test_no_sql_outside_db():
+    """Nada fuera de db/ escribe SQL: cada consulta es una función con nombre de su repositorio (por su puerta) o de
+    db/connection (lo de la base de datos entera: PRAGMA, VACUUM, la transacción de escritura, el «SELECT 1» de
+    /healthz)."""
+    offenders = []
+    for path in sorted(ROOT.rglob("*.py")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith("db/") or rel in SQL_ALLOWED:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("execute", "executemany", "executescript")):
+                offenders.append(f"{rel}:{node.lineno}")
+    assert offenders == [], "SQL fuera de db/ (llévalo a su repositorio o a db/connection): " + ", ".join(offenders)

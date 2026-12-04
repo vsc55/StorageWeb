@@ -83,8 +83,8 @@
 {% macro tab(legend, cls='card form-grid', id=None) -%}
 <fieldset class="tab-panel">
   <legend>{{ legend }}</legend>
+  {# Sin título dentro: lo dice la pestaña elegida (con JavaScript) o el legend (sin él) #}
   <div class="{{ cls }}"{% if id %} id="{{ id }}"{% endif %}>
-    <h3 class="card-title{% if 'form-grid' in cls.split() %} span2{% endif %}">{{ legend }}</h3>
     {{ caller() }}
   </div>
 </fieldset>

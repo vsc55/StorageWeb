@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .. import providers
 from ..core import groups as group_core, locations, people, storage
-from ..db.repositories import audit
+from ..core import audit
 from ..i18n import _, _l
 from .common import command
 

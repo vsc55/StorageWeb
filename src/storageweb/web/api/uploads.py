@@ -20,7 +20,6 @@ from ...core import backends, storage
 from ...core import uploads as core
 from ...core import quota
 from ...core.security import PathError, safe_filename
-from ...db.repositories import uploads as repo
 from ...i18n import _
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, require_available, require_write, root_perms
@@ -39,7 +38,7 @@ def _failed_target() -> str | None:
     """Qué se estaba subiendo, para la auditoría: la subida de la dirección o lo que dice la petición."""
     upload_id = (request.view_args or {}).get("upload_id")
     if upload_id and g.get("user") is not None:
-        row = repo.get(get_db(), upload_id)
+        row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
             return f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
     data = request.get_json(silent=True) if request.is_json else None
@@ -79,7 +78,7 @@ def report():
     target = None
     upload_id = str(data.get("id") or "")
     if upload_id:
-        row = repo.get(get_db(), upload_id)
+        row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
             target = f"{row['root']}:/{backends.join_rel(row['dir_rel'] or '', row['filename'])}"
     if target is None:
@@ -156,7 +155,7 @@ def _make_folders(root: dict, dir_rel: str, folders: str) -> str:
 
 
 def _owned(upload_id: str):
-    row = repo.get(get_db(), upload_id)
+    row = core.get(get_db(), upload_id)
     if row is None or row["user_id"] != g.user["id"]:
         abort(404, description=_("Upload not found"))
     return row
@@ -182,7 +181,7 @@ def init():
         abort(400, description=str(exc))
     size = core.validate_size(data.get("size"), settings()["storage"]["max_file_size_mb"])
     core.discard_stale(get_db(), settings()["storage"]["upload_stale_hours"])
-    pending = repo.of_user(get_db(), g.user["id"])
+    pending = core.of_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
     # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
@@ -193,7 +192,7 @@ def init():
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
     core.part_path(staging, upload_id).touch(exist_ok=False)
-    repo.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["name"],
+    core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["name"],
                 dir_rel=dir_rel, dir_path=str(staging), filename=filename, size=size)
     audit_path("upload_started", root, backends.join_rel(dir_rel, filename), str(size))
     return {"id": upload_id, "chunk_size": _chunk_size(), "received": 0}, 201
@@ -214,7 +213,7 @@ def put_chunk(upload_id: str):
     except ValueError:
         abort(400, description=_("The offset parameter is missing"))
     new_size = core.append(part, request.stream, offset, row["size"])
-    repo.touch(get_db(), upload_id)
+    core.touch(get_db(), upload_id)
     return {"received": new_size}
 
 
@@ -235,12 +234,12 @@ def complete(upload_id: str):
         _check_quota(root, backends.join_rel(dir_rel, row["filename"]), row["size"])
     except core.UploadError:
         core.discard(part)
-        repo.delete(get_db(), upload_id)
+        core.delete(get_db(), upload_id)
         raise
     final = core.finalize(part, root["backend"], dir_rel, row["filename"], row["size"])
     quota.record(root, row["size"])
     metrics.inc("storageweb_upload_bytes_total", row["size"], via="api" if g.get("api_token") else "web")
-    repo.delete(get_db(), upload_id)
+    core.delete(get_db(), upload_id)
     audit_path("upload", root, final, str(row["size"]))
     return {"name": backends.name_of(final), "size": row["size"]}
 
@@ -250,5 +249,5 @@ def cancel(upload_id: str):
     require_write()          # un token de solo lectura no borra lo que se está subiendo
     row = _owned(upload_id)
     core.discard(core.part_path(Path(row["dir_path"]), upload_id))
-    repo.delete(get_db(), upload_id)
+    core.delete(get_db(), upload_id)
     return "", 204

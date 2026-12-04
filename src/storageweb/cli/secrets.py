@@ -5,7 +5,7 @@ import getpass
 import os
 import sys
 
-from ..db.repositories import audit
+from ..core import audit
 from ..i18n import _, _l
 from ..settings import secretbox
 from .common import command

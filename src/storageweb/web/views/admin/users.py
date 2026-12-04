@@ -13,9 +13,9 @@ from ....core import people as people_core
 from ....core import quota
 from ....providers import local
 from ....core.storage import available_roots, explain_access, home_quota_mb
-from ....db.repositories import api_tokens, audit
-from ....db.repositories import mfa as mfa_repo
-from ....db.repositories import sessions as session_repo
+from ....core import audit
+from ....core import tokens
+from ....core import sessions
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
@@ -78,12 +78,12 @@ def users_index():
 def users_list():
     use_view("users_view", "list")
     f = _user_filters()
-    mfa_users = mfa_repo.enrolled_ids(get_db())
+    mfa_users = mfa.enrolled_ids(get_db())
     rows = _sorted_users(_filtered_users(f), f, mfa_users)
     page, pages = page_of(len(rows), PAGE_SIZE)
     shown = rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
     return render_template("admin/users.html", users=shown, total=len(rows), page=page, pages=pages,
-                           session_count=len(session_repo.list_all(get_db())),
+                           session_count=len(sessions.list_all(get_db())),
                            filters=f, search=f["q"], status=f["status"], counts=people_core.counts(get_db()),
                            all_groups=group_core.list_all(get_db()), group_names=_group_names(shown),
                            page_size=PAGE_SIZE, mfa_users=mfa_users, importers=_importers())
@@ -165,8 +165,8 @@ def _user_detail(user) -> dict:
             "home_usage": {"used": format_size(used), "complete": complete}, "home_quota": quota.status(home),
             # La que tendría sin una propia: la de sus grupos o la de por defecto
             "default_quota_mb": home_quota_mb({**dict(user), "quota_mb": None}, cfg),
-            "user_sessions": session_repo.list_all(get_db(), user["id"]),
-            "user_tokens": api_tokens.list_for_user(get_db(), user["id"]),
+            "user_sessions": sessions.list_all(get_db(), user["id"]),
+            "user_tokens": tokens.list_for_user(get_db(), user["id"]),
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
             "activity": audit.for_user(get_db(), user["uid"], 8),
             "favorites": favorites.for_admin(get_db(), user, cfg),

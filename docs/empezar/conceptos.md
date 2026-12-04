@@ -45,7 +45,7 @@ Papelera
 :   Lo que se elimina va a la papelera de su carpeta y se puede restaurar durante un tiempo. Ver [La papelera](../uso/papelera.md) y su [configuración](../administracion/sistema/papelera.md).
 
 Ocultos para todos
-:   Nombres que no se ven ni se pueden abrir en ninguna carpeta (`*.env`, `Thumbs.db`…), con la sintaxis de `.gitignore`. Ver [Archivos ocultos](../administracion/sistema/ocultos.md).
+:   Nombres que no se ven ni se pueden abrir en ninguna carpeta (`*.env`, `Thumbs.db`…), con la sintaxis de `.gitignore`. Ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos-para-todos).
 
 ## Conectarse desde fuera de la web
 

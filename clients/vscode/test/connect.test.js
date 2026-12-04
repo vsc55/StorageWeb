@@ -7,8 +7,8 @@ const crypto = require("node:crypto");
 const { test } = require("node:test");
 
 const {
-  ConnectError, challengeOf, desktopMethods, exchange, methodPin, parseCallback, redeemDesktop, secureServer,
-  sessionScopes, startRequest,
+  ConnectError, challengeOf, desktopMethods, exchange, methodPin, parseCallback, parseSyncLink, redeemDesktop,
+  secureServer, sessionScopes, startRequest,
 } = require("../src/connect");
 const { DavClient } = require("../src/dav");
 const { browserSession } = require("./browser");
@@ -184,4 +184,15 @@ test("contra StorageWeb: iniciar sesión en el navegador, aceptar y canjear", { 
   // Cancelar en el navegador
   const denied = startRequest(URL_, CALLBACK, "x");
   assert.equal(parseCallback(new URL(await browser.authorize(denied.url, "deny")).search.slice(1)).error, "access_denied");
+});
+
+test("el enlace «Sincronizar con VS Code» de la web: el servidor y la carpeta, sin salirse", () => {
+  const q = (server, folder) => new URLSearchParams({ server, folder }).toString();
+  assert.deepEqual(parseSyncLink(q("https://h", "/comun/Código/")), { server: "https://h", folder: "comun/Código" });
+  assert.deepEqual(parseSyncLink(q("https://h", "home")), { server: "https://h", folder: "home" });
+  assert.equal(parseSyncLink(q("https://h", "comun/../rrhh")), null);
+  assert.equal(parseSyncLink(q("https://h", "comun//x")), null);
+  assert.equal(parseSyncLink(q("https://h", "")), null);
+  assert.equal(parseSyncLink(q("", "comun")), null);
+  assert.equal(parseSyncLink(""), null);
 });

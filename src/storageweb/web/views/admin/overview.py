@@ -19,9 +19,10 @@ from ....clock import iso_ago, utcnow
 from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, people, trash
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
-from ....db.repositories import api_tokens, audit
+from ....core import audit
+from ....core import tokens
 from ....core import groups as group_core
-from ....db.repositories import sessions as session_repo
+from ....core import sessions as sessions_core
 from ....i18n import _, _l
 from ....settings import PERMISSIONS
 from ... import nav
@@ -88,7 +89,7 @@ def _recent(conn) -> list[dict]:
 
 def _zones(conn, cfg, state, posture) -> dict:
     counts = people.counts(conn)
-    sessions = session_repo.list_all(conn)
+    sessions = sessions_core.list_all(conn)
     shares = cfg["storage"]["shares"]
     disks = overview.local_disks(cfg)
     return {
@@ -99,7 +100,7 @@ def _zones(conn, cfg, state, posture) -> dict:
         "role_perms": [PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],
         "methods": [str(m.label) for m in providers.methods() if m.enabled(cfg)],
         "failed_logins": audit.count_since(conn, "login_failed", iso_ago(days=1)),
-        "posture": posture, "tokens": len(api_tokens.list_all(conn)),
+        "posture": posture, "tokens": len(tokens.list_all(conn)),
         "disk": disks[0] if disks else None, "backups": _backups(cfg, state), "scheduler": _scheduler(),
         "trash": trash.overview(conn, cfg), "locations": len(cfg["storage"].get("locations") or []),
         "recent": _recent(conn), "explorer": cfg["security"]["api_explorer"],
@@ -139,8 +140,7 @@ def _security(conn, cfg, state, posture) -> dict:
     return {"posture": posture, "admins": len(admins), "admins_mfa": len(enrolled),
             "mfa_policy": sec["mfa_required"], "passkeys": sec.get("passkeys"),
             "failed_week": audit.count_since(conn, "login_failed", week),
-            "warnings_week": conn.execute("SELECT COUNT(*) FROM audit_log WHERE ts >= ? "
-                                          "AND level IN ('warning', 'error', 'critical')", (week,)).fetchone()[0],
+            "warnings_week": audit.count_levels_since(conn, ("warning", "error", "critical"), week),
             "api": {"tokens": sec["api_tokens"], "admin_tokens": sec["admin_tokens"], "explorer": sec["api_explorer"],
                     "webdav": sec["webdav"], "webdav_passwords": sec["webdav_passwords"]},
             "retention": cfg["maintenance"]["audit_retention_days"], "syslog": cfg["audit"]["syslog"],

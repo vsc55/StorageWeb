@@ -13,10 +13,15 @@ y alineación con las posiciones que fija. Lo que un test no puede hacer es pone
 por eso el alta nunca se fía solo de esto (la semilla va al lado, y el código que genera la aplicación tiene que
 verificar antes de activar el factor).
 
-Nada del usuario llega a la salida: el SVG se construye con enteros (coordenadas de módulos), y el único texto de
-entrada es la URI ``otpauth:`` que monta este paquete.
+Lo usan el alta del segundo factor (:func:`svg`, en la página) y los enlaces para compartir (:func:`png`, una imagen
+que se copia o se descarga): por eso vive aquí y no en ``core/mfa``. Nada del usuario llega a la salida: el SVG se
+construye con enteros (coordenadas de módulos) y el PNG con píxeles; lo que se codifica lo monta StorageWeb (la URI
+``otpauth:``, la dirección de un enlace).
 """
 from __future__ import annotations
+
+import struct
+import zlib
 
 # Capacidad por versión con corrección L: (codewords de corrección por bloque, ((bloques, datos por bloque), …)).
 # Los bloques son lo incómodo del formato: desde la versión 6 los datos se parten, cada bloque lleva su propia
@@ -434,3 +439,28 @@ def svg(text: str, *, quiet: int = 4) -> str:
     parts.append(f'<path fill="#000" d="{"".join(runs)}"/>')
     parts.append("</svg>")
     return "".join(parts)
+
+
+def png(text: str, *, scale: int = 8, quiet: int = 4) -> bytes:
+    """El símbolo como imagen PNG (gris de 8 bits, negro sobre blanco; ``scale`` píxeles por módulo y cuatro módulos
+    de margen), o ``b""`` si no cabe: lo que se descarga o se copia como imagen (el código de un enlace para
+    compartir). Solo con la biblioteca estándar (zlib)."""
+    mod = matrix(text)
+    if not mod:
+        return b""
+    n = len(mod)
+    side = (n + quiet * 2) * scale
+    white, black = b"\xff" * scale, b"\x00" * scale
+    raw = bytearray()
+    for r in range(-quiet, n + quiet):
+        line = bytearray(b"\x00")                               # filtro «ninguno» de cada fila
+        for c in range(-quiet, n + quiet):
+            line += black if 0 <= r < n and 0 <= c < n and mod[r][c] else white
+        raw += bytes(line) * scale
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+

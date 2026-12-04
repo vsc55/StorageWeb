@@ -18,6 +18,11 @@ from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS
 from ..fsutil import atomic_write
 
 # Nombre de cada opción de la ilustración del inicio de sesión, en el orden de LOGIN_ART_CHOICES
+# Los colores principales que se ofrecen como muestras (Sistema → Apariencia): (valor, clave de su muestra en el CSS,
+# nombre); el de serie es «» (el azul de la web, distinto en el tema claro y el oscuro). Cualquier otro, con «Otro…»
+PRIMARY_COLORS = (("#7c3aed", "violet", _l("Violet")), ("#db2777", "fuchsia", _l("Fuchsia")),
+                  ("#dc2626", "red", _l("Red")), ("#ea580c", "orange", _l("Orange")), ("#16a34a", "green", _l("Green")),
+                  ("#0d9488", "teal", _l("Teal")), ("#475569", "slate", _l("Slate")))
 LOGIN_ART_LABELS = dict(zip(LOGIN_ART_CHOICES, (_l("Classic"), _l("Sync"), _l("Waves"), _l("File mosaic"),
                                                 _l("Storage layers"), _l("Random"))))
 

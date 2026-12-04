@@ -11,7 +11,7 @@ from .... import providers, siem
 from ....core import backends, backup, ipban, maintenance, monitoring, offsite, quota
 from ....core.backup import BackupError
 from ....core.permissions import ADMIN
-from ....db import connect, schema_version
+from ....db import connect
 from ....core import people
 from ....i18n import _, _l
 from ...context import boot_config, close_db, get_db, invalidate_settings, settings
@@ -178,7 +178,7 @@ def backup_restore(name: str):
             flash(message, "info")
             return to_login()
     return render_template("admin/settings/backup_restore.html", name=name, manifest=manifest, problem=problem,
-                           current_schema=schema_version(get_db()), word=RESTORE_WORD), (400 if problem else 200)
+                           current_schema=backup.current_schema(get_db()), word=RESTORE_WORD), (400 if problem else 200)
 
 
 @bp.route("/maintenance/backups/<name>/delete", methods=["POST"])

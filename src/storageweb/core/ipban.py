@@ -18,13 +18,15 @@ import threading
 import time
 from sqlite3 import Connection
 
-from ..db.repositories import audit
+from . import audit
 from ..db.repositories import ip_rules as repo
 from ..i18n import N_, _, _l
 from .maintenance import task
 from ..clock import iso_ago, iso_in, now_iso
 
 CACHE_SECONDS = 30
+list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
+count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
 OFFENSE_KINDS = ("login_failed", "csrf", "bad_token")
 
 _cache: dict = {"at": 0.0, "rules": None}
@@ -145,6 +147,20 @@ def allow(conn: Connection, network: str, *, by: str, reason: str = "") -> str:
     repo.add(conn, "allow", net, reason=reason.strip(), created_by=by)
     invalidate()
     return net
+
+
+def unban(conn: Connection, network: str | None) -> int:
+    """Quita el bloqueo de una dirección o red (y sus infracciones), o todos con ``None``: el rescate de la CLI
+    (``ip-unban``). Devuelve cuántos se quitaron. :class:`IPBanError` si ``network`` no es una dirección ni una red."""
+    if network is None:
+        removed = repo.delete_all(conn, "ban")
+        repo.clear_offenses(conn, before_iso="9999")
+    else:
+        network = normalize_network(network)
+        removed = repo.delete_network(conn, "ban", network)
+        repo.clear_offenses(conn, ip=network)
+    invalidate()
+    return removed
 
 
 def remove(conn: Connection, rule_id: int) -> dict | None:

@@ -549,6 +549,84 @@
       });
     });
   }, { global: true });
+  // Cargar más al bajar, el disparador de todas las listas que siguen solas (la pieza [data-more-list] de abajo, el
+  // explorador de archivos, la papelera, importar del directorio): llama a fn() cuando el (botón «Mostrar más») se
+  // acerca a la vista (``margin``: cuánto antes); sin IntersectionObserver, nunca (queda el clic del botón). Devuelve
+  // {recheck, stop}: recheck() lo vuelve a mirar tras cargar (el observador solo avisa al cambiar de estado: si las
+  // filas nuevas no lo apartaron de la vista, en una pantalla alta, nunca volvería a avisar) y stop() deja de mirar
+  window.SW.nearView = function (el, fn, margin) {
+    if (!el || !("IntersectionObserver" in window)) return { recheck: function () {}, stop: function () {} };
+    var observer = new IntersectionObserver(function (entries) {
+      if (entries[entries.length - 1].isIntersecting) fn();
+    }, { rootMargin: margin || "300px 0px" });
+    observer.observe(el);
+    return {
+      recheck: function () { if (el.isConnected) { observer.unobserve(el); observer.observe(el); } },
+      stop: function () { observer.disconnect(); }
+    };
+  };
+  // Listas sin páginas que siguen al bajar (Mi actividad, Recientes): [data-more-list] tiene grupos
+  // ([data-more-group="<clave>"], con sus elementos dentro de [data-more-items]) y al final [data-more-row] con un
+  // botón [data-more="<dirección del trozo siguiente>"]. Al verse el botón (o al pulsarlo) se pide ese trozo (HTML: más
+  // grupos y, si queda algo, otro [data-more-row]) y se pone en su sitio; un grupo que sigue en el trozo nuevo (la misma
+  // clave: el mismo día, la misma carpeta) se une al de antes. data-loaded-more en la lista hace que live.js avise con
+  // «Actualizar» en vez de volver al primer trozo sin preguntar
+  window.SW.component("[data-more-list]", function (list, scope) {
+    function lastGroup() {
+      var groups = list.querySelectorAll("[data-more-group]");
+      return groups[groups.length - 1] || null;
+    }
+    function load(button) {
+      if (!button || button.dataset.loading) return;
+      button.dataset.loading = "1";
+      button.disabled = true;
+      window.SW.fetch(button.getAttribute("data-more"), { headers: { "Accept": "text/html" } })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (html) {
+          var holder = document.createElement("div");
+          holder.innerHTML = html;
+          var row = button.closest("[data-more-row]");
+          var last = lastGroup();
+          Array.prototype.slice.call(holder.children).forEach(function (child) {
+            var key = child.getAttribute("data-more-group");
+            if (last && key !== null && key === last.getAttribute("data-more-group")) {
+              var into = last.querySelector("[data-more-items]");
+              var from = child.querySelector("[data-more-items]");
+              Array.prototype.slice.call(from ? from.children : []).forEach(function (item) { into.appendChild(item); });
+              window.SW.wire(into);
+              return;
+            }
+            if (row) row.before(child); else list.appendChild(child);
+            if (key !== null) last = child;
+            window.SW.wire(child);
+          });
+          if (row) row.remove();
+          list.setAttribute("data-loaded-more", "1");
+        })
+        .catch(function () {
+          delete button.dataset.loading;
+          button.disabled = false;
+          window.SW.error(t("Network error."));
+        });
+    }
+    // Cada botón, mirado mientras esté: el de cada trozo nuevo llega con él (y el viejo se va)
+    var watching = null;
+    function watch() {
+      var button = list.querySelector("[data-more]");
+      if (watching && watching.button === button) return;
+      if (watching) watching.stop();
+      watching = button ? window.SW.nearView(button, function () { load(button); }) : null;
+      if (watching) watching.button = button;
+    }
+    watch();
+    var observer = new MutationObserver(watch);
+    observer.observe(list, { childList: true });
+    scope.on(list, "click", function (ev) {
+      var button = ev.target.closest && ev.target.closest("[data-more]");
+      if (button) load(button);
+    });
+    return function () { observer.disconnect(); if (watching) watching.stop(); };
+  }, { global: true });
   // Lo que un script de una página quiere preparar también en el contenido que llega después (un modal, los
   // paneles): SW.onWire(fn) lo hace ya con la página y luego en cada SW.wire(raíz)
   var wirers = [];

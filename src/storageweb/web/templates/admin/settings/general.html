@@ -1,121 +1,81 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% from "_ui.html" import brand_logo with context %}
 {% block section %}
-{# Una tarjeta por tema. Todo se guarda con la barra salvo subir y quitar imágenes, que son formularios
-   aparte (al final) a los que apuntan sus controles con form=: así cada control queda en su tema #}
+{# Sistema → General (diseño G3): tres tarjetas en fila, cada ajuste con su muestra. El nombre, con dónde sale (la
+   pestaña del navegador, la barra lateral y el asunto de los avisos); el idioma por defecto, en tarjetas con unos
+   textos de la web en cada idioma; la zona horaria, con la hora de allí, cómo se ven las fechas y la próxima tarea que
+   va a una hora fija. Las muestras siguen a lo escrito antes de guardar (admin/general.js). Cómo se ve la web, en
+   Apariencia #}
+{% set default_name = form_default('app_name') or 'StorageWeb' %}
 {{ form_start() }}
-  {# Una pestaña por sección (admin/forms.js); el formulario y la barra de guardar, para todas #}
-  <div class="js-tabs">
-  {% call tab(_("Application")) %}
-    <label class="{{ err_class('app_name') }}"><span class="label-row">{{ _("Application name") }} {{ origin('app_name') }}</span>
-      <input{{ lock('app_name') }} type="text" name="app_name" value="{{ cfg.app_name }}" maxlength="80">
-      {{ field_error('app_name') }}</label>
-    <label class="{{ err_class('default_locale') }}"><span class="label-row">{{ _("Default language") }} {{ origin('default_locale') }}</span>
-      <select{{ lock('default_locale') }} name="default_locale">
-        {% for code, name in locales %}<option value="{{ code }}" {% if cfg.default_locale == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
-      </select>
-      <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
-      {{ field_error('default_locale') }}</label>
-    <label class="{{ err_class('timezone') }}"><span class="label-row">{{ _("Time zone") }} {{ origin('timezone') }}</span>
-      <input{{ lock('timezone') }} type="text" name="timezone" value="{{ cfg.timezone }}" placeholder="{{ server_tz }}"
-             list="general-timezones" spellcheck="false" autocomplete="off">
-      <datalist id="general-timezones">{% for zone in timezones %}<option value="{{ zone }}">{% endfor %}</datalist>
-      <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The dates of the web are shown in it, and the maintenance tasks that run at a time go by it.", name=server_tz) }}</small>
-      {{ field_error('timezone') }}</label>
-  {% endcall %}
-  {% call tab(_("Tables and lists")) %}
-    <label class="span2 {{ err_class('tables.page_sizes') }}"><span class="label-row">{{ _("«Per page» options") }} {{ origin('tables.page_sizes') }}</span>
-      <textarea{{ lock('tables.page_sizes') }} name="tables_page_sizes" rows="2" class="mono" data-list="number" data-required spellcheck="false" placeholder="{{ _('Type a number, Enter to add') }}">{{ cfg.tables.page_sizes|join(', ') }}</textarea>
-      <small class="muted">{{ _("What can be chosen in «Per page» in the lists that go by pages (audit, Recent): type a number from 1 to 1000 and press Enter to add it; the × removes it. From 1 to 12 options, always in order.") }}</small>
-      {{ field_error('tables.page_sizes') }}</label>
-    <label class="{{ err_class('tables.per_page') }}"><span class="label-row">{{ _("«Per page» by default") }} {{ origin('tables.per_page') }}</span>
-      <select{{ lock('tables.per_page') }} name="tables_per_page" data-options-from="tables_page_sizes">
-        {% for n in cfg.tables.page_sizes %}<option value="{{ n }}" {% if n == cfg.tables.per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
-      </select>
-      <small class="muted">{{ _("Until each person chooses another one. One of the options above: if you remove the chosen one, it moves to the previous one.") }}</small>
-      {{ field_error('tables.per_page') }}</label>
-  {% endcall %}
-  {% call tab(_("Main color"), 'card stack') %}
-    <div class="brand-color{{ err_class('branding.primary_color') }}">
-      <label class="check"><input{{ lock('branding.primary_color') }} type="checkbox" name="custom_color" {% if cfg.branding.primary_color %}checked{% endif %}>
-        <span class="label-row">{{ _("Use my own main color") }} {{ origin('branding.primary_color') }}</span></label>
-      <input{{ lock('branding.primary_color') }} type="color" name="primary_color" value="{{ cfg.branding.primary_color or '#2563eb' }}" aria-label="{{ _('Main color') }}">
-      <small class="muted">{{ _("Buttons, links and highlights. It is used in the light and the dark theme.") }}</small>
-      {{ field_error('branding.primary_color') }}
-    </div>
-  {% endcall %}
-  <fieldset class="tab-panel">
-    <legend>{{ _("Logo") }}</legend>
-  <div class="card stack">
-    <h3 class="card-title">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
-    <div class="brand-logo-row">
-      <span class="rail-brand brand-preview{% if brand.logo %} has-logo{% endif %}" aria-hidden="true">
-        {{ brand_logo() }}
-      </span>
-      <label class="sr-only" for="logo-file">{{ _("Logo") }}</label>
-      <input{{ lock('branding.logo') }} type="file" id="logo-file" name="logo" form="logo-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
-      <button{{ lock('branding.logo') }} class="btn" type="submit" form="logo-upload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
-      {% if brand.logo %}
-      <button{{ lock('branding.logo') }} class="btn btn-ghost" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>
-      {% endif %}
-    </div>
-    <small class="muted">{{ _("PNG, JPEG, WebP or SVG up to 512 KB, square works best. It replaces the icon of the side bar, the sign-in page and the browser tab.") }}</small>
-  </div>
-  </fieldset>
-  <fieldset class="tab-panel">
-    <legend>{{ _("Sign-in image") }}</legend>
-  <div class="card stack art-field{{ err_class('branding.login_art') }}" role="group" aria-labelledby="art-title">
-    <h3 class="card-title" id="art-title">{{ _("Sign-in image") }} {{ origin('branding.login_art') }}</h3>
-    {% if brand.login_image %}
-    <div class="art-custom">
-      <span class="login-aside art-swatch has-image" aria-hidden="true">
-        <img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}"></span>
-      <div class="art-custom-text">
-        <strong>{{ _("Your own image") }}</strong> {{ origin('branding.login_image') }}
-        <span class="muted small">{{ _("It is shown instead of the illustrations.") }}</span>
-        <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove it and use an illustration") }}</button>
+  <div class="general-cards" id="general-cards" data-default-name="{{ default_name }}">
+    <section class="brand-zone gen-card">
+      <label class="gen-field {{ err_class('app_name') }}">
+        <span class="label-row gen-card-title"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
+        <input{{ lock('app_name') }} type="text" name="app_name" value="{{ cfg.app_name }}" maxlength="80" placeholder="{{ default_name }}">
+        <small class="muted">{{ _("In the side bar, the browser tab, the sign-in page and the notices.") }}</small>
+        {{ field_error('app_name') }}</label>
+      {% set shown = cfg.app_name or default_name %}
+      <div class="name-preview" aria-hidden="true">
+        <div class="np-window">
+          <div class="np-tabs"><span class="np-tab"><span class="np-logo">{{ brand_logo() }}</span><span class="np-ellipsis">{{ _("Files") }} · <span data-app-name>{{ shown }}</span></span></span></div>
+          <div class="np-body">
+            <span class="np-rail"><span class="np-logo is-big">{{ brand_logo() }}</span><i></i><i></i><i></i></span>
+            <span class="np-main"><b data-app-name>{{ shown }}</b><i></i><i></i><i></i></span>
+          </div>
+        </div>
+        <div class="np-mail"><svg class="icon icon-sm"><use href="#i-mail"></use></svg>
+          <span class="np-ellipsis"><b data-app-name>{{ shown }}</b><small class="muted">[<span data-app-name>{{ shown }}</span>] {{ ngettext("%(num)s notification", "%(num)s notifications", 3) }}</small></span></div>
       </div>
-    </div>
-    {% endif %}
-    <div class="art-options{% if brand.login_image %} is-overridden{% endif %}">
-      {% for code, label in login_arts %}
-      <label class="art-option">
-        <input{{ lock('branding.login_art') }} type="radio" name="login_art" value="{{ code }}" {% if cfg.branding.login_art == code %}checked{% endif %}>
-        <span class="login-aside art-swatch{% if code == 'random' %} art-random{% endif %}" aria-hidden="true">
-          {%- if code == 'random' %}<svg class="icon"><use href="#i-sync"></use></svg>
-          {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}">{% endif -%}
-        </span>
-        <span>{{ label }}</span>
-      </label>
-      {% endfor %}
-    </div>
-    <small class="muted">{{ _("Illustrations in the main color. «Random» shows a different one each time the page loads.") }}</small>
-    {{ field_error('branding.login_art') }}
-    <div class="art-upload">
-      <label for="login-image-file">{{ _("Upload your own image") }}</label>
-      <input{{ lock('branding.login_image') }} type="file" id="login-image-file" name="login_image" form="login-image-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
-      <button{{ lock('branding.login_image') }} class="btn" type="submit" form="login-image-upload"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
-    </div>
-    <small class="muted">{{ _("A JPEG or WebP photo up to 3 MB, at least 1000 pixels high. It takes the place of the illustrations and is cropped to fill the side (on phones, a strip at the top).") }}</small>
+    </section>
+
+    <section class="brand-zone gen-card" aria-labelledby="gen-locale">
+      <span class="label-row gen-card-title" id="gen-locale"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>{{ _("Default language") }} {{ origin('default_locale') }}</span>
+      <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
+      <div class="lang-cards {{ err_class('default_locale') }}" role="radiogroup" aria-labelledby="gen-locale">
+        {% for lang in languages %}
+        <label class="lang-card">
+          <input{{ lock('default_locale') }} type="radio" name="default_locale" value="{{ lang.code }}" {% if cfg.default_locale == lang.code %}checked{% endif %}>
+          <span class="lang-card-head"><span class="lang-code">{{ lang.code|upper }}</span><b lang="{{ lang.code }}">{{ lang.native }}</b><span class="lang-tick" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-check"></use></svg></span></span>
+          {% if lang.here != lang.native %}<small class="muted">{{ lang.here }}</small>{% endif %}
+          <small class="lang-sample" lang="{{ lang.code }}">{% for word in lang.samples %}«{{ word }}»{% if not loop.last %}, {% endif %}{% endfor %}</small>
+        </label>
+        {% endfor %}
+      </div>
+      {{ field_error('default_locale') }}
+    </section>
+
+    <section class="brand-zone gen-card">
+      <label class="gen-field {{ err_class('timezone') }}">
+        <span class="label-row gen-card-title"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>{{ _("Time zone") }} {{ origin('timezone') }}</span>
+        {#- Un buscador (admin/combo.js, admin/general.js): por ciudad, país, nombre o diferencia («+01»), con la hora de
+            cada una; sin JavaScript, un campo de texto normal #}
+        <span class="input-icon" data-tz-holder><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input{{ lock('timezone') }} type="text" name="timezone" value="{{ cfg.timezone }}" placeholder="{{ server_tz }}"
+                 spellcheck="false" autocomplete="off"></span>
+        <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The dates of the web are shown in it, and the maintenance tasks that run at a time go by it.", name=server_tz) }}</small>
+        {{ field_error('timezone') }}</label>
+      <div class="tz-clock" data-tz-clock>
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+        <span><b data-tz-time>{{ clock.time }}</b><small class="muted"><span data-tz-date>{{ clock.date }}</span> · <span data-tz-offset>{{ clock.offset }}</span></small></span>
+      </div>
+      <ul class="tz-effects">
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg><span>{{ _("Dates in the web") }}</span><b data-tz-sample>{{ clock.sample }}</b></li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>
+          {% if next_fixed %}<span>{{ next_fixed.label }}</span><b>{{ next_fixed.when }}</b>
+          {% else %}<span>{{ _("Tasks at a fixed time") }}</span><a href="{{ url_for('settings.section', name='maintenance') }}">{{ _("None") }}</a>{% endif %}</li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg><span>{{ _("CSV exports") }}</span><b>UTC</b></li>
+      </ul>
+    </section>
   </div>
-  </fieldset>
-  </div>
+  <script type="application/json" id="tz-data">{{ {"zones": zones, "system": server_tz, "system_clock": system_clock, "texts": {
+    "suggested": _("Suggested"), "country": _("In the same country"), "results": _("Time zones"),
+    "system": _("The system's"), "system_sub": _("Leave it empty: the one of the server, %(name)s", name=server_tz),
+    "hint": _("Type a city, a country or an offset such as +01 to search among %(num)s time zones.", num=zones|length),
+    "none": _("No time zone matches."), "more": _("%(num)s more: keep typing to narrow it down.", num="%(num)s")}}|tojson }}</script>
   {{ save_bar() }}
 </form>
-
-{# Subir y quitar imágenes: se envían al momento, no con la barra; sus controles están en las tarjetas de arriba #}
-<form id="logo-upload" method="post" action="{{ url_for('settings.branding_logo') }}" enctype="multipart/form-data" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-</form>
-<form id="logo-delete" method="post" action="{{ url_for('settings.branding_logo_delete') }}" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-</form>
-<form id="login-image-upload" method="post" action="{{ url_for('settings.branding_login_image') }}" enctype="multipart/form-data" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-</form>
-<form id="login-image-delete" method="post" action="{{ url_for('settings.branding_login_image_delete') }}" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-</form>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/general.js') }}"></script>{% endblock %}

@@ -68,6 +68,13 @@ def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, 
     conn.commit()
 
 
+def begin_immediate(conn: sqlite3.Connection) -> None:
+    """Empieza una transacción de escritura ya (``BEGIN IMMEDIATE``), salvo que haya una abierta: nadie más escribe
+    hasta su ``commit``. :func:`write_lock` la envuelve con el ``commit``/``rollback``."""
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
+
+
 @contextmanager
 def write_lock(conn: sqlite3.Connection):
     """Una transacción de escritura desde ya (``BEGIN IMMEDIATE``): nadie más escribe en la base de datos hasta el
@@ -77,7 +84,7 @@ def write_lock(conn: sqlite3.Connection):
     if conn.in_transaction:
         yield
         return
-    conn.execute("BEGIN IMMEDIATE")
+    begin_immediate(conn)
     try:
         yield
     except BaseException:
@@ -116,6 +123,35 @@ def available_migrations() -> list[tuple[int, Path]]:
 
 def schema_version(conn: sqlite3.Connection) -> int:
     return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def journal_mode(conn: sqlite3.Connection) -> str:
+    """El modo del diario (``wal`` en uso normal), en mayúsculas."""
+    return str(conn.execute("PRAGMA journal_mode").fetchone()[0]).upper()
+
+
+def integrity_ok(conn: sqlite3.Connection) -> bool:
+    """Si la base de datos pasa ``PRAGMA integrity_check`` (las copias de seguridad, al hacerlas y al restaurarlas)."""
+    return conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def ping(conn: sqlite3.Connection) -> None:
+    """Una consulta mínima: lanza :class:`sqlite3.Error` si la base de datos no responde (``/healthz``)."""
+    conn.execute("SELECT 1").fetchone()
+
+
+def row_counts(conn: sqlite3.Connection, tables) -> dict[str, int]:
+    """Cuántas filas tiene cada una de ``tables`` (nombres fijos del código, nunca lo que llega de fuera)."""
+    return {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (nombres fijos)
+            for table in tables}
+
+
+def vacuum(conn: sqlite3.Connection) -> None:
+    """Compacta la base de datos (con el diario WAL vaciado antes y después)."""
+    conn.commit()
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    conn.execute("VACUUM")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def migrate(conn: sqlite3.Connection) -> list[int]:

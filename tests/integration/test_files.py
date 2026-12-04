@@ -1,9 +1,10 @@
 import io
 import os
+import re
 
 import pytest
 
-from tests.helpers import add_user, get_csrf, login, visible, signed_in
+from tests.helpers import add_user, get_csrf, login, signed_in, update_settings, visible
 from storageweb.web.context import get_db
 
 
@@ -226,6 +227,244 @@ def test_share_upload(shares_app, tmp_path):
     token = get_csrf(client, "/f/comun/")
     upload(client, token, "/upload/comun/", [("x.txt", b"x")])
     assert (tmp_path / "comun" / "x.txt").exists()
+
+
+def test_details_say_who_uploaded_edited_or_created(shares_app, tmp_path):
+    """Los detalles dicen quién subió o creó cada cosa por última vez (la auditoría, una consulta para el trozo):
+    en una compartida, lo ve cualquiera; en la carpeta personal (mismo objetivo «home:/…» para todos) solo cuenta
+    lo de su dueño; lo puesto en el disco por fuera de StorageWeb no consta."""
+    ana, ana_token = signed_in(shares_app, "ana", create=False, csrf_url="/f/comun/")
+    upload(ana, ana_token, "/upload/comun/", [("x.txt", b"x")])
+    ana.post("/mkdir/comun/", data={"_csrf": ana_token, "name": "nueva"})
+    (tmp_path / "comun" / "fuera.txt").write_text("y")
+    carla, carla_token = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
+    page = carla.get("/f/comun/").get_data(as_text=True)
+    row = lambda name: page.split(f'data-name="{name}"', 1)[1].split(">", 1)[0]   # noqa: E731
+    assert 'data-by="ana"' in row("x.txt") and 'data-by-label="Subido por"' in row("x.txt")
+    assert 'data-by="ana"' in row("nueva") and 'data-by-label="Creada por"' in row("nueva")
+    assert "data-by=" not in row("fuera.txt")
+    assert 'id="details-by"' in page
+    # «Sincronizar con VS Code»: la extensión, con este servidor y esta carpeta
+    assert 'href="vscode://storageweb.storageweb-sync/sync?server=http%3A%2F%2Flocalhost&amp;folder=comun"' in page
+    # Las columnas opcionales: de serie, Tipo, Tamaño y Modificado; carla elige descargas, enlaces y las fechas
+    assert re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"', page) == ["name", "type", "size", "mtime"]
+    carla.post("/files/layout", json={"order": ["downloads", "links", "added_at", "edited_at", "opened"],
+                                      "shown": ["mtime", "downloads", "links", "added_at", "edited_at", "opened"]},
+               headers={"X-CSRF-Token": carla_token})
+    for _ in range(2):
+        carla.get("/download/comun/x.txt")
+    update_settings(shares_app, permissions={"user": {"share": True}})
+    made = ana.post("/links", data={"_csrf": ana_token, "root": "comun", "path": "x.txt", "mode": "download"})
+    page = carla.get("/f/comun/").get_data(as_text=True)
+    cells = page.split('data-name="x.txt"', 1)[1].split("</tr>", 1)[0]
+    assert '<td class="num">2</td>' in cells and "Usado por ti" not in cells
+    assert made.status_code in (200, 201) and "1 enlace activo" in cells
+    filled = re.findall(r'<td class="col-date">([^<]+)</td>', cells)
+    assert len(filled) == 3                         # fecha de subida, usado por ti (lo descargó) y modificado; sin edición
+    # La carpeta personal de carla no hereda lo que ana subió a la suya con el mismo nombre
+    upload(ana, ana_token, "/upload/home/", [("mismo.txt", b"a")])
+    (tmp_path / "data" / "homes" / "carla").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "data" / "homes" / "carla" / "mismo.txt").write_text("c")
+    mine = carla.get("/f/home/").get_data(as_text=True)
+    assert "mismo.txt" in mine and "data-by=" not in mine
+    assert 'data-by="ana"' in ana.get("/f/home/").get_data(as_text=True)
+
+
+def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel(shares_app, tmp_path):
+    """Las columnas del explorador y el panel de detalles se guardan en la cuenta (users.ui): cuáles, en qué orden
+    y su ancho; lo que no vale se descarta; ordenar por una columna nueva (aquí, las descargas) es en el servidor,
+    con las carpetas primero y lo que no tiene ese dato al final; «Volver a las columnas de serie»."""
+    for name in ("a.txt", "b.txt", "c.txt"):
+        (tmp_path / "comun" / name).write_text(name)
+    (tmp_path / "comun" / "carpeta").mkdir()
+    ana, token = signed_in(shares_app, "ana", create=False, csrf_url="/f/comun/")
+    for name, times in (("a.txt", 1), ("c.txt", 3)):
+        for _ in range(times):
+            ana.get(f"/download/comun/{name}")
+    post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})   # noqa: E731
+    saved = post({"order": ["downloads", "nada", "size"], "shown": ["downloads", "size", "nada"],
+                  "widths": {"downloads": 9999, "name": 10, "nada": 300, "size": "x"}, "details": False})
+    assert saved.status_code == 200 and saved.get_json() | {"rev": 0} == {"shown": ["name", "downloads", "size"], "details": False, "rev": 0}
+    page = ana.get("/f/comun/").get_data(as_text=True)
+    heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"(?: data-width="(\d+)")?', page)
+    assert heads == [("name", "50"), ("downloads", "1200"), ("size", "110")]       # límites 50–1200; el de serie
+    assert '<th class="col-filler" aria-hidden="true"></th>' in page            # la de sacrificio, al final
+    # «Restablecer los anchos»: los de serie (Nombre, 360), con las mismas columnas
+    post({"order": ["downloads", "size"], "shown": ["downloads", "size"], "widths": {}, "details": False})
+    again = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"(?: data-width="(\d+)")?', ana.get("/f/comun/").get_data(as_text=True))
+    assert again == [("name", "360"), ("downloads", "110"), ("size", "110")]
+    assert '<div class="explorer details-off">' in page and 'aria-pressed="false"' in page
+    by_downloads = re.findall(r'<tr class="file-row[^"]*" data-name="([^"]+)"', ana.get("/f/comun/?sort=downloads&order=desc").get_data(as_text=True))
+    assert by_downloads[:4] == ["carpeta", "c.txt", "a.txt", "b.txt"]
+    assert re.findall(r'<tr class="file-row[^"]*" data-name="([^"]+)"', ana.get("/f/comun/?sort=downloads").get_data(as_text=True))[:4] ==         ["carpeta", "a.txt", "c.txt", "b.txt"]
+    assert post("no es un objeto").status_code == 400
+    # Nombre es una columna más: va donde se ponga (siempre se ve: si no está, la primera)
+    post({"order": ["size", "name", "downloads"], "shown": ["size", "name", "downloads"], "details": False})
+    heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True))
+    assert heads == ["size", "name", "downloads"]
+    row = ana.get("/f/comun/").get_data(as_text=True).split('data-name="a.txt"', 1)[1].split("</tr>", 1)[0]
+    assert row.index('class="num"') < row.index('class="name"')                  # la celda del nombre, también en su sitio
+    # Es de la cuenta: otro navegador ve lo mismo; otra persona, lo de serie
+    other = shares_app.test_client()
+    login(other, "ana")
+    assert '<div class="explorer details-off">' in other.get("/f/comun/").get_data(as_text=True)
+    carla, _ = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
+    assert '<div class="explorer">' in carla.get("/f/comun/").get_data(as_text=True)
+    assert post({"reset": True}).get_json() | {"rev": 0} == {"shown": ["name", "type", "size", "mtime"], "details": True, "rev": 0}
+
+
+def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_path):
+    """*Sistema → Archivos → Explorador* (storage.browse_columns/browse_widths/browse_details): lo de serie para quien no
+    lo ha cambiado y a lo que vuelve *Volver a las columnas de serie*; los anchos de cada persona solo cuentan si son
+    suyos (data-default es el del servidor); el loader rechaza columnas que no existen."""
+    from storageweb.settings import ConfigError
+    from storageweb.settings.loader import normalize
+    from tests.helpers import page_form, settings_form, stored_settings
+    admin = shares_app.test_client()
+    add_user(shares_app, "root", role="admin")
+    login(admin, "root")
+    form = settings_form(admin, "appearance")
+    assert form["browse_columns"] == ["name, type, size, mtime"] and form["browse_widths"] == [""]
+    assert "browse_details" in form
+    form["browse_columns"] = ["mtime, downloads, type"]
+    form["browse_widths"] = ["name:420, mtime:150, downloads:130"]          # 150 = el de StorageWeb: no se guarda
+    form.pop("browse_details")
+    assert admin.post("/admin/settings/appearance", data=form).status_code in (200, 302)
+    stored = stored_settings(shares_app)["storage"]
+    assert stored["browse_columns"] == ["name", "mtime", "downloads", "type"]
+    assert stored["browse_widths"] == {"name": 420, "downloads": 130} and stored["browse_details"] is False
+    page = admin.get("/admin/settings/appearance").get_data(as_text=True)
+    assert 'value="name, mtime, downloads, type"' in page and 'value="name:420, downloads:130"' in page
+    # Quien no ha tocado nada lo ve así; el panel, plegado
+    ana, token = signed_in(shares_app, "ana", create=False, csrf_url="/f/comun/")
+    page = ana.get("/f/comun/").get_data(as_text=True)
+    heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)" data-default="(\d+)"', page)
+    assert heads == [("name", "420", "420"), ("mtime", "150", "150"), ("downloads", "130", "130"), ("type", "110", "110")]
+    assert '<div class="explorer details-off">' in page
+    # Su ancho propio manda; los demás siguen al servidor
+    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
+                                    "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
+    form = settings_form(admin, "appearance")
+    form["browse_widths"] = ["downloads:140"]
+    admin.post("/admin/settings/appearance", data=form)
+    page = ana.get("/f/comun/").get_data(as_text=True)
+    heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)" data-default="(\d+)"', page)
+    assert heads[:3] == [("name", "360", "360"), ("mtime", "200", "150"), ("downloads", "140", "140")]
+    # Maestro y detalle: a la izquierda quién tiene sus propios ajustes; elegir a alguien enseña su explorador, que se
+    # cambia y se devuelve a lo de serie desde aquí (sin recargar)
+    carla, carla_token = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
+    carla.post("/files/layout", json={"shown": [], "details": False}, headers={"X-CSRF-Token": carla_token})
+    with shares_app.app_context():
+        from storageweb.core import people
+        ana_uid, carla_uid = (people.get_by_username(get_db(), n)["uid"] for n in ("ana", "carla"))
+    listing = lambda html: html.split('id="browse-list"', 1)[1].split("</nav>", 1)[0]   # noqa: E731
+    page = admin.get("/admin/settings/appearance").get_data(as_text=True)
+    assert f"person={ana_uid}" in listing(page) and f"person={carla_uid}" in listing(page)
+    assert "1 ancho" in listing(page) and "Columnas" in listing(page)
+    assert 'id="browse-defaults-pane">' in page and "Guardar su explorador" not in page
+    page = admin.get(f"/admin/settings/appearance?person={carla_uid}").get_data(as_text=True)
+    assert 'id="browse-defaults-pane" hidden' in page and f'name="browse_person" value="{carla_uid}"' in page
+    assert f'name="p_{carla_uid}_columns" data-browse-columns value="name"' in page          # Nombre siempre se ve
+    # Cada fila con su ↺ (a lo de serie: ancho vacío, y si se ve y dónde: data-default-pos)
+    assert 'max="1200" step="1"' in page                # cualquier píxel: el explorador guarda 477, no 470
+    assert page.count("data-reset-row") == 24 and 'data-col="mtime" data-label="Modificado" data-index="3" data-default-pos="1"' in page
+    admin_token = get_csrf(admin, "/admin/settings/appearance")
+    send = lambda url, data: admin.post(url, data={"_csrf": admin_token, **data}, headers={"Accept": "application/json"})  # noqa: E731
+    # Se guarda con la barra de la página, como los ajustes, y se vuelve a la misma persona
+    url = f"/admin/settings/appearance?person={carla_uid}"
+    form = page_form(admin, url)
+    form[f"p_{carla_uid}_columns"] = ["size, type"]
+    form[f"p_{carla_uid}_widths"] = ["name:500, size:x"]
+    form[f"p_{carla_uid}_details"] = ["on"]
+    saved = admin.post(url, data=form)
+    assert saved.status_code == 302 and saved.headers["Location"].endswith(f"?person={carla_uid}")
+    heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)" data-width="(\d+)"', carla.get("/f/comun/").get_data(as_text=True))
+    assert heads == [("name", "500"), ("size", "110"), ("type", "110")]
+    assert '<div class="explorer">' in carla.get("/f/comun/").get_data(as_text=True)
+    admin.post(url, data=page_form(admin, url))                         # sin cambios: nada (ni auditoría)
+    # Igual que lo de serie: deja de tener ajustes propios
+    form = page_form(admin, url)
+    form[f"p_{carla_uid}_columns"] = ["mtime, downloads, type"]
+    form[f"p_{carla_uid}_widths"] = ["downloads:140"]
+    form.pop(f"p_{carla_uid}_details", None)
+    admin.post(url, data=form)
+    assert f"person={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
+    carla.post("/files/layout", json={"shown": ["size"]}, headers={"X-CSRF-Token": carla_token})
+    done = send("/admin/settings/appearance/browse-reset", {"user": ana_uid})
+    assert done.status_code == 200 and "vuelve a ver el explorador de serie" in done.get_json()["message"]
+    page = admin.get("/admin/settings/appearance").get_data(as_text=True)
+    assert f"person={ana_uid}" not in listing(page) and f"person={carla_uid}" in listing(page)
+    assert send("/admin/settings/appearance/browse-reset", {"all": "1"}).get_json()["message"].startswith("1 persona")
+    assert "Nadie ha cambiado su explorador" in admin.get("/admin/settings/appearance").get_data(as_text=True)
+    assert send("/admin/settings/appearance/browse-reset", {"user": "nada"}).status_code == 404
+    with shares_app.app_context():
+        actions = [r["action"] for r in get_db().execute(
+            "SELECT action FROM audit_log WHERE action LIKE 'browse_layout_%' ORDER BY id")]
+    assert actions == ["browse_layout_changed", "browse_layout_changed", "browse_layout_reset", "browse_layout_reset"]
+    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
+                                    "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
+    # Volver a las de serie = las del servidor
+    reset = ana.post("/files/layout", json={"reset": True}, headers={"X-CSRF-Token": token}).get_json()
+    assert reset | {"rev": 0} == {"shown": ["name", "mtime", "downloads", "type"], "details": False, "rev": 0}
+    for bad in ({"browse_columns": ["nada"]}, {"browse_widths": {"nada": 100}}, {"browse_widths": {"name": 10}},
+                {"browse_widths": "x"}):
+        with pytest.raises(ConfigError) as exc:
+            normalize({"storage": bad}, tmp_path / "config.json")
+        assert exc.value.field == "storage." + next(iter(bad))
+    assert normalize({"storage": {"browse_columns": "Size, size,type"}}, tmp_path / "config.json")["storage"]["browse_columns"] == ["name", "size", "type"]
+
+
+def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_app):
+    """Lo que ve cada uno tiene su revisión (data-layout-rev, también con lo de serie): el explorador abierto no pisa
+    lo que cambió la administración (409, se pone al día) ni la administración lo que cambió la persona mientras lo
+    tenía cargado (aviso, queda lo suyo); los dos se enteran por live (changes.layout_of, LAYOUTS, BROWSE_DEFAULTS)."""
+    from storageweb import changes
+    from tests.helpers import page_form
+    admin = shares_app.test_client()
+    add_user(shares_app, "root", role="admin")
+    login(admin, "root")
+    ana, token = signed_in(shares_app, "ana", create=False, csrf_url="/f/comun/")
+    with shares_app.app_context():
+        from storageweb.core import people
+        ana_row = people.get_by_username(get_db(), "ana")
+    rev_of = lambda: re.search(r'data-layout-rev="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
+    watch = lambda *keys: changes.version([changes.watch_id(k) for k in keys])  # noqa: E731
+    post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})  # noqa: E731
+    first = rev_of()
+    seen = watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS)
+    saved = post({"shown": ["size"], "rev": first})
+    assert saved.status_code == 200 and saved.get_json()["rev"] == rev_of() != first
+    assert watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS) != seen     # su explorador y la lista de la admin
+    # Lo que llega con una revisión vieja no pisa nada: 409 y la página se pone al día
+    stale = post({"shown": ["mtime"], "rev": first})
+    assert stale.status_code == 409 and stale.get_json()["conflict"] is True
+    assert 'data-col="size"' in ana.get("/f/comun/").get_data(as_text=True)
+    # La administración la tiene cargada; ana la cambia; guardar lo de la administración no la pisa
+    url = f"/admin/settings/appearance?person={ana_row['uid']}"
+    form = page_form(admin, url)
+    assert form[f"p_{ana_row['uid']}_rev"] == [rev_of()] and form[f"p_{ana_row['uid']}_base"] == ["name, size||1"]
+    post({"shown": ["size", "downloads"], "rev": rev_of()})
+    form[f"p_{ana_row['uid']}_columns"] = ["type"]
+    page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
+    assert "ana cambió su explorador mientras lo editabas" in page
+    assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "size", "downloads"]
+    # Sin tocarla, guardar la página tampoco la pisa ni avisa
+    form = page_form(admin, url)
+    post({"shown": ["mtime"], "rev": rev_of()})
+    page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
+    assert "mientras lo editabas" not in page
+    assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "mtime"]
+    # Cambiar lo de serie avisa a todos los exploradores abiertos (y cambia la revisión de quien lo sigue: carla)
+    carla, _carla_token = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
+    carla_rev = lambda: re.search(r'data-layout-rev="(\w+)"', carla.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
+    before, defaults = carla_rev(), watch(changes.BROWSE_DEFAULTS)
+    form = page_form(admin, "/admin/settings/appearance")
+    form["browse_details"] = []
+    form.pop("browse_details")
+    admin.post("/admin/settings/appearance", data=form)
+    assert watch(changes.BROWSE_DEFAULTS) != defaults and carla_rev() != before
+    page = admin.get(url).get_data(as_text=True)
+    assert 'id="live-config"' in page and "data-browse-reload" in page
 
 
 def test_read_only_share(shares_app, tmp_path):

@@ -27,6 +27,7 @@ from pathlib import Path
 from babel import Locale
 from babel.dates import format_date as _babel_format_date
 from babel.dates import format_datetime as _babel_format_datetime
+from babel.dates import format_time as _babel_format_time
 from babel.dates import format_timedelta as _babel_format_timedelta
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
@@ -35,7 +36,7 @@ from babel.support import LazyProxy, NullTranslations, Translations
 
 SOURCE_LOCALE = "en"
 LOCALES = ("en", "es")
-DEFAULT_LOCALE = "en"
+DEFAULT_LOCALE = "es"
 LOCALE_NAMES = {"en": "English", "es": "Español"}
 LOCALE_DIR = Path(__file__).with_name("locale")
 DOMAIN = "messages"
@@ -239,6 +240,11 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
     return _babel_format_datetime(_local(value), fmt, locale=get_locale())
 
 
+def format_time(value: datetime, fmt: str = "short") -> str:
+    """Solo la hora («21:14», «9:14 PM»), en el formato del idioma activo y en la zona en la que se enseñan."""
+    return _babel_format_time(_local(value), fmt, locale=get_locale())
+
+
 def datetime_input(value: datetime | str | None) -> str:
     """Para un ``<input type="datetime-local">``: «2026-12-03T18:00» en la zona horaria de StorageWeb (vacío si no hay)."""
     if not value:
@@ -298,6 +304,22 @@ def duration_since(iso: str | None) -> str:
     if when.tzinfo is None:
         when = when.replace(tzinfo=timezone.utc)
     return format_duration((utcnow() - when).total_seconds())
+
+
+def duration_until(iso: str | None) -> str:
+    """Cuánto falta para una fecha guardada (ISO, UTC), sin dirección: «7 días» (para «en %(time)s»); «» sin fecha, si
+    no se entiende o si ya pasó."""
+    from .clock import utcnow  # noqa: PLC0415
+    if not iso:
+        return ""
+    try:
+        when = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return ""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    left = (when - utcnow()).total_seconds()
+    return format_duration(left) if left > 0 else ""
 
 
 def locale_display_name(locale: str) -> str:

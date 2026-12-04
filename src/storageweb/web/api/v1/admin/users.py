@@ -21,9 +21,9 @@ from flask import abort, g, request, url_for
 from .....core import accounts, mfa
 from .....core import groups as group_core
 from .....core.permissions import default_role
-from .....db.repositories import api_tokens as token_repo
+from .....core import tokens
 from .....core import people
-from .....db.repositories import mfa as mfa_repo, sessions as session_repo
+from .....core import sessions
 from .....i18n import _
 from .....providers import local
 from ....context import get_db, settings
@@ -58,7 +58,7 @@ def users_list():
     rows = people.list_all(conn, args.get("q", "").strip(), status=args.get("status") or None,
                           source=args.get("source") or None, role=args.get("role") or None, group_id=group_id)
     page, total, offset = _page(list(rows))
-    enrolled = mfa_repo.enrolled_ids(conn)
+    enrolled = mfa.enrolled_ids(conn)
     return {"total": total, "offset": offset, "users": [_user(r, mfa_ids=enrolled) for r in page]}
 
 
@@ -154,14 +154,14 @@ def users_mfa_reset(uid: str):
 @admin_bp.route("/users/<uid>/sessions")
 def users_sessions(uid: str):
     row = _user_or_404(uid)
-    return {"sessions": [_session(s) for s in session_repo.list_all(get_db(), row["id"])]}
+    return {"sessions": [_session(s) for s in sessions.list_all(get_db(), row["id"])]}
 
 
 @admin_bp.route("/users/<uid>/sessions", methods=["DELETE"])
 def users_sessions_close(uid: str):
     """Todas sus sesiones (si es la cuenta propia, menos la de esta petición)."""
     row = _user_or_404(uid)
-    closed = session_repo.delete_for_user(get_db(), row["id"],
+    closed = sessions.delete_for_user(get_db(), row["id"],
                                           keep=g.get("session_id") if row["id"] == g.user["id"] else None)
     audit_event("sessions_closed", row["username"], str(closed))
     return {"closed": closed}
@@ -170,4 +170,4 @@ def users_sessions_close(uid: str):
 @admin_bp.route("/users/<uid>/tokens")
 def users_tokens(uid: str):
     row = _user_or_404(uid)
-    return {"tokens": [_token(t) for t in token_repo.list_for_user(get_db(), row["id"])]}
+    return {"tokens": [_token(t) for t in tokens.list_for_user(get_db(), row["id"])]}

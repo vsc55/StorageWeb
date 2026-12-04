@@ -17,7 +17,7 @@ from flask import Blueprint, abort, g, jsonify, render_template, request
 from ... import providers
 from ...core import accounts, connect, ipban, tokens
 from ...providers import AuthDenied
-from ...db.repositories import audit
+from ...core import audit
 from ..context import get_db, settings
 from ...i18n import _
 from ..guards import audit_event, client_ip, login_required, require_api_tokens

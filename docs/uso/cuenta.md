@@ -20,7 +20,7 @@ Si fallas la contraseña varias veces seguidas, el acceso se bloquea unos minuto
 Pulsa tus iniciales, abajo en la barra de la izquierda, para abrir el menú de tu cuenta:
 
 - **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, email, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **Unidad de red** (la dirección lista para copiar) y **Espacio** (lo que ocupa tu carpeta). *Tokens de API* y *Unidad de red* solo aparecen si el administrador las tiene activadas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
-- **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (por defecto, inglés).
+- **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (por defecto, español).
 - **Tema:** **Sistema** (sigue la configuración de tu equipo), **Claro** u **Oscuro**.
 - **Salir.**
 

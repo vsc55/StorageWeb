@@ -4,17 +4,19 @@ Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [exte
 
 - **Dónde se ve:** *Papelera*, en la barra de la izquierda debajo de *Archivos*, si tu rol tiene el permiso *Ver la papelera* (los administradores siempre, y ven todas). Sin él, la papelera funciona igual, pero solo un administrador puede restaurar.
 - **Qué ves:** lo borrado en tu carpeta personal y, en las compartidas, **lo que borraste tú**. Cada borrado es una fila: si borras `informe.txt`, creas otro y lo borras también, salen los dos, cada uno con su fecha.
-- **Arriba**, junto al título, cuántos elementos hay, cuánto ocupan y a los cuántos días se eliminan; debajo, una sola
-  barra: el buscador (y el filtro de carpetas, si hay varias) a la izquierda y, a la derecha, la vista (**Lista** o
-  **Explorador**, se recuerda la última), **Columnas** y **Vaciar**.
+- **Arriba**, como en [*Recientes*](archivos.md#favoritos-y-recientes): bajo el título, cuántos elementos hay, cuánto ocupan y a
+  los cuántos días se eliminan, y a la derecha la vista (**Lista** o **Explorador**, se recuerda la última). Debajo, en
+  las dos vistas, el filtro por **la fecha en que se borró** (*Hoy*, *Últimos 7 días*, *Últimos 30 días* o *Entre
+  fechas…*, con las dos incluidas) y el buscador, y a la derecha **Vaciar papelera**; en la Lista, justo encima de la
+  tabla, las carpetas (si hay varias) y, a la derecha, **Recargar** y **Columnas** (en el Explorador, *Recargar* va
+  junto a la ruta).
 - **Dos formas de verla.** En las dos, primero las carpetas y luego los
   archivos, por nombre, con una columna **Tipo** (Carpeta o la extensión); pulsa una cabecera para ordenar por ella
   (las carpetas siguen arriba, como en el explorador):
   - **Lista:** la flecha de una carpeta la despliega en la misma tabla (y sus subcarpetas); el buscador filtra por
     nombre y las casillas permiten elegir varios (también de dentro de una carpeta) para **restaurarlos** o
     **eliminarlos para siempre** de una vez, con la barra de progreso.
-  - **Explorador:** ocupa el alto de la ventana (*Columnas* añade las de la Lista: dónde estaba, quién lo borró y
-    cuándo se elimina): a la izquierda tus carpetas de StorageWeb (con lo que ocupa su
+  - **Explorador:** ocupa el alto de la ventana: a la izquierda tus carpetas de StorageWeb (con lo que ocupa su
     papelera frente a su límite), en el centro lo borrado, con su propio desplazamiento (doble clic en una carpeta para
     entrar), y a la derecha los datos de lo elegido, con **Restaurar**, **Restaurar en otra carpeta…** (eliges el
     destino; si allí ya hay algo con ese nombre, se restaura con otro) y **Eliminar para siempre**.

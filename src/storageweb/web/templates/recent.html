@@ -1,92 +1,96 @@
 {% extends "base.html" %}
-{% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
+{% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import post_button with context %}
-{% from "_pager.html" import pager with context %}
-{% macro recent_pager(where) %}{{ pager(where, 'files.recent', page, pages, total, page_size, page_sizes, keep={'q': query}) }}{% endmacro %}
+{% from "_recent_macros.html" import recent_row with context %}
+{% from "_date_filter.html" import date_filter with context %}
+{% set keep = {'q': query or None, 'what': what or None} %}
+
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {% include "_live.html" %}
-{# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent): por páginas,
-   con buscador, «Ir» a su carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
-<div class="page search-page">
-  {# Recargar: con lista, en su cabecera (tables.js); sin ella, aquí #}
-  <div class="page-head"><h1>{{ _("Recent") }}</h1>
-    {% if not items %}<a class="btn btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload') }}" aria-label="{{ _('Reload') }}">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg></a>{% endif %}</div>
-  <p class="muted small">{{ _("What you opened, downloaded or uploaded lately from the web. The network drive and the VS Code sync do not count.") }}</p>
+{# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent), en cuatro vistas:
+   por días, por carpeta, en frases y el calendario del mes. Todas con buscador y el filtro por acción, «Ir» a su
+   carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
+<div class="page recent-page">
+  <div class="page-head list-head">
+    <div>
+      <h1><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Recent") }}</h1>
+      <p class="muted small">{{ _("What you opened, downloaded or uploaded lately from the web. The network drive and the VS Code sync do not count.") }}</p>
+    </div>
+    <nav class="segmented is-views view-switch" aria-label="{{ _('Recent view') }}">
+      {% for key, label, icon in [('days', _("By day"), 'list'), ('folders', _("By folder"), 'folder'), ('story', _("In sentences"), 'audit'), ('calendar', _("Calendar"), 'calendar')] %}
+      <a class="segment{% if view == key %} active{% endif %}" href="{{ url_for('files.recent', view=key, **keep) }}"{% if view == key %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
 
-  {% if favorites %}
-  <h2 class="section-label">{{ _("Favorites") }}</h2>
-  <ul class="fav-chips">
-    {% for f in favorites %}
-    <li><a class="fav-chip" href="{{ entry_href(f.root, f.rel, f.name, f.is_dir) }}"
-           title="{{ f.root_label }}{% if f.rel %} / {{ f.rel }}{% endif %}">
-      {{ entry_icon(f.is_dir, 'sm') }}{{ f.name }}</a></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-
-  {% if total or query %}
-  <div class="recent-bar">
-    <form method="get" action="{{ url_for('files.recent') }}" class="recent-search" role="search">
+  {% if counts.all or query or when %}
+  <div class="filter-bar">
+    <form method="get" action="{{ url_for('files.recent') }}" class="filter-search" role="search">
+      {% if what %}<input type="hidden" name="what" value="{{ what }}">{% endif %}
+      {% if view != 'calendar' %}{{ date_filter(dated) }}{% endif %}
       <label class="filter">
         <span class="sr-only">{{ _("Search in Recent") }}</span>
         <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
         <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search in Recent…') }}" autocomplete="off">
       </label>
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-      {% if query %}<a class="btn btn-ghost" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+      {% if query or when %}<a class="btn btn-ghost" href="{{ url_for('files.recent', what=what or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
     </form>
-    {% if total and not query %}
-    {{ post_button(url_for('files.recent_clear'), _("Clear Recent"), btn='btn', cls='inline recent-bar-end', icon='delete',
+    {% if counts.all and not query %}
+    {{ post_button(url_for('files.recent_clear'), _("Clear Recent"), btn='btn btn-danger', cls='inline filter-bar-end', icon='delete',
                    confirm=_("Clear Recent? Only the list is cleared: the files are not touched.")) }}
     {% endif %}
   </div>
+  {# El filtro por acción: con cuántos hay de cada una (con la búsqueda puesta) #}
+  <nav class="filter-chips" aria-label="{{ _('Show') }}">
+    {% for key, label in [('', _("All")), ('download', _("Opened or downloaded")), ('upload', _("Uploaded")), ('edit', _("Edited"))] %}
+    <a class="filter-chip{% if what == key %} active{% endif %}" href="{{ url_for('files.recent', q=query or None, what=key or None, **dates_args) }}"{% if what == key %} aria-current="true"{% endif %}>{{ label }} <span class="filter-chip-n">{{ counts[key or 'all'] }}</span></a>
+    {% endfor %}
+  </nav>
   {% endif %}
 
-  {% if items %}
-  {{ recent_pager('top') }}
-  <table class="files small">
-    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Location") }}</th><th>{{ _("What") }}</th><th class="col-date">{{ _("When") }}</th>
-      <th class="row-actions"><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
-    <tbody>
-      {% for i in items %}
-      {# i.trash: se borró después y está en la papelera (core/trash.recent_states); lo eliminado ya no sale #}
-      <tr{% if i.trash %} class="is-trashed"{% endif %}>
-        <td class="name"><span class="name-cell">
-          {{ entry_icon(False) }}
-          {% if i.trash %}<span>{{ i.name }}</span> <span class="pill">{{ _("In the trash") }}</span>
-          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>
-          {% if i.mark == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
-          {% elif i.mark == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
-          {% endif %}</span></td>
-        <td>{% if i.trash %}<span class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</span>
-          {% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}" class="muted">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</td>
-        <td class="muted">{{ _("Uploaded") if i.action == 'upload' else _("Edited") if i.action == 'edit' else _("Opened or downloaded") }}</td>
-        <td class="col-date">{{ i.ts|datetime }}</td>
-        <td class="row-actions">
-          {% if i.trash %}{% if i.can_restore %}
-          {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=request.full_path, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
-          {%- endcall %}{% endif %}
-          {% else %}
-          <a class="btn btn-small" href="{{ url_for('files.browse', root=i.root, sub=i.folder, focus=i.name) }}"
-             title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
-          {% endif %}
-          {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=request.full_path,
-                              hidden={'root': i.root, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
-                              aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
-          {%- endcall %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {{ recent_pager('bottom') }}
-  {% elif query %}
-  {% call empty_state('search', _("Nothing in Recent matches «%(query)s»", query=query), _("The search looks at the name and the folder of each file, without minding accents or capitals."), id='recent-none-title', compact=True) %}
-    <a class="btn" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear the search") }}</a>
+  {% if view == 'calendar' %}
+  {# --- Calendario: el mes, con cada día más oscuro cuanto más se usó, y lo del día elegido #}
+  <div class="recent-calendar">
+    <section class="card recent-month" aria-labelledby="recent-month-title">
+      <div class="recent-month-head">
+        <a class="btn btn-small btn-icon" href="{{ url_for('files.recent', view='calendar', month=previous_month, **keep) }}" title="{{ _('Previous month') }}" aria-label="{{ _('Previous month') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></a>
+        <h2 id="recent-month-title">{{ month_title }}</h2>
+        {% if next_is_future %}<span class="btn btn-small btn-icon is-disabled" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-chevron-right"></use></svg></span>
+        {% else %}<a class="btn btn-small btn-icon" href="{{ url_for('files.recent', view='calendar', month=next_month, **keep) }}" title="{{ _('Next month') }}" aria-label="{{ _('Next month') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a>{% endif %}
+      </div>
+      <div class="recent-weekdays" aria-hidden="true">{% for d in weekdays %}<span>{{ d }}</span>{% endfor %}</div>
+      <div class="recent-days">
+        {% for week in weeks %}{% for c in week %}
+        {% if c.day %}<a class="recent-day level-{{ c.level }}{% if c.selected %} is-selected{% endif %}{% if c.today %} is-today{% endif %}"
+           href="{{ url_for('files.recent', view='calendar', month=month_first.isoformat()[:7], day=c.date, **keep) }}"
+           aria-label="{{ c.date|date }}: {{ ngettext('%(num)s file', '%(num)s files', c.n) }}"{% if c.selected %} aria-current="date"{% endif %}>{{ c.day }}</a>
+        {% else %}<span class="recent-day is-out" aria-hidden="true"></span>{% endif %}
+        {% endfor %}{% endfor %}
+      </div>
+      <p class="recent-legend muted small"><span>{{ _("Less") }}</span>{% for n in range(4) %}<span class="recent-day-swatch level-{{ n }}"></span>{% endfor %}<span>{{ _("More") }}</span></p>
+      <p class="muted small">{{ ngettext("%(num)s file this month", "%(num)s files this month", month_total) }}</p>
+    </section>
+    <section class="recent-day-list" aria-labelledby="recent-day-title">
+      <h2 id="recent-day-title">{{ selected|date }} <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", items|length) }}</span></h2>
+      {% if items %}
+      <ul class="recent-list">{% for i in items %}{{ recent_row(i) }}{% endfor %}</ul>
+      {% else %}
+      <p class="muted">{{ _("You did not use anything from the web that day.") }}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {% elif items %}
+  {# Sin páginas: lo siguiente llega al bajar (la pieza común [data-more-list], common.js) #}
+  <div class="recent-groups" data-more-list>
+  {% include "_recent_chunk.html" %}
+  </div>
+  {% elif query or what or when %}
+
+  {% call empty_state('search', _("Nothing in Recent matches «%(query)s»", query=query) if query else _("Nothing of this kind in Recent"), _("The search looks at the name and the folder of each file, without minding accents or capitals."), id='recent-none-title', compact=True) %}
+    <a class="btn" href="{{ url_for('files.recent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Show everything") }}</a>
   {% endcall %}
   {% else %}
   {% call empty_state('recent', _("Nothing recent yet"), _("The files you open, download or upload from the web will appear here."), id='recent-empty-title') %}

@@ -89,10 +89,10 @@ El comando muestra:
 ### Idioma
 
 ```json
-"default_locale": "en"
+"default_locale": "es"
 ```
 
-La interfaz y la CLI están en inglés (`en`, por defecto) y español (`es`). El idioma de cada petición se elige por este orden:
+La interfaz y la CLI están en español (`es`, por defecto) e inglés (`en`). El idioma de cada petición se elige por este orden:
 
 1. la preferencia del usuario, guardada al pulsar ES/EN (o con `storageweb-admin user-set <usuario> --locale en`);
 2. el idioma elegido en la sesión;

@@ -1,0 +1,52 @@
+"""El registro de auditoría (tabla ``audit_log``): la única puerta a ``db/repositories/audit``. Nada más de la
+aplicación (la web, la CLI, el resto de core) importa ese repositorio (``tests/unit/test_data_doors.py``).
+
+Anotar es :func:`log` (todo lo que hace una persona o StorageWeb solo; en las vistas, ``web/guards.audit_event``): guarda
+el suceso con su nivel, la cuenta de quien lo hizo y la de a quién le pasa, avisa a quien escucha (:func:`listen`: las
+notificaciones, las herramientas de desarrollo) y lo reenvía al SIEM. Leer es la página *Seguridad → Auditoría* y su API
+(:func:`recent`, :func:`count`, el CSV), el *Resumen*, la ficha de una persona, *Mi actividad* (``Mine``…) y las
+novedades de *Inicio*. No hay reglas aparte: aquí están las del repositorio con el mismo nombre."""
+from __future__ import annotations
+
+from ..db.repositories import audit as repo
+
+# Anotar y escuchar
+log = repo.log
+listen = repo.listen
+
+
+def unlisten(fn) -> None:
+    """Deja de avisar a ``fn`` (lo contrario de :func:`listen`; las herramientas de desarrollo, al desmontarse)."""
+    if fn in repo.LISTENERS:
+        repo.LISTENERS.remove(fn)
+
+
+# La página de auditoría, su API y su CSV
+SORTS = repo.SORTS
+CSV_COLUMNS = repo.CSV_COLUMNS
+csv_cells = repo.csv_cells
+recent = repo.recent
+count = repo.count
+count_since = repo.count_since
+count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
+
+# La retención (mantenimiento) y las tendencias del *Resumen*
+oldest_ts = repo.oldest_ts
+purge_before = repo.purge_before
+per_day = repo.per_day
+details_per_day = repo.details_per_day
+count_between = repo.count_between
+people_since = repo.people_since
+busiest_people = repo.busiest_people
+recent_ips = repo.recent_ips                      # «inicio de sesión desde una dirección nueva»
+
+# Lo de una persona: su ficha (lo último), *Mi actividad* y las novedades de *Inicio*
+for_user = repo.for_user
+Mine = repo.Mine
+mine = repo.mine
+mine_count = repo.mine_count
+mine_per_day_action = repo.mine_per_day_action
+last_of = repo.last_of
+last_on_targets = repo.last_on_targets
+count_on_targets = repo.count_on_targets
+by_others_in_roots = repo.by_others_in_roots

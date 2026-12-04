@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ...db.repositories import audit
+from .. import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
 from .. import backends, quota, recent, storage

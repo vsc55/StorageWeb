@@ -189,6 +189,42 @@ def _photo(name: str) -> bytes:
     return buffer.getvalue()
 
 
+DEMO_PREFIX = "storageweb-demo-"
+
+
+def _alive(pid: int) -> bool:
+    """Si el proceso ``pid`` sigue en marcha (en Windows, sin os.kill(pid, 0), que lo terminaría)."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)      # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(handle)
+        return code.value == 259                                              # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def _forget_old_demos() -> None:
+    """Borra las carpetas de demos anteriores que se quedaron en la carpeta temporal: al cerrar con Ctrl+C se borran
+    solas, pero si el proceso se mata no (y sus archivos de ejemplo ocupan de verdad: en Windows no son dispersos).
+    Las de una demo que sigue en marcha (su demo.pid vive) no se tocan."""
+    for old in Path(tempfile.gettempdir()).glob(DEMO_PREFIX + "*"):
+        try:
+            pid = int((old / "demo.pid").read_text(encoding="ascii").strip())
+        except (OSError, ValueError):
+            pid = 0
+        if old.is_dir() and not _alive(pid):
+            shutil.rmtree(old, ignore_errors=True)
+
+
 def _file(path: Path, size: int, days: float) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "wb") as fh:
@@ -969,7 +1005,9 @@ def main() -> int:
     _block_outbound()
     from waitress.server import create_server
 
-    base = Path(tempfile.mkdtemp(prefix="storageweb-demo-"))
+    _forget_old_demos()
+    base = Path(tempfile.mkdtemp(prefix=DEMO_PREFIX))
+    (base / "demo.pid").write_text(str(os.getpid()), encoding="ascii")
     _fake_disk(base)
     app = None
     try:

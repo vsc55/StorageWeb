@@ -26,7 +26,7 @@ test("Ctrl+K abre el buscador de la administración y encuentra ajustes", async 
 });
 
 test("cambiar un ajuste marca el campo y despierta la barra de guardar", async () => {
-  await page.go(`${BASE}/admin/settings/files`);
+  await page.go(`${BASE}/admin/settings/appearance`);
   assert.ok(await page.evaluate("document.querySelector('[data-save-bar]').classList.contains('is-idle')"));
   await page.evaluate(`(() => { const i = document.querySelector('input[name=page_size]');
                                i.value = '300'; i.dispatchEvent(new Event('input', {bubbles: true}));
@@ -305,9 +305,9 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
 });
 
 test("tablas y listas: «Por página» de serie sigue a las opciones (quitar la elegida pasa a la anterior) y sin opciones no se guarda", async () => {
-  await page.go(`${BASE}/admin/settings/general`);
+  await page.go(`${BASE}/admin/settings/appearance`);
   await page.evaluate("localStorage.clear()");
-  await page.go(`${BASE}/admin/settings/general`);
+  await page.go(`${BASE}/admin/settings/appearance`);
   const list = "document.querySelector('textarea[name=tables_page_sizes]').nextElementSibling";
   const select = "document.querySelector('select[name=tables_per_page]')";
   const options = `[...${select}.options].map((o) => o.value).join(',')`;
@@ -876,7 +876,7 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   // Elegir a ana: su ficha, con el selector de carpetas («Examinar») y la barra de uso puestos por el JavaScript
   // (por el nombre de usuario exacto: «Juan Pérez», importado antes, también contiene «an»)
   await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.querySelector('.md-item-text .muted').textContent.trim() === 'ana').click()");
-  await page.waitFor("document.querySelector('.md-detail .user-head .inline span').textContent.trim() === 'ana'");
+  await page.waitFor("document.querySelector('.md-detail .user-account code')?.textContent.trim() === 'ana'");
   assert.ok(await page.evaluate(kept), "elegir una persona no recarga");
   assert.ok(await page.evaluate("!!document.querySelector('.md-detail input[name=home_path]').closest('.path-field').querySelector('.path-browse')"),
             "Examinar en el campo de la carpeta personal");

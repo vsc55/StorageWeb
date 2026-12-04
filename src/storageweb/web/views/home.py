@@ -7,24 +7,18 @@
 from __future__ import annotations
 
 from pathlib import Path
-from urllib.parse import quote
 
 from flask import Blueprint, abort, g, jsonify, render_template, request, send_file, session, url_for
 
 from ... import vsix
 from ...core import activity, home, tokens
+from ...core.permissions import is_admin
 from ...i18n import _
-from ..context import external_url, get_db, settings
+from ..context import external_url, get_db, settings, vscode_link
 from ..guards import audit_event, login_required
 from .files import _viewable as viewable
 
 bp = Blueprint("home", __name__)
-
-
-def _vscode_link() -> str:
-    """El enlace que abre VS Code con este servidor ya puesto (la extensión lo añade y pide entrar en el navegador)."""
-    server = external_url("files.index").rstrip("/")
-    return f"vscode://{vsix.EXTENSION_ID}/connect?server={quote(server, safe='')}"
 
 
 def _extension() -> dict:
@@ -49,8 +43,11 @@ def index():
     mine = home.tokens_of(conn, user) if any(k in available for k in ("account", "devices", "dev", "connect")) else None
     if "account" in available:
         data["account"] = home.account(conn, cfg, user, tokens=mine)
+    # Lo de su carpeta personal en la papelera, una vez para Espacio y Papelera (la de un administrador es solo eso)
+    in_home = (home.home_trash(conn, cfg, user)
+               if "space" in available or ("trash" in available and is_admin(user)) else None)
     if "space" in available:
-        data["space"] = home.space(conn, cfg, user)
+        data["space"] = home.space(conn, cfg, user, in_trash=in_home)
     if "shares" in available:
         data["shares"] = home.shares(cfg, user)
     if "links" in available:
@@ -64,13 +61,13 @@ def index():
     if "activity" in available:
         data["activity"] = activity.glance(conn, cfg, user)
     if "trash" in available:
-        data["trash"] = home.my_trash(conn, cfg, user)
+        data["trash"] = home.my_trash(conn, cfg, user, in_home=in_home)
     if "devices" in available:
         data["devices"] = home.devices(conn, cfg, user, tokens=mine)
     if "dev" in available or "connect" in available:
         security = cfg["security"]
         data["dev"] = dict(
-            home.vscode(conn, cfg, user, tokens=mine), extension=_extension(), vscode_link=_vscode_link(),
+            home.vscode(conn, cfg, user, tokens=mine), extension=_extension(), vscode_link=vscode_link(),
             new_token=session.pop("new_token", None), api_url=external_url("api_v1.roots"),
             scopes={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
             days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],

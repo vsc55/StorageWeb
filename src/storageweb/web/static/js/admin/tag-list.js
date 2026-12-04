@@ -1,6 +1,6 @@
 // Listas como etiquetas (data-list, p. ej. las extensiones del visor en Sistema → Vista previa). Solo en las
 // páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
-// de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → General y marca). data-required:
+// de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → Apariencia). data-required:
 // no se guarda vacía. data-list="pattern": patrones como los de .gitignore (Ocultos para todos), uno por línea, tal cual
 // (mayúsculas, espacios y comas incluidos); solo Intro los añade. data-list="telegram-chat": chats de Telegram (un
 // número o @canal). data-list="network":

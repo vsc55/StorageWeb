@@ -85,6 +85,9 @@ def test_recent_from_the_web_only(app, logged, home):
     assert 'href="/download/home/informe.zip"' in page and 'href="/view/home/notas.md"' in page
     assert "sincronizado.txt" not in page
     assert page.index("notas.md") < page.index("informe.zip")              # lo último, primero
+    # Los favoritos no van aquí (están en el explorador y en Inicio): ni con uno marcado
+    client.post("/favorites", data={"_csrf": _csrf, "root": "home", "path": "notas.md"})
+    assert "fav-chip" not in client.get("/recent").get_data(as_text=True)
 
 
 def test_remove_from_the_list(app, logged, home):

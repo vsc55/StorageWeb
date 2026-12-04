@@ -374,12 +374,12 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   // En una ventana de escritorio (la de las pruebas es pequeña: ahí los paneles se apilan y la página se desplaza)
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
   await page.go(`${BASE}/trash?view=explorer`);
-  // Ocupa justo la ventana (la página no se desplaza) y el botón Columnas va en su cabecera, con las de la Lista ocultas
+  // Ocupa justo la ventana (la página no se desplaza) y sin botón Columnas (lo demás está en el panel de detalle)
   const box = await page.evaluate("JSON.stringify({ bottom: document.querySelector('.trash-explorer').getBoundingClientRect().bottom, h: window.innerHeight, scroll: document.scrollingElement.scrollHeight })");
   assert.ok(JSON.parse(box).bottom <= JSON.parse(box).h, "el explorador cabe en la ventana: " + box);
   assert.ok(JSON.parse(box).scroll - JSON.parse(box).h <= 1, "sin scroll de la página: " + box);
-  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas en la barra");
-  assert.equal(await page.evaluate("[...document.querySelectorAll('#trash-tools .table-columns input')].filter((b) => !b.checked).length"), 3);
+  assert.ok(await page.evaluate("!document.querySelector('.table-columns') && !!document.querySelector('.trash-center-head #trash-tools [data-reload]')"),
+            "sin Columnas en el explorador; Recargar, sí");
   await page.evaluate("document.querySelector('#trash-pick tbody tr[data-uid]').click()");
   await page.waitFor("!document.getElementById('trash-detail-body').hidden");
   await page.evaluate("document.getElementById('trash-detail-elsewhere').click()");
@@ -400,7 +400,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   // Lista: el buscador y Columnas en una misma línea; ordenar (en el servidor, sin recargar) por tamaño deja las
   // carpetas arriba
   await page.go(`${BASE}/trash?view=list`);
-  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas en la barra");
+  assert.ok(await page.evaluate("!!document.querySelector('.trash-over #trash-tools .table-columns')"), "Columnas en la barra");
   await page.evaluate("window.__sinRecargar = 1");
   await page.evaluate("[...document.querySelectorAll('#trash-table th .sort-btn')].find((b) => /Tamaño/.test(b.textContent)).click()");
   await page.waitFor("location.search.includes('sort=size') && document.querySelector('#trash-table').dataset.sortKey === 'size'");
@@ -416,10 +416,10 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "papelera", "la página no se vuelve a montar");
   assert.equal(await page.evaluate("document.querySelector('#trash-table').dataset.sortKey"), "size");
   // Cambiar de vista no recarga la página (solo su contenido) y Atrás vuelve a la Lista
-  await page.evaluate("document.querySelector('.trash-bar .segment:not(.active)').click()");
+  await page.evaluate("document.querySelector('.list-head .segment:not(.active)').click()");
   await page.waitFor("!!document.querySelector('.trash-explorer') && location.search.includes('view=explorer')");
   assert.equal(await page.evaluate("window.__sinRecargar"), 1, "sin recargar");
-  assert.ok(await page.evaluate("!!document.querySelector('.trash-bar #trash-tools .table-columns')"), "Columnas, también tras cambiar");
+  assert.ok(await page.evaluate("!document.querySelector('.table-columns')"), "sin Columnas tras cambiar al explorador");
   await page.evaluate("history.back()");
   await page.waitFor("!!document.getElementById('trash-table') && !document.querySelector('.trash-explorer')");
   assert.equal(await page.evaluate("window.__sinRecargar"), 1, "Atrás tampoco recarga");
@@ -598,26 +598,35 @@ test("inicio: personalizar quita, añade y ordena las piezas; «Hecho» lo guard
   noErrors(page);
 });
 
-test("al día: lo creado por otro lado aparece solo, sin recargar; a medias de algo, un aviso con «Actualizar»", async () => {
+test("al día: lo creado o borrado por otro lado entra o sale solo, sin recargar ni avisar, aunque haya algo elegido", async () => {
   await page.go(`${BASE}/f/home/Navegar`);
   await page.waitFor("!!document.getElementById('live-config') && !!document.getElementById('file-table')");
   await page.evaluate("window.__sinRecargar = 1");
-  // Una carpeta nueva creada por detrás (como haría la unidad de red o la extensión de VS Code): la página no hace nada
+  // Una carpeta nueva creada por detrás (como haría la unidad de red o la extensión de VS Code): entra en su sitio,
+  // marcada como nueva (files/live-merge.js), sin recargar la web ni la lista
   const mkdir = (name) => page.evaluate(`fetch('/mkdir/home/Navegar', { method: 'POST', credentials: 'same-origin',
     headers: { 'X-CSRF-Token': SW.csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'name=${name}' }).then((r) => r.status)`);
+  const has = (name) => `[...document.querySelectorAll('#file-table tr.file-row')].some((r) => r.dataset.name === '${name}')`;
+  await page.evaluate("document.querySelector('#file-table tbody').swMark = 'lista'");
   await mkdir("Vivo");
-  await page.waitFor("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo/.test(r.textContent))", 15000);
+  await page.waitFor(has("Vivo"), 15000);
   assert.equal(await page.evaluate("window.__sinRecargar"), 1);           // sin recargar la web entera
+  assert.equal(await page.evaluate("document.querySelector('#file-table tbody').swMark"), "lista");   // ni la tabla
+  assert.equal(await page.evaluate("document.querySelector('#file-table tr.file-row[data-name=\"Vivo\"]').classList.contains('is-new')"), true);
   assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
-  // Con algo elegido no se le cambia la lista: sale el aviso y «Actualizar» la pone al día
-  await page.evaluate("document.querySelector('#file-table tr.file-row input[type=checkbox]').click()");
+  // Con algo elegido, igual: entra lo nuevo, sin aviso, y lo elegido sigue elegido (con su detalle)
+  await page.evaluate("document.querySelector('#file-table tr.file-row[data-name=\"Vivo\"] input.row-check').click()");
   await mkdir("Vivo2");
-  await page.waitFor("!!document.querySelector('.live-notice')", 15000);
-  assert.equal(await page.evaluate("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo2/.test(r.textContent))"), false);
-  await page.evaluate("document.querySelector('.live-notice button.btn').click()");
-  await page.waitFor("[...document.querySelectorAll('#file-table tr.file-row')].some((r) => /Vivo2/.test(r.textContent))", 8000);
+  await page.waitFor(has("Vivo2"), 15000);
   assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
+  assert.equal(await page.evaluate("document.querySelector('#file-table tr.file-row[data-name=\"Vivo\"] input.row-check').checked"), true);
+  assert.equal(await page.evaluate("document.getElementById('details-body').hidden"), false);
+  // Lo que se borra por detrás, sale
+  await page.evaluate(`fetch('/delete/home/Navegar/Vivo2', { method: 'POST', credentials: 'same-origin',
+    headers: { 'X-CSRF-Token': SW.csrf, 'Accept': 'application/json' } }).then((r) => r.status)`);
+  await page.waitFor(`!(${has("Vivo2")})`, 15000);
+  assert.equal(await page.evaluate("window.__sinRecargar"), 1);
   noErrors(page);
 });
 

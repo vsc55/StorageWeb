@@ -2,19 +2,19 @@
 from __future__ import annotations
 
 import json
-from zoneinfo import available_timezones
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import siem
 from ....core import branding, links, maintenance, offsite, passwords, server_folders, thumbnails, trash
+from ....core import files as files_core
 from ....providers import local
 from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....core import people
-from ....db.repositories import api_tokens as token_repo
-from ....db.repositories import ip_rules as ip_repo
-from ....db.repositories import sessions as session_repo
+from ....core import tokens
+from ....core import ipban
+from ....core import sessions
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ... import nav
@@ -29,14 +29,16 @@ from ..links import listing_context as link_listing
 from ....clock import now_iso
 
 
-SECTIONS = ("general", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
+SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
             "clients", "ips",
             "sessions", "network",
             "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
-    "general": _l("Name of the application, default language, time zone, tables and lists, logo and color."),
+    "general": _l("Name of the application, default language and time zone."),
+    "appearance": _l("How the web looks and what each person starts with: theme, logo and color, tables and lists, "
+                     "and the file browser."),
     "storage": _l("Where personal folders live and how they are created."),
     "quotas": _l("How much each personal folder can hold and whether what does not fit is blocked; the usage is "
                  "measured again by a maintenance task."),
@@ -44,8 +46,8 @@ SECTION_DESCRIPTIONS = {
                   "files. Who can create them is the permission «Share with links» of the role."),
     "server_folders": _l("Which folders of the server disk can hold shared and personal folders, and the only ones "
                          "that Browse shows on it."),
-    "files": _l("What the file browser shows, what does not exist for anyone, the largest file and how folders "
-                "with many items are shown."),
+    "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads, "
+                "keeping open pages up to date and the search."),
     "audit_settings": _l("How long the audit log is kept, from which level events are recorded and sending them to "
                          "a SIEM or syslog."),
     "monitoring": _l("Metrics for Prometheus: who can read them and how."),
@@ -81,16 +83,34 @@ MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permiss
 
 
 def _general() -> dict:
-    color = request.form.get("primary_color", "").strip() if checked("custom_color") else ""
     return {"app_name": request.form.get("app_name", "").strip(),
             "default_locale": request.form.get("default_locale", ""),
-            "timezone": request.form.get("timezone", "").strip(),
+            "timezone": request.form.get("timezone", "").strip()}
+
+
+def _appearance() -> dict:
+    # El color: una muestra (su valor), la de serie («») u «Otro…» (``custom``: el del selector de color)
+    color = request.form.get("primary_color", "").strip()
+    if color == "custom":
+        color = request.form.get("primary_custom", "").strip()
+    return {"default_theme": request.form.get("default_theme", ""),
             "tables": _tables(),
-            "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip()}}
+            "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip()},
+            "storage": {
+                "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
+                "listing_mode": request.form.get("listing_mode", "").strip(),
+                "recent_hours": form_int("recent_hours", "storage.recent_hours",
+                                         _("Mark files modified in the last (hours)")),
+                "show_hidden": checked("show_hidden"),
+                "browse_details": checked("browse_details"),
+                # Los dos campos ocultos de la tabla del explorador: solo si llegan (vacío = ninguna columna, que vale)
+                **({"browse_columns": request.form["browse_columns"]} if "browse_columns" in request.form else {}),
+                **({"browse_widths": _browse_widths()} if "browse_widths" in request.form else {}),
+            }}
 
 
 def _tables() -> dict:
-    """Tablas y listas (pestaña de General y marca): solo lo que llega en el formulario."""
+    """Tablas y listas (pestaña de Apariencia): solo lo que llega en el formulario."""
     tables = {}
     if "tables_page_sizes" in request.form:
         tables["page_sizes"] = request.form.get("tables_page_sizes", "").strip()
@@ -152,11 +172,8 @@ def _server_folders() -> dict:
 
 def _files() -> dict:
     return {"storage": {
-        "show_hidden": checked("show_hidden"), "create_shares": checked("create_shares"),
+        "create_shares": checked("create_shares"),
         "max_file_size_mb": form_int("max_file_size_mb", "storage.max_file_size_mb", _("Maximum size per file")),
-        "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
-        "listing_mode": request.form.get("listing_mode", "").strip(),
-        "recent_hours": form_int("recent_hours", "storage.recent_hours", _("Mark files modified in the last (hours)")),
         "hidden": split_lines("hidden"),
         "upload_stale_hours": form_int("upload_stale_hours", "storage.upload_stale_hours",
                                        _("Discard unfinished uploads after (hours)")),
@@ -170,6 +187,14 @@ def _files() -> dict:
         "search_max_folders": form_int("search_max_folders", "storage.search_max_folders",
                                        _("Search: at most (folders looked at)")),
     }}
+
+
+def _browse_widths() -> dict:
+    """El campo oculto de los anchos de serie → {clave: píxeles}, sin los que son el de StorageWeb (siguen a él si un
+    día cambia); lo que no vale, lo dice el loader."""
+    from .browse import parse_widths  # noqa: PLC0415 (importa este paquete)
+    return {k: v for k, v in parse_widths(request.form.get("browse_widths", "")).items()
+            if v != files_core.builtin_width(k)}
 
 
 
@@ -282,7 +307,7 @@ def _monitoring() -> dict:
     }}
 
 
-PARSERS = {"general": _general, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files,
+PARSERS = {"general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
@@ -291,7 +316,16 @@ PARSERS = {"general": _general, "storage": _storage, "quotas": _quotas, "server_
 
 # Lo que hace una página después de guardarse, con los ajustes de antes y los de ahora (lo que no es un ajuste: la
 # cuenta del correo se desconecta si cambia la aplicación con la que inició sesión)
-AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before, after)}
+AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before, after),
+              "appearance": lambda before, after: _appearance_saved(before, after)}
+# Lo que se conserva de la dirección al volver tras guardar (Apariencia → Explorador: la persona elegida)
+KEEP_ARGS = {"appearance": ("person",)}
+
+
+def _appearance_saved(before: dict, after: dict) -> None:
+    from .browse import defaults_saved, save_person  # noqa: PLC0415 (importa este paquete)
+    defaults_saved(before, after)
+    save_person(before)
 
 
 def _notifications_saved(before: dict, after: dict) -> None:
@@ -341,15 +375,15 @@ def _context(section: str, cfg: dict) -> dict:
     info = runtime().info(get_db())
     return {
         "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
-        "description": SECTION_DESCRIPTIONS[section], "origins": origins,
+        "description": SECTION_DESCRIPTIONS.get(section, ""), "origins": origins,
         "is_locked": lambda path: bool(runtime().lock_of(path)), "is_secret": fields.is_secret,
         "default_text": lambda path: fields.display(path, get_path(runtime().defaults(), path)),
         "form_default": lambda path: fields.form_value(path, get_path(runtime().defaults(), path)),
         "profile": runtime().profile,
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
-        "timezones": sorted(available_timezones()) if section == "general" else [],
         "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
+        "primary_colors": branding.PRIMARY_COLORS,
         "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
         "ROLES": ROLES, "ROLE_LABELS": ROLE_LABELS,
         "metrics_token_set": bool(settings()["metrics"]["token"]),
@@ -413,8 +447,14 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "vulnerabilities":
         from .security_status import vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
+    if section == "general":
+        from .general import context as general_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(general_context(cfg))      # las muestras de sus tres tarjetas: idiomas, hora de la zona, próxima tarea
+    if section == "appearance":
+        from .browse import context as browse_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(browse_context())          # la tabla de lo de serie (lo escrito va en sus campos ocultos) y las personas
     if section == "ips":
-        ctx.update(ip_bans=ip_repo.list_rules(get_db(), "ban"), ip_allows=ip_repo.list_rules(get_db(), "allow"),
+        ctx.update(ip_bans=ipban.list_rules(get_db(), "ban"), ip_allows=ipban.list_rules(get_db(), "allow"),
                    my_ip=client_ip(), now=now_iso())
     if section == "audit_settings":
         ctx.update(forward_status=siem.FORWARDER.status())
@@ -433,8 +473,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(maintenance_context(settings(), maintenance_state()))
     if section == "sessions":
-        rows = session_repo.list_all(get_db())
-        ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=token_repo.list_all(get_db()),
+        rows = sessions.list_all(get_db())
+        ctx.update(sessions=rows, current_sid=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
                    lifetime_hours=boot_config()["session"]["lifetime_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
@@ -471,7 +511,8 @@ def section(name: str):
             AFTER_SAVE[name](before, settings())
         audit_event("settings_updated", None, name)
         flash(_("Settings saved and applied."), "info")
-        return redirect(url_for("settings.section", name=name))
+        keep = {k: request.args[k] for k in KEEP_ARGS.get(name, ()) if request.args.get(k)}
+        return redirect(url_for("settings.section", name=name, **keep))
     return _render(name, settings())
 
 

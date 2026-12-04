@@ -8,7 +8,7 @@ from tests.helpers import run_cli
 def test_user_lifecycle(cli, make_app):
     cli("user-add", "ana", "--password", "contraseña-larga", "--name", "Ana", "--groups", "RRHH, IT")
     out = cli("user-list").stdout
-    assert "ana" in out and "it,rrhh" in out and " none " in out          # el rol de las cuentas nuevas
+    assert "ana" in out and "IT,RRHH" in out and " none " in out          # los grupos, con su nombre; el rol de las nuevas
 
     assert cli("user-add", "ana", "--password", "contraseña-larga", ok=False).returncode != 0
     cli("user-set", "ana", "--disable")

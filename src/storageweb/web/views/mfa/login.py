@@ -7,7 +7,7 @@ import time
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 
 from ....core import ipban, mfa
-from ....db.repositories import audit
+from ....core import audit
 from ....core import people
 from ....i18n import _
 from ...context import get_db, settings, throttle_action, throttle_message

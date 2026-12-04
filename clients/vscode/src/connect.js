@@ -84,6 +84,19 @@ function parseCallback(query) {
   return { code: params.get("code") || "", state: params.get("state") || "", error: params.get("error") || "" };
 }
 
+/**
+ * «Sincronizar con VS Code» de la web (el explorador): `?server=<dirección>&folder=<raíz>/<ruta>`. La carpeta, sin
+ * barras al principio ni al final; `null` si falta algo o si trae `.`/`..` (un enlace no elige otra cosa).
+ * @param {string} query @returns {{server: string, folder: string} | null}
+ */
+function parseSyncLink(query) {
+  const params = new URLSearchParams(query || "");
+  const server = (params.get("server") || "").trim();
+  const folder = (params.get("folder") || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (!server || !folder || folder.split("/").some((p) => !p || p === "." || p === "..")) return null;
+  return { server, folder };
+}
+
 // --------------------------------------------------------------------------- con la cuenta del equipo
 /*
  * Entrar sin navegador con la cuenta con la que se inició sesión en el equipo (Windows unido a Microsoft
@@ -241,6 +254,6 @@ async function redeemDesktop(server, method, accessToken, device, options = {}) 
 }
 
 module.exports = {
-  startRequest, exchange, parseCallback, challengeOf, ConnectError, desktopMethods, redeemDesktop, sessionScopes,
-  secureServer, methodPin,
+  startRequest, exchange, parseCallback, parseSyncLink, challengeOf, ConnectError, desktopMethods, redeemDesktop,
+  sessionScopes, secureServer, methodPin,
 };

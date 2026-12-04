@@ -1,5 +1,5 @@
 {# Los pasos del alta (QR, clave y código): en el inicio de sesión obligatorio y en Mi perfil. Necesita «setup» (de
-   core.mfa) y «action» (a dónde se envía el código). El SVG del QR lo construye core/mfa/qr.py solo con enteros. #}
+   core.mfa) y «action» (a dónde se envía el código). El SVG del QR lo construye storageweb/qr.py solo con enteros. #}
 {% from "_forms.html" import copy_field with context %}
 <ol class="mfa-steps">
   <li>{{ _("Install an authenticator app on your phone, if you do not have one (Microsoft Authenticator, Google Authenticator, FreeOTP…).") }}</li>

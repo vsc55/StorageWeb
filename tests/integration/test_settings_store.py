@@ -65,3 +65,25 @@ def test_concurrent_saves_of_different_things_do_not_overwrite_each_other(make_a
     with app.test_request_context():
         assert settings()["app_name"] == "De B"                             # no se pierde lo de B
         assert settings()["maintenance"]["audit_retention_days"] == 90
+
+
+def test_checking_if_the_settings_changed_takes_one_query(make_app):
+    """En cada petición se mira si los ajustes, los roles o los modos de las ubicaciones cambiaron: una sola consulta
+    (antes, tres), y con lo mismo que darían por separado."""
+    app = make_app()
+    with app.app_context():
+        conn = get_db()
+        separate = (store.revision(conn), store.roles_revision(conn), store.location_modes_revision(conn))
+        runtime().current(conn)                                      # ya en memoria
+        seen = []
+        conn.set_trace_callback(seen.append)
+        try:
+            together = store.revisions(conn)
+            runtime().current(conn)                                  # nada cambió: solo esa consulta
+        finally:
+            conn.set_trace_callback(None)
+    assert together == separate
+    assert len(seen) == 2 and all("revision" in sql for sql in seen)
+    with app.app_context():
+        store.roles_changed(get_db(), "ana")                         # cambia un rol: se nota en la suya
+        assert store.revisions(get_db())[1] == separate[1] + 1

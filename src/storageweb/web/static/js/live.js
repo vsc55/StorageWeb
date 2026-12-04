@@ -51,6 +51,9 @@
     state: function () { return current ? current.snapshot() : null; },
     log: function () { return history.slice(); },
     ask: function () { if (current) current.askNow(); },
+    // Lo que acaba de cambiar lo ha hecho esta página y ya lo enseña (p. ej. un favorito marcado sin recargar): la
+    // versión de ahora se da por vista, sin recargar ni avisar
+    settle: function () { if (current) current.settle(); },
   };
 
   SW.component("#live-config", function (node, scope) {
@@ -99,8 +102,22 @@
       if (SW.nav && SW.nav.reload) SW.nav.reload(); else location.reload();
     }
     function changed(v, entry) {
-      var why = busyReason(main, rowsAtStart);
       version = v;                         // ya se sabe: no avisar dos veces por lo mismo
+      // Una lista que sabe ponerse al día sola (data-live-merge: el explorador, files/live-merge.js): sin recargar ni
+      // avisar, conservando lo elegido; si no puede (otras columnas…), como siempre
+      var mergeable = !dragging && main && main.querySelector("[data-live-merge]");
+      if (mergeable && mergeable.swLiveMerge) {
+        entry.result = "mezclada";
+        mergeable.swLiveMerge().then(function (done) {
+          if (done) { rowsAtStart += done.delta || 0; return; }
+          react(entry);
+        });
+        return;
+      }
+      react(entry);
+    }
+    function react(entry) {
+      var why = busyReason(main, rowsAtStart);
       if (!why) { entry.result = "actualizada"; update(); return; }
       entry.result = "aviso";
       entry.busy = why;
@@ -137,6 +154,12 @@
                  notice: !!notice, hidden: document.hidden };
       },
       askNow: function () { if (!asking && !gone) { clearTimeout(timer); timer = null; ask(); } },
+      settle: function () {
+        SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) { if (data && data.v) version = data.v; })
+          .catch(function () { /* la próxima pregunta lo verá */ });
+      },
     };
     var mine = current;
     document.addEventListener("visibilitychange", visible);

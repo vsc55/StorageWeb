@@ -16,6 +16,7 @@ Las listas buscan a todas sus personas de una vez (:func:`resolve`, una consulta
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from sqlite3 import Connection
 from typing import Iterable
@@ -38,10 +39,12 @@ get_by_external = repo.get_by_external              # por su proveedor y su id e
 id_of = repo.id_of                                  # el id de la cuenta que se llama así ahora («cli», «system»: None)
 list_all = repo.list_all                            # todas, con búsqueda, estado, origen y orden
 with_own_home = repo.with_own_home                  # las que tienen carpeta personal propia
+with_ui = repo.with_ui                              # las que tienen algo propio en users.ui[clave]
 directory_candidates = repo.directory_candidates    # las que revisa la sincronización con el directorio
 names = repo.names                                  # id y nombre de todas (comprobar carpetas personales)
 counts = repo.counts                                # cuántas: en total, activas…
 count_by_source = repo.count_by_source              # cuántas de cada origen
+count_by_state = repo.count_by_state                # cuántas de cada origen y estado (las métricas)
 count_admins = repo.count_admins                    # cuántos administradores (el último no se quita)
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
@@ -68,6 +71,34 @@ def choice(user) -> dict:
 
 create = repo.create
 update = repo.update
+
+
+def ui(user, key: str):
+    """Lo que la persona eligió para ver la pieza ``key`` de la web (``users.ui``, JSON por clave; ``None``: de
+    serie). Lo valida quien lo usa (p. ej. core/files.browse_layout)."""
+    raw = user["ui"] if user is not None and "ui" in user.keys() else None
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return None
+    return data.get(key) if isinstance(data, dict) else None
+
+
+def set_ui(conn, user, key: str, value) -> None:
+    """Guarda ``value`` (ya validado; ``None``: volver a lo de serie) como lo elegido para ``key``; las demás
+    claves quedan como estaban (se vuelve a leer la fila: dos pestañas no se pisan otras claves)."""
+    fresh = repo.get_by_id(conn, user["id"])
+    try:
+        data = json.loads(fresh["ui"]) if fresh is not None and fresh["ui"] else {}
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    if value is None:
+        data.pop(key, None)
+    else:
+        data[key] = value
+    repo.update(conn, user["id"], ui=json.dumps(data, separators=(",", ":")) if data else None)
 rename = repo.rename
 delete = repo.delete
 touch_login = repo.touch_login

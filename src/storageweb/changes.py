@@ -32,11 +32,33 @@ MAX_TRACKED = 50_000               # identificadores que se recuerdan (los más 
 TRASH = "trash"                    # la papelera (cualquier cambio de sus filas)
 RECENT = "recent"                  # los recientes de todos (mover o borrar algo los toca a todos)
 AUDIT = "audit"                    # la auditoría (cada entrada que se guarda; purgarla también deja una)
+LAYOUTS = "layouts"                # el explorador de alguien (sus columnas, anchos, panel): la lista de la administración
+BROWSE_DEFAULTS = "browse-defaults"  # lo de serie del explorador (Sistema → Apariencia → Explorador): lo ve todo el que no lo cambió
+
+
+HOME = "home"                      # la carpeta personal (core/storage.HOME: los backends importan este módulo)
+
+
+def around(root: str, rel: str, user_id=None) -> str:
+    """Lo que la web sabe de lo que hay en la carpeta ``rel`` de la raíz ``root`` (por su nombre) sin ser sus archivos:
+    enlaces y favoritos (las columnas del explorador). Con ``user_id``, lo de esa persona: sus favoritos y todo lo de
+    su carpeta personal (la raíz «home» es la de cada uno)."""
+    return f"around|{root}|{user_id or ''}|{rel}"
+
+
+def item_around(root: str, rel: str, user_id=None) -> None:
+    """Han cambiado los enlaces o los favoritos de ``rel``: su carpeta (con ``user_id``, solo para esa persona)."""
+    bump(around(root, rel.rsplit("/", 1)[0] if "/" in rel else "", user_id))
 
 
 def recent_of(user_id) -> str:
     """Los recientes de una persona."""
     return f"recent:{user_id}"
+
+
+def layout_of(user_id) -> str:
+    """El explorador de una persona (sus columnas, su orden, sus anchos y su panel): lo cambió ella o la administración."""
+    return f"layout:{user_id}"
 
 
 def activity_of(user_uid: str) -> str:

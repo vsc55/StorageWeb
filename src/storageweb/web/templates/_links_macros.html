@@ -1,0 +1,101 @@
+{# Las piezas de la ventana de enlaces de la columna «Compartido» (_links_at_*.html, una por forma; el marco —título,
+   archivo y ✕— lo pone static/js/files/link-list.js). Cada enlace llega con lo que enseñan los diseños: ``left``
+   («en 7 días»), ``last_ago`` («hace 2 h»), ``tone``/``badge`` (su pastilla), ``pct`` (descargas frente al límite),
+   ``spark`` (frente al más descargado), ``qr`` (SVG) y ``act`` (visitas, último acceso) #}
+{% from "_forms.html" import copy_icon with context %}
+
+{% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
+
+{% macro who(l) -%}{{ (person(l.owner, id=l.user_id) or {}).name or l.owner }}{%- endmacro %}
+
+{% macro title(l) -%}{{ l.note or MODE_LABELS[l.mode] }}{%- endmacro %}
+
+{% macro expiry(l) -%}{{ _("Expires %(when)s", when=l.expires_at|datetime) if l.expires_at else _("Never expires") }}{%- endmacro %}
+
+{% macro uses(l) -%}
+{%- if l.mode == 'upload' %}{{ ngettext("%(num)s upload", "%(num)s uploads", l.uploads) }}
+{%- elif l.max_downloads %}{{ _("%(num)s of %(max)s downloads", num=l.downloads, max=l.max_downloads) }}
+{%- else %}{{ ngettext("%(num)s download", "%(num)s downloads", l.downloads) }}{% endif -%}
+{%- endmacro %}
+
+{# Su pastilla: activo (verde), caduca pronto (ámbar), sin descargas, caducado o quitado (rojo) #}
+{% macro pill(l, text=None) -%}<span class="links-pill is-{{ l.tone }}">{{ text or l.badge }}</span>{%- endmacro %}
+
+{# La dirección, escondida, para los botones de copiar (solo la ve quien lo creó) #}
+{% macro url_hidden(l) -%}{% if l.url %}<input type="hidden" id="link-url-{{ l.uid }}" value="{{ l.url }}">{% endif %}{%- endmacro %}
+
+{% macro copy_btn(l) -%}{% if l.url %}{{ copy_icon('#link-url-' ~ l.uid, _('Copy the address')) }}{% endif %}{%- endmacro %}
+
+{# El código QR de la dirección como imagen (links.qr_image: se puede copiar o guardar con el botón derecho) y
+   «Descargar QR»; solo quien lo creó, como la dirección #}
+{% macro qr_card(l) -%}
+{% if l.qr %}<figure class="links-qr-card">
+  <img src="{{ l.qr }}" alt="{{ _('QR code of the link') }}" width="200" height="200">
+  <a class="btn btn-small btn-primary" href="{{ l.qr }}?download=1" download>{{ icon('download') }}{{ _("Download QR") }}</a>
+</figure>{% endif %}
+{%- endmacro %}
+
+{# Un botón que abre el código QR al lado #}
+{% macro qr_button(l) -%}
+{% if l.qr %}<details class="popover links-qr"><summary class="btn btn-icon btn-small btn-ghost" title="{{ _('QR code') }}" aria-label="{{ _('QR code') }}">{{ icon('grid') }}</summary>
+  <div class="popover-body links-qr-body">{{ qr_card(l) }}</div></details>{% endif %}
+{%- endmacro %}
+
+{% macro remove_form(l) -%}
+{% if l.can_change %}
+<form method="post" action="{{ url_for('links.revoke', uid=l.uid) }}" data-link-form data-confirm="{{ _('Remove this link? Whoever has it will no longer be able to open it.') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button class="btn btn-small btn-ghost btn-icon btn-danger" type="submit" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('delete') }}</button>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{# Ampliar: vuelve a durar ``extend_days`` desde hoy (uno caducado vuelve a funcionar con la misma dirección) #}
+{% macro extend_form(l) -%}
+{% if l.can_change %}
+<form method="post" action="{{ url_for('links.edit', uid=l.uid) }}" data-link-form>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="days" value="{{ extend_days }}">
+  <button class="btn btn-small" type="submit">{{ icon('clock') }}{{ ngettext("Extend %(num)s day", "Extend %(num)s days", extend_days) }}</button>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{# Los campos de cambiar un enlace: cuánto dura desde hoy, el límite, la contraseña (mantener, poner otra o quitarla)
+   y el mensaje #}
+{% macro edit_fields(l) -%}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>{{ _("Expires") }}
+  <select name="days">
+    <option value="keep" selected>{{ _("As it is (%(when)s)", when=l.expires_at|datetime if l.expires_at else _("never")) }}</option>
+    {% for d in days %}<option value="{{ d }}">{{ _("Never") if not d else ngettext("%(num)s day from now", "%(num)s days from now", d) }}</option>{% endfor %}
+  </select></label>
+<label>{{ _("At most this many downloads") }}
+  <input type="number" name="max_downloads" min="1" value="{{ l.max_downloads or '' }}" placeholder="{{ _('No limit') }}"></label>
+<fieldset class="links-pw">
+  <legend>{{ _("Password") }}</legend>
+  <div class="links-seg" role="radiogroup" aria-label="{{ _('Password') }}">
+    <label><input type="radio" name="pw" value="keep" checked> {{ _("Keep") if l.password_hash else _("None") }}</label>
+    <label><input type="radio" name="pw" value="set"> {{ _("Change") if l.password_hash else _("Set one") }}</label>
+    {% if l.password_hash and not require_password %}<label><input type="radio" name="pw" value="clear"> {{ _("Remove") }}</label>{% endif %}
+  </div>
+  <input type="text" name="password" class="is-masked links-pw-new" autocomplete="off" spellcheck="false" minlength="{{ password_min }}"
+         data-lpignore="true" data-1p-ignore data-bwignore placeholder="{{ _('The new password') }}" aria-label="{{ _('The new password') }}">
+</fieldset>
+<label>{{ _("Message for whoever opens it") }}
+  <input type="text" name="note" maxlength="200" value="{{ l.note or '' }}"></label>
+{%- endmacro %}
+
+{# Lo último que pasó con un enlace (share_link_events), como línea de tiempo: qué, cuándo y desde dónde #}
+{% macro timeline(events, limit=12) -%}
+{% if events %}
+<ol class="links-timeline">
+  {% for e in events[:limit] %}
+  <li class="is-{{ e.event }}"><div class="links-timeline-head"><b>{{ EVENT_LABELS.get(e.event, e.event) }}</b><span class="muted small">{{ e.at|datetime }}</span></div>
+    {% if e.ip or e.user_agent %}<div class="muted small links-ellipsis">{{ e.ip or '' }}{% if e.ip and e.user_agent %} · {% endif %}{{ (e.user_agent or '')[:60] }}</div>{% endif %}</li>
+  {% endfor %}
+</ol>
+{% else %}<p class="muted small">{{ _("Nothing has happened with this link yet.") }}</p>{% endif %}
+{%- endmacro %}
+
+{# Volver a otra pantalla #}
+{% macro back(to, text) -%}<button type="button" class="links-back" data-go="{{ to }}">{{ icon('chevron-left') }}{{ text }}</button>{%- endmacro %}

@@ -1,10 +1,10 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab with context %}
 {% block section %}
-{# Sistema → Archivos y explorador: qué se ve, qué no existe para nadie, tamaños y carpetas grandes #}
+{# Sistema → Archivos: cómo trata el servidor los archivos (lo más grande, lo que no existe para nadie, subidas a
+   medias, carpetas compartidas), las páginas al día y la búsqueda. Cómo se ven, en Apariencia #}
 {% set st = cfg.storage %}
 {{ form_start() }}
-  {# Una pestaña por sección (admin/forms.js); el formulario y la barra de guardar, para todas #}
   <div class="js-tabs">
   <fieldset class="tab-panel">
     <legend>{{ _("Files") }}</legend>
@@ -13,22 +13,6 @@
       <input{{ lock('storage.max_file_size_mb') }} type="number" name="max_file_size_mb" value="{{ st.max_file_size_mb }}" min="0">
       <small class="muted">{{ _("0 = no limit; uploads are sent in parts") }}</small>
       {{ field_error('storage.max_file_size_mb') }}</label>
-    <label class="{{ err_class('storage.page_size') }}"><span class="label-row">{{ _("Items shown at once") }} {{ origin('storage.page_size') }}</span>
-      <input{{ lock('storage.page_size') }} type="number" name="page_size" value="{{ st.page_size }}" min="50" max="5000" step="10">
-      <small class="muted">{{ _("From 50 to 5000. The API and the network drive always list the whole folder.") }}</small>
-      {{ field_error('storage.page_size') }}</label>
-    <label class="{{ err_class('storage.listing_mode') }}"><span class="label-row">{{ _("Folders with many items") }} {{ origin('storage.listing_mode') }}</span>
-      <select{{ lock('storage.listing_mode') }} name="listing_mode">
-        <option value="scroll" {% if st.listing_mode == 'scroll' %}selected{% endif %}>{{ _("Load more while scrolling") }}</option>
-        <option value="pages" {% if st.listing_mode == 'pages' %}selected{% endif %}>{{ _("By pages") }}</option>
-        <option value="search" {% if st.listing_mode == 'search' %}selected{% endif %}>{{ _("Only the first ones; the rest, with the filter") }}</option>
-      </select>
-      <small class="muted">{{ _("In all three, the filter of the folder searches among all its items.") }}</small>
-      {{ field_error('storage.listing_mode') }}</label>
-    <label class="{{ err_class('storage.recent_hours') }}"><span class="label-row">{{ _("Mark files modified in the last (hours)") }} {{ origin('storage.recent_hours') }}</span>
-      <input{{ lock('storage.recent_hours') }} type="number" name="recent_hours" value="{{ st.recent_hours }}" min="0" max="720">
-      <small class="muted">{{ _("They show «Changed recently» in the file browser and in Recent, where those changed after the person last used them show «Changed after». 0 = no marks.") }}</small>
-      {{ field_error('storage.recent_hours') }}</label>
     <label class="span2 {{ err_class('storage.hidden') }}"><span class="label-row">{{ _("Hidden for everyone") }} {{ origin('storage.hidden') }}</span>
       <textarea{{ lock('storage.hidden') }} name="hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden|join('\n') }}</textarea>
       <small class="muted">{{ _("Patterns like those of .gitignore, one per tag (type it and press Enter): «Thumbs.db» or «*.tmp» anywhere, «.git/» only folders, «/private» from the root of each folder. Upper and lower case are the same, on every system. They are not listed and cannot be opened or created (web, network drive and API); the files stay on disk.") }}</small>
@@ -37,10 +21,7 @@
       <input{{ lock('storage.upload_stale_hours') }} type="number" name="upload_stale_hours" value="{{ st.upload_stale_hours }}" min="1" max="720">
       <small class="muted">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted. From 1 to 720.") }}</small>
       {{ field_error('storage.upload_stale_hours') }}</label>
-    {# Los sí/no, juntos al final: una lista de filas con interruptor (css/admin/06-ajustes.css) #}
-    <label class="check"><input{{ lock('storage.show_hidden') }} type="checkbox" name="show_hidden" {% if st.show_hidden %}checked{% endif %}>
-      <span>{{ _("Show hidden files on the web") }} {{ origin('storage.show_hidden') }}
-        <small class="muted">{{ _("Those that start with a dot (.env, .git…). The network drive and the VS Code extension always show them. Not to be confused with «Hidden for everyone», which are seen nowhere.") }}</small></span></label>
+    {# Los sí/no, al final: filas con interruptor (css/admin/06-ajustes.css) #}
     <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
   </div>
   </fieldset>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 02:25+0100\n"
+"POT-Creation-Date: 2026-12-04 21:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -215,8 +215,7 @@ msgstr ""
 
 #: storageweb/cli/config.py storageweb/web/templates/_ui.html
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
-#: storageweb/web/templates/share.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
 msgid "Location"
 msgstr ""
 
@@ -823,13 +822,16 @@ msgstr ""
 msgid "You cannot delete your own account."
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/templates/admin/_panels.html
+#: storageweb/core/activity.py storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/recent.html
 #: storageweb/web/templates/trash.html
 msgid "All"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/base.html
+#: storageweb/core/activity.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/templates/admin/settings/general.html storageweb/web/templates/base.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Files"
 msgstr ""
@@ -842,7 +844,7 @@ msgstr ""
 msgid "Account and security"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/core/recent.py storageweb/web/templates/_date_filter.html
 msgid "Today"
 msgstr ""
 
@@ -1201,7 +1203,7 @@ msgid_plural "Someone downloaded %(num)s files with your links"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/core/recent.py
 msgid "Yesterday"
 msgstr ""
 
@@ -1209,8 +1211,10 @@ msgstr ""
 msgid "Uploads"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/templates/link_activity.html storageweb/web/templates/profile.html
+#: storageweb/core/activity.py storageweb/core/files.py
+#: storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/profile.html
 msgid "Downloads"
 msgstr ""
 
@@ -1378,6 +1382,34 @@ msgid "The backup does not include config.json"
 msgstr ""
 
 #: storageweb/core/branding.py
+msgid "Violet"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Fuchsia"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Red"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Orange"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Green"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Teal"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Slate"
+msgstr ""
+
+#: storageweb/core/branding.py
 msgid "Classic"
 msgstr ""
 
@@ -1506,6 +1538,77 @@ msgstr ""
 #: storageweb/core/favorites.py
 #, python-format
 msgid "«%(path)s» does not exist in %(folder)s."
+msgstr ""
+
+#: storageweb/core/files.py storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/trash_item.html
+msgid "Type"
+msgstr ""
+
+#: storageweb/core/files.py storageweb/core/notify/render.py
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
+#: storageweb/web/templates/trash_item.html
+msgid "Size"
+msgstr ""
+
+#: storageweb/core/files.py storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/browse.html storageweb/web/templates/search.html
+#: storageweb/web/templates/share.html
+msgid "Modified"
+msgstr ""
+
+#: storageweb/core/files.py storageweb/web/templates/_file_rows.html
+msgid "Uploaded by"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "Upload date"
+msgstr ""
+
+#: storageweb/core/files.py storageweb/web/templates/_file_rows.html
+msgid "Edited by"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "Edit date"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "Shared"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "Favorite"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "Used by you"
+msgstr ""
+
+#: storageweb/core/files.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/home.html
+#: storageweb/web/templates/profile.html storageweb/web/templates/search.html
+#: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
+msgid "Name"
+msgstr ""
+
+#: storageweb/core/files.py
+msgid "The layout of the table is not valid."
 msgstr ""
 
 #: storageweb/core/files.py
@@ -1675,6 +1778,7 @@ msgid "changes in the folders you share"
 msgstr ""
 
 #: storageweb/core/home.py storageweb/web/templates/base.html storageweb/web/templates/recent.html
+#: storageweb/web/views/settings/general.py
 msgid "Recent"
 msgstr ""
 
@@ -1691,7 +1795,7 @@ msgid "what you did this week"
 msgstr ""
 
 #: storageweb/core/home.py storageweb/web/templates/admin/user_form.html
-#: storageweb/web/templates/browse.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/browse.html
 msgid "Favorites"
 msgstr ""
 
@@ -1704,7 +1808,8 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/base.html
 #: storageweb/web/templates/trash.html storageweb/web/templates/trash_item.html
-#: storageweb/web/views/jobs.py storageweb/web/views/settings/maintenance.py
+#: storageweb/web/views/jobs.py storageweb/web/views/settings/general.py
+#: storageweb/web/views/settings/maintenance.py
 msgid "Trash"
 msgstr ""
 
@@ -1892,15 +1997,19 @@ msgid "You are not allowed to download from this folder."
 msgstr ""
 
 #: storageweb/core/links.py
+msgid "A password is required for share links."
+msgstr ""
+
+#: storageweb/core/links.py
+msgid "The secrets key is not available."
+msgstr ""
+
+#: storageweb/core/links.py
 #, python-format
 msgid "A link can last at most %(num)s day."
 msgid_plural "A link can last at most %(num)s days."
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/core/links.py
-msgid "A password is required for share links."
-msgstr ""
 
 #: storageweb/core/links.py
 #, python-format
@@ -1913,7 +2022,7 @@ msgid "The download limit must be between 1 and %(num)s."
 msgstr ""
 
 #: storageweb/core/links.py
-msgid "The secrets key is not available."
+msgid "That link does not exist or is not yours."
 msgstr ""
 
 #: storageweb/core/links.py storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
@@ -1966,12 +2075,16 @@ msgstr ""
 msgid "Download as ZIP"
 msgstr ""
 
-#: storageweb/core/links.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/core/links.py storageweb/web/templates/admin/settings/appearance.html
 msgid "Upload"
 msgstr ""
 
 #: storageweb/core/links.py storageweb/web/templates/link_activity.html
 msgid "Refused"
+msgstr ""
+
+#: storageweb/core/links.py storageweb/web/templates/admin/settings/system.html
+msgid "Changed"
 msgstr ""
 
 #: storageweb/core/links.py
@@ -2050,7 +2163,8 @@ msgid "That path is not valid."
 msgstr ""
 
 #: storageweb/core/links.py storageweb/core/posture.py storageweb/settings/fields.py
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/views/profile.py
 #: storageweb/web/views/settings/common.py
@@ -2747,6 +2861,7 @@ msgid "No permissions"
 msgstr ""
 
 #: storageweb/core/permissions.py storageweb/web/templates/browse.html
+#: storageweb/web/views/settings/general.py
 msgid "Upload files"
 msgstr ""
 
@@ -3161,7 +3276,8 @@ msgid_plural "%(num)s with problems"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/server_folders.py
+#: storageweb/core/server_folders.py storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/general.html
 msgid "None"
 msgstr ""
 
@@ -3566,9 +3682,9 @@ msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/templates/admin/user_form.html
-#: storageweb/web/templates/login.html storageweb/web/templates/profile.html
-#: storageweb/web/templates/share.html
+#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/login.html
+#: storageweb/web/templates/profile.html storageweb/web/templates/share.html
 msgid "Password"
 msgstr ""
 
@@ -4365,7 +4481,7 @@ msgstr ""
 msgid "The account signed in with another application than the one configured now: sign in again."
 msgstr ""
 
-#: storageweb/core/notify/render.py
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/general.html
 #, python-format
 msgid "%(num)s notification"
 msgid_plural "%(num)s notifications"
@@ -4400,7 +4516,7 @@ msgid "Link"
 msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/connect.html
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 msgid "Expires"
@@ -4436,11 +4552,11 @@ msgid "If you can read this, %(app)s can send notifications through this channel
 msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
-#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/link_activity.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/link_activity.html
 msgid "When"
 msgstr ""
 
@@ -4459,18 +4575,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "File"
-msgstr ""
-
-#: storageweb/core/notify/render.py storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
-#: storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/system.html
-#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-#: storageweb/web/templates/trash_item.html
-msgid "Size"
 msgstr ""
 
 #: storageweb/core/notify/render.py
@@ -5590,16 +5694,20 @@ msgstr ""
 msgid "Default language"
 msgstr ""
 
+#: storageweb/settings/fields.py
+msgid "Default theme"
+msgstr ""
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Time zone"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
 msgid "«Per page» options"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
 #: storageweb/web/views/settings/forms.py
 msgid "«Per page» by default"
 msgstr ""
@@ -5638,7 +5746,7 @@ msgstr ""
 msgid "Create shared folders if they do not exist"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/settings/fields.py
 msgid "Show hidden files on the web"
 msgstr ""
 
@@ -5677,18 +5785,28 @@ msgstr ""
 msgid "Look for changes made outside StorageWeb (every … seconds)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
 msgid "Mark files modified in the last (hours)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
 msgid "Items shown at once"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/settings/fields.py
 msgid "Folders with many items"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Default columns of the file browser"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Default widths of the columns"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Details panel open by default"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
@@ -6186,11 +6304,11 @@ msgstr ""
 msgid "Networks allowed to read the metrics"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/settings/fields.py
 msgid "Use my own main color"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
 msgid "Logo"
 msgstr ""
 
@@ -6198,7 +6316,7 @@ msgstr ""
 msgid "Sign-in illustration"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/settings/fields.py
 msgid "Sign-in image"
 msgstr ""
 
@@ -6326,6 +6444,21 @@ msgstr ""
 #: storageweb/settings/loader.py
 #, python-format
 msgid "%(field)s: %(uid)s is a reserved identifier that no group has"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "storage.browse_columns: unknown column «%(key)s» (valid: %(values)s)"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-brace-format
+msgid "storage.browse_widths must be an object {column: pixels}"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "storage.browse_widths: unknown column «%(key)s» (valid: %(values)s)"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -6626,6 +6759,11 @@ msgstr ""
 #: storageweb/settings/loader.py
 #, python-format
 msgid "default_locale must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "default_theme must be one of: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -7058,14 +7196,6 @@ msgstr ""
 msgid "The directory cannot be read: type the Object ID."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/trash_item.html
-msgid "Type"
-msgstr ""
-
 #: storageweb/web/js_messages.py
 msgid "Unknown"
 msgstr ""
@@ -7160,6 +7290,10 @@ msgid "Your Home is saved."
 msgstr ""
 
 #: storageweb/web/js_messages.py
+msgid "Could not save the columns: try again."
+msgstr ""
+
+#: storageweb/web/js_messages.py
 msgid "Could not save your Home: try again."
 msgstr ""
 
@@ -7244,11 +7378,11 @@ msgstr ""
 msgid "Your last changes to this file were not saved (your session may have ended). Restore them?"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_recent_chunk.html
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
-#: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/trash_conflict.html
+#: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/trash_conflict.html
 msgid "Restore"
 msgstr ""
 
@@ -7260,7 +7394,8 @@ msgstr ""
 msgid "The browser could not use the passkey."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/browse.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/browse.html
 #, python-format
 msgid "%(shown)s of %(total)s items"
 msgstr ""
@@ -7430,7 +7565,7 @@ msgstr ""
 msgid "Leave"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/recent.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/appearance.html
 msgid "Reload"
 msgstr ""
 
@@ -7561,7 +7696,8 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/browse.html
 msgid "Columns"
 msgstr ""
 
@@ -7570,6 +7706,7 @@ msgid "Show all columns"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
+#: storageweb/web/templates/recent.html
 msgid "Show"
 msgstr ""
 
@@ -7603,8 +7740,8 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/views/settings/maintenance.py
 msgid "Never"
 msgstr ""
 
@@ -7617,7 +7754,8 @@ msgstr ""
 msgid "After %(num)s days"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/trash.html
 msgid "No limit"
 msgstr ""
 
@@ -8023,7 +8161,7 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/search.html
 #: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/admin/user_import.html
 #: storageweb/web/templates/base.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/search.html
+#: storageweb/web/templates/search.html storageweb/web/templates/trash.html
 msgid "Search"
 msgstr ""
 
@@ -8039,8 +8177,9 @@ msgstr ""
 msgid "None matches: press Enter to add it."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/settings/ips.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/profile.html
@@ -8231,7 +8370,8 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/admin/_user_password_form.html
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/explore.html
@@ -8262,6 +8402,11 @@ msgid "Discard"
 msgstr ""
 
 #: storageweb/web/js_messages.py
+#, python-format
+msgid "Discard the unsaved changes of %(name)s?"
+msgstr ""
+
+#: storageweb/web/js_messages.py
 msgid "Save all"
 msgstr ""
 
@@ -8283,7 +8428,8 @@ msgstr ""
 msgid "Settings that do not have their default value: %(num)s"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/_macros.html storageweb/web/templates/edit.html
 #: storageweb/web/templates/profile.html
 msgid "Save"
@@ -8437,12 +8583,22 @@ msgstr ""
 msgid "How users sign in and how the server defends itself."
 msgstr ""
 
-#: storageweb/web/nav.py
-msgid "General and branding"
+#: storageweb/web/nav.py storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/trash.html storageweb/web/views/roles.py
+msgid "General"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Name, default language, tables and lists, logo and color"
+msgid "Name, default language and time zone"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Appearance"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Theme, logo and color, tables and lists, and the default file browser"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth.html
@@ -8467,11 +8623,7 @@ msgid "Folders of the server disk that shared and personal folders can use"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Files and browser"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "Hidden files, largest file and folders with many items"
+msgid "Largest file, hidden for everyone, live updates and search"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -8531,6 +8683,14 @@ msgstr ""
 msgid "Operation · applies at once"
 msgstr ""
 
+#: storageweb/web/nav.py
+msgid "Applies when saved"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Applies at once"
+msgstr ""
+
 #: storageweb/web/search.py storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
@@ -8543,8 +8703,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/trash_item.html
+#: storageweb/web/templates/profile.html storageweb/web/templates/trash_item.html
 msgid "Actions"
 msgstr ""
 
@@ -8880,8 +9039,38 @@ msgid_plural "See the %(num)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/_activity_timeline.html storageweb/web/templates/_trash_macros.html
+#: storageweb/web/templates/_activity_timeline.html storageweb/web/templates/_recent_chunk.html
+#: storageweb/web/templates/_trash_macros.html
 msgid "Show more"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html
+msgid "Any date"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html
+msgid "Last 30 days"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html
+msgid "Between dates…"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
+msgid "From"
+msgstr ""
+
+#: storageweb/web/templates/_date_filter.html
+msgid "To"
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html
+msgid "Created by"
 msgstr ""
 
 #: storageweb/web/templates/_file_rows.html
@@ -8896,13 +9085,24 @@ msgstr ""
 msgid "Select %(name)s"
 msgstr ""
 
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_recent_macros.html
 msgid "Changed recently"
 msgstr ""
 
-#: storageweb/web/templates/_file_rows.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_recent_macros.html
 #, python-format
 msgid "Modified on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html
+#, python-format
+msgid "%(num)d active share link"
+msgid_plural "%(num)d active share links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_file_rows.html
+msgid "In your favorites"
 msgstr ""
 
 #: storageweb/web/templates/_file_rows.html
@@ -8954,7 +9154,7 @@ msgstr ""
 #: storageweb/web/templates/_link_filter.html storageweb/web/templates/_profile_activity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/link_activity.html
-#: storageweb/web/templates/profile.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/profile.html
 msgid "What"
 msgstr ""
 
@@ -8992,24 +9192,229 @@ msgstr ""
 msgid "with password"
 msgstr ""
 
-#: storageweb/web/templates/_link_filter.html storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/connect.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/_link_filter.html storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/connect.html
+#: storageweb/web/templates/profile.html
 msgid "never"
 msgstr ""
 
-#: storageweb/web/templates/_link_filter.html
+#: storageweb/web/templates/_link_filter.html storageweb/web/templates/_links_macros.html
 #, python-format
 msgid "%(num)s upload"
 msgid_plural "%(num)s uploads"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/_link_filter.html
+#: storageweb/web/templates/_link_filter.html storageweb/web/templates/_links_at_activity.html
 #, python-format
 msgid "%(num)s visit"
 msgid_plural "%(num)s visits"
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/templates/_links_at.html storageweb/web/templates/_links_at_activity.html
+msgid "It has no active links now."
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#, python-format
+msgid "removed on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#, python-format
+msgid "expired on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#, python-format
+msgid "no downloads left (%(num)s of %(max)s)"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "link active"
+msgid_plural "links active"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "visits"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "downloads"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/views/links.py
+#, python-format
+msgid "%(time)s ago"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "last access"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "expire this week"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#, python-format
+msgid "%(num)s in less than 2 days"
+msgid_plural "%(num)s in less than 2 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Last 14 days"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/link_activity.html
+msgid "Visits"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_trash_macros.html
+msgid "today"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Visits and downloads, last 14 days"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/overview/trends.html
+#, python-format
+msgid "%(num)s download"
+msgid_plural "%(num)s downloads"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Active ones"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Expired ones"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Removed ones"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "None has expired."
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "None has been removed."
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+#, python-format
+msgid "expires %(left)s"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/link_activity.html
+msgid "never expires"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+msgid "Change"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "It no longer works. Extending it makes it work again with the same address."
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Download the activity as CSV"
+msgstr ""
+
+#: storageweb/web/templates/_links_at_activity.html
+msgid "Change the link"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html storageweb/web/views/links.py
+#, python-format
+msgid "Expires %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Never expires"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+#, python-format
+msgid "%(num)s of %(max)s downloads"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Copy the address"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "QR code of the link"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Download QR"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "QR code"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Remove this link? Whoever has it will no longer be able to open it."
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+#, python-format
+msgid "Extend %(num)s day"
+msgid_plural "Extend %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_links_macros.html
+#, python-format
+msgid "As it is (%(when)s)"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+#, python-format
+msgid "%(num)s day from now"
+msgid_plural "%(num)s days from now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "At most this many downloads"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Keep"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Set one"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "The new password"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Message for whoever opens it"
+msgstr ""
+
+#: storageweb/web/templates/_links_macros.html
+msgid "Nothing has happened with this link yet."
+msgstr ""
 
 #: storageweb/web/templates/_mfa_setup.html
 msgid ""
@@ -9047,7 +9452,7 @@ msgstr ""
 msgid "%(first)s–%(last)s of %(total)s"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/appearance.html
 msgid "Per page"
 msgstr ""
 
@@ -9065,7 +9470,8 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/browse.html
 #, python-format
 msgid "Page %(page)s of %(pages)s"
 msgstr ""
@@ -9097,11 +9503,6 @@ msgstr ""
 
 #: storageweb/web/templates/_passkeys.html
 msgid "Use a passkey"
-msgstr ""
-
-#: storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/admin/settings/notifications.html
-msgid "Last 7 days"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html
@@ -9198,22 +9599,96 @@ msgid "Where"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html
-msgid "From"
-msgstr ""
-
-#: storageweb/web/templates/_profile_activity.html
 #, python-format
 msgid "It is kept %(num)s day."
 msgid_plural "It is kept %(num)s days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/_recent_chunk.html
 msgid "Open the folder"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html
 msgid "See it in the trash"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "You uploaded"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "You edited"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "You opened or downloaded"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "in"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "It is in the trash now."
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+#, python-format
+msgid "It changed on %(when)s, after you used it."
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
+msgid "Open the latest"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/recent.html
+msgid "Uploaded"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/recent.html
+msgid "Edited"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/recent.html
+msgid "Opened or downloaded"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/templates/home.html
+msgid "In the trash"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html
+msgid "Changed after"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html
+#, python-format
+msgid "Modified on %(when)s, after you last used it"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/_trash_item_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_rows.html
+#: storageweb/web/templates/trash_item.html
+#, python-format
+msgid "Restore «%(name)s» to where it was"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html
+#, python-format
+msgid "Go to the folder of «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Go"
+msgstr ""
+
+#: storageweb/web/templates/_recent_macros.html
+#, python-format
+msgid "Remove «%(name)s» from Recent"
 msgstr ""
 
 #: storageweb/web/templates/_space.html
@@ -9288,8 +9763,9 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/settings/system.html
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 msgid "Folders"
 msgstr ""
 
@@ -9313,18 +9789,12 @@ msgstr ""
 msgid "Path"
 msgstr ""
 
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
-#: storageweb/web/templates/admin/_user_import_results.html
-#: storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/home.html storageweb/web/templates/profile.html
-#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
-#: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
-msgid "Name"
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Click to see its details; double click a folder to open it."
+msgstr ""
+
+#: storageweb/web/templates/_trash_explorer.html
+msgid "Select something to see where it was and restore it."
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
@@ -9337,14 +9807,6 @@ msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 msgid "Deleted for good"
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html
-msgid "Click to see its details; double click a folder to open it."
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html
-msgid "Select something to see where it was and restore it."
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html
@@ -9372,13 +9834,6 @@ msgstr ""
 msgid "Download «%(name)s»"
 msgstr ""
 
-#: storageweb/web/templates/_trash_item_rows.html storageweb/web/templates/_trash_list_rows.html
-#: storageweb/web/templates/_trash_rows.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/trash_item.html
-#, python-format
-msgid "Restore «%(name)s» to where it was"
-msgstr ""
-
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/browse.html
 msgid "Clear selection"
 msgstr ""
@@ -9395,16 +9850,16 @@ msgstr ""
 msgid "See what is inside"
 msgstr ""
 
-#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
+#: storageweb/web/templates/_trash_list_rows.html
 msgid "network drive"
 msgstr ""
 
-#: storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
 msgid "Nothing in the trash is called like that."
 msgstr ""
 
-#: storageweb/web/templates/_trash_macros.html
-msgid "today"
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/templates/_trash_pick_rows.html
+msgid "Nothing was deleted on those dates."
 msgstr ""
 
 #: storageweb/web/templates/_trash_macros.html
@@ -9434,7 +9889,8 @@ msgstr ""
 msgid "The API explorer needs JavaScript. The same reference is in the documentation."
 msgstr ""
 
-#: storageweb/web/templates/base.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/base.html
+#: storageweb/web/templates/profile.html
 msgid "Theme"
 msgstr ""
 
@@ -9509,6 +9965,33 @@ msgid "Reload this folder"
 msgstr ""
 
 #: storageweb/web/templates/browse.html
+msgid ""
+"Choose the columns you see. To change their order, drag a header; to change its width, drag its "
+"edge."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html storageweb/web/templates/browse.html
+msgid "Always shown"
+msgstr ""
+
+#: storageweb/web/templates/browse.html
+msgid "Reset the widths"
+msgstr ""
+
+#: storageweb/web/templates/browse.html
+msgid "Restore the default columns"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/browse.html
+msgid "Details panel"
+msgstr ""
+
+#: storageweb/web/templates/browse.html
+msgid "Synchronize this folder with VS Code"
+msgstr ""
+
+#: storageweb/web/templates/browse.html
 msgid "Filter in this folder; Enter searches all your folders"
 msgstr ""
 
@@ -9558,11 +10041,6 @@ msgstr ""
 msgid "Copy to…"
 msgstr ""
 
-#: storageweb/web/templates/admin/locations/explore.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-msgid "Modified"
-msgstr ""
-
 #: storageweb/web/templates/browse.html
 msgid "No items match the filter."
 msgstr ""
@@ -9580,12 +10058,12 @@ msgstr ""
 msgid "There is nothing here yet."
 msgstr ""
 
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/browse.html
 #, python-format
 msgid "Only the first %(shown)s of %(total)s items are shown: type in the filter to find the rest."
 msgstr ""
 
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/browse.html
 #, python-format
 msgid "Items %(first)s–%(last)s of %(total)s"
 msgstr ""
@@ -10102,11 +10580,6 @@ msgstr ""
 msgid "Nothing new in the last %(num)s days in the folders you share."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/home.html
-#: storageweb/web/templates/recent.html
-msgid "In the trash"
-msgstr ""
-
 #: storageweb/web/templates/home.html storageweb/web/templates/recent.html
 msgid "The files you open, download or upload from the web will appear here."
 msgstr ""
@@ -10202,10 +10675,6 @@ msgid "expires %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/link_activity.html
-msgid "never expires"
-msgstr ""
-
-#: storageweb/web/templates/link_activity.html
 msgid "Download CSV"
 msgstr ""
 
@@ -10220,10 +10689,6 @@ msgstr ""
 
 #: storageweb/web/templates/link_activity.html
 msgid "What it shared was deleted."
-msgstr ""
-
-#: storageweb/web/templates/link_activity.html
-msgid "Visits"
 msgstr ""
 
 #: storageweb/web/templates/link_activity.html
@@ -10824,6 +11289,26 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/recent.html
+msgid "Recent view"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+msgid "By day"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+msgid "By folder"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+msgid "In sentences"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
+msgid "Calendar"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
 msgid "Search in Recent"
 msgstr ""
 
@@ -10832,7 +11317,7 @@ msgid "Search in Recent…"
 msgstr ""
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/audit.html
-#: storageweb/web/templates/recent.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/trash.html
 msgid "Clear"
 msgstr ""
 
@@ -10845,38 +11330,37 @@ msgid "Clear Recent? Only the list is cleared: the files are not touched."
 msgstr ""
 
 #: storageweb/web/templates/recent.html
-msgid "Changed after"
+msgid "Previous month"
 msgstr ""
 
 #: storageweb/web/templates/recent.html
-#, python-format
-msgid "Modified on %(when)s, after you last used it"
+msgid "Next month"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/recent.html
-msgid "Uploaded"
+#, python-format
+msgid "%(num)s file"
+msgid_plural "%(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/recent.html
+msgid "Less"
 msgstr ""
 
 #: storageweb/web/templates/recent.html
-msgid "Edited"
-msgstr ""
-
-#: storageweb/web/templates/recent.html
-msgid "Opened or downloaded"
+msgid "More"
 msgstr ""
 
 #: storageweb/web/templates/recent.html
 #, python-format
-msgid "Go to the folder of «%(name)s»"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/security_status.html storageweb/web/templates/recent.html
-msgid "Go"
-msgstr ""
+msgid "%(num)s file this month"
+msgid_plural "%(num)s files this month"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/recent.html
-#, python-format
-msgid "Remove «%(name)s» from Recent"
+msgid "You did not use anything from the web that day."
 msgstr ""
 
 #: storageweb/web/templates/recent.html
@@ -10885,11 +11369,15 @@ msgid "Nothing in Recent matches «%(query)s»"
 msgstr ""
 
 #: storageweb/web/templates/recent.html
+msgid "Nothing of this kind in Recent"
+msgstr ""
+
+#: storageweb/web/templates/recent.html
 msgid "The search looks at the name and the folder of each file, without minding accents or capitals."
 msgstr ""
 
 #: storageweb/web/templates/recent.html
-msgid "Clear the search"
+msgid "Show everything"
 msgstr ""
 
 #: storageweb/web/templates/recent.html
@@ -11034,6 +11522,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/trash.html
+msgid "Explorer"
+msgstr ""
+
+#: storageweb/web/templates/trash.html
 msgid "The trash is off: what is deleted now is deleted for good."
 msgstr ""
 
@@ -11043,10 +11535,6 @@ msgstr ""
 
 #: storageweb/web/templates/trash.html
 msgid "Search in the trash…"
-msgstr ""
-
-#: storageweb/web/templates/trash.html
-msgid "Explorer"
 msgstr ""
 
 #: storageweb/web/templates/trash.html storageweb/web/views/settings/maintenance.py
@@ -11065,7 +11553,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/trash.html
-msgid "Empty"
+msgid "Empty trash"
 msgstr ""
 
 #: storageweb/web/templates/trash.html
@@ -11283,7 +11771,7 @@ msgid_plural "%(num)s settings are fixed in config.json or the environment: they
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/_layout.html
+#: storageweb/web/templates/admin/_layout.html storageweb/web/templates/admin/settings/_layout.html
 msgid "Open the documentation of this page in a new tab"
 msgstr ""
 
@@ -11426,6 +11914,7 @@ msgid "%(level)s and above"
 msgstr ""
 
 #: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/appearance.html
 msgid "Filter"
 msgstr ""
 
@@ -12512,14 +13001,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/users/_macros.html
-#, python-format
-msgid "%(time)s ago"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/_status.html
-#: storageweb/web/templates/admin/locations/_views.html
 msgid "Fails"
 msgstr ""
 
@@ -12913,6 +13394,7 @@ msgid "Of StorageWeb"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/_browse.html
 msgid "Not used"
 msgstr ""
 
@@ -13086,7 +13568,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/trends.html storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/overview/trends.html storageweb/web/views/links.py
+#: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
@@ -13408,20 +13891,6 @@ msgid "Uploaded per day"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html
-#, python-format
-msgid "%(num)s file"
-msgid_plural "%(num)s files"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/overview/trends.html
-#, python-format
-msgid "%(num)s download"
-msgid_plural "%(num)s downloads"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/security.html
 msgid "Failed sign-ins"
 msgstr ""
@@ -13722,12 +14191,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/roles/_macros.html
 msgid "In read-only folders only downloading and sharing to download are allowed, whatever the role says."
-msgstr ""
-
-#: storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/trash.html storageweb/web/views/roles.py
-msgid "General"
 msgstr ""
 
 #: storageweb/web/templates/admin/roles/_macros.html
@@ -14103,6 +14566,7 @@ msgid "See the progress"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/appearance.html
 msgid "All of them"
 msgstr ""
 
@@ -14204,6 +14668,78 @@ msgid ""
 " this server."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Different from the default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "Drag to move it (or Alt+↑/↓)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#, python-format
+msgid "Move «%(column)s»: Alt+↑ or Alt+↓"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#, python-format
+msgid "Width of «%(column)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html
+#, python-format
+msgid "Take «%(column)s» back to the default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#, python-format
+msgid "Do not show «%(column)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#, python-format
+msgid "Show «%(column)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "Seen, in their order"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "width (px)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "Drag here the columns that are to be seen."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "Drag here the columns that are not to be seen."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Documents"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#, python-format
+msgid "%(num)s width"
+msgid_plural "%(num)s widths"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+msgid "Panel folded"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Panel open"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/_device_flow.html
 #, python-format
 msgid "The code expires in %(minutes)s minutes."
@@ -14251,6 +14787,7 @@ msgid "What it is"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/appearance.html
 msgid "Default"
 msgstr ""
 
@@ -14335,6 +14872,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 msgid "See it in the reference"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_layout.html
+msgid "Help"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_layout.html
@@ -14618,10 +15159,6 @@ msgid "a problem"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
-msgid "Change"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_maintenance_views.html
 #, python-format
 msgid "Change in %(page)s"
 msgstr ""
@@ -14728,6 +15265,298 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/_state.html
 #, python-format
 msgid "Until %(date)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "2 hours ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "3 days ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "2 days ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Theme and branding"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "The one of whoever has not chosen one in their menu or profile, and the one of the sign-in page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Main color"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Buttons, links and highlights, in the light and the dark theme."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Another color…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Your own main color"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "In the side bar, the sign-in page and the browser tab."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Drop your logo here"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "PNG, JPEG, WebP or SVG up to 512 KB, square works best."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Choose a file"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Remove logo"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Sign-in screen"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "The image at the side of the sign-in page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Your own image"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "It is shown instead of the illustrations."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Remove it and use an illustration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "It is cropped to fill the side (on phones, a strip at the top)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Or your own photo: JPEG or WebP, up to 3 MB, at least 1000 px high."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Choose a photo"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Tables and lists"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"What can be chosen in the lists that go by pages (audit, Recent): from 1 to 1000, from 1 to 12 "
+"options, always in order."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Type a number, Enter to add"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"The one each person sees until they choose another. If you remove it from the options, it moves "
+"to the previous one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "How it looks"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "The foot of a list with what is chosen above."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "of"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "File browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Default and people with their own settings"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "The default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "For everyone else"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "With their own settings"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Take everyone back to the default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Nobody has changed their file browser."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "What whoever has not changed their file browser sees. Saved with the page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"Drag them to put them in order or from one list to the other (or use their buttons). An empty "
+"width is StorageWeb's own (the grey number)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"The header of the file browser with what is above (to scale); what the table has left over stays "
+"in a gap at the end."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"The panel on the right of the file browser, with what is selected. Each person can fold it with "
+"its button."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Open by default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Their own settings · the amber dot is what differs from the default"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Sees the default: what you save here becomes their own."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Load again what they have now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Back to the default file browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"An empty width follows the default (the grey number). They see the change the next time they open"
+" a folder."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Their file browser header with what is above (to scale)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Their panel on the right of the file browser."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Details panel open"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Large folders"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"How many items are drawn at once and what happens with the rest. In all three, the filter of the "
+"folder searches among all of them; the API and the network drive always list the whole folder."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "At once"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "items (from 50 to 5000)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "With more items"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Load more while scrolling"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Like a long list."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "By pages"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Previous and Next."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Only the first ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "The rest, with the filter."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Projects"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Mark of the recent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"«Recent» in the file browser and in Recent; «Changed after», what changed after the person used "
+"it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "hours · 0 = no marks"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Files with a dot"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"Those that start with a dot (.env, .git…), on the web. The network drive and VS Code always show "
+"them. Not to be confused with «Hidden for everyone», which are seen nowhere."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Show them on the web"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"Take everyone back to the default file browser? Their own columns, order, widths and panel are "
+"lost."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit_settings.html
@@ -15151,32 +15980,6 @@ msgid "0 = no limit; uploads are sent in parts"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html
-msgid "From 50 to 5000. The API and the network drive always list the whole folder."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid "Load more while scrolling"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid "By pages"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid "Only the first ones; the rest, with the filter"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid "In all three, the filter of the folder searches among all its items."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid ""
-"They show «Changed recently» in the file browser and in Recent, where those changed after the "
-"person last used them show «Changed after». 0 = no marks."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
 msgid "Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add"
 msgstr ""
 
@@ -15192,12 +15995,6 @@ msgstr ""
 msgid ""
 "A large upload that stops (closed browser, lost connection) can be resumed until then; after that"
 " its part is deleted. From 1 to 720."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/files.html
-msgid ""
-"Those that start with a dot (.env, .git…). The network drive and the VS Code extension always "
-"show them. Not to be confused with «Hidden for everyone», which are seen nowhere."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files.html
@@ -15228,8 +16025,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-#: storageweb/web/templates/admin/settings/notifications.html
-msgid "Application"
+msgid "In the side bar, the browser tab, the sign-in page and the notices."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
@@ -15244,68 +16040,50 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Tables and lists"
+msgid "Dates in the web"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Type a number, Enter to add"
+msgid "Tasks at a fixed time"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid ""
-"What can be chosen in «Per page» in the lists that go by pages (audit, Recent): type a number "
-"from 1 to 1000 and press Enter to add it; the × removes it. From 1 to 12 options, always in "
-"order."
+msgid "CSV exports"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid ""
-"Until each person chooses another one. One of the options above: if you remove the chosen one, it"
-" moves to the previous one."
+msgid "Suggested"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Main color"
+msgid "In the same country"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Buttons, links and highlights. It is used in the light and the dark theme."
+msgid "Time zones"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Remove logo"
+msgid "The system's"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid ""
-"PNG, JPEG, WebP or SVG up to 512 KB, square works best. It replaces the icon of the side bar, the"
-" sign-in page and the browser tab."
+#, python-format
+msgid "Leave it empty: the one of the server, %(name)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Your own image"
+#, python-format
+msgid "Type a city, a country or an offset such as +01 to search among %(num)s time zones."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "It is shown instead of the illustrations."
+msgid "No time zone matches."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/general.html
-msgid "Remove it and use an illustration"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/general.html
-msgid "Illustrations in the main color. «Random» shows a different one each time the page loads."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/general.html
-msgid "Upload your own image"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/general.html
-msgid ""
-"A JPEG or WebP photo up to 3 MB, at least 1000 pixels high. It takes the place of the "
-"illustrations and is cropped to fill the side (on phones, a strip at the top)."
+#, python-format
+msgid "%(num)s more: keep typing to narrow it down."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/ips.html
@@ -16053,6 +16831,10 @@ msgstr ""
 msgid ""
 "It sends as a mailbox with the Mail.Send permission and a client secret. Nobody has to sign in; "
 "the secret has to be renewed when it expires."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/notifications.html
+msgid "Application"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -17617,10 +18399,6 @@ msgid "Environment"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
-msgid "Changed"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
 msgid "Every setting has its default value."
 msgstr ""
 
@@ -18265,6 +19043,10 @@ msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or w
 msgstr ""
 
 #: storageweb/web/views/files.py
+msgid "Your file browser was changed somewhere else: here is how it is now."
+msgstr ""
+
+#: storageweb/web/views/files.py
 msgid "Recent cleared."
 msgstr ""
 
@@ -18416,6 +19198,48 @@ msgstr ""
 
 #: storageweb/web/views/links.py
 msgid "Link removed: it no longer works."
+msgstr ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "in %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links.py
+msgid "expired"
+msgstr ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "Expires %(left)s"
+msgstr ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "expires today, %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "expires tomorrow, %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "%(num)s day left of %(total)s"
+msgid_plural "%(num)s days left of %(total)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/links.py
+#, python-format
+msgid "%(num)s hour left of %(total)s"
+msgid_plural "%(num)s hours left of %(total)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/links.py
+msgid "Link changed."
 msgstr ""
 
 #: storageweb/web/views/links.py
@@ -19070,6 +19894,25 @@ msgstr ""
 msgid "Choose an image."
 msgstr ""
 
+#: storageweb/web/views/settings/browse.py
+#, python-format
+msgid ""
+"%(name)s changed their file browser while you were editing it: your changes to it were not saved."
+" This is how it is now."
+msgstr ""
+
+#: storageweb/web/views/settings/browse.py
+#, python-format
+msgid "%(num)s person sees the default file browser again."
+msgid_plural "%(num)s people see the default file browser again."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/browse.py
+#, python-format
+msgid "%(name)s sees the default file browser again."
+msgstr ""
+
 #: storageweb/web/views/settings/common.py storageweb/web/views/settings/notifications.py
 #, python-format
 msgid "%(field)s must be a number"
@@ -19258,7 +20101,13 @@ msgid "Secret text: it is never shown"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
-msgid "Name of the application, default language, time zone, tables and lists, logo and color."
+msgid "Name of the application, default language and time zone."
+msgstr ""
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"How the web looks and what each person starts with: theme, logo and color, tables and lists, and "
+"the file browser."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -19285,8 +20134,8 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"What the file browser shows, what does not exist for anyone, the largest file and how folders "
-"with many items are shown."
+"How the server treats files: the largest one, what does not exist for anyone, unfinished uploads,"
+" keeping open pages up to date and the search."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py

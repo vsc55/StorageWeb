@@ -8,7 +8,7 @@ from sqlite3 import Connection
 
 from ...i18n import N_, _l
 from ...clock import iso_ago, now_iso
-from ...db.repositories import audit
+from .. import audit
 from ...db.repositories import trash as repo
 from .. import people
 from ...text import fold

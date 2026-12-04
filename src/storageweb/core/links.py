@@ -30,7 +30,7 @@ from . import backends, maintenance, storage
 from .permissions import effective_for_root, permissions_for
 from .security import PathError
 from ..settings.errors import UserError
-from ..clock import iso_ago, iso_in, utcnow
+from ..clock import iso_ago, iso_in, now_iso, utcnow
 from ..text import offered_days, sha256_hex
 
 TOKEN_BYTES = 24
@@ -39,6 +39,16 @@ MODE_LABELS = {"download": _l("View and download"), "upload": _l("Upload only (d
 PASSWORD_MIN = 8
 MAX_DOWNLOADS = 100000
 KEEP_EXPIRED_DAYS = 30
+
+# La puerta a los enlaces guardados (db/repositories/share_links): nada fuera de core/links lo importa
+get_by_id = repo.get_by_id
+active_on = repo.active_on             # cuántos enlaces activos tiene cada ruta (columna «Compartido»)
+touch = repo.touch                        # la última vez que se abrió
+count_download = repo.count_download      # una descarga más (atómico: el límite de descargas no se pasa)
+count_upload = repo.count_upload
+downloads_by_link = repo.downloads_by_link
+owner_counts = repo.owner_counts
+expiring = repo.expiring                  # los que caducan pronto (el aviso a su dueño)
 
 
 class LinkError(UserError):
@@ -90,18 +100,12 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
             raise LinkError(_("You are not allowed to upload to this folder."))
     elif "download" not in perms:
         raise LinkError(_("You are not allowed to download from this folder."))
-    top = int(opts.get("max_days") or 0)
-    days = int(opts.get("default_days") or 7) if days is None else int(days)
-    if days < 0 or (top and (days == 0 or days > top)):
-        raise LinkError(ngettext("A link can last at most %(num)s day.", "A link can last at most %(num)s days.",
-                                 top))
+    days = _check_days(opts, int(opts.get("default_days") or 7) if days is None else int(days))
     password = password or ""
     if opts.get("require_password") and not password:
         raise LinkError(_("A password is required for share links."))
-    if password and len(password) < PASSWORD_MIN:
-        raise LinkError(_("The password of a link must be at least %(num)s characters long.", num=PASSWORD_MIN))
-    if max_downloads is not None and not 1 <= int(max_downloads) <= MAX_DOWNLOADS:
-        raise LinkError(_("The download limit must be between 1 and %(num)s.", num=MAX_DOWNLOADS))
+    _check_password(password)
+    _check_limit(max_downloads)
     if key is None:
         raise LinkError(_("The secrets key is not available."))
     token = secrets.token_urlsafe(TOKEN_BYTES)
@@ -112,6 +116,69 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
         expires_at=iso_in(days=days) if days else None,
         max_downloads=int(max_downloads) if max_downloads else None, note=(note or "").strip()[:200] or None)
     return dict(repo.get_by_id(conn, link_id)), token
+
+
+def _check_days(opts: dict, days: int) -> int:
+    """Cuántos días dura (0 = siempre), dentro de lo que permite ``sharing.max_days``."""
+    top = int(opts.get("max_days") or 0)
+    if days < 0 or (top and (days == 0 or days > top)):
+        raise LinkError(ngettext("A link can last at most %(num)s day.", "A link can last at most %(num)s days.",
+                                 top))
+    return days
+
+
+def _check_password(password: str) -> None:
+    if password and len(password) < PASSWORD_MIN:
+        raise LinkError(_("The password of a link must be at least %(num)s characters long.", num=PASSWORD_MIN))
+
+
+def _check_limit(max_downloads: int | None) -> None:
+    if max_downloads is not None and not 1 <= int(max_downloads) <= MAX_DOWNLOADS:
+        raise LinkError(_("The download limit must be between 1 and %(num)s.", num=MAX_DOWNLOADS))
+
+
+latest_events = repo.latest_events
+events_since = repo.events_since
+
+
+def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False) -> list[dict]:
+    """Los enlaces activos de ``rel`` en ``root`` (la columna «Compartido» del explorador; con ``every``, también los
+    caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con ``mine``
+    (lo puede cambiar y ver su dirección) y su ``state``."""
+    mine_only = storage.home_owner(user, root["name"]) is not None
+    rows = repo.on_path(conn, root["name"], rel, now_iso(), user["id"] if mine_only else None, every=every)
+    return [{**dict(r), "mine": r["user_id"] == user["id"], "state": state(r)} for r in rows]
+
+
+KEEP = object()          # update(): lo que no se manda se queda como estaba
+
+
+def update(conn: Connection, cfg: dict, uid: str, actor, *, admin: bool = False, days: int | None = None,
+           password: str = "", clear_password: bool = False, max_downloads=KEEP, note=KEEP) -> dict:
+    """Cambia un enlace sin quitar de ``actor`` (o, con ``admin``, cualquiera; uno caducado vuelve a funcionar si se
+    amplía): ``days`` (None: como estaba; 0: nunca caduca; N: N días desde ahora), una contraseña nueva o quitarla, el
+    límite de descargas (None: sin límite) y el mensaje; :data:`KEEP`, como estaba. Con las mismas reglas que al
+    crearlo. Devuelve la fila nueva; :class:`LinkError` si no se puede."""
+    link = repo.get_by_uid(conn, uid)
+    if link is None or link["revoked_at"] or (not admin and link["user_id"] != actor["id"]):
+        raise LinkError(_("That link does not exist or is not yours."))
+    opts = options(cfg)
+    fields = {} if note is KEEP else {"note": (note or "").strip()[:200] or None}
+    if days is not None:
+        fields["expires_at"] = iso_in(days=_check_days(opts, int(days))) if int(days) else None
+    if password:
+        _check_password(password)
+        fields["password_hash"] = generate_password_hash(password)
+    elif clear_password:
+        if opts.get("require_password"):
+            raise LinkError(_("A password is required for share links."))
+        fields["password_hash"] = None
+    if max_downloads is not KEEP:
+        _check_limit(max_downloads)
+        fields["max_downloads"] = int(max_downloads) if max_downloads else None
+    if fields:
+        repo.update(conn, link["id"], **fields)
+    return dict(repo.get_by_uid(conn, uid))
 
 
 def find(conn: Connection, token: str):
@@ -149,7 +216,7 @@ STATE_LABELS = {"ok": _l("Active"), "revoked": _l("Removed"), "expired": _l("Exp
 # Lo que se apunta de cada enlace (share_link_events, la página de actividad): un nombre para cada suceso
 EVENT_LABELS = {"created": _l("Created"), "opened": _l("Opened"), "password_failed": _l("Wrong password"),
                 "unlocked": _l("Right password"), "download": _l("Download"), "zip": _l("Download as ZIP"),
-                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Removed")}
+                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Removed"), "changed": _l("Changed")}
 REFUSED_LABELS = {"revoked": _l("it was removed"), "expired": _l("it had expired"),
                   "used_up": _l("no downloads left"), "unavailable": _l("its owner can no longer share it"),
                   "off": _l("share links are turned off"), "locked": _l("too many wrong passwords"),
@@ -323,7 +390,7 @@ def _purge(conn: Connection, cfg: dict, run=None) -> None:
     days = int(sharing.get("history_days") or 0) or int(((cfg.get("maintenance") or {}).get("audit_retention_days")) or 0)
     events_removed = repo.purge_events(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
-        from ..db.repositories import audit  # noqa: PLC0415
+        from . import audit  # noqa: PLC0415
         audit.log(conn, "links_purged", detail=f"links={links_removed} events={events_removed}")
     if run is not None:
         run.figure("links", links_removed, N_("Revoked or expired links deleted"), "fixed")

@@ -5,7 +5,8 @@ from __future__ import annotations
 import uuid
 from sqlite3 import Connection
 
-from ..connection import now_iso, owner_filter, subtree
+from ..connection import now_iso, owner_filter, subtree, update_row
+from ... import changes
 from . import users
 
 _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled
@@ -22,7 +23,20 @@ def create(conn: Connection, *, user_id: int, token_hash: str, token_enc: str, r
         (str(uuid.uuid4()), user_id, token_hash, token_enc, root, rel, int(bool(is_dir)), mode, password_hash,
          expires_at, max_downloads, note, now_iso()))
     conn.commit()
+    _around(root, rel, user_id)
     return int(cur.lastrowid)
+
+
+def _around(root: str, rel: str, user_id: int) -> None:
+    """La columna «Compartido» de la carpeta de ``rel``, al día: para todos en una compartida, solo para su dueño en la
+    carpeta personal."""
+    changes.item_around(root, rel, user_id if root == changes.HOME else None)
+
+
+def _around_of(conn: Connection, link_id: int) -> None:
+    row = conn.execute("SELECT root, rel, user_id FROM share_links WHERE id = ?", (link_id,)).fetchone()
+    if row is not None:
+        _around(row["root"], row["rel"], row["user_id"])
 
 
 def get_by_id(conn: Connection, link_id: int):
@@ -87,12 +101,65 @@ def matching(conn: Connection, root: str, rel: str, user_id: int | None = None) 
                         (root, *paths, *args)).fetchall()
 
 
+def active_on(conn: Connection, root: str, rels, now_iso: str, user_id: int | None = None) -> list:
+    """Cuántos enlaces activos (sin quitar ni caducados) tiene cada una de ``rels`` de ``root`` (con ``user_id``, solo
+    los de esa cuenta: la carpeta personal). Filas ``(rel, n)``."""
+    rels, rows = list(rels), []
+    owner, args = owner_filter(user_id)
+    for start in range(0, len(rels), 500):
+        part = rels[start:start + 500]
+        marks = ", ".join("?" for _ in part)
+        rows += conn.execute(f"SELECT rel, COUNT(*) AS n FROM share_links WHERE root = ? AND rel IN ({marks}) "  # noqa: S608
+                             f"AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?){owner} GROUP BY rel",
+                             (root, *part, now_iso, *args)).fetchall()
+    return rows
+
+
+def on_path(conn: Connection, root: str, rel: str, now_iso_: str, user_id: int | None = None, *,
+            every: bool = False) -> list:
+    """Los enlaces activos (sin quitar ni caducados; con ``every``, también esos) de exactamente ``rel`` en ``root``,
+    los más nuevos primero (con ``user_id``, solo los de esa cuenta: la carpeta personal)."""
+    owner, args = owner_filter(user_id, "l.user_id")
+    active, when = ("", ()) if every else (" AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)",
+                                           (now_iso_,))
+    return conn.execute(f"{_SELECT} WHERE l.root = ? AND l.rel = ?{active}{owner} "  # noqa: S608
+                        "ORDER BY l.created_at DESC, l.id DESC", (root, rel, *when, *args)).fetchall()
+
+
+def latest_events(conn: Connection, uids: list[str], limit: int) -> list:
+    """Los ``limit`` sucesos más nuevos de cada enlace de ``uids`` (una consulta), los más nuevos primero."""
+    if not uids:
+        return []
+    marks = ",".join("?" * len(uids))
+    return conn.execute(
+        f"""SELECT * FROM (SELECT e.*, ROW_NUMBER() OVER (PARTITION BY link_uid ORDER BY at DESC, id DESC) AS n
+                           FROM share_link_events e WHERE link_uid IN ({marks}))
+            WHERE n <= ? ORDER BY at DESC, id DESC""", (*uids, limit)).fetchall()  # noqa: S608
+
+
+def events_since(conn: Connection, uids: list[str], since_iso: str, events) -> list:
+    """Cuándo pasó cada uno de ``events`` con ``uids`` desde ``since_iso`` (filas ``(at, event)``: las barras por día)."""
+    uids, events = list(uids), list(events)
+    if not uids or not events:
+        return []
+    marks, kinds = ",".join("?" * len(uids)), ",".join("?" * len(events))
+    return conn.execute(f"SELECT at, event FROM share_link_events WHERE link_uid IN ({marks}) "  # noqa: S608
+                        f"AND event IN ({kinds}) AND at >= ?", (*uids, *events, since_iso)).fetchall()
+
+
+def update(conn: Connection, link_id: int, **fields) -> None:
+    """Cambia cuánto dura, el límite de descargas, la contraseña (su hash) o el mensaje de un enlace."""
+    update_row(conn, "share_links", link_id, fields, {"expires_at", "max_downloads", "password_hash", "note"})
+    _around_of(conn, link_id)
+
+
 def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
     """Lo deja de compartir sin borrarlo: deja de funcionar y conserva su historial. ``by``: quién (su nombre; su
     cuenta se guarda en ``revoked_by_id``)."""
     conn.execute("UPDATE share_links SET revoked_at = ?, revoked_by = ?, revoked_by_id = ?, revoke_reason = ? "
                  "WHERE id = ? AND revoked_at IS NULL", (now_iso(), by, users.id_of(conn, by), reason, link_id))
     conn.commit()
+    _around_of(conn, link_id)
 
 
 def purge_old(conn: Connection, before: str) -> int:
@@ -173,3 +240,9 @@ def downloads_by_link(conn: Connection, owner_id: int, since_iso: str, limit: in
         """SELECT link_uid, MAX(target) AS target, COUNT(*) AS n, MAX(at) AS ts FROM share_link_events
            WHERE owner_id = ? AND at >= ? AND event IN ('download', 'zip') GROUP BY link_uid
            ORDER BY ts DESC LIMIT ?""", (owner_id, since_iso, limit)).fetchall()
+
+
+def expiring(conn: Connection, after_iso: str, until_iso: str) -> list:
+    """Los enlaces vigentes (sin retirar) que caducan entre dos fechas (el aviso a su dueño)."""
+    return conn.execute("""SELECT * FROM share_links WHERE revoked_at IS NULL AND expires_at IS NOT NULL
+                           AND expires_at > ? AND expires_at <= ?""", (after_iso, until_iso)).fetchall()

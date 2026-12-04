@@ -88,8 +88,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
 
 def expiring_links(conn: Connection) -> int:
     """A cada dueño, una vez, el enlace suyo que deja de funcionar en menos de :data:`LINK_DAYS` días."""
-    rows = conn.execute("""SELECT * FROM share_links WHERE revoked_at IS NULL AND expires_at IS NOT NULL
-                           AND expires_at > ? AND expires_at <= ?""", (now_iso(), iso_in(days=LINK_DAYS))).fetchall()
+    rows = links.expiring(conn, now_iso(), iso_in(days=LINK_DAYS))
     told = 0
     for link in rows:
         ref = f"link:{link['uid']}"

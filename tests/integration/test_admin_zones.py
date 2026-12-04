@@ -174,9 +174,12 @@ def test_locked_settings_are_marked(make_app, write_config):
         app = create_app(str(path))
         app.testing = True
         client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-        html = client.get("/admin/settings/files").get_data(as_text=True)
+        html = client.get("/admin/settings/appearance").get_data(as_text=True)
+        files = client.get("/admin/settings/files").get_data(as_text=True)
     finally:
         del os.environ["STORAGEWEB_STORAGE__MAX_FILE_SIZE_MB"]
-    assert 'class="pill pill-lock"' in html and "3 ajustes están fijados en config.json o en el entorno" in html
-    assert "3 ajustes de esta página están fijados fuera de la web" in html
-    assert 'href="#f-storage-page_size"' in html and "STORAGEWEB_STORAGE__MAX_FILE_SIZE_MB" in html
+    # En el menú de la zona, el candado de cada página: 2 en Apariencia, 1 en Archivos
+    assert 'class="pill pill-lock"' in html and "2 ajustes están fijados en config.json o en el entorno" in html
+    assert "1 ajuste está fijado en config.json o en el entorno" in html
+    assert "2 ajustes de esta página están fijados fuera de la web" in html and 'href="#f-storage-page_size"' in html
+    assert "STORAGEWEB_STORAGE__MAX_FILE_SIZE_MB" in files and "STORAGEWEB_STORAGE__MAX_FILE_SIZE_MB" not in html

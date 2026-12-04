@@ -64,3 +64,9 @@ def count_admin(conn: Connection, now: str) -> int:
         """SELECT COUNT(*) FROM api_tokens t JOIN users u ON u.id = t.user_id
            WHERE t.scope = 'admin' AND u.enabled = 1 AND (t.expires_at IS NULL OR t.expires_at > ?)""",
         (now,)).fetchone()[0]
+
+
+def count_valid(conn: Connection) -> int:
+    """Cuántos tokens no han caducado (sin fecha o con ella por delante)."""
+    return conn.execute("SELECT COUNT(*) FROM api_tokens WHERE expires_at IS NULL OR expires_at > ?",
+                        (now_iso(),)).fetchone()[0]

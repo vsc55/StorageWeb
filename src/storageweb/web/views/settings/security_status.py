@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from .... import __version__
 from ....core import advisories, dependencies, maintenance, posture
-from ....db.repositories import api_tokens, audit, ip_rules, sessions
+from ....core import audit
+from ....core import sessions
+from ....core import ipban
+from ....core import tokens
 from ... import forms, nav
 from ...context import boot_config, get_db, maintenance_state, network_diagnosis, runtime
 from ....clock import iso_ago, now_iso
@@ -17,7 +20,7 @@ EVENTS_SHOWN = 12
 def _active_bans(conn) -> tuple[int, int]:
     """IPs bloqueadas ahora mismo: ``(total, automáticas)`` (las caducadas no cuentan)."""
     now = now_iso()
-    rows = [r for r in ip_rules.list_rules(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
+    rows = [r for r in ipban.list_rules(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
     return len(rows), sum(1 for r in rows if r["automatic"])
 
 
@@ -31,7 +34,7 @@ def security_context(cfg: dict) -> dict:
         row["url"] = nav.PAGES[row["page"]].url() + (f"#{row['anchor']}" if row["anchor"] else "")
     bans, automatic = _active_bans(conn)
     open_sessions = sessions.list_all(conn)
-    valid_tokens = [t for t in api_tokens.list_all(conn)
+    valid_tokens = [t for t in tokens.list_all(conn)
                     if not t["expires_at"] or t["expires_at"] > now]
     accounts = posture.password_accounts(conn)
     enrolled = posture.enrolled_ids(conn)

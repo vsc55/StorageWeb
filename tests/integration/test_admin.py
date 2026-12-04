@@ -58,7 +58,10 @@ def test_create_local_user(app, admin):
         "display_name": "Nuevo", "role": "user", "groups": "rrhh, IT", "enabled": "on"})
     assert resp.status_code == 302
     u = get_user(app, "nuevo")
-    assert u["source"] == "local" and u["role"] == "user" and u["groups"] == "it,rrhh"
+    assert u["source"] == "local" and u["role"] == "user"
+    from storageweb.core import groups as gc
+    with app.app_context():                           # los grupos se guardan por su uid; con el nombre escrito
+        assert sorted(gc.names_of(get_db(), gc.split(u["groups"]))) == ["IT", "rrhh"]
     other = app.test_client()
     assert login(other, "nuevo").status_code == 302
 
@@ -364,6 +367,30 @@ def test_secret_kept_when_blank_and_never_shown(app, admin):
     with app.test_request_context():
         assert settings()["auth"]["entra"]["client_secret"] == "muy-secreto"
     assert "Entrar con Microsoft" in app.test_client().get("/login").get_data(as_text=True)
+
+
+def test_general_page_samples(app, admin):
+    """Sistema → General: el idioma en tarjetas con unos textos en cada idioma, la hora de la zona y su buscador."""
+    import json
+    import re
+
+    client, _ = admin
+    html = client.get("/admin/settings/general").get_data(as_text=True)
+    assert 'name="default_locale" value="es" checked' in html and 'name="default_locale" value="en"' in html
+    assert "«Upload files»" in html and "«Subir archivos»" in html            # cada idioma, en su idioma
+    assert "data-tz-time" in html and "Exportaciones CSV" in html
+    data = json.loads(re.search(r'<script type="application/json" id="tz-data">(.*?)</script>', html, re.S).group(1))
+    zones = {z[0]: z for z in data["zones"]}
+    assert zones["America/New_York"][1] == "Nueva York" and zones["Europe/Madrid"][2] == "España"
+    assert zones["UTC"][3] == 0 and "US/Eastern" not in zones and "Etc/GMT+5" not in zones
+    assert set(data["system_clock"]) == {"time", "date", "offset", "sample"}
+    # Elegir otro idioma (un botón de radio) se guarda como siempre
+    form = settings_form(client, "general")
+    form["default_locale"] = ["en"]
+    assert client.post("/admin/settings/general", data=form).status_code == 302
+    with app.test_request_context():
+        from storageweb.web.context import settings
+        assert settings()["default_locale"] == "en"
 
 
 def test_settings_origin_and_field_reset(app, make_app, admin):

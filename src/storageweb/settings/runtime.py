@@ -16,6 +16,7 @@ import threading
 from pathlib import Path
 from sqlite3 import Connection
 
+from ..db.connection import begin_immediate
 from ..i18n import _
 from .defaults import SECRET_FIELDS
 from .env import env_name
@@ -169,7 +170,7 @@ class RuntimeSettings:
     # ------------------------------------------------------------------ lectura
 
     def current(self, conn: Connection) -> dict:
-        rev = (store.revision(conn, self.profile), store.roles_revision(conn), store.location_modes_revision(conn))
+        rev = store.revisions(conn, self.profile)
         with self._lock:
             if self._rev != rev:
                 overrides = self._with_entities(self.overrides(conn), self.entities(conn))
@@ -297,8 +298,7 @@ class RuntimeSettings:
         want_entities = self._web_entities(runtime)
         base_entities = self._web_entities(base) if base is not None else None
 
-        if not conn.in_transaction:
-            conn.execute("BEGIN IMMEDIATE")  # nadie más escribe ajustes entre leer y guardar
+        begin_immediate(conn)  # nadie más escribe ajustes entre leer y guardar
         try:
             raw = store.read_doc(conn, self.profile)
             current = store.flatten(secretbox.decrypt_doc(self.secrets_key, raw, lenient=True))

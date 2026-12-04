@@ -15,11 +15,17 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |
 |---|---|---|---|---|---|
 | `app_name` | texto | `"StorageWeb"` | Sí | `STORAGEWEB_APP_NAME` | Nombre que se muestra en la cabecera y en el título de las páginas. |
-| `default_locale` | texto | `"en"` | Sí | `STORAGEWEB_DEFAULT_LOCALE` | Idioma por defecto de la interfaz (`en` o `es`) cuando el usuario no ha elegido uno y el navegador no indica ninguno disponible. |
+| `default_locale` | texto | `"es"` | Sí | `STORAGEWEB_DEFAULT_LOCALE` | Idioma por defecto de la interfaz (`es`, de serie, o `en`) cuando el usuario no ha elegido uno y el navegador no indica ninguno disponible. |
 | `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
 | `data_dir` | texto | `"data"` | No | `STORAGEWEB_DATA_DIR` | Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad). |
 | `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Ruta del fichero SQLite. Vacía = `<data_dir>/storageweb.db`. |
 | `settings_profile` | texto | `"default"` | No | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes distintos. |
+
+## default_theme
+
+| Clave | Tipo | Por defecto | Web | Variable | Descripción |
+|---|---|---|---|---|---|
+| `default_theme` | texto | `"system"` | Sí | `STORAGEWEB_DEFAULT_THEME` | Tema de la web para quien no ha elegido uno en su menú o en su perfil (también la pantalla de entrada): `system` (el del sistema operativo de quien la ve, de serie), `light` (claro) o `dark` (oscuro). |
 
 ## timezone
 
@@ -72,6 +78,9 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.show_hidden` | booleano | `false` | Sí | `STORAGEWEB_STORAGE__SHOW_HIDDEN` | Mostrar en la web los archivos y carpetas que empiezan por punto. La unidad de red (WebDAV) los muestra siempre. |
 | `storage.page_size` | entero | `200` | Sí | `STORAGEWEB_STORAGE__PAGE_SIZE` | Elementos de una carpeta que el explorador muestra de una vez (de 50 a 5000). Las carpetas con más se ven según `storage.listing_mode`. La API y la unidad de red siempre listan la carpeta entera. |
 | `storage.listing_mode` | texto | `"scroll"` | Sí | `STORAGEWEB_STORAGE__LISTING_MODE` | Cómo se ve una carpeta con más de `storage.page_size` elementos: `scroll` (se cargan más al bajar), `pages` (por páginas, con *Anterior* y *Siguiente*) o `search` (solo los primeros; el resto, con el filtro). En los tres, el filtro de la carpeta busca entre todos sus elementos. |
+| `storage.browse_columns` | lista | `["name", "type", "size", "mtime"]` | Sí | `STORAGEWEB_STORAGE__BROWSE_COLUMNS` | Las columnas que ve en el explorador quien no las ha cambiado, **en su orden**: `name` (*Nombre*, que siempre se ve: si no está, va la primera), `type` (tipo), `size` (tamaño), `mtime` (modificado), `added_by` y `added_at` (quién lo subió y cuándo), `edited_by` y `edited_at` (quién lo editó y cuándo), `downloads`, `links` (compartido), `favorite` y `opened` (cuándo lo usó la persona). Cada persona las cambia para sí en *Columnas*; *Volver a las columnas de serie* vuelve a estas. Ej.: `["name", "type", "size", "mtime"]`. |
+| `storage.browse_widths` | objeto | `{}` | Sí | `STORAGEWEB_STORAGE__BROWSE_WIDTHS` | El ancho de serie de las columnas del explorador, en píxeles (de 50 a 1200), por su clave (las de `storage.browse_columns`, y `name` para *Nombre*); las que no estén, el suyo (*Nombre*, 360). Lo que sobra de la tabla queda en un hueco al final. Cada persona puede ensancharlas para sí; *Restablecer los anchos* vuelve a estos. Ej.: `{"name": 420, "mtime": 170}`. |
+| `storage.browse_details` | booleano | `true` | Sí | `STORAGEWEB_STORAGE__BROWSE_DETAILS` | Si el **panel de detalles** de la derecha del explorador empieza abierto para quien no lo ha plegado (cada persona lo pliega o abre para sí con su botón). |
 | `storage.recent_hours` | entero | `24` | Sí | `STORAGEWEB_STORAGE__RECENT_HOURS` | Los archivos modificados en las últimas tantas horas (de 1 a 720) llevan la marca **Reciente** en el explorador y en *Recientes*. En *Recientes*, los que alguien cambió **después** de que la persona los usara (abrir, descargar, subir o editar) llevan **Modificado después**, sea cuando sea. 0 = sin marcas. |
 | `storage.hidden` | lista | `[]` | Sí | `STORAGEWEB_STORAGE__HIDDEN` | Archivos y carpetas **ocultos para todos**: no se listan ni se pueden abrir ni crear, ni en la web ni por WebDAV ni por la API (la extensión de VS Code tampoco los sincroniza). Patrones como los de `.gitignore`, sobre la ruta dentro de cada carpeta: `Thumbs.db`, `*.tmp` (en cualquier sitio), `.git/` (solo carpetas), `/privado` (desde la raíz). Los archivos siguen en el disco. Es para no mostrar cosas (basura del sistema, carpetas técnicas), no un control de acceso: para eso, los permisos de las carpetas. La lista no se envía a los clientes. |
 | `storage.max_file_size_mb` | entero | `0` | Sí | `STORAGEWEB_STORAGE__MAX_FILE_SIZE_MB` | Tamaño máximo por archivo en MB; `0` = sin límite. |
@@ -316,9 +325,9 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |
 |---|---|---|---|---|---|
 | `branding.primary_color` | texto | `""` | Sí | `STORAGEWEB_BRANDING__PRIMARY_COLOR` | Color principal de la interfaz (`#rrggbb`). Vacío = el de serie. |
-| `branding.logo` | texto | `""` | Sí | `STORAGEWEB_BRANDING__LOGO` | Logo propio: lo rellena la subida desde *Sistema → General y marca* (`logo.png`, `logo.svg`…). |
+| `branding.logo` | texto | `""` | Sí | `STORAGEWEB_BRANDING__LOGO` | Logo propio: lo rellena la subida desde *Sistema → Apariencia* (`logo.png`, `logo.svg`…). |
 | `branding.login_art` | texto | `"classic"` | Sí | `STORAGEWEB_BRANDING__LOGIN_ART` | Ilustración de serie del lateral del inicio de sesión: `classic`, `sync` (sincronización), `waves` (ondas), `mosaic` (mosaico de archivos), `layers` (capas) o `random` (una distinta en cada carga). Toma el color principal. Una imagen propia (`branding.login_image`) manda sobre ella. |
-| `branding.login_image` | texto | `""` | Sí | `STORAGEWEB_BRANDING__LOGIN_IMAGE` | Imagen del lateral del inicio de sesión: la rellena la subida desde *Sistema → General y marca* (`login.jpg`, `login.webp`…). Vacío = la ilustración de serie elegida (`branding.login_art`). |
+| `branding.login_image` | texto | `""` | Sí | `STORAGEWEB_BRANDING__LOGIN_IMAGE` | Imagen del lateral del inicio de sesión: la rellena la subida desde *Sistema → Apariencia* (`login.jpg`, `login.webp`…). Vacío = la ilustración de serie elegida (`branding.login_art`). |
 
 ## Tipos de ubicación (`storage.locations[].type`)
 

@@ -16,9 +16,10 @@ from sqlite3 import Connection
 
 from .. import providers
 from ..db.connection import now_iso, write_lock
-from ..db.repositories import audit, sessions
+from . import audit
+from . import sessions
 from . import people
-from ..db.repositories import settings as settings_repo
+from . import state
 from ..i18n import _
 from ..providers import AuthDenied, AuthMethod, Identity
 from ..providers.local import burn_time, hash_password
@@ -163,7 +164,7 @@ def last_signin_scopes(conn: Connection, method: str) -> dict | None:
     """``{"at": iso, "scopes": [...], "source": "signin" | "consent"}`` de lo último que se sabe de los permisos de
     inicio de sesión de ese método, o None. ``consent``: los dio StorageWeb al registrar o reparar la aplicación;
     el siguiente inicio de sesión real lo sustituye por lo que concedió de verdad el proveedor."""
-    return settings_repo.get(conn, signin_key(method))
+    return state.get(conn, signin_key(method))
 
 
 def record_signin_scopes(conn: Connection, method: str, scopes: list[str], source: str = "signin",
@@ -172,7 +173,7 @@ def record_signin_scopes(conn: Connection, method: str, scopes: list[str], sourc
     doc = {"at": now_iso(), "scopes": sorted(scopes), "source": source}
     if claims is not None:
         doc["claims"] = sorted(claims)
-    settings_repo.put(conn, signin_key(method), doc)
+    state.put(conn, signin_key(method), doc)
 
 
 Renamed = Callable[[str, str], None]  # (nombre anterior, nombre nuevo): lo que fuera de core depende del nombre

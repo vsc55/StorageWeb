@@ -710,7 +710,7 @@ def test_folders_first_and_the_type_column(app, logged, home):
 
 def test_recent_and_trash_in_the_rail_and_hidden_columns(make_app, tmp_path):
     """Recientes y Papelera, en la barra lateral debajo de Archivos (la papelera, solo si se puede ver); el
-    explorador de la papelera trae las columnas de la Lista ocultas de serie (data-hidden: botón Columnas)."""
+    explorador de la papelera no tiene botón Columnas (lo demás, en su panel de detalle): solo Recargar."""
     app = make_app()
     client, token = signed_in(app, "ana")                           # sin «Ver la papelera»
     rail = client.get("/f/home/").get_data(as_text=True).split('class="rail"', 1)[1].split("</nav>", 1)[0]
@@ -723,7 +723,7 @@ def test_recent_and_trash_in_the_rail_and_hidden_columns(make_app, tmp_path):
     _delete(admin, admin_token, "home", "a.txt")
     trash_page = admin.get("/trash?view=explorer").get_data(as_text=True)
     assert 'rail-item active" href="/trash"' in trash_page
-    assert trash_page.count("data-hidden") == 3 and 'data-table="trash-explorer"' in trash_page
+    assert "data-hidden" not in trash_page and 'data-table="trash-explorer" data-no-columns data-tools="#trash-tools"' in trash_page
 
 
 # --------------------------------------------------------------------------- auditoría de seguridad: regresiones

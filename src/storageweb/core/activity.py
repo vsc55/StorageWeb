@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from ..clock import iso_ago, utcnow, zone_of
-from ..db.repositories import audit
+from . import audit
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import csv_text, fold
 
@@ -407,8 +407,11 @@ def week(conn: Connection, cfg: dict, user_uid: str) -> tuple[dict[str, int], li
     labels = local_days(cfg, 7)
     first = datetime.fromisoformat(f"{labels[0]}T00:00:00").replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc)
     since = first.isoformat()
-    per_action = audit.mine_per_action(conn, user_uid, which, since)
-    per_day = audit.mine_per_day(conn, user_uid, which, since, tz_offset(cfg))
+    per_action: dict[str, int] = {}
+    per_day: dict[str, int] = {}
+    for row in audit.mine_per_day_action(conn, user_uid, which, since, tz_offset(cfg)):     # una consulta para las dos
+        per_action[row["action"]] = per_action.get(row["action"], 0) + row["n"]
+        per_day[row["d"]] = per_day.get(row["d"], 0) + row["n"]
     top = max([per_day.get(d, 0) for d in labels] or [0]) or 1
     bars = [{"day": d, "label": format_date(d, "EEE"), "count": per_day.get(d, 0),
              "percent": round(per_day.get(d, 0) * 100 / top)} for d in labels]

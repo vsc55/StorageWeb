@@ -29,6 +29,7 @@ from . import location_types
 from . import auth_methods
 from . import checks, server_paths
 from ..audit_levels import LEVELS as AUDIT_LEVELS
+from .defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, THEMES
 from .defaults import (AUDIT_FORMATS, SYSLOG_FACILITIES, DEFAULTS, LISTING_MODES, LOGIN_ART_CHOICES, MFA_POLICIES, PAGE_SIZE_RANGE, PASSWORD_KINDS, PERMISSIONS, RUNTIME_SECTIONS)
 from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX, SMTP_SECURITY,
                        TELEGRAM_TOPIC_GROUPS)
@@ -285,6 +286,34 @@ def _group_refs(values, field: str) -> list[str]:
                                 field=field, uid=ref), field)
         out.append(ref)
     return out
+
+
+def _browse(storage: dict) -> None:
+    """Lo de serie del explorador: ``browse_columns`` (claves de BROWSE_COLUMN_KEYS, sin repetir, en su orden; una
+    lista o un texto separado por comas), ``browse_widths`` ({clave o «name»: píxeles}) y ``browse_details``."""
+    columns = []
+    for key in _str_list(storage.get("browse_columns") or [], "storage.browse_columns"):
+        key = key.strip().lower()
+        if key != "name" and key not in BROWSE_COLUMN_KEYS:
+            raise ConfigError(_("storage.browse_columns: unknown column «%(key)s» (valid: %(values)s)", key=key,
+                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "storage.browse_columns")
+        if key not in columns:
+            columns.append(key)
+    if "name" not in columns:                   # Nombre siempre se ve: si no se dice dónde, la primera
+        columns.insert(0, "name")
+    storage["browse_columns"] = columns
+    widths = storage.get("browse_widths") or {}
+    if not isinstance(widths, dict):
+        raise ConfigError(_("storage.browse_widths must be an object {column: pixels}"), "storage.browse_widths")
+    clean = {}
+    for key, value in widths.items():
+        key = str(key).strip().lower()
+        if key != "name" and key not in BROWSE_COLUMN_KEYS:
+            raise ConfigError(_("storage.browse_widths: unknown column «%(key)s» (valid: %(values)s)", key=key,
+                                values=", ".join(("name", *BROWSE_COLUMN_KEYS))), "storage.browse_widths")
+        clean[key] = _int_range(value, *BROWSE_WIDTH_RANGE, "storage.browse_widths")
+    storage["browse_widths"] = clean
+    storage["browse_details"] = bool(storage.get("browse_details", True))
 
 
 def _str_list(value, field: str) -> list[str]:
@@ -642,6 +671,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     if storage["listing_mode"] not in LISTING_MODES:
         raise ConfigError(_("storage.listing_mode must be one of: %(values)s", values=", ".join(LISTING_MODES)),
                           "storage.listing_mode")
+    _browse(storage)
     try:
         storage["hidden"] = patterns.normalize(_str_list(storage.get("hidden") or [], "storage.hidden"))
     except patterns.PatternError as exc:
@@ -872,6 +902,9 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     cfg["tables"] = _tables(cfg.get("tables"))
     if cfg["default_locale"] not in LOCALES:
         raise ConfigError(_("default_locale must be one of: %(values)s", values=", ".join(LOCALES)), "default_locale")
+    cfg["default_theme"] = str(cfg.get("default_theme") or "system").strip().lower()
+    if cfg["default_theme"] not in THEMES:
+        raise ConfigError(_("default_theme must be one of: %(values)s", values=", ".join(THEMES)), "default_theme")
     cfg["timezone"] = _timezone(cfg.get("timezone"))
     return cfg
 

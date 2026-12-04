@@ -1264,8 +1264,8 @@ def init_devtools(app: Flask) -> None:
         return
     app.extensions["storageweb.devtools"] = True
     from flask import before_render_template, got_request_exception, template_rendered  # noqa: PLC0415
-    from ..db.repositories import audit as audit_repo  # noqa: PLC0415
-    from ..db.repositories import notifications as notifications_repo  # noqa: PLC0415
+    from ..core import audit  # noqa: PLC0415
+    from ..core import notify  # noqa: PLC0415
 
     app.before_request_funcs.setdefault(None, []).insert(0, _start)    # antes que nada: lo demás ya apunta
     app.before_request(_view_as)                                       # tras load_current_user y select_locale
@@ -1280,8 +1280,8 @@ def init_devtools(app: Flask) -> None:
     app.teardown_request(_teardown)
     before_render_template.connect(_before_template, app, weak=False)
     template_rendered.connect(_after_template, app, weak=False)
-    audit_repo.listen(_on_audit)
-    notifications_repo.watch(_on_notification)
+    audit.listen(_on_audit)
+    notify.watch(_on_notification)
     i18n.on_missing(_on_missing)
     handler = _RequestLog(level=logging.INFO)
     logging.getLogger().addHandler(handler)
@@ -1319,14 +1319,12 @@ def _unlock_code(app: Flask) -> str:
 def uninstall() -> None:
     """Deshace lo que :func:`init_devtools` cambió fuera de la aplicación (los envíos, los avisos, el reloj): para los
     tests, que crean muchas aplicaciones en el mismo proceso."""
-    from ..db.repositories import audit as audit_repo  # noqa: PLC0415
-    from ..db.repositories import notifications as notifications_repo  # noqa: PLC0415
+    from ..core import audit  # noqa: PLC0415
+    from ..core import notify  # noqa: PLC0415
     for module, name, original in _installed.pop("patches", []):
         setattr(module, name, original)
-    if _on_audit in audit_repo.LISTENERS:
-        audit_repo.LISTENERS.remove(_on_audit)
-    if _on_notification in notifications_repo.WATCHERS:
-        notifications_repo.WATCHERS.remove(_on_notification)
+    audit.unlisten(_on_audit)
+    notify.unwatch(_on_notification)
     i18n.on_missing(None)
     handler = _installed.pop("handler", None)
     if handler is not None:

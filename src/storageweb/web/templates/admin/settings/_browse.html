@@ -1,0 +1,70 @@
+{# Sistema → Apariencia → Explorador (web/views/settings/browse.py): la tabla de columnas de lo de serie y la de cada
+   persona, la misma (admin/browse-defaults.js la ordena y llena sus dos campos ocultos). Importar «with context» #}
+
+{# ``ed``: browse.editor(). Dos listas: las que se ven (en su orden, Nombre incluida: siempre se ve) y las que no
+   (en su orden de serie); se arrastran dentro de la primera o de una a otra, o con sus botones (teclado).
+   ``changed`` pinta el punto ámbar (distinto de lo de serie) #}
+{% macro row(r, cols_locked, widths_locked) -%}
+{#- Cada columna se arrastra por su asa (un botón: con el teclado, Alt+↑/↓ la mueve); Nombre (``keep``) también, pero
+    siempre se ve: no pasa a «Sin usar» #}
+<tr data-col="{{ r.key }}" data-label="{{ r.label }}" data-index="{{ r.index }}" data-default-pos="{{ r.default_pos }}"{% if r.keep %} data-keep{% endif %}{% if not cols_locked %} draggable="true"{% endif %}>
+  <td><span class="browse-col">
+    {#- El punto ámbar: lo distinto de lo de serie (lo pone al día admin/browse-defaults.js mientras se edita) #}
+    <span class="browse-diff{% if r.changed %} is-on{% endif %}" data-diff-title="{{ _('Different from the default') }}"{% if r.changed %} title="{{ _('Different from the default') }}"{% endif %}></span>
+    {%- if not cols_locked %}<button type="button" class="browse-grip" data-grip title="{{ _('Drag to move it (or Alt+↑/↓)') }}" aria-label="{{ _('Move «%(column)s»: Alt+↑ or Alt+↓', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grip"></use></svg></button>{% endif %}
+    {%- if r.keep %}<b class="browse-col-label" title="{{ _('Always shown') }}">{{ r.label }}</b>
+    {%- else %}<span class="browse-col-label">{{ r.label }}</span>{% endif %}</span></td>
+  <td><input type="number" min="50" max="1200" step="1" value="{{ r.value }}" placeholder="{{ r.placeholder }}" aria-label="{{ _('Width of «%(column)s»', column=r.label) }}"{% if widths_locked %} disabled{% endif %}></td>
+  <td class="browse-defaults-move">
+    {#- ↺ de la fila: a lo de serie (ancho vacío; si se ve y dónde). Lo enseña admin/browse-defaults.js cuando la
+        fila se aparta de lo de serie #}
+    {%- if not (cols_locked and widths_locked) %}<button type="button" class="btn btn-icon btn-small btn-ghost is-off" data-reset-row disabled title="{{ _('Take «%(column)s» back to the default', column=r.label) }}" aria-label="{{ _('Take «%(column)s» back to the default', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}
+    {%- if not r.keep and not cols_locked %}
+    <button type="button" class="btn btn-icon btn-small btn-ghost browse-hide" data-toggle-col title="{{ _('Do not show «%(column)s»', column=r.label) }}" aria-label="{{ _('Do not show «%(column)s»', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"></use></svg></button>
+    <button type="button" class="btn btn-icon btn-small btn-ghost browse-show" data-toggle-col title="{{ _('Show «%(column)s»', column=r.label) }}" aria-label="{{ _('Show «%(column)s»', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+    {% endif %}</td>
+</tr>
+{%- endmacro %}
+
+{% macro table(ed, cols_locked=False, widths_locked=False, head_columns='', head_widths='') -%}
+{#- Dos listas lado a lado (E1): las que se ven, en su orden (Nombre incluida, siempre), y las que no, en su orden de serie;
+    se arrastra dentro de la primera o de una a otra (admin/browse-defaults.js, que también pone sus recuentos) #}
+<div class="browse-lists">
+  <table class="files browse-zones" data-plain data-no-sort data-no-columns>
+    <colgroup><col><col class="bl-width"><col class="bl-acts-shown"></colgroup>
+    <thead><tr><th scope="colgroup" colspan="3"><span class="browse-list-title">
+      <span class="label-row">{{ _("Seen, in their order") }} <span class="badge" data-count="shown"></span> {{ head_columns }}</span>
+      <small class="muted">{{ _("width (px)") }} {{ head_widths }}</small></span></th></tr></thead>
+    <tbody data-zone="shown">
+      {% for r in ed.rows if r.visible %}{{ row(r, cols_locked, widths_locked) }}{% endfor %}
+      <tr class="browse-drop-hint"><td colspan="3" class="muted small">{{ _("Drag here the columns that are to be seen.") }}</td></tr>
+    </tbody>
+  </table>
+  <table class="files browse-zones" data-plain data-no-sort data-no-columns>
+    <colgroup><col><col class="bl-width"><col class="bl-acts-hidden"></colgroup>
+    <thead><tr><th scope="colgroup" colspan="3"><span class="browse-list-title">
+      <span class="label-row">{{ _("Not used") }} <span class="badge" data-count="hidden"></span></span>
+      <small class="muted">{{ _("width (px)") }}</small></span></th></tr></thead>
+    <tbody data-zone="hidden">
+      {% for r in ed.rows|rejectattr('visible')|sort(attribute='index') %}{{ row(r, cols_locked, widths_locked) }}{% endfor %}
+      <tr class="browse-drop-hint"><td colspan="3" class="muted small">{{ _("Drag here the columns that are not to be seen.") }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{# «Así se ve»: la cabecera del explorador con lo de la tabla (a escala) y el panel de detalles; la pinta
+   admin/browse-defaults.js a partir de las filas (data-label, su ancho o el de serie) y del interruptor del panel #}
+{% macro preview() -%}
+<div class="browse-preview" data-browse-preview aria-hidden="true"
+     data-rows="{{ _('Documents') }}|informe-trimestral.pdf|notas.txt" data-panel="{{ _('Details panel') }}"></div>
+{%- endmacro %}
+
+{# Lo que se dice de una persona en la lista de la izquierda #}
+{% macro summary(row, default_details) -%}
+{%- set bits = [] %}
+{%- if row.columns %}{% set bits = bits + [_("Columns")] %}{% endif %}
+{%- if row.widths %}{% set bits = bits + [ngettext("%(num)s width", "%(num)s widths", row.widths)] %}{% endif %}
+{%- if row.details %}{% set bits = bits + [_("Panel folded") if default_details else _("Panel open")] %}{% endif %}
+{{- bits|join(' · ') }}
+{%- endmacro %}

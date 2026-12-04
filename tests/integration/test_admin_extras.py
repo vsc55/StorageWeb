@@ -166,11 +166,23 @@ def test_logo_and_color(app, admin):
     html = client.get("/f/home/").get_data(as_text=True)
     assert "/brand/logo?v=" in html
     assert app.test_client().get("/brand/logo").data == PNG                  # también sin iniciar sesión
-    data = {"_csrf": token, "app_name": "Archivos", "default_locale": "es", "custom_color": "on", "primary_color": "#AA3300"}
-    assert client.post("/admin/settings/general", data=data).status_code == 302
+    from tests.helpers import page_form
+    data = page_form(client, "/admin/settings/appearance")          # Sistema → Apariencia → Tema y marca
+    data.update({"primary_color": ["custom"], "primary_custom": ["#AA3300"]})       # «Otro…», con su selector
+    assert client.post("/admin/settings/appearance", data=data).status_code == 302
     html = app.test_client().get("/login").get_data(as_text=True)
     assert "/brand.css?v=" in html
     assert "--primary: #aa3300" in client.get("/brand.css").get_data(as_text=True)
+    page = client.get("/admin/settings/appearance").get_data(as_text=True)
+    assert 'name="primary_color" value="custom" checked' in page and 'value="#aa3300" aria-label="Tu propio color principal"' in page
+    # Una de las muestras, y la de serie («»: sin color propio)
+    data.update({"primary_color": ["#7c3aed"]})
+    client.post("/admin/settings/appearance", data=data)
+    assert "--primary: #7c3aed" in client.get("/brand.css").get_data(as_text=True)
+    assert 'name="primary_color" value="#7c3aed" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
+    data.update({"primary_color": [""]})
+    client.post("/admin/settings/appearance", data=data)
+    assert 'name="primary_color" value="" checked' in client.get("/admin/settings/appearance").get_data(as_text=True)
     client.post("/admin/settings/branding/logo/delete", data={"_csrf": token})
     assert app.test_client().get("/brand/logo").status_code == 404
 
@@ -234,7 +246,7 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
     from storageweb.core import groups as gc
     with app.app_context():
         gc.sync_external(get_db(), uid, "entra", [gid])
-    html = client.get("/admin/groups/list").get_data(as_text=True)
+    html = client.get("/admin/groups/pending").get_data(as_text=True)       # la vista «Sin dar de alta»
     assert "<strong>Sistemas</strong>" in html and f"external_id={gid}" in html
     assert client.post("/admin/groups/directory/entra/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["name"] == "Sistemas"
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)

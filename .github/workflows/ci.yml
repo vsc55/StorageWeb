@@ -21,9 +21,9 @@ jobs:
         # Solo la última versión de Python; las anteriores que admite pyproject (requires-python) no se prueban
         python: ["3.14"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -43,7 +43,7 @@ jobs:
     name: Scripts de despliegue
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Sintaxis bash/sh
         run: |
           for f in packaging/*.sh packaging/scripts/*.sh packaging/bin/storageweb-admin packaging/docker/entrypoint.sh \
@@ -61,8 +61,8 @@ jobs:
     name: Wheel instalable
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Construir e instalar el wheel en un venv limpio
@@ -81,7 +81,7 @@ jobs:
     name: Imagen Docker
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Construir la imagen
         run: docker build --build-arg VERSION=0.0.0+ci -t storageweb:ci .
       - name: Arrancar y comprobar
@@ -113,11 +113,11 @@ jobs:
     name: Extensión de VS Code
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: "22"
-      - uses: actions/setup-python@v5
+          node-version: "26"
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -134,7 +134,7 @@ jobs:
         run: |
           python tools/build_vsix.py --out dist
           unzip -l dist/storageweb-sync-*.vsix | grep -E "extension.vsixmanifest|extension/package.json|extension/src/extension.js"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: storageweb-vscode
           path: dist/*.vsix
@@ -144,8 +144,8 @@ jobs:
     name: Documentación y traducciones
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip

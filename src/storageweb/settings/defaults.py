@@ -5,6 +5,8 @@ ROLES = ("admin", "user", "none")
 PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash")
 # Quién debe tener la verificación en dos pasos (security.mfa_required)
 MFA_POLICIES = ("off", "admins", "all")
+# Temas de la web (default_theme y el de cada persona): «system» = el del sistema operativo de quien la ve
+THEMES = ("system", "light", "dark")
 # Cómo se ve una carpeta con más elementos que storage.page_size (storage.listing_mode): cargando más al bajar,
 # por páginas, o solo los primeros y el resto buscando con el filtro
 LISTING_MODES = ("scroll", "pages", "search")
@@ -13,6 +15,11 @@ AUDIT_FORMATS = ("rfc5424", "json", "cef")
 SYSLOG_FACILITIES = {"user": 1, "auth": 4, "authpriv": 10, **{f"local{i}": 16 + i for i in range(8)}}
 SYSLOG_PORTS = {"udp": 514, "tcp": 514, "tls": 6514}
 PAGE_SIZE_RANGE = (50, 5000)
+# Las columnas del explorador además de Nombre, en su orden de serie (core/files.BROWSE_COLUMNS les pone título y
+# ancho): las claves de storage.browse_columns, storage.browse_widths (más «name») y de lo de cada persona
+BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
+                      "links", "favorite", "opened")
+BROWSE_WIDTH_RANGE = (50, 1200)
 # Ilustraciones de serie del inicio de sesión (web/static/img/login-<clave>.svg)
 LOGIN_ARTS = ("classic", "sync", "waves", "mosaic", "layers")
 # Valores de branding.login_art: una de ellas o «random» (una distinta en cada carga)
@@ -37,7 +44,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 # Bloqueadas de serie (preview.blocked_extensions): texto con secretos o claves privadas. `.env` cuenta como `env`
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
-RUNTIME_SECTIONS = ("app_name", "default_locale", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
+RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
                     "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
@@ -56,7 +63,7 @@ def is_secret(path: str) -> bool:
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
 # (Los de los métodos de inicio de sesión, como auth.entra.role_mappings, los añade su proveedor.)
-LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("maintenance", "schedule"),
+LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("storage", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
                                      ("notifications", "telegram", "topics")]
 # Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notify/events.GROUPS)
@@ -87,7 +94,9 @@ SECRET_MONTHS_MAX = 1200
 DEFAULTS: dict = {
     "app_name": "StorageWeb",
     # Idioma por defecto de la interfaz y de la CLI (en | es)
-    "default_locale": "en",
+    "default_locale": "es",
+    # Tema de quien no ha elegido uno (también la pantalla de entrada): system, light o dark (THEMES)
+    "default_theme": "system",
     # Zona horaria de StorageWeb (IANA); "" = la del sistema (TZ). La usan las horas fijas de las tareas de
     # mantenimiento
     "timezone": "Europe/Madrid",
@@ -148,6 +157,12 @@ DEFAULTS: dict = {
         # Elementos de una carpeta que el explorador pinta de una vez, y qué hace con el resto (LISTING_MODES)
         "page_size": 200,
         "listing_mode": "scroll",
+        # Cómo ve el explorador quien no lo ha cambiado (o vuelve a lo de serie): las columnas visibles en su orden
+        # («name» y BROWSE_COLUMN_KEYS; Nombre siempre se ve: si falta, la primera), su ancho en píxeles por clave (y «name»; las que no estén, el suyo de serie) y el
+        # panel de detalles de la derecha abierto. Cada persona lo cambia para sí (users.ui)
+        "browse_columns": ["name", "type", "size", "mtime"],
+        "browse_widths": {},
+        "browse_details": True,
         # Los archivos modificados en las últimas tantas horas llevan la marca «Reciente» (el explorador y Recientes,
         # donde además se marca lo que alguien cambió después de usarlo la persona); 0 = sin marca
         "recent_hours": 24,

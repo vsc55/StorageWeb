@@ -19,7 +19,7 @@ La primera versión tenía el español escrito directamente en las plantillas, l
   1. preferencia del usuario (`users.locale`);
   2. idioma elegido en la sesión (selector ES/EN, también antes de iniciar sesión);
   3. `Accept-Language` del navegador;
-  4. `default_locale`, que por defecto es `en` y es configurable desde la web.
+  4. `default_locale`, que por defecto es `es` (al principio era `en`) y es configurable desde la web.
 - **CLI:** `STORAGEWEB_LANG`, `LC_ALL`, `LC_MESSAGES` o `LANG`; si no hay ninguno válido (por ejemplo `LANG=C.UTF-8`), inglés.
 - **JavaScript:** la página incluye un `<script type="application/json">` con los textos que usa el JS, que la CSP permite porque no se ejecuta. `t()` los traduce. Los textos se declaran en `web/js_messages.py` para que la extracción los encuentre.
 - **Formatos:** fechas y números con Babel según el idioma (`1,5 KB` / `1.5 KB`).

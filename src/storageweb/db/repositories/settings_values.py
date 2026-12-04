@@ -45,6 +45,17 @@ def bump(conn: Connection, profile: str, username: str | None) -> None:
                  (profile, now_iso(), username, users.id_of(conn, username)))
 
 
+def revisions(conn: Connection, profile: str, state_keys) -> tuple[int, ...]:
+    """La revisión de los ajustes del perfil y la de cada clave del estado interno de ``state_keys`` (los roles, los
+    modos de las ubicaciones), en una sola consulta: se mira en cada petición para saber si lo que hay en memoria sigue
+    valiendo. 0 si no hay fila."""
+    keys = list(state_keys)
+    parts = ["(SELECT revision FROM settings_profiles WHERE name = ?)"]
+    parts += ["(SELECT revision FROM settings WHERE key = ?)"] * len(keys)
+    row = conn.execute(f"SELECT {', '.join(parts)}", (profile, *keys)).fetchone()  # noqa: S608 (solo marcadores)
+    return tuple(value or 0 for value in row)
+
+
 def revision(conn: Connection, profile: str) -> int:
     row = conn.execute("SELECT revision FROM settings_profiles WHERE name = ?", (profile,)).fetchone()
     return row["revision"] if row else 0

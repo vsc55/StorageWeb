@@ -105,6 +105,29 @@ def flash_outcome(done: str | None, errors: list[str]) -> None:
         flash(error, "error")
 
 
+def date_arg(name: str, source=None):
+    """Una fecha de la URL (``?name=AAAA-MM-DD``), o None si no hay o no vale."""
+    from datetime import date  # noqa: PLC0415
+    text = str((request.args if source is None else source).get(name, "") or "")
+    try:
+        return date.fromisoformat(text) if len(text) == 10 else None
+    except ValueError:
+        return None
+
+
+def date_filter(cfg: dict) -> dict:
+    """El filtro de fechas de una lista (*Recientes*, la papelera; el macro ``_date_filter.html``): ``?when=`` (hoy, 7,
+    30 o ``custom`` con ``?from=``/``?to=``). Devuelve ``when``, ``range`` (``(desde, hasta)`` en UTC para la consulta:
+    ``clock.date_filter``), ``args`` (para ``url_for``: lo mismo en la dirección de otra página o de otro trozo) y lo
+    que pintan sus campos (``from``, ``to``, ``today``)."""
+    from ..clock import DATE_FILTERS, date_filter as dates_of, local_today  # noqa: PLC0415
+    when = choice("when", DATE_FILTERS, "")
+    start, end = (date_arg("from"), date_arg("to")) if when == "custom" else (None, None)
+    args = {"when": when or None, "from": start.isoformat() if start else None, "to": end.isoformat() if end else None}
+    return {"when": when, "range": dates_of(cfg, when, start, end), "args": args, "from": args["from"] or "",
+            "to": args["to"] or "", "today": local_today(cfg).isoformat()}
+
+
 def remembered(arg: str, key: str, allowed, default: str) -> str:
     """El valor de un filtro de la URL (``?arg=``) que se recuerda en la sesión: sin él en la URL (al recargar,
     al volver desde otra sección) vale el último elegido; uno que no está en ``allowed``, el de serie."""

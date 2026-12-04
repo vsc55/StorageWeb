@@ -3,7 +3,7 @@ auditoría y en el estado del mantenimiento, y por eso se comparan como texto. S
 ``core``, ``settings`` y ``web``."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 
 # En desarrollo se puede adelantar el reloj de la aplicación (web/devtools.py, «adelantar el reloj» del panel): para
@@ -64,3 +64,30 @@ def zone_of(cfg: dict):
         except (ZoneInfoNotFoundError, ValueError):
             pass
     return datetime.now().astimezone().tzinfo
+
+
+def local_today(cfg: dict) -> date:
+    """Hoy en la zona horaria de StorageWeb."""
+    return utcnow().astimezone(zone_of(cfg)).date()
+
+
+def day_start(cfg: dict, day: date) -> str:
+    """El primer instante de ``day`` (un día en la zona horaria de StorageWeb), en UTC y en ISO: el límite de las
+    consultas por fechas, que comparan lo guardado (UTC) como texto."""
+    return iso(datetime.combine(day, time(0), zone_of(cfg)).astimezone(timezone.utc))
+
+
+DATE_FILTERS = ("today", "7", "30", "custom")    # el filtro de fechas: hoy, 7 días, 30 días, entre dos fechas
+
+
+def date_filter(cfg: dict, when: str, start: date | None = None, end: date | None = None) -> tuple[str | None, str | None]:
+    """El filtro de fechas de una lista (``when``: :data:`DATE_FILTERS`; vacío, cualquier fecha; *Recientes*, la
+    papelera) como ``(desde, hasta)`` en UTC: días enteros en la zona horaria de StorageWeb, ``hasta`` sin incluir.
+    ``custom``: de ``start`` a ``end`` (los dos incluidos; uno vacío, sin ese límite)."""
+    now = local_today(cfg)
+    first = {"today": now, "7": now - timedelta(days=6), "30": now - timedelta(days=29)}.get(when)
+    if first is not None:
+        return day_start(cfg, first), None
+    if when == "custom":
+        return (day_start(cfg, start) if start else None), (day_start(cfg, end + timedelta(days=1)) if end else None)
+    return None, None

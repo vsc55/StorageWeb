@@ -30,7 +30,7 @@
   var timer = null;
   var seq = 0;
   var controller = null;
-  var observer = null;
+  var watching = null;          // «Mostrar más» al bajar (SW.nearView, common.js)
   var loadingMore = false;
   var last = input.value.trim();
 
@@ -190,24 +190,17 @@
       .then(function () {
         loadingMore = false;
         // Observarlo de nuevo da su estado de ahora: si sigue cerca (pantallas altas), otra página
-        if (observer && document.getElementById("import-more")) {
-          observer.unobserve(link); observer.observe(link);
-        }
+        if (watching && document.getElementById("import-more")) watching.recheck();
       });
   }
 
-  scope.later(function () { if (observer) observer.disconnect(); });
+  scope.later(function () { if (watching) watching.stop(); });
   function watchMore() {
-    if (observer) observer.disconnect();
+    if (watching) watching.stop();
     var link = document.getElementById("import-more");
     if (!link) return;
     link.addEventListener("click", function (event) { event.preventDefault(); loadMore(link); });
-    if ("IntersectionObserver" in window) {
-      observer = new IntersectionObserver(function (entries) {
-        if (entries[entries.length - 1].isIntersecting) loadMore(link);
-      }, { rootMargin: "400px 0px" });
-      observer.observe(link);
-    }
+    watching = window.SW.nearView(link, function () { loadMore(link); }, "400px 0px");
   }
 
   // Sin seleccionar nada, el botón no hace nada (sin JavaScript, el servidor lo dice)

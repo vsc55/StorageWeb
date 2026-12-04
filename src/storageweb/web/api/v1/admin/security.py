@@ -22,7 +22,9 @@ from flask import abort, g, request
 
 from .....audit_levels import RANK
 from .....core import ipban, maintenance, people
-from .....db.repositories import api_tokens as token_repo, audit, ip_rules, sessions as session_repo
+from .....core import audit
+from .....core import sessions
+from .....core import tokens
 from .....i18n import _
 from ....context import get_db, settings
 from ....downloads import csv_response
@@ -35,17 +37,17 @@ from .common import _session, _token, admin_bp
 
 @admin_bp.route("/sessions")
 def sessions_list():
-    return {"sessions": [_session(s) for s in session_repo.list_all(get_db())]}
+    return {"sessions": [_session(s) for s in sessions.list_all(get_db())]}
 
 
 @admin_bp.route("/sessions/<sid>", methods=["DELETE"])
 def sessions_close(sid: str):
-    row = session_repo.get(get_db(), sid)
+    row = sessions.get(get_db(), sid)
     if row is None:
         abort(404)
     if sid == g.get("session_id"):
         abort(400, description=_("That is the session you are using."))
-    session_repo.delete(get_db(), sid)
+    sessions.delete(get_db(), sid)
     owner = people.get_by_id(get_db(), row["user_id"])
     audit_event("session_closed", owner["username"] if owner else None, row["ip"])
     return "", 204
@@ -53,15 +55,15 @@ def sessions_close(sid: str):
 
 @admin_bp.route("/tokens")
 def tokens_list():
-    return {"tokens": [_token(t) for t in token_repo.list_all(get_db())]}
+    return {"tokens": [_token(t) for t in tokens.list_all(get_db())]}
 
 
 @admin_bp.route("/tokens/<int:token_id>", methods=["DELETE"])
 def tokens_revoke(token_id: int):
-    row = token_repo.get(get_db(), token_id)
+    row = tokens.get(get_db(), token_id)
     if row is None:
         abort(404)
-    token_repo.delete(get_db(), token_id)
+    tokens.delete(get_db(), token_id)
     owner = people.get_by_id(get_db(), row["user_id"])
     audit_event("api_token_revoked", owner["username"] if owner else None, row["name"])
     return "", 204
@@ -77,7 +79,7 @@ def _rule(r) -> dict:
 
 @admin_bp.route("/ip-rules")
 def ip_rules_list():
-    return {"rules": [_rule(r) for r in ip_rules.list_rules(get_db(), request.args.get("kind") or None)]}
+    return {"rules": [_rule(r) for r in ipban.list_rules(get_db(), request.args.get("kind") or None)]}
 
 
 @admin_bp.route("/ip-rules", methods=["POST"])
@@ -100,7 +102,7 @@ def ip_rules_add():
             audit_event("ip_allowed", net, reason[:200] or None)
     except ipban.IPBanError as exc:
         abort(400, description=str(exc))
-    rule = next(r for r in ip_rules.list_rules(get_db(), kind) if r["network"] == net)
+    rule = next(r for r in ipban.list_rules(get_db(), kind) if r["network"] == net)
     return _rule(rule), 201
 
 

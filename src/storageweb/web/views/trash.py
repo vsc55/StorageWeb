@@ -25,10 +25,9 @@ from .. import live
 from ...changes import TRASH
 from ...core import backends, jobs, storage, trash
 from ...core.permissions import PERMISSION_LABELS, is_admin
-from ...db.repositories.trash import SORTS
 from ...i18n import _, format_size, ngettext
 from ..context import get_db, settings
-from ..forms import flash_outcome, next_url, query_arg, remembered
+from ..forms import date_filter, flash_outcome, next_url, query_arg, remembered
 from ..downloads import send_entry, zip_response
 from ..guards import audit_event, client_ip, login_required, root_perms
 
@@ -124,7 +123,7 @@ def index():
     explore = folder or (folders[0]["key"] if folders else "")
     shown = [f for f in folders if f["key"] == (explore if view == "explorer" else folder)] if \
         (folder or view == "explorer") else folders
-    sort, descending = _sorting(SORTS)
+    sort, descending = _sorting(trash.SORTS)
     size = _page_size()
     ctx = {"folders": folders, "folder": folder, "view": view, "admin": is_admin(g.user),
            "all_count": sum(f["count"] for f in folders),
@@ -132,41 +131,43 @@ def index():
            "total": format_size(sum(f["size"] for f in shown)),
            "keep_days": int(trash.section(cfg).get("keep_days") or 0),
            "enabled": bool(trash.section(cfg).get("enabled", True)), "sort": sort,
-           "order": "desc" if descending else "asc", "query": ""}
+           "order": "desc" if descending else "asc", "query": query_arg(),
+           "dated": date_filter(cfg)}          # por la fecha en que se borró: hoy, 7 o 30 días, entre dos fechas
     if view == "explorer":
-        ctx.update(_explorer(cfg, explore, size, folders))
+        ctx.update(_explorer(cfg, explore, size, folders, ctx["query"], ctx["dated"]))
         if request.args.get("rows"):
             return _rows_response("_trash_pick_rows.html", ctx.pop("more"), **ctx)
         return render_template("trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
-    query = query_arg()
+    query, dated = ctx["query"], ctx["dated"]
     items = trash.visible(db, cfg, g.user, folder, query=query, sort=sort, descending=descending, limit=size + 1,
-                          offset=_offset())
-    left = None if query else ctx["count"] - _offset() - min(len(items), size)
+                          offset=_offset(), dates=dated["range"])
+    left = None if query or dated["when"] else ctx["count"] - _offset() - min(len(items), size)
     more = _more("trash.index", size, left, view="list", folder=folder, q=query,
-                 sort=sort if sort != "name" else None, order="desc" if descending else None) \
+                 sort=sort if sort != "name" else None, order="desc" if descending else None, **dated["args"]) \
         if len(items) > size else None
-    ctx.update(items=items[:size], query=query)
+    ctx.update(items=items[:size])
     if request.args.get("rows"):
         return _rows_response("_trash_list_rows.html", more, **ctx)
     return render_template("trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
-def _explorer(cfg: dict, folder: str, size: int, folders: list[dict]) -> dict:
-    """La vista de tres paneles: lo de la carpeta ``folder`` (de ``folders``) o, con ``?item=``, lo de dentro de una
-    carpeta borrada (por trozos de ``size``)."""
+def _explorer(cfg: dict, folder: str, size: int, folders: list[dict], query: str, dated: dict) -> dict:
+    """La vista de tres paneles: lo de la carpeta ``folder`` (de ``folders``; con el buscador ``query`` y el filtro de
+    fechas ``dated``) o, con ``?item=``, lo de dentro de una carpeta borrada (por trozos de ``size``)."""
     uid = request.args.get("item", "")
     current = trash.find(get_db(), cfg, g.user, uid) if uid else None
     offset = _offset()
     if current is None:
-        sort, descending = _sorting(SORTS)
-        entries = trash.visible(get_db(), cfg, g.user, folder, sort=sort, descending=descending, limit=size + 1,
-                                offset=offset)
+        sort, descending = _sorting(trash.SORTS)
+        entries = trash.visible(get_db(), cfg, g.user, folder, query=query, sort=sort, descending=descending,
+                                limit=size + 1, offset=offset, dates=dated["range"])
         total = next((f["count"] for f in folders if f["key"] == folder), 0)
-        more = _more("trash.index", size, total - offset - min(len(entries), size), view="explorer", folder=folder,
-                     sort=sort if sort != "name" else None, order="desc" if descending else None) \
+        left = None if query or dated["when"] else total - offset - min(len(entries), size)
+        more = _more("trash.index", size, left, view="explorer", folder=folder, q=query,
+                     sort=sort if sort != "name" else None, order="desc" if descending else None, **dated["args"]) \
             if len(entries) > size else None
         return {"current": None, "entries": entries[:size], "crumbs": [], "sub": "", "explore_folder": folder,
-                "more": more, "sort_keys": SORTS}
+                "more": more, "sort_keys": trash.SORTS}
     current = trash.describe(cfg, current, g.user)
     sort, descending = _sorting(BROWSE_SORTS)
     try:

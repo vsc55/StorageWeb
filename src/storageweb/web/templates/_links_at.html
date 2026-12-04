@@ -1,0 +1,8 @@
+{# La ventana de enlaces de un archivo o carpeta (la columna «Compartido» del explorador: links.at,
+   static/js/files/link-list.js): su resumen y actividad (_links_at_activity.html; piezas en _links_macros.html) #}
+{{- people_for(items + expired + revoked, id='user_id') -}}
+{% if items or expired or revoked %}
+{% include "_links_at_activity.html" %}
+{% else %}
+<p class="muted">{{ _("It has no active links now.") }}</p>
+{% endif %}

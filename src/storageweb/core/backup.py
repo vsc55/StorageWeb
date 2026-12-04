@@ -26,6 +26,7 @@ from pathlib import Path
 
 from .. import __version__
 from ..db import available_migrations, connect, init_db, schema_version
+from ..db.connection import integrity_ok
 from ..i18n import _
 from ..settings import secretbox
 from ..clock import file_stamp, now_iso
@@ -34,6 +35,9 @@ FORMAT = 1
 PREFIX = "storageweb-backup-"
 SUFFIX = ".tar.gz"
 _MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
+
+
+current_schema = schema_version      # la versión del esquema de la base de datos en uso (la página de copias)
 
 
 def is_backup_name(name: str) -> bool:
@@ -51,9 +55,9 @@ def _sqlite_copy(src_path: str, dst_path: Path) -> int:
     dst = sqlite3.connect(dst_path)
     try:
         src.backup(dst)
-        if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        if not integrity_ok(dst):
             raise BackupError(_("The database copy fails PRAGMA integrity_check"))
-        return dst.execute("PRAGMA user_version").fetchone()[0]
+        return schema_version(dst)
     finally:
         dst.close()
         src.close()
@@ -193,7 +197,7 @@ def _extract_db(tar: tarfile.TarFile, path: Path) -> None:
         shutil.copyfileobj(tar.extractfile("storageweb.db"), fh)
     check = sqlite3.connect(path)
     try:
-        if check.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        if not integrity_ok(check):
             raise BackupError(_("The database in the backup is damaged"))
     finally:
         check.close()

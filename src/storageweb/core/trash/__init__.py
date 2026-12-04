@@ -51,16 +51,17 @@ from .common import (ADOPT_AFTER, BATCH, CHECK_HOURS, CHECK_STATE, HOME, KEEP, M
 from .deleting import can_skip, delete_item, discard
 from .limits import _cheap_limit, _enforce_size, cleanup, overview, size_limit, summary
 from .listing import (browse, can_download, can_see, clean_sub, describe, download_target, each_visible, find,
-                      folder_label, folders, place_root, roots_cache, scope, sort_entries, visible)
+                      folder_label, folders, place_folders, place_root, roots_cache, scope, sort_entries, visible,
+                      SORTS)
 from .recent import recent_states
 from .restoring import can_replace, purge, restore, restore_to, restored_label
 
 __all__ = [
     "ADOPT_AFTER", "BATCH", "CHECK_HOURS", "CHECK_STATE", "HOME", "KEEP", "MB", "MEASURE_SECONDS", "MEASURE_STATE",
     "MEASURE_TASK_SECONDS", "NEAR_LIMIT", "PREFIXES", "PURGE_REASONS", "REPLACE", "TASK_SECONDS", "TrashConflict",
-    "TrashError", "_check_task", "_cheap_limit", "_enforce_size", "_late", "_measure_task", "browse", "can_download",
+    "SORTS", "TrashError", "_check_task", "_cheap_limit", "_enforce_size", "_late", "_measure_task", "browse", "can_download",
     "can_replace", "can_see", "can_skip", "check", "clean_sub", "cleanup", "counts_quota", "delete_item", "describe", "discard",
-    "download_target", "each_visible", "enabled_for", "find", "folder_label", "folders", "kind_of", "measure_pending",
+    "download_target", "each_visible", "enabled_for", "find", "folder_label", "folders", "kind_of", "place_folders", "measure_pending",
     "overview", "place_root", "purge", "recent_states", "restore", "restore_to", "restored_label", "roots_cache",
     "scope", "section", "shard_of", "size_limit", "slow", "slow_location", "sort_entries", "summary", "visible",
 ]

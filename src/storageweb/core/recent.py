@@ -9,19 +9,26 @@
 - **Al día**: renombrar o mover lo arrastra (:func:`moved`), eliminar para siempre lo quita (:func:`deleted`); como
   los favoritos, en la carpeta personal solo las filas de su dueño.
 - **Quitar uno o limpiar la lista** (:func:`remove`, :func:`clear`) es solo de la lista: el archivo y la auditoría no se tocan.
+- **Cuatro vistas** (:data:`VIEWS`) sobre lo mismo: por días (:func:`by_day`), por carpeta (:func:`by_folder`), en
+  frases (por días, contado) y el calendario del mes (:func:`month`, :func:`calendar`, :func:`day`); todas con el
+  buscador y el filtro por acción (``what``: :data:`ACTIONS`).
 """
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from sqlite3 import Connection
 
-from ..clock import now_iso
+from ..clock import day_start, local_today, now_iso, zone_of
 from ..db.repositories import recent as repo
+from ..i18n import _, format_date
 from ..text import fold
 from . import backends, storage
 
+times_of = repo.times_of          # cuándo usó la persona cada ruta (columna «Abierto por ti» del explorador)
+
 ACTIONS = ("download", "upload", "edit")
+VIEWS = ("days", "folders", "story", "calendar")    # la página: por días, por carpeta, en frases, calendario
 
 
 def note(conn: Connection, user, root: str, rel: str, action: str) -> None:
@@ -32,10 +39,23 @@ def note(conn: Connection, user, root: str, rel: str, action: str) -> None:
     repo.touch(conn, user["id"], root, rel, fold(rel), action, now_iso())
 
 
-def count(conn: Connection, user, cfg: dict, query: str = "") -> int:
-    """Cuántos recientes tiene ``user`` en las carpetas que puede abrir ahora (con ``query``: los que casan)."""
+def _actions(what: str) -> tuple[str, ...]:
+    """El filtro de la página: una de :data:`ACTIONS` (vacío o cualquier otra cosa: todas)."""
+    return (what,) if what in ACTIONS else ()
+
+
+def count(conn: Connection, user, cfg: dict, query: str = "", what: str = "", dates: tuple = (None, None)) -> int:
+    """Cuántos recientes tiene ``user`` en las carpetas que puede abrir ahora (con ``query``: los que casan; con
+    ``what``: solo los de esa acción; con ``dates``: solo los de ese rango, :func:`date_range`)."""
     roots = {r["name"] for r in storage.available_roots(user, cfg)}
-    return repo.count(conn, user["id"], roots, _queries(query))
+    return repo.count(conn, user["id"], roots, _queries(query), _actions(what), *dates)
+
+
+def counts(conn: Connection, user, cfg: dict, query: str = "", dates: tuple = (None, None)) -> dict[str, int]:
+    """Cuántos de cada acción (los filtros de la página) y en total (``all``)."""
+    roots = {r["name"] for r in storage.available_roots(user, cfg)}
+    found = repo.count_by_action(conn, user["id"], roots, _queries(query), *dates)
+    return {**{a: found.get(a, 0) for a in ACTIONS}, "all": sum(found.values())}
 
 
 def _queries(query: str) -> tuple[str, ...]:
@@ -45,19 +65,107 @@ def _queries(query: str) -> tuple[str, ...]:
     return (fold(query), query.lower()) if query else ()
 
 
-def page(conn: Connection, user, cfg: dict, query: str = "", limit: int = 30, offset: int = 0) -> list[dict]:
+def page(conn: Connection, user, cfg: dict, query: str = "", limit: int = 30, offset: int = 0,
+         what: str = "", dates: tuple = (None, None)) -> list[dict]:
     """Un trozo de los recientes de ``user`` (lo más nuevo primero) en las carpetas que puede abrir ahora; ``query``
-    busca en la ruta sin mirar acentos ni mayúsculas. Cada elemento: ``{root, root_label, rel, name, folder, ts,
-    action}``."""
+    busca en la ruta sin mirar acentos ni mayúsculas y ``what`` deja solo una acción. Cada elemento: ``{root,
+    root_label, rel, name, folder, ts, action}``."""
     roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+    return _items(cfg, roots, repo.page(conn, user["id"], roots, _queries(query), limit, offset, _actions(what),
+                                        *dates))
+
+
+def _items(cfg: dict, roots: dict, rows) -> list[dict]:
     items = []
-    for row in repo.page(conn, user["id"], roots, _queries(query), limit, offset):
+    for row in rows:
         if storage.is_hidden(cfg, row["rel"]):
             continue                    # oculto para todos desde que se apuntó: ni se enseña
         items.append({"root": row["root"], "root_label": roots[row["root"]]["label"], "rel": row["rel"],
                       "name": backends.name_of(row["rel"]), "folder": backends.parent_rel(row["rel"]),
                       "ts": row["ts"], "action": row["action"]})
     return items
+
+
+# --------------------------------------------------------------------------- las vistas
+
+def local_day(cfg: dict, ts: str) -> date:
+    """El día de una fecha guardada (UTC) en la zona horaria de StorageWeb."""
+    return datetime.fromisoformat(ts).astimezone(zone_of(cfg)).date()
+
+
+def day_label(day: date, now: date) -> str:
+    """«Hoy», «Ayer», el día de la semana en los últimos 7 días («Lunes») o la fecha («28 de noviembre de 2026»)."""
+    ago = (now - day).days
+    if ago == 0:
+        return _("Today")
+    if ago == 1:
+        return _("Yesterday")
+    if 1 < ago < 7:
+        return format_date(day.isoformat(), "EEEE").capitalize()
+    return format_date(day.isoformat(), "long")
+
+
+def by_day(cfg: dict, items: list[dict]) -> list[dict]:
+    """Los elementos (ya en orden, lo más nuevo primero) en grupos por día: ``{day, label, items}``."""
+    now, groups = local_today(cfg), []
+    for item in items:
+        day = local_day(cfg, item["ts"])
+        if not groups or groups[-1]["day"] != day:
+            groups.append({"day": day, "label": day_label(day, now), "items": []})
+        groups[-1]["items"].append(item)
+    return groups
+
+
+def by_folder(items: list[dict]) -> list[dict]:
+    """Los elementos en grupos por carpeta (la que se usó hace menos, primero; dentro, en su orden):
+    ``{root, root_label, folder, ts, items}``."""
+    groups: dict[tuple[str, str], dict] = {}
+    for item in items:
+        key = (item["root"], item["folder"])
+        if key not in groups:
+            groups[key] = {"root": item["root"], "root_label": item["root_label"], "folder": item["folder"],
+                           "ts": item["ts"], "items": []}
+        groups[key]["items"].append(item)
+    return list(groups.values())
+
+
+def month(conn: Connection, user, cfg: dict, first: date, query: str = "", what: str = "") -> dict[str, int]:
+    """Cuántos recientes hay cada día del mes que empieza en ``first`` (``{"2026-12-04": 3}``)."""
+    from .overview import tz_offset  # noqa: PLC0415 (overview importa medio core)
+    after = (first + timedelta(days=32)).replace(day=1)
+    roots = {r["name"] for r in storage.available_roots(user, cfg)}
+    return repo.per_day(conn, user["id"], roots, day_start(cfg, first), day_start(cfg, after), tz_offset(cfg),
+                        _queries(query), _actions(what))
+
+
+LEVELS = (1, 3, 6)          # a partir de cuántos un día sale más oscuro en el calendario (0 = ninguno)
+
+
+def calendar(first: date, per_day: dict[str, int], selected: date, now: date) -> list[list[dict]]:
+    """Las semanas del mes (de lunes a domingo) para pintarlo: cada casilla ``{day, date, n, level, selected,
+    today}``; las de fuera del mes, ``day`` None."""
+    start = first - timedelta(days=first.weekday())
+    after = (first + timedelta(days=32)).replace(day=1)
+    weeks, cursor = [], start
+    while cursor < after:
+        week = []
+        for _offset in range(7):
+            inside = first <= cursor < after
+            n = per_day.get(cursor.isoformat(), 0) if inside else 0
+            week.append({"day": cursor.day if inside else None, "date": cursor.isoformat(), "n": n,
+                         "level": sum(1 for limit in LEVELS if n >= limit), "selected": inside and cursor == selected,
+                         "today": cursor == now})
+            cursor += timedelta(days=1)
+        weeks.append(week)
+    return weeks
+
+
+def day(conn: Connection, user, cfg: dict, when: date, query: str = "", what: str = "", limit: int = 500) -> list[dict]:
+    """Lo de un día (en la zona horaria de StorageWeb), lo más nuevo primero, como :func:`page`."""
+    roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+    rows = repo.between(conn, user["id"], roots, day_start(cfg, when), day_start(cfg, when + timedelta(days=1)),
+                        _queries(query), _actions(what), limit)
+    return _items(cfg, roots, rows)
 
 
 CHANGED_SLACK = 5          # segundos: subir o editar deja la fecha del archivo casi a la vez que se apunta

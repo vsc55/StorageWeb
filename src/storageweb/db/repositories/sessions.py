@@ -72,3 +72,8 @@ def list_all(conn: Connection, user_id: int | None = None) -> list:
 
 def count_for_user(conn: Connection, user_id: int) -> int:
     return conn.execute("SELECT COUNT(*) FROM sessions WHERE user_id = ?", (user_id,)).fetchone()[0]
+
+
+def count(conn: Connection) -> int:
+    """Cuántas sesiones abiertas hay (todas)."""
+    return conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]

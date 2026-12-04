@@ -13,7 +13,7 @@ import os
 import secrets
 from sqlite3 import Connection
 
-from ..db.repositories import settings as settings_repo
+from . import state
 from ..settings.env import env_name
 
 STATE_KEY = "state:server_id"
@@ -24,11 +24,11 @@ def server_id(conn: Connection, cfg: dict) -> str:
     configured = (cfg.get("server") or {}).get("instance_id") or ""
     if configured:
         return configured
-    stored = settings_repo.get(conn, STATE_KEY) or {}
+    stored = state.get(conn, STATE_KEY) or {}
     if stored.get("id"):
         return stored["id"]
     new = secrets.token_hex(16)
-    settings_repo.put(conn, STATE_KEY, {"id": new})
+    state.put(conn, STATE_KEY, {"id": new})
     return new
 
 

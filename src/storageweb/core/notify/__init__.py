@@ -21,7 +21,7 @@ import threading
 from sqlite3 import Connection
 
 from ...clock import iso_ago
-from ...db.repositories import audit as audit_repo
+from .. import audit
 from ...db.repositories import notifications as repo
 from .. import people as people_core
 from .channels import CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels
@@ -33,6 +33,17 @@ _log = logging.getLogger(__name__)
 _config: dict | None = None             # los ajustes efectivos que hacen falta para decidir (no los secretos)
 _wake = threading.Event()               # algo nuevo en la cola: el hilo que envía no espera a su siguiente vuelta
 NEW_ADDRESS_DAYS = 120                  # «inicio de sesión desde una dirección nueva»: no vista en tantos días
+
+# La puerta al historial de avisos (db/repositories/notifications): nada fuera de core/notify lo importa
+history = repo.history                  # lo enviado, por páginas (Sistema → Notificaciones)
+counts = repo.counts                    # cuántos por estado desde una fecha
+watch = repo.watch                      # quien quiere saber de cada aviso encolado (las herramientas de desarrollo)
+
+
+def unwatch(fn) -> None:
+    """Deja de avisar a ``fn`` (lo contrario de :func:`watch`)."""
+    if fn in repo.WATCHERS:
+        repo.WATCHERS.remove(fn)
 
 
 def configure(cfg: dict | None) -> None:
@@ -161,8 +172,7 @@ def people(conn: Connection, cfg: dict, limit: int = 100) -> dict:
     cuántas tienen correo y cuántas Telegram vinculado, y las que no tienen ninguno de los canales que se ofrecen
     (``none``: las primeras ``limit``, ``none_count``: todas)."""
     offered = personal_channels(cfg)
-    rows = conn.execute("SELECT uid, username, display_name, role, enabled, email, telegram_chat FROM users "
-                        "WHERE enabled = 1 ORDER BY username COLLATE NOCASE").fetchall()
+    rows = sorted(people_core.list_all(conn, status="active"), key=lambda r: r["username"].casefold())
     none = [r for r in rows if not any(reachable(r, c) for c in offered)]
     keys = ("uid", "username", "display_name", "role", "enabled")
     return {"total": len(rows), "email": sum(1 for r in rows if reachable(r, "email")),
@@ -218,7 +228,7 @@ def already(conn: Connection, key: str, ref: str, days: float, user_id: int | No
 
 # --------------------------------------------------------------------------- la auditoría
 
-@audit_repo.listen
+@audit.listen
 def _on_audit(conn: Connection, event: dict) -> None:
     """Cada evento guardado en la auditoría: si algún aviso lo escucha, a la cola."""
     if _config is None:
@@ -269,7 +279,5 @@ def _new_address(conn: Connection, username: str, ip: str | None) -> bool:
     if not ip:
         return False
     since = iso_ago(days=NEW_ADDRESS_DAYS)
-    rows = conn.execute("""SELECT ip FROM audit_log WHERE action = 'login' AND username = ? AND ts >= ?
-                           ORDER BY id DESC LIMIT 500""", (username, since)).fetchall()
-    previous = [row["ip"] for row in rows[1:]]
+    previous = audit.recent_ips(conn, username, "login", since)[1:]
     return bool(previous) and ip not in previous

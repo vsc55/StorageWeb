@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 
-from ..db.repositories import audit
+from ..core import audit
 from ..i18n import _, _l, ngettext
 from .common import _fail, _get, command
 
 
 @command("ip-list", _l("List blocked and allowed IP addresses"), order=130)
 def cmd_ip_list(cfg, conn, args):
-    from ..db.repositories import ip_rules
+    from ..core import ipban
 
-    rows = ip_rules.list_rules(conn)
+    rows = ipban.list_rules(conn)
     if not rows:
         print(_("There are no blocked or allowed addresses."))
     for r in rows:
@@ -29,18 +29,11 @@ def _ip_unban_args(p):
          order=131)
 def cmd_ip_unban(cfg, conn, args):
     from ..core import ipban
-    from ..db.repositories import ip_rules
 
-    if args.all:
-        removed = ip_rules.delete_all(conn, "ban")
-        ip_rules.clear_offenses(conn, before_iso="9999")
-    else:
-        try:
-            network = ipban.normalize_network(args.network or "")
-        except ipban.IPBanError as exc:
-            _fail(str(exc))
-        removed = ip_rules.delete_network(conn, "ban", network)
-        ip_rules.clear_offenses(conn, ip=network)
+    try:
+        removed = ipban.unban(conn, None if args.all else (args.network or ""))
+    except ipban.IPBanError as exc:
+        _fail(str(exc))
     audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=str(removed))
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
 
@@ -71,7 +64,7 @@ def _sessions_close_args(p):
 @command("sessions-close", _l("Close the open sessions of a user (or of everybody)"), _sessions_close_args,
          order=133)
 def cmd_sessions_close(cfg, conn, args):
-    from ..db.repositories import sessions
+    from ..core import sessions
 
     if args.all:
         closed = sessions.delete_all(conn)

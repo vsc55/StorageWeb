@@ -12,6 +12,34 @@ def test_default_theme_is_system(client):
     assert 'data-theme="system"' in html and 'content="light dark"' in html
 
 
+def test_the_default_theme_is_a_setting(make_app, tmp_path):
+    """Sistema → General: el tema de quien no eligió uno (también la entrada); lo elegido manda; el loader valida."""
+    from storageweb.settings import ConfigError
+    from storageweb.settings.loader import normalize
+    from tests.helpers import page_form
+    app = make_app({"default_theme": "dark"})
+    add_user(app, "ana")
+    add_user(app, "root", role="admin")
+    client = app.test_client()
+    html = client.get("/login").get_data(as_text=True)
+    assert 'data-theme="dark"' in html and 'content="dark"' in html
+    login(client, "ana")
+    assert 'data-theme="dark"' in client.get("/f/home/").get_data(as_text=True)
+    token = get_csrf(client, "/f/home/")
+    client.post("/theme", data={"_csrf": token, "theme": "light", "next": "/f/home/"})
+    assert 'data-theme="light"' in client.get("/f/home/").get_data(as_text=True)
+    admin = app.test_client()
+    login(admin, "root")
+    form = page_form(admin, "/admin/settings/appearance")
+    assert form["default_theme"] == ["dark"]
+    form["default_theme"] = ["light"]
+    admin.post("/admin/settings/appearance", data=form)
+    assert 'data-theme="light"' in app.test_client().get("/login").get_data(as_text=True)
+    with pytest.raises(ConfigError) as exc:
+        normalize({"default_theme": "rosa"}, tmp_path / "config.json")
+    assert exc.value.field == "default_theme"
+
+
 def test_theme_anonymous_survives_login(app, client):
     add_user(app, "ana")
     token = get_csrf(client)

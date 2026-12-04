@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 
 from ..clock import now_iso, zone_of
 from ..db.connection import connect
-from ..db.repositories import audit
+from . import audit
 from . import people
 from ..i18n import _, get_locale, ngettext, reset_locale, reset_timezone, set_locale, set_timezone
 from ..settings import store as settings_store

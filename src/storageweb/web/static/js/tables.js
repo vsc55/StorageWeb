@@ -208,7 +208,9 @@
   }
 
   function wireColumns(table) {
-    if (table.hasAttribute("data-no-columns")) return;
+    // data-no-columns: sin Columnas; con un hueco (data-tools), Recargar sí (el Explorador de la papelera)
+    var noColumns = table.hasAttribute("data-no-columns");
+    if (noColumns && !table.dataset.tools) return;
     var cells = Array.prototype.slice.call(table.tHead.rows[0].cells);
     if (cells.length > MAX_COLUMNS) return;
     var slot = table.dataset.tools ? document.querySelector(table.dataset.tools) : null;
@@ -217,7 +219,7 @@
       return i > 0 && th !== host && !isCheckColumn(th) && !isActionsColumn(th) && !(i === 1 && isCheckColumn(cells[0]));
     }).map(function (th) { return { th: th, label: label(th) }; });
     // Tablas pequeñas: sin Columnas; con su hueco en una barra (data-tools: las que van por páginas), Recargar sí
-    var few = columns.length < 3;
+    var few = noColumns || columns.length < 3;
     if (few && !slot) return;
     var key = tableKey(table);
     var defaults = columns.filter(function (c) { return c.th.hasAttribute("data-hidden"); }).map(function (c) { return c.label; });
@@ -308,7 +310,7 @@
       });
       menu.addEventListener("toggle", place);
     }
-    applyHidden(table, columns, readHidden(key, defaults));
+    applyHidden(table, columns, few ? [] : readHidden(key, defaults));      // sin el botón, nada oculto
 
     // Debajo del botón y alineada con su borde derecho, siempre dentro de la pantalla: si no cabe debajo, encima; si
     // tampoco, donde quepa más con su propio scroll

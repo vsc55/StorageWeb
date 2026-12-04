@@ -17,7 +17,7 @@ from flask import request
 
 from .... import providers
 from ....core.mfa import webauthn
-from ....db.repositories import mfa as mfa_repo
+from ....core import mfa, people
 from ....i18n import _l
 from ....providers import AuthMethod
 from ....settings.defaults import MFA_POLICIES
@@ -84,10 +84,8 @@ MFA_POLICY_LABELS = dict(zip(MFA_POLICIES, (_l("Nobody: optional for everyone"),
 
 def context(cfg: dict) -> dict:
     password_methods = [m.key for m in providers.methods() if m.password and not m.sso]
-    marks = ",".join("?" * len(password_methods)) or "''"
-    with_password = get_db().execute(f"SELECT id FROM users WHERE enabled = 1 AND source IN ({marks})",  # noqa: S608
-                                     password_methods).fetchall()
-    enrolled = mfa_repo.enrolled_ids(get_db())
+    with_password = [u for u in people.list_all(get_db(), status="active") if u["source"] in password_methods]
+    enrolled = mfa.enrolled_ids(get_db())
     ctx: dict = {"auth_methods": providers.methods(), "mfa_policies": list(MFA_POLICY_LABELS.items()),
                  "passkey_rp": webauthn.scope_from(cfg["network"].get("public_url", ""))[0],
                  "mfa_counts": {"total": len(with_password),

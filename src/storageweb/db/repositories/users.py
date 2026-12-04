@@ -10,7 +10,7 @@ from ... import uids
 
 _UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login", "locale", "theme", "external_groups", "quota_mb", "disabled_reason",
-              "home_widgets", "notify", "telegram_chat"}
+              "home_widgets", "notify", "telegram_chat", "ui"}
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 
 
@@ -38,6 +38,14 @@ def get_by_username(conn: Connection, username: str):
 def get_by_external(conn: Connection, source: str, external_id: str):
     return conn.execute("SELECT * FROM users WHERE source = ? AND external_id = ?",
                         (source, external_id)).fetchone()
+
+
+def with_ui(conn: Connection, key: str):
+    """Las cuentas que tienen algo propio en ``users.ui[key]`` (las de serie, no), por su nombre."""
+    return conn.execute(
+        "SELECT * FROM users WHERE ui IS NOT NULL"
+        " AND (CASE WHEN json_valid(ui) THEN json_type(ui, '$.' || ?) END) IS NOT NULL"
+        " ORDER BY lower(coalesce(nullif(display_name, ''), username))", (key,)).fetchall()
 
 
 WHO_COLUMNS = "id, uid, username, display_name, source, enabled"     # lo que hace falta para decir quién es (core/people)
@@ -129,6 +137,11 @@ def with_own_home(conn: Connection) -> list:
 
 def count_by_source(conn: Connection) -> dict:
     return {r[0]: r[1] for r in conn.execute("SELECT source, COUNT(*) FROM users GROUP BY source")}
+
+
+def count_by_state(conn: Connection) -> list:
+    """Cuántas cuentas de cada origen y estado: filas ``(source, enabled, n)`` (las métricas)."""
+    return conn.execute("SELECT source, enabled, COUNT(*) AS n FROM users GROUP BY source, enabled").fetchall()
 
 
 def counts(conn: Connection) -> dict:

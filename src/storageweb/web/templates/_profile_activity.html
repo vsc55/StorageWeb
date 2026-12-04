@@ -60,7 +60,7 @@
   {% elif activity_view == 'timeline' %}
   {# Línea de tiempo: por días, lo seguido junto («Subiste 14 archivos»); sin páginas: «Mostrar más» añade el trozo
      siguiente (_activity_timeline.html, static/js/activity.js) #}
-  <div class="act-timeline" id="act-timeline">
+  <div class="act-timeline" id="act-timeline" data-more-list>
     {% include "_activity_timeline.html" %}
   </div>
   {% else %}

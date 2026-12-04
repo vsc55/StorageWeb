@@ -103,6 +103,7 @@
       }).then(function (res) {
         if (!res.ok) throw new Error(res.data.error || t("Network error."));
         done(panel, res.data);
+        if (window.SW.live) window.SW.live.ask();   // la columna «Compartido», al día ya (sin recargar: live-merge.js)
       }).catch(function (e) {
         error.textContent = e.message || t("Network error.");
         error.hidden = false;

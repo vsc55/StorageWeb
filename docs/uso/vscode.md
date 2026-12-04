@@ -114,8 +114,9 @@ Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor 
 
 ## Sincronizar una carpeta
 
-Hay dos formas:
+Hay tres formas:
 
+- **Desde la web:** en el explorador, el botón `<>` de la barra (*Sincronizar esta carpeta con VS Code*) abre VS Code con esa carpeta del servidor: si el servidor aún no está añadido, lo añade (y pide entrar), y luego eliges la carpeta de tu equipo, como en la siguiente. Hace falta la extensión 0.7.7 o posterior.
 - **Desde el panel:** clic derecho sobre una carpeta del servidor → **Sincronizar con una carpeta local…** y elige la carpeta de tu equipo. Si no está abierta en VS Code, la extensión ofrece abrirla (aquí, en otra ventana o añadiéndola al espacio de trabajo) y la vincula al abrirse.
 - **Con la carpeta ya abierta:** en la sección *Sincronización*, el botón de enlace, o `Ctrl+Shift+P` → **StorageWeb: Sincronizar una carpeta de esta ventana…**. Eliges el servidor (o añades uno; si no tiene token en este equipo, pregunta cómo entrar) y navegas hasta la carpeta del servidor (o creas una con *Nueva carpeta aquí…*).
 
@@ -178,7 +179,7 @@ Clic derecho sobre la carpeta → **Empezar de cero la sincronización** olvida 
   ```
   Este fichero **también se sincroniza**, así que vale para todos los equipos que usen la carpeta. Las líneas con `!` (excepciones) no se admiten: se ignoran y se avisa en el registro.
 - **Lo que pongas en `storageweb.exclude`** (ajustes de VS Code), solo en este equipo: por ejemplo `["dist/**", "**/*.log"]`.
-- **Lo que el administrador oculta en el servidor** (`storage.hidden`, ver [Almacenamiento](../administracion/sistema/ocultos.md)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
+- **Lo que el administrador oculta en el servidor** (`storage.hidden`, ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos-para-todos)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
 
 Lo más rápido: en el *Explorador*, clic derecho sobre un archivo o carpeta → **No sincronizar**. Lo añade al `.storagewebignore` (creándolo si no existe). En el panel *Sincronización*, clic derecho → **Editar exclusiones (.storagewebignore)** lo abre. Al guardarlo, la sincronización vuelve a empezar con las exclusiones nuevas. Lo que ya estaba en el servidor **se queda allí**: excluir no borra nada, ni aquí ni allí.
 

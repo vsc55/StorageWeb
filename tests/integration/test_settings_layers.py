@@ -49,16 +49,17 @@ def test_locked_fields_are_shown_disabled(locked_app):
 
 def test_saving_a_section_ignores_locked_fields(locked_app):
     client, _ = _admin(locked_app)
-    data = page_form(client, "/admin/settings/general")
-    data["primary_color"] = ["#112233"]
-    data["custom_color"] = ["on"]
-    assert client.post("/admin/settings/general", data=data).status_code == 302
+    assert client.post("/admin/settings/general", data=page_form(client, "/admin/settings/general")).status_code == 302
+    data = page_form(client, "/admin/settings/appearance")
+    data["primary_color"] = ["custom"]
+    data["primary_custom"] = ["#112233"]
+    assert client.post("/admin/settings/appearance", data=data).status_code == 302
     with locked_app.test_request_context():
         assert settings()["app_name"] == "Del fichero" and settings()["branding"]["primary_color"] == "#112233"
         assert "app_name" not in runtime().overrides(get_db())
     with locked_app.app_context():
         assert runtime().origins(get_db()) == {"app_name": "file", "auth.entra.client_id": "env",
-                                               "default_locale": "web", "branding.primary_color": "web"}
+                                               "branding.primary_color": "web"}
 
 
 def test_locked_field_cannot_be_reset(locked_app):

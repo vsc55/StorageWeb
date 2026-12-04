@@ -36,7 +36,7 @@ from .. import __version__, versions
 from ..db import connect
 from ..providers import npm, osv, pypi
 from ..providers.osv import RATINGS
-from ..db.repositories import audit
+from . import audit
 from ..i18n import N_, _, ngettext, _l
 from . import diagnostics, maintenance
 from .alerts import alert, source

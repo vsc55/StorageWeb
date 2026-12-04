@@ -31,7 +31,8 @@ def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict
 PERSON_IN_TARGET = frozenset({
     "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
     "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
-    "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin"})
+    "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin",
+    "browse_layout_reset", "browse_layout_changed"})
 PERSON_IN_DETAIL = frozenset({"group_member_added", "group_member_removed"})
 _OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
 
@@ -163,6 +164,66 @@ def count_since(conn: Connection, action: str, since_iso: str) -> int:
                         (action, since_iso)).fetchone()[0]
 
 
+def count_levels_since(conn: Connection, levels, since_iso: str) -> int:
+    """Cuántos sucesos de esos niveles (``warning``, ``error``…) desde una fecha."""
+    levels = list(levels)
+    return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE ts >= ? AND level IN ({','.join('?' * len(levels))})",
+                        (since_iso, *levels)).fetchone()[0]
+
+
+def oldest_ts(conn: Connection) -> str | None:
+    """La fecha del suceso más antiguo que queda (None: no hay ninguno)."""
+    return conn.execute("SELECT MIN(ts) FROM audit_log").fetchone()[0]
+
+
+def purge_before(conn: Connection, before_iso: str) -> int:
+    """Borra los sucesos anteriores a una fecha (la retención). Devuelve cuántos."""
+    cur = conn.execute("DELETE FROM audit_log WHERE ts < ?", (before_iso,))
+    conn.commit()
+    return cur.rowcount
+
+
+def per_day(conn: Connection, offset: str, since_iso: str, actions) -> list:
+    """Cuántos de cada acción por día (``d`` en la zona de ``offset``, p. ej. ``+02:00``) desde una fecha."""
+    actions = list(actions)
+    return conn.execute(
+        f"SELECT date(ts, ?) AS d, action, COUNT(*) AS n FROM audit_log WHERE ts >= ? "
+        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY d, action", (offset, since_iso, *actions)).fetchall()
+
+
+def details_per_day(conn: Connection, offset: str, since_iso: str, action: str) -> list:
+    """El ``detail`` de cada suceso de una acción, con su día (``d``) en la zona de ``offset`` (lo subido por día)."""
+    return conn.execute("SELECT date(ts, ?) AS d, detail FROM audit_log WHERE ts >= ? AND action = ?",
+                        (offset, since_iso, action)).fetchall()
+
+
+def count_between(conn: Connection, action: str, start_iso: str, end_iso: str) -> int:
+    return conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = ? AND ts >= ? AND ts < ?",
+                        (action, start_iso, end_iso)).fetchone()[0]
+
+
+def people_since(conn: Connection, action: str, since_iso: str) -> int:
+    """Cuántas personas distintas hicieron una acción desde una fecha."""
+    return conn.execute("SELECT COUNT(DISTINCT username) FROM audit_log WHERE action = ? AND ts >= ?",
+                        (action, since_iso)).fetchone()[0]
+
+
+def busiest_people(conn: Connection, since_iso: str, actions, limit: int = 5) -> list:
+    """Quién hizo más de esas acciones desde una fecha: ``username`` y ``n``, de más a menos."""
+    actions = list(actions)
+    return conn.execute(
+        f"SELECT username, COUNT(*) AS n FROM audit_log WHERE ts >= ? AND username IS NOT NULL "
+        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY username ORDER BY n DESC LIMIT ?",
+        (since_iso, *actions, limit)).fetchall()
+
+
+def recent_ips(conn: Connection, username: str, action: str, since_iso: str, limit: int = 500) -> list[str | None]:
+    """Las direcciones de los últimos sucesos de una acción de alguien (la más reciente primero)."""
+    return [row[0] for row in conn.execute(
+        "SELECT ip FROM audit_log WHERE action = ? AND username = ? AND ts >= ? ORDER BY id DESC LIMIT ?",
+        (action, username, since_iso, limit))]
+
+
 def by_others_in_roots(conn: Connection, roots, actions, since_iso: str, user_uid: str, limit: int) -> list:
     """Lo último que han hecho otras personas (no la cuenta ``user_uid`` ni el sistema) con ``actions`` en las carpetas
     de StorageWeb ``roots`` (objetivo ``<raíz>:/…``) desde ``since_iso``, lo más nuevo primero (el Inicio, core/home)."""
@@ -237,18 +298,51 @@ def mine_count(conn: Connection, user_uid: str, which: Mine, since: str | None =
     return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]  # noqa: S608
 
 
-def mine_per_action(conn: Connection, user_uid: str, which: Mine, since: str) -> dict[str, int]:
-    """Cuántas de cada acción desde ``since`` (las cifras de la cabecera)."""
+def mine_per_day_action(conn: Connection, user_uid: str, which: Mine, since: str, offset: str) -> list:
+    """Cuántas de cada acción y día desde ``since`` (día en la zona horaria de StorageWeb, ``offset``: ``+60 minutes``):
+    filas ``(d, action, n)``, de las que salen las cifras de la cabecera y las barras de cada día en una consulta."""
     where, args = _mine_where(user_uid, which, since, "")
-    return {r[0]: r[1] for r in conn.execute(
-        f"SELECT action, COUNT(*) FROM audit_log WHERE {where} GROUP BY action", args)}  # noqa: S608
+    return conn.execute(f"SELECT date(ts, ?) AS d, action, COUNT(*) AS n FROM audit_log WHERE {where} "  # noqa: S608
+                        "GROUP BY d, action", [offset, *args]).fetchall()
 
 
-def mine_per_day(conn: Connection, user_uid: str, which: Mine, since: str, offset: str) -> dict[str, int]:
-    """Cuántas por día desde ``since``, en la zona horaria de StorageWeb (``offset``: ``+60 minutes``)."""
-    where, args = _mine_where(user_uid, which, since, "")
-    return {r[0]: r[1] for r in conn.execute(
-        f"SELECT date(ts, ?) AS d, COUNT(*) FROM audit_log WHERE {where} GROUP BY d", [offset, *args])}  # noqa: S608
+def _chunks(items: list, size: int = 500):
+    """De ``size`` en ``size``: SQLite limita los marcadores de una consulta."""
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+
+def last_on_targets(conn: Connection, targets, actions, user_uid: str | None = None) -> list:
+    """La última de cada una de ``actions`` sobre cada uno de ``targets`` (``<raíz>:/<ruta>``), con quién la hizo; con
+    ``user_uid``, solo las de esa cuenta. Una consulta para toda una lista (el índice ``(target, ts)``): filas
+    ``(target, ts, username, user_uid, action)``, una por ruta y acción."""
+    targets, actions = list(targets), list(actions)
+    if not targets or not actions:
+        return []
+    rows = []
+    for part in _chunks(targets):
+        marks, acts = ", ".join("?" for _ in part), ", ".join("?" for _ in actions)
+        mine = " AND user_uid = ?" if user_uid else ""
+        rows += conn.execute(
+            f"""SELECT target, ts, username, user_uid, action FROM (
+                  SELECT target, ts, username, user_uid, action,
+                         ROW_NUMBER() OVER (PARTITION BY target, action ORDER BY ts DESC, id DESC) AS n
+                  FROM audit_log WHERE target IN ({marks}) AND action IN ({acts}){mine}) WHERE n = 1""",  # noqa: S608
+            [*part, *actions, *([user_uid] if user_uid else [])]).fetchall()
+    return rows
+
+
+def count_on_targets(conn: Connection, targets, action: str, user_uid: str | None = None) -> list:
+    """Cuántas ``action`` hay sobre cada uno de ``targets`` (las que guarda la auditoría: su retención); con
+    ``user_uid``, solo las de esa cuenta. Filas ``(target, n)``."""
+    targets, rows = list(targets), []
+    mine = " AND user_uid = ?" if user_uid else ""
+    for part in _chunks(targets):
+        marks = ", ".join("?" for _ in part)
+        rows += conn.execute(f"SELECT target, COUNT(*) AS n FROM audit_log WHERE target IN ({marks}) "  # noqa: S608
+                             f"AND action = ?{mine} GROUP BY target",
+                             [*part, action, *([user_uid] if user_uid else [])]).fetchall()
+    return rows
 
 
 def last_of(conn: Connection, user_uid: str, action: str):

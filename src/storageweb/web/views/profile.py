@@ -11,11 +11,12 @@ from ...clock import file_stamp
 from ...core import activity, links, mfa, notify, quota, storage, tokens
 from ...core.permissions import is_admin, permissions_for
 from ...core.accounts import source_labels, stores_password
-from ...db.repositories import api_tokens, audit
+from ...core import audit
 from ...core import people
-from ...db.repositories import sessions as session_repo
+from ...core import sessions
 from ...i18n import LOCALES, _, _l, format_size, locale_display_name, ngettext
 from ...i18n import normalize as normalize_locale
+from ...settings.defaults import THEMES
 from ...core.notify import delivery
 from ...core.notify.channels import PERSONAL_CHANNELS, personal_channels
 from ...core.notify.events import CHANNEL_LABELS, TOPICS
@@ -32,7 +33,6 @@ from .links import listing_context as link_listing
 
 bp = Blueprint("profile", __name__)
 
-THEMES = ("system", "light", "dark")
 THEME_LABELS = {"system": _l("System"), "light": _l("Light"), "dark": _l("Dark")}
 THEME_ICONS = {"system": "monitor", "light": "sun", "dark": "moon"}
 
@@ -42,10 +42,11 @@ def normalize_theme(value: str | None) -> str | None:
 
 
 def current_theme() -> str:
-    """Tema de la petición: el del usuario, el elegido en la sesión o el del sistema."""
+    """Tema de la petición: el del usuario, el elegido en la sesión o el de serie (``default_theme``, Sistema →
+    General)."""
     user = g.get("user")
     return (normalize_theme(user["theme"]) if user is not None else None) \
-        or normalize_theme(session.get("theme")) or "system"
+        or normalize_theme(session.get("theme")) or normalize_theme(settings().get("default_theme")) or "system"
 
 
 def _audit(action: str, detail: str | None = None) -> None:
@@ -126,13 +127,13 @@ def _render(section: str):
                        user_locale=normalize_locale(user["locale"]) or "",
                        user_theme=normalize_theme(user["theme"]) or "system")
     elif section == "security":
-        context.update(my_sessions=session_repo.list_all(get_db(), user["id"]), current_sid=g.get("session_id"),
+        context.update(my_sessions=sessions.list_all(get_db(), user["id"]), current_sid=g.get("session_id"),
                        mfa_applies=mfa.applies(user), mfa=mfa.status(get_db(), user),
                        mfa_required=mfa.required(cfg, user), passkeys_on=mfa_views.passkeys_available(),
                        passwordless=mfa.passwordless_on(cfg) and mfa.passwordless_allowed(cfg, user),
                        mfa_unlocked=mfa_views.proof_ok(user), mfa_proof_minutes=mfa_views.PROOF_SECONDS // 60)
     elif section == "tokens":
-        context.update(my_tokens=api_tokens.list_for_user(get_db(), user["id"]),
+        context.update(my_tokens=tokens.list_for_user(get_db(), user["id"]),
                        new_token=session.pop("new_token", None),
                        SCOPE_LABELS=tokens.SCOPE_LABELS,
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
@@ -527,7 +528,7 @@ def change_password():
         except ValueError as exc:
             flash(str(exc), "error")
         else:
-            closed = session_repo.delete_for_user(get_db(), user["id"], keep=g.get("session_id"))
+            closed = sessions.delete_for_user(get_db(), user["id"], keep=g.get("session_id"))
             _audit("password_changed", f"sessions_closed={closed}")
             flash(_("Password changed. Your other sessions have been closed."), "info")
     return redirect(section_url("security") + "#password")
@@ -538,9 +539,9 @@ def change_password():
 @bp.route("/profile/sessions/<sid>/close", methods=["POST"])
 @login_required
 def session_close(sid: str):
-    row = session_repo.get(get_db(), sid)
+    row = sessions.get(get_db(), sid)
     if row is not None and row["user_id"] == g.user["id"] and sid != g.get("session_id"):
-        session_repo.delete(get_db(), sid)
+        sessions.delete(get_db(), sid)
         _audit("session_closed", row["ip"])
         flash(_("Session closed."), "info")
     return redirect(section_url("security") + "#sessions")
@@ -549,7 +550,7 @@ def session_close(sid: str):
 @bp.route("/profile/sessions/close-others", methods=["POST"])
 @login_required
 def sessions_close_others():
-    closed = session_repo.delete_for_user(get_db(), g.user["id"], keep=g.get("session_id"))
+    closed = sessions.delete_for_user(get_db(), g.user["id"], keep=g.get("session_id"))
     _audit("sessions_closed", str(closed))
     flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
     return redirect(section_url("security") + "#sessions")
@@ -603,16 +604,16 @@ def _admin_token_allowed(code_in_form: bool = True) -> bool:
 def token_rotate(token_id: int):
     """Rotar: un secreto nuevo para el mismo token (nombre, alcance y caducidad); el anterior deja de valer."""
     require_api_tokens()
-    token = api_tokens.get(get_db(), token_id)
+    token = tokens.get(get_db(), token_id)
     if token is not None and token["user_id"] == g.user["id"] and token["scope"] == "admin"             and not _admin_token_allowed(code_in_form=False):
         return redirect(section_url("tokens"))
     try:
-        plain, _token_id = tokens.rotate(get_db(), g.user, api_tokens.get(get_db(), token_id),
+        plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get(get_db(), token_id),
                                          settings()["security"]["api_token_max_days"])
     except tokens.TokenError:
         abort(404)
     session["new_token"] = plain  # se muestra una sola vez
-    token = api_tokens.get(get_db(), _token_id)
+    token = tokens.get(get_db(), _token_id)
     _audit("api_token_rotated", token["name"])
     flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["name"]), "info")
     return redirect(section_url("tokens"))
@@ -621,10 +622,10 @@ def token_rotate(token_id: int):
 @bp.route("/profile/tokens/<int:token_id>/delete", methods=["POST"])
 @login_required
 def token_delete(token_id: int):
-    token = api_tokens.get(get_db(), token_id)
+    token = tokens.get(get_db(), token_id)
     if token is None or token["user_id"] != g.user["id"]:
         abort(404)
-    api_tokens.delete(get_db(), token_id)
+    tokens.delete(get_db(), token_id)
     _audit("api_token_revoked", token["name"])
     flash(_("Token «%(name)s» revoked.", name=token["name"]), "info")
     return redirect(section_url("tokens"))

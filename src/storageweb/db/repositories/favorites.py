@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
+from ... import changes
 from ..connection import now_iso, owner_filter, subtree
 
 
@@ -20,11 +21,13 @@ def add(conn: Connection, user_id: int, root: str, rel: str, is_dir: bool) -> No
     conn.execute("INSERT OR IGNORE INTO favorites (user_id, root, rel, is_dir, created_at) VALUES (?, ?, ?, ?, ?)",
                  (user_id, root, rel, 1 if is_dir else 0, now_iso()))
     conn.commit()
+    changes.item_around(root, rel, user_id)     # la columna «Favorito» de esa carpeta, al día (para esa persona)
 
 
 def remove(conn: Connection, user_id: int, root: str, rel: str) -> None:
     conn.execute("DELETE FROM favorites WHERE user_id = ? AND root = ? AND rel = ?", (user_id, root, rel))
     conn.commit()
+    changes.item_around(root, rel, user_id)
 
 
 def remove_all(conn: Connection, user_id: int) -> int:

@@ -6,6 +6,7 @@ import sqlite3
 
 from flask import Blueprint
 
+from ...db.connection import ping
 from ..context import get_db
 from . import json_api
 
@@ -16,7 +17,7 @@ json_api(bp)
 @bp.route("/healthz")
 def healthz():
     try:
-        get_db().execute("SELECT 1").fetchone()
+        ping(get_db())
     except sqlite3.Error:
         return {"status": "error", "detail": "database"}, 503
     return {"status": "ok"}

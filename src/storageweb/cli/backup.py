@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from ..db import connect
-from ..db.repositories import audit
+from ..core import audit
 from ..i18n import _, _l
 from ..settings import ConfigError, load_config
 from .common import _fail, command, effective

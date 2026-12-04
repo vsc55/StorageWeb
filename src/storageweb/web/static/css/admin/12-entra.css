@@ -20,12 +20,6 @@
                      padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
 .register-shortcut p { margin: 2px 0 0; }
 
-/* Dentro de la tarjeta de un método de inicio de sesión (Entra ID), salen de su borde izquierdo (margen de 18 px de
-   .provider-card), justo por dentro: encima de él, el fondo de una pestaña al pasar el ratón tapaba ese tramo del borde */
-@media (min-width: 761px) {
-  .provider-card > .js-tabs.tabs-side > .tabs { margin-left: -18px; border-left: 0; }
-  .provider-card > .js-tabs.tabs-side > .tabs .tab { margin-left: 0; padding-left: 16px; }
-}
 /* El asistente de Entra ID y registrar o reparar la aplicación, dentro de su pestaña: a todo el ancho */
 .js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
 /* Grupos y App Roles de Entra ID en una sola tabla (admin/group-picker.js): con JS, los campos de los dos ajustes

@@ -11,7 +11,6 @@
   <fieldset class="tab-panel">
     <legend>{{ _("Two-step verification") }}</legend>
   <div class="card form-grid">
-    <h3 class="card-title span2">{{ _("Two-step verification") }}</h3>
     <label class="{{ err_class('security.mfa_required') }}"><span class="label-row">{{ _("Two-step verification required for") }} {{ origin('security.mfa_required') }}</span>
       <select{{ lock('security.mfa_required') }} name="mfa_required">
         {% for code, label in mfa_policies %}<option value="{{ code }}" {% if cfg.security.mfa_required == code %}selected{% endif %}>{{ label }}</option>{% endfor %}

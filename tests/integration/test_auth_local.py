@@ -61,18 +61,19 @@ def test_custom_sign_in_image(app, admin):
 
 def test_choose_sign_in_illustration(app, admin):
     client, token = admin
-    page = client.get("/admin/settings/general").get_data(as_text=True)
+    from tests.helpers import page_form
+    page = client.get("/admin/settings/appearance").get_data(as_text=True)
     assert page.count('name="login_art"') == 6 and 'value="classic" checked' in page
-    data = {"_csrf": token, "app_name": "StorageWeb", "default_locale": "es", "login_art": "waves"}
-    assert client.post("/admin/settings/general", data=data).status_code == 302
+    data = {**page_form(client, "/admin/settings/appearance"), "login_art": "waves"}
+    assert client.post("/admin/settings/appearance", data=data).status_code == 302
     assert "/static/img/login-waves.svg" in app.test_client().get("/login").get_data(as_text=True)
     assert app.test_client().get("/static/img/login-waves.svg").status_code == 200
-    html = client.post("/admin/settings/general", data={**data, "login_art": "../x"},
+    html = client.post("/admin/settings/appearance", data={**data, "login_art": "../x"},
                        follow_redirects=True).get_data(as_text=True)
     assert "branding.login_art" in html                                       # valor no válido: no se guarda
     assert "/static/img/login-waves.svg" in app.test_client().get("/login").get_data(as_text=True)
     # Aleatoria: una de las cinco en cada carga
-    assert client.post("/admin/settings/general", data={**data, "login_art": "random"}).status_code == 302
+    assert client.post("/admin/settings/appearance", data={**data, "login_art": "random"}).status_code == 302
     seen = set()
     for _ in range(40):
         html = app.test_client().get("/login").get_data(as_text=True)

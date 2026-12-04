@@ -36,6 +36,13 @@ MAX_CHUNK = 32 * MB          # tamaño de parte que usa el navegador
 # Subidas a medias de una persona a la vez. El navegador y la extensión suben de una en una; sin tope, alguien podía
 # abrir miles y llenar el disco de .part (que no cuentan para la cuota hasta acabar)
 MAX_PENDING = 20
+
+# La puerta a las subidas por partes pendientes (db/repositories/uploads): nada fuera de core/uploads lo importa
+create = repo.create
+get = repo.get
+touch = repo.touch
+delete = repo.delete
+of_user = repo.of_user
 COPY_BLOCK = 1 * MB
 DISK_MARGIN = 64 * MB        # espacio libre mínimo que se deja en el disco
 

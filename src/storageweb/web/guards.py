@@ -14,14 +14,13 @@ from urllib.parse import urlsplit
 
 from flask import Response, abort, g, jsonify, redirect, request, session, url_for
 
-from .. import providers
+from .. import changes, providers
 from ..core import accounts, ipban, maintenance, mfa, recent, storage, tokens
 from ..core.permissions import effective_for_root, is_admin, permissions_for, without_admin
-from ..db.connection import now_iso
-from ..db.repositories import audit
-from ..db.repositories import sessions as session_repo
+from ..core import audit
+from ..core import sessions
 from ..core import people
-from ..clock import iso_ago, zone_of
+from ..clock import iso_ago, now_iso, zone_of
 from ..i18n import LOCALES, _, reset_locale, reset_timezone, set_locale, set_timezone
 from ..i18n import normalize as normalize_locale
 from .context import get_db, login_limiter, settings
@@ -126,7 +125,7 @@ def start_session(user, provider_sid: str | None = None) -> None:
 
 def _new_session(user_id: int, provider_sid: str | None = None) -> str:
     sid = secrets.token_urlsafe(24)
-    session_repo.create(get_db(), sid, user_id, client_ip(), request.headers.get("User-Agent"), provider_sid)
+    sessions.create(get_db(), sid, user_id, client_ip(), request.headers.get("User-Agent"), provider_sid)
     return sid
 
 
@@ -134,7 +133,7 @@ def end_session() -> None:
     """Cierra la sesión actual (también en el servidor)."""
     sid = session.get("sid")
     if sid:
-        session_repo.delete(get_db(), sid)
+        sessions.delete(get_db(), sid)
     clear_session()
 
 
@@ -193,14 +192,14 @@ def load_current_user() -> None:
         g.session_ended = True
         return
     sid = session.get("sid")
-    row = session_repo.get(get_db(), sid) if sid else None
+    row = sessions.get(get_db(), sid) if sid else None
     if row is None or row["user_id"] != user["id"]:
         clear_session()  # cerrada por un admin, por cambio de contraseña o caducada
         g.session_ended = True
         return
     why = _session_over(row, user)
     if why:
-        session_repo.delete(get_db(), sid)
+        sessions.delete(get_db(), sid)
         audit.log(get_db(), "session_closed", user["username"], username=user["username"], user_uid=user["uid"],
                   target_uid=user["uid"], ip=client_ip(), detail=why)
         clear_session()
@@ -210,7 +209,7 @@ def load_current_user() -> None:
     # como mucho una escritura por minuto; y lo que la página pregunta sola (¿cambió algo?) no es actividad: una
     # pestaña abierta no mantiene viva la sesión para siempre
     if (row["last_seen"][:16] < now[:16] or row["ip"] != client_ip()) and request.endpoint not in PASSIVE_ENDPOINTS:
-        session_repo.touch(get_db(), sid, client_ip())
+        sessions.touch(get_db(), sid, client_ip())
     g.user = user
     g.session_id = sid
 
@@ -493,6 +492,9 @@ def audit_path(action: str, root: dict | str, rel: str, detail: str | None = Non
     if (action in recent.ACTIONS and request.blueprint != "dav" and g.get("api_token") is None
             and not str(detail or "").startswith(("webdav", "zip"))):
         recent.note(get_db(), g.get("user"), name, rel, action)
+    # Las columnas Descargas y «Usado por ti» del explorador: su carpeta, al día (la personal, solo para su dueño)
+    if action == "download" and g.get("user") is not None:
+        changes.item_around(name, rel, g.user["id"] if name == storage.HOME else None)
 
 
 def root_perms(root: dict) -> frozenset[str]:
@@ -559,7 +561,7 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
         user = people.get_by_id(conn, uid)
         if user is None or not user["enabled"]:
             return "account_disabled"
-        if sid is not None and session_repo.get(conn, sid) is None:
+        if sid is not None and sessions.get(conn, sid) is None:
             return "signed_out"
         if token is not None and not tokens.still_valid(conn, token["id"], cfg["security"]["api_token_max_days"]):
             return "token_invalid"

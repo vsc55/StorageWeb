@@ -21,14 +21,15 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from .. import registry, siem
-from ..db.repositories import audit, sessions
+from . import audit
+from . import sessions
 from ..db.repositories import maintenance_runs as runs_repo
-from ..db.repositories import settings as settings_repo
+from . import state as state_core
 from ..i18n import N_, _, format_datetime, format_number, format_size, ngettext, _l
 from . import backup, offsite
 from .alerts import alert, source
 from ..clock import file_stamp, iso_ago, iso_from_ts, now_iso, utcnow, zone_of
-from ..db.connection import db_size
+from ..db.connection import db_size, row_counts, vacuum as compact
 from ..settings.checks import schedule_calendar
 
 STATE_KEY = "maintenance_state"
@@ -41,7 +42,7 @@ def backup_dir(cfg: dict) -> Path:
 
 
 def state(conn: Connection) -> dict:
-    return settings_repo.get(conn, STATE_KEY) or {}
+    return state_core.get(conn, STATE_KEY) or {}
 
 
 def _mark(conn: Connection, task: str) -> None:
@@ -51,7 +52,7 @@ def _mark(conn: Connection, task: str) -> None:
 def _put_state(conn: Connection, key: str, value) -> None:
     current = state(conn)
     current[key] = value
-    settings_repo.put(conn, STATE_KEY, current, "system")
+    state_core.put(conn, STATE_KEY, current, "system")
 
 
 def put_state(conn: Connection, key: str, value) -> None:
@@ -60,30 +61,21 @@ def put_state(conn: Connection, key: str, value) -> None:
 
 
 def db_stats(conn: Connection, database: str) -> dict:
-    size = db_size(database)
-    tables = {}
-    for table in ("users", "audit_log", "sessions", "api_tokens", "ip_rules", "groups"):
-        tables[table] = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (nombres fijos)
-    oldest = conn.execute("SELECT MIN(ts) FROM audit_log").fetchone()[0]
-    return {"size": size, "tables": tables, "audit_oldest": oldest}
+    tables = row_counts(conn, ("users", "audit_log", "sessions", "api_tokens", "ip_rules", "groups"))
+    return {"size": db_size(database), "tables": tables, "audit_oldest": audit.oldest_ts(conn)}
 
 
 def purge_audit(conn: Connection, days: int) -> int:
     """Borra las entradas de auditoría de hace más de ``days`` días."""
     if days <= 0:
         return 0
-    cur = conn.execute("DELETE FROM audit_log WHERE ts < ?", (iso_ago(days=days),))
-    conn.commit()
-    return cur.rowcount
+    return audit.purge_before(conn, iso_ago(days=days))
 
 
 def vacuum(conn: Connection, database: str) -> tuple[int, int]:
     """Compacta la base de datos. Devuelve (tamaño antes, tamaño después)."""
     before = db_stats(conn, database)["size"]
-    conn.commit()
-    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    conn.execute("VACUUM")
-    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    compact(conn)
     return before, db_stats(conn, database)["size"]
 
 
@@ -592,7 +584,7 @@ def _finish(conn: Connection, run: Run) -> None:
         results = dict(current.get(RESULTS_KEY) or {})
         results[run.task] = {"at": current[run.task], **run.result(), "by": run.by}
         current[RESULTS_KEY] = results
-    settings_repo.put(conn, STATE_KEY, current, "system")
+    state_core.put(conn, STATE_KEY, current, "system")
     if run.figures or run.notes or run.error or run.by_hand:
         runs_repo.add(conn, run.task, run.started or current[run.task], current[run.task],
                       time.monotonic() - run.t0 if run.t0 else 0, run.by, run.by_hand, run.result())

@@ -1,11 +1,12 @@
 {# Un trozo de la línea de tiempo de «Mi actividad» (views/profile._timeline_part): sus días (data-day: el del
    trozo siguiente se une a este si es el mismo), los datos del detalle de lo que trae y «Mostrar más» con la dirección
-   del siguiente (static/js/activity.js lo carga al verlo o al pulsarlo y lo pone en su sitio) #}
+   del siguiente (la pieza común [data-more-list] de static/js/common.js lo carga al verlo o al pulsarlo y lo pone en
+   su sitio) #}
 {% from "_activity_macros.html" import sentence, ev_icon, failed_hint with context %}
 {% for day, label, items in activity_days %}
-<section class="act-day" data-day="{{ day }}">
+<section class="act-day" data-day="{{ day }}" data-more-group="{{ day }}">
   <h2 class="act-day-title">{{ label }}</h2>
-  <ol class="act-items">
+  <ol class="act-items" data-more-items>
     {% for e in items %}
     <li class="act-item">{{ ev_icon(e) }}
       <div class="act-body">
@@ -27,5 +28,5 @@
 {% endfor %}
 <script type="application/json" class="act-data">{{ activity_detail|tojson }}</script>
 {% if activity_more %}
-<div class="act-more"><button type="button" class="btn" data-more="{{ activity_more }}">{{ _("Show more") }}</button></div>
+<div class="act-more" data-more-row><button type="button" class="btn" data-more="{{ activity_more }}">{{ _("Show more") }}</button></div>
 {% endif %}

@@ -86,22 +86,17 @@
         // El observador solo avisa cuando cambia de estado: si se llega al botón antes de que vea que las filas
         // nuevas lo apartaron, nunca vuelve a avisar. Observarlo de nuevo da su estado de ahora (y si sigue
         // cerca, se carga otro trozo).
-        if (ok && mine === seq && observer) { observer.unobserve(loadMoreBtn); observer.observe(loadMoreBtn); }
+        if (ok && mine === seq && watching) watching.recheck();
       });
   }
 
-  var observer = null;
+  var watching = null;
   if (foot) {
     if (mode === "scroll" && pager) pager.hidden = true;   // sin JavaScript, el paginador
     if (loadMoreBtn) {
       scope.on(loadMoreBtn, "click", loadMore);
-      if ("IntersectionObserver" in window) {
-        observer = new IntersectionObserver(function (entries) {
-          if (entries[entries.length - 1].isIntersecting) loadMore();
-        }, { rootMargin: "600px 0px" });
-        observer.observe(loadMoreBtn);
-        scope.later(function () { observer.disconnect(); });
-      }
+      watching = window.SW.nearView(loadMoreBtn, loadMore, "600px 0px");   // al bajar (common.js)
+      scope.later(watching.stop);
     }
     refreshFoot();
   }

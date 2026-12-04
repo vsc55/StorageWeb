@@ -1,0 +1,16 @@
+{# El filtro de fechas de una lista (Recientes, la papelera), dentro de su formulario GET: cualquier fecha, hoy, los últimos 7
+   o 30 días o entre dos fechas (desde y hasta, que se ven solo con esa opción: CSS con :has). ``dated`` es lo que da
+   ``web/forms.date_filter``. Al elegir una opción se envía el formulario (js-autosubmit); con «Entre fechas…», al
+   poner las fechas y pulsar el botón del formulario #}
+{% macro date_filter(dated) -%}
+<label class="date-filter"><span class="sr-only">{{ _("When") }}</span>
+  <select name="when" class="js-autosubmit">
+    {% for key, label in [('', _("Any date")), ('today', _("Today")), ('7', _("Last 7 days")), ('30', _("Last 30 days")), ('custom', _("Between dates…"))] %}
+    <option value="{{ key }}"{% if dated.when == key %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+<span class="date-filter-range">
+  <label>{{ _("From") }} <input type="date" name="from" value="{{ dated['from'] }}" max="{{ dated.today }}"></label>
+  <label>{{ _("To") }} <input type="date" name="to" value="{{ dated.to }}" max="{{ dated.today }}"></label>
+</span>
+{%- endmacro %}

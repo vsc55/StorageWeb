@@ -35,11 +35,17 @@ FIELDS: dict[str, Field] = {
         page="general",
         words="nombre aplicación título name title"),
     "default_locale": Field(
-        doc=("Idioma por defecto de la interfaz (`en` o `es`) cuando el usuario no ha elegido uno y el navegador no "
-         "indica ninguno disponible."),
+        doc=("Idioma por defecto de la interfaz (`es`, de serie, o `en`) cuando el usuario no ha elegido uno y el "
+             "navegador no indica ninguno disponible."),
         label=_l("Default language"),
         page="general",
         words="idioma español inglés language locale"),
+    "default_theme": Field(
+        doc=("Tema de la web para quien no ha elegido uno en su menú o en su perfil (también la pantalla de entrada): "
+             "`system` (el del sistema operativo de quien la ve, de serie), `light` (claro) o `dark` (oscuro)."),
+        label=_l("Default theme"),
+        page="appearance",
+        words="tema claro oscuro modo noche apariencia colores theme dark light mode"),
     "timezone": Field(
         doc=("La zona horaria de StorageWeb, como nombre IANA (`Europe/Madrid`, `America/Mexico_City`, `UTC`); de "
              "serie, `Europe/Madrid`. Vacía = la del sistema (en Docker o con systemd, la variable `TZ`). En ella se "
@@ -52,13 +58,13 @@ FIELDS: dict[str, Field] = {
         doc="Lo que se puede elegir en *Por página* de las listas que van por páginas (la auditoría, *Recientes*): de "
             "1 a 12 números entre 1 y 1000, siempre en orden. Lo que elige cada persona se recuerda.",
         label=_l("«Per page» options"),
-        page="general",
+        page="appearance",
         words="por página paginación elementos registros listas tablas opciones per page pagination"),
     "tables.per_page": Field(
         doc="*Por página* de serie en esas listas, hasta que cada persona elige otro: una de las opciones de "
             "`tables.page_sizes`.",
         label=_l("«Per page» by default"),
-        page="general",
+        page="appearance",
         words="por página paginación de serie predeterminado elementos registros listas tablas per page default"),
     "server.host": Field(doc="Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`."),
     "server.port": Field(doc="Puerto TCP de escucha."),
@@ -158,7 +164,7 @@ FIELDS: dict[str, Field] = {
     "storage.show_hidden": Field(
         doc="Mostrar en la web los archivos y carpetas que empiezan por punto. La unidad de red (WebDAV) los muestra siempre.",
         label=_l("Show hidden files on the web"),
-        page="files",
+        page="appearance",
         words="ocultos punto hidden dotfiles"),
     "storage.quota_warn_percent": Field(
         doc="Desde qué porcentaje de la cuota se avisa: la barra pasa a ámbar y el Resumen lo dice (de 50 a 99).",
@@ -209,21 +215,47 @@ FIELDS: dict[str, Field] = {
              "explorador y en *Recientes*. En *Recientes*, los que alguien cambió **después** de que la persona los "
              "usara (abrir, descargar, subir o editar) llevan **Modificado después**, sea cuando sea. 0 = sin marcas."),
         label=_l("Mark files modified in the last (hours)"),
-        page="files",
+        page="appearance",
         words="reciente nuevo modificado marca cambiado últimas horas recent new modified badge"),
     "storage.page_size": Field(
         doc="Elementos de una carpeta que el explorador muestra de una vez (de 50 a 5000). Las carpetas con más se "
             "ven según `storage.listing_mode`. La API y la unidad de red siempre listan la carpeta entera.",
         label=_l("Items shown at once"),
-        page="files",
+        page="appearance",
         words="paginar paginación página miles elementos listado scroll"),
     "storage.listing_mode": Field(
         doc="Cómo se ve una carpeta con más de `storage.page_size` elementos: `scroll` (se cargan más al bajar), "
             "`pages` (por páginas, con *Anterior* y *Siguiente*) o `search` (solo los primeros; el resto, con el "
             "filtro). En los tres, el filtro de la carpeta busca entre todos sus elementos.",
         label=_l("Folders with many items"),
-        page="files",
+        page="appearance",
         words="paginar paginación páginas scroll desplazamiento cargar más buscar filtro miles"),
+    "storage.browse_columns": Field(
+        doc="Las columnas que ve en el explorador quien no las ha cambiado, **en su orden**: `name` (*Nombre*, que "
+            "siempre se ve: si no está, va la primera), `type` (tipo), `size` (tamaño), `mtime` (modificado), "
+            "`added_by` y `added_at` (quién lo subió y cuándo), `edited_by` y `edited_at` (quién lo editó y cuándo), "
+            "`downloads`, `links` (compartido), `favorite` y `opened` (cuándo lo usó la persona). Cada persona las "
+            "cambia para sí en *Columnas*; *Volver a las columnas de serie* vuelve a estas. "
+            "Ej.: `[\"name\", \"type\", \"size\", \"mtime\"]`.",
+        label=_l("Default columns of the file browser"),
+        page="appearance",
+        words="columnas explorador tabla orden visibles predeterminadas serie todos columns browser default"),
+    "storage.browse_widths": Field(
+        doc="El ancho de serie de las columnas del explorador, en píxeles (de 50 a 1200), por su clave (las de "
+            "`storage.browse_columns`, y `name` para *Nombre*); las que no estén, el suyo (*Nombre*, 360). Lo que "
+            "sobra de la tabla queda en un hueco al final. Cada persona puede ensancharlas para sí; *Restablecer los "
+            "anchos* vuelve a estos. Ej.: `{\"name\": 420, \"mtime\": 170}`.",
+        label=_l("Default widths of the columns"),
+        page="appearance",
+        words="ancho anchura columnas píxeles explorador predeterminado width",
+        # «clave:píxeles, …» (el campo oculto de la tabla de admin/browse-defaults.js)
+        form=lambda value: ", ".join(f"{k}:{v}" for k, v in (value or {}).items())),
+    "storage.browse_details": Field(
+        doc="Si el **panel de detalles** de la derecha del explorador empieza abierto para quien no lo ha plegado "
+            "(cada persona lo pliega o abre para sí con su botón).",
+        label=_l("Details panel open by default"),
+        page="appearance",
+        words="panel detalles derecha plegar abierto lateral explorador details panel"),
     "storage.hidden": Field(
         doc="Archivos y carpetas **ocultos para todos**: no se listan ni se pueden abrir ni crear, ni en la web ni por "
             "WebDAV ni por la API (la extensión de VS Code tampoco los sincroniza). Patrones como los de `.gitignore`, "
@@ -1106,12 +1138,12 @@ FIELDS: dict[str, Field] = {
     "branding.primary_color": Field(
         doc="Color principal de la interfaz (`#rrggbb`). Vacío = el de serie.",
         label=_l("Use my own main color"),
-        page="general",
+        page="appearance",
         words="color marca branding"),
     "branding.logo": Field(
-        doc="Logo propio: lo rellena la subida desde *Sistema → General y marca* (`logo.png`, `logo.svg`…).",
+        doc="Logo propio: lo rellena la subida desde *Sistema → Apariencia* (`logo.png`, `logo.svg`…).",
         label=_l("Logo"),
-        page="general",
+        page="appearance",
         words="logo imagen marca branding image"),
     "branding.login_art": Field(
         doc="Ilustración de serie del lateral del inicio de sesión: `classic`, `sync` (sincronización), `waves` (ondas), "
@@ -1119,13 +1151,13 @@ FIELDS: dict[str, Field] = {
             "principal. Una imagen propia "
             "(`branding.login_image`) manda sobre ella.",
         label=_l("Sign-in illustration"),
-        page="general",
+        page="appearance",
         words="ilustración imagen fondo inicio sesión login marca branding illustration background"),
     "branding.login_image": Field(
-        doc="Imagen del lateral del inicio de sesión: la rellena la subida desde *Sistema → General y marca* "
+        doc="Imagen del lateral del inicio de sesión: la rellena la subida desde *Sistema → Apariencia* "
             "(`login.jpg`, `login.webp`…). Vacío = la ilustración de serie elegida (`branding.login_art`).",
         label=_l("Sign-in image"),
-        page="general",
+        page="appearance",
         words="imagen fondo inicio sesión login marca branding background image"),
 }
 # Los permisos del rol «user» se llaman como el permiso

@@ -1,4 +1,4 @@
-"""Logo e imagen del inicio de sesión propios (Sistema → General y marca)."""
+"""Logo e imagen del inicio de sesión propios (Sistema → Apariencia)."""
 from __future__ import annotations
 
 from flask import flash
@@ -30,14 +30,14 @@ def _upload(kind: str):
         name = branding.save_image(cfg, kind, item.filename, item.read(branding.IMAGES[kind].max_bytes + 1))
     except branding.BrandingError as exc:
         flash(str(exc), "error")
-        return to_section("general")
+        return to_section("appearance")
     _draft, error = save_partial(lambda: {"branding": {kind: name}}, strict=True)
     if error:
         flash(str(error), "error")
     else:
         audit_event(updated, None, name)
         flash(done(), "info")
-    return to_section("general")
+    return to_section("appearance")
 
 
 def _remove(kind: str):
@@ -46,7 +46,7 @@ def _remove(kind: str):
     save_partial(lambda: {"branding": {kind: ""}}, strict=True)
     audit_event(removed)
     flash(gone(), "info")
-    return to_section("general")
+    return to_section("appearance")
 
 
 @bp.route("/branding/logo", methods=["POST"])

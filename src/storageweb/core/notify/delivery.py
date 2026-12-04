@@ -32,7 +32,7 @@ def language(cfg: dict, user=None) -> str:
     """El idioma de un aviso: el de la persona (los personales) o ``notifications.language`` (o el del servidor)."""
     if user is not None and user["locale"]:
         return user["locale"]
-    return (cfg.get("notifications") or {}).get("language") or cfg.get("default_locale") or "en"
+    return (cfg.get("notifications") or {}).get("language") or cfg.get("default_locale") or "es"
 
 
 def admin_recipients(conn: Connection, cfg: dict) -> list[str]:

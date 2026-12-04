@@ -6,9 +6,11 @@ import os
 import re
 import time
 import uuid
+from datetime import timedelta
 
 import pytest
 
+from storageweb import clock
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
 from storageweb.core.trash import checking as trash_checking
@@ -95,6 +97,45 @@ def test_the_page_comes_in_parts_sorted_and_searched_in_the_database(app, logged
     # Explorador: igual, por trozos
     explorer = client.get("/trash?view=explorer").get_data(as_text=True)
     assert explorer.count('tabindex="0" data-uid=') == 50 and "trash-more-btn" in explorer
+
+
+def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
+    """El filtro de fechas de la lista: lo borrado hoy, en los últimos 7 o 30 días o entre dos fechas (incluidas);
+    se suma al buscador, los chips de carpeta y «Mostrar más» lo conservan, y sin nada en esas fechas lo dice."""
+    client, token = logged
+    (home / "hoy.txt").write_text("x")
+    _delete(client, token, "hoy.txt")
+    [real] = _row(app)
+    _fake(app, real, 3)
+    ages = {"f000.txt": 4, "f001.txt": 20, "f002.txt": 60}
+    with app.app_context():
+        for name, days in ages.items():
+            get_db().execute("UPDATE trash SET deleted_at = ? WHERE name = ?", (clock.iso_ago(days=days), name))
+        get_db().commit()
+        today = clock.local_today(settings())
+    names = lambda url: sorted(ROWS.findall(client.get(url).get_data(as_text=True)))   # noqa: E731
+    assert names("/trash?view=list") == ["f000.txt", "f001.txt", "f002.txt", "hoy.txt"]
+    assert names("/trash?when=today") == ["hoy.txt"]
+    assert names("/trash?when=7") == ["f000.txt", "hoy.txt"]
+    assert names("/trash?when=30") == ["f000.txt", "f001.txt", "hoy.txt"]
+    start, end = today - timedelta(days=60), today - timedelta(days=4)
+    assert names(f"/trash?when=custom&from={start}&to={end}") == ["f000.txt", "f001.txt", "f002.txt"]
+    assert names("/trash?when=30&q=f00") == ["f000.txt", "f001.txt"]
+    page = client.get("/trash?when=7").get_data(as_text=True)
+    assert '<option value="7" selected>' in page and 'name="from"' in page
+    nothing = client.get(f"/trash?when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}")
+    assert "No se borró nada en esas fechas" in nothing.get_data(as_text=True)
+    # El Explorador, igual (lo de la carpeta elegida)
+    explorer = lambda url: sorted(re.findall(r'<tr tabindex="0" data-uid="[0-9a-f]+" data-sub="" data-name="([^"]+)"',   # noqa: E731
+                                             client.get(url).get_data(as_text=True)))
+    assert explorer("/trash?view=explorer&when=7") == ["f000.txt", "hoy.txt"]
+    assert explorer("/trash?view=explorer&when=30&q=f00") == ["f000.txt", "f001.txt"]
+    assert "No se borró nada en esas fechas" in client.get(
+        f"/trash?view=explorer&when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}").get_data(as_text=True)
+    # «Mostrar más» sigue con el mismo filtro
+    _fake(app, real, 55, prefix="g")
+    more = re.search(r'data-rows="([^"]+)"', client.get("/trash?when=7").get_data(as_text=True))
+    assert more and "when=7" in more.group(1)
 
 
 def test_totals_are_kept_without_reading_the_table(app, logged, home):
@@ -252,15 +293,16 @@ def test_recent_asks_the_trash_once_per_folder(app, logged, home, monkeypatch):
     assert newest["uid"] in page                                       # Restaurar, el último borrado
 
 
-def test_recent_shows_as_many_as_the_setting_says(app, logged, home):
-    """tables.per_page: cuántos enseña «Recientes» de serie (el rango, en tests/unit/test_settings.py)."""
+def test_recent_comes_in_chunks(app, logged, home, monkeypatch):
+    """«Recientes» sin páginas: trae un trozo (files.RECENT_CHUNK) y lo siguiente al bajar."""
+    from storageweb.web.views import files as files_view
+    monkeypatch.setattr(files_view, "RECENT_CHUNK", 5)
     client, _token = logged
     for i in range(8):
         (home / f"s{i}.txt").write_text("s")
         client.get(f"/download/home/s{i}.txt")
-    update_settings(app, tables={"page_sizes": [5, 10], "per_page": 5})
     page = client.get("/recent").get_data(as_text=True)
-    assert sum(f"s{i}.txt" in page for i in range(8)) == 5
+    assert sum(f"s{i}.txt" in page for i in range(8)) == 5 and "data-more=" in page
 
 
 def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home):

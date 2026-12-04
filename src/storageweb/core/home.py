@@ -13,11 +13,8 @@ from datetime import timedelta
 from sqlite3 import Connection
 
 from ..clock import iso_ago, now_iso, utcnow
-from ..db.repositories import api_tokens
-from ..db.repositories import audit as audit_repo
-from ..db.repositories import share_links as link_repo
-from ..db.repositories import sessions as session_repo
-from ..db.repositories import trash as trash_repo
+from . import audit
+from . import sessions as sessions_core
 from ..i18n import _l
 from . import backends, favorites, links, mfa, people, quota, recent, storage, trash
 from . import tokens as token_core
@@ -120,7 +117,7 @@ def save(conn: Connection, cfg: dict, user, keys: list[str] | None) -> list[str]
 def tokens_of(conn: Connection, user) -> list:
     """Los tokens de la persona, leídos una vez para todos los widgets que los usan (cuenta, dispositivos, desarrollo):
     se pasan como ``tokens=``."""
-    return api_tokens.list_for_user(conn, user["id"])
+    return token_core.list_for_user(conn, user["id"])
 
 
 def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dict:
@@ -150,16 +147,26 @@ def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> di
     return {"checks": checks, "ok": ok, "total": len(checks), "missing": missing}
 
 
-def space(conn: Connection, cfg: dict, user) -> dict:
-    """Su carpeta personal: la cuota (o el espacio libre del disco) y lo que ocupa su papelera."""
+def _trash_totals(conn: Connection, found) -> dict:
+    totals = {"items": 0, "size": 0}
+    for row in trash.place_folders(conn, found) if found is not None else ():
+        totals["items"] += int(row["items"] or 0)
+        totals["size"] += int(row["size"] or 0)
+    return totals
+
+
+def home_trash(conn: Connection, cfg: dict, user) -> dict:
+    """Lo que hay en la papelera de su carpeta personal (``items``, ``size``): lo usan *Espacio* y *Papelera*; la vista
+    lo lee una vez y se lo pasa a los dos."""
+    return _trash_totals(conn, trash.scope(cfg, user, f"home:{user['id']}"))
+
+
+def space(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dict:
+    """Su carpeta personal: la cuota (o el espacio libre del disco) y lo que ocupa su papelera (``in_trash``: lo de
+    :func:`home_trash`, si ya se leyó)."""
     home = storage.available_roots(user, cfg)[0]
-    in_trash = {"items": 0, "size": 0}
-    found = trash.scope(cfg, user, f"home:{user['id']}")
-    if found is not None:
-        for row in trash_repo.folders(conn, found):
-            in_trash["items"] += int(row["items"] or 0)
-            in_trash["size"] += int(row["size"] or 0)
-    return {"root": home, "quota": quota.status(home), "space": storage.space_of(home), "trash": in_trash,
+    in_trash = in_trash if in_trash is not None else home_trash(conn, cfg, user)
+    return {"root": home, "quota": quota.status(home), "space": storage.space_of(home), "trash": dict(in_trash),
             "trash_counts": trash.counts_quota(cfg)}
 
 
@@ -175,7 +182,7 @@ def my_links(conn: Connection, user) -> dict:
     soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
     soon = [{"name": backends.name_of(r["rel"]) or r["root"], "expires_at": r["expires_at"]}
             for r in active if r["expires_at"] and r["expires_at"] <= soon_at]
-    counts = link_repo.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
+    counts = links.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
     return {"active": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
             "downloads": counts.get("download", 0) + counts.get("zip", 0), "uploads": counts.get("upload", 0)}
 
@@ -187,7 +194,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
     since = iso_ago(days=NEWS_DAYS)
     out = []
     if roots:
-        rows = audit_repo.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["uid"], limit * 4)
+        rows = audit.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["uid"], limit * 4)
         found = people.of_rows(conn, rows, uid="user_uid")          # quién, con su nombre de ahora
         for row in rows:
             root, sep, rel = (row["target"] or "").partition(":/")
@@ -198,7 +205,7 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
                         "root": root,
                         "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
-    for row in link_repo.downloads_by_link(conn, user["id"], since, limit):
+    for row in links.downloads_by_link(conn, user["id"], since, limit):
         out.append({"kind": "link", "who": None, "ts": row["ts"], "count": row["n"], "uid": row["link_uid"],
                     "name": backends.name_of((row["target"] or "").partition(":/")[2]) or row["target"] or ""})
     out.sort(key=lambda e: e["ts"] or "", reverse=True)
@@ -214,20 +221,18 @@ def favorite_list(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dic
     return favorites.listing(conn, user, cfg)[:limit]
 
 
-def my_trash(conn: Connection, cfg: dict, user) -> dict:
+def my_trash(conn: Connection, cfg: dict, user, in_home: dict | None = None) -> dict:
     """Lo suyo en la papelera: su carpeta personal y lo que borró en las compartidas (un administrador, solo lo de su
     carpeta: lo de todos está en la papelera)."""
-    found = trash.scope(cfg, user, f"home:{user['id']}") if is_admin(user) else trash.scope(cfg, user)
-    items = size = 0
-    if found is not None:
-        for row in trash_repo.folders(conn, found):
-            items += int(row["items"] or 0)
-            size += int(row["size"] or 0)
-    return {"items": items, "size": size, "keep_days": int(trash.section(cfg).get("keep_days") or 0)}
+    if is_admin(user):          # lo de su carpeta: lo mismo que *Espacio* (``in_home``, si ya se leyó)
+        totals = in_home if in_home is not None else home_trash(conn, cfg, user)
+    else:                       # su carpeta y lo que borró en las compartidas
+        totals = _trash_totals(conn, trash.scope(cfg, user))
+    return {**totals, "keep_days": int(trash.section(cfg).get("keep_days") or 0)}
 
 
 def devices(conn: Connection, cfg: dict, user, limit: int = 4, tokens: list | None = None) -> dict:
-    sessions = session_repo.list_all(conn, user["id"])
+    sessions = sessions_core.list_all(conn, user["id"])
     used = [t for t in (tokens_of(conn, user) if tokens is None else tokens) if t["last_used_at"]]
     used.sort(key=lambda t: t["last_used_at"], reverse=True)
     return {"sessions": sessions[:limit], "session_count": len(sessions), "tokens": used[:2]}

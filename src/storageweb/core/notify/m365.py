@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from sqlite3 import Connection
 
 from ...clock import now_iso
-from ...db.repositories import settings as settings_repo
+from .. import state
 from .. import people
 from ...i18n import _, format_datetime
 from ...providers.entra import mail as graph_mail
@@ -66,7 +66,7 @@ def device_client(mail: dict) -> tuple[str, str]:
 
 def account(conn: Connection) -> dict | None:
     """La cuenta conectada (sin el token): ``{account, name, tenant, client_id, at, by}``, o ``None``."""
-    stored = settings_repo.get(conn, ACCOUNT_KEY)
+    stored = state.get(conn, ACCOUNT_KEY)
     if not stored or not stored.get("refresh_token"):
         return None
     return {k: v for k, v in stored.items() if k != "refresh_token"}
@@ -81,13 +81,13 @@ def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: st
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
               "authority": authority, "at": now_iso(), "by": by, "by_id": people.id_of(conn, by)}
-    settings_repo.put(conn, ACCOUNT_KEY, stored, by)
+    state.put(conn, ACCOUNT_KEY, stored, by)
     forget_tokens()
     return {k: v for k, v in stored.items() if k != "refresh_token"}
 
 
 def disconnect(conn: Connection, by: str) -> None:
-    settings_repo.put(conn, ACCOUNT_KEY, {}, by)
+    state.put(conn, ACCOUNT_KEY, {}, by)
     forget_tokens()
 
 
@@ -97,7 +97,7 @@ def _seal(key: bytes | None, value: str) -> str:
 
 def user_token(conn: Connection, key: bytes | None) -> str:
     """Un token de la cuenta conectada; Microsoft va renovando el *refresh token* y el nuevo se guarda (cifrado)."""
-    stored = settings_repo.get(conn, ACCOUNT_KEY) or {}
+    stored = state.get(conn, ACCOUNT_KEY) or {}
     if not stored.get("refresh_token"):
         raise NotifyError("no account signed in: use «Sign in with the account»")
     cache = (stored.get("tenant"), stored.get("client_id"), stored.get("at"))
@@ -114,7 +114,7 @@ def user_token(conn: Connection, key: bytes | None) -> str:
     except graph_mail.MailError as exc:
         raise NotifyError(str(exc)) from exc
     if data.get("refresh_token") and data["refresh_token"] != refresh:
-        settings_repo.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(key, data["refresh_token"])}, "system")
+        state.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(key, data["refresh_token"])}, "system")
     with _lock:
         _tokens[cache] = (data["access_token"], time.time() + int(data.get("expires_in") or 3600))
     return data["access_token"]

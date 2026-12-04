@@ -12,7 +12,8 @@ from flask import (Blueprint, abort, current_app, flash, g, redirect, render_tem
 from ... import providers
 from ...core import accounts, ipban, mfa
 from ...core import shares as share_core
-from ...db.repositories import audit, sessions as session_repo
+from ...core import audit
+from ...core import sessions
 from ...core import people
 from ...i18n import _
 from ...i18n import normalize as normalize_locale
@@ -194,7 +195,7 @@ def sso_frontchannel_logout(method: str):
     if provider_sid is None:
         abort(404)
     if provider_sid:
-        for user in session_repo.delete_by_provider_sid(get_db(), m.key, provider_sid[:200]):
+        for user in sessions.delete_by_provider_sid(get_db(), m.key, provider_sid[:200]):
             audit.log(get_db(), "logout", username=user["username"], ip=client_ip(), detail=f"{m.key}:frontchannel")
     response = current_app.response_class("", mimetype="text/plain")
     response.headers["Cache-Control"] = "no-store"

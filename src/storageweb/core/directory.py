@@ -11,7 +11,8 @@ import logging
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.repositories import audit, sessions
+from . import audit
+from . import sessions
 from ..i18n import N_, _, _l
 from . import groups as group_core
 from . import maintenance, uploads

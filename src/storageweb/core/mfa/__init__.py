@@ -39,10 +39,15 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ... import providers
 from ...db.repositories import mfa as repo
 from ...settings import secretbox
-from . import cbor, cose, qr, totp, webauthn
+from ... import qr
+from . import cbor, cose, totp, webauthn
 from .. import people
 
 # Diez códigos: bastan para perder alguno y seguir teniendo cómo entrar, y son pocos para que la lista se guarde.
+# La puerta a los factores guardados (db/repositories/mfa): nada fuera de core/mfa lo importa, salvo la capa de
+# ajustes (settings/secretbox, que vuelve a cifrar las semillas y está por debajo de core)
+enrolled_ids = repo.enrolled_ids          # quién tiene la app o alguna passkey (una consulta para una lista)
+
 RECOVERY_COUNT = 10
 # Dos grupos de cinco con un alfabeto sin 0/O ni 1/I/l: se apuntan y se vuelven a leer, y los caracteres que se
 # confunden son los que convierten un código que funciona en una consulta al soporte. 50 bits por código.

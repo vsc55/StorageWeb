@@ -102,6 +102,12 @@ def read_roles(conn: Connection) -> dict:
             "group_roles": roles_repo.group_roles(conn)}
 
 
+def revisions(conn: Connection, profile: str = DEFAULT_PROFILE) -> tuple[int, int, int]:
+    """Las revisiones de las que dependen los ajustes efectivos (los del perfil, los roles y los modos de las
+    ubicaciones), en una sola consulta: ``RuntimeSettings.current`` las mira en cada petición."""
+    return repo.revisions(conn, profile, (ROLES_STATE, LOCATION_MODES))
+
+
 def roles_revision(conn: Connection) -> int:
     return state_repo.revision(conn, ROLES_STATE)
 

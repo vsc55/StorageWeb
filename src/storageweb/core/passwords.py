@@ -16,7 +16,7 @@ from pathlib import Path
 
 from sqlite3 import Connection
 
-from ..db.repositories import audit
+from . import audit
 from ..i18n import N_, _, _l
 from ..providers import local, wordlists
 from . import maintenance

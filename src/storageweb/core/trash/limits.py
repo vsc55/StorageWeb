@@ -6,7 +6,7 @@ import time
 from sqlite3 import Connection
 
 from ...clock import iso_ago
-from ...db.repositories import audit
+from .. import audit
 from ...db.repositories import trash as repo
 from .. import people
 from ...i18n import N_, _, ngettext, _l

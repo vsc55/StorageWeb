@@ -35,6 +35,6 @@
   </td>
 </tr>
 {% else %}
-{% if query %}<tr class="trash-none"><td></td><td colspan="{{ 8 if keep_days else 7 }}" class="muted">{{ _("Nothing in the trash is called like that.") }}</td></tr>{% endif %}
+{% if query or (dated and dated.when) %}<tr class="trash-none"><td></td><td colspan="{{ 8 if keep_days else 7 }}" class="muted">{{ _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates.") }}</td></tr>{% endif %}
 {% endfor %}
 {{ more_row(more, 9 if keep_days else 8) }}

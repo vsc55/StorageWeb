@@ -20,6 +20,9 @@ def can_see(cfg: dict, user) -> bool:
     """Si la persona tiene papelera que ver (``Ver la papelera`` en algún rol, o es administradora)."""
     return user is not None and (is_admin(user) or "trash" in permissions_for(user, cfg))
 
+SORTS = repo.SORTS                 # por qué se puede ordenar la lista (la vista lo valida con esto)
+place_folders = repo.folders       # lo de cada carpeta de StorageWeb para un alcance, sin leer filas (Inicio)
+
 
 def _user_roots(cfg: dict, user) -> dict[str, dict]:
     """Las carpetas de StorageWeb de la persona en las que puede ver la papelera (no las de solo lectura)."""
@@ -52,14 +55,15 @@ def scope(cfg: dict, user, folder: str = "") -> repo.Scope | None:
 
 
 def visible(conn: Connection, cfg: dict, user, folder: str = "", *, query: str = "", sort: str = "name",
-            descending: bool = False, limit: int = BATCH, offset: int = 0) -> list[dict]:
+            descending: bool = False, limit: int = BATCH, offset: int = 0, dates: tuple = (None, None)) -> list[dict]:
     """Un trozo de lo que la persona ve en la papelera, listo para la página (:func:`describe`): carpetas primero y
-    por ``sort`` (``repo.SORTS``); ``query`` busca en el nombre sin mirar acentos ni mayúsculas."""
+    por ``sort`` (``repo.SORTS``); ``query`` busca en el nombre sin mirar acentos ni mayúsculas y ``dates``
+    (``(desde, hasta)`` en UTC: ``clock.date_filter``) deja solo lo borrado en ese rango."""
     found = scope(cfg, user, folder)
     if found is None:
         return []
     rows = repo.page(conn, found, query=fold(query) if query else "", sort=sort, descending=descending,
-                     limit=limit, offset=offset)
+                     limit=limit, offset=offset, since=dates[0], until=dates[1])
     return [describe(cfg, row, user) for row in rows]
 
 

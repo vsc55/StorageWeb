@@ -94,7 +94,7 @@ def test_the_panel_view_has_what_the_full_record_has(app, admin, home):
         tokens.create(get_db(), ana, name="script-de-ana", scope="read", days=0)
     base = f"/admin/users/panel?u={U(ana)}"
     profile = client.get(base).get_data(as_text=True)
-    assert "user-facts" in profile and "Local" in profile          # origen, alta y último acceso
+    assert "user-plate" in profile and "Local" in profile          # origen, alta y último acceso (la franja)
     assert 'name="quota_mb"' in profile
     client.post(f"/admin/users/{U(ana)}", data={"_csrf": token, "role": "user", "display_name": "", "email": "",
                                                 "home_path": "", "quota_mb": "250", "next": base})

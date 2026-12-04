@@ -1,20 +1,24 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/_page.html" import page_kind with context %}
 {% block title %}{{ SECTION_LABELS[section] }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <section class="settings-main">
-  <div class="settings-head">
-    <div class="settings-title">
-      <h1>{{ SECTION_LABELS[section] }}</h1>
-      {{ page_kind() }}
+  {# La cabecera (H6): el icono de la página, su título con el tipo de página al lado, qué hace y Ayuda a la derecha #}
+  {% set help = nav_page and help_url(nav_page.key) %}
+  <header class="settings-head page-card-head">
+    <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ nav_page_icon }}"></use></svg></span>
+    <div class="page-card-text">
+      <div class="page-card-title"><h1>{{ SECTION_LABELS[section] }}</h1>
+        {% if nav_page and nav_page.kind in KIND_CHIPS %}{% set kc = KIND_CHIPS[nav_page.kind] %}
+        <span class="head-chip" title="{{ KIND_LABELS[nav_page.kind] }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kc[1] }}"></use></svg>{{ kc[0] }}</span>{% endif %}</div>
+      {% if description %}<p class="muted small">{{ description }}</p>{% endif %}
     </div>
-    <p class="muted small">{{ description }}</p>
-  </div>
+    {% if help %}<a class="btn btn-small page-card-help" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _("Help") }}</a>{% endif %}
+  </header>
   {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
   {# Los ajustes de esta página fijados fuera de la web: se ven, pero no se cambian aquí #}
   {% set here_locked = nav_locked.get(section, []) %}
   {% if here_locked %}
-  <div class="locked-summary" role="note">
+  <div class="locked-summary" id="locked-summary" role="note">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>
     <div>
       <p><strong>{{ ngettext("%(num)s setting of this page is fixed outside the web", "%(num)s settings of this page are fixed outside the web", here_locked|length) }}</strong>

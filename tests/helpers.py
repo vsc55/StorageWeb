@@ -324,7 +324,7 @@ class _FormReader(HTMLParser):
             kind = a.get("type", "text")
             if kind in ("checkbox", "radio"):
                 if "checked" in a:
-                    self._add(a["name"], a.get("value") or "on")
+                    self._add(a["name"], a.get("value", "on"))       # value="" se envía vacío, como el navegador
             elif kind not in ("submit", "button", "file", "reset"):
                 self._add(a["name"], a.get("value") or "")
         elif tag == "select" and a.get("name") and not off:

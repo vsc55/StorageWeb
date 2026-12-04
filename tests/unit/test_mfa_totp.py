@@ -1,7 +1,8 @@
 """TOTP (RFC 6238) y el código QR (ISO/IEC 18004), contra los valores que publican las normas."""
 import pytest
 
-from storageweb.core.mfa import qr, totp
+from storageweb import qr
+from storageweb.core.mfa import totp
 
 # RFC 6238, apéndice B: semilla ASCII «12345678901234567890», SHA-1, 8 dígitos
 RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"

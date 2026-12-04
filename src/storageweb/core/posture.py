@@ -16,7 +16,8 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.repositories import api_tokens, mfa as mfa_repo
+from . import mfa
+from . import tokens
 from . import people
 from ..i18n import _, format_number, ngettext
 from . import advisories, maintenance
@@ -95,7 +96,7 @@ def _https(ctx: Context) -> dict:
 
 def enrolled_ids(conn: Connection) -> set[int]:
     """Las cuentas con la verificación en dos pasos activa (app o passkey)."""
-    return mfa_repo.enrolled_ids(conn)
+    return mfa.enrolled_ids(conn)
 
 
 def password_accounts(conn: Connection) -> list:
@@ -125,7 +126,7 @@ def _admins_mfa(ctx: Context) -> dict | None:
     admins = [u for u in accounts if u["role"] == "admin"]
     if not admins:
         return None             # todos los administradores entran con Entra ID: su MFA es el de Microsoft
-    enrolled = mfa_repo.enrolled_ids(ctx.conn)
+    enrolled = mfa.enrolled_ids(ctx.conn)
     missing = [u["username"] for u in admins if u["id"] not in enrolled]
     if not missing:
         return result("admins_mfa", "ok", _("Two-step verification of the administrators"),
@@ -147,7 +148,7 @@ def _users_mfa(ctx: Context) -> dict | None:
     accounts = password_accounts(ctx.conn)
     if not accounts:
         return None
-    enrolled = mfa_repo.enrolled_ids(ctx.conn)
+    enrolled = mfa.enrolled_ids(ctx.conn)
     have = sum(1 for u in accounts if u["id"] in enrolled)
     policy = ctx.cfg["security"]["mfa_required"]
     detail = ngettext("%(have)s of %(num)s account with a password has it.",
@@ -193,7 +194,7 @@ def _tokens(ctx: Context) -> dict | None:
     if not sec.get("api_tokens"):
         return result("tokens", "ok", _("API tokens"), _("Turned off."), "clients")
     days = int(sec.get("api_token_unused_days") or 0)
-    unused = api_tokens.unused_for(ctx.conn, days) if days else 0
+    unused = tokens.unused_for(ctx.conn, days) if days else 0
     if unused:
         return result("tokens", "warn", _("API tokens"),
                       ngettext("%(num)s valid token unused for more than %(days)s days: better revoke it.",

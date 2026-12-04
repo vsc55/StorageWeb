@@ -38,6 +38,15 @@ class TokenError(Exception):
 
 hash_token = sha256_hex
 
+# La puerta a los tokens guardados (db/repositories/api_tokens): nada fuera de core/tokens lo importa
+# (tests/unit/test_data_doors.py). Leer y borrar, tal cual; crear, comprobar y rotar, con sus reglas (abajo)
+get = repo.get
+delete = repo.delete
+list_all = repo.list_all
+list_for_user = repo.list_for_user
+unused_for = repo.unused_for
+count_valid = repo.count_valid            # cuántos no han caducado (las métricas)
+
 
 # --------------------------------------------------------------------------- política de caducidad
 

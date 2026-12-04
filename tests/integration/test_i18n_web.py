@@ -18,15 +18,15 @@ def _visible_text(html: str) -> str:
     return html.replace("Español", "")
 
 
-def test_default_locale_is_english(tmp_path):
-    """Sin configurar default_locale ni Accept-Language, la interfaz sale en inglés."""
+def test_default_locale_is_spanish(tmp_path):
+    """Sin configurar default_locale ni Accept-Language, la interfaz sale en español."""
     from storageweb import create_app
 
     cfg = tmp_path / "config.json"
     cfg.write_text('{"data_dir": "data", "session": {"cookie_secure": false}, "server": {"behind_proxy": false}}',
                    encoding="utf-8")
     html = create_app(str(cfg)).test_client().get("/login").get_data(as_text=True)
-    assert '<html lang="en" ' in html and "Sign in" in html
+    assert '<html lang="es" ' in html and "Iniciar sesión" in html
 
 
 def test_configured_spanish_default(client):

@@ -6,6 +6,7 @@ Las operaciones van al ``backend`` de cada raíz (disco local, S3 o SMB) con rut
 from __future__ import annotations
 
 import time
+from datetime import date, timedelta
 
 from flask import (Blueprint, abort, current_app, flash, g, jsonify, make_response, redirect, render_template, request,
                    session, url_for)
@@ -18,16 +19,17 @@ from ...core import files as files_core
 from ...core import quota
 from ...core.permissions import PERMISSION_LABELS
 from ...core.security import PathError, safe_filename
-from ...i18n import _, ngettext
-from ..context import boot_config, get_db, settings
+from ...i18n import _, format_date, ngettext
+from ..context import boot_config, get_db, people_for, person, settings, vscode_link
+from ...settings.errors import UserError
 from .. import live
 from ...changes import RECENT, TRASH, recent_of
 from ..downloads import send_entry, zip_response
-from ..forms import choice, flash_outcome, next_url, page_of, per_page, query_arg
+from ..forms import choice, date_arg, date_filter, flash_outcome, next_url, page_of, query_arg, remembered
 from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_available,
                       require_write,
                       root_perms, safe_next, transfer_guard, wants_json)
-from ...clock import iso_from_ts
+from ...clock import iso_from_ts, local_today
 
 bp = Blueprint("files", __name__)
 # Los envíos que solo leen (descargar varios en un ZIP): un token de solo lectura sí puede
@@ -80,7 +82,7 @@ def _require(root: dict, perm: str) -> None:
 
 
 _audit = audit_path
-RECENT_REFILLS = 5          # veces que «Recientes» vuelve a pedir una página que salió corta (ver files.recent)
+RECENT_CHUNK = 40           # «Recientes»: cuántos trae cada trozo (la página, el primero; los demás, al bajar)
 
 
 def _viewable(name: str) -> bool:
@@ -176,11 +178,11 @@ def browse(root, sub):
     if entry is None:
         abort(404)
     try:
-        sort = choice("sort", storage.SORT_KEYS, "name")
+        sort = choice("sort", files_core.BROWSE_SORTS, "name")
         descending = request.args.get("order") == "desc"
         hidden = patterns.of(settings())
-        entries = storage.list_directory(r, rel, settings()["storage"]["show_hidden"], sort, descending,
-                                         hidden=hidden)
+        entries = storage.list_directory(r, rel, settings()["storage"]["show_hidden"],
+                                         sort if sort in storage.SORT_KEYS else "name", descending, hidden=hidden)
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
     except backends.BackendError as exc:
@@ -193,12 +195,25 @@ def browse(root, sub):
                        space={k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
                        quota={"used": q["used"], "limit": q["limit"], "complete": q["complete"]} if q else None,
                        entries=[_entry_json(e, path=e["rel"]) for e in entries])
+    starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
+    favorite_keys = favorites.keys(get_db(), g.user, starred)
+    every = None
+    if sort in files_core.FACT_SORTS:
+        # Ordenar por quién lo subió, las descargas…: lo de toda la carpeta (las mismas cuatro consultas, por trozos)
+        every = files_core.facts(get_db(), g.user, r, [e["rel"] for e in entries])
+        people_for([x for f in every.values() for x in (f["added"], f["edited"]) if x], uid="user_uid")
+        entries = files_core.sort_entries(
+            entries, every, sort, descending, favorites={k for root_name, k in favorite_keys if root_name == r["name"]},
+            name_of=lambda row: getattr(person(row["username"], uid=row["user_uid"]), "name", None) or row["username"] or "")
     listing = _listing(entries, sort, descending)
     _audit("folder_listed", r, rel, ", ".join(f"{k}={request.args[k]}" for k in ("page", "q", "rows")
                                               if request.args.get(k)) or None)
-    starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
-    rows = {"root": r, "rows": listing["rows"], "perms": _perms(r), "viewable": _viewable,
-            "thumbable": _thumbable, "favorite_keys": favorites.keys(get_db(), g.user, starred),
+    shown = listing["rows"]
+    facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         files_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
+    layout = files_core.browse_layout(g.user, settings())
+    rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
+            "columns": layout["shown"],
+            "thumbable": _thumbable, "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
             "recent_after": time.time() - settings()["storage"]["recent_hours"] * 3600
                             if settings()["storage"]["recent_hours"] else None,
@@ -212,15 +227,37 @@ def browse(root, sub):
         return resp
     if session.get(LAST_FOLDER) != [r["name"], rel]:
         session[LAST_FOLDER] = [r["name"], rel]
-    return render_template("browse.html", roots=storage.available_roots(g.user, settings()),
+    # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
+    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
+    return render_template("browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_hidden"], hidden, entries),
                            space=storage.space_of(r, rel), quota_status=quota.status(r),
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
-                           sort=sort, descending=descending,
+                           sort=sort, descending=descending, layout=layout,
                            favorites=favorites.listing(get_db(), g.user, settings(), starred), share=_share_config(r),
                            max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel))
+
+
+@bp.route("/files/layout", methods=["POST"])
+@login_required
+def layout_save():
+    """Cómo quiere ver la persona el explorador (columnas visibles, su orden y su ancho, el panel de detalles), que
+    manda static/js/files/columns.js en JSON; ``{"reset": true}``: lo de serie. Se guarda en su cuenta. Con ``rev``
+    (la revisión de lo que tiene la página): si ya no es la de ahora (lo cambió la administración, lo de serie u otra
+    pestaña), 409 y no se guarda: la página se pone al día en vez de pisarlo."""
+    raw = request.get_json(silent=True)
+    if isinstance(raw, dict) and raw.get("rev") and not raw.get("reset")             and raw["rev"] != files_core.browse_layout(g.user, settings())["rev"]:
+        return jsonify(error=_("Your file browser was changed somewhere else: here is how it is now."),
+                       conflict=True), 409
+    try:
+        layout = files_core.save_browse_layout(get_db(), g.user, raw, settings())
+    except UserError as exc:
+        return jsonify(error=exc.message), 400
+    audit_event("preference_changed", None, "browse=" + ",".join(layout["shown"]) + ("" if layout["details"] else
+                                                                                       " details=off"))
+    return jsonify(shown=layout["shown"], details=layout["details"], rev=layout["rev"])
 
 
 def _share_config(root: dict) -> dict | None:
@@ -326,30 +363,65 @@ def favorite_toggle():
 @bp.route("/recent")
 @login_required
 def recent():
-    """Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py): por páginas (``?per_page=``,
-    recordado en la sesión; de serie ``tables.per_page``), con buscador (``?q=``) y lo que está en la papelera en
-    gris (trash.recent_states)."""
-    cfg = settings()
-    size, sizes = per_page("recent_per_page")
+    """Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py), en cuatro vistas
+    (``?view=``, recordada en la sesión): por días, por carpeta y en frases (sin páginas: la página trae el primer trozo
+    y ``?part=1&offset=N`` cada siguiente, al bajar) y el calendario del mes (``?month=AAAA-MM``, ``?day=AAAA-MM-DD``).
+    Todas con buscador (``?q=``) y el filtro por acción (``?what=``); las tres primeras, también por fechas (``?when=``
+    hoy, 7, 30 o ``custom`` con ``?from=``/``?to=``). Lo que está en la papelera, en gris con *Restaurar*
+    (trash.recent_states)."""
+    cfg, conn, user = settings(), get_db(), g.user
+    view = remembered("view", "recent_view", recent_core.VIEWS, "days")
+    what = choice("what", recent_core.ACTIONS, "")
     query = query_arg()
-    # Lo eliminado para siempre que aún quedara apuntado (borrado por fuera de StorageWeb, o la papelera lo dio por
-    # desaparecido) se quita al verlo, todo de una vez (trash.recent_states): entonces se vuelve a pedir la página,
-    # para que no salga corta. Es raro (eliminar desde StorageWeb ya lo quita, y la migración 013 limpió lo de antes)
-    total = recent_core.count(get_db(), g.user, cfg, query)
-    for _attempt in range(RECENT_REFILLS):
-        page, pages = page_of(total, size)
-        found = recent_core.page(get_db(), g.user, cfg, query, limit=size, offset=(page - 1) * size)
-        items = trash.recent_states(get_db(), cfg, g.user, found)
-        gone = len(found) - len(items)
-        if not gone:                            # no había nada eliminado: la página está completa
-            break
-        total -= gone
-    recent_core.marks(cfg, g.user, items)       # «Modificado después» y «Reciente»
+    dated = date_filter(cfg) if view != "calendar" else {"when": "", "range": (None, None), "args": {}}
+    dates, dates_args = dated["range"], dated["args"]
+    back = url_for("files.recent", view=view, q=query or None, what=what or None, **dates_args)
+    ctx = {"view": view, "what": what, "query": query, "when": dated["when"], "dated": dated,
+           "dates_args": dates_args, "back": back,
+           "viewable": _viewable, "live": live.config([recent_of(user["id"]), RECENT, TRASH])}
+    if view == "calendar":
+        ctx["counts"] = recent_core.counts(conn, user, cfg, query)
+        ctx.update(_recent_calendar(cfg, conn, user, query, what))
+        return render_template("recent.html", **ctx)
+    offset = max(request.args.get("offset", 0, type=int), 0)
+    found = recent_core.page(conn, user, cfg, query, limit=RECENT_CHUNK, offset=offset, what=what, dates=dates)
+    # Lo eliminado para siempre que aún quedara apuntado se quita al verlo (trash.recent_states lo borra de la lista):
+    # lo que sigue se corre hacia arriba, así que el trozo siguiente empieza en lo que se enseña de este
+    items = trash.recent_states(conn, cfg, user, found)
+    recent_core.marks(cfg, user, items)         # «Modificado después» y «Reciente»
+    groups = recent_core.by_folder(items) if view == "folders" else recent_core.by_day(cfg, items)
+    more = (url_for("files.recent", view=view, q=query or None, what=what or None, part=1,
+                    offset=offset + len(items), **dates_args) if len(found) == RECENT_CHUNK else "")
+    ctx.update(items=items, groups=groups, more=more)
+    if request.args.get("part"):
+        return render_template("_recent_chunk.html", **ctx)
+    ctx["counts"] = recent_core.counts(conn, user, cfg, query, dates)
+    return render_template("recent.html", **ctx)
 
-    return render_template("recent.html", items=items, query=query, total=total, page=page, pages=pages,
-                           page_size=size, page_sizes=sizes,
-                           favorites=favorites.listing(get_db(), g.user, cfg), viewable=_viewable,
-                           live=live.config([recent_of(g.user["id"]), RECENT, TRASH]))
+
+def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:
+    """La vista Calendario: el mes (``?month=``, de serie el del día elegido o el de hoy), cuántos hay cada día y lo
+    del día elegido (``?day=``; de serie hoy si es de ese mes, si no el último día del mes con algo)."""
+    now = local_today(cfg)
+
+    selected = date_arg("day")
+    month = request.args.get("month", "")
+    first = (date_arg("m", {"m": month + "-01"}) if len(month) == 7 else None) or (selected or now).replace(day=1)
+    per_day = recent_core.month(conn, user, cfg, first, query, what)
+    if selected is None or selected.replace(day=1) != first:
+        with_items = sorted(per_day)
+        selected = now if now.replace(day=1) == first else (date.fromisoformat(with_items[-1]) if with_items else first)
+    items = trash.recent_states(conn, cfg, user, recent_core.day(conn, user, cfg, selected, query, what))
+    recent_core.marks(cfg, user, items)
+    previous = (first - timedelta(days=1)).replace(day=1)
+    following = (first + timedelta(days=32)).replace(day=1)
+    monday = date(2024, 1, 1)                       # un lunes cualquiera: las iniciales de la semana, en su idioma
+    return {"items": items, "weeks": recent_core.calendar(first, per_day, selected, now), "month_first": first,
+            "month_title": format_date(first.isoformat(), "LLLL y").capitalize(),
+            "weekdays": [format_date((monday + timedelta(days=n)).isoformat(), "EEEEE") for n in range(7)],
+            "selected": selected, "month_total": sum(per_day.values()),
+            "previous_month": previous.isoformat()[:7], "next_month": following.isoformat()[:7],
+            "next_is_future": following > now}
 
 
 @bp.route("/recent/remove", methods=["POST"])

@@ -38,6 +38,7 @@ plugins:
         administracion/actualizacion.md: instalacion/actualizacion.md
         administracion/entra-id.md: administracion/personas/entra-id.md
         administracion/copias-seguridad.md: administracion/sistema/copias.md
+        administracion/sistema/ocultos.md: administracion/sistema/archivos.md
         administracion/mantenimiento.md: administracion/sistema/mantenimiento.md
         administracion/monitorizacion.md: administracion/sistema/monitorizacion.md
         administracion/solucion-problemas.md: operacion/solucion-problemas.md
@@ -117,10 +118,11 @@ nav:
           - Auditoría y SIEM: administracion/seguridad/auditoria.md
           - Vulnerabilidades: administracion/seguridad/vulnerabilidades.md
       - Sistema:
-          - General y marca: administracion/sistema/general.md
+          - General: administracion/sistema/general.md
+          - Apariencia: administracion/sistema/apariencia.md
           - Almacenamiento y ubicaciones: administracion/sistema/ubicaciones.md
           - Carpetas del servidor: administracion/sistema/carpetas-del-servidor.md
-          - Archivos ocultos: administracion/sistema/ocultos.md
+          - Archivos: administracion/sistema/archivos.md
           - Papelera: administracion/sistema/papelera.md
           - Copias de seguridad: administracion/sistema/copias.md
           - Mantenimiento: administracion/sistema/mantenimiento.md

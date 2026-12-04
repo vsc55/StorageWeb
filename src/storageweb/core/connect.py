@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from sqlite3 import Connection
 from urllib.parse import urlencode
 
-from ..db.repositories import api_tokens as token_repo
 from . import people
 from ..i18n import _
 from . import tokens
@@ -170,9 +169,9 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
             for k in [k for k, (_id, _prefix, until) in _DESKTOP.items() if until < now]:
                 del _DESKTOP[k]
             previous = _DESKTOP.pop(key, None)
-        old = token_repo.get(conn, previous[0]) if previous else None
+        old = tokens.get(conn, previous[0]) if previous else None
         if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
-            token_repo.delete(conn, old["id"])
+            tokens.delete(conn, old["id"])
             replaced = old["name"]
     plain, name, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days)
     if key:

@@ -115,3 +115,17 @@ def test_news_from_the_shares_and_my_links(make_app, tmp_path):
     assert "privado.txt" not in text                  # la carpeta personal de otra persona, nunca
     # Lo de la propia persona no es novedad
     assert "Nada nuevo" in visible(_home(beto))
+
+
+def test_the_trash_of_the_home_folder_is_read_once(app, monkeypatch):
+    """*Espacio* y *Papelera* enseñan lo de la carpeta personal en la papelera: se lee una vez para los dos (un
+    administrador, cuya papelera en Inicio es solo esa)."""
+    from storageweb.core import trash
+    calls = []
+    original = trash.place_folders
+    monkeypatch.setattr(trash, "place_folders", lambda conn, found: calls.append(found) or original(conn, found))
+    client, token = signed_in(app, "jefa", role="admin")
+    client.post("/home/widgets", json={"widgets": ["space", "trash"]}, headers={"X-CSRF-Token": token})
+    calls.clear()
+    html = _home(client)
+    assert _shown(html) == ["space", "trash"] and len(calls) == 1

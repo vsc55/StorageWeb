@@ -6,6 +6,19 @@
 .settings-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settings-head h1 { margin: 0; font-size: 22px; }
 .settings-head p { margin: 2px 0 0; }
+/* La cabecera de las páginas de ajustes (H6): una tarjeta con el icono de la página, el título con el tipo de página al
+   lado, qué hace y Ayuda a la derecha */
+.page-card-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface); }
+.page-card-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px;
+  border-radius: 12px; background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
+.page-card-icon .icon { width: 22px; height: 22px; }
+.page-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.page-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-card-text h1 { font-size: 21px; }
+.head-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.page-card-help { flex: none; }
 .settings-form { display: flex; flex-direction: column; gap: 14px; }
 .label-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .origin { padding: 0 6px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); font-size: 11px;
@@ -35,7 +48,7 @@ label.check .mod-actions { float: right; margin-left: 8px; }
 .mod-reset.is-danger:hover, .mod-reset.is-danger:focus-visible { background: var(--err-bg); }
 @media (hover: none) { .mod-reset { opacity: 1; } }
 /* En una tabla (Mantenimiento → Programación, Información → Ajustes): la raya en la primera celda de la fila */
-tr:has(.mod-reset:not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
+tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
 .field-error { display: block; color: var(--danger); font-size: 12px; }
 /* inicio de sesión: tarjetas por método */
@@ -99,8 +112,85 @@ tr:has(.mod-reset:not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(
 .art-custom-text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .art-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .art-upload label { font-weight: 500; }
-.brand-color { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.brand-color input[type="color"] { width: 48px; height: var(--control-h); padding: 2px; }
+/* Sistema → Apariencia → Tema y marca: cuatro zonas (tema, color; logo y entrada lado a lado) */
+.brand-zones { display: flex; flex-direction: column; gap: 14px; }
+.brand-zone { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); }
+.brand-zone-head { display: flex; flex-direction: column; gap: 2px; }
+.brand-zone-head h3 { margin: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.brand-zone-head h3 .mod-actions { margin-left: 0; }          /* ⓘ ↺ junto al título */
+.brand-zones-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1100px) { .brand-zones-row { grid-template-columns: minmax(0, 1fr); } }
+.brand-zone-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.brand-zone-actions:not(:has(> :not([hidden]))) { display: none; }
+/* El tema: una tarjeta con su dibujo por opción */
+.theme-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+.theme-card { position: relative; display: flex; flex-direction: column; gap: 8px; width: 170px; padding: 8px;
+  border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.theme-card > input { position: absolute; opacity: 0; }
+.theme-card:has(> input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.theme-card:has(> input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.theme-card:has(> input:disabled) { opacity: .6; cursor: not-allowed; }
+.theme-card-label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.theme-card:has(> input:checked) .theme-card-label { font-weight: 600; }
+.theme-art { display: flex; height: 74px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px;
+  --ta-bg: #f4f6fa; --ta-side: #e6eaf2; --ta-line: #d6dce8; --ta-card: #ffffff; }
+.theme-art.is-dark { --ta-bg: #14171d; --ta-side: #1a1f28; --ta-line: #2a303b; --ta-card: #1e2430; }
+.theme-art .ta-side { width: 26px; background: var(--ta-side); }
+.theme-art .ta-main { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 8px; background: var(--ta-bg); }
+.theme-art.is-system .ta-main { background: linear-gradient(90deg, #f4f6fa 50%, #14171d 50%); }
+.theme-art .ta-line { width: 60%; height: 6px; border-radius: 3px; background: var(--ta-line); }
+.theme-art .ta-card { flex: 1; border-radius: 4px; background: var(--ta-card); }
+.theme-art.is-system .ta-card { background: linear-gradient(90deg, #ffffff 50%, #1e2430 50%); }
+.theme-art .ta-btn { width: 34%; height: 8px; border-radius: 3px; background: var(--primary); }
+/* El color: muestras redondas; «Otro…», el selector de color también redondo */
+.color-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.color-swatch-option { position: relative; display: inline-flex; cursor: pointer; }
+.color-swatch-option > input { position: absolute; opacity: 0; }
+.color-swatch { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; }
+/* La elegida: un anillo y su ✓ */
+.color-swatch-option > input:checked + .color-swatch::after { content: ""; width: 6px; height: 11px; margin-top: -3px;
+  border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.color-swatch-option > input:checked + .color-swatch { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
+.color-swatch-option > input:focus-visible + :is(.color-swatch, .color-swatch-other-text) { outline: 2px solid var(--primary); outline-offset: 3px; }
+.color-swatch-option > input:disabled + :is(.color-swatch, .color-swatch-other-text) { opacity: .5; cursor: not-allowed; }
+.color-swatch[data-swatch=default] { background: #2563eb; }
+.color-swatch[data-swatch=violet] { background: #7c3aed; }
+.color-swatch[data-swatch=fuchsia] { background: #db2777; }
+.color-swatch[data-swatch=red] { background: #dc2626; }
+.color-swatch[data-swatch=orange] { background: #ea580c; }
+.color-swatch[data-swatch=green] { background: #16a34a; }
+.color-swatch[data-swatch=teal] { background: #0d9488; }
+.color-swatch[data-swatch=slate] { background: #475569; }
+.color-swatch-other-text { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px dashed var(--line);
+  border-radius: 999px; color: var(--muted); font-size: 12.5px; }
+.color-swatch-option > input:checked + .color-swatch-other-text { border-style: solid; border-color: var(--fg); color: var(--fg); }
+.color-swatch-custom { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.color-swatch-custom::-webkit-color-swatch-wrapper { padding: 0; }
+.color-swatch-custom::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.color-swatch-custom::-moz-color-swatch { border: 0; border-radius: 50%; }
+/* Su selector, solo con «Otro…» elegido (sin él, fuera de la vista pero a mano: elegirlo lo abre) */
+.color-swatch-other:not(:has(> input:checked)) + .color-swatch-custom { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* Subir arrastrando (el logo, la foto de la entrada): la zona entera es la etiqueta del campo de archivo */
+.brand-drop { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 12px;
+  background: var(--bg-soft); cursor: pointer; }
+.brand-drop.is-small { padding: 10px 12px; }
+/* El logo: su zona de soltar llena el alto (la zona mide lo que la de la entrada), en columna y centrada */
+.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) { flex: 1; flex-direction: column; justify-content: center;
+  gap: 10px; text-align: center; }
+.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-preview { width: 56px; height: 56px; }
+.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-drop-text { flex: none; align-items: center; }
+/* La foto propia de la entrada: una franja (soltar encima también vale) con el botón a la derecha */
+.brand-zone label.brand-drop.is-strip { gap: 10px; padding: 8px 10px 8px 12px; }
+.brand-zone label.brand-drop.is-strip > svg { color: var(--primary); flex: none; }
+.brand-zone label.brand-drop.is-strip > small { flex: 1; min-width: 0; }
+/* Es un <label>: sin la columna de los campos de los formularios */
+.brand-zone label.brand-drop { flex-direction: row; align-items: center; text-align: left; margin: 0; }
+.brand-drop.is-over { border-color: var(--primary); background: var(--primary-soft); }
+.brand-drop:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.brand-drop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.brand-drop-text b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.brand-drop-text svg { color: var(--primary); }
 .ip-form input[name="network"] { min-width: 200px; }
 .token-new { display: flex; flex-direction: column; gap: 8px; }
 .token-new code { word-break: break-all; }
@@ -327,41 +417,310 @@ tr:has(.mod-reset:not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(
 .fi-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
 .fi-foot a { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Ajustes sí/no (un label.check con su casilla del ajuste, input[data-field]): una fila a todo el ancho con el texto
+/* Ajustes sí/no (un label.check con su casilla del ajuste, input[data-field]; o data-switch, una casilla que no es un ajuste): una fila a todo el ancho con el texto
    y su ayuda a la izquierda y ⓘ ↺ y un interruptor a la derecha (la casilla de siempre, dibujada como interruptor:
    el formulario, el teclado y los lectores de pantalla la ven igual). Las filas seguidas de una rejilla forman una
    lista. La raya de cambiado o bloqueado, dentro del borde izquierdo de la fila */
-label.check:has(> input[type=checkbox][data-field]) { grid-column: 1 / -1; display: flex; flex-direction: row;
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) { grid-column: 1 / -1; display: flex; flex-direction: row;
   align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: var(--fg); font-size: 14px; position: relative; cursor: pointer; }
-label.check:has(> input[type=checkbox][data-field]) > span:not(.mod-actions, .mod-bar, .sr-only, .field-anchor) {
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > span:not(.mod-actions, .mod-bar, .sr-only, .field-anchor) {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-label.check:has(> input[type=checkbox][data-field]) > span > :is(small, .muted, .small) { display: block; }
-label.check:has(> input[type=checkbox][data-field]) > .mod-actions { float: none; order: 2; margin-left: 0; flex: none; }
-label.check:has(> input[type=checkbox][data-field]) > .field-anchor { position: absolute; }
-label.check:has(> input[type=checkbox][data-field]) .mod-bar { left: -1px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 2px 2px 0;
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > span > :is(small, .muted, .small) { display: block; }
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > .mod-actions { float: none; order: 2; margin-left: 0; flex: none; }
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > .field-anchor { position: absolute; }
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) .mod-bar { left: -1px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 2px 2px 0;
   background: var(--primary); }
-label.check:has(> input[type=checkbox][data-field]) .mod-bar.is-lock { background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 7px); }
-.form-grid > label.check:has(> input[type=checkbox][data-field]) + label.check:has(> input[type=checkbox][data-field]) {
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) .mod-bar.is-lock { background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 7px); }
+.form-grid > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
   margin-top: -15px; border-top-left-radius: 0; border-top-right-radius: 0; }
 /* Un grupo de casillas de un mismo ajuste (los tipos de carácter, los avisos personales que se ofrecen): una lista */
-:is(.inline, .notify-group):has(> label.check > input[type=checkbox][data-field]) { flex-direction: column;
+:is(.inline, .notify-group):has(> label.check > input[type=checkbox]:is([data-field], [data-switch])) { flex-direction: column;
   align-items: stretch; gap: 0; }
 .notify-offer .notify-group > label.check:first-of-type { margin-top: 10px; }
-:is(.inline, .notify-group) > label.check:has(> input[type=checkbox][data-field]) + label.check:has(> input[type=checkbox][data-field]) {
+:is(.inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
   margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
-:is(.form-grid, .inline, .notify-group) > label.check:has(> input[type=checkbox][data-field]):has(+ label.check > input[type=checkbox][data-field]) {
+:is(.form-grid, .inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* El interruptor */
-label.check > input[type=checkbox][data-field] { order: 3; flex: none; appearance: none; -webkit-appearance: none;
+label.check > input[type=checkbox]:is([data-field], [data-switch]) { order: 3; flex: none; appearance: none; -webkit-appearance: none;
   width: 38px; height: 22px; margin: 0 0 0 auto; border-radius: 999px; cursor: pointer; transition: background-color .15s;
   background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
-label.check > input[type=checkbox][data-field]:checked {
+label.check > input[type=checkbox]:is([data-field], [data-switch]):checked {
   background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
-label.check > input[type=checkbox][data-field]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-label.check > input[type=checkbox][data-field]:disabled { cursor: not-allowed; opacity: .5; }
-label.check:has(> input[type=checkbox][data-field]:disabled) { cursor: default; }
+label.check > input[type=checkbox]:is([data-field], [data-switch]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+label.check > input[type=checkbox]:is([data-field], [data-switch]):disabled { cursor: not-allowed; opacity: .5; }
+label.check:has(> input[type=checkbox]:is([data-field], [data-switch]):disabled) { cursor: default; }
 /* Depende de otro (data-needs, admin/forms.js): apagado el otro, atenuada, sin poder cambiarla y diciendo por qué */
 label.check.is-needs-off { opacity: .6; cursor: not-allowed; }
 label.check.is-needs-off > input { pointer-events: none; }
 .needs-note { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+
+/* Sistema → Archivos → Explorador: las columnas de serie (admin/browse-defaults.js), una fila por columna con su
+   casilla, su ancho y ↑ ↓ */
+.browse-defaults { display: flex; flex-direction: column; gap: 8px; }
+.browse-defaults table { width: 100%; }
+.browse-defaults th .label-row { text-transform: none; }
+.browse-defaults td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; }
+.browse-defaults input[type=number] { width: 7rem; }
+.browse-defaults-move { white-space: nowrap; text-align: left; }
+.browse-defaults .icon.is-up { transform: rotate(180deg); }
+/* … en maestro y detalle: a la izquierda «Lo de serie» y quién tiene sus propios ajustes, a la derecha lo elegido
+   (web/views/settings/browse.py); el punto ámbar, lo distinto de lo de serie */
+.browse-master { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .browse-master { grid-template-columns: minmax(0, 1fr); } }
+/* La lista de la izquierda, en su tarjeta (E1) */
+.browse-list { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); }
+.browse-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: inherit; text-decoration: none; }
+.browse-item:hover { background: var(--surface-hover); }
+.browse-item.is-on { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.browse-item-text { display: flex; flex-direction: column; min-width: 0; }
+.browse-item-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browse-item-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browse-item-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none;
+  border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
+.browse-list-head { display: flex; align-items: center; gap: 8px; padding: 14px 4px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.browse-list-head .btn { margin-left: auto; }
+.browse-list-empty { margin: 4px; }
+.browse-pane-part { display: flex; flex-direction: column; gap: 12px; }
+.browse-pane-head { display: flex; align-items: center; gap: 12px; }
+.browse-pane-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.browse-pane-head h3 { margin: 0; font-size: 15px; }
+.browse-pane-actions { display: flex; justify-content: flex-end; }
+.browse-col { display: inline-flex; align-items: center; gap: 8px; }
+.browse-diff { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.browse-diff.is-on { background: var(--warn-bar); }
+.browse-panel-title { display: inline-flex; align-items: center; gap: 8px; }
+/* El ↺ de cada fila guarda su sitio aunque no se vea: las flechas no se mueven */
+.browse-defaults-move [data-reset-row].is-off, .browse-panel-reset.is-off { visibility: hidden; }
+label.check > .browse-panel-reset { order: 2; flex: none; }
+/* Las dos zonas (las que se ven, en su orden; las que no): flechas y − solo en la primera, + solo en la segunda;
+   arrastrar (la raya de dónde caerá; la zona vacía, con su indicación) */
+.browse-zones tbody[data-zone=hidden] :is([data-move], .browse-hide),
+.browse-zones tbody[data-zone=shown] .browse-show { display: none; }
+.browse-zones tr[draggable=true] { cursor: grab; }
+.browse-zones tr.is-dragging { opacity: .45; }
+.browse-zones tr.is-drop-before > td { box-shadow: inset 0 2px 0 var(--primary); }
+.browse-zones tr.is-drop-after > td { box-shadow: inset 0 -2px 0 var(--primary); }
+.browse-zones tbody.is-drop > tr > :is(td, th) { background: var(--primary-soft); }
+.browse-zones .browse-grip { color: var(--muted); flex: none; }
+.browse-zones .browse-zone-head > th { padding: 8px 12px; text-align: left; font-size: 12px; font-weight: 600;
+  color: var(--muted); background: var(--bg-hover); border-top: 1px solid var(--line); }
+.browse-zones .browse-drop-hint { display: none; }
+.browse-zones tbody:not(:has(tr[data-col])) > .browse-drop-hint { display: table-row; }
+.browse-zones .browse-drop-hint > td { padding: 12px; text-align: center; border: 1px dashed var(--line); }
+/* Las ilustraciones de la entrada, en su zona: más pequeñas, para que quepan en una fila */
+.brand-zone .art-option { width: 76px; }
+.brand-zone .art-swatch { width: 72px; height: 96px; }
+/* Apariencia → Tablas y listas: «Por página» de serie como selector segmentado y el pie de una lista de ejemplo */
+.seg-choice { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg-soft); }
+.seg-choice-btn { min-width: 44px; padding: 6px 12px; border: 0; border-radius: 7px; background: none; color: var(--muted);
+  font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.seg-choice-btn:hover { color: var(--fg); }
+.seg-choice-btn[aria-pressed=true] { background: var(--primary-soft); color: var(--fg); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--primary); }
+.seg-choice-btn:disabled { cursor: not-allowed; opacity: .6; }
+.pager-preview { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg-soft); font-size: 12.5px; }
+.pager-preview-gap { flex: 1; }
+.pager-preview-select { padding: 4px 10px; border: 1px solid var(--line); border-radius: 7px; }
+.pager-preview-nav { display: flex; gap: 4px; }
+.pager-preview-nav > span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
+/* Apariencia → Carpetas: cuántos de una vez (contador y atajos), el modo con su dibujo y filas de ejemplo */
+.brand-zones-row.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .brand-zones-row.is-even { grid-template-columns: minmax(0, 1fr); } }
+.fz-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fz-count > .label-row { font-weight: 500; }
+.fz-presets { display: inline-flex; gap: 6px; margin-left: 6px; }
+.fz-preset { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.fz-preset[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
+.mode-card { width: 200px; }
+.mode-art { display: flex; flex-direction: column; gap: 5px; height: 72px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg-soft); }
+.mode-art > span:not(.mode-art-foot) { height: 5px; border-radius: 2px; background: var(--line); }
+.mode-art > span:nth-child(2) { width: 85%; } .mode-art > span:nth-child(3) { width: 75%; } .mode-art > span:nth-child(4) { width: 65%; }
+.mode-art-foot { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 3px; color: var(--primary); }
+.mode-art-foot > i { width: 12px; height: 9px; border-radius: 3px; background: var(--line); }
+.mode-art-foot > i.is-on { background: var(--primary); }
+.mode-art.is-search .mode-art-foot { justify-content: flex-start; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px;
+  color: var(--muted); }
+.mode-card-text { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+.theme-card:has(> input:checked) .mode-card-text b { font-weight: 600; }
+.sample-rows { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
+.sample-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line-soft); }
+.sample-row:first-child { border-top: 0; }
+.sample-row > span { flex: 1; min-width: 0; }
+.sample-row > small { width: 90px; text-align: right; color: var(--muted); }
+.sample-row .icon.is-folder { color: #e7b549; }
+.sample-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+.sample-row.is-dotfile { color: var(--muted); }
+[data-recent-zone] .sample-row.is-dotfile { display: none; }       /* en la de lo reciente, el archivo con punto no hace falta */
+[data-recent-zone].is-no-recent .sample-dot { display: none; }
+[data-dotfiles-zone]:has(input[name=show_hidden]:not(:checked)) .sample-row.is-dotfile { display: none; }
+/* En las zonas, ⓘ ↺ junto a su texto (no al otro extremo) */
+.brand-zone > .label-row, .fz-count > .label-row, .fz-big-controls > .label-row { display: inline-flex; align-self: flex-start; gap: 8px; }
+.brand-zone > .label-row .mod-actions, .fz-count > .label-row .mod-actions, .fz-big-controls > .label-row .mod-actions { margin-left: 0; }
+/* Carpetas grandes: los controles y, a la derecha, una carpeta de ejemplo que sigue a lo elegido (su pie, según el modo) */
+.fz-big { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+@media (max-width: 1300px) { .fz-big { grid-template-columns: minmax(0, 1fr); } }
+.fz-big-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fz-big .mode-card { width: 170px; }
+.big-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
+.big-preview .sample-rows.is-bare { border: 0; border-radius: 0; background: none; }
+.big-preview-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.big-preview-head > b { flex: 1; font-weight: 600; }
+.big-preview-filter { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px;
+  color: var(--muted); font-size: 11.5px; }
+.big-preview[data-mode=search] .big-preview-filter { border-color: var(--primary); color: var(--fg); box-shadow: 0 0 0 3px var(--primary-soft); }
+.big-preview-foot { display: none; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line-soft);
+  color: var(--muted); font-size: 12px; text-align: center; }
+.big-preview[data-mode=scroll] [data-mode-foot=scroll], .big-preview[data-mode=pages] [data-mode-foot=pages],
+.big-preview[data-mode=search] [data-mode-foot=search] { display: flex; }
+.big-preview [data-mode-foot=scroll] { color: var(--primary); }
+.big-preview [data-mode-foot=pages] { justify-content: space-between; }
+.big-preview-pager { display: inline-flex; align-items: center; gap: 6px; }
+.big-preview-pager > i { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; font-style: normal;
+  border: 1px solid var(--line); border-radius: 6px; }
+/* Apariencia → Explorador (E1): las columnas en dos listas lado a lado y «Así se ve», la cabecera del explorador a
+   escala (la pinta admin/browse-defaults.js) */
+.browse-pane-part > .brand-zone { margin: 0; }
+.browse-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1300px) { .browse-lists { grid-template-columns: minmax(0, 1fr); } }
+/* Las casillas de ancho, como en el diseño: bajas, oscuras, el número a la derecha y sin las flechas del navegador */
+.browse-lists input[type=number] { width: 100%; height: 30px; padding: 4px 8px; text-align: right; font-size: 12.5px;
+  background: var(--bg); -moz-appearance: textfield; appearance: textfield; }
+.browse-lists input[type=number]::-webkit-inner-spin-button, .browse-lists input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none; margin: 0; }
+/* Anchos fijos por columna: el nombre se lleva lo que sobra (con «…» si no cabe) y nada se sale de la zona */
+.browse-lists table { width: 100%; table-layout: fixed; }
+.browse-lists col.bl-width { width: 84px; }
+.browse-lists col.bl-acts-shown { width: 76px; }
+.browse-lists col.bl-acts-hidden { width: 76px; }
+/* La cabecera de cada lista, una línea: el título y su recuento; «ancho (px)», pequeño, al final */
+.browse-list-title { display: flex; align-items: center; gap: 8px; }
+.browse-list-title > .label-row { flex: 1; min-width: 0; }
+.browse-list-title > small { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; white-space: nowrap; }
+.browse-list-title .mod-actions { margin-left: 0; }
+.browse-lists td:first-child { overflow: hidden; }
+.browse-lists .browse-col { max-width: 100%; }
+.browse-lists .browse-col-label, .browse-lists th .label-row { overflow: hidden; text-overflow: ellipsis; }
+.browse-lists th .label-row { white-space: nowrap; }
+.browse-lists :is(th, td) { padding-left: 8px; padding-right: 8px; }
+.browse-lists .browse-defaults-move { width: 1%; white-space: nowrap; }
+.browse-lists .label-row { display: inline-flex; align-items: center; gap: 6px; }
+.browse-lists .label-row .mod-actions { margin-left: 0; }
+.browse-preview { display: flex; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); font-size: 12px; }
+.browse-preview .bp-main { flex: 1; min-width: 0; }
+.browse-preview .bp-head { display: flex; background: var(--surface-head); border-bottom: 1px solid var(--line); font-weight: 500; }
+.browse-preview .bp-cell { flex: none; padding: 8px 10px; box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.browse-preview .bp-head .bp-cell { border-right: 1px solid var(--line); }
+.browse-preview .bp-cell.is-name { font-weight: 600; }
+.browse-preview .bp-gap { flex: 1; }
+.browse-preview .bp-row { display: flex; border-top: 1px solid var(--line-soft); color: var(--muted); }
+.browse-preview .bp-row:first-of-type { border-top: 0; }
+.browse-preview .bp-side { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px; box-sizing: border-box;
+  border-left: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+.browse-preview .bp-thumb { width: 34px; height: 34px; border-radius: 8px; background: var(--line); }
+.browse-preview .bp-line { height: 5px; border-radius: 2px; background: var(--line); }
+.browse-preview .bp-line.is-short { width: 70%; }
+.browse-lists .browse-col-label { white-space: nowrap; }
+/* El panel de detalles (E1): una fila sencilla con su icono, el texto y el interruptor, sin el recuadro de los sí/no */
+.brand-zone label.check.browse-panel-row:has(> input[type=checkbox]) { padding: 0; border: 0; background: none; gap: 10px; }
+.brand-zone label.check.browse-panel-row > svg { color: var(--muted); flex: none; }
+/* Explorador (E1): las zonas directamente sobre la página (sin la tarjeta de la pestaña), como las otras pestañas;
+   las listas sobre el fondo, con su cabecera algo más clara */
+.browse-tab { display: block; }
+.browse-lists table { background: var(--bg); border-collapse: separate; border-spacing: 0; border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden; }
+.browse-lists thead th { background: var(--surface-head); }
+/* La lista de personas (Explorador): enlaces sin subrayado, también al pasar el ratón (lo marca el fondo) */
+.browse-item, .browse-item:hover, .browse-item:focus { text-decoration: none; }
+/* La lista de personas (Explorador) se queda a la vista al desplazar la página; si es larga, con su propio
+   desplazamiento */
+@media (min-width: 901px) {
+  .browse-list { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+}
+/* Las dos listas del Explorador sobre el fondo oscuro, como en el diseño E1 (.page .files pinta las tablas de la
+   administración con el color de superficie): la cabecera algo más clara, las casillas transparentes y, al pasar el
+   ratón, un resalte suave */
+.page .browse-lists .files { background: var(--bg); }
+.page .browse-lists .files thead th { background: var(--surface-head); }
+.page .browse-lists .files tbody tr:hover > * { background: var(--bg-soft); }
+/* Las casillas, algo más claras que la lista: contraste con su fondo */
+.page .browse-lists input[type=number] { background: var(--surface-head); border-color: var(--line); }
+/* El asa de cada fila: se arrastra por ella y, con el foco, Alt+↑/↓ la mueve */
+.browse-zones button.browse-grip { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 2px;
+  border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: grab; }
+.browse-zones button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
+.browse-zones button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* Sistema → General (G3): tres tarjetas en fila, cada ajuste con su muestra (en una columna si no caben) */
+.general-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1250px) { .general-cards { grid-template-columns: minmax(0, 1fr); } }
+.gen-card .gen-field { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.gen-card .gen-card-title { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: var(--fg); }
+.gen-card .gen-card-title .mod-actions { margin-left: 0; }
+.gen-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px;
+  border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
+.gen-icon .icon { width: 17px; height: 17px; }
+.gen-card > small, .gen-card .gen-field > small { line-height: 1.45; }
+/* El campo con la lupa delante (la zona horaria se busca en la lista) */
+.input-icon { position: relative; display: block; }
+.input-icon > .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.input-icon > input { width: 100%; padding-left: 34px; }
+/* Dónde sale el nombre: la pestaña del navegador con la barra lateral, y el asunto de un aviso */
+.name-preview { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.np-window { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); }
+.np-tabs { display: flex; padding: 8px 10px 0; background: var(--surface-head); }
+.np-tab { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 7px 12px; border-radius: 8px 8px 0 0;
+  background: var(--bg-soft); font-size: 12px; }
+.np-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-logo { display: inline-flex; flex: none; width: 14px; height: 14px; color: var(--primary); }
+.np-logo > img, .np-logo > .icon { width: 100%; height: 100%; object-fit: contain; }
+.np-logo.is-big { width: 24px; height: 24px; padding: 4px; box-sizing: border-box; border-radius: 7px; background: var(--primary); color: var(--primary-fg); }
+.np-body { display: flex; height: 92px; }
+.np-rail { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 46px; padding-top: 10px; background: var(--surface-head); }
+.np-rail > i { width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
+.np-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.np-main > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-main > i { height: 7px; border-radius: 4px; background: var(--line); }
+.np-main > i:nth-of-type(1) { width: 70%; } .np-main > i:nth-of-type(2) { width: 55%; } .np-main > i:nth-of-type(3) { width: 62%; }
+.np-mail { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
+.np-mail > .icon { color: var(--muted); flex: none; }
+.np-mail .np-ellipsis { display: flex; flex-direction: column; font-size: 12px; }
+.np-mail small { overflow: hidden; text-overflow: ellipsis; }
+/* El idioma por defecto: una tarjeta por idioma, con unos textos de la web en él */
+.lang-cards { display: flex; flex-direction: column; gap: 10px; }
+/* con su propio fondo (el de las cabeceras), que se distingan de la tarjeta; la elegida, en azul */
+.lang-card { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer; background: var(--surface-head); }
+.lang-card > input { position: absolute; opacity: 0; }
+.lang-card:hover { border-color: var(--muted); }
+.lang-card:has(> input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.lang-card:has(> input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lang-card:has(> input:disabled) { opacity: .6; cursor: not-allowed; }
+.lang-card-head { display: flex; align-items: center; gap: 10px; }
+.lang-card-head > b { flex: 1; }
+.lang-code { padding: 2px 7px; border-radius: 6px; background: var(--surface); font-size: 11.5px; font-weight: 700; }
+.lang-tick { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid var(--muted); box-sizing: border-box; color: transparent; }
+.lang-card:has(> input:checked) .lang-tick { border: 0; background: var(--primary); color: var(--primary-fg); }
+.lang-sample { padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); }
+/* La zona horaria: la hora de allí ahora y lo que mueve cambiarla */
+.tz-clock { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
+.tz-clock > .icon { color: var(--primary); flex: none; }
+.tz-clock > span { display: flex; flex-direction: column; min-width: 0; }
+.tz-clock b { font-size: 22px; letter-spacing: -.01em; }
+.tz-effects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; }
+.tz-effects li { display: flex; align-items: center; gap: 10px; }
+.tz-effects li > .icon { color: var(--muted); flex: none; }
+.tz-effects li > span { flex: 1; min-width: 0; color: var(--muted); }
+.tz-effects li > b { font-weight: 500; text-align: right; }
+/* Su buscador (admin/general.js): más ancho que el campo, hacia la izquierda, para que quepan la ciudad, el país con el
+   nombre de la zona y, a la derecha, la diferencia y la hora de allí */
+.gen-card [data-tz-holder] > .combo-menu { left: auto; width: max(100%, min(480px, 90vw)); }
+.gen-card [data-tz-holder] .combo-sub { font-family: inherit; font-size: 12px; }
+.gen-card [data-tz-holder] .combo-side { font-variant-numeric: tabular-nums; }

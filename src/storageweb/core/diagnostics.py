@@ -24,7 +24,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from .. import __version__, versions
-from ..db.connection import available_migrations, db_size
+from ..db.connection import available_migrations, db_size, journal_mode, schema_version
 from ..settings import location_types
 from ..clock import iso_from_ts
 
@@ -159,12 +159,12 @@ def database(conn: sqlite3.Connection, path: str) -> dict:
     """El motor, la versión del esquema frente a las migraciones que trae esta versión, el modo y el tamaño."""
     wal = Path(f"{path}-wal")
     latest = _safe(lambda: available_migrations()[-1][0], default=0)
-    schema = _safe(lambda: conn.execute("PRAGMA user_version").fetchone()[0], default=0)
+    schema = _safe(lambda: schema_version(conn), default=0)
     return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path,
             "size": _safe(lambda: db_size(path), default=0),
             "wal_size": _safe(lambda: wal.stat().st_size, default=0),
             "schema": int(schema), "latest": int(latest),
-            "journal": str(_safe(lambda: conn.execute("PRAGMA journal_mode").fetchone()[0])).upper()}
+            "journal": str(_safe(lambda: journal_mode(conn))).upper()}
 
 
 # --------------------------------------------------------------------------- carpetas

@@ -44,13 +44,7 @@
           var li = f.closest("li");
           var list = li.parentNode;
           li.remove();
-          // La fila del explorador, si está a la vista, deja de ser favorita (panel de detalle)
-          var table = document.getElementById("file-table");
-          if (table && table.dataset.root === f.elements.root.value) {
-            table.querySelectorAll("tr.file-row").forEach(function (row) {
-              if (row.dataset.rel === f.elements.path.value) row.dataset.fav = "0";
-            });
-          }
+          favoriteChanged(f.elements.root.value, f.elements.path.value, false);
           if (!list.children.length) {   // sin favoritos: fuera la sección
             var title = list.previousElementSibling;
             if (title && title.classList.contains("panel-title")) title.remove();
@@ -60,6 +54,27 @@
         .catch(function () { window.SW.error(t("Network error.")); });
     });
   });
+
+  // Un favorito marcado o quitado sin recargar: su fila (data-fav, la estrella de la columna Favorito), el panel de
+  // detalle si es la elegida y la versión que vigila live.js (el cambio es nuestro: no avisar de él)
+  function favoriteChanged(root, rel, on) {
+    var table = document.getElementById("file-table");
+    if (table && table.dataset.root === root) {
+      table.querySelectorAll("tr.file-row").forEach(function (row) {
+        if (row.dataset.rel !== rel) return;
+        row.dataset.fav = on ? "1" : "0";
+        var mark = row.querySelector("[data-fav-mark]");
+        if (mark) mark.hidden = !on;
+      });
+    }
+    var fav = document.getElementById("details-fav");
+    if (fav && fav.dataset.rel === rel) {
+      fav.classList.toggle("is-on", on);
+      fav.setAttribute("aria-pressed", on ? "true" : "false");
+      fav.querySelector("span").textContent = on ? t("Remove from favorites") : t("Add to favorites");
+    }
+    if (window.SW.live && window.SW.live.settle) window.SW.live.settle();
+  }
 
   // ------------------------------------------------------------------ explorador: selección y detalle
 
@@ -92,7 +107,9 @@
     open: document.getElementById("details-open"),
     download: document.getElementById("details-download"),
     fav: document.getElementById("details-fav"),
-    thumb: document.getElementById("details-thumb")
+    thumb: document.getElementById("details-thumb"),
+    byLabel: document.getElementById("details-by-label"),
+    by: document.getElementById("details-by")
   };
   var actions = {};
 
@@ -142,6 +159,12 @@
       details.kind.textContent = r.dataset.kind;
       details.size.textContent = r.dataset.size;
       details.mtime.textContent = r.dataset.mtime;
+      if (details.by) {                                   // «Subido por Ana García» (la fecha, al pasar por encima)
+        details.byLabel.hidden = details.by.hidden = !r.dataset.by;
+        details.byLabel.textContent = r.dataset.byLabel || "";
+        details.by.textContent = r.dataset.by || "";
+        details.by.title = r.dataset.byWhen || "";
+      }
       details.icon.querySelector("use").setAttribute("href", isDir(r) ? "#i-folder" : "#i-file");
       details.icon.setAttribute("class", "icon icon-xl " + (isDir(r) ? "folder-icon" : "file-icon"));
       showThumb(r.dataset.thumb || "");
@@ -173,13 +196,18 @@
     details.thumb.src = url;
   }
 
-  // Favoritos desde el panel de detalle: se marca o se quita y se recarga (el panel izquierdo cambia)
+  // Favoritos desde el panel de detalle: se marca o se quita sin recargar (lo elegido sigue elegido); la lista de
+  // favoritos de la izquierda se renueva sola (#fav-block)
   if (details.fav) {
     scope.on(details.fav, "click", function () {
-      var body = new URLSearchParams({ root: details.fav.dataset.root, path: details.fav.dataset.rel || "" });
+      var root = details.fav.dataset.root, rel = details.fav.dataset.rel || "";
+      var body = new URLSearchParams({ root: root, path: rel });
       window.SW.fetch(details.fav.dataset.favUrl, { method: "POST", body: body }).then(function (res) {
         if (!res.ok) throw new Error(String(res.status));
-        if (window.SW.nav) window.SW.nav.reload(); else window.location.reload();
+        return res.json();
+      }).then(function (data) {
+        favoriteChanged(root, rel, !!data.favorite);
+        return window.SW.swapParts("#fav-block");
       }).catch(function () { window.SW.error(t("Network error.")); });
     });
   }

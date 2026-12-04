@@ -21,8 +21,8 @@ const path = require("path");
 const vscode = require("vscode");
 
 const {
-  ConnectError, desktopMethods, exchange, methodPin, parseCallback, redeemDesktop, secureServer, sessionScopes,
-  startRequest,
+  ConnectError, desktopMethods, exchange, methodPin, parseCallback, parseSyncLink, redeemDesktop, secureServer,
+  sessionScopes, startRequest,
 } = require("./connect");
 const { DavClient, DavError } = require("./dav");
 const { DEFAULT_EXCLUDES, excluder, ignorePatterns } = require("./glob");
@@ -252,6 +252,10 @@ function handleUri(uri) {
     connectFromLink(uri.query);
     return;
   }
+  if (uri.path === "/sync") {
+    syncFromLink(uri.query);
+    return;
+  }
   if (uri.path !== "/auth") return;
   const { code, state, error } = parseCallback(uri.query);
   const pending = signIns.get(state);
@@ -451,6 +455,19 @@ async function connectFromLink(query) {
     return existing;
   }
   return addServerCommand(url);
+}
+
+/**
+ * «Sincronizar con VS Code» desde el explorador de la web: vscode://storageweb.storageweb-sync/sync?server=…&folder=…
+ * Si el servidor no está añadido, se añade (con su confirmación); luego, como «Sincronizar con una carpeta local»: se
+ * elige la carpeta del equipo. @param {string} query
+ */
+async function syncFromLink(query) {
+  const link = parseSyncLink(query);
+  const url = link && normalizeUrl(link.server);
+  if (!link || !url) return;
+  const profile = store.list().find((p) => p.url === url) || await addServerCommand(url);
+  if (profile) await syncWithLocalCommand({ profile, path: link.folder });
 }
 
 /** @param {string} [prefill] la dirección ya puesta (desde un enlace de StorageWeb), para confirmarla */

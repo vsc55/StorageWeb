@@ -5,7 +5,7 @@
 <div class="trash-explorer">
   <aside class="trash-side" aria-label="{{ _('Folders') }}">
     {% for f in folders %}
-    <a class="trash-side-item{% if explore_folder == f.key %} is-on{% endif %}" href="{{ url_for('trash.index', view='explorer', folder=f.key) }}"
+    <a class="trash-side-item{% if explore_folder == f.key %} is-on{% endif %}" href="{{ url_for('trash.index', view='explorer', folder=f.key, q=query or None, **dated.args) }}"
        {% if explore_folder == f.key %}aria-current="page"{% endif %}>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.key.startswith('home:') else 'share' }}"></use></svg>
       <span class="trash-side-name">{{ f.label }}</span><span class="muted small">{{ f.count }}</span>
@@ -16,11 +16,11 @@
   </aside>
 
   <section class="trash-center" aria-label="{{ _('Contents') }}">
-    {# La cabecera: la ruta (el botón Columnas va en la barra de la página: data-tools) #}
+    {# La cabecera: la ruta y, a la derecha, Recargar (tables.js lo pone en #trash-tools: data-tools) #}
     <div class="trash-center-head">
     <nav class="breadcrumbs" aria-label="{{ _('Path') }}">
       {% set folder_label = (folders|selectattr('key', 'equalto', explore_folder)|first).label if explore_folder else '' %}
-      {% if current %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder) }}">{{ folder_label }}</a>
+      {% if current %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, q=query or None, **dated.args) }}">{{ folder_label }}</a>
         <span class="sep" aria-hidden="true">/</span>
         {% if crumbs %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=current.uid) }}">{{ current.name }}</a>{% else %}<strong aria-current="page">{{ current.name }}</strong>{% endif %}
         {% for c in crumbs %}<span class="sep" aria-hidden="true">/</span>
@@ -28,16 +28,16 @@
         {% endfor %}
       {% else %}<strong aria-current="page">{{ folder_label }}</strong>{% endif %}
     </nav>
+    <div id="trash-tools" class="trash-tools"></div>
     </div>
-    {# Las columnas de la Lista están, ocultas de serie (data-hidden); el botón Columnas, en la barra de la página #}
+    {# Nombre, tipo, tamaño y cuándo: dónde estaba, quién lo borró y cuándo se elimina, en el panel de detalle (sin
+       el botón Columnas: no hay nada que enseñar u ocultar) #}
     <div class="table-scroll trash-scroll">
-    <table class="files small trash-pick" id="trash-pick" data-table="trash-explorer" data-tools="#trash-tools"
+    <table class="files small trash-pick" id="trash-pick" data-table="trash-explorer" data-no-columns data-tools="#trash-tools"
            data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
       <thead><tr><th{{ sort_attr('name', sort_keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', sort_keys) }}>{{ _("Type") }}</th>
         <th class="num"{{ sort_attr('size', sort_keys) }}>{{ _("Size") }}</th>
-        <th class="col-date"{{ sort_attr('deleted', sort_keys) }}>{{ _("Deleted") }}</th>
-        <th data-hidden{{ sort_attr('where', sort_keys) }}>{{ _("Where it was") }}</th><th data-hidden{{ sort_attr('by', sort_keys) }}>{{ _("Deleted by") }}</th>
-        {% if keep_days %}<th data-hidden{{ sort_attr('deleted', sort_keys) }}>{{ _("Deleted for good") }}</th>{% endif %}</tr></thead>
+        <th class="col-date"{{ sort_attr('deleted', sort_keys) }}>{{ _("Deleted") }}</th></tr></thead>
       <tbody>
         {% include "_trash_pick_rows.html" %}
       </tbody>

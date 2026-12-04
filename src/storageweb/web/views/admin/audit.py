@@ -10,7 +10,7 @@ from ...forms import choice, page_of, per_page
 from .... import audit_levels
 from .... import changes
 from ....core import maintenance, people
-from ....db.repositories import audit
+from ....core import audit
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
 from ...guards import admin_required, audit_event

@@ -73,3 +73,9 @@ def clear_offenses(conn: Connection, ip: str | None = None, before_iso: str | No
     elif before_iso is not None:
         conn.execute("DELETE FROM ip_offenses WHERE ts < ?", (before_iso,))
     conn.commit()
+
+
+def count_bans_in_force(conn: Connection) -> int:
+    """Cuántos bloqueos siguen en vigor (sin fecha de fin o con ella por delante)."""
+    return conn.execute("SELECT COUNT(*) FROM ip_rules WHERE kind = 'ban' AND (expires_at IS NULL OR expires_at > ?)",
+                        (now_iso(),)).fetchone()[0]

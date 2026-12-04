@@ -4,7 +4,7 @@ from __future__ import annotations
 import sys
 
 from .. import i18n, providers
-from ..db.repositories import audit
+from ..core import audit
 from ..core import groups as group_core, people
 from ..i18n import _, _l
 from ..core.accounts import stores_password

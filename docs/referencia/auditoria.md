@@ -152,6 +152,8 @@ ecurso`) |
 | `branding_login_image_updated` | `info` | Imagen propia del inicio de sesión subida | Fichero |
 | `branding_login_image_removed` | `info` | Imagen propia del inicio de sesión quitada (vuelve la de serie) |  |
 | `settings_field_reset` | `info` | Un ajuste vuelve a su valor predeterminado (*Restablecer*) | Ruta del ajuste |
+| `browse_layout_reset` | `info` | Un administrador devuelve el explorador de una persona (o de todas) a lo de serie, desde *Sistema → Archivos → Explorador* | La persona; para todas, sin persona y `all=<cuántas>` |
+| `browse_layout_changed` | `info` | Un administrador cambia el explorador de una persona (columnas, su orden, anchos, panel de detalles) desde *Sistema → Archivos → Explorador* | La persona; `browse=<columnas, en orden>`, ` details=off` si plegó el panel y ` widths=<cuántos anchos propios>` |
 | `settings_reset` | `critical` | Ajustes web descartados (web o `settings-reset`) | |
 | `system_report` | `info` | Informe de *Sistema → Información* descargado (versión, máquina, base de datos, carpetas y componentes; sin secretos) | Formato: `txt` o `json` |
 | `dependencies_checked` | `info` | Comprobadas las bibliotecas instaladas contra PyPI, npm y OSV.dev (*Seguridad → Vulnerabilidades*: el botón *Comprobar ahora* o la comprobación automática, con *usuario* `system`; sale a internet) | `packages=N vulnerable=N advisories=N behind=N`, y `error=…` si OSV.dev no contestó |
@@ -159,6 +161,7 @@ ecurso`) |
 | `download` | `info` (`debug` en el visor) | Archivo descargado | Por la unidad de red, `webdav`; abierto en el visor, `view`; la extensión de VS Code desde el Inicio, `vscode-extension:<fichero>.vsix` (sin objetivo) |
 | `link_created` | `info` | Se creó un enlace para compartir (*Compartir enlace* en el explorador); *target* `carpeta:/ruta` | Tipo (`download` o `upload`), días, `password` y `max=N` si los tiene |
 | `link_revoked` | `info` | Se quitó un enlace: su dueño (*Mi perfil → Enlaces*) o un administrador (*Acceso → Enlaces para compartir*). No se borra: deja de funcionar y conserva su historial | `owner=<dueño>` |
+| `link_changed` | `info` | Se cambió un enlace activo desde la columna *Compartido* del explorador (su dueño o un administrador): cuánto dura, la contraseña, el límite de descargas o el mensaje; *target* `carpeta:/ruta` | Días (`Nd`), `password` o `no-password`, `max=N` |
 | `link_download` | `info` | Alguien descargó con un enlace (sin cuenta: sin usuario) | `link=<inicio del identificador> owner=<dueño>`, y `zip` si fue una carpeta entera |
 | `link_upload` | `info` | Alguien subió un archivo a un buzón (enlace de subida) | `link=… owner=…` y el tamaño en bytes |
 | `link_password_failed` | `warning` | Contraseña equivocada al abrir un enlace (cuenta en el limitador de intentos y como infracción de la IP) | `link=… owner=…` |

@@ -44,21 +44,11 @@
       .catch(function () { delete row.dataset.loading; SW.error(t("Network error.")); });
   }
 
-  // Se cargan solas al verlas (al bajar); sin IntersectionObserver, al pulsarlas
-  var seen = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) {
-      if (!en.isIntersecting) return;
-      seen.unobserve(en.target);
-      loadMore(en.target);
-    });
-  }, { rootMargin: "300px" }) : null;
-
-  if (seen) SW.onLeave(function () { seen.disconnect(); });
-  // Cada «Mostrar más», venga de donde venga (la página, buscar, desplegar, otro trozo, recargar las filas)
+  // Se cargan solas al verlas (al bajar; SW.nearView); sin IntersectionObserver, al pulsarlas. Cada «Mostrar más»,
+  // venga de donde venga (la página, buscar, desplegar, otro trozo, recargar las filas)
   SW.component("tr.trash-more", function (row, scope) {
-    if (!seen) return;
-    seen.observe(row);
-    scope.later(function () { seen.unobserve(row); });
+    var watching = SW.nearView(row, function () { loadMore(row); });
+    scope.later(watching.stop);
   });
 
   SW.pageOn(document, "click", function (e) {
@@ -69,9 +59,10 @@
   });
 
   // ------------------------------------------------------------------ Lista: buscar (en el servidor)
+  // La Lista y el Explorador (lo de una carpeta; dentro de una carpeta borrada, Buscar o Intro vuelven a la carpeta)
   SW.component("#trash-search", function (search, scope) {
-    var table = document.getElementById("trash-table");
-    if (!table) return;
+    var table = document.getElementById("trash-table") || document.getElementById("trash-pick");
+    if (!table || new URL(window.location.href).searchParams.get("item")) return;
     var timer = null;
     var asked = 0;            // las respuestas que llegan tarde (de una búsqueda anterior) no pisan la última
     scope.on(search, "input", function () {
@@ -412,7 +403,7 @@
     fit();
     if ("ResizeObserver" in window) {
       var watch = new ResizeObserver(function () { fit(); });
-      Array.prototype.forEach.call(page.querySelectorAll(".trash-head, .trash-bar, #trash-bulk"), function (n) {
+      Array.prototype.forEach.call(page.querySelectorAll(".list-head, .filter-bar, .trash-over, #trash-bulk"), function (n) {
         watch.observe(n);
       });
       scope.later(function () { watch.disconnect(); });

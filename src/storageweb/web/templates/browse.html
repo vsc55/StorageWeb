@@ -3,13 +3,18 @@
 {% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
 {% block title %}{{ root.label }}{% if rel %} / {{ rel }}{% endif %} · {{ app_name }}{% endblock %}
 
-{% macro sort_th(key, label, cls="") -%}
+{# Una cabecera: ordenar por ella (en el servidor), su ancho (data-width; el borde se arrastra; data-default, el de
+   serie de este servidor: solo se guarda el que es distinto) y, salvo Nombre, arrastrarla a otro sitio
+   (static/js/files/columns.js) #}
+{% macro sort_th(key, label, cls="", width=0, movable=True, default=0) -%}
 {% set active = sort == key %}
 {% set next_order = 'desc' if active and not descending else 'asc' %}
-<th class="{{ cls }}" scope="col" aria-sort="{{ ('descending' if descending else 'ascending') if active else 'none' }}">
-  <a class="sort-link" href="{{ url_for('files.browse', root=root.name, sub=rel, sort=key, order=next_order) }}">
+<th class="{{ cls }}" scope="col" data-col="{{ key }}"{% if width %} data-width="{{ width }}"{% endif %}{% if default %} data-default="{{ default }}"{% endif %}{% if movable %} draggable="true"{% endif %}
+    aria-sort="{{ ('descending' if descending else 'ascending') if active else 'none' }}">
+  <a class="sort-link" href="{{ url_for('files.browse', root=root.name, sub=rel, sort=key, order=next_order) }}" draggable="false">
     {{ label }}{% if active %}<span aria-hidden="true">{{ ' ↓' if descending else ' ↑' }}</span>{% endif %}
   </a>
+  <span class="col-resize" aria-hidden="true"></span>
 </th>
 {%- endmacro %}
 
@@ -22,9 +27,11 @@
 {% set can_delete = 'delete' in perms %}
 {% set location_label = root.label ~ ((' / ' ~ rel) if rel else '') %}
 
-<div class="explorer">
+<div class="explorer{% if not layout.details %} details-off{% endif %}">
   {# ---------------------------------------------------------------- árbol de carpetas #}
   <aside class="tree" id="tree" data-keep-scroll="always" aria-label="{{ _('Folders') }}">
+    {# Los favoritos: un bloque que siempre está (vacío sin ninguno) para renovarlo sin recargar (app.js: SW.swapParts) #}
+    <div id="fav-block">
     {% if favorites %}
     <h2 class="panel-title">{{ _("Favorites") }}</h2>
     <ul class="tree-list fav-list" id="fav-list">
@@ -47,6 +54,7 @@
       {% endfor %}
     </ul>
     {% endif %}
+    </div>
     <h2 class="panel-title">{{ _("Locations") }}</h2>
     <ul class="tree-list">
       {% for r in roots %}
@@ -99,6 +107,30 @@
       {# Volver a pedir lo de la carpeta sin recargar la web (softnav.js); sin JavaScript, un enlace a ella #}
       <a class="btn btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload this folder') }}"
          aria-label="{{ _('Reload this folder') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg></a>
+      {# Columnas: cuáles se ven (y volver a las de serie); el orden y el ancho, en la propia tabla (arrastrar la
+         cabecera o su borde), como en el Explorador de Windows; el clic derecho en una cabecera abre esta lista. Se
+         guarda en la cuenta (files.layout_save, static/js/files/columns.js) #}
+      <details class="popover table-columns browse-columns" id="browse-columns">
+        <summary class="btn btn-icon" title="{{ _('Columns') }}" aria-label="{{ _('Columns') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg></summary>
+        <div class="popover-body table-columns-body">
+          <p class="muted small">{{ _("Choose the columns you see. To change their order, drag a header; to change its width, drag its edge.") }}</p>
+          <ul class="browse-columns-list" data-url="{{ url_for('files.layout_save') }}">
+            {% for c in layout.columns %}
+            <li data-col="{{ c.key }}" data-width="{{ c.width }}" data-default="{{ c.default_width }}">
+              <label class="check"><input type="checkbox"{% if c.visible %} checked{% endif %}{% if c.keep %} disabled title="{{ _('Always shown') }}"{% endif %}> {{ c.label }}</label>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-small btn-ghost" data-layout-widths{% if not layout.custom_widths %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Reset the widths") }}</button>
+          <button type="button" class="btn btn-small btn-ghost" data-layout-reset{% if not layout.custom %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Restore the default columns") }}</button>
+        </div>
+      </details>
+      {# El panel de detalles de la derecha, plegado o no (se guarda igual) #}
+      <button type="button" class="btn btn-icon details-toggle" data-details-toggle aria-controls="details"
+              aria-pressed="{{ 'true' if layout.details else 'false' }}" title="{{ _('Details panel') }}" aria-label="{{ _('Details panel') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg></button>
+      {# Abre la extensión de VS Code para sincronizar esta carpeta con una del equipo (handleUri /sync) #}
+      {% if vscode_sync %}<a class="btn btn-icon" href="{{ vscode_sync }}" title="{{ _('Synchronize this folder with VS Code') }}"
+         aria-label="{{ _('Synchronize this folder with VS Code') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg></a>{% endif %}
       <div class="toolbar-spacer"></div>
       <form class="filter-form" method="get" action="{{ url_for('files.search') }}" role="search">
         <label class="filter">
@@ -170,15 +202,18 @@
     {# Lo que se desplaza de la lista (la tabla, su pie y la zona de soltar): la barra de herramientas se queda arriba #}
     <div class="listing-scroll" id="listing-scroll" data-keep-scroll="page">
     <div class="table-scroll">
-      <table class="files" id="file-table" data-plain data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
+      {# data-plain: lo suyo (orden en el servidor, filas por trozos); las columnas visibles, en el orden y con el ancho
+         de cada persona (core/files.browse_layout) #}
+      <table class="files" id="file-table" data-plain data-live-merge data-layout-rev="{{ layout.rev }}" data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else '1' }}"{% endif %}{% if can_forever %} data-forever="1"{% endif %}
              data-zip="{{ url_for('files.zip_selection') }}">
         <thead>
           <tr>
             <th class="col-check" scope="col"><input type="checkbox" id="select-all" aria-label="{{ _('Select all') }}"></th>
-            {{ sort_th("name", _("Name")) }}
-            {{ sort_th("size", _("Size"), "num") }}
-            {{ sort_th("mtime", _("Modified"), "col-date") }}
+            {#- Nombre es una columna más: va donde la persona la ponga (siempre se ve) #}
+            {% for c in layout.columns if c.visible %}{{ sort_th(c.key, c.label, c.cls, c.width, default=c.default_width) }}{% endfor %}
+            {# La columna de sacrificio: sin título, se queda con lo que sobra (estrechar una columna no mueve las demás) #}
+            <th class="col-filler" aria-hidden="true"></th>
             <th class="row-actions" scope="col"><span class="sr-only">{{ _("Actions") }}</span></th>
           </tr>
         </thead>
@@ -187,8 +222,8 @@
           {% if not rows %}
           {# Vacía: con su dibujo y lo que se puede hacer (con filtro, solo el texto). Es una fila: lo que llegue sin
              recargar (subir, listing.js) la quita #}
-          <tr class="row-empty">{% if listing.query %}<td></td><td colspan="4" class="muted empty">{{ _("No items match the filter.") }}</td>
-          {%- else %}<td colspan="5">{{ empty_state('folder', _("This folder is empty"),
+          <tr class="row-empty">{% if listing.query %}<td></td><td colspan="{{ columns|length + 2 }}" class="muted empty">{{ _("No items match the filter.") }}</td>
+          {%- else %}<td colspan="{{ columns|length + 3 }}">{{ empty_state('folder', _("This folder is empty"),
               _("Drag files or folders here, or use «Upload files».") if can_upload else _("There is nothing here yet.")) }}</td>{% endif %}</tr>
           {% endif %}
         </tbody>
@@ -248,6 +283,8 @@
         <dt>{{ _("Type") }}</dt><dd id="details-kind"></dd>
         <dt>{{ _("Size") }}</dt><dd id="details-size"></dd>
         <dt>{{ _("Modified") }}</dt><dd id="details-mtime"></dd>
+        {# Quién lo subió, editó o creó (desde StorageWeb: la auditoría); sin dato, no sale #}
+        <dt id="details-by-label" hidden></dt><dd id="details-by" hidden></dd>
         <dt>{{ _("Location") }}</dt><dd>{{ location_label }}</dd>
       </dl>
       <div class="details-actions">
@@ -298,6 +335,9 @@
 {% if 'upload' in perms %}<script src="{{ url_for('static', filename='js/files/upload.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/files/transfer.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/listing.js') }}"></script>
+<script src="{{ url_for('static', filename='js/files/columns.js') }}"></script>
+<script src="{{ url_for('static', filename='js/files/link-list.js') }}"></script>
+<script src="{{ url_for('static', filename='js/files/live-merge.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/thumbs.js') }}"></script>
 {% if share %}<script type="application/json" id="share-config">{{ share|tojson }}</script>
 <script src="{{ url_for('static', filename='js/files/share.js') }}"></script>{% endif %}{% endblock %}

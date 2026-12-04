@@ -668,6 +668,9 @@
         var inList = items.indexOf(el.value) >= 0;
         el.checked = el.getAttribute("data-item-in") === "unchecked" ? !inList : inList;
       });
+    } else if (controls.every(function (el) { return el.type === "radio"; })) {
+      // Un grupo de opciones (el tema, el color, la imagen de la entrada): se marca la del valor de serie
+      controls.forEach(function (el) { el.checked = el.value === String(value === null ? "" : value); });
     } else {
       controls.forEach(function (el) {
         if (el.type === "checkbox") el.checked = Boolean(value);

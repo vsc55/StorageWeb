@@ -32,8 +32,12 @@ def config(keys, scan: tuple[str, str] | None = None) -> dict | None:
 
 
 def folder(root: dict, rel: str) -> dict | None:
-    """Una carpeta del explorador."""
-    return config([changes.folder_key(root["backend"], rel)], scan=(root["name"], rel))
+    """Una carpeta del explorador: sus archivos y lo de alrededor (enlaces de todos; lo suyo: favoritos y, en la
+    carpeta personal, sus enlaces: changes.around) y cómo se ve (sus columnas, que puede cambiar la administración, y
+    lo de serie)."""
+    return config([changes.folder_key(root["backend"], rel), changes.around(root["name"], rel),
+                   changes.around(root["name"], rel, g.user["id"]), changes.layout_of(g.user["id"]),
+                   changes.BROWSE_DEFAULTS], scan=(root["name"], rel))
 
 
 @bp.get("/changes")
