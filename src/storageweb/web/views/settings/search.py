@@ -42,17 +42,20 @@ def context(cfg: dict) -> dict:
     for place, root in roots.items():
         got = per_place.get(place, {"folders": 0, "pending": 0, "files": 0, "text": 0, "text_pending": 0})
         done = got["folders"] - got["pending"]
-        folders, listed = folders + got["folders"], listed + done
+        listed_all = got["folders"] > 0 and got["pending"] == 0     # lo que dice index.ready, sin otra consulta
         keeps = index.text_indexed(cfg, root)
+        to_read = got["text"] + got["text_pending"]
+        folders, listed = folders + got["folders"], listed + done
         if keeps:
-            texts, text_total = texts + got["text"], text_total + got["text"] + got["text_pending"]
+            texts, text_total = texts + got["text"], text_total + to_read
+        # El texto: sin nada que leer, todo leído (si ya se miraron sus carpetas)
+        text_percent = (_percent(got["text"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
         loc_uid = root.get("location") or ""
         places.append({"label": _place_label(root), "remote": bool(loc_uid), "files": format_number(got["files"]),
                        "percent": _percent(done, got["folders"]), "started": bool(got["folders"]),
-                       # Listado entero al menos una vez (lo que dice index.ready), del recuento de arriba: sin otra
-                       # consulta por cada carpeta
-                       "ready": got["folders"] > 0 and got["pending"] == 0, "keeps_text": keeps,
-                       "text_percent": _percent(got["text"], got["text"] + got["text_pending"]) if keeps else None,
+                       "ready": listed_all, "keeps_text": keeps, "text_percent": text_percent,
+                       # Lista del todo: sus carpetas miradas y, si guarda el texto, todo él leído
+                       "complete": listed_all and (not keeps or got["text_pending"] == 0),
                        "mode": _mode(cfg, root),
                        "edit": url_for("locations.edit", uid=loc_uid) if loc_uid else None})
     places.sort(key=lambda p: (p["remote"], p["label"].lower()))
@@ -62,8 +65,9 @@ def context(cfg: dict) -> dict:
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
     return {
         "index": {"stats": stats, "n": {k: format_number(v) for k, v in stats.items() if isinstance(v, int)},
-                  "percent": _percent(listed, folders), "text_percent": _percent(texts, text_total),
-                  "places": places, "ready": sum(1 for p in places if p["ready"]), "off": off,
+                  # Lo indexado: carpetas miradas y textos leídos (de lo que guarda el texto), juntos
+                  "percent": _percent(listed + texts, folders + text_total),
+                  "places": places, "ready": sum(1 for p in places if p["complete"]), "off": off,
                   "last": duration_since(stats["last"]) if stats["last"] else "",
                   "pdf": finder.content.pdf_available(), "task_minutes": task.interval(cfg) if task else 0,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone

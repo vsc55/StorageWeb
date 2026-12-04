@@ -31,7 +31,7 @@ Para que no falte nada:
 
 ## Índice
 
-El estado del índice: el **% indexado** (las carpetas ya miradas de todas las que se buscan) con su barra, cuántos archivos tiene, cuántos con su texto y cuándo se miró la última carpeta. **Detalles** lo despliega por cada carpeta compartida, personal o de una ubicación: su % mirado (mientras no llega al 100 %, en ella se busca en el momento), el % de su texto leído (o *no se guarda*) y qué se busca en ella, con el enlace a la ficha de la ubicación para cambiarlo.
+El estado del índice: el **% indexado** (las carpetas ya miradas y, donde se guarda el texto, los textos ya leídos, de todo lo que se busca) con su barra y cuántas carpetas están listas del todo, cuántos archivos tiene, cuántos con su texto y cuándo se miró la última carpeta. **Detalles** lo despliega por cada carpeta compartida, personal o de una ubicación: su % mirado (mientras no llega al 100 %, en ella se busca en el momento), el % de su texto leído (o *no se guarda*) y qué se busca en ella, con el enlace a la ficha de la ubicación para cambiarlo.
 
 - **Actualizar ahora** pasa la tarea entera, en segundo plano (la ventana de progreso de siempre).
 - **Vaciar** lo borra (pide confirmación; auditoría `search_index_cleared`). No se pierde nada: se vuelve a rellenar poco a poco y, mientras, se busca en el momento.
