@@ -83,6 +83,7 @@ nav:
       - Tu Inicio: uso/inicio.md
       - Entrar y tu cuenta: uso/cuenta.md
       - Trabajar con archivos: uso/archivos.md
+      - Buscar: uso/buscar.md
       - Compartir con un enlace: uso/compartir.md
       - La papelera: uso/papelera.md
       - Unidad de red (WebDAV): uso/unidad-de-red.md
@@ -123,6 +124,7 @@ nav:
           - Almacenamiento y ubicaciones: administracion/sistema/ubicaciones.md
           - Carpetas del servidor: administracion/sistema/carpetas-del-servidor.md
           - Archivos: administracion/sistema/archivos.md
+          - Buscador: administracion/sistema/buscador.md
           - Papelera: administracion/sistema/papelera.md
           - Copias de seguridad: administracion/sistema/copias.md
           - Mantenimiento: administracion/sistema/mantenimiento.md

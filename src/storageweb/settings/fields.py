@@ -174,19 +174,47 @@ FIELDS: dict[str, Field] = {
     "storage.search_max_results": Field(
         doc="La búsqueda por nombre (web y API) para al llegar a tantos resultados (de 10 a 5000) y lo dice.",
         label=_l("Search: at most (results)"),
-        page="files",
+        page="search",
         words="buscar búsqueda resultados límite search results limit"),
     "storage.search_seconds": Field(
         doc=("Segundos como mucho que dura una búsqueda por nombre (de 1 a 120); al cumplirlos para y enseña lo que "
              "lleva. En almacenamiento remoto recorrer carpetas es lento: súbelo si hace falta."),
         label=_l("Search: at most (seconds)"),
-        page="files",
+        page="search",
         words="buscar búsqueda tiempo segundos lenta search time seconds"),
     "storage.search_max_folders": Field(
         doc="Carpetas como mucho que recorre una búsqueda por nombre (de 100 a 1 000 000).",
         label=_l("Search: at most (folders looked at)"),
-        page="files",
+        page="search",
         words="buscar búsqueda carpetas recorrer límite search folders"),
+    "storage.search_engine": Field(
+        doc=("Cómo busca la página Buscar: `live` (de serie) = en el momento, recorriendo las carpetas (siempre al "
+             "día, más lento en carpetas grandes o remotas); `index` = en un índice de la base de datos, mucho más "
+             "rápido. El índice lo rellena la tarea de mantenimiento *Índice de búsqueda* poco a poco, y lo que "
+             "cambia por StorageWeb se repasa enseguida; lo cambiado directamente en el disco se ve en la vuelta "
+             "siguiente. Lo que aún no está indexado se busca en el momento."),
+        label=_l("Search engine"),
+        page="search",
+        words="buscar motor índice indexar base de datos rápido search engine index fast"),
+    "storage.search_index_content": Field(
+        doc=("El índice guarda también el texto de dentro de los archivos (donde se busca por contenido): buscar por "
+             "contenido es inmediato, pero la base de datos crece. Apagado, el contenido se lee en el momento."),
+        label=_l("The index also keeps the text inside the files"),
+        page="search",
+        words="índice contenido texto guardar tamaño base de datos index content text"),
+    "storage.search_content": Field(
+        doc=("La página Buscar puede buscar también dentro de los archivos: texto, código, Word, Excel, PowerPoint, "
+             "OpenDocument y, con el extra `[search]` (`pypdf`), PDF. Se lee en el momento, sin índice. En el disco "
+             "del servidor, siempre; en una ubicación externa, solo si su ficha lo permite (*Buscar dentro de sus "
+             "archivos*), porque leer un archivo es descargarlo."),
+        label=_l("Search inside the files too"),
+        page="search",
+        words="buscar contenido dentro texto pdf word excel search content inside full text"),
+    "storage.search_content_max_mb": Field(
+        doc="Los archivos más grandes que esto (en MB, de 1 a 200) se buscan solo por el nombre.",
+        label=_l("Search inside files of at most (MB)"),
+        page="search",
+        words="buscar contenido tamaño máximo grande search content size limit"),
     "storage.upload_stale_hours": Field(
         doc=("Horas sin actividad tras las que se descarta una subida por partes a medias (de 1 a 720): hasta entonces "
              "se puede reanudar; después se borra su `.part`."),
@@ -318,6 +346,13 @@ FIELDS: dict[str, Field] = {
             "Se ve en la lista de ubicaciones.", page="locations"),
     "storage.locations[].type": Field(doc="Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo).",
                                       page="locations"),
+    "storage.locations[].search": Field(
+        doc=("Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en "
+             "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
+             "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste)."),
+        label=_l("What the search looks at"),
+        page="locations",
+        words="buscar contenido dentro nombres índice descargar search content names index"),
     "storage.locations[].quota_exempt": Field(
         doc="Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus "
             "cuotas). Por defecto, `false`.", page="locations"),

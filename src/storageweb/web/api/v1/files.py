@@ -13,7 +13,7 @@ Recursos (``{root}``: ``home`` o una carpeta compartida; ``{path}``: la ruta den
     POST   /api/v1/transfers                        mover o copiar varios ({action, items, destination})
     GET    /api/v1/zip/{root}/{path}                una carpeta en ZIP
     POST   /api/v1/zip                              varios elementos en un ZIP ({items})
-    GET    /api/v1/search?q=…[&root=…&path=…]       buscar por nombre
+    GET    /api/v1/search?q=…[&match=any&inside=1&root=…&path=…]   buscar (la consulta de la página Buscar)
     POST   /api/v1/uploads                          empezar una subida por partes ({name, size, root, path})
     GET    /api/v1/uploads/{upload_id}              cuánto ha llegado (para reanudar)
     PUT    /api/v1/uploads/{upload_id}              enviar una parte (Content-Range)
@@ -29,7 +29,8 @@ web/api/openapi.yaml y docs/uso/api.md.
 from flask import abort, g, request, url_for
 
 from .... import patterns
-from ....core import backends, files as files_core, quota, storage, trash
+from ....clock import zone_of
+from ....core import backends, files as files_core, finder, quota, storage, trash
 from ....core.security import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
@@ -88,13 +89,17 @@ def search():
     query = request.args.get("q", "").strip()
     if not query:
         abort(400, description=_("«q» is required."))
-    places = [(r, "") for r in storage.available_roots(g.user, cfg)]
+    # La consulta como en la página Buscar (palabras del nombre, ext:, tamaño:, modificado:, contenido:…, con
+    # match=any e inside=1); root (y path) acota, como siempre. Sin la papelera
+    found = finder.parse(query, match=request.args.get("match", "all"),
+                         inside=request.args.get("inside", "") in ("1", "true"), zone=zone_of(cfg))
+    places, _missing = finder.resolve_places(cfg, found, storage.available_roots(g.user, cfg))
     if request.args.get("root"):
         r = _root(request.args["root"])
         places = [(r, _rel(request.args.get("path", "")))]
     st = cfg["storage"]
-    result = files_core.search(cfg, places, query, limit=st["search_max_results"], seconds=st["search_seconds"],
-                               max_folders=st["search_max_folders"])
+    result = finder.search(cfg, places, found, limit=st["search_max_results"], seconds=st["search_seconds"],
+                           max_folders=st["search_max_folders"], conn=get_db())
     audit_path("search", places[0][0] if len(places) == 1 else {"name": "*"},
                places[0][1] if len(places) == 1 else "", f"{query} ({len(result.items)}) api")
     return {"query": query, "truncated": result.truncated, "items": [

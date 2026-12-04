@@ -32,7 +32,7 @@ from ....clock import now_iso
 SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
             "clients", "ips",
             "sessions", "network",
-            "sharing", "server_folders", "files", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
+            "sharing", "server_folders", "files", "search", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
@@ -46,8 +46,10 @@ SECTION_DESCRIPTIONS = {
                   "files. Who can create them is the permission «Share with links» of the role."),
     "server_folders": _l("Which folders of the server disk can hold shared and personal folders, and the only ones "
                          "that Browse shows on it."),
-    "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads, "
-                "keeping open pages up to date and the search."),
+    "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
+                "and keeping open pages up to date."),
+    "search": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
+                 "(much faster); its limits, what is read inside the files and the state of the index."),
     "audit_settings": _l("How long the audit log is kept, from which level events are recorded and sending them to "
                          "a SIEM or syslog."),
     "monitoring": _l("Metrics for Prometheus: who can read them and how."),
@@ -181,11 +183,21 @@ def _files() -> dict:
                                  _("Keep open pages up to date (every … seconds)")),
         "live_scan_seconds": form_int("live_scan_seconds", "storage.live_scan_seconds",
                                       _("Look for changes made outside StorageWeb (every … seconds)")),
+    }}
+
+
+def _search() -> dict:
+    return {"storage": {
+        "search_engine": request.form.get("search_engine", "").strip(),
+        "search_index_content": checked("search_index_content"),
         "search_max_results": form_int("search_max_results", "storage.search_max_results",
                                        _("Search: at most (results)")),
         "search_seconds": form_int("search_seconds", "storage.search_seconds", _("Search: at most (seconds)")),
         "search_max_folders": form_int("search_max_folders", "storage.search_max_folders",
                                        _("Search: at most (folders looked at)")),
+        "search_content": checked("search_content"),
+        "search_content_max_mb": form_int("search_content_max_mb", "storage.search_content_max_mb",
+                                          _("Search inside files of at most (MB)")),
     }}
 
 
@@ -307,7 +319,7 @@ def _monitoring() -> dict:
     }}
 
 
-PARSERS = {"general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files,
+PARSERS = {"general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
@@ -447,6 +459,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "vulnerabilities":
         from .security_status import vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
+    if section == "search":
+        from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(search_context(cfg))
     if section == "general":
         from .general import context as general_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(general_context(cfg))      # las muestras de sus tres tarjetas: idiomas, hora de la zona, próxima tarea

@@ -21,7 +21,7 @@ Siempre se instalan.
 
 ## Extras opcionales
 
-Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`. Cada uno se carga solo al usar lo que lo necesita.
+Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `search`. Cada uno se carga solo al usar lo que lo necesita.
 
 ### `s3`
 
@@ -53,6 +53,12 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 |---|---|---|---|
 | [Pillow](https://pypi.org/project/Pillow/) | Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban). **Sin ella:** no hay miniaturas: se ve el icono del tipo de archivo. | `>=11` | 13.0.0 |
 
+### `search`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
+
 ## Desarrollo, documentación y construcción
 
 Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y lo que construye el paquete (`[build-system]`).
@@ -62,6 +68,7 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [pytest](https://pypi.org/project/pytest/) | Los tests. | `>=8,<10` | 9.2.0 |
 | [pyyaml](https://pypi.org/project/pyyaml/) | Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs. | `>=6` | 6.0.4 |
 | [Pillow](https://pypi.org/project/Pillow/) | Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban). **Sin ella:** no hay miniaturas: se ve el icono del tipo de archivo. | `>=11` | 13.0.0 |
+| [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.2 |
 | [mkdocs-redirects](https://pypi.org/project/mkdocs-redirects/) | Las direcciones antiguas de las páginas movidas de esta documentación. | `>=1.2,<2` | 1.2.3 |

@@ -89,12 +89,18 @@
        {% if request.blueprint == 'home' %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span class="rail-label">{{ _("Home") }}</span>
     </a>
-    {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' %}
+    {% set on_search = (request.endpoint or '').startswith('files.search') %}
+    {% set on_files = request.blueprint == 'files' and request.endpoint != 'files.recent' and not on_search %}
     <a class="rail-item{% if on_files %} active{% endif %}" href="{{ url_for('files.resume') }}"
        {% if on_files %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg><span class="rail-label">{{ _("Files") }}</span>
     </a>
-    {# Con sección propia: lo último abierto y la papelera (si se puede ver: trash.can_see) #}
+    {# Con sección propia: buscar (en todas las carpetas y en la papelera), lo último abierto y la papelera (si se
+       puede ver: trash.can_see) #}
+    <a class="rail-item{% if on_search %} active{% endif %}" href="{{ url_for('files.search') }}"
+       {% if on_search %}aria-current="page"{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="rail-label">{{ _("Search") }}</span>
+    </a>
     <a class="rail-item{% if request.endpoint == 'files.recent' %} active{% endif %}" href="{{ url_for('files.recent') }}"
        {% if request.endpoint == 'files.recent' %}aria-current="page"{% endif %}>
       <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span class="rail-label">{{ _("Recent") }}</span>

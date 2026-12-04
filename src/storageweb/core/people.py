@@ -84,9 +84,10 @@ def ui(user, key: str):
     return data.get(key) if isinstance(data, dict) else None
 
 
-def set_ui(conn, user, key: str, value) -> None:
-    """Guarda ``value`` (ya validado; ``None``: volver a lo de serie) como lo elegido para ``key``; las demás
-    claves quedan como estaban (se vuelve a leer la fila: dos pestañas no se pisan otras claves)."""
+def update_ui(conn, user, key: str, change):
+    """Cambia lo elegido para ``key`` con ``change(lo de ahora) → lo nuevo`` (``None``: volver a lo de serie) leyendo
+    la fila una sola vez: las demás claves quedan como estaban (dos pestañas no se pisan otras claves) y lo de ahora
+    es lo guardado, no lo de cuando empezó la petición. Devuelve lo nuevo."""
     fresh = repo.get_by_id(conn, user["id"])
     try:
         data = json.loads(fresh["ui"]) if fresh is not None and fresh["ui"] else {}
@@ -94,11 +95,20 @@ def set_ui(conn, user, key: str, value) -> None:
         data = {}
     if not isinstance(data, dict):
         data = {}
+    value = change(data.get(key))
     if value is None:
         data.pop(key, None)
     else:
         data[key] = value
     repo.update(conn, user["id"], ui=json.dumps(data, separators=(",", ":")) if data else None)
+    return value
+
+
+def set_ui(conn, user, key: str, value) -> None:
+    """Guarda ``value`` (ya validado; ``None``: volver a lo de serie) como lo elegido para ``key`` (:func:`update_ui`)."""
+    update_ui(conn, user, key, lambda _now: value)
+
+
 rename = repo.rename
 delete = repo.delete
 touch_login = repo.touch_login

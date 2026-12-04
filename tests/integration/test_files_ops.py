@@ -143,7 +143,7 @@ def test_zip_of_many_files_streams_in_parts(setup):
 def test_search_by_name_everywhere_without_accents(setup):
     _app, client, _token, _home, shared, _ro = setup
     (shared / "Año fiscal").mkdir()
-    html = client.get("/search?q=ano").get_data(as_text=True)
+    html = client.get("/search?q=ano&now=1").get_data(as_text=True)    # sin JavaScript: en el momento
     assert "año.txt" in html and "Año fiscal" in html and "Equipo" in html
     data = client.get("/search?q=AÑO", headers={"Accept": "application/json"}).get_json()
     assert {(i["root"], i["path"]) for i in data["items"]} == {("home", "Informes/2026/año.txt"), ("equipo", "Año fiscal")}
@@ -158,7 +158,7 @@ def test_search_words_scope_and_hidden(setup):
     assert [i["path"] for i in get(q="txt", root="home", path="Informes")["items"]] == ["Informes/2026/año.txt"]
     assert get(q="basura")["items"] == [] and get(q="oculto")["items"] == []                # ocultos, como en la web
     assert client.get("/search?q=x&root=home&path=../..").status_code == 404
-    assert "Buscar archivos" in client.get("/search").get_data(as_text=True)
+    assert "Cómo buscar" in client.get("/search").get_data(as_text=True)
 
 
 def test_search_stops_at_the_limits(setup):
@@ -171,10 +171,11 @@ def test_search_stops_at_the_limits(setup):
         from storageweb.db.repositories import users
         from storageweb.web.context import get_db
         roots = storage.available_roots(users.get_by_username(get_db(), "ana"), settings())
-        result = files_core.search(settings(), [(r, "") for r in roots], "dato", limit=10)
-        assert len(result.items) == 10 and result.truncated
-        result = files_core.search(settings(), [(r, "") for r in roots], "dato", max_folders=1)
-        assert result.truncated
+        from storageweb.core import finder
+        result = finder.search(settings(), [(r, "") for r in roots], finder.parse("dato"), limit=10)
+        assert len(result.items) == 10 and result.truncated and result.reason == "limit"
+        result = finder.search(settings(), [(r, "") for r in roots], finder.parse("dato"), max_folders=1)
+        assert result.truncated and result.reason == "folders"
 
 
 # --------------------------------------------------------------------------- espacio

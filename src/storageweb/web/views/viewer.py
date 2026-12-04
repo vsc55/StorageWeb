@@ -6,7 +6,6 @@ importa al final. Los ayudantes comunes del explorador (la raíz, los permisos, 
 """
 from __future__ import annotations
 
-from datetime import datetime
 from urllib.parse import unquote, urlsplit
 
 from flask import (Response, abort, current_app, flash, make_response, redirect, render_template, request, send_file,
@@ -15,7 +14,7 @@ from markupsafe import Markup, escape
 
 from ... import patterns
 from ...core import backends, markdown, preview, quota, storage, thumbnails
-from ...i18n import _, format_datetime, format_size
+from ...i18n import _, format_size
 from ..context import settings
 from ..downloads import SANDBOX, etag, send_entry
 from ..guards import login_required, transfer_guard
@@ -176,7 +175,7 @@ def view(root, sub):
             "view.html", root=r, rel=rel, name=name, parent=backends.parent_rel(rel),
             crumbs=storage.breadcrumbs(backends.parent_rel(rel)), kind=kind, media=kind,
             ext=preview.extension(name), size=format_size(entry.size),
-            mtime=format_datetime(datetime.fromtimestamp(entry.mtime)) if entry.mtime else "",
+            mtime=storage.mtime_text(entry.mtime),
             content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
             inline_url=url_for("files.inline", root=r["name"], sub=rel))
@@ -215,7 +214,7 @@ def view(root, sub):
     return render_template(
         "view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
         ext=preview.extension(name), size=format_size(entry.size),
-        mtime=format_datetime(datetime.fromtimestamp(entry.mtime)) if entry.mtime else "",
+        mtime=storage.mtime_text(entry.mtime),
         content=content, source=source, lines=lines, lines_html=lines_html,
         html=Markup(rendered.html) if rendered else None,   # seguro: lo genera core/markdown (todo escapado)
         toc=rendered.toc if rendered else [],

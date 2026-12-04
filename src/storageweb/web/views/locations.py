@@ -407,6 +407,7 @@ def _search_locations(terms, conn, cfg):
 
 def _common_labels() -> dict:
     return {"label": _("Label"), "description": _("Description"), "quota_exempt": _("Does not count for the quota"),
+            "search": _("What the search looks at"),
             "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when free space falls below")}
 
 
@@ -447,7 +448,7 @@ def field_info():
     value, default = loc.get(option), blank.get(option)
     # La ubicación entera, como iría en config.json: lo que tiene valor (los secretos, cifrados; los vacíos, fuera)
     keep = ["uid", "label", "description", "type", *(o.name for o in schema.options), "quota_exempt",
-            "low_space_percent"]
+            "search", "low_space_percent"]
     if schema.windows_option:
         keep.append("windows_server")
     item = {}

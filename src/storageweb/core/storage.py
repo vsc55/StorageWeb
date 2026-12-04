@@ -5,7 +5,7 @@ trabaja con rutas relativas a la raíz y no sabe dónde están los archivos.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -350,8 +350,10 @@ def check_visible_name(cfg: dict, rel: str) -> None:
 
 
 def mtime_text(ts: float) -> str:
-    """La fecha de modificación de un archivo como la enseña el explorador (y *Recientes*, igual)."""
-    return format_datetime(datetime.fromtimestamp(ts)) if ts else ""
+    """La fecha de modificación de un archivo como la enseña el explorador (y *Recientes*, el visor, Buscar…): el
+    instante en UTC, que :func:`~storageweb.i18n.format_datetime` pasa a la zona horaria de StorageWeb (sin zona, se
+    tomaba la hora local como UTC y, en Madrid, salía una hora más tarde)."""
+    return format_datetime(datetime.fromtimestamp(ts, timezone.utc)) if ts else ""
 
 
 def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",

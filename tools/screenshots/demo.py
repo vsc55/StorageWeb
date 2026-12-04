@@ -858,7 +858,10 @@ def plan(uids: dict) -> list[dict]:
         {"file": "uso/seleccion.webp", "path": "/f/home/", "as": "ana.garcia",
          "js": f"({select})(['Presupuesto 2026.xlsx', 'Notas reunión dirección.docx', 'Plan de proyecto.md'])"},
         {"file": "uso/compartida.webp", "path": "/f/proyectos/", "as": "ana.garcia"},
-        {"file": "uso/buscar.webp", "path": "/search?q=presupuesto", "as": "ana.garcia"},
+        # Buscar: los resultados llegan en segundo plano; con el panel de filtros abierto y el primero elegido
+        {"file": "uso/buscar.webp", "path": "/search?q=presupuesto&inside=1", "as": "ana.garcia", "height": 860,
+         "js": "setTimeout(function(){var b=document.querySelector('[data-finder-facets]');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();"
+               "var r=document.querySelector('tr.finder-row[data-trash=\"0\"]');if(r)r.click();},2500)", "wait": 5000},
         {"file": "uso/recientes.webp", "path": "/recent", "as": "ana.garcia"},
         {"file": "uso/visor-markdown.webp", "path": "/view/home/Plan%20de%20proyecto.md", "as": "ana.garcia",
          "wait": 2500},   # el diagrama se dibuja en su marco
@@ -941,7 +944,11 @@ def plan(uids: dict) -> list[dict]:
                "?.click()", "wait": 600},
         {"file": "uso/perfil-notificaciones.webp", "path": "/profile/notifications", "as": "ana.garcia",
          "height": 1150},
-        {"file": "admin/marca.webp", "path": "/admin/settings/general", "as": "ana.garcia"},
+        {"file": "admin/general.webp", "path": "/admin/settings/general", "as": "ana.garcia"},
+        {"file": "admin/marca.webp", "path": "/admin/settings/appearance", "as": "ana.garcia"},
+        {"file": "admin/apariencia-explorador.webp", "path": "/admin/settings/appearance", "as": "ana.garcia",
+         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Explorador'))"
+               "?.click()", "wait": 600},
         {"file": "admin/ubicaciones.webp", "path": "/admin/storage/", "as": "ana.garcia"},
         {"file": "admin/papelera.webp", "path": "/admin/settings/trash", "as": "ana.garcia",
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Lo que hay'))"

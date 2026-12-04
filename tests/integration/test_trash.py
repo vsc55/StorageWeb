@@ -10,7 +10,7 @@ import pytest
 from storageweb.core import quota, trash
 from storageweb.core.security import TRASH_DIR
 from storageweb.web.context import get_db, settings
-from tests.helpers import L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings
+from tests.helpers import L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings, visible
 
 SHARE = "equipo"
 
@@ -251,7 +251,7 @@ def test_the_trash_folder_cannot_be_reached(app, logged, home):
     assert up.status_code in (302, 400)
     assert client.post(f"/delete/home/{TRASH_DIR}", data={"_csrf": token}).status_code == 404
     assert client.post(f"/rename/home/{TRASH_DIR}", data={"_csrf": token, "name": "x"}).status_code == 404
-    found = client.get("/search?q=a.txt").get_data(as_text=True)
+    found = client.get("/search?q=a.txt&now=1").get_data(as_text=True)
     assert TRASH_DIR not in found and "/download/home/" not in found
     # El ZIP de toda la carpeta no la lleva
     (home / "b.txt").write_text("b")
@@ -338,7 +338,7 @@ def test_recent_marks_what_is_in_the_trash(app, logged, home):
     client, token = logged
     (home / "informe.txt").write_text("x")
     client.get("/download/home/informe.txt")
-    assert "En la papelera" not in client.get("/recent").get_data(as_text=True)
+    assert "En la papelera" not in visible(client.get("/recent").get_data(as_text=True))
     _delete(client, token, "home", "informe.txt")
     page = client.get("/recent").get_data(as_text=True)
     assert "informe.txt" in page and "En la papelera" in page and "/restore" in page
@@ -349,7 +349,7 @@ def test_recent_marks_what_is_in_the_trash(app, logged, home):
     # Uno nuevo con el mismo nombre, después: sale normal
     (home / "informe.txt").write_text("nuevo")
     client.get("/download/home/informe.txt")
-    page = client.get("/recent").get_data(as_text=True)
+    page = visible(client.get("/recent").get_data(as_text=True))
     assert "informe.txt" in page and "En la papelera" not in page
 
 

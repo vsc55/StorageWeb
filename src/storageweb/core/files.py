@@ -9,7 +9,7 @@ import json
 import time
 import zipfile
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Iterator
 
 from .. import changes, patterns
@@ -492,6 +492,7 @@ def zip_name(items: list[tuple[dict, str]]) -> str:
 
 
 # --------------------------------------------------------------------------- buscar
+# (la página Buscar y la API: storageweb.core.finder)
 
 def filter_by_name(entries: list[dict], query: str) -> list[dict]:
     """Las entradas de un listado cuyo nombre contiene todas las palabras de ``query`` (como :func:`search`, sin
@@ -502,23 +503,6 @@ def filter_by_name(entries: list[dict], query: str) -> list[dict]:
     return [e for e in entries if all(w in fold(e["name"]) for w in words)]
 
 
-@dataclass
-class SearchResult:
-    items: list[dict] = field(default_factory=list)
-    truncated: bool = False      # se paró antes de recorrerlo todo (límite de resultados, tiempo o carpetas)
-    folders_scanned: int = 0
-
-
-def search(cfg: dict, places: list[tuple[dict, str]], query: str, *, limit: int = 200, seconds: float = 8.0,
-           max_folders: int = 20000) -> SearchResult:
-    """Archivos y carpetas cuyo nombre contiene todas las palabras de ``query`` (sin distinguir mayúsculas ni
-    tildes), bajo esos sitios: (carpeta de StorageWeb, ruta desde la que buscar; "" = toda). Se para al llegar a
-    ``limit`` resultados, ``seconds`` segundos o ``max_folders`` carpetas recorridas (en un almacenamiento remoto
-    cada carpeta es una petición)."""
-    words = [fold(w) for w in query.split() if w.strip()]
-    result = SearchResult()
-    if not words:
-        return result
     hidden = patterns.of(cfg)
     show_dot = cfg["storage"]["show_hidden"]
     deadline = time.monotonic() + seconds

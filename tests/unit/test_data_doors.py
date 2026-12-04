@@ -33,6 +33,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "recent": "core/recent.py",
     "maintenance_runs": "core/maintenance.py",
     "alert_snoozes": "core/alerts.py",
+    "search_index": "core/finder/index.py",
 }
 BELOW_CORE = ("db/", "settings/")             # donde viven los repositorios y la capa de debajo de core
 

@@ -13,6 +13,11 @@
 (function () {
   "use strict";
 
+  // Si ``url`` lleva a la página en la que ya se está (la misma ruta; la consulta y el ancla no cuentan)
+  function hereAlready(url) {
+    try { return new URL(url, location.href).pathname === location.pathname; } catch (e) { return false; }
+  }
+
   var SW = window.SW;
   var config = document.getElementById("jobs-config");
   if (!SW || !config) return;
@@ -287,7 +292,7 @@
         o.tasks.forEach(function (one) {
           var dt = SW.el("dt", "is-" + one.tone);
           dt.appendChild(SW.icon(one.tone === "ok" ? "check-circle" : "alert", "icon-sm"));
-          if (one.details && one.tone !== "ok") {     // lo que pide atención, con un enlace a donde verlo
+          if (one.details && one.tone !== "ok" && !hereAlready(one.details.url)) {   // lo que pide atención: a donde verlo
             var link = SW.el("a", "", one.label);
             link.href = one.details.url;
             link.title = t("See the detail in %(page)s", { page: one.details.label });
@@ -299,7 +304,9 @@
         p.report.appendChild(list);
       }
       o.notes.forEach(function (n) { p.report.appendChild(SW.el("p", "jm-note", n)); });
-      if (o.details) {
+      // «Ver el detalle en…»: no si ya se está en esa página (p. ej. «Actualizar ahora» en Sistema → Buscador); sí
+      // desde Mantenimiento, de donde se lanzan todas
+      if (o.details && !hereAlready(o.details.url)) {
         var more = SW.el("a", "jm-details", t("See the detail in %(page)s", { page: o.details.label }) + " →");
         more.href = o.details.url;
         p.report.appendChild(more);

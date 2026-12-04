@@ -181,10 +181,19 @@ DEFAULTS: dict = {
         "quota_enforce": True,
         # Desde qué porcentaje de la cuota se avisa (barra en ámbar, Resumen)
         "quota_warn_percent": 90,
-        # Búsqueda por nombre (/search, y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
+        # La página Buscar (y la API): para al llegar a tantos resultados, segundos o carpetas recorridas
         "search_max_results": 200,
         "search_seconds": 8,
         "search_max_folders": 20000,
+        # Buscar también dentro de los archivos (texto, Office, OpenDocument y PDF con pypdf), de hasta tantos MB; en
+        # las ubicaciones externas, solo en las que lo permiten (search_content en su ficha: leer es descargar)
+        "search_content": True,
+        "search_content_max_mb": 20,
+        # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
+        # (core/finder/index.py, la tarea search_index lo rellena; lo aún no indexado se busca en el momento)
+        "search_engine": "live",
+        # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
+        "search_index_content": True,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "upload_stale_hours": 24,
         # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió

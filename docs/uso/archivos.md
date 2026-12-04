@@ -6,7 +6,7 @@
 
 - **Barra de la izquierda:** [*Inicio*](inicio.md) (adonde llegas al entrar), *Archivos*, *Recientes*, *Papelera* (si puedes verla) y, si eres administrador, el *Resumen* y las zonas *Personas*, *Acceso*, *Seguridad* y *Sistema* (Ctrl+K busca en todas). Abajo, tus iniciales abren el menú de tu cuenta.
 - **Ubicaciones:** *Mi carpeta*, solo tuya, y las carpetas compartidas que te haya asignado el administrador. Las marcadas *(lectura)* solo permiten descargar. Bajo la ubicación abierta se ven la ruta actual y sus subcarpetas.
-- **Lista:** pulsa el nombre de una carpeta para entrar en ella, o el de un archivo para descargarlo. Pulsa el título de una columna para ordenar por ella; la segunda pulsación invierte el orden (las carpetas siguen arriba). El cuadro *Filtrar o buscar…* oculta lo que no coincide mientras escribes; con **Intro** busca en todas tus carpetas (ver *Buscar archivos*).
+- **Lista:** pulsa el nombre de una carpeta para entrar en ella, o el de un archivo para descargarlo. Pulsa el título de una columna para ordenar por ella; la segunda pulsación invierte el orden (las carpetas siguen arriba). El cuadro *Filtrar o buscar…* oculta lo que no coincide mientras escribes; con **Intro** busca en todas tus carpetas (ver [Buscar](buscar.md)).
 - **Columnas, como en el Explorador de Windows:** el botón **Columnas** de la barra (o el clic derecho sobre una cabecera) elige cuáles se ven: además de las de serie (*Tipo*, *Tamaño* y *Modificado*, salvo que la administración haya elegido otras), **quién lo subió** (o creó la carpeta) y **cuándo**, **quién lo editó** y **cuándo**, las **descargas**, si está **compartido** con enlaces, si es **favorito** y cuándo lo **usaste tú**. Para cambiar su **orden**, arrastra una cabecera a otro sitio (también *Nombre*, que siempre se ve); para su **ancho**, arrastra su borde derecho (con doble clic en el borde se ajusta a lo más largo de la columna; lo que sobra queda en un hueco al final, sin mover las demás). Se guarda en tu cuenta (lo ves igual en cualquier navegador); *Restablecer los anchos* vuelve a los de serie y *Volver a las columnas de serie* lo deshace todo. Si la administración cambia tu explorador (o lo de serie) mientras lo tienes abierto, se pone al día solo. Lo de quién y cuántas descargas sale de la auditoría: lo hecho desde StorageWeb (web, unidad de red, extensión, API) mientras se guarda; lo copiado directamente al disco del servidor no consta.
 - **Compartido:** el número de enlaces activos; al pulsarlo se abre la ventana de sus enlaces (su actividad, cambiarlos, su código QR…). Ver [Compartir con un enlace](compartir.md).
 - **VS Code:** el botón `<>` de la barra abre la [extensión de VS Code](vscode.md#sincronizar-una-carpeta) para sincronizar la carpeta que estás viendo con una de tu equipo (si el servidor no está añadido en VS Code, lo añade primero).
@@ -134,10 +134,6 @@ Nunca se sobrescribe nada: si en el destino ya hay algo con el mismo nombre, ese
 
 ## Buscar archivos
 
-Escribe en *Filtrar o buscar…*: mientras escribes, filtra la carpeta en la que estás. Pulsa **Intro** para buscar por nombre **en todas tus carpetas**. Da igual mayúsculas, minúsculas y tildes («ano» encuentra «Año 2026»), y con varias palabras busca los nombres que las contienen todas. Los resultados enlazan al archivo y a la carpeta donde está.
-
-![Resultados de buscar «presupuesto» en todas las carpetas](../img/uso/buscar.webp)
-
-Para no tardar demasiado, la búsqueda se para a los 200 resultados, a los 8 segundos o si recorre demasiadas carpetas (el administrador puede cambiar los tres límites) (sobre todo en almacenamiento remoto: S3, SMB…); entonces lo avisa y conviene afinar las palabras. Con un token de API, `GET /search?q=…` devuelve los resultados en JSON.
+Escribe en *Filtrar o buscar…*: mientras escribes, filtra la carpeta en la que estás. Pulsa **Intro** para buscar **en todas tus carpetas** (y en la papelera) en la página [Buscar](buscar.md), que también busca por extensión, tipo, tamaño, fecha y dentro de los archivos.
 
 En *Mi perfil → Espacio* ves lo mismo para tu carpeta personal.

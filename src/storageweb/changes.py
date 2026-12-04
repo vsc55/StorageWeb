@@ -88,11 +88,22 @@ def bump(*keys: str) -> None:
                 del _last[ident]
 
 
+_on_touch: list = []                 # quién más quiere saber de cada escritura (el índice de Buscar)
+
+
+def on_touch(fn) -> None:
+    """``fn(backend, rel)`` tras cada escritura de un almacenamiento (rápido y sin lanzar: va en la escritura)."""
+    if fn not in _on_touch:
+        _on_touch.append(fn)
+
+
 def touched(backend, rel: str) -> None:
     """Un backend ha escrito ``rel``: cambian su carpeta y él mismo (si es una carpeta abierta en alguna página)."""
     from .core.backends.base import parent_rel      # noqa: PLC0415 (los backends importan este módulo)
     try:
         bump(folder_key(backend, parent_rel(rel)), folder_key(backend, rel))
+        for fn in _on_touch:
+            fn(backend, rel)
     except Exception:  # noqa: BLE001 (avisar de un cambio nunca rompe la escritura)
         pass
 

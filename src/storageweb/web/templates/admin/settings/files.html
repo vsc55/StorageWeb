@@ -2,7 +2,7 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, tab with context %}
 {% block section %}
 {# Sistema → Archivos: cómo trata el servidor los archivos (lo más grande, lo que no existe para nadie, subidas a
-   medias, carpetas compartidas), las páginas al día y la búsqueda. Cómo se ven, en Apariencia #}
+   medias, carpetas compartidas) y las páginas al día. Cómo se ven, en Apariencia; cómo se busca, en Buscador #}
 {% set st = cfg.storage %}
 {{ form_start() }}
   <div class="js-tabs">
@@ -35,18 +35,6 @@
       <input{{ lock('storage.live_scan_seconds') }} type="number" name="live_scan_seconds" value="{{ st.live_scan_seconds }}" min="0" max="3600">
       <small class="muted">{{ _("Changes made directly on the server disk: the open folders on local disk are compared now and then. Not on remote locations (walking them often is expensive). 0 = never.") }}</small>
       {{ field_error('storage.live_scan_seconds') }}</label>
-  {% endcall %}
-  {% call tab(_("Search")) %}
-    <p class="muted small span2">{{ _("Searching by name walks the folders: it stops at whichever of these limits comes first and says so. On remote storage or very large folders, adjust them.") }}</p>
-    <label class="{{ err_class('storage.search_max_results') }}"><span class="label-row">{{ _("Search: at most (results)") }} {{ origin('storage.search_max_results') }}</span>
-      <input{{ lock('storage.search_max_results') }} type="number" name="search_max_results" value="{{ st.search_max_results }}" min="10" max="5000">
-      {{ field_error('storage.search_max_results') }}</label>
-    <label class="{{ err_class('storage.search_seconds') }}"><span class="label-row">{{ _("Search: at most (seconds)") }} {{ origin('storage.search_seconds') }}</span>
-      <input{{ lock('storage.search_seconds') }} type="number" name="search_seconds" value="{{ st.search_seconds }}" min="1" max="120">
-      {{ field_error('storage.search_seconds') }}</label>
-    <label class="{{ err_class('storage.search_max_folders') }}"><span class="label-row">{{ _("Search: at most (folders looked at)") }} {{ origin('storage.search_max_folders') }}</span>
-      <input{{ lock('storage.search_max_folders') }} type="number" name="search_max_folders" value="{{ st.search_max_folders }}" min="100" max="1000000">
-      {{ field_error('storage.search_max_folders') }}</label>
   {% endcall %}
   </div>
   {{ save_bar() }}

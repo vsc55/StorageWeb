@@ -56,7 +56,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Descargar un archivo](#download) | `GET /api/v1/content/{root}/{path}` | lectura | `download` |
 | [Una carpeta en ZIP](#zipFolder) | `GET /api/v1/zip/{root}/{path}` | lectura | `download` |
 | [Varios en un ZIP](#zipItems) | `POST /api/v1/zip` | lectura | `download` |
-| [Buscar por nombre](#search) | `GET /api/v1/search` | lectura | — |
+| [Buscar por nombre, tipo, tamaño, fecha o contenido](#search) | `GET /api/v1/search` | lectura | — |
 
 **Cambiar**
 
@@ -307,12 +307,15 @@ Cuerpo (`application/json`):
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
 | `404` | Alguno de los elementos no existe |
 
-### Buscar por nombre {#search}
+### Buscar por nombre, tipo, tamaño, fecha o contenido {#search}
 
 `GET /api/v1/search`
 
-Archivos y carpetas cuyo nombre contiene todas las palabras de `q`, sin distinguir mayúsculas ni tildes, en
-todas tus carpetas o solo bajo una (`root` y `path`). Se para al llegar a `storage.search_max_results`
+Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
+distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
+`tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
+OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
+solo bajo una (`root` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
 resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
 entonces `truncated` es `true`.
 
@@ -320,7 +323,9 @@ Token: **lectura**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `q` * | consulta | El texto a buscar |
+| `q` * | consulta | La consulta |
+| `match` | consulta | `any`: basta con que se cumpla un filtro |
+| `inside` | consulta | Las palabras |
 | `root` | consulta | Solo en esta carpeta de StorageWeb |
 | `path` | consulta | Y solo bajo esta ruta (con `root`) |
 

@@ -676,35 +676,7 @@ def zip_selection():
     return _zip_response(items)
 
 
-# --------------------------------------------------------------------------- buscar
-
-@bp.route("/search")
-@login_required
-def search():
-    """Buscar archivos y carpetas por nombre en todas mis carpetas (o solo bajo una: ``root`` + ``path``)."""
-    cfg = settings()
-    query = query_arg()
-    roots = storage.available_roots(g.user, cfg)
-    scope_root = request.args.get("root", "")
-    places = [(r, "") for r in roots]
-    scope = None
-    if scope_root:
-        r = _root(scope_root)
-        path = _rel(request.args.get("path", ""))
-        places, scope = [(r, path)], {"root": r, "path": path}
-    st = cfg["storage"]
-    result = (files_core.search(cfg, places, query, limit=st["search_max_results"], seconds=st["search_seconds"],
-                                max_folders=st["search_max_folders"]) if query else files_core.SearchResult())
-    if query:
-        _audit("search", scope["root"] if scope else {"name": "*"}, scope["path"] if scope else "",
-               f"{query} ({len(result.items)})")
-    if wants_json() or g.get("api_token") is not None:
-        return jsonify(query=query, truncated=result.truncated, items=[
-            _entry_json(i, root=i["root"]["name"], path=i["rel"]) for i in result.items])
-    perms = {r["name"]: _perms(r) for r in roots}
-    return render_template("search.html", query=query, result=result, scope=scope, perms=perms, viewable=_viewable,
-                           limit=st["search_max_results"])
-
-
 # El visor y el editor (files.view, files.edit…): mismas rutas de este blueprint, en su propio módulo
 from . import viewer  # noqa: E402,F401
+# La página Buscar (files.search, la búsqueda en segundo plano, el panel de un resultado)
+from . import finder  # noqa: E402,F401

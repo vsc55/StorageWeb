@@ -1,0 +1,127 @@
+"""Búsquedas en segundo plano: la página Buscar empieza una (:func:`create` + :func:`run` en un hilo) y pregunta cada
+poco qué lleva (:func:`poll`), así los resultados van saliendo mientras busca y se puede parar (:func:`cancel`).
+
+En la memoria del proceso, como los trabajos de archivos (:mod:`storageweb.core.jobs`): cada persona tiene como mucho
+:data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y lo terminado se guarda :data:`KEEP_SECONDS`."""
+from __future__ import annotations
+
+import logging
+import secrets
+import threading
+import time
+from dataclasses import dataclass, field
+
+from ...clock import zone_of
+from ...db.connection import connect
+from ...i18n import get_locale, reset_locale, reset_timezone, set_locale, set_timezone
+from . import engine
+from .query import Query
+
+_log = logging.getLogger(__name__)
+
+MAX_RUNNING = 2
+KEEP_SECONDS = 600
+RUNNING, DONE, FAILED = "running", "done", "failed"
+
+
+@dataclass
+class Run:
+    id: str
+    user_id: int
+    query: Query
+    state: str = RUNNING
+    items: list[dict] = field(default_factory=list)
+    folders: int = 0
+    files: int = 0
+    read: int = 0
+    current: str = ""
+    truncated: bool = False
+    reason: str = ""
+    cancel: bool = False
+    started: float = field(default_factory=time.monotonic)
+    ended: float = 0.0
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def seconds(self) -> float:
+        return (self.ended or time.monotonic()) - self.started
+
+    def since(self, after: int) -> list[dict]:
+        with self.lock:
+            return list(self.items[after:])
+
+
+_RUNS: dict[str, Run] = {}
+_LOCK = threading.Lock()
+
+
+def _forget_old() -> None:
+    now = time.monotonic()
+    for key in [k for k, r in _RUNS.items() if r.state != RUNNING and now - r.ended > KEEP_SECONDS]:
+        _RUNS.pop(key, None)
+
+
+def create(user, query: Query) -> Run:
+    """Reserva una búsqueda de ``user``; si ya tiene :data:`MAX_RUNNING` en marcha, para la más antigua."""
+    with _LOCK:
+        _forget_old()
+        mine = sorted((r for r in _RUNS.values() if r.user_id == user["id"] and r.state == RUNNING),
+                      key=lambda r: r.started)
+        for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
+            old.cancel = True
+        found = Run(id=secrets.token_urlsafe(12), user_id=user["id"], query=query)
+        _RUNS[found.id] = found
+        return found
+
+
+def get(user, run_id: str) -> Run | None:
+    with _LOCK:
+        found = _RUNS.get(run_id)
+    return found if found is not None and found.user_id == user["id"] else None
+
+
+def cancel(user, run_id: str) -> bool:
+    found = get(user, run_id)
+    if found is None:
+        return False
+    found.cancel = True
+    return True
+
+
+def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str]], *, limit: int, seconds: float,
+        max_folders: int, locale: str | None = None) -> Run:
+    """Hace la búsqueda reservada; lo que encuentra va a ``found.items`` según aparece. ``locale``: el idioma de quien
+    la empezó (un hilo nuevo empieza con el de serie)."""
+    token = set_locale(locale or get_locale())
+    zone = set_timezone(zone_of(cfg))
+    conn = connect(database)
+    try:
+        def on_hit(item):
+            with found.lock:
+                found.items.append(item)
+
+        def progress(result):
+            found.folders, found.files, found.read, found.current = (result.folders, result.files, result.read,
+                                                                    result.current)
+
+        trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.query, limit)) if user is not None else None
+        result = engine.search(cfg, places, found.query, limit=limit, seconds=seconds, max_folders=max_folders,
+                               trash_rows=trash_rows, on_hit=on_hit, progress=progress, stopped=lambda: found.cancel,
+                               conn=conn)
+        progress(result)
+        found.truncated, found.reason = result.truncated, result.reason
+        found.state = DONE
+    except Exception:  # noqa: BLE001 (un fallo inesperado no deja la búsqueda «en marcha» para siempre)
+        _log.exception("The search failed")
+        found.state = FAILED
+    finally:
+        found.current = ""
+        found.ended = time.monotonic()
+        conn.close()
+        reset_locale(token)
+        reset_timezone(zone)
+    return found
+
+
+def clear() -> None:
+    with _LOCK:
+        _RUNS.clear()

@@ -699,3 +699,47 @@ test("mi actividad: la línea de tiempo trae más al llegar abajo y el detalle s
   assert.equal(await page.evaluate("window.sinRecargar"), true, "sin recargar la página");
   noErrors(page);
 });
+
+test("buscar: los resultados llegan en segundo plano, el panel del resultado enseña la línea y los filtros cuentan", async () => {
+  await page.go(`${BASE}/search?q=${encodeURIComponent('contenido:negrita')}`);
+  // Busca dentro de notas.md («Texto con **negrita**.»): llega sola, sin recargar, con el trozo que coincide
+  await page.waitFor("document.querySelector('.finder-done') && document.querySelectorAll('tr.finder-row').length >= 1");
+  assert.match(await page.evaluate("document.querySelector('tr.finder-row .finder-snippet').textContent"), /negrita/);
+  // El panel del resultado: la línea con lo buscado, marcado; Cerrar lo quita
+  await page.evaluate("document.querySelector('tr.finder-row').click()");
+  await page.waitFor("document.querySelector('[data-finder-peek]:not([hidden]) .finder-line.is-hit mark')");
+  assert.equal(await page.evaluate("document.querySelector('.finder-line.is-hit mark').textContent.toLowerCase()"), "negrita");
+  await page.evaluate("document.querySelector('[data-finder-peek-close]').click()");
+  await page.waitFor("document.querySelector('[data-finder-peek]').hidden");
+  // El panel de filtros cuenta lo encontrado; marcar una casilla filtra lo que se ve al momento, sin volver a buscar
+  await page.evaluate("document.querySelector('[data-finder-facets]').click()");
+  await page.waitFor("document.querySelector('.finder-facet-item input')");
+  const visibleRows = () => page.evaluate("[...document.querySelectorAll('tr.finder-row')].filter((r) => !r.hidden).length");
+  const total = await visibleRows();
+  await page.evaluate("[...document.querySelectorAll('fieldset.finder-facet')].pop().querySelector('input').click()");
+  const marked = await page.evaluate("document.querySelectorAll('.finder-facet-item input:checked').length");
+  assert.equal(marked, 1);
+  assert.ok(await visibleRows() <= total);
+  await page.evaluate("document.querySelector('[data-facets-clear]').click()");
+  assert.equal(await visibleRows(), total, "Quitar las marcas lo enseña todo otra vez");
+  await page.evaluate("document.querySelector('[data-finder-facets]').click()");     // se recuerda: lo dejamos cerrado
+  // El historial: la búsqueda de antes está; la X la quita sin recargar
+  await page.evaluate("document.querySelector('[data-finder-history-pop] summary').click()");
+  await page.waitFor("document.querySelector('[data-finder-history-pop][open] [data-finder-history] li')");
+  const items = () => page.evaluate("document.querySelectorAll('[data-finder-history-pop] [data-finder-history] li').length");
+  const had = await items();
+  await page.evaluate("window.__misma = 1; document.querySelector('[data-finder-history-pop] form[data-finder-forget] button').click()");
+  await page.waitFor(`document.querySelectorAll('[data-finder-history-pop] li').length === ${had - 1}`);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
+  await page.evaluate("document.querySelector('[data-finder-history-pop]').open = false");
+  // Las condiciones: añadir una fila y quitarla
+  await page.evaluate("document.querySelector('[data-finder-advanced]').click()");
+  await page.waitFor("!document.getElementById('finder-advanced').hidden");
+  const conds = () => page.evaluate("document.querySelectorAll('.finder-cond').length");
+  const before = await conds();
+  await page.evaluate("document.querySelector('[data-finder-add-cond]').click()");
+  assert.equal(await conds(), before + 1);
+  await page.evaluate("[...document.querySelectorAll('[data-finder-remove]')].pop().click()");
+  assert.equal(await conds(), before);
+  noErrors(page);
+});

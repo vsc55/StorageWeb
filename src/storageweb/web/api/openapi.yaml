@@ -652,14 +652,19 @@ paths:
       operationId: search
       tags: [Consultar]
       x-scope: read
-      summary: Buscar por nombre
+      summary: Buscar por nombre, tipo, tamaño, fecha o contenido
       description: |
-        Archivos y carpetas cuyo nombre contiene todas las palabras de `q`, sin distinguir mayúsculas ni tildes, en
-        todas tus carpetas o solo bajo una (`root` y `path`). Se para al llegar a `storage.search_max_results`
+        Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
+        distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
+        `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
+        OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
+        solo bajo una (`root` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
         resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
-        - {name: q, in: query, required: true, schema: {type: string}, description: El texto a buscar}
+        - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
+        - {name: match, in: query, schema: {type: string, enum: [all, any]}, description: "`any`: basta con que se cumpla un filtro"}
+        - {name: inside, in: query, schema: {type: string, enum: ["1"]}, description: Las palabras, también dentro de los archivos}
         - {name: root, in: query, schema: {type: string}, description: Solo en esta carpeta de StorageWeb}
         - {name: path, in: query, schema: {type: string}, description: Y solo bajo esta ruta (con `root`)}
       responses:

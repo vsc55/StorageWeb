@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ_DIR = ROOT / "requirements"
 PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
-DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure")
+DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search")
 # Dónde tienen que valer: Windows (desarrollo), Linux (CI, Docker) y macOS (CI), con las versiones de Python que se
 # usan (CI y .venv 3.14, la imagen Docker 3.13, los trabajos de documentación, extensión y Release 3.12)
 PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"),
@@ -91,6 +91,8 @@ PURPOSE = {
                            "Las ubicaciones de Azure dicen que falta la biblioteca; lo demás funciona igual."),
     "pillow": ("Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban).",
                "No hay miniaturas: se ve el icono del tipo de archivo."),
+    "pypdf": ("Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban).",
+              "Los PDF se buscan solo por el nombre, el tamaño y la fecha."),
     "pytest": ("Los tests.", ""),
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
     "mkdocs": ("Construir esta documentación.", ""),

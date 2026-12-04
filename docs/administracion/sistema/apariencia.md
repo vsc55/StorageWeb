@@ -39,6 +39,8 @@ Nadie pisa lo de otro:
 - Si guardas mientras la persona tiene el explorador abierto, su pantalla se pone al día sola en unos segundos (lo mismo al cambiar lo de serie). Si en ese momento toca sus columnas con la página de antes, no se guarda: se le avisa y ve lo de ahora.
 - Si la persona cambia su explorador mientras lo tienes cargado, la pestaña se pone al día sola (o avisa, si estás a medias de algo) y *Recargar* trae lo que tiene ahora. Si aun así guardas cambios hechos sobre lo de antes, no se guardan: se avisa y queda lo suyo. Cada cambio queda en la auditoría (`browse_layout_changed`, `browse_layout_reset`).
 
+![Sistema → Apariencia → Explorador: lo de serie, con las columnas que se ven y las sin usar, y las personas con sus propios ajustes](../../img/admin/apariencia-explorador.webp)
+
 ## Carpetas
 
 En la pestaña **Carpetas**, cómo se ven las carpetas en el explorador:

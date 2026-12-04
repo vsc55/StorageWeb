@@ -103,7 +103,7 @@ def test_browser_links_to_the_viewer(app, logged, home):
     assert 'data-href="/view/home/docs/guia.md"' in page and 'data-view="/view/home/docs/guia.md"' in page
     assert 'data-download="/download/home/docs/guia.md"' in page
     assert 'data-href="/download/home/docs/datos.bin"' in page and 'data-view=""' in page   # no se ve: se descarga
-    found = client.get("/search?q=guia").get_data(as_text=True)
+    found = client.get("/search?q=guia&now=1").get_data(as_text=True)     # sin JavaScript: en el momento
     assert 'href="/view/home/docs/guia.md"' in found
 
 

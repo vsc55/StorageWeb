@@ -17,6 +17,8 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {{lang?: string, args?: string[]}} [options]
  */
 export async function launch(browser, options = {}) {
+  // Antes de crear el perfil temporal: con una ruta equivocada, el perfil se quedaba en la carpeta temporal
+  if (!existsSync(browser)) throw new Error(`No se encuentra el navegador: ${browser}`);
   const profile = mkdtempSync(path.join(tmpdir(), "storageweb-cdp-"));
   const args = [
     "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
@@ -34,6 +36,10 @@ export async function launch(browser, options = {}) {
     ...(options.args || []), "about:blank",
   ];
   const proc = spawn(browser, args, { stdio: "ignore" });
+  // Si no arranca (sin permiso, no es un ejecutable…): se dice por qué y el perfil se borra (close), en vez de que el
+  // proceso de Node se caiga con el error sin atender y deje el perfil
+  let failed = null;
+  proc.on("error", (err) => { failed = err; });
   let ws;
   const close = async () => {
     try { ws?.close(); } catch { /* ya cerrado */ }
@@ -47,7 +53,7 @@ export async function launch(browser, options = {}) {
     // que está entero
     let port = "";
     const file = path.join(profile, "DevToolsActivePort");
-    for (let i = 0; i < 200 && !port; i++) {
+    for (let i = 0; i < 200 && !port && !failed; i++) {
       if (existsSync(file)) {
         try {
           const [first, second] = readFileSync(file, "utf8").split("\n");
@@ -56,6 +62,7 @@ export async function launch(browser, options = {}) {
       }
       if (!port) await sleep(100);
     }
+    if (failed) throw new Error(`No arranca el navegador (${browser}): ${failed.message}`);
     if (!port) throw new Error("El navegador no abrió el puerto de depuración");
     const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page");
     ws = new WebSocket(target.webSocketDebuggerUrl);

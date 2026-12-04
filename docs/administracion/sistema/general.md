@@ -8,6 +8,8 @@ Son tres tarjetas, cada una con su muestra, que sigue a lo escrito antes de guar
 - **Idioma por defecto**: una tarjeta por idioma, con unos textos de la web en él.
 - **Zona horaria**: se busca por ciudad, país, nombre (`Europe/Madrid`) o diferencia con UTC (`+01`, `-05`), y cada zona sale con su diferencia y la hora de allí; al abrirlo sugiere la elegida, la del sistema (dejar el campo vacío), UTC y las del mismo país. Debajo, la hora de esa zona ahora, cómo se ven las fechas de la web, la próxima tarea de mantenimiento que va a una hora fija y que las exportaciones CSV van en UTC.
 
+![Sistema → General: el nombre con su muestra, el idioma por defecto y la zona horaria con la hora de allí](../../img/admin/general.webp)
+
 Cómo se ve la web (tema, logo, color, tablas y el explorador de serie), en [Apariencia](apariencia.md).
 
 Los ajustes de esta página también se pueden fijar en `config.json` o con variables de entorno (entonces salen bloqueados en la web): ver [Primera configuración](../../instalacion/configuracion.md) y la [lista de ajustes](../../referencia/configuracion.md).

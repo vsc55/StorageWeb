@@ -42,7 +42,11 @@ LOCATION_UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
+# Qué busca la página Buscar en cada ubicación externa (storage.locations[].search) y los motores (storage.search_engine)
+LOCATION_SEARCH = ("off", "names", "content")
+SEARCH_ENGINES = ("live", "index")
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
+                  "search_content_max_mb": (1, 200),
                   "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720),
                   "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 PREVIEW_MAX_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
@@ -245,6 +249,12 @@ def _locations(items) -> list[dict]:
         loc = schema.normalize(item, uid)
         # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
         loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
+        # Común a todos: qué busca en ella la página Buscar (off: nada; names: nombre, tamaño y fecha; content: también
+        # lo de dentro, que es descargar cada archivo: tráfico y coste)
+        loc["search"] = str(item.get("search") or "names").strip().lower()
+        if loc["search"] not in LOCATION_SEARCH:
+            raise ConfigError(_("Storage location %(name)s: search must be one of: %(values)s", name=repr(name),
+                                values=", ".join(LOCATION_SEARCH)), "storage.locations")
         # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
         loc["low_space_percent"] = checks.int_range(item.get("low_space_percent", 10), 0, 99,
                                                     _("Storage location %(name)s: warn with less free space than",
@@ -660,13 +670,17 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
         raise ConfigError(_("storage.home_location_template must contain {username}"),
                           "storage.home_location_template")
     storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
-    for key in ("create_home", "create_shares", "show_hidden"):
+    for key in ("create_home", "create_shares", "show_hidden", "search_content", "search_index_content"):
         storage[key] = bool(storage[key])
     storage["page_size"] = _positive_int(storage.get("page_size"), "storage.page_size")
     low, high = PAGE_SIZE_RANGE
     if not low <= storage["page_size"] <= high:
         raise ConfigError(_("storage.page_size must be between %(low)s and %(high)s", low=low, high=high),
                           "storage.page_size")
+    storage["search_engine"] = str(storage.get("search_engine") or "live").strip().lower()
+    if storage["search_engine"] not in SEARCH_ENGINES:
+        raise ConfigError(_("storage.search_engine must be one of: %(values)s", values=", ".join(SEARCH_ENGINES)),
+                          "storage.search_engine")
     storage["listing_mode"] = str(storage.get("listing_mode") or "scroll").strip().lower()
     if storage["listing_mode"] not in LISTING_MODES:
         raise ConfigError(_("storage.listing_mode must be one of: %(values)s", values=", ".join(LISTING_MODES)),

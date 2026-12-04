@@ -65,6 +65,19 @@
     <label class="check span2 loc-check"><input type="checkbox" name="quota_exempt" data-field="storage.locations[].quota_exempt" {% if loc.quota_exempt %}checked{% endif %}>
       <span>{{ _("Does not count for the quota") }} {{ fi('quota_exempt') }}
         <small class="muted">{{ _("Its folders have no quota (a bucket the provider already limits, a NAS with its own quotas) and their usage is not measured.") }}</small></span></label>
+    <fieldset class="span2 loc-search">
+      <legend class="label-row">{{ _("What the search looks at") }} {{ fi('search') }}</legend>
+      <div class="theme-cards" role="radiogroup">
+        {% for value, label, icon, note in [('off', _("Nothing"), 'ban', _("Its folders never appear in a search.")),
+                                            ('names', _("Names only"), 'file', _("Name, size and date: it only lists folders.")),
+                                            ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost)."))] %}
+        <label class="theme-card mode-card search-engine-card">
+          <input type="radio" name="search" value="{{ value }}" data-field="storage.locations[].search" {% if (loc.search or 'names') == value %}checked{% endif %}>
+          <span class="mode-card-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg> {{ label }}</b><small class="muted">{{ note }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
     {% if schema.windows_option %}
     <label class="check span2 loc-check"><input type="checkbox" name="windows_server" data-field="storage.locations[].windows_server" {% if loc.windows_server %}checked{% endif %}>
       <span>{{ _("The server is Windows") }} {{ fi('windows_server') }}

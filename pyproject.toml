@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "pyyaml>=6", "Pillow>=11"]
+dev = ["pytest>=8,<10", "pyyaml>=6", "Pillow>=11", "pypdf>=6"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "mkdocs-redirects>=1.2,<2", "pyyaml>=6"]
 # Almacenamiento externo nativo (docs/administracion/sistema/ubicaciones.md)
 s3 = ["boto3>=1.28"]
@@ -32,6 +32,8 @@ azure = ["azure-storage-blob>=12.19"]
 # FTP/FTPS y WebDAV no necesitan nada (biblioteca estándar)
 # Miniaturas de las imágenes en el explorador (preview.thumbnails)
 thumbnails = ["Pillow>=11"]
+# Buscar dentro de los PDF (la página Buscar; sin él, los PDF solo por el nombre)
+search = ["pypdf>=6"]
 
 [project.scripts]
 storageweb = "storageweb.cli:main"

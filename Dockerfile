@@ -9,7 +9,7 @@
 
 ARG PYTHON_VERSION=3.13
 # Las dependencias son las fijadas en requirements/app.txt (versión exacta y hashes; tools/deps.py): la aplicación y
-# los extras de la imagen (S3, SMB, SFTP y Azure: DOCKER_EXTRAS en tools/deps.py)
+# los extras de la imagen (S3, SMB, SFTP, Azure y los PDF en Buscar: DOCKER_EXTRAS en tools/deps.py)
 
 # --------------------------------------------------------------------------- build
 FROM python:${PYTHON_VERSION}-slim AS build

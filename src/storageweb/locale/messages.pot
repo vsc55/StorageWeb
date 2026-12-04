@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 21:40+0100\n"
+"POT-Creation-Date: 2026-12-05 00:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -828,10 +828,11 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/nav.py
+#: storageweb/core/activity.py storageweb/core/finder/query.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/templates/admin/settings/general.html storageweb/web/templates/base.html
+#: storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/search.html storageweb/web/templates/base.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Files"
 msgstr ""
@@ -845,6 +846,7 @@ msgid "Account and security"
 msgstr ""
 
 #: storageweb/core/activity.py storageweb/core/recent.py storageweb/web/templates/_date_filter.html
+#: storageweb/web/views/finder.py
 msgid "Today"
 msgstr ""
 
@@ -1467,6 +1469,15 @@ msgstr ""
 msgid "Too many pending authorizations. Try again in a few minutes."
 msgstr ""
 
+#: storageweb/core/diagnostics.py storageweb/core/thumbnails.py
+#: storageweb/web/templates/admin/settings/preview.html
+msgid "Thumbnails"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Search inside PDF files"
+msgstr ""
+
 #: storageweb/core/directory.py
 msgid "StorageWeb account"
 msgstr ""
@@ -1540,17 +1551,19 @@ msgstr ""
 msgid "«%(path)s» does not exist in %(folder)s."
 msgstr ""
 
-#: storageweb/core/files.py storageweb/web/js_messages.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/_views.html
+#: storageweb/core/files.py storageweb/core/finder/query.py storageweb/web/js_messages.py
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/trash_item.html
+#: storageweb/web/templates/search.html storageweb/web/templates/trash_item.html
 msgid "Type"
 msgstr ""
 
-#: storageweb/core/files.py storageweb/core/notify/render.py
-#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/locations/explore.html
+#: storageweb/core/files.py storageweb/core/finder/query.py storageweb/core/notify/render.py
+#: storageweb/web/js_messages.py storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/system.html
@@ -1560,9 +1573,9 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
-#: storageweb/core/files.py storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/browse.html storageweb/web/templates/search.html
-#: storageweb/web/templates/share.html
+#: storageweb/core/files.py storageweb/core/finder/query.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/locations/explore.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/search.html storageweb/web/templates/share.html
 msgid "Modified"
 msgstr ""
 
@@ -1594,8 +1607,9 @@ msgstr ""
 msgid "Used by you"
 msgstr ""
 
-#: storageweb/core/files.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/core/files.py storageweb/core/finder/query.py
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
+#: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/maintenance.html
@@ -1803,13 +1817,14 @@ msgstr ""
 msgid "your folders at hand"
 msgstr ""
 
-#: storageweb/core/home.py storageweb/settings/fields.py storageweb/web/nav.py
+#: storageweb/core/finder/query.py storageweb/core/home.py storageweb/settings/fields.py
+#: storageweb/web/js_messages.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/base.html
-#: storageweb/web/templates/trash.html storageweb/web/templates/trash_item.html
-#: storageweb/web/views/jobs.py storageweb/web/views/settings/general.py
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/search.html storageweb/web/templates/trash.html
+#: storageweb/web/templates/trash_item.html storageweb/web/views/jobs.py
+#: storageweb/web/views/settings/general.py storageweb/web/views/settings/maintenance.py
 msgid "Trash"
 msgstr ""
 
@@ -2043,8 +2058,8 @@ msgstr ""
 msgid "No downloads left"
 msgstr ""
 
-#: storageweb/core/links.py storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/_trash_list.html
+#: storageweb/core/links.py storageweb/web/templates/_search_rows.html
+#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 msgid "Deleted"
 msgstr ""
 
@@ -2066,8 +2081,9 @@ msgid "Right password"
 msgstr ""
 
 #: storageweb/core/links.py storageweb/core/permissions.py storageweb/web/templates/_file_rows.html
-#: storageweb/web/templates/admin/settings/backups.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/share.html storageweb/web/templates/view.html
+#: storageweb/web/templates/_search_peek.html storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/browse.html storageweb/web/templates/share.html
+#: storageweb/web/templates/view.html
 msgid "Download"
 msgstr ""
 
@@ -3393,10 +3409,6 @@ msgstr ""
 msgid "The image cannot be read."
 msgstr ""
 
-#: storageweb/core/thumbnails.py storageweb/web/templates/admin/settings/preview.html
-msgid "Thumbnails"
-msgstr ""
-
 #: storageweb/core/thumbnails.py
 msgid "Deletes old thumbnails when their cache is full."
 msgstr ""
@@ -3654,6 +3666,7 @@ msgstr ""
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/trash.html
@@ -3871,6 +3884,125 @@ msgstr ""
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr ""
 
+#: storageweb/core/finder/index.py
+msgid "Search index"
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid ""
+"Keeps the search index up to date: lists the folders bit by bit and reads the text of what is new"
+" or changed. Only with the index engine (System → Finder)."
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid "Folders looked at"
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid "Files added or updated"
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid "Files no longer there"
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid "Files whose text was read"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/js_messages.py storageweb/web/templates/search.html
+msgid "Extension"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "In"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/search.html
+msgid "Content"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Documents"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "Spreadsheets"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "Presentations"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "Images"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "Videos"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/view.html
+msgid "Audio"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "Compressed files"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/_mfa_setup.html
+#: storageweb/web/templates/admin/settings/_device_flow.html storageweb/web/templates/login_mfa.html
+#: storageweb/web/templates/view.html
+msgid "Code"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/admin/settings/search.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
+msgid "Folders"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid "«%(text)s»: which extension?"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid ""
+"«%(text)s»: unknown type. Use document, sheet, slides, image, video, audio, archive, code, folder"
+" or file."
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid "«%(text)s»: use papelera:yes, papelera:no or papelera:only."
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/_advisories.html
+msgid "included"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "not included"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+msgid "only"
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid "«%(text)s»: a size is written like 500KB, 10MB or 1.5GB."
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid "«%(text)s»: a date is written like <7d, >30d, today, 2026-11 or 2026-01..2026-03."
+msgstr ""
+
 #: storageweb/core/locations/__init__.py
 #, python-format
 msgid ""
@@ -3899,6 +4031,7 @@ msgid "Shared folder «%(name)s»"
 msgstr ""
 
 #: storageweb/core/locations/explorer.py storageweb/core/trash/listing.py
+#: storageweb/web/views/settings/search.py
 #, python-format
 msgid "Personal folder of %(name)s"
 msgstr ""
@@ -5755,19 +5888,32 @@ msgstr ""
 msgid "Warn from (percent of the quota)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
 msgid "Search: at most (results)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
 msgid "Search: at most (seconds)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
 msgid "Search: at most (folders looked at)"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Search engine"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "The index also keeps the text inside the files"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
+msgid "Search inside the files too"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
+msgid "Search inside files of at most (MB)"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
@@ -5844,6 +5990,11 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/storage.html storageweb/web/views/locations.py
 msgid "Storage locations"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/views/locations.py
+msgid "What the search looks at"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
@@ -6428,6 +6579,11 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "Storage location %(name)s: search must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "Storage location %(name)s: warn with less free space than"
 msgstr ""
 
@@ -6638,6 +6794,11 @@ msgstr ""
 #: storageweb/settings/loader.py
 #, python-format
 msgid "storage.page_size must be between %(low)s and %(high)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "storage.search_engine must be one of: %(values)s"
 msgstr ""
 
 #: storageweb/settings/loader.py
@@ -7723,7 +7884,7 @@ msgid "They do not match yet."
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/_search_peek.html storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -7741,6 +7902,7 @@ msgid "Update"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/views/settings/maintenance.py
 msgid "Never"
 msgstr ""
@@ -8159,9 +8321,9 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/search.html
-#: storageweb/web/templates/admin/settings/files.html storageweb/web/templates/admin/user_import.html
-#: storageweb/web/templates/base.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/search.html storageweb/web/templates/trash.html
+#: storageweb/web/templates/admin/user_import.html storageweb/web/templates/base.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
+#: storageweb/web/templates/trash.html
 msgid "Search"
 msgstr ""
 
@@ -8435,6 +8597,125 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Searching… %(num)s found"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(folders)s folders and %(files)s files looked at"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s read inside"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "now in %(where)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Stop"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The search failed."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s result"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s results"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(folders)s folders and %(files)s files looked at in %(seconds)s s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Only the first ones are shown: refine the search."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "It stopped because it was taking too long: refine it or search in one folder."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "It stopped after too many folders: refine it or search in one folder."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Stopped."
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/search.html
+msgid "Filters"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "among what was found"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/_field_info.html storageweb/web/templates/search.html
+msgid "Where"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Not in the trash"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_recent_macros.html
+#: storageweb/web/templates/_search_rows.html storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/templates/home.html
+msgid "In the trash"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(shown)s of %(total)s shown"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Clear the marks"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The filters appear as results come in."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Nothing to filter: nothing was found."
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/search.html
+msgid "Your searches will appear here."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "part of the name"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/search.html
+msgid "a word or a phrase"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "document, image…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Folder/subfolder"
+msgstr ""
+
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview.html
 #: storageweb/web/templates/base.html
 msgid "Overview"
@@ -8623,7 +8904,15 @@ msgid "Folders of the server disk that shared and personal folders can use"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Largest file, hidden for everyone, live updates and search"
+msgid "Largest file, hidden for everyone, unfinished uploads and live updates"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Finder"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "How the Search page searches: at the moment or with an index"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -9049,11 +9338,11 @@ msgid "Any date"
 msgstr ""
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/finder.py
 msgid "Last 7 days"
 msgstr ""
 
-#: storageweb/web/templates/_date_filter.html
+#: storageweb/web/templates/_date_filter.html storageweb/web/views/finder.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -9062,10 +9351,11 @@ msgid "Between dates…"
 msgstr ""
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/search.html
 msgid "From"
 msgstr ""
 
-#: storageweb/web/templates/_date_filter.html
+#: storageweb/web/templates/_date_filter.html storageweb/web/templates/search.html
 msgid "To"
 msgstr ""
 
@@ -9324,6 +9614,7 @@ msgstr ""
 
 #: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_links_macros.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/search.html
 msgid "Change"
 msgstr ""
 
@@ -9438,11 +9729,6 @@ msgstr ""
 msgid "Enter the code the app shows to finish:"
 msgstr ""
 
-#: storageweb/web/templates/_mfa_setup.html storageweb/web/templates/admin/settings/_device_flow.html
-#: storageweb/web/templates/login_mfa.html storageweb/web/templates/view.html
-msgid "Code"
-msgstr ""
-
 #: storageweb/web/templates/_mfa_setup.html
 msgid "Turn on"
 msgstr ""
@@ -9457,7 +9743,7 @@ msgid "Per page"
 msgstr ""
 
 #: storageweb/web/templates/_pager.html storageweb/web/templates/admin/locations/_status.html
-#: storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/search.html
 msgid "Apply"
 msgstr ""
 
@@ -9594,11 +9880,6 @@ msgid "Try another kind, another period or another search."
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/admin/settings/_field_info.html
-msgid "Where"
-msgstr ""
-
-#: storageweb/web/templates/_profile_activity.html
 #, python-format
 msgid "It is kept %(num)s day."
 msgid_plural "It is kept %(num)s days."
@@ -9609,7 +9890,7 @@ msgstr[1] ""
 msgid "Open the folder"
 msgstr ""
 
-#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/_search_peek.html
 msgid "See it in the trash"
 msgstr ""
 
@@ -9655,11 +9936,6 @@ msgstr ""
 msgid "Opened or downloaded"
 msgstr ""
 
-#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/templates/home.html
-msgid "In the trash"
-msgstr ""
-
 #: storageweb/web/templates/_recent_macros.html
 msgid "Changed after"
 msgstr ""
@@ -9690,6 +9966,30 @@ msgstr ""
 #, python-format
 msgid "Remove «%(name)s» from Recent"
 msgstr ""
+
+#: storageweb/web/templates/_search_peek.html
+#, python-format
+msgid "deleted %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/_search_peek.html storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/templates/admin/_user_import_rows.html
+#: storageweb/web/templates/admin/groups/_import_rows.html
+#: storageweb/web/templates/admin/overview/space.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/home.html storageweb/web/templates/share.html
+msgid "Open"
+msgstr ""
+
+#: storageweb/web/templates/_search_peek.html
+msgid "Go to the folder"
+msgstr ""
+
+#: storageweb/web/templates/_search_peek.html
+#, python-format
+msgid "%(num)d line with a match"
+msgid_plural "%(num)d lines with a match"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/_space.html
 #, python-format
@@ -9764,12 +10064,6 @@ msgid "Go back"
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html
-#: storageweb/web/templates/admin/settings/appearance.html
-#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-msgid "Folders"
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html
 #, python-format
 msgid "%(percent)s%% of its limit"
 msgstr ""
@@ -9811,13 +10105,6 @@ msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html
 msgid "Restore to another folder…"
-msgstr ""
-
-#: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/_user_import_rows.html
-#: storageweb/web/templates/admin/groups/_import_rows.html
-#: storageweb/web/templates/admin/overview/space.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/home.html storageweb/web/templates/share.html
-msgid "Open"
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/browse.html
@@ -9931,7 +10218,7 @@ msgstr ""
 msgid "A setting, an action, a user or a group…"
 msgstr ""
 
-#: storageweb/web/templates/base.html
+#: storageweb/web/templates/admin/settings/search.html storageweb/web/templates/base.html
 msgid "Results"
 msgstr ""
 
@@ -10311,7 +10598,7 @@ msgstr ""
 msgid "Customize"
 msgstr ""
 
-#: storageweb/web/templates/home.html storageweb/web/templates/search.html
+#: storageweb/web/templates/home.html
 msgid "Search in all my folders"
 msgstr ""
 
@@ -10706,7 +10993,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/link_activity.html storageweb/web/templates/search.html
 msgid "History"
 msgstr ""
 
@@ -11317,7 +11604,8 @@ msgid "Search in Recent…"
 msgstr ""
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/audit.html
-#: storageweb/web/templates/recent.html storageweb/web/templates/trash.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
+#: storageweb/web/templates/trash.html
 msgid "Clear"
 msgstr ""
 
@@ -11348,7 +11636,7 @@ msgstr[1] ""
 msgid "Less"
 msgstr ""
 
-#: storageweb/web/templates/recent.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 msgid "More"
 msgstr ""
 
@@ -11389,24 +11677,225 @@ msgid "Go to my files"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "Search files"
+msgid "any"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "Name contains"
+msgid "inside too"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "Part of the name (several words: all of them)"
+msgid "Remove from the history"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Clear the history"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid ""
+"In all your folders and in the trash, by name, type, size, date or what is inside. Upper and "
+"lower case and accents do not matter."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "What are you looking for?"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Part of the name… or ext:pdf size:>1MB content:invoice"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Search something first: the panel counts what is found by type, extension, size, date and folder."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Filters panel"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Conditions"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Remove this filter"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Not"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Match"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Extensions, separated by commas"
+msgstr ""
+
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/templates/admin/settings/server_folders.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/search.html
+msgid "Add"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Between"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "and"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
+#: storageweb/web/templates/search.html
+msgid "Unit"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "to"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Or a folder inside one (Folder/subfolder)"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Text inside the file"
 msgstr ""
 
 #: storageweb/web/templates/search.html
 #, python-format
-msgid "In %(where)s and its subfolders."
+msgid ""
+"Text, code, Word, Excel, PowerPoint and OpenDocument%(pdf)s. Bigger files and some remote places "
+"are searched by name only."
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "In all your folders. Upper and lower case and accents do not matter."
+msgid " and PDF"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Look for the words inside the files too"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Results that meet"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "all the filters"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "any filter"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Include what is in the trash"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Leave the trash out"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Only the trash"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+#, python-format
+msgid "There is no folder «%(name)s» among yours: nothing is searched there."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Find what meets"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "all"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "of these conditions"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Field"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Condition"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "is / contains"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "is not / does not contain"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/search.html
+msgid "Value"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Remove this condition"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid ""
+"Size: >1MB, <500KB or 1-5MB. Modified: <7d (last 7 days), >30d, today, 2026-11 or "
+"2026-01..2026-03. Where: Folder/subfolder. Type: document, sheet, slides, image, video, audio, "
+"archive, code, folder."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Add a condition"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Your recent searches"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "How to search"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "in the name (all of them; with «-» in front, without it)"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "extension, several with commas"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "document, sheet, slides, image, video, audio, archive, code, folder"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "bigger, smaller or between"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "less or more than some time ago, or a date"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "a folder (and what is inside)"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "text inside the file"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "yes (default), no or only"
 msgstr ""
 
 #: storageweb/web/templates/search.html
@@ -11417,21 +11906,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/search.html
-#, python-format
-msgid "Only the first %(num)d are shown: refine the search."
+msgid "The search stopped early: refine it or search in one folder."
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "The search stopped early (too many folders or too slow): refine it or search in one folder."
+msgid "Without JavaScript the search is done at once:"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-#, python-format
-msgid "Nothing found with «%(query)s»."
+msgid "Search now"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "Try other words, a part of the name or another folder."
+msgid "Nothing found."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Try other words, fewer filters or another folder."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Selected result"
 msgstr ""
 
 #: storageweb/web/templates/share.html
@@ -11667,10 +12162,6 @@ msgstr ""
 
 #: storageweb/web/templates/view.html
 msgid "Video"
-msgstr ""
-
-#: storageweb/web/templates/view.html
-msgid "Audio"
 msgstr ""
 
 #: storageweb/web/templates/view.html
@@ -12670,12 +13161,6 @@ msgid ""
 "tab."
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
-#: storageweb/web/templates/admin/settings/server_folders.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "Add"
-msgstr ""
-
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
 msgid "Membership"
 msgstr ""
@@ -13276,6 +13761,33 @@ msgstr ""
 msgid ""
 "Its folders have no quota (a bucket the provider already limits, a NAS with its own quotas) and "
 "their usage is not measured."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/views/settings/search.py
+msgid "Nothing"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Its folders never appear in a search."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/settings/search.py
+msgid "Names only"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Name, size and date: it only lists folders."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/settings/search.py
+msgid "Also what is inside"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid ""
+"Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, "
+"cost)."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
@@ -14138,10 +14650,6 @@ msgid "Everything, also the administration"
 msgstr ""
 
 #: storageweb/web/templates/admin/roles/_macros.html
-msgid "Nothing"
-msgstr ""
-
-#: storageweb/web/templates/admin/roles/_macros.html
 #, python-format
 msgid ""
 "Make «%(name)s» the role of new accounts? Every new account, also those created on their first "
@@ -14357,10 +14865,6 @@ msgid "%(num)s path"
 msgid_plural "%(num)s paths"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "included"
-msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
@@ -14720,11 +15224,6 @@ msgid "Drag here the columns that are not to be seen."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_browse.html
-#: storageweb/web/templates/admin/settings/appearance.html
-msgid "Documents"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_browse.html
 #, python-format
 msgid "%(num)s width"
 msgid_plural "%(num)s widths"
@@ -15052,10 +15551,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 msgid "(several: 03:00, 15:00)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_maintenance_schedule.html
-msgid "Unit"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
@@ -16018,12 +16513,6 @@ msgid ""
 "then. Not on remote locations (walking them often is expensive). 0 = never."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/files.html
-msgid ""
-"Searching by name walks the folders: it stops at whichever of these limits comes first and says "
-"so. On remote storage or very large folders, adjust them."
-msgstr ""
-
 #: storageweb/web/templates/admin/settings/general.html
 msgid "In the side bar, the browser tab, the sign-in page and the notices."
 msgstr ""
@@ -16278,6 +16767,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/search.html
 msgid "Last round"
 msgstr ""
 
@@ -16523,12 +17013,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Setting"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network.html
-#: storageweb/web/templates/admin/settings/system.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "Value"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -17661,6 +18145,182 @@ msgid ""
 "group; the one of a user, in the user."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Keep the text inside the files"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Searching by content is immediate; the database grows (up to 1 MB of text per file)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Inside the files"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Text and code"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Word, Excel and PowerPoint"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "OpenDocument"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "pypdf installed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "needs the [search] extra (pypdf)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Of at most"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Bigger files, and those of external locations that do not allow it, are searched by name only."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Limits"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "A search stops at the first one it reaches and says so."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html storageweb/web/views/settings/forms.py
+msgid "Seconds"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Index details"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Looked at"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Text read"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "What is searched"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "searched at the moment"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "not started"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "not kept"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Not searched at all:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Indexed so far"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "%(ready)s of %(total)s folders ready"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "With their text"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "%(num)s to read"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "every %(num)s minutes"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "the task is off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Index"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Indexing…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Update now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "It is being updated now: wait for it to finish."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Empty"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "%(num)s %% indexed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "The engine is «At the moment»: the index is neither used nor filled."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid ""
+"The task fills it every %(num)s minutes (Maintenance → Schedule); what changes through StorageWeb"
+" is picked up at once and what is not indexed yet is searched at the moment."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "The task that fills it is off (Maintenance → Schedule)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Engine"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "At the moment"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "With an index"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"With an index it answers at once, even in large or remote folders; at the moment it walks the "
+"folders on every search. Both find the same."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"Empty the search index? Nothing is lost: it is filled again bit by bit, and meanwhile the search "
+"works at the moment."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/security.html
 msgid ""
 "An address is blocked for those minutes after its failed attempts. An account is not blocked at "
@@ -18220,10 +18880,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/system.html
 #, python-format
 msgid "this version expects %(num)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Engine"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/system.html
@@ -19094,6 +19750,66 @@ msgid "%(num)d item copied."
 msgid_plural "%(num)d items copied."
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/views/finder.py
+msgid "Less than 100 KB"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "100 KB to 1 MB"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "More than 1 MB"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "More than 100 MB"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "More than 1 GB"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "Last year"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "More than a year ago"
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "Write what you are looking for."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "It is in the trash: restore it to open it or see what is inside."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "A folder: open it to see what is inside."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "You can see it is here, but not open it."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "The text of the files in this place is not searched."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "This kind of file has no text to search."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "No text could be read from it (too big, empty or damaged)."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "What you are looking for is in its name, not inside."
+msgstr ""
 
 #: storageweb/web/views/groups.py
 #, python-format
@@ -20134,8 +20850,14 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How the server treats files: the largest one, what does not exist for anyone, unfinished uploads,"
-" keeping open pages up to date and the search."
+"How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
+"and keeping open pages up to date."
+msgstr ""
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"How the Search page searches: at the moment, walking the folders, or in an index of the database "
+"(much faster); its limits, what is read inside the files and the state of the index."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -20233,10 +20955,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid "Maximum size per file"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
-msgid "Seconds"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -20631,6 +21349,10 @@ msgid "It would be rejected: %(num)s rule is not met."
 msgid_plural "It would be rejected: %(num)s rules are not met."
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/views/settings/search.py
+msgid "The search index was emptied: it is filled again bit by bit."
+msgstr ""
 
 #: storageweb/web/views/settings/sessions.py
 msgid "Select at least one session."

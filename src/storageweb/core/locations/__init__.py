@@ -45,7 +45,8 @@ def schemas() -> list[LocationSchema]:
 def blank(kind: str) -> dict:
     """Una ubicación nueva de ese tipo: sus opciones y las comunes (cuota, aviso de poco espacio)."""
     from .space import LOW_DEFAULT  # noqa: PLC0415
-    return {**schema(kind).blank(), "description": "", "quota_exempt": False, "low_space_percent": LOW_DEFAULT}
+    return {**schema(kind).blank(), "description": "", "quota_exempt": False, "search": "names",
+            "low_space_percent": LOW_DEFAULT}
 
 
 # Las opciones que dicen a dónde y con quién se conecta (servidor, dirección, puerto, usuario, cuenta…): si cambia
@@ -66,6 +67,7 @@ def from_form(form: dict, original: dict | None) -> dict:
     loc["label"] = str(form.get("label", "")).strip()
     loc["description"] = str(form.get("description", "")).strip()
     loc["quota_exempt"] = form.get("quota_exempt") == "on"
+    loc["search"] = str(form.get("search") or "names")
     # El aviso de poco espacio (solo en los tipos que lo dicen; vacío o sin el campo = el de antes o el de serie); lo
     # que no sea un número lo rechaza el cargador
     low = str(form.get("low_space_percent", "")).strip()

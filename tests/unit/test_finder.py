@@ -1,0 +1,157 @@
+"""La consulta de Buscar (core/finder/query.py) y el texto de dentro de los archivos (core/finder/content.py)."""
+from __future__ import annotations
+
+import io
+import zipfile
+from datetime import datetime, timezone
+
+import pytest
+
+from storageweb.core.finder import content, parse, token
+from storageweb.core.finder.query import parse_size
+
+NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+MB = 1024 * 1024
+
+
+def entry(name, size=0, days=0, is_dir=False):
+    return {"name": name, "is_dir": is_dir, "bytes": size, "ts": NOW.timestamp() - days * 86400}
+
+
+def test_words_and_filters_are_read():
+    q = parse('presupuesto -borrador ext:pdf,DOCX tamaño:1-5MB modificado:<7d en:"Mi carpeta/Acme" papelera:no '
+              'tipo:imagen,hoja "fase 1" 10:30 contenido:"orden de compra"', now=NOW)
+    got = [(t.key, t.value, t.negate) for t in q.terms]
+    assert ("name", "presupuesto", False) in got and ("name", "borrador", True) in got
+    assert ("ext", ("pdf", "docx"), False) in got and ("size", (MB, 5 * MB), False) in got
+    assert ("kind", ("image", "sheet"), False) in got and ("name", "fase 1", False) in got
+    assert ("name", "10:30", False) in got                      # una clave que no se conoce: una palabra más
+    assert ("content", "orden de compra", False) in got
+    assert q.places == ["Mi carpeta/Acme"] and q.trash == "without" and not q.problems
+    assert q.wants_text
+
+
+def test_what_is_not_understood_is_said_and_does_not_filter():
+    q = parse("informe tamaño:mucho tipo:raro modificado:ayerx", now=NOW)
+    assert [t.key for t in q.terms] == ["name"] and len(q.problems) == 3
+
+
+@pytest.mark.parametrize("text, expected", [
+    (">10MB", (10 * MB + 1, None)), (">=10MB", (10 * MB, None)), ("<1KB", (None, 1023)), ("1-5MB", (MB, 5 * MB)),
+    ("500KB-2MB", (500 * 1024, 2 * MB)), ("1,5GB", (int(1.5 * 1024 ** 3), None)), ("10mb", (10 * MB, None))])
+def test_sizes(text, expected):
+    assert parse_size(text) == expected
+
+
+def test_all_any_and_negation():
+    pdf_big = entry("Presupuesto final.pdf", 3 * MB, days=2)
+    old_txt = entry("notas.txt", 100, days=400)
+    folder = entry("Presupuestos", is_dir=True)
+    q = parse("presupuesto ext:pdf tamaño:>1MB modificado:<30d", now=NOW)
+    assert q.check(pdf_big, now=NOW) is True and q.check(old_txt, now=NOW) is False
+    assert q.check(folder, now=NOW) is False                  # una carpeta no tiene extensión ni tamaño
+    q = parse("ext:txt modificado:<30d", match="any", now=NOW)
+    assert q.check(pdf_big, now=NOW) and q.check(old_txt, now=NOW)
+    assert parse("presupuesto -final", now=NOW).check(pdf_big, now=NOW) is False
+    assert parse("tipo:carpeta", now=NOW).check(folder, now=NOW) is True
+
+
+def test_dates():
+    q = parse("modificado:2026-11", now=NOW)
+    assert q.check(entry("a", days=10), now=NOW) and not q.check(entry("a", days=40), now=NOW)
+    q = parse("modificado:>30d", now=NOW)
+    assert q.check(entry("a", days=40), now=NOW) and not q.check(entry("a", days=10), now=NOW)
+    q = parse("modificado:hoy", now=NOW)
+    assert q.check(entry("a", days=0), now=NOW) and not q.check(entry("a", days=2), now=NOW)
+    q = parse("modificado:2026-01..2026-03", now=NOW)
+    assert not q.check(entry("a", days=10), now=NOW)
+
+
+def test_content_needs_the_text():
+    q = parse('contenido:"fase 1"', now=NOW)
+    doc = entry("plan.docx", 1000)
+    assert q.check(doc, None, now=NOW) is None                 # sin leer: no se sabe
+    assert q.check(doc, "el plan de la fase 1", now=NOW) is True
+    assert q.check(doc, "", now=NOW) is False
+    inside = parse("acme", inside=True, now=NOW)
+    assert inside.check(entry("x.txt"), None, now=NOW) is None and inside.check(entry("x.txt"), "cliente acme", now=NOW)
+    assert inside.check(entry("acme.txt"), None, now=NOW) is True     # en el nombre: no hace falta leerlo
+
+
+def test_tokens_are_written_back():
+    assert token("ext", "pdf") == "ext:pdf" and token("content", "orden de compra") == 'contenido:"orden de compra"'
+    assert token("name", "fase 1", negate=True) == '-"fase 1"' and token("in", "Mi carpeta/A") == 'en:"Mi carpeta/A"'
+    q = parse('a ext:pdf "b c"')
+    assert q.without(q.terms[1]) == 'a "b c"'
+
+
+class FakeBackend:
+    def __init__(self, data):
+        self.data = data
+
+    def local_path(self, rel):
+        return None
+
+    def open(self, rel):
+        return io.BytesIO(self.data), len(self.data), 0
+
+
+def _zip(parts: dict) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for name, text in parts.items():
+            z.writestr(name, text)
+    return out.getvalue()
+
+
+def test_office_and_open_document_text():
+    docx = _zip({"word/document.xml": '<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>Presupuesto de la </w:t></w:r>'
+                                      '<w:r><w:t>fase 1</w:t></w:r></w:p></w:body></w:document>'})
+    assert "Presupuesto de la fase 1" in content.text_of(FakeBackend(docx), "a.docx", "a.docx", len(docx), 10 * MB)
+    xlsx = _zip({"xl/sharedStrings.xml": '<sst xmlns="x"><si><t>Total anual</t></si></sst>'})
+    assert "Total anual" in content.text_of(FakeBackend(xlsx), "a.xlsx", "a.xlsx", len(xlsx), 10 * MB)
+    odt = _zip({"content.xml": '<office:document-content xmlns:office="o" xmlns:text="t"><office:body><text:p>'
+                               'Acta de la <text:span>reunión</text:span></text:p></office:body></office:document-content>'})
+    assert "Acta de la reunión" in content.text_of(FakeBackend(odt), "a.odt", "a.odt", len(odt), 10 * MB)
+    # Un XML con DTD (entidades) no se lee: nada de «billion laughs»
+    evil = _zip({"content.xml": '<!DOCTYPE x [<!ENTITY a "aaaa">]><x>&a;</x>'})
+    assert content.text_of(FakeBackend(evil), "a.odt", "a.odt", len(evil), 10 * MB) == ""
+    # Lo roto o demasiado grande: vacío, sin fallar
+    assert content.text_of(FakeBackend(b"no es un zip"), "a.docx", "a.docx", 12, 10 * MB) == ""
+    assert content.text_of(FakeBackend(docx), "a.docx", "a.docx", 20 * MB, 10 * MB) == ""
+
+
+def test_plain_text_and_snippets():
+    data = "línea uno\nEl Presupuesto aprobado\notra".encode()
+    text = content.text_of(FakeBackend(data), "n.txt", "n.txt", len(data), MB)
+    assert content.snippet(text, ["presupuesto"]) == ("línea uno El ", "Presupuesto", " aprobado otra")
+    lines = content.matching_lines(text, ["presupuesto"], context=0)
+    assert lines == [{"n": 2, "parts": [("El ", False), ("Presupuesto", True), (" aprobado", False)], "hit": True}]
+    assert not content.readable("foto.jpg") and content.readable("notas.md") and content.readable("x.docx")
+
+
+def _pdf(text: str) -> bytes:
+    """Un PDF mínimo con una línea de texto (Helvetica), escrito a mano con sus desplazamientos."""
+    stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R "
+            b"/Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return bytes(out)
+
+
+def test_pdf_text_when_pypdf_is_installed():
+    pytest.importorskip("pypdf")
+    data = _pdf("El presupuesto de la fase 1")
+    assert "presupuesto de la fase 1" in content.text_of(FakeBackend(data), "a.pdf", "a.pdf", len(data), MB)
+    assert content.readable("a.pdf")
+    assert content.text_of(FakeBackend(b"%PDF roto"), "b.pdf", "b.pdf", 9, MB) == ""      # roto: vacío, sin fallar

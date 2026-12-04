@@ -42,4 +42,4 @@ En la pestaña **Al día**:
 
 ## Búsqueda
 
-En la pestaña **Buscar**, los límites de la búsqueda por nombre (`storage.search_max_results`, `search_seconds` y `search_max_folders`): recorre las carpetas y para en el primero que alcanza, y lo dice. En almacenamiento remoto o carpetas muy grandes conviene ajustarlos.
+Cómo busca la página [Buscar](../../uso/buscar.md) (en el momento o con un índice, sus límites y lo que se lee dentro de los archivos) está en su propia página, [Buscador](buscador.md).

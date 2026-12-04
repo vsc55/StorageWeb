@@ -26,7 +26,7 @@ def test_everything_is_recorded_with_its_level(app, logged, home):
     client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home", "path": "Docs"},
                 headers={"Accept": "application/json"})
     client.get("/f/home/Docs")
-    client.get("/search?q=informe")
+    client.get("/search?q=informe&now=1")
     client.post("/theme", data={"_csrf": csrf, "theme": "dark", "next": "/"})
     client.post("/mkdir/home/", data={"name": "sin-token"})                   # sin CSRF
     client.get("/admin/")                                                       # ana no es administradora

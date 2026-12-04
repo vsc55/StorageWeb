@@ -467,14 +467,16 @@ curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -o
 
 ### Buscar
 
-`GET /search?q=…` busca por nombre en todas tus carpetas, sin distinguir mayúsculas ni tildes; con `root` (y `path`),
-solo ahí. Si `truncated` es `true`, se paró antes de mirarlo todo (límite de resultados o de tiempo): afina la
-búsqueda.
+`GET /search?q=…` busca en todas tus carpetas con la misma consulta que la página [Buscar](buscar.md): palabras del
+nombre (sin distinguir mayúsculas ni tildes) y filtros como `ext:pdf`, `tamaño:>10MB`, `modificado:<7d` o
+`contenido:"una frase"`; `match=any` (basta con un filtro) e `inside=1` (las palabras, también dentro). Con `root`
+(y `path`), solo ahí; nunca en la papelera. Si `truncated` es `true`, se paró antes de mirarlo todo (límite de
+resultados o de tiempo): afina la búsqueda.
 
 === "curl"
 
     ```bash
-    curl -G -H "Authorization: Bearer $SW_TOKEN" --data-urlencode "q=presupuesto" "$API/search"
+    curl -G -H "Authorization: Bearer $SW_TOKEN" --data-urlencode "q=presupuesto ext:pdf" "$API/search"
     ```
 
 === "Python"

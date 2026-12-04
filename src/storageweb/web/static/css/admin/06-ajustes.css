@@ -724,3 +724,50 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .gen-card [data-tz-holder] > .combo-menu { left: auto; width: max(100%, min(480px, 90vw)); }
 .gen-card [data-tz-holder] .combo-sub { font-family: inherit; font-size: 12px; }
 .gen-card [data-tz-holder] .combo-side { font-variant-numeric: tabular-nums; }
+/* Sistema → Buscador (search.html): el índice arriba (su % en una barra, sus cifras y Detalles con cada carpeta) y
+   motor, contenido y límites en fila debajo. El motor, un selector de dos opciones con botones de radio de verdad
+   (.seg-radio) */
+.search-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
+@media (max-width: 1100px) { .search-row { grid-template-columns: minmax(0, 1fr); } }
+.search-card > label:not(.check) { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.seg-radio { align-self: flex-start; }
+.seg-radio .segment { position: relative; cursor: pointer; }
+.seg-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-radio .segment:has(input:checked) { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.seg-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.seg-radio .segment:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.search-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.search-check { display: flex; gap: 8px; align-items: baseline; }
+.search-check > .icon { color: var(--ok-dot); flex: none; transform: translateY(2px); }
+.search-check.is-no > .icon { color: var(--danger); }
+.search-inline-field { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.search-inline-field input { width: 90px; }
+.search-index-zone { margin-bottom: 16px; }
+.search-index { display: flex; flex-direction: column; gap: 10px; }
+.search-index-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.search-index-title { font-size: 14.5px; }
+.search-index-sum { flex: 1; min-width: 200px; }
+.search-index-actions { display: flex; gap: 8px; margin-left: auto; }
+.search-index-note { margin: 0; }
+.search-bar { display: block; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.search-bar > span { display: block; width: 0; height: 100%; background: var(--primary); border-radius: inherit; }
+.search-bar.is-mini { width: 90px; height: 6px; flex: none; }
+.search-mini { display: inline-flex; align-items: center; gap: 8px; }
+.search-mini + small { display: block; }
+.search-details-toggle.is-open .icon { transform: rotate(180deg); }
+.search-index-table > table { margin-top: 4px; }
+.search-index-table > p { margin: 8px 0 0; }
+/* Las cifras del índice, pequeñas y sobre un fondo más oscuro que la tarjeta */
+.search-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .search-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.search-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg-soft); min-width: 0; }
+.search-tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.search-tile-label .icon { color: var(--primary); }
+.search-tile-value { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.search-tile small { font-size: 11.5px; }
+/* La ficha de una ubicación: Qué mira la búsqueda, en tarjetas */
+.search-engine-card .mode-card-text b { display: inline-flex; align-items: center; gap: 6px; }
+.loc-search { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.loc-search legend { padding: 0; margin-bottom: 4px; font-weight: 500; }
+.loc-search .search-engine-card { width: 220px; }

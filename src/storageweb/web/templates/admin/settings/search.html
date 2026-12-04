@@ -1,0 +1,154 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "_forms.html" import form_button with context %}
+{# Sistema → Buscador (diseño B5): el índice a todo el ancho arriba (su % con la barra, sus cifras, las acciones y
+   «Detalles») y, debajo, el motor, lo de dentro de los archivos y los límites en fila. El índice dice su % y «Detalles» despliega cada carpeta: % mirado, texto leído y qué se busca en ella.
+   «Actualizar ahora» (la tarea search_index en segundo plano) y «Vaciar» van por formularios de fuera (no se anidan) #}
+{% set st = cfg.storage %}
+{% set ix = index %}
+{% set on_index = st.search_engine == 'index' %}
+
+{% macro check_line(text, yes=True, note='') -%}
+<li class="search-check{% if not yes %} is-no{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if yes else 'x' }}"></use></svg><span>{{ text }}{% if note %} <small class="muted">{{ note }}</small>{% endif %}</span></li>
+{%- endmacro %}
+
+{% macro keep_text_switch() -%}
+<label class="check"><input{{ lock('storage.search_index_content') }} type="checkbox" name="search_index_content" data-field="storage.search_index_content" {% if st.search_index_content %}checked{% endif %}>
+  {{ _("Keep the text inside the files") }} {{ origin('storage.search_index_content') }}
+  <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}</small></label>
+{%- endmacro %}
+
+{% macro content_card() -%}
+<section class="brand-zone search-card">
+  <header class="brand-zone-head"><h3>{{ _("Inside the files") }}</h3></header>
+  <label class="check"><input{{ lock('storage.search_content') }} type="checkbox" name="search_content" data-field="storage.search_content" {% if st.search_content %}checked{% endif %}>
+    {{ _("Search inside the files too") }} {{ origin('storage.search_content') }}</label>
+  <ul class="search-checks">
+    {{ check_line(_("Text and code")) }}
+    {{ check_line(_("Word, Excel and PowerPoint")) }}
+    {{ check_line(_("OpenDocument")) }}
+    {{ check_line("PDF", ix.pdf, _("pypdf installed") if ix.pdf else _("needs the [search] extra (pypdf)")) }}
+  </ul>
+  <label class="search-inline {{ err_class('storage.search_content_max_mb') }}"><span class="label-row">{{ _("Of at most") }} {{ origin('storage.search_content_max_mb') }}</span>
+    <span class="search-inline-field"><input{{ lock('storage.search_content_max_mb') }} type="number" name="search_content_max_mb" value="{{ st.search_content_max_mb }}" min="1" max="200" data-needs="search_content"> MB</span>
+    {{ field_error('storage.search_content_max_mb') }}</label>
+  <small class="muted">{{ _("Bigger files, and those of external locations that do not allow it, are searched by name only.") }}</small>
+</section>
+{%- endmacro %}
+
+{% macro limits_card() -%}
+<section class="brand-zone search-card">
+  <header class="brand-zone-head"><h3>{{ _("Limits") }}</h3>
+    <small class="muted">{{ _("A search stops at the first one it reaches and says so.") }}</small></header>
+  <label class="{{ err_class('storage.search_max_results') }}"><span class="label-row">{{ _("Results") }} {{ origin('storage.search_max_results') }}</span>
+    <input{{ lock('storage.search_max_results') }} type="number" name="search_max_results" value="{{ st.search_max_results }}" min="10" max="5000">
+    {{ field_error('storage.search_max_results') }}</label>
+  <label class="{{ err_class('storage.search_seconds') }}"><span class="label-row">{{ _("Seconds") }} {{ origin('storage.search_seconds') }}</span>
+    <input{{ lock('storage.search_seconds') }} type="number" name="search_seconds" value="{{ st.search_seconds }}" min="1" max="120">
+    {{ field_error('storage.search_seconds') }}</label>
+  <label class="{{ err_class('storage.search_max_folders') }}"><span class="label-row">{{ _("Folders") }} {{ origin('storage.search_max_folders') }}</span>
+    <input{{ lock('storage.search_max_folders') }} type="number" name="search_max_folders" value="{{ st.search_max_folders }}" min="100" max="1000000">
+    {{ field_error('storage.search_max_folders') }}</label>
+</section>
+{%- endmacro %}
+
+{# «Detalles»: el botón (un interruptor de la tabla, aria-expanded) y la tabla de cada carpeta: % mirado, texto leído
+   y qué se busca en ella. Sin JavaScript la tabla se ve siempre #}
+{% macro index_details(table=False) -%}
+{% if ix.places %}
+{% if not table %}<button class="btn btn-small btn-ghost search-details-toggle" type="button" data-search-details aria-expanded="false" aria-controls="search-index-table" hidden>
+  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Index details") }}</button>
+{% else %}
+<div class="search-index-table" id="search-index-table">
+  <table class="files small" data-table="search-places" data-no-columns>
+    <thead><tr><th>{{ _("Folder") }}</th><th class="num">{{ _("Files") }}</th><th>{{ _("Looked at") }}</th><th>{{ _("Text read") }}</th><th>{{ _("What is searched") }}</th></tr></thead>
+    <tbody>
+      {% for p in ix.places %}
+      <tr>
+        <td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> {{ p.label }}</td>
+        <td class="num">{{ p.files }}</td>
+        <td><span class="search-mini"><span class="search-bar is-mini"><span data-percent="{{ p.percent }}"></span></span><b>{{ p.percent }} %</b></span>
+          {% if not p.ready %}<small class="muted">{{ _("searched at the moment") if p.started else _("not started") }}</small>{% endif %}</td>
+        <td>{% if p.keeps_text %}<span class="search-mini"><span class="search-bar is-mini"><span data-percent="{{ p.text_percent }}"></span></span><b>{{ p.text_percent }} %</b></span>
+          {% else %}<small class="muted">{{ _("not kept") }}</small>{% endif %}</td>
+        <td>{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if ix.off %}<p class="muted small">{{ _("Not searched at all:") }} {% for o in ix.off %}<a href="{{ o.edit }}">{{ o.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{%- endmacro %}
+
+{# Las cifras del índice: lo indexado, los archivos, los que tienen su texto y la última vuelta #}
+{% macro index_tiles() -%}
+<div class="search-tiles" role="list">
+  {% for label, value, note, icon in [
+    (_("Indexed so far"), ix.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=ix.ready, total=ix.places|length), 'gauge'),
+    (_("Files"), ix.n.files, '', 'file'),
+    (_("With their text"), ix.n.text, _("%(num)s to read", num=ix.n.text_pending) if ix.stats.text_pending else '', 'doc'),
+    (_("Last round"), ix.last or _("Never"), _("every %(num)s minutes", num=ix.task_minutes) if ix.task_minutes else _("the task is off"), 'clock')] %}
+  <div class="search-tile" role="listitem"><span class="search-tile-label">{{ label }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
+    <b class="search-tile-value">{{ value }}</b>{% if note %}<small class="muted">{{ note }}</small>{% endif %}</div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# El estado del índice: su % con la barra, sus cifras, las acciones y «Detalles» #}
+{% macro index_state() -%}
+{# data-index-poll: cada cuánto se renueva solo este bloque (rápido mientras indexa; despacio con el motor de índice,
+   para enterarse de cuándo empieza la tarea programada; nada con el otro motor) #}
+<div class="search-index" id="search-index-state"{% if ix.running %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
+  <div class="search-index-head">
+    <b class="search-index-title">{{ _("Index") }}</b>
+    {% if ix.running %}<span class="pill tone-run search-indexing"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Indexing…") }}</span>{% endif %}
+    <span class="search-index-sum"></span>
+    <span class="search-index-actions">
+      {{ form_button('search-index-run', url_for('settings.maintenance_run'), _("Update now"), btn='btn btn-small', icon='sync',
+                     disabled=not on_index or ix.running, title=_("It is being updated now: wait for it to finish.") if ix.running else None) }}
+      {{ form_button('search-index-clear', url_for('settings.search_index_clear'), _("Empty"), btn='btn btn-small btn-ghost', icon='delete') }}
+      {{ index_details() }}
+    </span>
+  </div>
+  <span class="search-bar" role="img" aria-label="{{ _('%(num)s %% indexed', num=ix.percent) }}"><span data-percent="{{ ix.percent }}"></span></span>
+  {{ index_tiles() }}
+  {% if not on_index %}<p class="muted small search-index-note">{{ _("The engine is «At the moment»: the index is neither used nor filled.") }}</p>
+  {% elif ix.task_minutes %}<p class="muted small search-index-note">{{ _("The task fills it every %(num)s minutes (Maintenance → Schedule); what changes through StorageWeb is picked up at once and what is not indexed yet is searched at the moment.", num=ix.task_minutes) }}</p>
+  {% else %}<p class="muted small search-index-note">{{ _("The task that fills it is off (Maintenance → Schedule).") }}</p>{% endif %}
+  {{ index_details(table=True) }}
+</div>
+{%- endmacro %}
+
+{% block section %}
+{{ form_start() }}
+  {# B5: el índice arriba, a todo el ancho (con sus cifras); debajo, motor, contenido y límites en fila #}
+  <section class="brand-zone search-index-zone">{{ index_state() }}</section>
+  <div class="search-row">
+    <section class="brand-zone search-card" aria-labelledby="sz-engine">
+      <header class="brand-zone-head"><h3 id="sz-engine">{{ _("Engine") }} {{ origin('storage.search_engine') }}</h3></header>
+      <span class="segmented seg-radio {{ err_class('storage.search_engine') }}" role="radiogroup" aria-labelledby="sz-engine">
+        {% for value, label in [('live', _("At the moment")), ('index', _("With an index"))] %}
+        <label class="segment"><input{{ lock('storage.search_engine') }} type="radio" name="search_engine" value="{{ value }}" {% if st.search_engine == value %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </span>
+      <small class="muted">{{ _("With an index it answers at once, even in large or remote folders; at the moment it walks the folders on every search. Both find the same.") }}</small>
+      {{ field_error('storage.search_engine') }}
+      {{ keep_text_switch() }}
+    </section>
+    {{ content_card() }}
+    {{ limits_card() }}
+  </div>
+  {{ save_bar() }}
+</form>
+{# Fuera del formulario de ajustes (no se pueden anidar): Actualizar ahora (la tarea, en segundo plano) y Vaciar #}
+<form id="search-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
+      data-job="{{ {'action': 'maintenance', 'task': 'search_index'}|tojson|forceescape }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="search_index"></form>
+<form id="search-index-clear" method="post" action="{{ url_for('settings.search_index_clear') }}" class="js-confirm" hidden
+      data-confirm="{{ _('Empty the search index? Nothing is lost: it is filled again bit by bit, and meanwhile the search works at the moment.') }}"
+      data-quiet data-quiet-swap="#search-index-state">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/search-settings.js') }}"></script>{% endblock %}

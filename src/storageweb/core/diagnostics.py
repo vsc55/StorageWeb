@@ -27,6 +27,7 @@ from .. import __version__, versions
 from ..db.connection import available_migrations, db_size, journal_mode, schema_version
 from ..settings import location_types
 from ..clock import iso_from_ts
+from ..i18n import _l
 
 # Cuándo arrancó este proceso, más o menos: el módulo se importa una vez, al arrancar (storageweb importa core)
 STARTED = time.time()
@@ -36,6 +37,8 @@ DISTRIBUTION = "storageweb"
 KINDS = {"PyPI": "Python", "npm": "JavaScript"}
 # Extras de pyproject que no son del servidor (herramientas de desarrollo y documentación)
 _TOOL_EXTRAS = frozenset({"dev", "docs"})
+# Lo que activa cada extra que no es un tipo de ubicación (esos dicen su nombre: location_types)
+EXTRA_FEATURES = {"thumbnails": _l("Thumbnails"), "search": _l("Search inside PDF files")}
 
 
 def _safe(fn, default=""):
@@ -250,7 +253,7 @@ def components() -> dict:
                "ecosystem": "PyPI", "kind": KINDS["PyPI"]}
         if extra:
             schema = location_types.get(extra)
-            row.update(extra=extra, feature=str(schema.label) if schema else extra)
+            row.update(extra=extra, feature=str(schema.label if schema else EXTRA_FEATURES.get(extra, extra)))
             optional.append(row)
         else:
             required.append(row)

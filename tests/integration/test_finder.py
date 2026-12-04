@@ -1,0 +1,242 @@
+"""La página Buscar (web/views/finder.py): la consulta, las fichas y las condiciones, la búsqueda en segundo plano,
+la papelera, el contenido, el panel del resultado y la API."""
+from __future__ import annotations
+
+import io
+import zipfile
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+from tests.helpers import signed_in, update_settings, visible
+
+
+@pytest.fixture
+def setup(make_app, tmp_path):
+    shared = tmp_path / "equipo"
+    shared.mkdir()
+    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+                                "hidden": ["*.tmp"]},
+                    "permissions": {"user": {"trash": True}}})
+    client, token = signed_in(app, "ana")
+    home = tmp_path / "data" / "homes" / "ana"
+    docx = io.BytesIO()
+    with zipfile.ZipFile(docx, "w") as z:
+        z.writestr("word/document.xml", '<w:document xmlns:w="w"><w:p><w:r><w:t>El presupuesto de la fase 1</w:t>'
+                                        '</w:r></w:p></w:document>')
+    for rel, data in (("Proyectos/Acme/plan.docx", docx.getvalue()), ("Proyectos/Acme/Presupuesto 2026.pdf", b"%PDF"),
+                      ("notas.md", "Revisar el presupuesto con Ana\notra línea".encode()), ("foto.jpg", b"jpg"),
+                      ("presupuesto.tmp", b"oculto")):
+        p = home / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    (shared / "presupuesto-equipo.xlsx").write_bytes(b"x" * 2048)
+    return app, client, token, home, shared
+
+
+def _query(resp) -> dict:
+    assert resp.status_code == 302
+    return {k: v[0] for k, v in parse_qs(urlsplit(resp.location).query).items()}
+
+
+def _run(client, token, q, **extra):
+    resp = client.post("/search/runs", json={"q": q, **extra}, headers={"X-CSRF-Token": token})
+    assert resp.status_code == 201, resp.get_data(as_text=True)
+    state = client.get(f"/search/runs/{resp.get_json()['id']}?after=0").get_json()
+    assert state["state"] == "done"
+    return state
+
+
+def test_the_page_and_its_place_in_the_rail(setup):
+    _app, client, _token, _home, _shared = setup
+    html = client.get("/search").get_data(as_text=True)
+    assert 'class="rail-item active" href="/search"' in html and "Cómo buscar" in html
+    html = client.get("/search?q=presupuesto+ext:pdf").get_data(as_text=True)
+    assert "Extensión:</span><b>pdf</b>" in html and 'id="finder-config"' in html
+
+
+def test_background_search_by_name_content_and_filters(setup):
+    _app, client, token, _home, _shared = setup
+    state = _run(client, token, "presupuesto")
+    assert state["count"] == 2                                 # el PDF y la hoja del equipo; el .tmp está oculto
+    assert "Presupuesto 2026.pdf" in state["html"] and "presupuesto-equipo.xlsx" in state["html"]
+    state = _run(client, token, "presupuesto", inside="1")      # también dentro: el .docx y las notas
+    assert state["count"] == 4 and state["read"] >= 2 and "fase 1" in state["html"]
+    state = _run(client, token, 'contenido:"fase 1"')
+    assert state["count"] == 1 and "plan.docx" in state["html"]
+    assert _run(client, token, "presupuesto ext:xlsx tamaño:>1KB")["count"] == 1
+    assert _run(client, token, "presupuesto -equipo")["count"] == 1
+    assert _run(client, token, 'presupuesto en:"Mi carpeta/Proyectos"')["count"] == 1
+    assert _run(client, token, "ext:md ext:jpg", match="any")["count"] == 2
+
+
+def test_content_can_be_switched_off(setup):
+    app, client, token, _home, _shared = setup
+    update_settings(app, storage={"search_content": False})
+    assert _run(client, token, 'contenido:"fase 1"')["count"] == 0
+
+
+def test_the_trash_is_searched_too(setup):
+    _app, client, token, home, _shared = setup
+    client.post("/delete/home/foto.jpg", data={"_csrf": token})
+    assert not (home / "foto.jpg").exists()
+    state = _run(client, token, "foto")
+    assert state["count"] == 1 and "En la papelera" in state["html"] and 'data-trash="1"' in state["html"]
+    assert _run(client, token, "foto papelera:no")["count"] == 0
+    assert _run(client, token, "notas papelera:solo")["count"] == 0
+
+
+def test_chips_and_conditions_write_the_query(setup):
+    _app, client, _token, _home, _shared = setup
+    assert _query(client.get("/search?q=informe&add_size=>1MB&add_ext=pdf"))["q"] == "informe ext:pdf tamaño:>1MB"
+    got = _query(client.get("/search?c_field=name&c_not=0&c_value=acta&c_field=ext&c_not=1&c_value=tmp&match=any"))
+    assert got == {"q": "acta -ext:tmp", "match": "any"}
+    assert _query(client.get("/search?q=a+papelera:no&add_trash=solo"))["q"] == "a papelera:solo"
+    got = _query(client.get("/search?q=plan&root=home&path=Proyectos"))     # «buscar en esta carpeta»
+    assert got["q"] == 'plan en:"Mi carpeta/Proyectos"'
+    html = client.get("/search?q=foo+tamaño:enorme").get_data(as_text=True)
+    assert "un tamaño se escribe como" in html
+
+
+def test_without_javascript_and_for_programs(setup):
+    _app, client, _token, _home, _shared = setup
+    html = client.get("/search?q=presupuesto&now=1").get_data(as_text=True)
+    assert "Presupuesto 2026.pdf" in visible(html) and "2 resultados" in html
+    data = client.get("/search?q=presupuesto", headers={"Accept": "application/json"}).get_json()
+    assert {i["name"] for i in data["items"]} == {"Presupuesto 2026.pdf", "presupuesto-equipo.xlsx"}
+
+
+def test_the_result_panel(setup):
+    _app, client, _token, _home, _shared = setup
+    html = client.get("/search/peek?root=home&path=notas.md&q=presupuesto").get_data(as_text=True)
+    assert "<mark>presupuesto</mark>" in html and "Ir a la carpeta" in html
+    html = client.get("/search/peek?root=home&path=foto.jpg&q=foto").get_data(as_text=True)
+    assert "no tiene texto" in html
+    assert client.get("/search/peek?root=home&path=no-existe.txt&q=a").status_code == 404
+    assert client.get("/search/peek?root=home&path=presupuesto.tmp&q=a").status_code == 404     # oculto
+
+
+def test_a_search_belongs_to_its_person(setup):
+    app, client, token, _home, _shared = setup
+    run_id = client.post("/search/runs", json={"q": "presupuesto"}, headers={"X-CSRF-Token": token}).get_json()["id"]
+    other, _ = signed_in(app, "luis")
+    assert other.get(f"/search/runs/{run_id}").status_code == 404
+    assert client.post(f"/search/runs/{run_id}/cancel", headers={"X-CSRF-Token": token}).status_code == 200
+    assert client.post("/search/runs", json={"q": ""}, headers={"X-CSRF-Token": token}).status_code == 400
+
+
+def test_search_history(setup):
+    app, client, token, _home, _shared = setup
+    for q in ("presupuesto", "ext:md", "presupuesto"):          # la repetida sube, no se duplica
+        client.get(f"/search?q={q}")
+    client.get("/search?q=acta&match=any&inside=1")
+    html = client.get("/search").get_data(as_text=True)
+    assert "Tus búsquedas recientes" in html
+    assert html.index('finder-history-q">acta') < html.index('finder-history-q">presupuesto') < html.index('finder-history-q">ext:md')
+    assert html.count('finder-history-q">presupuesto') == 2     # la lista de la página y la ventana de Historial
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    assert client.post("/search/history/forget", json={"q": "ext:md"}, headers=headers).get_json() == {"ok": True}
+    assert 'finder-history-q">ext:md' not in client.get("/search").get_data(as_text=True)
+    other, _ = signed_in(app, "luis")                           # el de cada uno
+    assert "Tus búsquedas recientes" not in other.get("/search").get_data(as_text=True)
+    assert client.post("/search/history/clear", headers=headers).status_code == 200
+    assert "Tus búsquedas recientes" not in client.get("/search").get_data(as_text=True)
+
+
+# --------------------------------------------------------------------------- el índice (storage.search_engine)
+
+def _index(app, by_hand=True):
+    from storageweb.core import maintenance
+    from storageweb.web.context import get_db, settings
+    with app.test_request_context():
+        run = maintenance.Run("search_index", by_hand=by_hand)
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"), run)
+        return {f["key"]: f["value"] for f in run.figures}
+
+
+def test_the_index_is_filled_and_searched(setup):
+    app, client, token, home, _shared = setup
+    update_settings(app, storage={"search_engine": "index"})
+    figures = _index(app)
+    assert figures["listed"] >= 4 and figures["texts"] >= 2        # carpetas listadas y el texto leído
+    with app.test_request_context():
+        from storageweb.core.finder import index
+        from storageweb.web.context import get_db
+        assert index.stats(get_db())["files"] >= 5
+    # Lo mismo que en el momento, ahora del índice (también por dentro y con filtros)
+    assert _run(client, token, "presupuesto")["count"] == 2
+    state = _run(client, token, 'contenido:"fase 1"')
+    assert state["count"] == 1 and "plan.docx" in state["html"] and state["read"] == 0     # sin abrir nada
+    assert _run(client, token, "presupuesto ext:xlsx tamaño:>1KB")["count"] == 1
+    assert _run(client, token, "presupuesto -equipo")["count"] == 1
+    assert _run(client, token, "ext:md ext:jpg", match="any")["count"] == 2
+
+
+def test_the_index_follows_what_changes_through_storageweb(setup):
+    app, client, token, home, _shared = setup
+    update_settings(app, storage={"search_engine": "index"})
+    _index(app)
+    up = client.post("/upload/home/", data={"_csrf": token, "files": (io.BytesIO(b"acta del lunes"), "acta-nueva.txt")},
+                     content_type="multipart/form-data")
+    assert up.status_code in (200, 302)
+    assert _run(client, token, "acta-nueva")["count"] == 1          # sale ya, sin esperar a la tarea
+    client.post("/delete/home/notas.md", data={"_csrf": token})
+    assert _run(client, token, "notas")["count"] == 1              # solo la de la papelera
+    # Lo cambiado directamente en el disco se coge en la vuelta siguiente
+    (home / "externo.txt").write_text("x")
+    assert _run(client, token, "externo")["count"] == 0
+    _index(app)
+    assert _run(client, token, "externo")["count"] == 1
+
+
+def test_a_place_not_indexed_yet_is_searched_live(setup):
+    app, client, token, _home, _shared = setup
+    update_settings(app, storage={"search_engine": "index"})        # sin pasar la tarea: nada indexado aún
+    assert _run(client, token, "presupuesto")["count"] == 2
+
+
+def test_emptying_the_index(setup):
+    app, _client, _token, _home, _shared = setup
+    update_settings(app, storage={"search_engine": "index"})
+    _index(app)
+    with app.test_request_context():
+        from storageweb.core.finder import index
+        from storageweb.web.context import get_db
+        index.clear(get_db())
+        assert index.stats(get_db())["files"] == 0
+
+
+def test_the_finder_settings_page(setup):
+    app, _client, _token, _home, _shared = setup
+    admin, token = signed_in(app, "root", role="admin")
+    html = admin.get("/admin/settings/search").get_data(as_text=True)
+    assert "Con índice" in html and "Detalles" in html and "Indexado" in html and "Última vuelta" in html
+    from tests.helpers import settings_form
+    form = settings_form(admin, "search")
+    form["search_engine"] = ["index"]
+    assert admin.post("/admin/settings/search", data=form).status_code == 302
+    with app.test_request_context():
+        from storageweb.web.context import settings
+        assert settings()["storage"]["search_engine"] == "index"
+    signed_in(app, "luis")                                     # una cuenta sin carpeta personal en el disco aún
+    _index(app)
+    html = admin.get("/admin/settings/search").get_data(as_text=True)
+    assert '<b class="search-tile-value">100 %</b>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
+    resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    assert resp.get_json()["ok"] is True
+    with app.test_request_context():
+        from storageweb.core.finder import index
+        from storageweb.web.context import get_db
+        assert index.stats(get_db())["files"] == 0
+    # Archivos ya no tiene la pestaña de buscar
+    assert "Motor de búsqueda" not in admin.get("/admin/settings/files").get_data(as_text=True)
+
+
+def test_a_location_can_be_left_out_of_the_search():
+    from storageweb.core.finder import index
+    cfg = {"storage": {"search_content": True, "locations": [
+        {"uid": "a", "search": "off"}, {"uid": "b", "search": "names"}, {"uid": "c", "search": "content"}]}}
+    root = lambda uid: {"location": uid}                  # noqa: E731
+    assert not index.searchable(cfg, root("a")) and index.searchable(cfg, root("b"))
+    assert not index.text_allowed(cfg, root("b")) and index.text_allowed(cfg, root("c"))
+    assert index.text_allowed(cfg, {"location": ""})            # el disco del servidor, siempre
