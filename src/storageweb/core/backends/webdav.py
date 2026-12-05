@@ -74,7 +74,13 @@ class WebDAVClient:
         if location.get("username"):
             token = f"{location['username']}:{location.get('password') or ''}".encode()
             self.headers["Authorization"] = "Basic " + base64.b64encode(token).decode()
-        self.context = client_context(location.get("verify_tls", True))
+        self.verify = bool(location.get("verify_tls", True))
+
+    @property
+    def context(self):
+        """El contexto TLS, pedido en cada petición: el cliente vive en la caché de clientes, y guardarlo aquí le haría
+        usar uno más viejo que :data:`storageweb.tls.CONTEXT_SECONDS` (una CA quitada seguiría valiendo)."""
+        return client_context(self.verify)
 
     def url(self, path: str) -> str:
         """URL de una ruta relativa a la dirección configurada (cada parte, codificada; conserva la «/» final)."""

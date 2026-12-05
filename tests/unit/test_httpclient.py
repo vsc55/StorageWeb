@@ -94,6 +94,11 @@ def test_the_tls_context_is_made_once(tmp_path, monkeypatch):
     # Pasado su tiempo, se rehace (el almacén del sistema puede haber cambiado)
     monkeypatch.setattr(tls, "CONTEXT_SECONDS", 0)
     assert tls.client_context() is not checked
+    # Un cliente WebDAV vive en la caché de clientes: pide el contexto en cada petición, no lo guarda
+    from storageweb.core.backends.webdav import WebDAVClient
+    dav = WebDAVClient({"url": "https://dav.example/"})
+    assert dav.context is not dav.context and dav.context.verify_mode == ssl.CERT_REQUIRED
+    assert WebDAVClient({"url": "https://dav.example/", "verify_tls": False}).context.verify_mode == ssl.CERT_NONE
 
 
 def _any_ca() -> str:
