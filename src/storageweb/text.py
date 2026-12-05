@@ -18,6 +18,16 @@ def fold(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
+_DIGITS = re.compile(r"(\d+)")
+
+
+def natural_key(text: str) -> tuple:
+    """Para ordenar como una persona: los números por su valor («arch14» antes que «arch136») y el resto sin mayúsculas
+    ni tildes (:func:`fold`), como el orden de las tablas en el navegador (``Intl.Collator`` con ``numeric``)."""
+    return tuple((0, int(part), "") if part.isdigit() else (1, 0, part)
+                 for part in _DIGITS.split(fold(text)) if part)
+
+
 def slug(text: str, limit: int = 0) -> str:
     """Minúsculas sin tildes y guiones: «Diseño gráfico» → ``diseno-grafico``; ``limit`` corta (sin dejar un guion
     al final). Vacío si no queda nada."""

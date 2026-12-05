@@ -32,6 +32,7 @@ MAX_TRACKED = 50_000               # identificadores que se recuerdan (los más 
 TRASH = "trash"                    # la papelera (cualquier cambio de sus filas)
 RECENT = "recent"                  # los recientes de todos (mover o borrar algo los toca a todos)
 AUDIT = "audit"                    # la auditoría (cada entrada que se guarda; purgarla también deja una)
+INTEGRITY = "integrity"            # los casos de Seguridad → Integridad (uno nuevo, puesto al día, cerrado o movido)
 LAYOUTS = "layouts"                # el explorador de alguien (sus columnas, anchos, panel): la lista de la administración
 BROWSE_DEFAULTS = "browse-defaults"  # lo de serie del explorador (Sistema → Apariencia → Explorador): lo ve todo el que no lo cambió
 

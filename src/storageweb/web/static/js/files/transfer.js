@@ -11,9 +11,23 @@
   var here = files.here;
 
   function submitTransfer(action, items, destRoot, destPath) {
-    // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, el formulario de siempre
+    // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, el formulario de siempre.
+    // Antes, si algo ya tiene uno con su nombre en el destino, se pregunta qué hacer (askConflicts)
     if (window.SW.jobs) {
-      window.SW.jobs.start({ action: action, root: here.root, items: items, dest_root: destRoot, dest_path: destPath });
+      var payload = { action: action, root: here.root, items: items, dest_root: destRoot, dest_path: destPath };
+      var holder = document.getElementById("pick-dest");
+      var url = holder && holder.dataset.conflicts;
+      if (!url) { window.SW.jobs.start(payload); return; }
+      window.SW.fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) {
+          if (!data.conflicts || !data.conflicts.length) { window.SW.jobs.start(payload); return; }
+          askConflicts(action, data).then(function (each) {
+            if (!each) return;                          // Cancelar
+            payload.conflicts = each;
+            window.SW.jobs.start(payload);
+          });
+        }, function () { window.SW.jobs.start(payload); });   // sin poder preguntar: la tarea dirá lo que choca
       return;
     }
     var f = document.getElementById("transfer-form");
@@ -23,6 +37,145 @@
     f.querySelector('input[name="dest_path"]').value = destPath;
     window.SW.setHidden(f, "items", items);
     f.submit();
+  }
+
+  // ------------------------------------------------------------------ si ya existe en el destino
+
+  // «informe.pdf» → «informe (1).pdf»: cómo se llamará el que llega si se conservan los dos (el servidor busca el
+  // primero libre: puede ser otro número)
+  function keptName(name, isDir) {
+    var dot = isDir ? -1 : name.lastIndexOf(".");
+    return dot > 0 ? name.slice(0, dot) + " (1)" + name.slice(dot) : name + " (1)";
+  }
+
+  // La ventana de qué hacer con lo que ya existe (diseño C5): uno a uno, con «1 de N» y su barra cuando son varios;
+  // de cada uno, el nombre entero, el tamaño y la fecha del que copias (o mueves) y del que ya está allí, y tres
+  // botones: Omitir, Conservar ambos o Reemplazar (lo que había, a la papelera). «Hacer lo mismo con los que quedan»
+  // decide el resto de una vez. Promesa: {ruta: elección} o null si se cancela
+  function askConflicts(action, data) {
+    return new Promise(function (resolve) {
+      var list = data.conflicts;
+      var each = {};
+      var at = 0;
+      var dialog = window.SW.el("dialog", "sw-modal is-wide conflict-modal");
+      dialog.setAttribute("aria-labelledby", "conflict-title");
+      var box = window.SW.el("div", "conflict-box");
+      dialog.appendChild(box);
+      document.body.appendChild(dialog);
+      window.SW.onLeave(function () { if (dialog.open) dialog.close(); dialog.remove(); });
+
+      var answered = false;
+      function finish(value) {
+        if (answered) return;
+        answered = true;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        resolve(value);
+      }
+      // Reemplazarse a sí mismo (copiar en su misma carpeta) no tiene sentido; sin poder borrar ahí, tampoco
+      function canReplace(c) { return data.can_replace && !c.itself; }
+      function choose(value, all) {
+        var targets = all ? list.slice(at) : [list[at]];
+        targets.forEach(function (c) { each[c.item] = value === "replace" && !canReplace(c) ? "keep" : value; });
+        at += targets.length;
+        if (at >= list.length) finish(each); else render();
+      }
+      function button(text, cls, icon, value, disabled, title) {
+        var b = window.SW.el("button", "btn " + cls);
+        b.type = "button";
+        b.appendChild(window.SW.icon(icon, "icon-sm"));
+        b.appendChild(document.createTextNode(text));
+        if (disabled) b.disabled = true;
+        if (title) b.title = title;
+        b.addEventListener("click", function () { choose(value, rest && rest.checked); });
+        return b;
+      }
+      var rest = null;
+
+      function row(label, size, when, newer) {
+        var tr = window.SW.el("tr");
+        tr.appendChild(window.SW.el("th", null, label));
+        tr.lastChild.scope = "row";
+        tr.appendChild(window.SW.el("td", "num", size || "—"));
+        var td = window.SW.el("td", "num", when || "—");
+        if (newer) td.appendChild(window.SW.el("span", "conflict-newer", " · " + t("newer")));
+        tr.appendChild(td);
+        return tr;
+      }
+
+      function render() {
+        var c = list[at];
+        var left = list.length - at - 1;
+        box.replaceChildren();
+        // Cuál va y cuántos son (solo con varios)
+        var top = window.SW.el("div", "conflict-top");
+        top.appendChild(window.SW.el("span", null, t("Already exists in the destination")));
+        if (list.length > 1) top.appendChild(window.SW.el("b", null, t("%(num)s of %(total)s", { num: at + 1, total: list.length })));
+        box.appendChild(top);
+        if (list.length > 1) {
+          var steps = window.SW.el("div", "conflict-steps");
+          list.forEach(function (_c, i) { steps.appendChild(window.SW.el("span", i <= at ? "is-done" : "")); });
+          box.appendChild(steps);
+        }
+        var head = window.SW.el("div", "conflict-head");
+        head.appendChild(window.SW.icon("alert", "conflict-icon"));
+        var titles = window.SW.el("div", "conflict-titles");
+        var title = window.SW.el("h2", null, c.name);
+        title.id = "conflict-title";
+        titles.appendChild(title);
+        titles.appendChild(window.SW.el("small", "muted", t("There is already one with this name in %(where)s.", { where: data.where })));
+        head.appendChild(titles);
+        box.appendChild(head);
+        // El que copias y el que ya está allí
+        var table = window.SW.el("table", "conflict-facts");
+        var thead = window.SW.el("thead");
+        var hr = window.SW.el("tr");
+        hr.appendChild(window.SW.el("th", null, ""));
+        hr.appendChild(window.SW.el("th", "num", t("Size")));
+        hr.appendChild(window.SW.el("th", "num", t("Modified")));
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = window.SW.el("tbody");
+        var mine = c.mtime || 0, theirs = c.dst_mtime || 0;
+        tbody.appendChild(row(action === "move" ? t("The one you move") : t("The one you copy"), c.size_text, c.mtime_text,
+                              mine > theirs + 1));
+        tbody.appendChild(row(t("The one already there"), c.dst_size_text, c.dst_mtime_text, theirs > mine + 1));
+        table.appendChild(tbody);
+        box.appendChild(table);
+        rest = null;
+        if (left > 0) {
+          var label = window.SW.el("label", "check conflict-rest");
+          rest = window.SW.el("input");
+          rest.type = "checkbox";
+          label.appendChild(rest);
+          label.appendChild(window.SW.el("span", "check-text", left === 1 ? t("Do the same with the one left")
+            : t("Do the same with the %(num)s left", { num: left })));
+          box.appendChild(label);
+        }
+        var actions = window.SW.el("div", "conflict-actions");
+        var cancel = window.SW.el("button", "btn", list.length > 1 ? t("Cancel all") : t("Cancel"));
+        cancel.type = "button";
+        cancel.addEventListener("click", function () { finish(null); });
+        actions.appendChild(cancel);
+        var choices = window.SW.el("span", "conflict-choices");
+        choices.appendChild(button(t("Skip"), "", "arrow-right", "skip"));
+        var keep = button(t("Keep both"), "btn-primary", "copy", "keep", false,
+                          t("The new one will be «%(name)s»", { name: keptName(c.name, c.is_dir) }));
+        choices.appendChild(keep);
+        choices.appendChild(button(t("Replace"), "btn-danger", "sync", "replace", !canReplace(c),
+          c.itself ? t("It is the same one: it cannot replace itself.") : (!data.can_replace
+            ? t("You cannot delete in the destination folder: replacing is not possible there.")
+            : t("The one that was there goes to the trash"))));
+        actions.appendChild(choices);
+        box.appendChild(actions);
+        keep.focus();
+      }
+
+      dialog.addEventListener("cancel", function (e) { e.preventDefault(); finish(null); });   // Esc
+      render();
+      dialog.showModal();
+      box.querySelector(".btn-primary").focus();
+    });
   }
 
   // ------------------------------------------------------------------ el selector de destino

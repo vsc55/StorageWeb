@@ -116,6 +116,10 @@ class SFTPBackend(RemoteBackend):
         icon="key",
         space="volume",
         description=_l("A Linux server over SSH, with a password or a key."),
+        change_note=_l("Only the date and the size: a file is read again when either changes."),
+        id_note=_l("SFTP gives no id per file: a moved or renamed file is recognised by its name (or folder), size "
+                   "and date; if they do not match, it is read again."),
+        hash_note=_l("SFTP does not give one: StorageWeb computes it by downloading the file."),
         doc="Servidor SFTP (SSH): Linux, NAS, hostings.",
         place_title=_l("Server"),
         extra="sftp",

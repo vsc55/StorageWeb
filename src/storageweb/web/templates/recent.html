@@ -44,7 +44,7 @@
   </div>
   {# El filtro por acción: con cuántos hay de cada una (con la búsqueda puesta) #}
   <nav class="filter-chips" aria-label="{{ _('Show') }}">
-    {% for key, label in [('', _("All")), ('download', _("Opened or downloaded")), ('upload', _("Uploaded")), ('edit', _("Edited"))] %}
+    {% for key, label in [('', _("All")), ('download', _("Opened or downloaded")), ('upload', _("Uploaded")), ('copy', _("Copied")), ('edit', _("Edited"))] %}
     <a class="filter-chip{% if what == key %} active{% endif %}" href="{{ url_for('files.recent', q=query or None, what=key or None, **dates_args) }}"{% if what == key %} aria-current="true"{% endif %}>{{ label }} <span class="filter-chip-n">{{ counts[key or 'all'] }}</span></a>
     {% endfor %}
   </nav>

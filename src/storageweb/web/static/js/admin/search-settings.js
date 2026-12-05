@@ -4,12 +4,14 @@
 // - El bloque del índice (#search-index-state) se renueva solo (SW.swapParts: el resto de la página, con lo que se
 //   esté escribiendo, no se toca): cada 2 s mientras indexa (data-index-poll="fast"), cada 15 s con el motor de índice
 //   para enterarse de cuándo empieza la tarea programada (slow); solo con la pestaña a la vista. «Actualizar ahora»
-//   se desactiva al pulsarlo y la vuelta siguiente llega enseguida.
+//   se desactiva al pulsarlo y la vuelta siguiente llega enseguida. Con él se renuevan las cifras de «Huellas y
+//   duplicados» y la tabla de lo que da cada carpeta (PARTS); su tarjeta de ajustes no, que lleva lo que se escribe.
 // Componentes: lo renovado se vuelve a preparar solo.
 (function () {
   "use strict";
   var KEY = "sw.search-index-details";
   var EVERY = { fast: 2000, slow: 15000 };
+  var PARTS = "#search-index-state, #search-fp-tiles, #search-fp-caps";
   var BUTTONS = "button[form=search-index-run], button[form=search-index-clear]";
 
   SW.component("[data-search-details]", function (button, { on }) {
@@ -34,7 +36,7 @@
     function tick() {
       if (!box.isConnected) return;
       if (document.hidden) { timer = setTimeout(tick, EVERY.slow); return; }
-      SW.swapParts("#search-index-state").catch(function () { timer = setTimeout(tick, EVERY.slow); });
+      SW.swapParts(PARTS).catch(function () { timer = setTimeout(tick, EVERY.slow); });
     }
     timer = setTimeout(tick, EVERY[box.getAttribute("data-index-poll")] || EVERY.slow);
     later(function () { clearTimeout(timer); });
@@ -45,7 +47,7 @@
   SW.component("#search-index-run", function (form, { on }) {
     on(form, "submit", function () {
       document.querySelectorAll("button[form=search-index-run]").forEach(function (b) { b.disabled = true; });
-      setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts("#search-index-state"); }, 600);
+      setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts(PARTS); }, 600);
     });
   });
 
@@ -55,6 +57,6 @@
     var form = e.target;
     if (!form || form.id !== "search-index-clear" || form.dataset.confirmed !== "1") return;
     document.querySelectorAll(BUTTONS).forEach(function (b) { b.disabled = true; });
-    setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts("#search-index-state"); }, 600);
+    setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts(PARTS); }, 600);
   }, true);
 })();

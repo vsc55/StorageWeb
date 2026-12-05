@@ -30,6 +30,13 @@ def _error(exc: Exception) -> BackendError:
     return BackendError(_("S3 error: %(error)s", error=code or exc))
 
 
+def etag_hash(etag: str) -> dict:
+    """El ETag de S3 como huella: es el MD5 del contenido si se subió de una vez (sin cifrado KMS); por partes,
+    «md5-N». Las dos dicen lo mismo de dos objetos iguales subidos igual, pero no son un MD5 que se pueda comparar
+    con otros servicios: ``hash_kind`` «s3-etag», que solo se compara con otros de S3."""
+    return {"hash": etag, "hash_kind": "s3-etag"} if etag and len(etag) >= 32 else {}
+
+
 class S3Backend(ObjectStoreBackend):
     kind = "s3"
     schema = LocationSchema(
@@ -39,6 +46,12 @@ class S3Backend(ObjectStoreBackend):
         icon="bucket",
         space="unlimited",
         description=_l("A bucket of AWS, MinIO, Wasabi, Backblaze B2…"),
+        change_token="etag", own_hash="sometimes",
+        change_note=_l("The ETag comes in the listing: a file is only read again if it changed."),
+        id_note=_l("S3 does not move: it copies and deletes. A moved file is recognised by its size, date and ETag; "
+                   "if they do not match, it is read again."),
+        hash_note=_l("The ETag is the MD5 if it was uploaded in one go and without KMS encryption. If not, StorageWeb "
+                     "computes the fingerprint by downloading the file."),
         doc="Amazon S3 o compatible (MinIO, Wasabi, Backblaze B2, Cloudflare R2…).",
         place_title=_l("Bucket"),
         extra="s3",
@@ -167,8 +180,10 @@ class S3Backend(ObjectStoreBackend):
                     name = obj["Key"][len(prefix):]
                     if not name:  # el marcador de la propia carpeta
                         continue
+                    etag = str(obj.get("ETag") or "").strip('"')
                     entries.append(Entry(name, False, int(obj.get("Size", 0)),
-                                         obj["LastModified"].timestamp() if obj.get("LastModified") else 0.0))
+                                         obj["LastModified"].timestamp() if obj.get("LastModified") else 0.0,
+                                         etag=etag, **etag_hash(etag)))
                 if not page.get("IsTruncated"):
                     return entries
                 token = page.get("NextContinuationToken")

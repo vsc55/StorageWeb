@@ -34,6 +34,12 @@ def listing(conn: Connection, user, cfg: dict, rows: list | None = None) -> list
     return [item for item in for_admin(conn, user, cfg, rows) if item["state"] == "ok"]
 
 
+def count_at(conn: Connection, user, root: str, rel: str) -> int:
+    """Cuántas personas tienen ``rel`` de ``root`` en sus favoritos (en la carpeta personal, solo cuenta quien
+    pregunta: es la suya)."""
+    return repo.count_at(conn, root, rel, storage.home_owner(user, root))
+
+
 def keys(conn: Connection, user, rows: list | None = None) -> set[tuple[str, str]]:
     """``{(root, rel)}`` de los favoritos del usuario, para marcar las estrellas. ``rows``: como en :func:`listing`."""
     return {(r["root"], r["rel"]) for r in (rows if rows is not None else rows_of(conn, user))}

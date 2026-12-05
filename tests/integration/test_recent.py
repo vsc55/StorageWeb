@@ -264,7 +264,7 @@ def test_four_views_with_their_switch_and_the_filter(app, logged, home):
     names = _names(page)
     assert names[0] == "abierto.txt" and sorted(names[1:]) == ["editado.txt", "subido.txt"]   # hoy, luego los de ayer
     # Los filtros dicen cuántos hay; uno deja solo lo suyo (en esta vista y en las demás)
-    assert re.findall(r'class="filter-chip-n">(\d+)<', page) == ["3", "1", "1", "1"]
+    assert re.findall(r'class="filter-chip-n">(\d+)<', page) == ["3", "1", "1", "0", "1"]          # todos, abiertos, subidos, copiados, editados
     assert _names(client.get("/recent?what=upload").get_data(as_text=True)) == ["subido.txt"]
 
     page = client.get("/recent?view=folders").get_data(as_text=True)
@@ -319,5 +319,5 @@ def test_dates_filter(app, logged, home):
     assert names("/recent?when=30") == ["hoy.txt", "mes.txt", "semana.txt"]
     assert names(f"/recent?when=custom&from={old.isoformat()}&to={week.isoformat()}") == ["mes.txt", "semana.txt", "viejo.txt"]
     page = client.get("/recent?when=7").get_data(as_text=True)
-    assert re.findall(r'class="filter-chip-n">(\d+)<', page) == ["2", "2", "0", "0"]
+    assert re.findall(r'class="filter-chip-n">(\d+)<', page) == ["2", "2", "0", "0", "0"]
     assert 'name="when"' not in client.get("/recent?view=calendar").get_data(as_text=True)

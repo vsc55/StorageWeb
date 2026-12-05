@@ -34,6 +34,22 @@ TEXT_NAMES = frozenset({"readme", "license", "licence", "copying", "authors", "c
                         "dockerfile", "containerfile", "vagrantfile", "procfile", "gemfile", "jenkinsfile",
                         ".gitignore", ".gitattributes", ".editorconfig", ".dockerignore"})
 LOG = frozenset({"log"})
+# Los que se leen por el final (un registro: lo último es lo que interesa): «.log», «.out», «.err» y los rotados
+# («app.log.1»). Un texto grande de otro tipo (código, traducciones) se abre por el principio
+_LOG_NAME = re.compile(r"\.(log|out|err)(\.\d+)?$", re.IGNORECASE)
+
+
+def is_log(name: str) -> bool:
+    """Si ``name`` parece un registro (el visor abre un registro grande por el final)."""
+    return bool(_LOG_NAME.search(name or ""))
+
+
+# Un texto grande se ve por partes que el visor va añadiendo al bajar (o al subir): como mucho esto en la página a la
+# vez (más, el navegador iría muy lento); llegado ahí, se sigue con los botones de las partes
+LOADED_MAX = 32 * 1024 * 1024
+# El número de la línea donde empieza una parte se cuenta leyendo lo anterior: solo en el disco del servidor y hasta
+# aquí (más, o remoto, la parte se ve sin números)
+LINE_COUNT_MAX = 256 * 1024 * 1024
 HIGHLIGHT_MAX_BYTES = 1024 * 1024    # más grande, el código se ve sin colores (colorearlo bloquearía la página)
 EDITOR_HIGHLIGHT_MAX_BYTES = 256 * 1024   # en el editor se colorea en cada pausa al escribir: menos
 
@@ -239,17 +255,20 @@ def read_window(backend, rel: str, size: int, start: int | None, limit: int = MA
     if start is None:
         start = max(0, size - limit)
     start = min(max(0, start), max(0, size - 1))
-    data = _read_at(backend, rel, start, limit)
+    # Desde el byte de antes: si ``start`` ya es el principio de una línea (el final de la parte anterior), ese byte es
+    # su salto y la línea se queda entera; si cae en medio de una, se empieza en la siguiente
+    base = start - 1 if start > 0 else 0
+    data = _read_at(backend, rel, base, limit + (start - base))
     begin = 0
     if start > 0:
         cut = data.find(b"\n")
-        begin = cut + 1 if cut >= 0 else 0
+        begin = cut + 1 if cut >= 0 else 1
     finish = len(data)
-    if start + len(data) < size:
+    if base + len(data) < size:
         cut = data.rfind(b"\n")
         finish = cut + 1 if cut >= begin else len(data)
     chunk = data[begin:finish]
-    window = Window(None, "utf-8", start + begin, start + finish, size)
+    window = Window(None, "utf-8", base + begin, base + finish, size)
     if b"\x00" in chunk[:SNIFF_BYTES]:
         window.reason = "binary"
         return window
@@ -260,6 +279,25 @@ def read_window(backend, rel: str, size: int, start: int | None, limit: int = MA
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     window.text = text[:-1] if text.endswith("\n") else text
     return window
+
+
+def line_at(backend, rel: str, offset: int) -> int | None:
+    """El número (desde 1) de la línea que empieza en el byte ``offset``: los saltos de línea de antes, más uno.
+    ``None`` si contarlos costaría (un archivo remoto, que habría que bajar, o más de :data:`LINE_COUNT_MAX`)."""
+    if offset <= 0:
+        return 1
+    local = backend.local_path(rel)
+    if local is None or offset > LINE_COUNT_MAX:
+        return None
+    count, left = 0, offset
+    with open(local, "rb") as fh:
+        while left > 0:
+            piece = fh.read(min(left, 1024 * 1024))
+            if not piece:
+                break
+            count += piece.count(b"\n")
+            left -= len(piece)
+    return count + 1
 
 
 def _read_at(backend, rel: str, start: int, limit: int) -> bytes:

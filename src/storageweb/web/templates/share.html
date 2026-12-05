@@ -1,77 +1,167 @@
 {% extends "base.html" %}
-{% from "_ui.html" import entry_icon, empty_state with context %}
-{# Un enlace para compartir, visto por alguien de fuera (links.public): sin sesión y con el diseño público.
-   state: locked (pide la contraseña) u open. El que no existe, caducó o ya no funciona es link_gone.html. #}
+{% set public_layout = "bare" %}
+{% from "_ui.html" import brand_logo, entry_icon, empty_state with context %}
+{# Un enlace para compartir, visto por alguien de fuera (links.public): sin sesión (diseño P6). La imagen de inicio de
+   sesión del servidor de fondo, un saludo a la izquierda y la tarjeta a la derecha: el archivo y Descargar, lo que le
+   queda al enlace (tiempo y descargas: links._bars), quién lo comparte con su nota y la huella (si el índice la
+   tiene). state: locked (pide la contraseña) u open (un archivo, una carpeta o un buzón de subida). El que no existe,
+   caducó o ya no funciona es link_gone.html. #}
 {% block title %}{% if state == 'open' %}{{ (file.name if file else (crumbs[-1][1] if crumbs else _("Drop box"))) }} · {% endif %}{{ app_name }}{% endblock %}
-{% block content %}
-<section class="card share-page">
-{% if state == 'locked' %}
-  <h1>{{ _("This link has a password") }}</h1>
-  <p class="muted">{{ _("%(name)s shared it with a password. Ask them for it.", name=owner|shown_name) }}</p>
-  <form method="post" action="{{ url_for('links.public', token=token) }}" class="share-password">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <label>{{ _("Password") }}<input type="password" name="password" autocomplete="off" required autofocus></label>
-    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</button>
-  </form>
 
-{% else %}
-  {% set who = owner|shown_name %}
-  <p class="muted small share-meta">{{ _("Shared by %(name)s", name=who) }}{% if expires %} · {{ _("available until %(when)s", when=expires) }}{% endif %}{% if left is not none %} · {{ ngettext("%(num)s download left", "%(num)s downloads left", left) }}{% endif %}</p>
-  {% if link['note'] %}<p class="share-note">{{ link['note'] }}</p>{% endif %}
+{% macro bar_row(icon, tone, text, side, percent) -%}
+<div class="share-bar-row">
+  <span class="share-bar-text"><svg class="icon icon-sm share-bar-icon is-{{ tone }}" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
+    <span>{{ text }}</span><small class="muted">{{ side }}</small></span>
+  <span class="share-meter is-{{ tone }}" role="img" aria-label="{{ text }}"><span data-percent="{{ percent }}"></span></span>
+</div>
+{%- endmacro %}
 
-  {% if link['mode'] == 'upload' %}
-  <h1>{{ _("Send files to %(name)s", name=who) }}</h1>
-  <p class="muted">{{ _("What you upload goes to a folder of %(name)s. You will not see what is there, not even your own files once uploaded.", name=who) }}</p>
-  <form method="post" action="{{ url_for('links.public_upload', token=token) }}" enctype="multipart/form-data" class="share-upload">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <input type="file" name="files" multiple required aria-label="{{ _('Files to send') }}">
-    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send") }}</button>
-  </form>
-  <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_upload_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
-
-  {% elif file %}
-  <div class="share-file">
-    <svg class="icon icon-xl file-icon" aria-hidden="true"><use href="#i-file"></use></svg>
-    <div>
-      <h1>{{ file.name }}</h1>
-      <p class="muted small">{{ file.size }} · {{ _("modified %(when)s", when=file.mtime) }}</p>
-    </div>
-  </div>
-  <p><a class="btn btn-primary" href="{{ url_for('links.public_download', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a></p>
-
-  {% else %}
-  <nav class="crumbs share-crumbs" aria-label="{{ _('Location') }}">
-    {% for p, label in crumbs %}
-    {% if not loop.last %}<a href="{{ url_for('links.public', token=token, p=p or None) }}">{{ label }}</a> <span class="muted">/</span>
-    {% else %}<h1>{{ label }}</h1>{% endif %}
-    {% endfor %}
-  </nav>
-  <p><a class="btn btn-primary" href="{{ url_for('links.public_zip', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download all (ZIP)") }}</a></p>
-  {% if rows %}
-  <div class="table-scroll">
-    <table class="files share-files">
-      <thead><tr><th>{{ _("Name") }}</th><th class="num">{{ _("Size") }}</th><th class="col-date">{{ _("Modified") }}</th></tr></thead>
-      <tbody>
-        {% if parent is not none %}<tr class="row-up"><td colspan="3"><a href="{{ url_for('links.public', token=token, p=parent or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Up") }}</a></td></tr>{% endif %}
-        {% for r in rows %}
-        <tr>
-          <td class="name"><span class="name-cell">
-            {{ entry_icon(r.is_dir) }}
-            {% if r.is_dir %}<a href="{{ url_for('links.public', token=token, p=r.p) }}">{{ r.name }}</a>
-            {% else %}<a href="{{ url_for('links.public_download', token=token, p=r.p) }}">{{ r.name }}</a>{% endif %}
-          </span></td>
-          <td class="num">{{ r.size if not r.is_dir else '' }}</td>
-          <td class="col-date">{{ r.mtime }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% if more %}<p class="muted small">{{ ngettext("And %(num)s more: download them all as a ZIP.", "And %(num)s more: download them all as a ZIP.", more) }}</p>{% endif %}
-  {% else %}
-  {{ empty_state('folder-plain', _("This folder is empty"), None) }}
-  {% endif %}
-  {% endif %}
+{% macro limits(downloads=true) -%}
+{% if time_bar or (downloads and downloads_bar) %}
+<div class="share-bars">
+  {% if time_bar %}{{ bar_row('clock', 'time', _("Available for %(time)s more", time=time_bar.left) if time_bar.left else _("It expires now"), _("until %(when)s", when=time_bar.until), time_bar.percent) }}{% endif %}
+  {% if downloads and downloads_bar %}{{ bar_row('download', 'downloads', ngettext("%(num)s download left of %(max)s", "%(num)s downloads left of %(max)s", downloads_bar.left, max=downloads_bar.max), ngettext("%(num)s done", "%(num)s done", downloads_bar.done), downloads_bar.percent) }}{% endif %}
+</div>
 {% endif %}
-</section>
+{%- endmacro %}
+
+{% macro who_box(who) -%}
+<div class="share-who">
+  <span class="share-avatar" aria-hidden="true">{{ owner|initials }}</span>
+  <span class="share-who-text"><b>{{ who }}</b><small class="muted">{{ _("Shared with you") }}</small></span>
+</div>
+{% if link['note'] %}<blockquote class="share-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-comment"></use></svg><span>{{ link['note'] }}</span></blockquote>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{% set who = owner|shown_name %}
+{% set is_folder = link['is_dir'] and link['mode'] != 'upload' %}
+<div class="share-shell">
+  <header class="public-bar share-topbar">
+    <a class="brand" href="{{ url_for('files.index') }}"><span class="brand-mark{% if brand.logo %} has-logo{% endif %}">{{ brand_logo() }}</span>{{ app_name }}</a>
+    {# Solo el idioma: esta página va siempre en el tema oscuro (links._look), sin selector #}
+    <div class="public-tools">{{ langbox() }}</div>
+  </header>
+
+  {# El fondo y el texto, de Sistema → Apariencia (links._look): brand (la marca y por qué es de fiar), who (quién lo
+     comparte y qué) o none (sin texto: la tarjeta en el centro) #}
+  <main class="share-stage is-{{ share_layout }} panel-{{ share_panel }}{% if state == 'open' and not file and link['mode'] != 'upload' %} is-wide{% endif %}">
+    <img class="share-art" alt=""
+         src="{{ url_for('brand.' ~ share_bg.image, v=brand.version) if share_bg.image else url_for('static', filename='img/login-' ~ share_bg.art ~ '.svg') }}">
+
+    {% set private_note %}<p class="share-private"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>
+      <span>{{ _("Private link: only whoever has it can open it. Every visit and every download is recorded for whoever shared it.") }}</span></p>{% endset %}
+    {% if share_layout == 'brand' %}
+    <div class="share-hello">
+      <div class="share-hello-head">
+        <span class="share-brand-mark brand-mark{% if brand.logo %} has-logo{% endif %}" aria-hidden="true">{{ brand_logo() }}</span>
+        <h2>{{ _("Files of %(name)s, shared safely", name=app_name) }}</h2>
+      </div>
+      <ul class="share-points">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><span><b>{{ _("Private link") }}</b>
+          {{ _("Only whoever has it can open it; every visit is recorded.") }}</span></li>
+        {% if time_bar %}<li><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span><b>{{ _("With an expiry date") }}</b>
+          {{ _("It stops working on %(when)s.", when=time_bar.until) }}</span></li>{% endif %}
+        {% if fingerprint %}<li><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"></use></svg><span><b>{{ _("Checkable") }}</b>
+          {{ _("Its fingerprint tells whether what you download is the same file.") }}</span></li>{% endif %}
+      </ul>
+    </div>
+    {% elif share_layout == 'who' %}
+    <div class="share-hello">
+      <div class="share-hello-who"><span class="share-avatar is-big" aria-hidden="true">{{ owner|initials }}</span>
+        <span><b>{{ who }}</b><span class="share-who-sub">{% if state == 'locked' %}{{ _("shares a link with a password with you") }}{% elif link['mode'] == 'upload' %}{{ _("asks you to send files") }}{% else %}{{ _("has shared with you") }}{% endif %}</span></span></div>
+      {% if state != 'locked' %}<h2>{% if file %}{{ file.name }}{% elif link['mode'] == 'upload' %}{{ _("Drop box") }}{% elif crumbs %}{{ crumbs[0][1] }}{% endif %}</h2>{% endif %}
+      <p class="share-lead">{{ _("You do not need an account to send them.") if link['mode'] == 'upload' else _("You do not need an account to download it.") }}</p>
+    </div>
+    {% endif %}
+
+    <section class="share-card">
+    {% if state == 'locked' %}
+      <div class="share-head">
+        <span class="share-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-lock"></use></svg></span>
+        <div><h1>{{ _("This link has a password") }}</h1>
+          <p class="muted small">{{ _("%(name)s shared it with a password. Ask them for it.", name=who) }}</p></div>
+      </div>
+      <form method="post" action="{{ url_for('links.public', token=token) }}" class="share-password">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label>{{ _("Password") }}<input type="password" name="password" autocomplete="off" required autofocus></label>
+        <button class="btn btn-primary share-main-btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</button>
+      </form>
+      {{ limits() }}
+
+    {% elif link['mode'] == 'upload' %}
+      <div class="share-head">
+        <span class="share-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"></use></svg></span>
+        <div><h1>{{ _("Send files to %(name)s", name=who) }}</h1>
+          <p class="muted small">{{ _("What you upload goes to a folder of %(name)s. You will not see what is there, not even your own files once uploaded.", name=who) }}</p></div>
+      </div>
+      <form method="post" action="{{ url_for('links.public_upload', token=token) }}" enctype="multipart/form-data" class="share-upload">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="file" name="files" multiple required aria-label="{{ _('Files to send') }}">
+        <button class="btn btn-primary share-main-btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send") }}</button>
+      </form>
+      <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_upload_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
+      {{ limits(downloads=false) }}
+      <hr class="share-sep">
+      {{ who_box(who) }}
+
+    {% elif file %}
+      <div class="share-head">
+        <span class="share-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-file"></use></svg>{% if file.ext %}<span class="share-ext">{{ file.ext }}</span>{% endif %}</span>
+        <div><h1>{{ file.name }}</h1>
+          <p class="muted small">{{ file.size }} · {{ _("modified %(when)s", when=file.mtime) }}</p></div>
+      </div>
+      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_download', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
+      {{ limits() }}
+      <hr class="share-sep">
+      {{ who_box(who) }}
+      {% if fingerprint %}
+      <div class="share-hash">
+        <span class="share-hash-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>{{ _("%(kind)s fingerprint", kind=fingerprint.label) }}
+          <button type="button" class="btn btn-ghost btn-small js-copy" data-copy="#share-hash-value"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></span>
+        <code id="share-hash-value">{{ fingerprint.value }}</code>
+        <small class="muted">{{ _("To check that what you download is the same file: compare it with the fingerprint of your copy.") }}</small>
+      </div>
+      {% endif %}
+
+    {% else %}
+      <nav class="crumbs share-crumbs" aria-label="{{ _('Location') }}">
+        {% for p, label in crumbs %}
+        {% if not loop.last %}<a href="{{ url_for('links.public', token=token, p=p or None) }}">{{ label }}</a> <span class="muted">/</span>
+        {% else %}<h1>{{ label }}</h1>{% endif %}
+        {% endfor %}
+      </nav>
+      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_zip', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download all (ZIP)") }}</a>
+      {{ limits() }}
+      {% if rows %}
+      <div class="table-scroll share-list">
+        <table class="files share-files">
+          <thead><tr><th>{{ _("Name") }}</th><th class="num">{{ _("Size") }}</th><th class="col-date">{{ _("Modified") }}</th></tr></thead>
+          <tbody>
+            {% if parent is not none %}<tr class="row-up"><td colspan="3"><a href="{{ url_for('links.public', token=token, p=parent or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Up") }}</a></td></tr>{% endif %}
+            {% for r in rows %}
+            <tr>
+              <td class="name"><span class="name-cell">
+                {{ entry_icon(r.is_dir) }}
+                {% if r.is_dir %}<a href="{{ url_for('links.public', token=token, p=r.p) }}">{{ r.name }}</a>
+                {% else %}<a href="{{ url_for('links.public_download', token=token, p=r.p) }}">{{ r.name }}</a>{% endif %}
+              </span></td>
+              <td class="num">{{ r.size if not r.is_dir else '' }}</td>
+              <td class="col-date">{{ r.mtime }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if more %}<p class="muted small">{{ ngettext("And %(num)s more: download them all as a ZIP.", "And %(num)s more: download them all as a ZIP.", more) }}</p>{% endif %}
+      {% else %}
+      {{ empty_state('folder-plain', _("This folder is empty"), None, compact=True) }}
+      {% endif %}
+      <hr class="share-sep">
+      {{ who_box(who) }}
+    {% endif %}
+    </section>
+    {% if share_layout == 'none' %}<div class="share-below">{{ private_note }}</div>{% endif %}
+  </main>
+</div>
 {% endblock %}

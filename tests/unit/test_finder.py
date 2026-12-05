@@ -155,3 +155,63 @@ def test_pdf_text_when_pypdf_is_installed():
     assert "presupuesto de la fase 1" in content.text_of(FakeBackend(data), "a.pdf", "a.pdf", len(data), MB)
     assert content.readable("a.pdf")
     assert content.text_of(FakeBackend(b"%PDF roto"), "b.pdf", "b.pdf", 9, MB) == ""      # roto: vacío, sin fallar
+
+
+# --------------------------------------------------------------------------- huellas y duplicados
+
+def test_the_duplicates_term():
+    q = parse("duplicados: tamaño:>1MB informe")
+    assert q.duplicates and not q.empty and [t.key for t in q.filters] == ["size", "name"]
+    assert parse("duplicados:si").duplicates and parse("repetidos:").duplicates
+    assert not parse("-duplicados:").duplicates
+    assert parse("duplicados:quizá").problems
+    assert token("duplicates", "") == "duplicados:"
+
+
+def test_what_each_storage_gives_when_listing(tmp_path):
+    """Lo que dan gratis al listar: el inodo del disco, el ETag de S3 (también como huella «s3-etag») y, de WebDAV,
+    getetag, oc:fileid y la mejor de oc:checksums."""
+    from storageweb.core.backends.local import LocalBackend
+    from storageweb.core.backends.s3 import etag_hash
+    from storageweb.core.backends.webdav import _parse_multistatus
+    (tmp_path / "a.txt").write_text("a")
+    disk = LocalBackend(tmp_path, tmp_path)
+    entry = next(e for e in disk.listdir_ids("") if e.name == "a.txt")
+    assert entry.file_id and entry.file_id != "0:0"
+    (tmp_path / "a.txt").rename(tmp_path / "b.txt")                  # renombrado: el mismo id
+    assert next(e for e in disk.listdir_ids("") if e.name == "b.txt").file_id == entry.file_id
+    assert etag_hash("9f2c" * 8) == {"hash": "9f2c" * 8, "hash_kind": "s3-etag"} and etag_hash("abc") == {}
+    xml = ('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:response>'
+           '<d:href>/dav/x.pdf</d:href><d:propstat><d:prop><d:getcontentlength>3</d:getcontentlength>'
+           '<d:getetag>"abc123"</d:getetag><oc:fileid>00042</oc:fileid><oc:checksums><oc:checksum>SHA1:DEADBEEF '
+           'MD5:CAFE</oc:checksum></oc:checksums></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>'
+           '<d:propstat><d:prop><oc:x/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>'
+           '</d:response></d:multistatus>').encode()
+    (_href, dav), = _parse_multistatus(xml)
+    assert (dav.etag, dav.file_id, dav.hash, dav.hash_kind) == ("abc123", "00042", "deadbeef", "sha1")
+
+
+def test_two_folders_of_storageweb_seeing_one_file_count_once(tmp_path):
+    """Una carpeta compartida dentro de otra ve el mismo archivo dos veces: es una copia, no dos."""
+    from storageweb.core.finder.duplicates import _physical
+    outer = _physical(f"local|{tmp_path}", "equipo/a.pdf")
+    inner = _physical(f"local|{tmp_path / 'equipo'}", "a.pdf")
+    assert outer == inner
+    assert _physical(r"smb|\\nas\files\sw", "A/b.pdf") == _physical(r"smb|\\NAS\files\sw\a", "b.pdf")
+    assert _physical("s3|s3://b/sw", "a/b") != _physical("s3|s3://b/sw", "a/B")
+
+
+def test_a_moved_file_without_id_is_recognised_by_size_date_and_name(db_conn):
+    """Sin id (S3, SFTP…): lo que se fue y aparece con el mismo tamaño, fecha y marca y el mismo nombre (movido) o
+    carpeta (renombrado) es el mismo; con otro nombre en otra carpeta, no."""
+    from storageweb.db.repositories import search_index as repo
+    repo.upsert_file(db_conn, "s3|x", "a/informe.pdf", "a", "informe.pdf", "informe.pdf", "pdf", False, 10, 5.0, "",
+                     etag="e1")
+    repo.mark_gone(db_conn, "s3|x", "a/informe.pdf", "2026-12-05T10:00:00Z")
+    assert repo.gone_like(db_conn, "s3|x", 10, 5.0, "e1", "informe.pdf", "b")["rel"] == "a/informe.pdf"   # movido
+    assert repo.gone_like(db_conn, "s3|x", 10, 5.0, "e1", "otro.pdf", "a") is not None                   # renombrado
+    assert repo.gone_like(db_conn, "s3|x", 10, 5.0, "e1", "otro.pdf", "b") is None                       # otro archivo
+    assert repo.gone_like(db_conn, "s3|x", 10, 5.0, "e2", "informe.pdf", "b") is None                    # otra marca
+    repo.move_row(db_conn, "s3|x", "a/informe.pdf", "b/informe.pdf", "b", "informe.pdf", "informe.pdf", "pdf")
+    row = repo.file_at(db_conn, "s3|x", "b/informe.pdf")
+    assert row is not None and row["gone_at"] is None and row["etag"] == "e1"

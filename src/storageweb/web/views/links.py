@@ -20,7 +20,7 @@ from flask import (Blueprint, abort, flash, g, jsonify, make_response, redirect,
 
 from ... import metrics
 from ...clock import iso_ago, iso_in, local_today, utcnow, zone_of
-from ...core import backends, ipban, links, quota, storage
+from ...core import backends, ipban, links, preview, quota, storage
 from ...core import files as files_core
 from ...core.permissions import is_admin
 from ...core.security import PathError
@@ -58,6 +58,12 @@ def create():
         root = storage.find_root(g.user, cfg, request.form.get("root", ""))
     except storage.RootNotFound:
         abort(404)
+    from ...core import integrity  # noqa: PLC0415
+    try:                                   # en cuarentena (Integridad): ni compartirlo (el enlace no serviría)
+        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), folder=True, attempt="web:share",
+                         ip=client_ip())
+    except integrity.Blocked as exc:
+        return jsonify(error=exc.message), 423
     days = request.form.get("days", "")
     limit = request.form.get("max_downloads", "").strip()
     try:
@@ -252,6 +258,23 @@ def _gone(code: int = 404):
     return render_template("link_gone.html", current_user=None, code=code), code
 
 
+QUARANTINE_REF = "Q423"      # lo que enseña un enlace a algo en cuarentena: genérico, con esta referencia interna
+
+
+def _blocked(link, root, rel: str, folder: bool):
+    """Si lo que se pide del enlace está en cuarentena (Integridad; una carpeta, si lleva algo dentro), la página de
+    «no está disponible» genérica, sin decir por qué (solo la referencia :data:`QUARANTINE_REF`, para quien lo
+    administra), y queda en la actividad del enlace. ``None`` si no."""
+    from ...core import integrity  # noqa: PLC0415
+    try:
+        integrity.refuse(get_db(), settings(), None, root, rel, folder=folder, ip=client_ip(),
+                         attempt=f"link:{(request.endpoint or '').rsplit('.', 1)[-1]}")
+    except integrity.Blocked:
+        _record(link, "refused", path=rel, detail="integrity")
+        return render_template("link_gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
+    return None
+
+
 def _open(token: str):
     """``(enlace, dueño, carpeta, permisos)`` o una respuesta de error (no existe, caducó, ya no funciona)."""
     link = links.find(get_db(), token)
@@ -340,11 +363,12 @@ def public(token: str):
         if request.method == "GET":
             _record(link, "opened", detail="password")
         return render_template("share.html", current_user=None, state="locked", link=link, token=token,
-                               owner=owner)
+                               owner=owner, **_bars(link), **_look())
     cfg = settings()
     context = dict(current_user=None, state="open", link=link, token=token, owner=owner,
                    expires=format_datetime(link["expires_at"]) if link["expires_at"] else "",
-                   left=(link["max_downloads"] - link["downloads"]) if link["max_downloads"] else None)
+                   left=(link["max_downloads"] - link["downloads"]) if link["max_downloads"] else None,
+                   **_bars(link), **_look())
     if link["mode"] == "upload":
         _record(link, "opened")
         context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
@@ -352,12 +376,15 @@ def public(token: str):
         return render_template("share.html", **context)
     sub = request.args.get("p", "")
     rel, entry = _target(link, root, sub)
+    if not entry.is_dir and (refused := _blocked(link, root, rel, False)) is not None:
+        return refused
     _record(link, "opened", path=rel)
     if not entry.is_dir:
         links.touch(get_db(), link["id"])
-        context.update(file={"name": backends.name_of(rel), "size": format_size(entry.size),
+        name = backends.name_of(rel)
+        context.update(file={"name": name, "size": format_size(entry.size), "ext": preview.extension(name).upper(),
                              "mtime": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
-                       sub=sub)
+                       sub=sub, fingerprint=_fingerprint(root, rel, entry))
         return render_template("share.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
@@ -376,6 +403,48 @@ def public(token: str):
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
     return render_template("share.html", **context)
+
+
+def _look() -> dict:
+    """Cómo se ve la página (Sistema → Apariencia): su fondo (``share_bg``: la imagen subida o una ilustración; de los
+    elegidos, uno al azar en cada visita) y su texto (``share_layout``: brand, who o none). Siempre en el tema oscuro
+    (``current_theme``, por encima del de quien la abre): está pensada sobre el fondo oscuro de la imagen."""
+    from ...core import branding  # noqa: PLC0415
+    cfg = settings()
+    return {"share_bg": branding.pick_share_art(cfg),
+            "share_layout": cfg["branding"].get("share_layout") or "brand",
+            "share_panel": cfg["branding"].get("share_panel") or "card", "current_theme": "dark"}
+
+
+def _bars(link) -> dict:
+    """Las barras de la página pública (diseño P6): cuánto tiempo le queda al enlace (sobre lo que duraba entero) y
+    cuántas descargas (sobre el máximo). Cada una solo si el enlace tiene ese límite."""
+    out: dict = {"time_bar": None, "downloads_bar": None}
+    if link["expires_at"]:
+        try:
+            start, end = datetime.fromisoformat(link["created_at"]), datetime.fromisoformat(link["expires_at"])
+            total = max((end - start).total_seconds(), 1)
+            remaining = max((end - utcnow()).total_seconds(), 0)
+        except (TypeError, ValueError):
+            total, remaining = 1, 0
+        out["time_bar"] = {"left": duration_until(link["expires_at"]), "until": format_datetime(link["expires_at"]),
+                           "percent": int(round(100 * remaining / total))}
+    if link["max_downloads"]:
+        done = min(int(link["downloads"] or 0), int(link["max_downloads"]))
+        left = int(link["max_downloads"]) - done
+        out["downloads_bar"] = {"left": left, "max": int(link["max_downloads"]), "done": done,
+                                "percent": int(round(100 * left / int(link["max_downloads"])))}
+    return out
+
+
+def _fingerprint(root: dict, rel: str, entry) -> dict | None:
+    """La huella del archivo, si el índice la tiene y es de este archivo tal como está (mismo tamaño y fecha): para
+    comprobar lo descargado. No se calcula aquí (sería leerlo entero en cada visita)."""
+    from ...core.finder import duplicates  # noqa: PLC0415
+    try:
+        return duplicates.fingerprint(get_db(), root, rel, entry)
+    except Exception:  # noqa: BLE001 (sin índice o sin poder leerlo: la página sale igual, sin huella)
+        return None
 
 
 def _try_password(token: str, link, root):
@@ -418,6 +487,8 @@ def _for_download(token: str, folder: bool):
     rel, entry = _target(link, root, request.args.get("p", ""))
     if entry.is_dir != folder:
         abort(404)
+    if (refused := _blocked(link, root, rel, folder)) is not None:
+        return None, refused
     if not _counted(link):
         _record(link, "refused", path=rel, detail="used_up")
         return None, _gone(410)

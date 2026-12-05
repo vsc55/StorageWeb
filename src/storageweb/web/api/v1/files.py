@@ -35,7 +35,7 @@ from ....core.security import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
 from ...downloads import etag, send_entry, zip_response
-from ...guards import audit_path, client_ip, deny, root_perms, transfer_guard
+from ...guards import audit_path, client_ip, deny, require_unblocked, root_perms, transfer_guard
 from ... import writing
 from .. import uploads
 from .common import (MAX_LIMIT, _created, _entry, _existing, _int_arg, _json, _of_child, _of_entry, _place, _rel,
@@ -93,6 +93,8 @@ def search():
     # match=any e inside=1); root (y path) acota, como siempre. Sin la papelera
     found = finder.parse(query, match=request.args.get("match", "all"),
                          inside=request.args.get("inside", "") in ("1", "true"), zone=zone_of(cfg))
+    if found.duplicates:
+        abort(400, description=_("«duplicados:» is only on the Search page of the web."))
     places, _missing = finder.resolve_places(cfg, found, storage.available_roots(g.user, cfg))
     if request.args.get("root"):
         r = _root(request.args["root"])
@@ -149,6 +151,8 @@ def _put(root_name: str, sub: str):
     if entry is not None and entry.is_dir:
         abort(409, description=_("There is a folder with that name."))
     _require(r, "upload", *(("delete",) if entry is not None else ()))   # sustituir = eliminar lo de antes
+    if entry is not None:
+        require_unblocked(r, rel)                   # sobrescribir lo bloqueado por Integridad: no
     _preconditions(entry)
     if not r["backend"].is_dir(backends.parent_rel(rel)):
         abort(409, description=_("The folder does not exist: create it first."))
@@ -225,6 +229,7 @@ def _patch(root_name: str, sub: str):
     data = _json()
     if ("name" in data) == ("destination" in data):
         abort(400, description=_("Send «name» (rename) or «destination» (move), one of the two."))
+    require_unblocked(r, rel, folder=True)          # lo bloqueado por Integridad no se renombra ni se mueve
     if "name" in data:
         _require(r, "rename")
         parent = backends.parent_rel(rel)
@@ -259,6 +264,7 @@ def _delete(root_name: str, sub: str):
     if not rel:
         abort(400, description=_("A folder of StorageWeb cannot be deleted."))
     _require(r, "delete")
+    require_unblocked(r, rel, folder=True)
     forever = request.args.get("forever", "").lower() in ("1", "true", "yes")
     if forever and not trash.can_skip(settings(), g.user, r):
         deny(403, "no_permission", _("You are not allowed to delete for good (only who can see the trash)."))

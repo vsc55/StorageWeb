@@ -107,6 +107,7 @@
     open: document.getElementById("details-open"),
     download: document.getElementById("details-download"),
     fav: document.getElementById("details-fav"),
+    blocked: document.getElementById("details-blocked"),
     thumb: document.getElementById("details-thumb"),
     byLabel: document.getElementById("details-by-label"),
     by: document.getElementById("details-by")
@@ -116,6 +117,7 @@
   function checkbox(row) { return row.querySelector("input.row-check"); }
   function selected() { return rows.filter(function (r) { return checkbox(r).checked; }); }
   function isDir(row) { return row.dataset.dir === "1"; }
+  function isBlocked(row) { return row.dataset.blocked === "1"; }     // en cuarentena (Integridad)
 
   // Envía un formulario de fila como si lo hubiera enviado el usuario (con su confirmación/prompt)
   function submitForm(f) {
@@ -136,8 +138,10 @@
     if (bar) {
       bar.hidden = n === 0;
       barCount.textContent = countText(n);
+      var quarantined = sel.some(isBlocked);
       bar.querySelectorAll("[data-action]").forEach(function (b) {
         var a = b.dataset.action;
+        if (quarantined) { b.disabled = true; return; }          // en cuarentena (Integridad): nada que hacer
         if (a === "download") b.disabled = n === 0 || sel.some(function (r) { return !r.dataset.zip; });
         if (a === "move" || a === "copy") b.disabled = n === 0;
         if (a === "rename" || a === "share") b.disabled = n !== 1;
@@ -168,7 +172,12 @@
       details.icon.querySelector("use").setAttribute("href", isDir(r) ? "#i-folder" : "#i-file");
       details.icon.setAttribute("class", "icon icon-xl " + (isDir(r) ? "folder-icon" : "file-icon"));
       showThumb(r.dataset.thumb || "");
-      details.open.hidden = !isDir(r) && !r.dataset.view;     // carpetas y archivos que se ven en el visor
+      var blockedRow = isBlocked(r);                         // en cuarentena: el aviso en grande y nada más
+      if (details.blocked) details.blocked.hidden = !blockedRow;
+      details.body.classList.toggle("is-quarantined", blockedRow);
+      // Quien puede analizarlo (un administrador con el permiso de cuarentena): Descargar y las copias, nada más
+      details.body.classList.toggle("can-analyse", blockedRow && r.dataset.analyse === "1");
+      details.open.hidden = blockedRow || (!isDir(r) && !r.dataset.view);     // carpetas y archivos que se ven en el visor
       details.open.setAttribute("href", isDir(r) ? r.dataset.href : (r.dataset.view || "#"));
       if (details.download) {
         var link = isDir(r) ? r.dataset.zip : r.dataset.download;  // una carpeta se descarga como ZIP
@@ -183,6 +192,8 @@
         details.fav.querySelector("span").textContent = on ? t("Remove from favorites") : t("Add to favorites");
       }
     }
+    // Lo elegido cambió: lo que el panel añade por su cuenta (files/about.js: copias, historia y huella) lo sigue
+    details.body.dispatchEvent(new CustomEvent("sw:details", { bubbles: true, detail: { row: n === 1 ? sel[0] : null } }));
   }
 
   // La miniatura en el panel de detalle (imágenes con data-thumb): en lugar del icono, si llega a cargar
@@ -303,6 +314,7 @@
   function runAction(action) {
     var sel = selected();
     if (action === "clear") { rows.forEach(function (r) { checkbox(r).checked = false; }); update(); return; }
+    if (sel.some(isBlocked)) { window.SW.notify(t("Blocked by Integrity: an administrator has to release it first."), "error"); return; }
     if (sel.length && actions[action]) actions[action](sel);
   }
 

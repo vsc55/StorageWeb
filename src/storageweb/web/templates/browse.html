@@ -287,6 +287,14 @@
         <dt id="details-by-label" hidden></dt><dd id="details-by" hidden></dd>
         <dt>{{ _("Location") }}</dt><dd>{{ location_label }}</dd>
       </dl>
+      {# Lo que sabe el índice de búsqueda: sus copias idénticas, su historia y su huella (files/about.js) #}
+      {% if about_url %}<div id="details-about" class="details-about" data-about="{{ about_url }}" hidden></div>{% endif %}
+      <div class="details-quarantine" id="details-blocked" role="status" hidden>
+        <svg class="icon quarantine-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <b>{{ _("In quarantine") }}</b>
+        <p>{{ _("It changed or appeared outside StorageWeb, or no longer matches its fingerprint (Integrity). Nobody can open, download, move, copy, rename or delete it until an administrator releases it.") }}</p>
+        <p class="quarantine-analyse">{{ _("You can analyse it: download it to look at it (it is recorded in the audit log) and see its identical copies below.") }}</p>
+      </div>
       <div class="details-actions">
         <a class="btn btn-primary btn-block" id="details-open" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
         {% if can_download %}<a class="btn btn-primary btn-block" id="details-download" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>{% endif %}
@@ -302,7 +310,7 @@
 </div>
 
 {# Mover / copiar: elegir la carpeta de destino (static/js/files/transfer.js) #}
-<dialog id="pick-dest" class="sw-modal pick-dialog" aria-labelledby="pick-title"
+<dialog id="pick-dest" class="sw-modal pick-dialog" aria-labelledby="pick-title" data-conflicts="{{ url_for('files.transfer_conflicts') }}"
         data-roots="{{ url_for('files.roots_json') }}" data-browse="{{ url_for('files.browse', root='ROOTNAME', sub='') }}">
   <form method="dialog">
     <h2 id="pick-title" class="pick-title"></h2>
@@ -339,5 +347,6 @@
 <script src="{{ url_for('static', filename='js/files/link-list.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/live-merge.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/thumbs.js') }}"></script>
+{% if about_url %}<script src="{{ url_for('static', filename='js/files/about.js') }}"></script>{% endif %}
 {% if share %}<script type="application/json" id="share-config">{{ share|tojson }}</script>
 <script src="{{ url_for('static', filename='js/files/share.js') }}"></script>{% endif %}{% endblock %}

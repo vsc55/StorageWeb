@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 01:00+0100\n"
+"POT-Creation-Date: 2026-12-06 00:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -203,7 +203,7 @@ msgstr ""
 msgid "yes, %(hops)s hop(s)"
 msgstr ""
 
-#: storageweb/cli/config.py storageweb/cli/users.py
+#: storageweb/cli/config.py storageweb/cli/users.py storageweb/web/templates/admin/locations/edit.html
 msgid "no"
 msgstr ""
 
@@ -214,7 +214,8 @@ msgid "Sign-in"
 msgstr ""
 
 #: storageweb/cli/config.py storageweb/web/templates/_ui.html
-#: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/search.html storageweb/web/templates/share.html
 msgid "Location"
 msgstr ""
@@ -745,7 +746,7 @@ msgstr ""
 msgid "HOME"
 msgstr ""
 
-#: storageweb/cli/users.py
+#: storageweb/cli/users.py storageweb/web/templates/admin/locations/edit.html
 msgid "yes"
 msgstr ""
 
@@ -823,8 +824,8 @@ msgid "You cannot delete your own account."
 msgstr ""
 
 #: storageweb/core/activity.py storageweb/web/templates/_links_at_activity.html
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/recent.html
-#: storageweb/web/templates/trash.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/trash.html
 msgid "All"
 msgstr ""
 
@@ -850,7 +851,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/integrity.html
 msgid "7 days"
 msgstr ""
 
@@ -876,6 +877,16 @@ msgstr ""
 #: storageweb/core/activity.py
 #, python-format
 msgid "You renamed %(name)s to %(new)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You moved %(name)s to %(new)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You copied %(name)s"
 msgstr ""
 
 #: storageweb/core/activity.py
@@ -1106,12 +1117,12 @@ msgstr ""
 
 #: storageweb/core/activity.py
 #, python-format
-msgid "You moved %(name)s"
+msgid "You renamed %(name)s"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/web/templates/_file_about.html
 #, python-format
-msgid "You renamed or moved %(name)s"
+msgid "from «%(name)s»"
 msgstr ""
 
 #: storageweb/core/activity.py
@@ -1165,6 +1176,13 @@ msgstr[1] ""
 
 #: storageweb/core/activity.py
 #, python-format
+msgid "You copied %(num)s file"
+msgid_plural "You copied %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
 msgid "You downloaded %(num)s file"
 msgid_plural "You downloaded %(num)s files"
 msgstr[0] ""
@@ -1179,8 +1197,15 @@ msgstr[1] ""
 
 #: storageweb/core/activity.py
 #, python-format
-msgid "You renamed or moved %(num)s item"
-msgid_plural "You renamed or moved %(num)s items"
+msgid "You renamed %(num)s item"
+msgid_plural "You renamed %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You moved %(num)s item"
+msgid_plural "You moved %(num)s items"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1431,8 +1456,76 @@ msgstr ""
 msgid "Storage layers"
 msgstr ""
 
-#: storageweb/core/branding.py
+#: storageweb/core/branding.py storageweb/web/templates/admin/settings/appearance.html
 msgid "Random"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "The brand"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Who shares it"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "No text"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid ""
+"The name of the server and why the link can be trusted: private, with an expiry, checkable with "
+"its fingerprint."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Who shares it and the name of what is shared, in large type."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Only the card, in the middle, with the privacy note under it."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Twin of the card"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Side band"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Fade from the left"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Stronger veil"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "Blur with a border"
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid ""
+"A panel like the card of the link: the same background, border and shadow. It reads the same on "
+"any image."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "A dark band the whole height of the page, on the left; the image is only seen behind the card."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "No panel: the image gets darker towards the left, where the text is."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "No panel: the whole image is dimmed, so the text reads on its own."
+msgstr ""
+
+#: storageweb/core/branding.py
+msgid "The image behind the text is blurred, with a thin border and a shadow."
 msgstr ""
 
 #: storageweb/core/branding.py
@@ -1555,8 +1648,10 @@ msgstr ""
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/trash_item.html
+#: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
+#: storageweb/web/templates/trash_item.html
 msgid "Type"
 msgstr ""
 
@@ -1568,13 +1663,15 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/browse.html
-#: storageweb/web/templates/search.html storageweb/web/templates/share.html
-#: storageweb/web/templates/trash_item.html
+#: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
+#: storageweb/web/templates/share.html storageweb/web/templates/trash_item.html
+#: storageweb/web/views/admin/audit.py
 msgid "Size"
 msgstr ""
 
 #: storageweb/core/files.py storageweb/core/finder/query.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/locations/explore.html storageweb/web/templates/browse.html
+#: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/search.html storageweb/web/templates/share.html
 msgid "Modified"
 msgstr ""
@@ -1607,6 +1704,10 @@ msgstr ""
 msgid "Used by you"
 msgstr ""
 
+#: storageweb/core/files.py storageweb/web/templates/search_duplicates.html
+msgid "Copies"
+msgstr ""
+
 #: storageweb/core/files.py storageweb/core/finder/query.py
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
@@ -1634,7 +1735,7 @@ msgstr ""
 msgid "A whole folder of StorageWeb cannot be moved or copied."
 msgstr ""
 
-#: storageweb/core/files.py storageweb/core/trash/deleting.py
+#: storageweb/core/files.py storageweb/core/jobs.py storageweb/core/trash/deleting.py
 #, python-format
 msgid "«%(name)s» no longer exists."
 msgstr ""
@@ -1891,6 +1992,120 @@ msgstr ""
 msgid "one that leaks keeps working until it expires."
 msgstr ""
 
+#: storageweb/core/integrity.py
+msgid "Mass change"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Its fingerprint does not match"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Changed outside StorageWeb"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Appeared outside StorageWeb"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Put under review by an administrator"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Disappeared outside StorageWeb"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Modified outside"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Appeared outside"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Under review"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Disappeared outside"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Many files at once: possible ransomware"
+msgstr ""
+
+#: storageweb/core/integrity.py storageweb/web/views/settings/integrity.py
+msgid "Same size and date, different content"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "Another size or date, without going through StorageWeb"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "A new file nobody uploaded through StorageWeb"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "An administrator put its folder under review: blocked until accepted"
+msgstr ""
+
+#: storageweb/core/integrity.py
+msgid "It is no longer there: someone deleted or took it out outside"
+msgstr ""
+
+#: storageweb/core/integrity.py
+#, python-format
+msgid ""
+"«%(name)s» is blocked by Integrity: it changed outside StorageWeb or its content no longer "
+"matches. An administrator has to release it."
+msgstr ""
+
+#: storageweb/core/integrity.py storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Possible encryption of files (ransomware) in «%(name)s»"
+msgstr ""
+
+#: storageweb/core/integrity.py
+#, python-format
+msgid "%(num)s file changed outside StorageWeb in a few minutes."
+msgid_plural "%(num)s files changed outside StorageWeb in a few minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/integrity.py
+msgid "See what happened"
+msgstr ""
+
+#: storageweb/core/integrity.py
+#, python-format
+msgid "%(num)s file whose content no longer matches its fingerprint"
+msgid_plural "%(num)s files whose content no longer matches their fingerprint"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/integrity.py storageweb/core/notify/events.py
+msgid "Same size and date, different content: a fault of the disk or a manipulation."
+msgstr ""
+
+#: storageweb/core/integrity.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/integrity.py
+msgid "Review"
+msgstr ""
+
+#: storageweb/core/integrity.py
+#, python-format
+msgid "%(num)s file changed outside StorageWeb"
+msgid_plural "%(num)s files changed outside StorageWeb"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/integrity.py
+msgid "They changed, appeared or disappeared on the storage without going through StorageWeb."
+msgstr ""
+
 #: storageweb/core/ipban.py
 #, python-format
 msgid "%(value)s is not a valid IP address or network."
@@ -1961,6 +2176,27 @@ msgid "You are no longer allowed to do this here."
 msgstr ""
 
 #: storageweb/core/jobs.py
+#, python-format
+msgid "%(num)s duplicated file"
+msgid_plural "%(num)s duplicated files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/jobs.py
+#, python-format
+msgid "«%(name)s», the copy that stays, no longer exists: nothing was removed."
+msgstr ""
+
+#: storageweb/core/jobs.py
+#, python-format
+msgid "«%(name)s» changed in the meantime: it was left as it is."
+msgstr ""
+
+#: storageweb/core/jobs.py
+msgid "Something went wrong on the server."
+msgstr ""
+
+#: storageweb/core/jobs.py
 msgid "You no longer have access to this folder."
 msgstr ""
 
@@ -1973,10 +2209,6 @@ msgstr ""
 #: storageweb/core/pathpicker.py storageweb/core/storage.py
 #, python-format
 msgid "The storage location %(name)s does not exist."
-msgstr ""
-
-#: storageweb/core/jobs.py
-msgid "Something went wrong on the server."
 msgstr ""
 
 #: storageweb/core/links.py storageweb/web/js_messages.py
@@ -2071,7 +2303,8 @@ msgstr ""
 msgid "Deleted"
 msgstr ""
 
-#: storageweb/core/links.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/core/links.py storageweb/web/templates/_file_about.html
+#: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Created"
 msgstr ""
@@ -2183,6 +2416,7 @@ msgid "This link is no longer available."
 msgstr ""
 
 #: storageweb/core/links.py storageweb/core/pathpicker.py storageweb/core/storage.py
+#: storageweb/web/views/settings/integrity.py
 msgid "That path is not valid."
 msgstr ""
 
@@ -2650,7 +2884,17 @@ msgstr ""
 
 #: storageweb/core/overview.py
 #, python-format
-msgid "renamed or moved %(target)s"
+msgid "renamed %(target)s"
+msgstr ""
+
+#: storageweb/core/overview.py
+#, python-format
+msgid "moved %(target)s"
+msgstr ""
+
+#: storageweb/core/overview.py
+#, python-format
+msgid "copied into %(target)s"
 msgstr ""
 
 #: storageweb/core/overview.py
@@ -2915,6 +3159,10 @@ msgstr ""
 
 #: storageweb/core/permissions.py storageweb/core/trash/limits.py
 msgid "See the trash"
+msgstr ""
+
+#: storageweb/core/permissions.py
+msgid "Download what is in quarantine, to analyse it (administrators)"
 msgstr ""
 
 #: storageweb/core/posture.py
@@ -3184,6 +3432,56 @@ msgstr[1] ""
 msgid "A password is required."
 msgstr ""
 
+#: storageweb/core/posture.py
+msgid "Integrity of the files"
+msgstr ""
+
+#: storageweb/core/posture.py
+msgid ""
+"Off: it needs the search index (System → Finder, engine «With an index»). Without it nothing "
+"notices what changes outside StorageWeb."
+msgstr ""
+
+#: storageweb/core/posture.py
+msgid "Possible ransomware: a mass change of files outside StorageWeb is to review."
+msgstr ""
+
+#: storageweb/core/posture.py
+#, python-format
+msgid "%(num)s file no longer matches its fingerprint (a fault of the disk or a manipulation)."
+msgid_plural "%(num)s files no longer match their fingerprint (a fault of the disk or a manipulation)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/posture.py
+#, python-format
+msgid "%(num)s change outside StorageWeb to review (in quarantine meanwhile)."
+msgid_plural "%(num)s changes outside StorageWeb to review (in quarantine meanwhile)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/posture.py
+msgid "watching what changes outside"
+msgstr ""
+
+#: storageweb/core/posture.py
+msgid "verifying the fingerprints"
+msgstr ""
+
+#: storageweb/core/posture.py
+#, python-format
+msgid "Turned off: %(what)s."
+msgstr ""
+
+#: storageweb/core/posture.py
+#, python-format
+msgid "Nothing to review. A full round of checks every %(num)s days."
+msgstr ""
+
+#: storageweb/core/posture.py
+msgid "What changes outside is not put in quarantine."
+msgstr ""
+
 #: storageweb/core/quota.py
 #, python-format
 msgid ""
@@ -3311,7 +3609,7 @@ msgid "Read and write"
 msgstr ""
 
 #: storageweb/core/locations/modes.py storageweb/core/shares.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/_dedupe_modal.html storageweb/web/templates/admin/locations/_status.html
 msgid "Read only"
 msgstr ""
 
@@ -3558,6 +3856,22 @@ msgstr ""
 msgid "A container of an Azure storage account."
 msgstr ""
 
+#: storageweb/core/backends/azure.py storageweb/core/backends/s3.py storageweb/core/backends/webdav.py
+msgid "The ETag comes in the listing: a file is only read again if it changed."
+msgstr ""
+
+#: storageweb/core/backends/azure.py
+msgid ""
+"Azure does not move: it copies and deletes. A moved file is recognised by its size and its MD5; "
+"if they do not match, it is read again."
+msgstr ""
+
+#: storageweb/core/backends/azure.py
+msgid ""
+"Azure keeps the MD5 of what was uploaded in one go. If not, StorageWeb computes the fingerprint "
+"by downloading the file."
+msgstr ""
+
 #: storageweb/core/backends/azure.py storageweb/web/templates/admin/settings/system.html
 msgid "Container"
 msgstr ""
@@ -3642,6 +3956,20 @@ msgid "An FTP server; better with TLS (FTPS)."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
+msgid "Only the date and the size: a file is read again when either changes."
+msgstr ""
+
+#: storageweb/core/backends/ftp.py
+msgid ""
+"Some servers give an id per file in the listing («unique»); with it, a moved or renamed file is "
+"followed without reading it again. Without it, it is recognised by its name, size and date."
+msgstr ""
+
+#: storageweb/core/backends/ftp.py
+msgid "FTP does not give one in the listing: StorageWeb computes it by downloading the file."
+msgstr ""
+
+#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/templates/admin/settings/system.html
 msgid "Server"
 msgstr ""
@@ -3674,6 +4002,7 @@ msgstr ""
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html storageweb/web/templates/admin/users/_macros.html
@@ -3728,6 +4057,18 @@ msgstr ""
 
 #: storageweb/core/backends/s3.py
 msgid "A bucket of AWS, MinIO, Wasabi, Backblaze B2…"
+msgstr ""
+
+#: storageweb/core/backends/s3.py
+msgid ""
+"S3 does not move: it copies and deletes. A moved file is recognised by its size, date and ETag; "
+"if they do not match, it is read again."
+msgstr ""
+
+#: storageweb/core/backends/s3.py
+msgid ""
+"The ETag is the MD5 if it was uploaded in one go and without KMS encryption. If not, StorageWeb "
+"computes the fingerprint by downloading the file."
 msgstr ""
 
 #: storageweb/core/backends/s3.py
@@ -3798,6 +4139,16 @@ msgid "A Linux server over SSH, with a password or a key."
 msgstr ""
 
 #: storageweb/core/backends/sftp.py
+msgid ""
+"SFTP gives no id per file: a moved or renamed file is recognised by its name (or folder), size "
+"and date; if they do not match, it is read again."
+msgstr ""
+
+#: storageweb/core/backends/sftp.py
+msgid "SFTP does not give one: StorageWeb computes it by downloading the file."
+msgstr ""
+
+#: storageweb/core/backends/sftp.py
 msgid "With a private key, the password is its passphrase (if it has one)."
 msgstr ""
 
@@ -3830,6 +4181,16 @@ msgstr ""
 
 #: storageweb/core/backends/smb.py
 msgid "A shared folder on the network: a NAS or a Windows server."
+msgstr ""
+
+#: storageweb/core/backends/smb.py
+msgid ""
+"The server gives each file an id that stays the same when it is moved or renamed: it is followed "
+"without reading it again."
+msgstr ""
+
+#: storageweb/core/backends/smb.py
+msgid "SMB does not give one: StorageWeb computes it by reading the file over the network."
 msgstr ""
 
 #: storageweb/core/backends/smb.py
@@ -3871,6 +4232,18 @@ msgid "A folder of another server over WebDAV (https)."
 msgstr ""
 
 #: storageweb/core/backends/webdav.py
+msgid ""
+"Nextcloud and ownCloud give an id per file (oc:fileid): a moved or renamed file is followed "
+"without reading it again. Other servers: by its name, size and ETag."
+msgstr ""
+
+#: storageweb/core/backends/webdav.py
+msgid ""
+"Nextcloud and ownCloud keep the checksum that the client sent when uploading, if it sent one. If "
+"not, StorageWeb computes it by downloading the file."
+msgstr ""
+
+#: storageweb/core/backends/webdav.py
 msgid "Company cloud"
 msgstr ""
 
@@ -3898,7 +4271,7 @@ msgid ""
 " or changed. Only with the index engine (System → Finder)."
 msgstr ""
 
-#: storageweb/core/finder/index.py
+#: storageweb/core/finder/index.py storageweb/core/finder/integrity.py
 msgid "Folders looked at"
 msgstr ""
 
@@ -3914,16 +4287,61 @@ msgstr ""
 msgid "Files whose text was read"
 msgstr ""
 
+#: storageweb/core/finder/index.py
+msgid "Moved or renamed, not read again"
+msgstr ""
+
+#: storageweb/core/finder/index.py
+msgid "Files fingerprinted"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Verify integrity"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid ""
+"Looks for what changed, appeared or disappeared outside StorageWeb, then reads the files again "
+"and compares them with their saved fingerprint: finds what changed without changing its size or "
+"date (a fault of the disk, a manipulation). A part on each run, the oldest checked first, until "
+"the full round (Security → Integrity)."
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Changed, appeared or disappeared outside StorageWeb (to review)"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Files checked"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Do not match their fingerprint"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Changed or could not be read (next round)"
+msgstr ""
+
+#: storageweb/core/finder/integrity.py
+msgid "Still to check in this round (up to 1000)"
+msgstr ""
+
 #: storageweb/core/finder/query.py storageweb/web/js_messages.py storageweb/web/templates/search.html
 msgid "Extension"
 msgstr ""
 
-#: storageweb/core/finder/query.py
+#: storageweb/core/finder/query.py storageweb/web/templates/search_duplicates.html
 msgid "In"
 msgstr ""
 
 #: storageweb/core/finder/query.py storageweb/web/templates/search.html
 msgid "Content"
+msgstr ""
+
+#: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/search.html
+#: storageweb/web/templates/search_duplicates.html storageweb/web/views/finder.py
+msgid "Duplicates"
 msgstr ""
 
 #: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/_browse.html
@@ -3963,6 +4381,7 @@ msgstr ""
 
 #: storageweb/core/finder/query.py storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/browse.html
 msgid "Folders"
@@ -3978,6 +4397,11 @@ msgstr ""
 msgid ""
 "«%(text)s»: unknown type. Use document, sheet, slides, image, video, audio, archive, code, folder"
 " or file."
+msgstr ""
+
+#: storageweb/core/finder/query.py
+#, python-format
+msgid "«%(text)s»: write duplicados: alone."
 msgstr ""
 
 #: storageweb/core/finder/query.py
@@ -4035,7 +4459,7 @@ msgid "Shared folder «%(name)s»"
 msgstr ""
 
 #: storageweb/core/locations/explorer.py storageweb/core/trash/listing.py
-#: storageweb/web/views/settings/search.py
+#: storageweb/web/views/settings/integrity.py storageweb/web/views/settings/search.py
 #, python-format
 msgid "Personal folder of %(name)s"
 msgstr ""
@@ -4235,6 +4659,26 @@ msgid "An address was blocked, by hand or after too many offenses."
 msgstr ""
 
 #: storageweb/core/notify/events.py
+msgid "Possible ransomware: mass change of files"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "Many files of a folder changed, appeared or disappeared outside StorageWeb in a few minutes."
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A file no longer matches its fingerprint"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "File changed outside StorageWeb"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+msgid "A file changed on the storage without going through StorageWeb (it stays blocked until released)."
+msgstr ""
+
+#: storageweb/core/notify/events.py
 msgid "Sign-in blocked"
 msgstr ""
 
@@ -4407,6 +4851,21 @@ msgstr ""
 #: storageweb/core/notify/events.py
 #, python-format
 msgid "IP address %(target)s blocked"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "Possible ransomware: mass change in %(target)s"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "%(target)s no longer matches its fingerprint"
+msgstr ""
+
+#: storageweb/core/notify/events.py
+#, python-format
+msgid "%(target)s changed outside StorageWeb"
 msgstr ""
 
 #: storageweb/core/notify/events.py
@@ -4690,6 +5149,7 @@ msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/security_status.html
@@ -4710,7 +5170,8 @@ msgstr ""
 #: storageweb/web/templates/_trash_pick_rows.html storageweb/web/templates/_trash_rows.html
 #: storageweb/web/templates/admin/settings/backup_restore.html
 #: storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/system.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/search_duplicates.html
 msgid "File"
 msgstr ""
 
@@ -4757,7 +5218,8 @@ msgstr ""
 msgid "Since"
 msgstr ""
 
-#: storageweb/core/notify/tasks.py storageweb/web/nav.py storageweb/web/views/profile.py
+#: storageweb/core/notify/tasks.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/views/profile.py
 msgid "Notifications"
 msgstr ""
 
@@ -5913,6 +6375,18 @@ msgid "The index also keeps the text inside the files"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
+msgid "Compute fingerprints"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
+msgid "Use the one of the service"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
+msgid "Minimum size (MB)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
 msgid "Search inside the files too"
 msgstr ""
 
@@ -6011,6 +6485,46 @@ msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
 msgid "Replaced folders go to the trash"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Warn about what changes outside StorageWeb"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Verify the integrity"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Block it until an administrator releases it"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Warn about a mass change"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Mass change: files"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Mass change: in minutes"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Full round in (days)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Each run, at most (minutes)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Do not watch"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
@@ -6472,6 +6986,22 @@ msgid "Sign-in illustration"
 msgstr ""
 
 #: storageweb/settings/fields.py
+msgid "Background of the shared link page"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Text of the shared link page"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Panel of the text of the shared link page"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Shared link page photo"
+msgstr ""
+
+#: storageweb/settings/fields.py
 msgid "Sign-in image"
 msgstr ""
 
@@ -6914,6 +7444,21 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "branding.share_art can only have: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "branding.share_layout must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
+msgid "branding.share_panel must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "branding.%(key)s is not valid"
 msgstr ""
 
@@ -7240,6 +7785,10 @@ msgid "No allowed folders: any folder of the server is valid."
 msgstr ""
 
 #: storageweb/web/js_messages.py
+msgid "Blocked by Integrity: an administrator has to release it first."
+msgstr ""
+
+#: storageweb/web/js_messages.py
 msgid "Add a group or App Role"
 msgstr ""
 
@@ -7271,7 +7820,7 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/search.html
 msgid "Group"
 msgstr ""
 
@@ -7731,6 +8280,7 @@ msgid "Leave"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Reload"
 msgstr ""
 
@@ -7857,7 +8407,8 @@ msgstr ""
 msgid "%(count)s selected:"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/_file_about.html
+#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/recent.html
 msgid "Copied"
 msgstr ""
 
@@ -7871,7 +8422,7 @@ msgid "Show all columns"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/recent.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/recent.html
 msgid "Show"
 msgstr ""
 
@@ -7887,8 +8438,9 @@ msgstr ""
 msgid "They do not match yet."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/_search_peek.html storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_dedupe_modal.html
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/_search_peek.html
+#: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -7926,7 +8478,7 @@ msgid "No limit"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "At most this many downloads (optional)"
+msgid "Download limit (optional)"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -7959,11 +8511,11 @@ msgstr ""
 msgid "Anyone with this link can open it:"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_file_about.html
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/mfa_codes.html
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/share.html storageweb/web/views/settings/maintenance.py
 msgid "Copy"
 msgstr ""
 
@@ -8042,7 +8594,7 @@ msgstr ""
 msgid "Versions"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/integrity.html
 msgid "Severity"
 msgstr ""
 
@@ -8323,11 +8875,13 @@ msgstr ""
 msgid "Back to the default"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
-#: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/search.html
-#: storageweb/web/templates/admin/user_import.html storageweb/web/templates/base.html
-#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
-#: storageweb/web/templates/trash.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_search_macros.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/import.html
+#: storageweb/web/templates/admin/search.html storageweb/web/templates/admin/user_import.html
+#: storageweb/web/templates/base.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
+#: storageweb/web/templates/search_history.html storageweb/web/templates/trash.html
+#: storageweb/web/views/finder.py
 msgid "Search"
 msgstr ""
 
@@ -8453,6 +9007,7 @@ msgid "now"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/templates/admin/settings/search.html
 #: storageweb/web/templates/admin/settings/system.html
 #: storageweb/web/templates/admin/settings/trash.html
 msgid "Yes"
@@ -8536,8 +9091,8 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/_links_at_activity.html
-#: storageweb/web/templates/_trash_explorer.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_dedupe_modal.html
+#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_trash_explorer.html
 #: storageweb/web/templates/admin/_user_password_form.html
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/explore.html
@@ -8700,10 +9255,6 @@ msgstr ""
 msgid "Nothing to filter: nothing was found."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/search.html
-msgid "Your searches will appear here."
-msgstr ""
-
 #: storageweb/web/js_messages.py
 msgid "Emptying the search index"
 msgstr ""
@@ -8711,6 +9262,108 @@ msgstr ""
 #: storageweb/web/js_messages.py
 #, python-format
 msgid "%(done)s of %(total)s entries removed from the index."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Already exists in the destination"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#, python-format
+msgid "%(num)s of %(total)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "There is already one with this name in %(where)s."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The one you copy"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The one you move"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The one already there"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "newer"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Do the same with the one left"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Do the same with the %(num)s left"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Cancel all"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Skip"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/trash_conflict.html
+msgid "Keep both"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/trash_conflict.html
+msgid "Replace"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "The new one will be «%(name)s»"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "It is the same one: it cannot replace itself."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "You cannot delete in the destination folder: replacing is not possible there."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The one that was there goes to the trash"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s skipped: there was already one with that name."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Computing…"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Removing %(num)s duplicate copies"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s copies sent to the trash."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Send 1 copy to the trash"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Send %(num)s copies to the trash"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -8821,6 +9474,14 @@ msgstr ""
 
 #: storageweb/web/nav.py
 msgid "Known vulnerabilities and new versions of the installed libraries"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "Integrity"
+msgstr ""
+
+#: storageweb/web/nav.py
+msgid "What changed outside StorageWeb, what no longer matches its fingerprint and mass changes"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -9014,7 +9675,8 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: storageweb/web/search.py storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/search.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/templates/admin/settings/sharing.html
 msgid "Settings"
 msgstr ""
@@ -9095,6 +9757,10 @@ msgstr ""
 
 #: storageweb/web/api/v1/files.py
 msgid "«q» is required."
+msgstr ""
+
+#: storageweb/web/api/v1/files.py storageweb/web/views/finder.py
+msgid "«duplicados:» is only on the Search page of the web."
 msgstr ""
 
 #: storageweb/web/api/v1/files.py
@@ -9372,8 +10038,168 @@ msgstr ""
 msgid "To"
 msgstr ""
 
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "Keep one copy"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+#, python-format
+msgid "%(num)d identical copy"
+msgid_plural "%(num)d identical copies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "The copy that stays"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+#, python-format
+msgid "%(num)d share link"
+msgid_plural "%(num)d share links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+#, python-format
+msgid "%(num)d download"
+msgid_plural "%(num)d downloads"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+#, python-format
+msgid "Favorite of %(num)d person"
+msgid_plural "Favorite of %(num)d people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "Read only: it cannot be removed"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "Stays"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "To the trash"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "What happens with the others"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "Their links and favorites go to the one that stays"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "Leave a shortcut in their place"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "(a .url file that opens the one that stays)"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "(needs the public address of StorageWeb: System → Network)"
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+msgid "They go to the trash: they can be recovered. The ones in read-only places are not touched."
+msgstr ""
+
+#: storageweb/web/templates/_dedupe_modal.html
+#, python-format
+msgid "Send %(num)d copy to the trash"
+msgid_plural "Send %(num)d copies to the trash"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Renamed"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Moved"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html storageweb/web/templates/_recent_macros.html
+#: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/recent.html
+msgid "Uploaded"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html storageweb/web/templates/_recent_macros.html
+#: storageweb/web/templates/recent.html
+msgid "Edited"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Identical copies"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+#, python-format
+msgid "%(num)d more"
+msgid_plural "%(num)d more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_file_about.html storageweb/web/templates/_recent_macros.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Go"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "See in Duplicates"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Its history"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Followed by its id on the disk: the index does not read it again when it is moved or renamed"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+#, python-format
+msgid "from %(folder)s"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+#, python-format
+msgid "to %(folder)s"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "outside StorageWeb"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "No fingerprint yet"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "computing it means downloading it"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+msgid "Compute the fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/_file_about.html
+#, python-format
+msgid "Fingerprint %(kind)s"
+msgstr ""
+
 #: storageweb/web/templates/_file_rows.html
 msgid "Created by"
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html
+msgid "Copy made by"
 msgstr ""
 
 #: storageweb/web/templates/_file_rows.html
@@ -9384,6 +10210,7 @@ msgstr ""
 #: storageweb/web/templates/_file_rows.html storageweb/web/templates/_trash_list_rows.html
 #: storageweb/web/templates/_trash_rows.html storageweb/web/templates/admin/_user_import_rows.html
 #: storageweb/web/templates/admin/groups/_import_rows.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/search_duplicates.html
 #, python-format
 msgid "Select %(name)s"
 msgstr ""
@@ -9406,6 +10233,24 @@ msgstr[1] ""
 
 #: storageweb/web/templates/_file_rows.html
 msgid "In your favorites"
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html
+#, python-format
+msgid "%(num)d identical copy in your folders"
+msgid_plural "%(num)d identical copies in your folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_ui.html
+#: storageweb/web/views/finder.py
+msgid ""
+"Blocked by Integrity: it changed outside StorageWeb or no longer matches. An administrator has to"
+" release it."
+msgstr ""
+
+#: storageweb/web/templates/_file_rows.html storageweb/web/templates/_ui.html
+msgid "Blocked by Integrity"
 msgstr ""
 
 #: storageweb/web/templates/_file_rows.html
@@ -9697,7 +10542,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/_links_macros.html
-msgid "At most this many downloads"
+msgid "Download limit"
 msgstr ""
 
 #: storageweb/web/templates/_links_macros.html
@@ -9756,7 +10601,8 @@ msgid "Per page"
 msgstr ""
 
 #: storageweb/web/templates/_pager.html storageweb/web/templates/admin/locations/_status.html
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/search.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
 msgid "Apply"
 msgstr ""
 
@@ -9848,11 +10694,13 @@ msgid "Search by file name"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Period"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/locations/index.html
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/maintenance.html storageweb/web/templates/trash.html
 #: storageweb/web/templates/view.html
 msgid "View"
@@ -9912,6 +10760,10 @@ msgid "You uploaded"
 msgstr ""
 
 #: storageweb/web/templates/_recent_chunk.html
+msgid "You copied"
+msgstr ""
+
+#: storageweb/web/templates/_recent_chunk.html
 msgid "You edited"
 msgstr ""
 
@@ -9934,15 +10786,6 @@ msgstr ""
 
 #: storageweb/web/templates/_recent_chunk.html
 msgid "Open the latest"
-msgstr ""
-
-#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/admin/overview/trends.html
-#: storageweb/web/templates/recent.html
-msgid "Uploaded"
-msgstr ""
-
-#: storageweb/web/templates/_recent_macros.html storageweb/web/templates/recent.html
-msgid "Edited"
 msgstr ""
 
 #: storageweb/web/templates/_recent_macros.html storageweb/web/templates/recent.html
@@ -9971,13 +10814,109 @@ msgid "Go to the folder of «%(name)s»"
 msgstr ""
 
 #: storageweb/web/templates/_recent_macros.html
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Go"
-msgstr ""
-
-#: storageweb/web/templates/_recent_macros.html
 #, python-format
 msgid "Remove «%(name)s» from Recent"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "without"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search.html
+msgid "Not"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search.html
+msgid "any"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search.html
+msgid "inside too"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "nothing found"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+#, python-format
+msgid "%(num)s or more"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search.html
+#, python-format
+msgid "%(num)d result"
+msgid_plural "%(num)d results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "Unpin"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "Pin: always on top"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "Remove from the history"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "Search again"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+#, python-format
+msgid "%(num)d time"
+msgid_plural "%(num)d times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_search_macros.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/link_activity.html storageweb/web/templates/search_history.html
+#: storageweb/web/views/finder.py
+msgid "History"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "See the whole history"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "↑↓ choose · Enter search · Del remove"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+msgid "Keep one…"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+#, python-format
+msgid "%(size)s each"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html
+#, python-format
+msgid "%(num)d copy"
+msgid_plural "%(num)d copies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/admin/settings/search.html
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "%(size)s more"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search_duplicates.html
+msgid "The oldest"
+msgstr ""
+
+#: storageweb/web/templates/_search_macros.html storageweb/web/templates/search_duplicates.html
+msgid "Open folder"
 msgstr ""
 
 #: storageweb/web/templates/_search_peek.html
@@ -10090,6 +11029,7 @@ msgid "Contents"
 msgstr ""
 
 #: storageweb/web/templates/_trash_explorer.html storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/user_form.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/trash_item.html
@@ -10140,9 +11080,10 @@ msgstr ""
 
 #: storageweb/web/templates/_trash_list.html storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/browse.html
+#: storageweb/web/templates/browse.html storageweb/web/templates/search_duplicates.html
 msgid "Select all"
 msgstr ""
 
@@ -10150,7 +11091,7 @@ msgstr ""
 msgid "See what is inside"
 msgstr ""
 
-#: storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/_trash_list_rows.html storageweb/web/views/settings/integrity.py
 msgid "network drive"
 msgstr ""
 
@@ -10399,6 +11340,22 @@ msgstr[1] ""
 msgid "Select a file or folder to see its details."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/browse.html
+msgid "In quarantine"
+msgstr ""
+
+#: storageweb/web/templates/browse.html
+msgid ""
+"It changed or appeared outside StorageWeb, or no longer matches its fingerprint (Integrity). "
+"Nobody can open, download, move, copy, rename or delete it until an administrator releases it."
+msgstr ""
+
+#: storageweb/web/templates/browse.html
+msgid ""
+"You can analyse it: download it to look at it (it is recorded in the audit log) and see its "
+"identical copies below."
+msgstr ""
+
 #: storageweb/web/templates/connect.html
 #, python-format
 msgid "Connect %(app)s"
@@ -10490,8 +11447,9 @@ msgstr ""
 msgid "Editing tools"
 msgstr ""
 
-#: storageweb/web/templates/edit.html storageweb/web/templates/view.html
-#: storageweb/web/views/locations.py storageweb/web/views/settings/field_info.py
+#: storageweb/web/templates/admin/settings/appearance.html storageweb/web/templates/edit.html
+#: storageweb/web/templates/view.html storageweb/web/views/locations.py
+#: storageweb/web/views/settings/field_info.py
 msgid "Text"
 msgstr ""
 
@@ -10515,8 +11473,8 @@ msgstr ""
 msgid "Heading"
 msgstr ""
 
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/edit.html
-#: storageweb/web/templates/trash.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/edit.html storageweb/web/templates/trash.html
 msgid "List"
 msgstr ""
 
@@ -10868,7 +11826,15 @@ msgid "created the folder"
 msgstr ""
 
 #: storageweb/web/templates/home.html
-msgid "renamed or moved"
+msgid "copied"
+msgstr ""
+
+#: storageweb/web/templates/home.html
+msgid "moved"
+msgstr ""
+
+#: storageweb/web/templates/home.html
+msgid "renamed"
 msgstr ""
 
 #: storageweb/web/templates/home.html
@@ -10956,6 +11922,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/user_form.html
 #: storageweb/web/templates/admin/user_import.html storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/view.html
 msgid "Back"
 msgstr ""
 
@@ -11004,12 +11971,6 @@ msgstr ""
 msgid "Last access"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/_maintenance_views.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/link_activity.html storageweb/web/templates/search.html
-msgid "History"
-msgstr ""
-
 #: storageweb/web/templates/link_activity.html
 msgid "File or folder"
 msgstr ""
@@ -11020,6 +11981,27 @@ msgstr ""
 
 #: storageweb/web/templates/link_activity.html
 msgid "Nothing yet: nobody has opened it."
+msgstr ""
+
+#: storageweb/web/templates/link_gone.html
+msgid "This file is not available right now"
+msgstr ""
+
+#: storageweb/web/templates/link_gone.html
+msgid "It cannot be downloaded at the moment."
+msgstr ""
+
+#: storageweb/web/templates/link_gone.html
+msgid "Ask whoever sent you the link, and tell them the reference below."
+msgstr ""
+
+#: storageweb/web/templates/link_gone.html
+msgid "Try again later."
+msgstr ""
+
+#: storageweb/web/templates/link_gone.html
+#, python-format
+msgid "Reference: %(code)s"
 msgstr ""
 
 #: storageweb/web/templates/link_gone.html
@@ -11596,7 +12578,7 @@ msgstr ""
 msgid "By day"
 msgstr ""
 
-#: storageweb/web/templates/recent.html
+#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
 msgid "By folder"
 msgstr ""
 
@@ -11638,7 +12620,8 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/recent.html
 #, python-format
 msgid "%(num)s file"
 msgid_plural "%(num)s files"
@@ -11690,22 +12673,6 @@ msgid "Go to my files"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "any"
-msgstr ""
-
-#: storageweb/web/templates/search.html
-msgid "inside too"
-msgstr ""
-
-#: storageweb/web/templates/search.html
-msgid "Remove from the history"
-msgstr ""
-
-#: storageweb/web/templates/search.html
-msgid "Clear the history"
-msgstr ""
-
-#: storageweb/web/templates/search.html
 msgid ""
 "In all your folders and in the trash, by name, type, size, date or what is inside. Upper and "
 "lower case and accents do not matter."
@@ -11733,10 +12700,6 @@ msgstr ""
 
 #: storageweb/web/templates/search.html
 msgid "Remove this filter"
-msgstr ""
-
-#: storageweb/web/templates/search.html
-msgid "Not"
 msgstr ""
 
 #: storageweb/web/templates/search.html
@@ -11818,6 +12781,10 @@ msgid "Only the trash"
 msgstr ""
 
 #: storageweb/web/templates/search.html
+msgid "By file"
+msgstr ""
+
+#: storageweb/web/templates/search.html
 #, python-format
 msgid "There is no folder «%(name)s» among yours: nothing is searched there."
 msgstr ""
@@ -11872,7 +12839,37 @@ msgid "Add a condition"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-msgid "Your recent searches"
+msgid "Duplicates need the search index: an administrator can turn it on in System → Finder."
+msgstr ""
+
+#: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
+msgid "No duplicates."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "No file of yours that meets this search has an identical copy in another place."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+#, python-format
+msgid ""
+"<b>%(files)s files</b> with identical copies in <b>%(places)s places</b>: they take "
+"<b>%(size)s</b> more."
+msgstr ""
+
+#: storageweb/web/templates/search.html
+msgid "Equal by their content (SHA-256 fingerprint), not by the name"
+msgstr ""
+
+#: storageweb/web/templates/search.html
+#, python-format
+msgid "%(num)d more group"
+msgid_plural "%(num)d more groups"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/search.html
+msgid "See more"
 msgstr ""
 
 #: storageweb/web/templates/search.html
@@ -11912,11 +12909,8 @@ msgid "yes (default), no or only"
 msgstr ""
 
 #: storageweb/web/templates/search.html
-#, python-format
-msgid "%(num)d result"
-msgid_plural "%(num)d results"
-msgstr[0] ""
-msgstr[1] ""
+msgid "files with identical copies in other places (with the index)"
+msgstr ""
 
 #: storageweb/web/templates/search.html
 msgid "The search stopped early: refine it or search in one folder."
@@ -11942,8 +12936,278 @@ msgstr ""
 msgid "Selected result"
 msgstr ""
 
+#: storageweb/web/templates/search_duplicates.html
+msgid "Duplicates: the same content in more than one place of your folders."
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Repeated files"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "in %(num)s place"
+msgid_plural "in %(num)s places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Extra space"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "what would be freed"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Where most"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html storageweb/web/templates/search_duplicates.html
+msgid "Looked at"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "of what could be repeated has a fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "nothing of yours shares its size with another file"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Filter by name"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/search_duplicates.html
+msgid "In: all the folders"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "In: %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Type: all"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "Type: %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "More than %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Only within one same folder"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Choose files and «Leave the oldest»: the other copies go to the trash, in the background."
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Leave the oldest"
+msgstr ""
+
+#: storageweb/web/templates/admin/audit.html storageweb/web/templates/search_duplicates.html
+msgid "Export CSV"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "Fingerprints are still being computed (%(num)s %%): come back in a while."
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "No file of yours has an identical copy in another place."
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Leave only the oldest copy of each chosen file? The others go to the trash."
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Extra"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "Where they are"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "See the content (the oldest copy)"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+#, python-format
+msgid "See the content of %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/search_duplicates.html
+msgid "See the copies"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Your last searches: only you see them."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Filter the history"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+#, python-format
+msgid "%(num)s of %(most)s kept"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+#, python-format
+msgid "%(num)d pinned"
+msgid_plural "%(num)d pinned"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Clear the history? The pinned searches stay."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Clear the history"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Pinned"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Latest searches"
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+#, python-format
+msgid "%(num)d search"
+msgid_plural "%(num)d searches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/search_history.html
+msgid "No searches yet."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Your searches will appear here."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+#, python-format
+msgid "Nothing matches «%(text)s»."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Try other words, or clear the filter."
+msgstr ""
+
+#: storageweb/web/templates/search_history.html
+msgid "Nothing in your history matches what you wrote."
+msgstr ""
+
 #: storageweb/web/templates/share.html
 msgid "Drop box"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "Available for %(time)s more"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "It expires now"
+msgstr ""
+
+#: storageweb/web/templates/admin/overview/pending.html storageweb/web/templates/share.html
+#, python-format
+msgid "until %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "%(num)s download left of %(max)s"
+msgid_plural "%(num)s downloads left of %(max)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "%(num)s done"
+msgid_plural "%(num)s done"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/share.html
+msgid "Shared with you"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid ""
+"Private link: only whoever has it can open it. Every visit and every download is recorded for "
+"whoever shared it."
+msgstr ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "Files of %(name)s, shared safely"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "Private link"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "Only whoever has it can open it; every visit is recorded."
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "With an expiry date"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "It stops working on %(when)s."
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "Checkable"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "Its fingerprint tells whether what you download is the same file."
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "shares a link with a password with you"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "asks you to send files"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "has shared with you"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "You do not need an account to send them."
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "You do not need an account to download it."
 msgstr ""
 
 #: storageweb/web/templates/share.html
@@ -11954,23 +13218,6 @@ msgstr ""
 #, python-format
 msgid "%(name)s shared it with a password. Ask them for it."
 msgstr ""
-
-#: storageweb/web/templates/share.html
-#, python-format
-msgid "Shared by %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/share.html
-#, python-format
-msgid "available until %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/share.html
-#, python-format
-msgid "%(num)s download left"
-msgid_plural "%(num)s downloads left"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/templates/share.html
 #, python-format
@@ -12001,6 +13248,15 @@ msgstr ""
 #: storageweb/web/templates/share.html storageweb/web/templates/view.html
 #, python-format
 msgid "modified %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+#, python-format
+msgid "%(kind)s fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/share.html
+msgid "To check that what you download is the same file: compare it with the fingerprint of your copy."
 msgstr ""
 
 #: storageweb/web/templates/share.html
@@ -12098,15 +13354,7 @@ msgid "There is already an item called «%(name)s» in %(where)s. What do you wa
 msgstr ""
 
 #: storageweb/web/templates/trash_conflict.html
-msgid "Keep both"
-msgstr ""
-
-#: storageweb/web/templates/trash_conflict.html
 msgid "The restored one gets another name"
-msgstr ""
-
-#: storageweb/web/templates/trash_conflict.html
-msgid "Replace"
 msgstr ""
 
 #: storageweb/web/templates/trash_conflict.html
@@ -12179,13 +13427,6 @@ msgstr ""
 
 #: storageweb/web/templates/view.html
 #, python-format
-msgid "%(num)s line in this part"
-msgid_plural "%(num)s lines in this part"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/view.html
-#, python-format
 msgid "%(num)s line"
 msgid_plural "%(num)s lines"
 msgstr[0] ""
@@ -12203,6 +13444,14 @@ msgstr ""
 
 #: storageweb/web/templates/view.html
 msgid "How to see it"
+msgstr ""
+
+#: storageweb/web/templates/view.html
+msgid "It is not known on which line this part starts."
+msgstr ""
+
+#: storageweb/web/templates/view.html
+msgid "Number lines"
 msgstr ""
 
 #: storageweb/web/templates/view.html
@@ -12242,11 +13491,6 @@ msgstr ""
 
 #: storageweb/web/templates/view.html
 msgid "Its code is shown, not the page: opening it here could run whatever it carries with your session."
-msgstr ""
-
-#: storageweb/web/templates/view.html
-#, python-format
-msgid "Large file: you see a part of it, from %(start)s to %(end)s of %(size)s."
 msgstr ""
 
 #: storageweb/web/templates/view.html
@@ -12420,10 +13664,6 @@ msgstr ""
 #: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/appearance.html
 msgid "Filter"
-msgstr ""
-
-#: storageweb/web/templates/admin/audit.html
-msgid "Export CSV"
 msgstr ""
 
 #: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/backups.html
@@ -13803,6 +15043,65 @@ msgid ""
 "cost)."
 msgstr ""
 
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/settings/search.py
+msgid "Inside and fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Also the fingerprint of those that share their size with another: finds duplicates."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Change mark"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Id when moving"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Own fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "What %(kind)s gives"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "It is said by the type of location; it is checked with «Test»."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/search.html
+msgid "sometimes"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "What it will cost"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Files in this location"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Share their size with another"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Already bring their fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Would be downloaded for the fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Once; afterwards, only what is new or changed. The provider may charge for the outgoing traffic."
+msgstr ""
+
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
 msgid "The server is Windows"
 msgstr ""
@@ -14115,6 +15414,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Now"
 msgstr ""
 
@@ -14159,11 +15459,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 msgid "Postponed"
-msgstr ""
-
-#: storageweb/web/templates/admin/overview/pending.html
-#, python-format
-msgid "until %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
@@ -14237,13 +15532,6 @@ msgid "%(num)s of an administrator"
 msgid_plural "%(num)s of administrators"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#, python-format
-msgid "%(num)s of %(total)s"
-msgstr ""
 
 #: storageweb/web/templates/admin/overview/security.html
 msgid "accounts with a password have it"
@@ -15053,6 +16341,7 @@ msgid "the vulnerabilities were not checked (%(error)s)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Check now"
 msgstr ""
 
@@ -15127,6 +16416,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Show:"
 msgstr ""
 
@@ -15650,6 +16940,7 @@ msgid "How the last runs went"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #, python-format
 msgid "Select «%(name)s»"
 msgstr ""
@@ -16059,6 +17350,52 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance.html
 msgid "Show them on the web"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Shared links"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "What goes next to the card of the link, on the page whoever opens it sees."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Panel of the text"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid ""
+"How the text stands out from the background so that it reads on any image. Only with text (The "
+"brand or Who shares it)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Background"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Tick one or several: several, a different one on each visit."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Like the sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Your own photo"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Remove your photo"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "It is cropped to fill the whole page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Or your own photo: JPEG or WebP, up to 3 MB, wide (at least 1600 px)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance.html
@@ -16588,6 +17925,387 @@ msgstr ""
 msgid "%(num)s more: keep typing to narrow it down."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Folder/Subfolder (empty = the whole folder)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the "
+"folders and keeps the fingerprints."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Go to Finder"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid ""
+"Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went "
+"through the web, the network drive or the API."
+msgid_plural ""
+"Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went "
+"through the web, the network drive or the API."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "New extensions: %(exts)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Some of them"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid ""
+"Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in "
+"its record."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Set «%(name)s» to read only"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "See in the audit log"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "It is not a problem"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Watch"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "files blocked now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Pending review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Blocked attempts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Do not match"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "with their fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Coverage"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Watched"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "files in %(num)s folder"
+msgid_plural "files in %(num)s folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/search.html
+msgid "With fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Outside StorageWeb"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "changed, appeared or disappeared · last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "The task «Verify integrity» runs %(often)s; next: %(next)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Last: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Schedule"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Released (7 days):"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "%(hand)s by an administrator, %(alone)s by themselves"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Mass changes (30 days):"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Latest"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Nothing yet."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Changed outside StorageWeb, per day"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Changed outside StorageWeb per day, from %(first)s to %(last)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "%(num)d change outside"
+msgid_plural "%(num)d changes outside"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "%(num)s checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "%(num)s do not match"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "peak: %(num)s a day"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Appeared"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Disappeared"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Did not match"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Nothing changed outside StorageWeb and nothing was checked in this period."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Accepted"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Put a folder under review…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "What got in without being seen: blocked until accepted"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Put under review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Everything in that folder will be blocked (Under review) until you accept it. Go ahead?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Release a folder…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "«It is correct» for everything inside it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Release"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"Every pending case of that folder and of everything inside it will be accepted (released). Go "
+"ahead?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "By type"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Show all the types"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "With the selected cases:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Accept the selected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Accept the %(num)s case to review? Its file is released."
+msgid_plural "Accept all the %(num)s cases to review? Their files are released."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Accept the %(num)s case shown by the filter? Its file is released."
+msgid_plural "Accept the %(num)s cases shown by the filter? Their files are released."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Accept all (%(num)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "It is correct"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"While they are to review, those files are in quarantine: nobody, administrators included, can "
+"open, download, edit, move, copy, rename or delete them, from the web, the network drive, the "
+"API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its "
+"fingerprint of now becomes the good one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Nothing to review."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Nothing changed outside StorageWeb and every file checked still matches its fingerprint."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Nothing here."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Accept the %(num)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Folders with something to review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Accept this folder (%(num)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "…and the one above, %(name)s (%(num)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/views/admin/audit.py
+msgid "What happened"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Size · when"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "And %(num)s more in its subfolders: choose one on the left, or accept the whole folder."
+msgid_plural "And %(num)s more in its subfolders: choose one on the left, or accept the whole folder."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "What changed · before"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "What is watched"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"What changes on the disk or the storage without going through the web, the network drive or the "
+"API"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Read each file again and compare it with its saved fingerprint: finds faults of the disk"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"In quarantine while it is to review: nobody opens, downloads or touches it, administrators "
+"included"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"Many changes outside StorageWeb in a short time, or new extensions in many files: possible "
+"ransomware"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "When it runs: in Maintenance → Schedule («Verify integrity»)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"What other programs change on purpose (a sync, a calculation that leaves its results in a folder,"
+" a copy restored every night): no warnings and never blocked. One per line, like «Hidden for "
+"everyone»: inside every folder (*.tmp, build/) or with the folder of StorageWeb in front, by its "
+"name or the name people see (Proyectos/resultados/)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid ""
+"Who is warned: Overview (always) and the channels of System → Notifications (events «Possible "
+"ransomware», «A file no longer matches its fingerprint», «File changed outside StorageWeb»)."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/ips.html
 msgid "Blocked"
 msgstr ""
@@ -16719,10 +18437,6 @@ msgid "Run the %(num)s task that is on now?"
 msgid_plural "Run the %(num)s tasks that are on now, one after the other?"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/maintenance.html
-msgid "Schedule"
-msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance.html
 msgid "«Never» leaves it only for «Run now»."
@@ -18215,10 +19929,6 @@ msgid "Index details"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search.html
-msgid "Looked at"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/search.html
 msgid "Text read"
 msgstr ""
 
@@ -18240,6 +19950,120 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/search.html
 msgid "Not searched at all:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "It does not give one"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Fingerprints and duplicates"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "%(done)s of %(total)s files that share their size"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "Nothing to look at: no file of at least %(num)s MB shares its size with another"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "%(num)s groups"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Moved, not read again"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "last 7 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "What each folder gives"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Free when listing: no extra requests"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Id that survives moving or renaming"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Id"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"The fingerprint that the storage itself gives when listing (MD5 of S3 or Azure, the one of "
+"Nextcloud): without downloading anything"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Fingerprint of the service"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "With our fingerprint"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "date"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Not computed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+#, python-format
+msgid "No file of at least %(num)s MB shares its size with another: none can be repeated."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Nothing to look at"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"With an id, moving or renaming is recognised at once. Without it, it is deduced from the size, "
+"the date and the change mark; if they do not match, the file is read again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Fingerprints"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole "
+"file: in external locations, downloading it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"Of every file on the disk of the server (it also lets anyone check a download); in external "
+"locations, only of what could be repeated"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid ""
+"MD5 of S3 or Azure when it gives it, without downloading (only compared with others of its own "
+"kind)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Minimum size"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Fingerprints and duplicates need the engine «With an index»."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search.html
@@ -18408,6 +20232,19 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "scripts, apps and network drives"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Integrity: to review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "%(num)s %% of the round checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Off: it needs the search index"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
@@ -19162,13 +20999,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/trash.html
-#, python-format
-msgid "%(num)d day"
-msgid_plural "%(num)d days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/trash.html
 msgid "No limit of days"
 msgstr ""
 
@@ -19512,10 +21342,6 @@ msgid "Folder/Subfolder"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
-msgid "Folder/Subfolder (empty = the whole folder)"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_macros.html
 msgid "Add a favorite"
 msgstr ""
 
@@ -19801,6 +21627,18 @@ msgid "Write what you are looking for."
 msgstr ""
 
 #: storageweb/web/views/finder.py
+msgid "Pinned: it stays on top."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "Unpinned."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "History cleared. The pinned searches stay."
+msgstr ""
+
+#: storageweb/web/views/finder.py
 msgid "It is in the trash: restore it to open it or see what is inside."
 msgstr ""
 
@@ -19826,6 +21664,10 @@ msgstr ""
 
 #: storageweb/web/views/finder.py
 msgid "What you are looking for is in its name, not inside."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "Any size"
 msgstr ""
 
 #: storageweb/web/views/groups.py
@@ -19927,6 +21769,14 @@ msgstr ""
 
 #: storageweb/web/views/home.py
 msgid "The list of pieces is not valid."
+msgstr ""
+
+#: storageweb/web/views/jobs.py
+msgid "The copy to keep is not one of them."
+msgstr ""
+
+#: storageweb/web/views/jobs.py
+msgid "There is no copy that you can remove."
 msgstr ""
 
 #: storageweb/web/views/links.py
@@ -20303,12 +22153,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/views/viewer.py
+#, python-format
+msgid "Large file: you see all of it (%(size)s)."
+msgstr ""
+
+#: storageweb/web/views/viewer.py
+#, python-format
+msgid "Large file: you see a part of it, from %(start)s to %(end)s of %(size)s."
+msgstr ""
+
+#: storageweb/web/views/viewer.py
 msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
 msgstr ""
 
 #: storageweb/web/views/viewer.py
 #, python-format
 msgid "It is too large to save from here (more than %(num)s MB)."
+msgstr ""
+
+#: storageweb/web/views/admin/audit.py
+msgid "Fingerprint before (SHA-256)"
+msgstr ""
+
+#: storageweb/web/views/admin/audit.py
+msgid "Fingerprint now (SHA-256)"
 msgstr ""
 
 #: storageweb/web/views/admin/audit.py
@@ -20624,6 +22492,14 @@ msgid "Sign-in image removed."
 msgstr ""
 
 #: storageweb/web/views/settings/branding.py
+msgid "Shared link page photo updated."
+msgstr ""
+
+#: storageweb/web/views/settings/branding.py
+msgid "Shared link page photo removed."
+msgstr ""
+
+#: storageweb/web/views/settings/branding.py
 msgid "Choose an image."
 msgstr ""
 
@@ -20834,13 +22710,19 @@ msgid "Secret text: it is never shown"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
+msgid ""
+"What changed outside StorageWeb and the check that each file is still what it was (its "
+"fingerprint): it is blocked until an administrator releases it."
+msgstr ""
+
+#: storageweb/web/views/settings/forms.py
 msgid "Name of the application, default language and time zone."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How the web looks and what each person starts with: theme, logo and color, tables and lists, and "
-"the file browser."
+"How the web looks and what each person starts with: theme, logo and color, tables and lists, the "
+"file browser, folders and the page of shared links."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -21003,6 +22885,225 @@ msgstr ""
 #: storageweb/web/views/settings/forms.py
 #, python-format
 msgid "«%(path)s» has its default value again."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "Serious"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "Info"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(before)s → %(after)s · outside StorageWeb"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "New · %(size)s · outside StorageWeb"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "Gone · it had %(size)s · outside StorageWeb"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "Put under review by %(name)s · %(size)s"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "Checked fine on %(when)s"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "web"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "share links"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "tasks"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "someone"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "Possible mass change in «%(name)s»: %(num)s files"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(file)s went into quarantine"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s file went into quarantine"
+msgid_plural "%(num)s files went into quarantine"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(file)s no longer matches its fingerprint"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s file no longer matches its fingerprint"
+msgid_plural "%(num)s files no longer match their fingerprint"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s accepted %(file)s"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s accepted %(num)s case"
+msgid_plural "%(name)s accepted %(num)s cases"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(file)s went back to how it was: released by itself"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s file went back to how it was: released by itself"
+msgid_plural "%(num)s files went back to how they were: released by themselves"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(file)s is no longer there: its case was closed"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s file is no longer there: its case was closed"
+msgid_plural "%(num)s files are no longer there: their cases were closed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s put %(folder)s under review (%(num)s files)"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s tried to use %(file)s in quarantine (%(via)s)"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s attempt to use files in quarantine (%(name)s)"
+msgid_plural "%(num)s attempts to use files in quarantine (%(name)s)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s set «%(folder)s» to read only"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(name)s downloaded %(file)s to analyse it"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "the oldest, %(time)s ago"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "nothing pending"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)s of %(total)s: they can be verified"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "full round every %(num)s days · the oldest, %(when)s"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "full round every %(num)s days"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "the last one, %(time)s ago in «%(name)s»"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "There was nothing to accept."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)d case accepted: released."
+msgid_plural "%(num)d cases accepted: released."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "Choose one of the folders of the list."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid ""
+"Nothing to put under review there: it is empty, excluded, already under review or not in the "
+"index yet (Check now lists it)."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "%(num)d file put under review: blocked until you accept it."
+msgid_plural "%(num)d files put under review: blocked until you accept them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "That warning no longer exists."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "Only a shared folder can be set to read only from here."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "That folder is set in config.json: change it there."
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+msgid "Mass change of files (Integrity)"
+msgstr ""
+
+#: storageweb/web/views/settings/integrity.py
+#, python-format
+msgid "«%(name)s» is now read only: nobody can change anything in it until you undo it."
 msgstr ""
 
 #: storageweb/web/views/settings/ips.py
@@ -21366,6 +23467,10 @@ msgid "It would be rejected: %(num)s rule is not met."
 msgid_plural "It would be rejected: %(num)s rules are not met."
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/views/settings/search.py
+msgid "disk"
+msgstr ""
 
 #: storageweb/web/views/settings/search.py
 msgid "The search index is being emptied in the background."

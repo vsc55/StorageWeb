@@ -153,7 +153,8 @@ def test_settings_pages_save_them(app, admin):
                                                "live_scan_seconds": "30"})
     client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
                                                 "search_seconds": "20", "search_max_folders": "50000",
-                                                "search_content": "on", "search_content_max_mb": "10"})
+                                                "search_content": "on", "search_content_max_mb": "10",
+                                                "search_hashes": "on", "search_hash_min_mb": "1"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
                                                 "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
     client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens": "on", "api_token_max_days": "0",

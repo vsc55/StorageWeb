@@ -42,3 +42,8 @@ def logo():
 @bp.route("/brand/login-image")
 def login_image():
     return _send("login_image")
+
+
+@bp.route("/brand/share-image")
+def share_image():
+    return _send("share_image")

@@ -2,8 +2,17 @@
    quién era: quien lo abre no tiene por qué saber si existió. #}
 {% extends "_status_frame.html" %}
 {% set status_art = "link-off" %}
+{% if ref %}
+{# Lo que señala está en cuarentena (Integridad): tampoco se dice; solo una referencia para quien lo administra #}
+{% set status_title = _("This file is not available right now") %}
+{% set status_text = _("It cannot be downloaded at the moment.") %}
+{% set status_tips = [("comment", _("Ask whoever sent you the link, and tell them the reference below.")),
+                      ("clock", _("Try again later."))] %}
+{% set status_code = _("Reference: %(code)s", code=ref) %}
+{% else %}
 {% set status_title = _("This link is not available") %}
 {% set status_text = _("It may not exist, have expired or no longer be shared.") %}
 {% set status_tips = [("comment", _("Ask whoever sent it to you for a new one.")),
                       ("clock", _("If it had an expiry date, it may have passed."))] %}
-{% block title %}{{ _("This link is not available") }} · {{ app_name }}{% endblock %}
+{% endif %}
+{% block title %}{{ status_title }} · {{ app_name }}{% endblock %}

@@ -69,7 +69,7 @@
     note.name = "note";
     note.maxLength = 200;
 
-    var limitField = field(t("At most this many downloads (optional)"), limit);
+    var limitField = field(t("Download limit (optional)"), limit);
     panel.appendChild(field(t("What they can do"), mode));
     panel.appendChild(field(t("Expires"), days));
     panel.appendChild(field(config.require_password ? t("Password") : t("Password (optional)"), password,

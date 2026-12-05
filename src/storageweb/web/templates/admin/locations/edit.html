@@ -70,12 +70,40 @@
       <div class="theme-cards" role="radiogroup">
         {% for value, label, icon, note in [('off', _("Nothing"), 'ban', _("Its folders never appear in a search.")),
                                             ('names', _("Names only"), 'file', _("Name, size and date: it only lists folders.")),
-                                            ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost)."))] %}
+                                            ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost).")),
+                                            ('hash', _("Inside and fingerprint"), 'fingerprint', _("Also the fingerprint of those that share their size with another: finds duplicates."))] %}
         <label class="theme-card mode-card search-engine-card">
           <input type="radio" name="search" value="{{ value }}" data-field="storage.locations[].search" {% if (loc.search or 'names') == value %}checked{% endif %}>
           <span class="mode-card-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg> {{ label }}</b><small class="muted">{{ note }}</small></span>
         </label>
         {% endfor %}
+      </div>
+      {# H6: lo que da este tipo al listar (su esquema) y, si el índice ya la conoce, lo que costarán las huellas #}
+      {% set caps = [(_("Change mark"), 'yes' if schema.change_token == 'etag' else 'no', schema.change_note),
+                     (_("Id when moving"), schema.stable_id, schema.id_note),
+                     (_("Own fingerprint"), schema.own_hash, schema.hash_note)] %}
+      <div class="loc-search-facts">
+        <div class="loc-caps">
+          <b>{{ _("What %(kind)s gives", kind=schema.short_label) }}</b>
+          <small class="muted">{{ _("It is said by the type of location; it is checked with «Test».") }}</small>
+          {% for label, value, note in caps if note %}
+          {% set word = {'yes': _("yes"), 'no': _("no"), 'sometimes': _("sometimes")}[value] %}
+          <div class="loc-cap is-{{ 'some' if value == 'sometimes' else value }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'yes': 'check', 'no': 'x', 'sometimes': 'info'}[value] }}"></use></svg>
+            <b>{{ label }} <small>· {{ word }}</small></b><small>{{ note }}</small></div>
+          {% endfor %}
+        </div>
+        {% if search_cost %}
+        <div class="loc-cost">
+          <b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>{{ _("What it will cost") }}</b>
+          <dl>
+            <div><dt>{{ _("Files in this location") }}</dt><dd>{{ search_cost.files|number }}</dd></div>
+            <div><dt>{{ _("Share their size with another") }}</dt><dd>{{ search_cost.candidates|number }}</dd></div>
+            <div><dt>{{ _("Already bring their fingerprint") }}</dt><dd>{{ search_cost.service|number }}</dd></div>
+            <div class="is-total"><dt>{{ _("Would be downloaded for the fingerprint") }}</dt><dd>{{ search_cost.download|number }} · {{ search_cost.bytes_text }}</dd></div>
+          </dl>
+          <small class="muted">{{ _("Once; afterwards, only what is new or changed. The provider may charge for the outgoing traffic.") }}</small>
+        </div>
+        {% endif %}
       </div>
     </fieldset>
     {% if schema.windows_option %}

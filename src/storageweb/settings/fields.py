@@ -202,6 +202,30 @@ FIELDS: dict[str, Field] = {
         label=_l("The index also keeps the text inside the files"),
         page="search",
         words="índice contenido texto guardar tamaño base de datos index content text"),
+    "storage.search_hashes": Field(
+        doc=("Con el índice, calcular la huella (SHA-256 del contenido) de cada archivo y guardarla: encuentra "
+             "**duplicados** (*Buscar → Duplicados*) y el panel de detalles del explorador la enseña para comprobar una "
+             "descarga. Se vuelve a calcular cuando el archivo cambia. Primero lo que podría estar repetido (lo que "
+             "comparte tamaño con otro: el principio y, si coincide, entero) y después lo demás. En el disco del "
+             "servidor, todos; en una ubicación externa, solo si su ficha dice *Dentro y huella* y solo lo que podría "
+             "estar repetido, porque calcularla es descargar el archivo (en el panel, *Calcular la huella* lo hace "
+             "con uno)."),
+        label=_l("Compute fingerprints"),
+        page="search",
+        words="huella hash duplicados repetidos copias sha256 fingerprint duplicates copies"),
+    "storage.search_service_hashes": Field(
+        doc=("Aprovechar la huella que da el propio servicio al listar, sin descargar nada: el MD5 de S3 (su ETag, si "
+             "se subió de una vez) o de Azure, y la que guarda Nextcloud u ownCloud. Solo se compara con otras de su "
+             "mismo tipo."),
+        label=_l("Use the one of the service"),
+        page="search",
+        words="huella servicio md5 etag s3 azure nextcloud duplicados service hash"),
+    "storage.search_hash_min_mb": Field(
+        doc=("Los archivos más pequeños que esto (en MB, de 0 a 10240; de serie 0, todos) no se miran para los "
+             "duplicados. Los vacíos no cuentan nunca."),
+        label=_l("Minimum size (MB)"),
+        page="search",
+        words="huella duplicados tamaño mínimo pequeños hash minimum size"),
     "storage.search_content": Field(
         doc=("La página Buscar puede buscar también dentro de los archivos: texto, código, Word, Excel, PowerPoint, "
              "OpenDocument y, con el extra `[search]` (`pypdf`), PDF. Se lee en el momento, sin índice. En el disco "
@@ -349,7 +373,9 @@ FIELDS: dict[str, Field] = {
     "storage.locations[].search": Field(
         doc=("Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en "
              "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
-             "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste)."),
+             "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste); `hash` = "
+             "lo mismo y, además, la huella de los que comparten tamaño con otro, para encontrar duplicados "
+             "(`storage.search_hashes`)."),
         label=_l("What the search looks at"),
         page="locations",
         words="buscar contenido dentro nombres índice descargar search content names index"),
@@ -416,6 +442,11 @@ FIELDS: dict[str, Field] = {
              "las compartidas, con restaurar y eliminar para siempre. Apagado de serie: sin él, solo los "
              "administradores ven y restauran (la papelera funciona igual: todo borrado se puede recuperar)."),
         page="permissions"),
+    "permissions.user.quarantine": Field(
+        doc=("Descargar lo que *Seguridad → Integridad* tiene **en cuarentena**, para analizarlo. Solo cuenta para "
+             "administradores, y un administrador no lo tiene por serlo: se le da con un rol que lo lleve (el de serie "
+             "*Analista de cuarentena*) en uno de sus grupos. En el rol `user` no sirve de nada."),
+        page="permissions"),
     "permissions.default_role": Field(
         doc=("El rol de las **cuentas nuevas**: las que se dan de alta desde la web o con `storageweb-admin "
              "user-add` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo "
@@ -454,6 +485,66 @@ FIELDS: dict[str, Field] = {
         label=_l("Replaced folders go to the trash"),
         page="trash",
         words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
+    "integrity.watch_outside": Field(
+        doc=("Avisar de lo que cambia **fuera de StorageWeb**: un archivo que el índice de búsqueda ve cambiado (otro "
+             "tamaño, fecha o marca) sin que pasara por la web, la unidad de red, la API o la sincronización. Sale en "
+             "*Seguridad → Integridad* para revisarlo, en la auditoría (`integrity_changed`) y en las notificaciones. "
+             "Necesita el índice (`storage.search_engine = index`)."),
+        label=_l("Warn about what changes outside StorageWeb"),
+        page="integrity",
+        words="integridad cambiado fuera modificado sin autorización segundo plano integrity outside tamper"),
+    "integrity.verify": Field(
+        doc=("Verificar la integridad: la tarea *Verificar integridad* vuelve a leer cada archivo y lo compara con su "
+             "huella guardada. Si el contenido cambió pero el tamaño y la fecha no, es corrupción del disco o una "
+             "manipulación que ocultó la fecha (`integrity_mismatch`). En el disco del servidor y en las ubicaciones "
+             "con *Dentro y huella*."),
+        label=_l("Verify the integrity"),
+        page="integrity",
+        words="integridad verificar comprobar huella corrupción disco bitrot verify checksum"),
+    "integrity.block": Field(
+        doc=("Poner en cuarentena lo cambiado o aparecido fuera de StorageWeb, o con la integridad dañada, hasta que un "
+             "administrador lo libere (*Es correcto*): nadie, tampoco un administrador, lo puede abrir, descargar, "
+             "editar, mover, copiar, renombrar ni borrar, ni por la web, ni por la unidad de red, la API, VS Code o un "
+             "enlace compartido."),
+        label=_l("Block it until an administrator releases it"),
+        page="integrity",
+        words="integridad bloquear cuarentena liberar descargar block quarantine release"),
+    "integrity.mass_alert": Field(
+        doc=("Avisar de un **cambio masivo**: muchos archivos de una carpeta cambiados, creados o borrados fuera de "
+             "StorageWeb en poco tiempo (`integrity.mass_files` en `integrity.mass_minutes`), como hace un ransomware al "
+             "cifrar. Aviso crítico en el Resumen y en *Integridad* (`integrity_mass_change`)."),
+        label=_l("Warn about a mass change"),
+        page="integrity",
+        words="integridad masivo ransomware cifrado aviso crítico mass change encrypt"),
+    "integrity.mass_files": Field(
+        doc="Cambio masivo: cuántos archivos cambiados fuera de StorageWeb (de 10 a 1 000 000)…",
+        label=_l("Mass change: files"),
+        page="integrity",
+        words="integridad masivo umbral archivos mass threshold files"),
+    "integrity.mass_minutes": Field(
+        doc="… en cuántos minutos (de 10 a 1440; se cuenta por trozos de 10 minutos).",
+        label=_l("Mass change: in minutes"),
+        page="integrity",
+        words="integridad masivo umbral minutos mass threshold minutes"),
+    "integrity.cycle_days": Field(
+        doc=("Cada cuántos días (de 1 a 3650) se vuelve a comprobar cada archivo: la tarea comprueba en cada ejecución "
+             "los que hace más que no se comprueban, hasta dar la vuelta completa en este tiempo."),
+        label=_l("Full round in (days)"),
+        page="integrity",
+        words="integridad vuelta completa días ciclo verify cycle days"),
+    "integrity.run_minutes": Field(
+        doc="Lo que dura como mucho cada ejecución de *Verificar integridad* (de 1 a 600 minutos); sigue en la siguiente.",
+        label=_l("Each run, at most (minutes)"),
+        page="integrity",
+        words="integridad tiempo ejecución minutos verify budget"),
+    "integrity.exclude": Field(
+        doc=("Lo que no se vigila: rutas o patrones que cambian otros programas a propósito (una sincronización, un "
+             "cálculo que deja sus resultados en una carpeta, una copia que se restaura cada noche), con la sintaxis de "
+             "`.gitignore` como *Ocultos para todos*. Valen dentro de cada carpeta (`*.tmp`, `build/`) o con la "
+             "carpeta de StorageWeb delante, por su nombre o su nombre visible (`Proyectos/resultados/`)."),
+        label=_l("Do not watch"),
+        page="integrity",
+        words="integridad excluir no vigilar rutas patrones programa externo exclude ignore"),
     "trash.keep_days": Field(
         doc=("Días que se conserva lo borrado antes de que la limpieza (cada hora) lo elimine para siempre; `0` = sin "
              "límite de días."),
@@ -776,8 +867,10 @@ FIELDS: dict[str, Field] = {
         page="preview",
         words="audio música sonido mp3 wav flac reproducir music sound play"),
     "preview.max_mb": Field(
-        doc=("Tamaño máximo, en MB, de un archivo de texto para verse en el navegador (de 1 a 20); más grande, se "
-             "descarga (un log, por trozos). No se aplica a imágenes, PDF, vídeo ni audio."),
+        doc=("Tamaño máximo, en MB, de un archivo de texto para verse entero en el navegador (de 1 a 20); más grande, "
+             "se lee por partes de ese tamaño, que el visor añade solas al bajar o al subir: un registro "
+             "(`.log`, `.out`, `.err`) empieza por el final y lo demás por el principio. El Markdown más grande se "
+             "descarga. No se aplica a imágenes, PDF, vídeo ni audio."),
         label=_l("Largest file to view (MB)"),
         page="preview",
         words="tamaño máximo visor size limit"),
@@ -1188,6 +1281,37 @@ FIELDS: dict[str, Field] = {
         label=_l("Sign-in illustration"),
         page="appearance",
         words="ilustración imagen fondo inicio sesión login marca branding illustration background"),
+    "branding.share_art": Field(
+        doc=("Fondo de la página que ve quien abre un **enlace para compartir**: una lista de `classic`, `sync`, "
+             "`waves`, `mosaic`, `layers` (las ilustraciones del inicio de sesión) y `photo` (su foto propia, "
+             "`branding.share_image`, si la hay): con una, siempre esa; con varias, una distinta en cada visita. "
+             "Vacía = el mismo fondo que el inicio de sesión; `[\"random\"]` = uno al azar de todos en cada visita."),
+        label=_l("Background of the shared link page"),
+        page="appearance",
+        words="enlace compartir página pública fondo imagen ilustración share link background"),
+    "branding.share_layout": Field(
+        doc=("El texto a la izquierda de la tarjeta en la página de un **enlace para compartir**: `brand` (el nombre "
+             "del servidor y por qué el enlace es de fiar: privado, con caducidad, comprobable con su huella), `who` "
+             "(quién lo comparte y el nombre de lo compartido, en grande) o `none` (sin texto: la tarjeta en el centro "
+             "y el aviso de privacidad debajo)."),
+        label=_l("Text of the shared link page"),
+        page="appearance",
+        words="enlace compartir página pública texto diseño marca share link text layout"),
+    "branding.share_panel": Field(
+        doc=("Cómo se separa del fondo el texto de la página de un **enlace para compartir** (con `branding.share_layout` "
+             "`brand` o `who`), para que se lea sobre cualquier imagen: `card` (un panel gemelo de la tarjeta: mismo "
+             "fondo, borde y sombra), `band` (una franja oscura a toda la altura, a la izquierda), `fade` (un velo que "
+             "oscurece la imagen hacia la izquierda, sin panel), `veil` (un velo más fuerte en toda la imagen, sin "
+             "panel) o `blur` (desenfoca lo de detrás, con borde y sombra)."),
+        label=_l("Panel of the text of the shared link page"),
+        page="appearance",
+        words="enlace compartir página pública texto panel fondo velo desenfoque franja share link panel"),
+    "branding.share_image": Field(
+        doc=("Foto propia del fondo de la página de un enlace para compartir: la rellena la subida desde *Sistema → "
+             "Apariencia* (`share.jpg`, `share.webp`…). Sale si `branding.share_art` incluye `photo`."),
+        label=_l("Shared link page photo"),
+        page="appearance",
+        words="foto imagen fondo enlace compartir página pública share link background photo"),
     "branding.login_image": Field(
         doc="Imagen del lateral del inicio de sesión: la rellena la subida desde *Sistema → Apariencia* "
             "(`login.jpg`, `login.webp`…). Vacío = la ilustración de serie elegida (`branding.login_art`).",

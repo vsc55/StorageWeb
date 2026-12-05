@@ -128,6 +128,11 @@ class FTPBackend(RemoteBackend):
         short_label="FTP",
         icon="ftp",
         description=_l("An FTP server; better with TLS (FTPS)."),
+        stable_id="sometimes",
+        change_note=_l("Only the date and the size: a file is read again when either changes."),
+        id_note=_l("Some servers give an id per file in the listing («unique»); with it, a moved or renamed file is "
+                   "followed without reading it again. Without it, it is recognised by its name, size and date."),
+        hash_note=_l("FTP does not give one in the listing: StorageWeb computes it by downloading the file."),
         doc="Servidor FTP o FTPS (FTP con TLS). Sin dependencias.",
         place_title=_l("Server"),
         label_placeholder=_l("Files server"),
@@ -195,7 +200,7 @@ class FTPBackend(RemoteBackend):
     def _entries(self, ftp, rel: str) -> list[Entry]:
         path = self._dir(rel)
         try:
-            items = list(ftp.mlsd(path, facts=["type", "size", "modify"]))
+            items = list(ftp.mlsd(path, facts=["type", "size", "modify", "unique"]))
         except ftplib.error_perm as exc:
             if str(exc)[:3] not in ("500", "501", "502", "504"):  # no es «MLSD no existe»
                 raise
@@ -207,7 +212,9 @@ class FTPBackend(RemoteBackend):
                 continue
             is_dir = kind == "dir"
             entries.append(Entry(posixpath.basename(name.rstrip("/")), is_dir,
-                                 0 if is_dir else int(facts.get("size") or 0), _mtime(facts.get("modify", ""))))
+                                 0 if is_dir else int(facts.get("size") or 0), _mtime(facts.get("modify", "")),
+                                 # «unique» (RFC 3659): el id del archivo en el servidor, si lo da (dispositivo + inodo)
+                                 file_id=str(facts.get("unique") or "")[:80]))
         return entries
 
     def _entries_nlst(self, ftp, path: str) -> list[Entry]:

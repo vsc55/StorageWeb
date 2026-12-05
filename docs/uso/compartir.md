@@ -28,6 +28,14 @@ renombras o mueves lo compartido desde StorageWeb, el enlace lo sigue; si lo bor
 
 ![Compartir enlace: qué pueden hacer, cuándo caduca, contraseña y descargas](../img/uso/compartir.webp)
 
-![Lo que ve quien abre el enlace de una carpeta: quién la comparte, su mensaje, el contenido y Descargar todo](../img/uso/enlace.webp)
+Quien abre el enlace ve, sobre el fondo y con el texto que elija el administrador ([Apariencia](../administracion/sistema/apariencia.md#enlaces-compartidos)), una tarjeta con lo
+compartido: **Descargar** (o *Descargar todo (ZIP)* de una carpeta), cuánto tiempo le queda al enlace y cuántas
+descargas (con una barra cada uno, solo si tiene ese límite), quién lo comparte y su mensaje. De un archivo, también su
+**huella SHA-256**, para comprobar que lo descargado es el mismo archivo (solo si el buscador la tiene calculada y el
+archivo no ha cambiado desde entonces). No necesita cuenta. La página va siempre en el tema oscuro (solo se puede cambiar el idioma). En el móvil, el saludo se resume y la tarjeta ocupa el ancho.
+
+![Lo que ve quien abre el enlace de un archivo: de quién es, Descargar, el tiempo y las descargas que le quedan, el mensaje y la huella](../img/uso/enlace-archivo.webp)
+
+![Lo que ve quien abre el enlace de una carpeta: quién la comparte, el contenido y Descargar todo](../img/uso/enlace.webp)
 
 El administrador decide si se puede compartir, cuánto duran los enlaces y si llevan contraseña: ver [Enlaces para compartir](../administracion/acceso/enlaces.md).

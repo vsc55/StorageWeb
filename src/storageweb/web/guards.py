@@ -37,7 +37,7 @@ def client_ip() -> str:
 # cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,
 # no_permission, same_path, network_not_allowed, admin_token_required, session_required; 409 locked; 413 too_large;
-# 503 maintenance, location_maintenance).
+# 423 integrity_blocked; 503 maintenance, location_maintenance).
 # La pone set_security_headers.
 REASON_HEADER = "X-StorageWeb-Reason"
 
@@ -54,6 +54,42 @@ def require_available(root: dict) -> dict:
     if getattr(root["backend"], "paused", False):
         deny(503, "location_maintenance", root["backend"].message)
     return root
+
+
+def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool = False) -> None:
+    """423 ``integrity_blocked`` si ``rel`` (con ``folder``, o algo de dentro) está bloqueado por Integridad (cambiado
+    o aparecido fuera de StorageWeb, o dañado): en cuarentena para todos, también los administradores, hasta que uno
+    lo libere (core/integrity). ``analysis``: descargar un archivo (solo eso: ni verlo, ni la miniatura, ni un ZIP)
+    deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyse``), solo desde la web con su
+    sesión, y lo apunta en la auditoría (``integrity_download``)."""
+    from ..core import integrity  # noqa: PLC0415
+    from .context import get_db, settings  # noqa: PLC0415
+    try:
+        integrity.refuse(get_db(), settings(), g.get("user"), root, rel, folder)
+    except integrity.Blocked as exc:
+        if (analysis and not folder and g.get("api_token") is None and request.blueprint == "files"
+                and integrity.can_analyse(settings(), g.get("user"))):
+            target = f"{root['name']}:/{rel}"
+            if g.get("integrity_download") != target:       # una vez por petición (la vista y send_entry)
+                g.integrity_download = target
+                audit_event("integrity_download", target, "quarantine")
+            return
+        user = g.get("user")
+        integrity.note_refused(get_db(), f"{root['name']}:/{rel}", user["username"] if user is not None else None,
+                               _attempt(), client_ip())
+        if request.blueprint == "links":       # un enlace público: nada que dé pistas (lo comprueba antes links._blocked)
+            abort(404)
+        deny(423, "integrity_blocked", exc.message)
+
+
+def _attempt() -> str:
+    """Qué se intentó, para la auditoría de un intento denegado: ``<vía>:<qué>`` (``web:download``, ``webdav:GET``,
+    ``api:file_content``, ``link:public_download``…)."""
+    bp = request.blueprint or ""
+    via = ("webdav" if bp == DAV_BLUEPRINT else "link" if bp == "links"
+           else "api" if bp.startswith("api") or g.get("api_token") is not None else "web")
+    what = request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
+    return f"{via}:{what}"
 
 
 def missing_reason(root: dict, needed) -> str:

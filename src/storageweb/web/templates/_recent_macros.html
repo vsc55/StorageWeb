@@ -5,7 +5,7 @@
 
 {# Qué se hizo con el archivo (la columna «Qué» y las frases) #}
 {% macro what_label(action) -%}
-{{ _("Uploaded") if action == 'upload' else _("Edited") if action == 'edit' else _("Opened or downloaded") }}
+{{ _("Uploaded") if action == 'upload' else _("Copied") if action == 'copy' else _("Edited") if action == 'edit' else _("Opened or downloaded") }}
 {%- endmacro %}
 
 {# Las marcas del nombre: «Modificado después» / «Reciente», o «En la papelera» #}

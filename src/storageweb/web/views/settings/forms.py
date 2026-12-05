@@ -29,16 +29,19 @@ from ..links import listing_context as link_listing
 from ....clock import now_iso
 
 
-SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "auth", "passwords", "security",
+SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
+            "security",
             "clients", "ips",
             "sessions", "network",
             "sharing", "server_folders", "files", "search", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
+    "integrity": _l("What changed outside StorageWeb and the check that each file is still what it was (its "
+                    "fingerprint): it is blocked until an administrator releases it."),
     "general": _l("Name of the application, default language and time zone."),
     "appearance": _l("How the web looks and what each person starts with: theme, logo and color, tables and lists, "
-                     "and the file browser."),
+                     "the file browser, folders and the page of shared links."),
     "storage": _l("Where personal folders live and how they are created."),
     "quotas": _l("How much each personal folder can hold and whether what does not fit is blocked; the usage is "
                  "measured again by a maintenance task."),
@@ -90,6 +93,15 @@ def _general() -> dict:
             "timezone": request.form.get("timezone", "").strip()}
 
 
+def _share_art() -> list[str]:
+    """El fondo de la página de un enlace: los marcados (uno o varios); sin ninguno, «Aleatoria» (``["random"]``) o
+    «Como la entrada» (``[]``)."""
+    chosen = [a for a in request.form.getlist("share_art") if a]
+    if chosen:
+        return chosen
+    return ["random"] if request.form.get("share_art_mode") == "random" else []
+
+
 def _appearance() -> dict:
     # El color: una muestra (su valor), la de serie («») u «Otro…» (``custom``: el del selector de color)
     color = request.form.get("primary_color", "").strip()
@@ -97,7 +109,10 @@ def _appearance() -> dict:
         color = request.form.get("primary_custom", "").strip()
     return {"default_theme": request.form.get("default_theme", ""),
             "tables": _tables(),
-            "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip()},
+            "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip(),
+                         "share_art": _share_art(),
+                         "share_layout": request.form.get("share_layout", "").strip(),
+                         "share_panel": request.form.get("share_panel", "").strip()},
             "storage": {
                 "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
                 "listing_mode": request.form.get("listing_mode", "").strip(),
@@ -186,10 +201,28 @@ def _files() -> dict:
     }}
 
 
+def _integrity() -> dict:
+    """Seguridad → Integridad, pestaña Ajustes (I5)."""
+    return {"integrity": {
+        "watch_outside": checked("integrity_watch_outside"),
+        "verify": checked("integrity_verify"),
+        "block": checked("integrity_block"),
+        "mass_alert": checked("integrity_mass_alert"),
+        "mass_files": form_int("integrity_mass_files", "integrity.mass_files", _("Mass change: files")),
+        "mass_minutes": form_int("integrity_mass_minutes", "integrity.mass_minutes", _("Mass change: in minutes")),
+        "cycle_days": form_int("integrity_cycle_days", "integrity.cycle_days", _("Full round in (days)")),
+        "run_minutes": form_int("integrity_run_minutes", "integrity.run_minutes", _("Each run, at most (minutes)")),
+        "exclude": split_lines("integrity_exclude"),
+    }}
+
+
 def _search() -> dict:
     return {"storage": {
         "search_engine": request.form.get("search_engine", "").strip(),
         "search_index_content": checked("search_index_content"),
+        "search_hashes": checked("search_hashes"),
+        "search_service_hashes": checked("search_service_hashes"),
+        "search_hash_min_mb": form_int("search_hash_min_mb", "storage.search_hash_min_mb", _("Minimum size (MB)")),
         "search_max_results": form_int("search_max_results", "storage.search_max_results",
                                        _("Search: at most (results)")),
         "search_seconds": form_int("search_seconds", "storage.search_seconds", _("Search: at most (seconds)")),
@@ -319,7 +352,7 @@ def _monitoring() -> dict:
     }}
 
 
-PARSERS = {"general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
+PARSERS = {"integrity": _integrity, "general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
@@ -395,6 +428,8 @@ def _context(section: str, cfg: dict) -> dict:
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
         "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
+        "share_layouts": branding.SHARE_LAYOUT_TEXTS,
+        "share_panels": branding.SHARE_PANEL_TEXTS,
         "primary_colors": branding.PRIMARY_COLORS,
         "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
         "ROLES": ROLES, "ROLE_LABELS": ROLE_LABELS,
@@ -462,6 +497,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "search":
         from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(search_context(cfg))
+    if section == "integrity":
+        from .integrity import context as integrity_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(integrity_context(cfg))
     if section == "general":
         from .general import context as general_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(general_context(cfg))      # las muestras de sus tres tarjetas: idiomas, hora de la zona, próxima tarea

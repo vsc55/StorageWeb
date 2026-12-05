@@ -737,6 +737,27 @@
       return el.classList.contains("tab-panel");
     });
     if (panels.length < 2) return;
+    // El punto de cómo está lo de una pestaña (data-tab-state del panel); se vuelve a pintar si cambia sin recargar
+    var paintState = function (b, panel) {
+      var old = b.querySelector(".tab-state");
+      if (old) old.remove();
+      var state = panel.getAttribute("data-tab-state");
+      if (!state) return;
+      var dot = document.createElement("span");
+      dot.className = "tab-state is-" + state;
+      var said = panel.getAttribute("data-tab-state-text");
+      if (said) {
+        dot.title = said;
+        var hidden = document.createElement("span");
+        hidden.className = "sr-only";
+        hidden.textContent = said;
+        dot.appendChild(hidden);
+      } else {
+        dot.setAttribute("aria-hidden", "true");
+      }
+      var note = b.querySelector(".tab-note");
+      b.insertBefore(dot, note || null);
+    };
     var nav = document.createElement("div");
     nav.className = "tabs";
     nav.setAttribute("role", "tablist");
@@ -768,22 +789,7 @@
       b.dataset.label = b.textContent;
       // Cómo está lo de la pestaña (data-tab-state: ok|warn|err|info, con su texto para el lector de pantalla) y un
       // resumen de una línea (data-tab-note), para ver qué mirar sin abrirla (Sistema → Información)
-      var state = panel.getAttribute("data-tab-state");
-      if (state) {
-        var dot = document.createElement("span");
-        dot.className = "tab-state is-" + state;
-        var said = panel.getAttribute("data-tab-state-text");
-        if (said) {
-          dot.title = said;
-          var hidden = document.createElement("span");
-          hidden.className = "sr-only";
-          hidden.textContent = said;
-          dot.appendChild(hidden);
-        } else {
-          dot.setAttribute("aria-hidden", "true");
-        }
-        b.appendChild(dot);
-      }
+      paintState(b, panel);
       // Un icono delante (data-tab-icon: un id de _icons.html), en las pestañas con aspecto de tarjeta
       var tabIcon = panel.getAttribute("data-tab-icon");
       if (tabIcon) {
@@ -845,6 +851,23 @@
       start = kept >= 0 && kept < panels.length ? kept : 0;
     }
     show(start);
+    // Una parte renovada sin recargar (data-quiet-swap, un trabajo que acaba) que dice cómo está su pestaña
+    // (data-tab-state-part, vacío = nada que señalar, + data-tab-state-text): el punto de la pestaña, al día
+    scope.on(document, "sw:content", function (e) {
+      var part = e.detail;
+      if (!part || !part.hasAttribute || !part.hasAttribute("data-tab-state-part")) return;
+      var i = panels.findIndex(function (p) { return p.contains(part); });
+      if (i < 0) return;
+      var state = part.getAttribute("data-tab-state-part");
+      if (state) {
+        panels[i].setAttribute("data-tab-state", state);
+        panels[i].setAttribute("data-tab-state-text", part.getAttribute("data-tab-state-text") || "");
+      } else {
+        panels[i].removeAttribute("data-tab-state");
+        panels[i].removeAttribute("data-tab-state-text");
+      }
+      paintState(nav.querySelectorAll("button.tab")[i], panels[i]);
+    });
     scope.on(window, "hashchange", function () {
       var i = byHash();
       if (i >= 0) {

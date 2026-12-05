@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 ROLES = ("admin", "user", "none")
-PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash")
+PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share", "trash", "quarantine")
+# Los que un administrador no tiene por serlo: se dan con un rol (a un administrador, por un grupo). «quarantine»:
+# descargar lo que Integridad tiene en cuarentena, para analizarlo (core/integrity.can_analyse)
+BY_ROLE_ONLY = ("quarantine",)
 # Quién debe tener la verificación en dos pasos (security.mfa_required)
 MFA_POLICIES = ("off", "admins", "all")
 # Temas de la web (default_theme y el de cada persona): «system» = el del sistema operativo de quien la ve
@@ -18,12 +21,22 @@ PAGE_SIZE_RANGE = (50, 5000)
 # Las columnas del explorador además de Nombre, en su orden de serie (core/files.BROWSE_COLUMNS les pone título y
 # ancho): las claves de storage.browse_columns, storage.browse_widths (más «name») y de lo de cada persona
 BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
-                      "links", "favorite", "opened")
+                      "links", "favorite", "opened", "copies")
 BROWSE_WIDTH_RANGE = (50, 1200)
 # Ilustraciones de serie del inicio de sesión (web/static/img/login-<clave>.svg)
 LOGIN_ARTS = ("classic", "sync", "waves", "mosaic", "layers")
 # Valores de branding.login_art: una de ellas o «random» (una distinta en cada carga)
 LOGIN_ART_CHOICES = (*LOGIN_ARTS, "random")
+# Fondos de la página de un enlace para compartir (branding.share_art): las ilustraciones y «photo», su foto propia
+# (branding.share_image); [] = el mismo que el inicio de sesión; ["random"] = uno al azar de todos en cada visita
+SHARE_ARTS = (*LOGIN_ARTS, "photo")
+# El texto de esa página (branding.share_layout): brand (la marca y por qué es de fiar), who (quién lo comparte y qué)
+# o none (sin texto: la tarjeta en el centro)
+SHARE_LAYOUTS = ("brand", "who", "none")
+# Cómo se separa ese texto del fondo (branding.share_panel; solo con texto): card (gemela de la tarjeta), band (franja
+# lateral a toda la altura), fade (velo que oscurece hacia la izquierda), veil (velo más fuerte en toda la imagen) o
+# blur (desenfoque con borde y sombra)
+SHARE_PANELS = ("card", "band", "fade", "veil", "blur")
 
 # Secciones que se pueden editar desde la web (se guardan en SQLite y prevalecen sobre config.json).
 # El resto (server, data_dir, database, secret_key, session) solo se configura en config.json
@@ -45,7 +58,7 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications")
+                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications", "integrity")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
@@ -194,6 +207,14 @@ DEFAULTS: dict = {
         "search_engine": "live",
         # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
         "search_index_content": True,
+        # Huellas (con el índice): el SHA-256 de los archivos que comparten tamaño con otro, para encontrar duplicados
+        # (core/finder/duplicates.py). En el disco del servidor, siempre; en una ubicación externa, solo en «Dentro y
+        # huella» (storage.locations[].search = «hash»: calcularla es descargar). Más pequeños que search_hash_min_mb,
+        # no (los vacíos, nunca). search_service_hashes: aprovechar la del propio servicio (MD5 de S3 o Azure, la de
+        # Nextcloud) sin descargar
+        "search_hashes": True,
+        "search_service_hashes": True,
+        "search_hash_min_mb": 0,
         # Horas sin actividad tras las que se descarta una subida por partes a medias (y su .part)
         "upload_stale_hours": 24,
         # Las páginas abiertas (el explorador, Recientes, la papelera) preguntan cada tantos segundos si algo cambió
@@ -219,10 +240,26 @@ DEFAULTS: dict = {
         # edit: editar archivos de texto en el navegador (visor → Editar); share: enlaces para compartir (/s/…);
         # trash: ver la papelera, restaurar y eliminar para siempre lo que uno ve en ella (core/trash/)
         "user": {"upload": True, "download": True, "mkdir": True, "rename": False, "delete": False, "edit": False,
-                 "share": False, "trash": False},
+                 "share": False, "trash": False, "quarantine": False},
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
+    },
+    # Integridad (Seguridad → Integridad, core/integrity.py, core/finder/integrity.py; necesita el índice de búsqueda):
+    # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa
+    # cada cycle_days, como mucho run_minutes por ejecución), bloquear lo cambiado fuera o dañado hasta que un
+    # administrador lo libere, y avisar de un cambio masivo (mass_files archivos en mass_minutes minutos). «exclude»:
+    # rutas o patrones (como storage.hidden; también «<carpeta>/<ruta>») que cambian otros programas a propósito
+    "integrity": {
+        "watch_outside": True,
+        "verify": True,
+        "block": True,
+        "mass_alert": True,
+        "mass_files": 200,
+        "mass_minutes": 10,
+        "cycle_days": 30,
+        "run_minutes": 20,
+        "exclude": [],
     },
     # Papelera (core/trash/): borrar mueve a «.sw-trash/» de la misma carpeta de StorageWeb y se puede deshacer
     "trash": {
@@ -447,6 +484,13 @@ DEFAULTS: dict = {
         "login_art": "classic",
         # Lo pone la subida de la imagen del inicio de sesión: login.jpg, login.webp…; vacío = la ilustración
         "login_image": "",
+        # La página de un enlace para compartir: sus fondos (SHARE_ARTS; varios = uno al azar en cada visita; ninguno =
+        # el del inicio de sesión) y su texto (SHARE_LAYOUTS)
+        "share_art": [],
+        "share_layout": "brand",
+        "share_panel": "card",
+        # Lo pone la subida de la foto de la página de un enlace: share.jpg, share.webp…
+        "share_image": "",
     },
 }
 

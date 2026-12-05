@@ -87,6 +87,11 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
         rel = backends.clean_rel(raw)
     except PathError as exc:
         raise TrashError(_("Invalid path: %(path)s", path=raw)) from exc
+    from .. import integrity  # noqa: PLC0415
+    try:                                       # lo bloqueado por Integridad no se borra hasta que lo liberen
+        integrity.refuse(conn, cfg, user, root, rel, folder=True, attempt="delete", ip=ip)
+    except integrity.Blocked as exc:
+        raise TrashError(exc.message) from exc
     try:
         if not rel or storage.is_hidden(cfg, rel) or root["backend"].stat(rel) is None:
             raise TrashError(_("«%(name)s» no longer exists.", name=name))

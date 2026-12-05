@@ -11,16 +11,22 @@ fecha) y, si se permite, su texto, en la base de datos (migración 027; la únic
   sale. Lo cambiado directamente en el disco, en la vuelta siguiente de la tarea.
 - **Buscar** (:func:`matches`): la base de datos filtra lo que puede (nombre, extensión, tipo, tamaño, fecha y el
   texto, con trigramas) y :meth:`Query.check` decide. Un sitio que aún no se ha listado entero se busca en el momento
-  (:func:`ready`): nunca falta nada."""
+  (:func:`ready`): nunca falta nada.
+- **Lo movido o renombrado** (migración 028): lo que deja de estar se guarda :data:`GONE_HOURS` (``gone_at``); si
+  aparece en otro sitio con el mismo id (``Entry.file_id``: inodo, File ID de SMB…) o, sin id, el mismo tamaño, fecha
+  y marca y el mismo nombre o carpeta, es el mismo: se cambia su ruta y no se vuelve a leer (``search_moves``).
+- **Huellas** (:func:`_hash_files`): el SHA-256 de lo que comparte tamaño con otro (primero los 64 KB del principio,
+  :data:`HEAD_BYTES`; enteros solo si coinciden), para los duplicados (``core/finder/duplicates.py``)."""
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 from datetime import datetime, timezone
 from sqlite3 import Connection
 
 from ... import changes, patterns
-from ...clock import now_iso
+from ...clock import iso_ago, now_iso
 from ...db.connection import contains
 from ...db.repositories import search_index as repo
 from ...i18n import N_, _l, format_size
@@ -34,6 +40,10 @@ TASK_SECONDS = 120.0            # lo que dura como mucho cada vuelta programada 
 REFRESH_FOLDERS = 40            # carpetas cambiadas que se repasan antes de buscar en un sitio
 TEXT_MAX = 1024 * 1024          # el texto que se guarda de cada archivo
 BATCH = 500                     # filas que se piden de cada vez al buscar
+GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (movido)
+MOVES_DAYS = 90                 # las mudanzas reconocidas que se recuerdan (la historia de un archivo)
+HEAD_BYTES = 64 * 1024          # el principio de un archivo: la primera huella, barata
+CHUNK = 1024 * 1024
 
 stats = repo.stats
 place_stats = repo.place_stats
@@ -53,15 +63,77 @@ def place_of(root: dict) -> str:
 _DIRTY: set[tuple[str, str]] = set()
 _DIRTY_LOCK = threading.Lock()
 MAX_DIRTY = 20000
+# Lo escrito por StorageWeb (sitio, ruta) → cuándo: Integridad no lo cuenta como cambiado fuera (core/finder/integrity)
+_WRITTEN: dict[tuple[str, str], float] = {}
+WRITTEN_SECONDS = 6 * 3600
+MAX_WRITTEN = 200000
 
 
 def _touched(backend, rel: str) -> None:
-    """Una escritura: su carpeta, a repasar (en memoria; la tarea o la próxima búsqueda lo pasan a la base de datos)."""
+    """Una escritura: su carpeta, a repasar (en memoria; la tarea o la próxima búsqueda lo pasan a la base de datos), y
+    ella, escrita por StorageWeb."""
     if not isinstance(backend, backends.Backend) or backend.kind == "unavailable":
         return
+    place = f"{backend.kind}|{backend.describe()}"
+    now = time.monotonic()
     with _DIRTY_LOCK:
         if len(_DIRTY) < MAX_DIRTY:
-            _DIRTY.add((f"{backend.kind}|{backend.describe()}", backends.parent_rel(rel)))
+            _DIRTY.add((place, backends.parent_rel(rel)))
+        if len(_WRITTEN) >= MAX_WRITTEN:
+            for key in [k for k, at in _WRITTEN.items() if now - at > WRITTEN_SECONDS]:
+                del _WRITTEN[key]
+        if len(_WRITTEN) < MAX_WRITTEN:
+            _WRITTEN[(place, backends.clean_rel(rel) if rel else "")] = now
+
+
+def written(place: str, rel: str) -> bool:
+    """Si StorageWeb escribió ``rel`` (o una carpeta que lo contiene: borrar o copiar una carpeta) en las últimas
+    :data:`WRITTEN_SECONDS` (en la memoria de este proceso)."""
+    now = time.monotonic()
+    path = rel
+    with _DIRTY_LOCK:
+        while True:
+            at = _WRITTEN.get((place, path))
+            if at is not None and now - at <= WRITTEN_SECONDS:
+                return True
+            if not path:
+                return False
+            path = backends.parent_rel(path)
+
+
+# Quien quiere saber qué cambió al listar (core/finder/integrity): fn(conn, cfg, root, place, folder, listed_before,
+# cambios), con cada cambio ``{what: modified|created|removed, rel, old (fila o None), new (lo listado o None)}``; lo
+# movido, fn(conn, place, old, new); la huella calculada de un archivo, fn(conn, place, rel, sha256); y al acabar cada
+# vuelta de la tarea, fn(conn, cfg, roots)
+_ON_LISTED: list = []
+_ON_MOVED: list = []
+_ON_HASHED: list = []
+_AFTER_RUN: list = []
+
+
+def on_listed(fn) -> None:
+    if fn not in _ON_LISTED:
+        _ON_LISTED.append(fn)
+
+
+def on_moved(fn) -> None:
+    if fn not in _ON_MOVED:
+        _ON_MOVED.append(fn)
+
+
+def on_hashed(fn) -> None:
+    if fn not in _ON_HASHED:
+        _ON_HASHED.append(fn)
+
+
+def after_run(fn) -> None:
+    if fn not in _AFTER_RUN:
+        _AFTER_RUN.append(fn)
+
+
+def _hashed(conn: Connection, place: str, rel: str, digest: str) -> None:
+    for fn in _ON_HASHED:
+        fn(conn, place, rel, digest)
 
 
 changes.on_touch(_touched)
@@ -92,8 +164,39 @@ def searchable(cfg: dict, root: dict) -> bool:
 
 
 def text_allowed(cfg: dict, root: dict) -> bool:
-    """Si se lee el texto de sus archivos: el ajuste encendido y, en una ubicación, «También el contenido»."""
-    return bool(cfg["storage"].get("search_content", True)) and _location_mode(cfg, root) == "content"
+    """Si se lee el texto de sus archivos: el ajuste encendido y, en una ubicación, «También el contenido» (o
+    «Dentro y huella»)."""
+    return bool(cfg["storage"].get("search_content", True)) and _location_mode(cfg, root) in ("content", "hash")
+
+
+def hash_allowed(cfg: dict, root: dict) -> bool:
+    """Si se calcula la huella de sus archivos: con el índice y las huellas encendidas; en una ubicación, solo en
+    «Dentro y huella» (calcularla es descargar)."""
+    if not enabled(cfg) or not cfg["storage"].get("search_hashes", True):
+        return False
+    return not root.get("location") or _location_mode(cfg, root) == "hash"
+
+
+def hash_min_bytes(cfg: dict) -> int:
+    """Lo más pequeño que se mira para los duplicados (``storage.search_hash_min_mb``); los vacíos, nunca."""
+    return max(1, int(cfg["storage"].get("search_hash_min_mb") or 0) * 1024 * 1024)
+
+
+FRESH_SECONDS = 2.0             # lo que se dedica, al abrir Duplicados o el panel de un archivo, a ponerlo al día
+
+
+def freshen(conn: Connection, cfg: dict, roots: dict[str, dict], seconds: float = FRESH_SECONDS) -> None:
+    """Antes de enseñar duplicados o las copias de un archivo: las carpetas cambiadas por StorageWeb, listadas otra
+    vez, y las huellas pendientes del disco del servidor, hasta ``seconds`` (lo remoto, solo la tarea: sería
+    descargar en la petición). Así una copia recién hecha sale sin esperar a la tarea."""
+    if not enabled(cfg):
+        return
+    for root in roots.values():
+        refresh_dirty(conn, cfg, root)
+    local = {place: root for place, root in roots.items() if not root.get("location")}
+    if local:
+        _hash_files(conn, cfg, local, time.monotonic() + seconds, None)
+        conn.commit()
 
 
 def text_indexed(cfg: dict, root: dict) -> bool:
@@ -103,10 +206,15 @@ def text_indexed(cfg: dict, root: dict) -> bool:
 def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
     """Sitio → carpeta de StorageWeb de todo lo que se indexa: las compartidas y la personal de cada cuenta activa
     (sin las ubicaciones en «No buscar», las que no están disponibles o en mantenimiento)."""
+    def skipped(uid: str) -> bool:
+        """Una ubicación en «Nada»: ni se crea su carpeta (eso ya conecta: un servidor caído haría esperar)."""
+        return bool(uid) and ((backends.find_location(cfg, uid) or {}).get("search") or "names") == "off"
+
     roots = [storage.make_root(cfg, s["name"], s.get("label") or s["name"], s.get("location", ""), s["path"])
-             for s in cfg["storage"]["shares"]]
-    for user in people.list_all(conn, status="active"):
-        roots.append(storage.make_root(cfg, storage.HOME, user["username"], cfg["storage"].get("home_location", ""),
+             for s in cfg["storage"]["shares"] if not skipped(s.get("location", ""))]
+    home_location = cfg["storage"].get("home_location", "")
+    for user in people.list_all(conn, status="active") if not skipped(home_location) else ():
+        roots.append(storage.make_root(cfg, storage.HOME, user["username"], home_location,
                                        storage.home_path_for(user, cfg)))
     out = {}
     for root in roots:
@@ -118,26 +226,33 @@ def index_roots(conn: Connection, cfg: dict) -> dict[str, dict]:
 
 # --- listar una carpeta --------------------------------------------------------------------------------------------------
 
-def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, with_text: bool) -> tuple[int, int]:
-    """Pone al día lo de ``rel`` (sin bajar): lo nuevo o cambiado entra (su texto, por leer), lo que ya no está sale y
-    sus subcarpetas quedan por listar. Devuelve (cambios, quitados)."""
+def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, with_text: bool) -> tuple[int, int, int]:
+    """Pone al día lo de ``rel`` (sin bajar): lo nuevo o cambiado entra (su texto, por leer), lo que ya no está se va
+    (:func:`_went`), lo movido aquí desde otra carpeta se reconoce (:func:`_came_back`) y sus subcarpetas quedan por
+    listar. Devuelve (cambios, quitados, movidos)."""
+    now = now_iso()
+    # None: nunca listada (la primera vuelta del sitio: lo que hay, sin avisos); «0»: marcada para volver a listarla,
+    # también la que apareció en una carpeta conocida (abajo), así que lo de dentro es nuevo para Integridad
+    listed_before = repo.folder_listed_at(conn, place, rel)
+    found: list[dict] = []
     try:
-        children = storage.list_directory(root, rel, True, hidden=patterns.of(cfg))
+        children = storage.list_directory(root, rel, True, hidden=patterns.of(cfg), ids=True)
     except (PathError, FileNotFoundError):
         if rel:
-            repo.delete_under(conn, place, rel)          # la carpeta ya no existe
+            repo.mark_gone(conn, place, rel, now)        # la carpeta ya no existe (quizá se movió: se guarda un rato)
         else:                                            # la raíz aún no existe (una carpeta personal sin crear): vacía,
             for gone in repo.children(conn, place, ""):  # pero mirada (si no, el sitio nunca llegaría al 100 %)
-                repo.delete_under(conn, place, gone)
-            repo.mark_listed(conn, place, rel, now_iso())
+                repo.mark_gone(conn, place, gone, now)
+            repo.mark_listed(conn, place, rel, now)
         conn.commit()
-        return 0, 1 if rel else 0
+        return 0, 1 if rel else 0, 0
     except (backends.BackendError, PermissionError, OSError):
-        repo.mark_listed(conn, place, rel, now_iso())    # no se puede leer ahora: otra vuelta
+        repo.mark_listed(conn, place, rel, now)          # no se puede leer ahora: otra vuelta
         conn.commit()
-        return 0, 0
+        return 0, 0, 0
     known = repo.children(conn, place, rel)
-    changed = removed = 0
+    service = bool(cfg["storage"].get("search_service_hashes", True))
+    changed = removed = moved = 0
     seen = set()
     for child in children:
         if child["name"].startswith(UPLOAD_TMP_PREFIX):
@@ -145,24 +260,186 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         seen.add(child["rel"])
         old = known.get(child["rel"])
         size, mtime, is_dir = int(child["bytes"] or 0), child["ts"], bool(child["is_dir"])
+        etag, ident = child["etag"] or "", child["file_id"] or ""
+        own = (child["hash"], child["hash_kind"]) if service and child["hash"] and not is_dir else ("", "")
         if is_dir:
             repo.want_folder(conn, place, child["rel"])
-        if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and old["mtime"] == mtime:
+        if old is None:
+            back = _came_back(conn, place, child, rel)
+            if back is not None:
+                _move(conn, place, back, child, rel, now)
+                moved += 1
+                if is_dir or (back["size"] == size and back["mtime"] == mtime):
+                    continue
+                old = repo.file_at(conn, place, child["rel"])
+            elif is_dir:
+                if listed_before is not None:
+                    # Apareció en una carpeta que ya se conocía: lo de dentro (a cualquier profundidad) es nuevo. En la
+                    # base, no en memoria: una copia grande se lista en varias vueltas y el servidor puede reiniciarse
+                    # entre medias (antes, lo que quedaba se tomaba por lo de siempre)
+                    repo.dirty(conn, place, child["rel"])
+            else:
+                found.append({"what": "created", "rel": child["rel"], "old": None, "new": child})
+        if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and (
+                old["mtime"] == mtime or (etag and old["etag"] == etag)):
+            if (old["etag"], old["file_id"], old["mtime"]) != (etag, ident, mtime):
+                repo.set_facts(conn, old["id"], etag, ident, mtime)
+            if own[0] and old["hash_kind"] != "sha256" and (old["hash"], old["hash_kind"]) != own:
+                repo.set_service_hash(conn, old["id"], *own)
             continue
+        if old is not None and not is_dir and not old["is_dir"]:
+            found.append({"what": "modified", "rel": child["rel"], "old": old, "new": child})
         if old is not None and old["text_state"] == "done":
             repo.drop_text(conn, old["id"])
         if old is not None and bool(old["is_dir"]) != is_dir:
             repo.delete_under(conn, place, child["rel"])
         state = "none" if is_dir or not content.readable(child["name"]) else ("" if with_text else "skip")
         repo.upsert_file(conn, place, child["rel"], rel, child["name"], fold(child["name"]),
-                         preview.extension(child["name"]), is_dir, size, mtime, state)
+                         preview.extension(child["name"]), is_dir, size, mtime, state, etag, ident, *own)
         changed += 1
     for gone in set(known) - seen:
-        repo.delete_under(conn, place, gone)
-        removed += 1
-    repo.mark_listed(conn, place, rel, now_iso())
+        if _went(conn, place, known[gone], now):
+            moved += 1
+        else:
+            removed += 1
+            if not known[gone]["is_dir"]:
+                found.append({"what": "removed", "rel": gone, "old": known[gone], "new": None})
+    repo.mark_listed(conn, place, rel, now)
+    if found:
+        for fn in _ON_LISTED:
+            fn(conn, cfg, root, place, rel, listed_before, found)
     conn.commit()
-    return changed, removed
+    return changed, removed, moved
+
+
+def _came_back(conn: Connection, place: str, child: dict, parent: str):
+    """Algo que se fue de este sitio y es ``child``, que acaba de aparecer: el mismo id o, sin él, el mismo tamaño,
+    fecha y marca y el mismo nombre (movido) o carpeta (renombrado)."""
+    if child["file_id"]:
+        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]))
+    if child["is_dir"]:
+        return None
+    return repo.gone_like(conn, place, int(child["bytes"] or 0), child["ts"], child["etag"] or "", child["name"],
+                          parent)
+
+
+def _move(conn: Connection, place: str, back, child: dict, parent: str, now: str) -> None:
+    """``back`` (lo que se fue) es ``child``: su ruta cambia, lo leído se queda."""
+    repo.move_row(conn, place, back["rel"], child["rel"], parent, child["name"], fold(child["name"]),
+                  preview.extension(child["name"]))
+    if back["rel"] != child["rel"]:
+        repo.record_move(conn, place, back["rel"], child["rel"], now)
+        for fn in _ON_MOVED:
+            fn(conn, place, back["rel"], child["rel"])
+
+
+def _went(conn: Connection, place: str, row, now: str) -> bool:
+    """``row`` ya no está en su carpeta. Si ya apareció en otra (la tarea la listó antes) y aún no tiene nada leído, es
+    la misma: lo leído pasa a su ruta nueva (``True``). Si no, se guarda un rato por si aparece (``False``)."""
+    twin = repo.new_twin(conn, place, row)
+    if twin is None:
+        repo.mark_gone(conn, place, row["rel"], now)
+        return False
+    repo.delete_under(conn, place, twin["rel"])
+    repo.move_row(conn, place, row["rel"], twin["rel"], twin["parent"], twin["name"], fold(twin["name"]),
+                  preview.extension(twin["name"]))
+    repo.dirty(conn, place, twin["parent"])        # si cambió además de moverse, la próxima vuelta lo ve
+    repo.record_move(conn, place, row["rel"], twin["rel"], now)
+    for fn in _ON_MOVED:
+        fn(conn, place, row["rel"], twin["rel"])
+    return True
+
+
+def _digest(backend, rel: str, size: int, whole: bool, stopped) -> tuple[str, str] | None:
+    """(huella del principio, huella entera o "") de un archivo: el principio son :data:`HEAD_BYTES`; si el archivo
+    no es más grande, es también la entera. ``whole``: leerlo entero. ``None``: se paró a medias."""
+    fh, _size, _mtime = backend.open(rel)
+    with fh:
+        head = fh.read(HEAD_BYTES)
+        first = hashlib.sha256(head).hexdigest()
+        if len(head) < HEAD_BYTES or size <= HEAD_BYTES:
+            return first, first
+        if not whole:
+            return first, ""
+        full = hashlib.sha256(head)
+        while True:
+            if stopped():
+                return None
+            chunk = fh.read(CHUNK)
+            if not chunk:
+                return first, full.hexdigest()
+            full.update(chunk)
+
+
+def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> int:
+    """Huellas hasta ``deadline``: primero lo que podría estar repetido (el principio de lo que comparte tamaño con
+    otro; luego, entero, lo que además comparte principio) y después, en el disco del servidor, todo lo demás (la
+    huella de cada archivo sirve también para comprobar una descarga; en una ubicación externa sería descargarlo
+    todo: solo lo que podría estar repetido). Un archivo que no se puede leer queda con «!» (no se reintenta hasta que
+    cambie)."""
+    places = [p for p, r in roots.items() if hash_allowed(cfg, r)]
+    if not places:
+        return 0
+    local = [p for p in places if not roots[p].get("location")]
+    smallest = hash_min_bytes(cfg)
+    stopped = (lambda: run.cancel) if run else (lambda: False)
+    done = 0
+    for stage in ("head", "whole", "rest"):
+        whole = stage != "head"
+        while time.monotonic() < deadline and not stopped():
+            rows = (repo.head_pending(conn, places, smallest, 50) if stage == "head" else
+                    repo.full_pending(conn, places, 20) if stage == "whole" else
+                    repo.rest_pending(conn, local, smallest, 20))
+            if not rows:
+                break
+            for row in rows:
+                if time.monotonic() >= deadline or stopped():
+                    break
+                try:
+                    got = _digest(roots[row["place"]]["backend"], row["rel"], row["size"], whole, stopped)
+                except (backends.BackendError, PathError, OSError):
+                    got = ("!", "")
+                if got is None:
+                    break
+                head, full = got
+                if full:
+                    repo.set_hash(conn, row["id"], head, full, now_iso())
+                    _hashed(conn, row["place"], row["rel"], full)
+                elif whole:
+                    repo.set_head(conn, row["id"], "!")    # no se pudo leer entero
+                else:
+                    repo.set_head(conn, row["id"], head)
+                conn.commit()
+                done += 1
+    return done
+
+
+NOW_MAX = 64 * 1024 * 1024     # el panel de un archivo calcula su huella al momento hasta este tamaño (disco del servidor)
+
+
+def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bool = False) -> bool:
+    """La huella de un archivo, calculada ya si no la tiene (el panel de detalles del explorador): al momento si está
+    en el disco del servidor y no pasa de :data:`NOW_MAX`; con ``force`` (el botón «Calcular la huella»), siempre,
+    también de una ubicación externa (es descargarlo). ``True`` si ahora la tiene."""
+    if not enabled(cfg):
+        return False
+    row = repo.file_at(conn, place_of(root), rel)
+    if row is None or row["is_dir"]:
+        return False
+    if row["hash"]:
+        return True
+    if not force and (root.get("location") or row["size"] > NOW_MAX):
+        return False
+    try:
+        got = _digest(root["backend"], rel, row["size"], True, lambda: False)
+    except (backends.BackendError, PathError, OSError):
+        return False
+    if not got or not got[1]:
+        return False
+    repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
+    _hashed(conn, row["place"], rel, got[1])
+    conn.commit()
+    return True
 
 
 def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> int:
@@ -188,24 +465,15 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     return read
 
 
-@maintenance.task("search_index", minutes=15, order=64, cancellable=True, icon="search", group="files",
-                  details="search", page="search", needs=enabled,
-                  label=_l("Search index"),
-                  hint=_l("Keeps the search index up to date: lists the folders bit by bit and reads the text of what "
-                          "is new or changed. Only with the index engine (System → Finder)."))
-def _index_task(conn: Connection, cfg: dict, run) -> None:
-    """Una vuelta: lo cambiado primero, luego las carpetas que hace más que se listaron, hasta :data:`TASK_SECONDS`
-    (a mano, todo); después, el texto pendiente."""
-    roots = index_roots(conn, cfg)
-    for place in repo.places(conn):
-        if place not in roots:
-            repo.forget_place(conn, place)
-    for place, root in roots.items():
-        repo.want_folder(conn, place, "")
-    conn.commit()
+_LISTING = threading.Lock()        # una vuelta de listado a la vez (la tarea del índice o «Verificar integridad»)
+
+
+def list_round(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> tuple[int, int, int, int]:
+    """Lista lo cambiado primero y luego las carpetas que hace más que se listaron, hasta ``deadline`` o hasta dar la
+    vuelta: lo nuevo, lo cambiado y lo que ya no está (los avisos de ``on_listed``). Devuelve ``(listadas, cambiados,
+    quitados, movidos)``. Con el cerrojo :data:`_LISTING` tomado."""
     _flush_dirty(conn)
-    deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
-    listed = changed = removed = 0
+    listed = changed = removed = moved = 0
     done: set[tuple[str, str]] = set()          # lo listado en esta vuelta (va al final de la cola: cuando sale, se acabó)
     while time.monotonic() < deadline and not run.cancel:
         batch = [row for row in repo.next_folders(conn, list(roots), 50) if (row["place"], row["rel"]) not in done]
@@ -216,14 +484,52 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
                 break
             root = roots[row["place"]]
             run.step(current=f"{root.get('label') or root['name']}{' / ' + row['rel'] if row['rel'] else ''}")
-            c, r = _list_folder(conn, cfg, root, row["place"], row["rel"], text_indexed(cfg, root))
+            c, r, m = _list_folder(conn, cfg, root, row["place"], row["rel"], text_indexed(cfg, root))
             done.add((row["place"], row["rel"]))
-            listed, changed, removed = listed + 1, changed + c, removed + r
+            listed, changed, removed, moved = listed + 1, changed + c, removed + r, moved + m
+    return listed, changed, removed, moved
+
+
+def prepare(conn: Connection, cfg: dict) -> dict[str, dict]:
+    """Los sitios del índice (olvida los que ya no están y pide su carpeta de arriba)."""
+    roots = index_roots(conn, cfg)
+    for place in repo.places(conn):
+        if place not in roots:
+            repo.forget_place(conn, place)
+    for place in roots:
+        repo.want_folder(conn, place, "")
+    conn.commit()
+    return roots
+
+
+def after_round(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
+    for fn in _AFTER_RUN:
+        fn(conn, cfg, roots)
+
+
+@maintenance.task("search_index", minutes=15, order=64, cancellable=True, icon="search", group="files",
+                  details="search", page="search", needs=enabled,
+                  label=_l("Search index"),
+                  hint=_l("Keeps the search index up to date: lists the folders bit by bit and reads the text of what "
+                          "is new or changed. Only with the index engine (System → Finder)."))
+def _index_task(conn: Connection, cfg: dict, run) -> None:
+    """Una vuelta: lo cambiado primero, luego las carpetas que hace más que se listaron, hasta :data:`TASK_SECONDS`
+    (a mano, todo); después, el texto pendiente."""
+    roots = prepare(conn, cfg)
+    deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
+    with _LISTING:
+        listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
+    hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
+    repo.purge_gone(conn, iso_ago(hours=GONE_HOURS), iso_ago(days=MOVES_DAYS))
+    conn.commit()
+    after_round(conn, cfg, roots)
     run.figure("listed", listed, N_("Folders looked at"))
     run.figure("changed", changed, N_("Files added or updated"), "fixed" if changed else "info")
     run.figure("removed", removed, N_("Files no longer there"), "fixed" if removed else "info")
     run.figure("texts", texts, N_("Files whose text was read"))
+    run.figure("moved", moved, N_("Moved or renamed, not read again"))
+    run.figure("hashed", hashed, N_("Files fingerprinted"))
 
 
 class IndexBusy(Exception):

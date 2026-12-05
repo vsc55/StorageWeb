@@ -371,6 +371,10 @@ SHARES = {
         ("Catálogo 2026", None, 15), ("Catálogo 2026/Catálogo 2026.indd", 48 * MB, 15),
         ("Calendario de entregas.xlsx", 64 * KB, 0.5),
         ("Briefing cliente Norte.pdf", 820 * KB, 6),
+        # Copias de lo que Ana tiene en su carpeta (el mismo contenido): Buscar → Duplicados
+        ("Documentación", None, 8), ("Documentación/Contrato mantenimiento 2026.pdf", 1_240 * KB, 8),
+        ("Documentación/Presentación clientes (copia).pptx", 18 * MB, 4),
+        ("Presentación clientes.pptx", 18 * MB, 3), ("Web corporativa/Maquetas/IMG_2041.jpg", 4_300 * KB, 11),
     ],
     "contabilidad": [
         ("Facturas 2026", None, 2), ("Facturas 2026/F-2026-0412.pdf", 120 * KB, 2),
@@ -479,6 +483,8 @@ def build(base: Path, port: int) -> Path:
         "storage": {
             "home_template": f"{shown}/homes/{{username}}", "home_quota_mb": 5120,
             "hidden": ["Thumbs.db", "*.tmp"],
+            # El índice de búsqueda (con sus huellas): Buscar → Duplicados y Sistema → Buscador con sus cifras
+            "search_engine": "index",
             "shares": [
                 share("proyectos", "Proyectos", users=["ana.garcia"], groups=["diseno", "comerciales"], quota_mb=20480),
                 share("contabilidad", "Contabilidad", users=[], groups=["contabilidad", "direccion"],
@@ -488,7 +494,8 @@ def build(base: Path, port: int) -> Path:
             ],
             "locations": [
                 {"uid": NAS_UID, "type": "smb", "label": "NAS de la oficina", "server": "nas.ejemplo.local",
-                 "share": "datos", "username": "storageweb", "password": "demo-secreto"},
+                 "share": "datos", "username": "storageweb", "password": "demo-secreto",
+                 "search": "off"},       # (no existe: el índice no intenta listarlo)
             ],
             "group_quotas": {"diseno": 10240},
             "allowed_folders": [shown],
@@ -586,6 +593,11 @@ def build(base: Path, port: int) -> Path:
         _demo_trash(conn, runtime, ids, homes, shares)
         _demo_roles(conn, ids)
         _demo_maintenance(conn, runtime)
+        _demo_integrity(conn, runtime)
+        # (el archivo del enlace de la demo, fuera de la cuarentena: si no, su página diría «no disponible»)
+        conn.execute("UPDATE integrity_events SET state = 'accepted', closed_at = ?, closed_by = 'ana.garcia' "
+                     "WHERE rel = 'Web corporativa/Briefing web.pdf' AND state = 'open'", (_ago(minutes=1),))
+        conn.commit()
         _demo_notifications(conn, ids)
     return config
 
@@ -672,6 +684,47 @@ def _demo_maintenance(conn, runtime) -> None:
     maintenance.put_state(conn, "storage_space", space)
 
 
+def _demo_integrity(conn, runtime) -> None:
+    """Seguridad → Integridad con algo que enseñar: dos archivos cambiados fuera de StorageWeb, uno que ya no coincide
+    con su huella, un cambio masivo de hace un rato (extensiones .locked) y 30 días de evolución. Con las funciones de
+    verdad (core/integrity): solo las fechas y los archivos son inventados."""
+    import random
+    from storageweb.core import integrity
+    from storageweb.core.finder import index
+    cfg = runtime.current(conn)
+    roots = index.index_roots(conn, cfg)
+    files = conn.execute("SELECT place, rel, size, mtime, hash, verified_at FROM search_files WHERE gone_at IS NULL "
+                         "AND hash != '' ORDER BY size DESC").fetchall()
+    shared = [f for f in files if roots.get(f["place"], {}).get("name") == "proyectos"]
+    if len(shared) < 3:
+        return
+    rng = random.Random(7)
+    for f, grown in ((shared[0], 3_481_600), (shared[1], -1_258_291)):
+        root = roots[f["place"]]
+        integrity.record_outside(conn, cfg, f["place"], root, f["rel"], "modified",
+                                 {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "at": _ago(days=3)},
+                                 {"size": f["size"] + grown, "mtime": f["mtime"] + 3600, "hash": ""},
+                                 (NOW - timedelta(hours=5 + grown % 7)).timestamp())
+    f = shared[2]
+    integrity.record_mismatch(conn, cfg, f["place"], roots[f["place"]], f["rel"],
+                              {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"], "at": _ago(days=29)},
+                              {"size": f["size"], "mtime": f["mtime"], "hash": "9f" * 32})
+    place = shared[0]["place"]
+    for day in range(1, 30):                                     # la evolución: lo normal de cada día
+        when = (NOW - timedelta(days=day, hours=rng.randint(0, 8))).timestamp()
+        for what, top in (("modified", 6), ("created", 4), ("removed", 2)):
+            if rng.random() < 0.6:
+                integrity.count_activity(conn, place, what, when, rng.randint(1, top))
+        integrity.count_activity(conn, place, "verified", when, rng.randint(150, 400))
+    integrity.count_activity(conn, place, "mismatch", (NOW - timedelta(days=1)).timestamp())
+    names = ["Presupuesto", "Contrato", "Informe", "Factura", "Acta", "Plano"]
+    changed = [{"what": "created", "rel": f"Web corporativa/{names[i % 6]} {i + 1}.pdf.locked", "ext": "locked"}
+               for i in range(312)]
+    integrity.count_activity(conn, place, "created", (NOW - timedelta(minutes=48)).timestamp(), 312)
+    integrity.check_mass(conn, cfg, roots, {place: changed})
+    conn.commit()
+
+
 # Lo que hay en la papelera: (carpeta de StorageWeb, ruta, tamaño o None = carpeta, hace cuántos días se borró)
 TRASH = [
     ("home", "Borradores", None, 2), ("home", "Borradores/Propuesta v1.docx", 86 * KB, 2),
@@ -746,6 +799,11 @@ def _demo_links(app, conn, runtime, ids) -> None:
     _row, token = links.create(conn, cfg, key, ana, proyectos, "Web corporativa", days=30,
                                note="Las maquetas y el briefing de la web nueva. Cualquier duda, me escribes.")
     DEMO_LINK["token"] = token
+    # Uno a un archivo, con límite de descargas y mensaje (la página de un archivo: tiempo, descargas y huella)
+    _row, token = links.create(conn, cfg, key, ana, proyectos, "Web corporativa/Briefing web.pdf", days=7, max_downloads=10,
+                               note="Te paso el briefing revisado: mira el apartado de plazos.")
+    DEMO_LINK["file"] = token
+    conn.execute("UPDATE share_links SET downloads = 3 WHERE rel = 'Web corporativa/Briefing web.pdf'")
     links.create(conn, cfg, key, ana, home, "Informe trimestral T3.pdf", days=7, password="cliente-norte-2026",
                  max_downloads=5)
     links.create(conn, cfg, key, ana, home, "Documentos/Contratos", mode="upload", days=30,
@@ -858,6 +916,11 @@ def plan(uids: dict) -> list[dict]:
         {"file": "uso/seleccion.webp", "path": "/f/home/", "as": "ana.garcia",
          "js": f"({select})(['Presupuesto 2026.xlsx', 'Notas reunión dirección.docx', 'Plan de proyecto.md'])"},
         {"file": "uso/compartida.webp", "path": "/f/proyectos/", "as": "ana.garcia"},
+        # Duplicados (con el índice): la pestaña, con la primera fila desplegada, y «Quedarme con una»
+        {"file": "uso/duplicados.webp", "path": "/search/duplicates", "as": "ana.garcia", "height": 820,
+         "js": "var b=document.querySelector('[data-dup-toggle]');if(b)b.click();"},
+        {"file": "uso/duplicados-quedarme.webp", "path": "/search/duplicates", "as": "ana.garcia", "height": 820,
+         "js": "var b=document.querySelector('[data-dedupe]');if(b)b.click();", "wait": 1500},
         # Buscar: los resultados llegan en segundo plano; con el panel de filtros abierto y el primero elegido
         {"file": "uso/buscar.webp", "path": "/search?q=presupuesto&inside=1", "as": "ana.garcia", "height": 860,
          "js": "setTimeout(function(){var b=document.querySelector('[data-finder-facets]');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();"
@@ -871,6 +934,7 @@ def plan(uids: dict) -> list[dict]:
          "js": f"({select})(['Informe trimestral T3.pdf']);"
                " document.querySelector('#selection-bar [data-action=share]').click()", "wait": 900},
         {"file": "uso/enlace.webp", "path": f"/s/{DEMO_LINK.get('token', '')}", "as": None},
+        {"file": "uso/enlace-archivo.webp", "path": f"/s/{DEMO_LINK.get('file', '')}", "as": None},
         {"file": "uso/visor-imagen.webp", "path": "/view/proyectos/Web%20corporativa/Maquetas/Inicio%20v3.png",
          "as": "ana.garcia", "wait": 900},
         {"file": "uso/editor.webp", "path": "/edit/home/Plan%20de%20proyecto.md", "as": "ana.garcia"},
@@ -917,6 +981,11 @@ def plan(uids: dict) -> list[dict]:
                " })()", "wait": 1400},
         {"file": "admin/estado-seguridad.webp", "path": "/admin/settings/security_status", "as": "ana.garcia"},
         {"file": "admin/vulnerabilidades.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia"},
+        {"file": "admin/integridad.webp", "path": "/admin/settings/integrity", "as": "ana.garcia", "height": 1100,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},          # Por revisar
+        {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?days=30", "as": "ana.garcia"},   # Vigilancia
+        {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/settings/server_folders", "as": "ana.garcia"},
         {"file": "admin/compartir.webp", "path": "/admin/settings/sharing", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},

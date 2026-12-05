@@ -252,6 +252,12 @@
   };
   window.SW.getJSON = function (url, options) { return window.SW.fetch(url, options).then(window.SW.json); };
 
+  // Sin mayúsculas ni tildes, como text.fold del servidor: «Informe Año» → «informe ano» (para comparar lo escrito
+  // con un data-fold que pinta la página)
+  window.SW.fold = function (text) {
+    return String(text == null ? "" : text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  };
+
   // Un icono del sprite de la página (_icons.html) como elemento: SW.icon("folder", "icon-sm")
   window.SW.icon = function (name, cls) {
     var ns = "http://www.w3.org/2000/svg";
@@ -553,12 +559,13 @@
   // explorador de archivos, la papelera, importar del directorio): llama a fn() cuando el (botón «Mostrar más») se
   // acerca a la vista (``margin``: cuánto antes); sin IntersectionObserver, nunca (queda el clic del botón). Devuelve
   // {recheck, stop}: recheck() lo vuelve a mirar tras cargar (el observador solo avisa al cambiar de estado: si las
-  // filas nuevas no lo apartaron de la vista, en una pantalla alta, nunca volvería a avisar) y stop() deja de mirar
-  window.SW.nearView = function (el, fn, margin) {
+  // filas nuevas no lo apartaron de la vista, en una pantalla alta, nunca volvería a avisar) y stop() deja de mirar.
+  // ``root``: la caja con barras dentro de la que está, si no es la página (el margen solo cuenta en esa caja)
+  window.SW.nearView = function (el, fn, margin, root) {
     if (!el || !("IntersectionObserver" in window)) return { recheck: function () {}, stop: function () {} };
     var observer = new IntersectionObserver(function (entries) {
       if (entries[entries.length - 1].isIntersecting) fn();
-    }, { rootMargin: margin || "300px 0px" });
+    }, { rootMargin: margin || "300px 0px", root: root || null });
     observer.observe(el);
     return {
       recheck: function () { if (el.isConnected) { observer.unobserve(el); observer.observe(el); } },
@@ -654,8 +661,9 @@
   // En todas las páginas con sesión (no solo las de administración: también Mi perfil). common.js se ejecuta una
   // vez por carga, así que el oyente es del documento, no de la página
   // Renueva unas partes de la página (selectores separados por comas) con las de la página tal como está ahora en el
-  // servidor, sin tocar lo demás (lo que se está escribiendo en el formulario se queda). Las nuevas se preparan
-  // (SW.wire) y se avisa con «sw:content» (detail = la parte nueva) a los scripts de la página
+  // servidor (o las de ``url``: un enlace data-soft-parts, softnav.js), sin tocar lo demás (lo que se está escribiendo
+  // en el formulario se queda). Las nuevas se preparan (SW.wire) y se avisa con «sw:content» (detail = la parte nueva)
+  // a los scripts de la página. Las zonas con barra de dentro que llevan id y data-keep-scroll siguen donde estaban
   // Los selectores de una lista separada por comas, sin partir los de dentro de paréntesis (:is(a, b), :has(…))
   function splitSelectors(text) {
     var out = [];
@@ -670,15 +678,28 @@
     out.push(text.slice(start));
     return out.map(function (s) { return s.trim(); }).filter(Boolean);
   }
-  function swapParts(selectors) {
-    return window.SW.page(location.pathname + location.search).then(function (res) { return res.text(); }).then(function (html) {
+  function swapParts(selectors, url) {
+    return window.SW.page(url || location.pathname + location.search).then(function (res) {
+      // Una respuesta que no es una página (un error, otra cosa): nada que cambiar (0 partes; quien llama decide)
+      return res.ok && (res.headers.get("Content-Type") || "").indexOf("text/html") >= 0 ? res.text() : "";
+    }).then(function (html) {
       var fresh = new DOMParser().parseFromString(html, "text/html");
+      var found = 0;
       splitSelectors(selectors).forEach(function (sel) {
         sel = sel.trim();
         var now = sel && document.querySelector(sel);
         var next = sel && fresh.querySelector(sel);
-        if (now && next) window.SW.swap(now, next);
+        if (!now || !next) return;
+        var scrolls = {};
+        now.querySelectorAll("[data-keep-scroll][id]").forEach(function (el) { scrolls[el.id] = el.scrollTop; });
+        window.SW.swap(now, next);
+        Object.keys(scrolls).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.scrollTop = scrolls[id];
+        });
+        found++;
       });
+      return found;
     });
   }
   window.SW.swapParts = swapParts;

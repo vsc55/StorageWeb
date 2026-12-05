@@ -298,6 +298,10 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .jm-figures dd { padding-left: 12px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .jm-figures .is-zero .icon { color: var(--ok-fg); }
 .jm-figures dd.is-zero { color: var(--muted); font-weight: 400; }
+/* Las cifras de solo información (jobs.js, más de una): debajo de las que piden atención, sin icono, más discretas */
+.jm-figures.jm-info dt { color: var(--muted); }
+.jm-figures.jm-info dd { font-weight: 500; }
+.jm-figures + .jm-figures.jm-info { margin-top: 6px; }
 .jm-figures .is-fixed:not(.is-zero) { color: var(--primary); }
 .jm-figures dt.is-fixed:not(.is-zero), .jm-figures dt.is-warn:not(.is-zero), .jm-figures dt.is-bad:not(.is-zero) { color: var(--fg); }
 .jm-figures dt.is-fixed:not(.is-zero) .icon { color: var(--primary); }

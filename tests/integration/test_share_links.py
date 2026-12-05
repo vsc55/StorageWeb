@@ -495,3 +495,53 @@ def test_a_link_that_expires_soon_says_so_in_words_with_what_it_has_left(app, sh
     assert 'class="links-days is-many"' in row and "is-u" not in page.split(f'data-go="link-{later["uid"]}"', 1)[0].rsplit("<li>", 1)[1]
     used_row = page.split(f'data-go="link-{used["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{used["uid"]}"', 1)[1].split("</li>", 1)[0]
     assert "is-bad" in used_row and "sin descargas (1 de 1)" in used_row
+
+
+def test_the_public_page_says_what_is_left_and_shows_the_fingerprint(app, sharer, home):
+    """La página de un enlace (diseño P6): lo que le queda (tiempo y descargas), quién lo comparte y la huella, solo
+    si el índice la tiene y es la del archivo tal como está."""
+    from storageweb.core import maintenance
+    from storageweb.web.context import get_db, settings
+    client, token = sharer
+    status, data = _share(client, token, "Docs/plan.txt", days="7", max_downloads="10", note="Mira la página 2")
+    assert status == 200
+    public = app.test_client()
+    url = "/s/" + _token(data["url"])
+    html = visible(public.get(url).get_data(as_text=True))
+    raw = public.get(url).get_data(as_text=True)
+    assert 'data-theme="dark"' in raw and 'name="theme"' not in raw         # siempre oscura, sin selector de tema
+    for text in ("compartidos de forma segura", "Compartido contigo", "Disponible", "Quedan 10 descargas de 10",
+                 "0 hechas", "Mira la página 2", "Enlace privado", "Con fecha de caducidad"):
+        assert text in html, text
+    assert "Huella" not in html and "Comprobable" not in html     # sin el índice, no hay huella que enseñar
+
+    update_settings(app, storage={"search_engine": "index", "search_hash_min_mb": 0}, integrity={"block": False})
+    with app.test_request_context():
+        run = maintenance.Run("search_index", by_hand=True)
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"), run)
+    html = visible(public.get(url).get_data(as_text=True))
+    import hashlib
+    assert "Huella SHA-256" in html and hashlib.sha256(b"el plan").hexdigest() in html
+    (home / "Docs" / "plan.txt").write_text("el plan, cambiado", encoding="utf-8")       # ya no es la de este archivo
+    assert "Huella" not in visible(public.get(url).get_data(as_text=True))
+
+
+def test_the_look_of_the_public_page_is_chosen_in_appearance(app, sharer):
+    """Sistema → Apariencia: el texto (la marca, quién lo comparte o ninguno) y el fondo (uno fijo, varios al azar o,
+    sin ninguno, el del inicio de sesión)."""
+    client, token = sharer
+    _status, data = _share(client, token, "Docs/plan.txt")
+    public = app.test_client()
+    url = "/s/" + _token(data["url"])
+    html = public.get(url).get_data(as_text=True)
+    assert "is-brand panel-card" in html                                          # de serie: la gemela de la tarjeta
+    update_settings(app, branding={"share_layout": "who", "share_art": ["waves"], "share_panel": "band"})
+    html = visible(public.get(url).get_data(as_text=True))
+    assert "panel-band" in html
+    assert "te ha compartido" in html and "<h2>plan.txt</h2>" in html and "img/login-waves.svg" in html
+    update_settings(app, branding={"share_layout": "none", "share_art": ["mosaic", "layers"]})
+    html = visible(public.get(url).get_data(as_text=True))
+    assert "share-hello" not in html and "share-below" in html and "Enlace privado" in html
+    assert "img/login-mosaic.svg" in html or "img/login-layers.svg" in html
+    update_settings(app, branding={"share_layout": "brand", "share_art": [], "login_art": "sync"})
+    assert "img/login-sync.svg" in public.get(url).get_data(as_text=True)      # ninguno: el del inicio de sesión

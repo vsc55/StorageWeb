@@ -47,6 +47,12 @@ def moved(conn: Connection, root: str, old: str, new_root: str, new: str, user_i
     conn.commit()
 
 
+def count_at(conn: Connection, root: str, rel: str, user_id: int | None = None) -> int:
+    """Cuántas personas tienen ``rel`` en sus favoritos (con ``user_id``, solo si esa la tiene: 0 o 1)."""
+    owner, args = owner_filter(user_id)
+    return conn.execute(f"SELECT COUNT(*) FROM favorites WHERE root = ? AND rel = ?{owner}", (root, rel, *args)).fetchone()[0]
+
+
 def removed(conn: Connection, root: str, rel: str, user_id: int | None = None) -> None:
     """Se borró ``rel``: fuera sus favoritos y los de lo que tenía dentro."""
     owner, args = owner_filter(user_id)

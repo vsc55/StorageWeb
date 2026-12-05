@@ -81,6 +81,47 @@ def test_choose_sign_in_illustration(app, admin):
     assert len(seen) > 1 and seen <= {"classic", "sync", "waves", "mosaic", "layers"}
 
 
+def test_choose_the_look_of_the_shared_link_page(app, admin):
+    """Apariencia → Página de un enlace compartido: su texto y su fondo (como la entrada, aleatoria, uno o varios de
+    los dibujos o su foto propia)."""
+    from tests.helpers import page_form, stored_settings
+    client, token = admin
+    page = client.get("/admin/settings/appearance").get_data(as_text=True)
+    assert page.count('name="share_art"') == 5 and page.count('name="share_art_mode"') == 2
+    assert page.count('name="share_layout"') == 3 and page.index('name="share_layout"') < page.index('name="share_art"')
+    assert page.count('name="share_panel"') == 5 and 'name="share_panel" value="card" data-field="branding.share_panel" checked' in page
+    assert 'name="share_layout" value="brand" data-field="branding.share_layout" checked' in page
+    assert 'name="share_art_mode" value="login" checked' in page                  # de serie: como la entrada
+    form = page_form(client, "/admin/settings/appearance")
+    data = {**form, "share_art": ["waves", "mosaic"], "share_layout": "none", "share_panel": "fade"}
+    assert client.post("/admin/settings/appearance", data=data).status_code == 302
+    saved = stored_settings(app)["branding"]
+    assert saved["share_art"] == ["waves", "mosaic"] and saved["share_layout"] == "none" and saved["share_panel"] == "fade"
+    html = client.post("/admin/settings/appearance", data={**data, "share_panel": "otro"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "branding.share_panel" in html
+    random_data = {k: v for k, v in data.items() if k != "share_art"}
+    client.post("/admin/settings/appearance", data={**random_data, "share_art_mode": "random"})
+    assert stored_settings(app)["branding"]["share_art"] == ["random"]
+    client.post("/admin/settings/appearance", data={**random_data, "share_art_mode": "login"})
+    assert stored_settings(app)["branding"].get("share_art", []) == []
+    html = client.post("/admin/settings/appearance", data={**data, "share_layout": "otro"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "branding.share_layout" in html                                     # no válido: no se guarda
+    # Su foto propia: subirla la elige como fondo; la página del enlace la sirve
+    jpeg = b"\xff\xd8\xff" + b"\0" * 64
+    resp = client.post("/admin/settings/branding/share-image",
+                       data={"_csrf": token, "share_image": (io.BytesIO(jpeg), "fondo.jpg")},
+                       content_type="multipart/form-data")
+    assert resp.status_code == 302
+    assert "photo" in stored_settings(app)["branding"]["share_art"]
+    assert app.test_client().get("/brand/share-image").status_code == 200
+    page = client.get("/admin/settings/appearance").get_data(as_text=True)
+    assert 'name="share_art" value="photo"' in page and "Quitar tu foto" in page
+    client.post("/admin/settings/branding/share-image/delete", data={"_csrf": token})
+    assert app.test_client().get("/brand/share-image").status_code == 404
+
+
 def test_post_without_csrf_rejected(app, client):
     add_user(app, "ana")
     resp = client.post("/login", data={"username": "ana", "password": PASSWORD})

@@ -1,0 +1,492 @@
+"""Seguridad → Integridad: lo cambiado fuera de StorageWeb, lo que no coincide con su huella y los cambios masivos
+(posible ransomware). La única puerta al repositorio ``integrity`` (migración 029).
+
+- **Los casos** (``integrity_events``): ``modified`` (el índice vio un archivo cambiado sin que pasara por StorageWeb:
+  ``core/finder/integrity._listed``), ``mismatch`` (la tarea *Verificar integridad* lo leyó y su huella no coincide
+  aunque el tamaño y la fecha sí) y ``mass`` (muchos cambios fuera de StorageWeb en poco tiempo en una carpeta). Cada
+  uno queda abierto hasta que un administrador dice *Es correcto* (:func:`accept`).
+- **Bloquear** (``integrity.block``): mientras un ``modified``, un ``created`` o un ``mismatch`` siga abierto, su archivo
+  queda en cuarentena: nadie (tampoco un administrador) lo abre, descarga, mueve, copia, renombra ni borra, por
+  ninguna vía (:func:`blocked`, :func:`refuse`), hasta que un administrador dice *Es correcto*.
+- **Lo contado** (``integrity_activity``): por trozos de 10 minutos, lo cambiado fuera (modified, created, removed) y lo
+  comprobado (verified, mismatch): la pestaña *Evolución* y el aviso de cambio masivo (:func:`check_mass`).
+- **No vigilar** (``integrity.exclude``): patrones como los de *Ocultos para todos*, dentro de cada carpeta o con la
+  carpeta delante (:func:`excluded`).
+
+Todo esto necesita el índice de búsqueda (``storage.search_engine = index``): sin él no se ve nada que vigilar."""
+from __future__ import annotations
+
+import json
+import threading
+import time
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from sqlite3 import Connection
+
+from .. import patterns
+from ..clock import iso_ago, now_iso, utcnow
+from ..db.connection import connect
+from ..db.repositories import integrity as repo
+from ..i18n import _, _l, ngettext
+from . import alerts, audit
+from .permissions import QUARANTINE, is_admin, permissions_for
+
+KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
+         "modified": _l("Changed outside StorageWeb"), "created": _l("Appeared outside StorageWeb"),
+         "review": _l("Put under review by an administrator"),
+         "removed": _l("Disappeared outside StorageWeb")}          # de lo más grave a lo menos (repo.SEVERITY_ORDER)
+# Su nombre corto, el de las fichas de la página (diseño T1): la página ya trata de lo de fuera de StorageWeb
+SHORT = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"), "modified": _l("Modified outside"),
+         "created": _l("Appeared outside"), "review": _l("Under review"), "removed": _l("Disappeared outside")}
+# Cuánto importa cada tipo (la columna Gravedad): bad = Grave, warn = Revisar, info = Info
+SEVERITY = {"mass": "bad", "mismatch": "bad", "modified": "warn", "created": "warn", "review": "warn", "removed": "info"}
+# Qué significa cada tipo, en una línea (la cabecera de su grupo en la vista «Por tipo»)
+MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
+            "mismatch": _l("Same size and date, different content"),
+            "modified": _l("Another size or date, without going through StorageWeb"),
+            "created": _l("A new file nobody uploaded through StorageWeb"),
+            "review": _l("An administrator put its folder under review: blocked until accepted"),
+            "removed": _l("It is no longer there: someone deleted or took it out outside")}
+WHATS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
+ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Evolución)
+CLOSED_DAYS = 365                                   # los casos aceptados que se guardan
+BLOCKING = repo.BLOCKING
+
+get = repo.get
+count = repo.count
+counts_by_kind = repo.counts_by_kind
+watch_figures = repo.watch_figures          # las cifras de la pestaña Vigilancia
+open_roots = repo.open_roots
+
+
+class Blocked(Exception):
+    """Ese archivo (o algo de dentro) está bloqueado por Integridad hasta que un administrador lo libere."""
+
+    def __init__(self, name: str):
+        super().__init__(name)
+        self.name = name
+        self.message = _("«%(name)s» is blocked by Integrity: it changed outside StorageWeb or its content no longer "
+                         "matches. An administrator has to release it.", name=name)
+
+
+# --- los ajustes ---------------------------------------------------------------------------------------------------------
+
+def settings_of(cfg: dict) -> dict:
+    return cfg.get("integrity") or {}
+
+
+def active(cfg: dict) -> bool:
+    """Si hay algo que vigilar: con el índice de búsqueda (es el que lista y guarda las huellas)."""
+    return cfg["storage"].get("search_engine") == "index"
+
+
+def watching(cfg: dict) -> bool:
+    return active(cfg) and bool(settings_of(cfg).get("watch_outside", True))
+
+
+def verifying(cfg: dict) -> bool:
+    return active(cfg) and bool(settings_of(cfg).get("verify", True))
+
+
+def blocking(cfg: dict) -> bool:
+    return active(cfg) and bool(settings_of(cfg).get("block", True))
+
+
+def excluded(cfg: dict, root: dict, rel: str) -> bool:
+    """Si ``rel`` de ``root`` no se vigila (``integrity.exclude``): el patrón vale dentro de la carpeta (``*.tmp``) o
+    con la carpeta de StorageWeb delante, por su nombre o su nombre visible (``Proyectos/resultados/``)."""
+    rules = settings_of(cfg).get("exclude") or ()
+    if not rules or not rel:
+        return False
+    hidden = patterns.matcher(rules)
+    return any(hidden(path, False) for path in {rel, f"{root['name']}/{rel}", f"{root.get('label') or ''}/{rel}"})
+
+
+def bucket(ts: float | str | datetime | None = None) -> str:
+    """El trozo de 10 minutos de un momento (UTC): «2026-12-05T02:40»."""
+    if ts is None:
+        moment = utcnow()
+    elif isinstance(ts, datetime):
+        moment = ts.astimezone(timezone.utc)
+    elif isinstance(ts, (int, float)):
+        moment = datetime.fromtimestamp(ts, timezone.utc)
+    else:
+        moment = datetime.fromisoformat(ts)
+    return moment.strftime("%Y-%m-%dT%H:") + f"{moment.minute // 10}0"
+
+
+# --- apuntar -------------------------------------------------------------------------------------------------------------
+
+def _iso(ts: float | None) -> str | None:
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds") if ts else None
+
+
+def count_activity(conn: Connection, place: str, what: str, when: float | str | None = None, n: int = 1) -> None:
+    repo.add_activity(conn, place, bucket(when), what, n)
+
+
+def record_outside(conn: Connection, cfg: dict, place: str, root: dict, rel: str, what: str, before: dict | None,
+                   after: dict | None, changed: float | None) -> None:
+    """Algo cambió fuera de StorageWeb (``what``: modified, created o removed): se cuenta y queda un caso abierto (uno
+    por archivo: si ya lo había, se pone al día), con su auditoría. Lo cambiado o aparecido se bloquea mientras siga
+    abierto; lo que desapareció, no (ya no hay nada que bloquear)."""
+    count_activity(conn, place, what, changed)
+    now = now_iso()
+    target = f"{root['name']}:/{rel}"
+    family = ("removed",) if what == "removed" else ("modified", "created")
+    existing = next((row for kind in family if (row := repo.open_for(conn, place, rel, kind)) is not None), None)
+    if existing is not None:
+        repo.update_after(conn, existing["id"], now, _iso(changed), after or {})
+        return
+    repo.add_event(conn, what, place, root["name"], root.get("label") or root["name"], rel, now, _iso(changed),
+                   before, after)
+    audit.log(conn, "integrity_changed", target, username="system", detail=_change_detail(what, before, after))
+    _note_blocked(conn, cfg, target, what)
+
+
+def _note_blocked(conn: Connection, cfg: dict, target: str, kind: str) -> None:
+    """El archivo de un caso nuevo queda en cuarentena (si ese tipo bloquea y el bloqueo está encendido):
+    ``integrity_blocked``, aparte del aviso de lo que pasó (``integrity_changed``/``integrity_mismatch``), para que
+    los bloqueos y sus liberaciones (``integrity_accepted``, ``integrity_restored``) se sigan por su nombre."""
+    if blocking(cfg) and kind in repo.BLOCKING:
+        audit.log(conn, "integrity_blocked", target, username="system", detail=kind)
+
+
+RESTORABLE = ("modified", "mismatch")     # los casos que se cierran solos si el archivo vuelve a ser el de antes
+
+
+def restored(conn: Connection, place: str, rel: str, *, size: int | None = None, mtime: float | None = None,
+             digest: str = "") -> int:
+    """El archivo ``rel`` vuelve a ser el de antes del cambio (lo recuperaron de una copia, de git…): sus casos
+    abiertos de :data:`RESTORABLE` se cierran solos (y deja de estar bloqueado). Con ``digest`` (su huella recién
+    calculada), si es la que tenía antes; sin ella, si el tamaño y la fecha son los de antes (como decide el índice que
+    un archivo no cambió). Devuelve cuántos cerró, con su auditoría ``integrity_restored``."""
+    closed = []
+    for kind in RESTORABLE:
+        row = repo.open_for(conn, place, rel, kind)
+        if row is None:
+            continue
+        if digest:
+            same = bool(row["before_hash"]) and row["before_hash"] == digest
+        else:
+            same = (size is not None and row["before_size"] == size and row["before_mtime"] is not None
+                    and mtime is not None and abs(float(row["before_mtime"]) - float(mtime)) <= 1)
+        if same:
+            closed.append(row)
+    if closed:
+        repo.close(conn, [r["id"] for r in closed], now_iso(), "system")
+        for row in closed:
+            audit.log(conn, "integrity_restored", f"{row['root']}:/{rel}", username="system", detail=row["kind"])
+    return len(closed)
+
+
+def _change_detail(what: str, before: dict | None, after: dict | None) -> str:
+    """El detalle de ``integrity_changed``, en pares ``clave=valor`` (la auditoría los enseña uno por línea, con su
+    nombre; un SIEM los separa igual): ``change`` (modified, created o removed), ``size`` (``<antes> -> <ahora> bytes``,
+    o el que hay) y las huellas SHA-256 enteras que se sepan, ``sha256_before`` y ``sha256_after``, para comprobarlas
+    fuera."""
+    before, after = before or {}, after or {}
+    b_hash, a_hash = before.get("hash") or "", after.get("hash") or ""
+    size = {"modified": f"{before.get('size')} -> {after.get('size')} bytes",
+            "created": f"{after.get('size')} bytes", "removed": f"{before.get('size')} bytes"}[what]
+    parts = [f"change={what}", f"size={size}"]
+    if b_hash and what != "created":
+        parts.append(f"sha256_before={b_hash}")
+    if a_hash and what != "removed":
+        parts.append(f"sha256_after={a_hash}")
+    return " ".join(parts)
+
+
+def has_open(conn: Connection, place: str, rel: str, kind: str) -> bool:
+    """Si ``rel`` tiene un caso abierto de ese tipo."""
+    return repo.open_for(conn, place, rel, kind) is not None
+
+
+def has_restorable(conn: Connection, place: str, rel: str) -> bool:
+    """Si ``rel`` tiene un caso abierto que se cerraría solo al volver a ser el de antes."""
+    return any(repo.open_for(conn, place, rel, kind) is not None for kind in RESTORABLE)
+
+
+def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: str, files: list, user,
+                  ip: str | None = None) -> int:
+    """«Poner en revisión una carpeta»: cada uno de ``files`` (filas del índice: ``rel``, ``size``, ``mtime``,
+    ``hash``…) que no esté excluido ni tenga ya un caso abierto pasa a un caso ``review``, bloqueado hasta que se acepte
+    (como lo aparecido fuera). Para lo que se coló sin que se viera (otra copia de la carpeta, un respaldo devuelto a
+    mano). Una línea en la auditoría para toda la carpeta (``integrity_review``, con cuántos). Devuelve cuántos."""
+    rels = [f["rel"] for f in files if not excluded(cfg, root, f["rel"])]
+    taken = repo.open_rels(conn, place, rels)
+    now, by = now_iso(), user["username"] if user else "system"
+    added = 0
+    for f in files:
+        if f["rel"] in taken or f["rel"] not in rels:
+            continue
+        repo.add_event(conn, "review", place, root["name"], root.get("label") or root["name"], f["rel"], now, None,
+                       {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"] if f["hash_kind"] == "sha256" else "",
+                        "at": f["verified_at"]}, None, detail=by)
+        added += 1
+    target = f"{root['name']}:/{folder}" if folder else f"{root['name']}:/"
+    audit.log(conn, "integrity_review", target, username=by, ip=ip, detail=f"files={added}")
+    return added
+
+
+def open_files(conn: Connection) -> list:
+    """Los casos abiertos de un archivo: ``(id, kind, place, root, rel)``."""
+    return repo.open_files(conn)
+
+
+def gone(conn: Connection, rows: list) -> int:
+    """Los casos de ``rows`` (de :func:`open_files`) cuyo archivo ya no está: se cierran (no queda nada que bloquear),
+    con su auditoría ``integrity_gone``. Si estaba movido y el índice lo encuentra en otro sitio, el caso se vuelve a
+    abrir allí (``repo.moved``)."""
+    if not rows:
+        return 0
+    repo.close_gone(conn, [r["id"] for r in rows], now_iso())
+    for row in rows:
+        audit.log(conn, "integrity_gone", f"{row['root']}:/{row['rel']}", username="system", detail=row["kind"])
+    return len(rows)
+
+
+def restorable(conn: Connection) -> list:
+    """Los archivos con un caso abierto que se cerraría solo si vuelve a ser el de antes: ``(place, rel)``."""
+    return repo.open_of_kinds(conn, RESTORABLE)
+
+
+def record_mismatch(conn: Connection, cfg: dict, place: str, root: dict, rel: str, before: dict, after: dict) -> None:
+    """La verificación leyó ``rel`` y su huella no coincide (el tamaño y la fecha sí): un caso abierto."""
+    count_activity(conn, place, "mismatch")
+    if repo.open_for(conn, place, rel, "mismatch") is not None:
+        return
+    repo.add_event(conn, "mismatch", place, root["name"], root.get("label") or root["name"], rel, now_iso(),
+                   _iso(after.get("mtime")), before, after)
+    audit.log(conn, "integrity_mismatch", f"{root['name']}:/{rel}", username="system",
+              detail=f"sha256_before={before.get('hash') or '?'} sha256_after={after.get('hash') or '?'}")
+    _note_blocked(conn, cfg, f"{root['name']}:/{rel}", "mismatch")
+
+
+def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dict[str, list[dict]]) -> list[int]:
+    """Después de una vuelta del índice: por carpeta, si lo cambiado fuera de StorageWeb en los últimos
+    ``integrity.mass_minutes`` (por trozos de 10 minutos, de lo contado) llega a ``integrity.mass_files``, un aviso de
+    cambio masivo (uno por carpeta mientras siga abierto). Uno ya aceptado («No es un problema») no vuelve a saltar por
+    lo mismo: solo cuenta lo de después de él (si siguen cambiando muchos, sí, otro). ``changed``: lo de esta vuelta,
+    por sitio (para enseñar unos nombres y las extensiones nuevas). Devuelve los avisos nuevos."""
+    st = settings_of(cfg)
+    if not st.get("mass_alert", True) or not watching(cfg):
+        return []
+    limit, minutes = int(st.get("mass_files") or 200), int(st.get("mass_minutes") or 10)
+    since = bucket(utcnow() - timedelta(days=1))
+    per_place: dict[str, list[tuple[str, int]]] = {}
+    for row in repo.activity_since(conn, since, WHATS):
+        per_place.setdefault(row["place"], []).append((row["bucket"], row["n"]))
+    out = []
+    for place, rows in per_place.items():
+        root = roots.get(place)
+        if root is None:
+            continue
+        last = repo.last_mass(conn, place, iso_ago(days=1))
+        if last is not None and last["state"] == "open":
+            continue                            # ya avisado: uno por carpeta mientras siga abierto
+        # Aceptado: solo lo de después. Guarda lo que había en cada trozo cuando saltó (``counts``) y se descuenta, así
+        # que lo nuevo cuenta aunque caiga en el mismo trozo de 10 minutos
+        seen: dict | None = None
+        if last is not None:
+            try:
+                seen = json.loads(last["detail"] or "{}").get("counts")
+            except ValueError:
+                seen = None
+        # Uno sin ``counts`` (de antes de guardarlos): lo de los trozos hasta el suyo no cuenta
+        before = bucket(last["seen_at"]) if last is not None and seen is None else ""
+        seen = seen or {}
+        all_totals: Counter = Counter()          # todo lo contado (lo que guarda el aviso, si salta)
+        for key, n in rows:
+            all_totals[key] += n
+        totals = Counter({key: n for key, n in all_totals.items() if key > before})
+        for key in list(totals):
+            totals[key] = max(0, totals[key] - int(seen.get(key, 0)))
+        keys = sorted(totals)
+        best, best_from, best_to = 0, "", ""
+        for i, start in enumerate(keys):        # la ventana de «minutes» que más tiene
+            end = (datetime.fromisoformat(start) + timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M")
+            total = sum(totals[k] for k in keys[i:] if k < end)
+            if total > best:
+                best, best_from, best_to = total, start, end
+        if best < limit:
+            continue
+        items = changed.get(place) or []
+        exts = Counter(i["ext"] for i in items if i["what"] == "created" and i.get("ext"))
+        detail = json.dumps({"from": best_from, "to": best_to, "exts": dict(exts.most_common(5)),
+                             "sample": [i["rel"] for i in items[:20]], "counts": dict(all_totals)}, ensure_ascii=False)
+        event_id = repo.add_event(conn, "mass", place, root["name"], root.get("label") or root["name"], "",
+                                  now_iso(), best_from, count=best, detail=detail)
+        audit.log(conn, "integrity_mass_change", f"{root['name']}:/", username="system",
+                  detail=f"{best} files {best_from}..{best_to}")
+        out.append(event_id)
+    return out
+
+
+def purge(conn: Connection) -> None:
+    repo.purge_activity(conn, bucket(utcnow() - timedelta(days=ACTIVITY_DAYS)))
+    repo.purge_closed(conn, iso_ago(days=CLOSED_DAYS))
+
+
+# --- revisar -------------------------------------------------------------------------------------------------------------
+
+def page(conn: Connection, state: str = "open", kind: str = "", root: str = "", limit: int = 50,
+         offset: int = 0) -> list[dict]:
+    """Los casos, listos para la página (con ``detail`` de un aviso masivo ya leído)."""
+    out = []
+    for row in repo.page(conn, state=state, kind=kind, root=root, limit=limit, offset=offset):
+        item = dict(row)
+        try:
+            item["info"] = json.loads(item["detail"]) if item["detail"] else {}
+        except ValueError:
+            item["info"] = {}
+        out.append(item)
+    return out
+
+
+def accept(conn: Connection, ids: list[int], user, ip: str | None = None) -> list[dict]:
+    """«Es correcto»: esos casos se cierran (y su archivo deja de estar bloqueado). Devuelve los cerrados (el que los
+    pide pone al día la huella de los ``mismatch``: es la nueva)."""
+    rows = [dict(r) for r in (repo.get(conn, i) for i in ids) if r is not None and r["state"] == "open"]
+    if not rows:
+        return []
+    repo.close(conn, [r["id"] for r in rows], now_iso(), user["username"] if user else None)
+    for row in rows:
+        target = f"{row['root']}:/{row['rel']}" if row["kind"] != "mass" else f"{row['root']}:/"
+        audit.log(conn, "integrity_accepted", target, username=user["username"] if user else "system", ip=ip,
+                  detail=row["kind"])
+    conn.commit()
+    return rows
+
+
+def open_ids(conn: Connection, root: str = "", kind: str = "") -> list[int]:
+    return repo.open_ids(conn, root, kind)
+
+
+def case_paths(conn: Connection, state: str = "open", kind: str = "", root: str = "") -> list:
+    """Dónde está cada caso de un archivo, para el árbol de la vista *Carpetas*."""
+    return repo.case_paths(conn, state=state, kind=kind, root=root)
+
+
+def in_folder(conn: Connection, place: str, folder: str, state: str = "open", kind: str = "", root: str = "") -> list:
+    """Los casos de los archivos que están justo en ``folder`` (vista *Carpetas*), como diccionarios."""
+    return [dict(r) for r in repo.in_folder(conn, place, folder, state=state, kind=kind, root=root)]
+
+
+def open_ids_under(conn: Connection, place: str, rel: str) -> list[int]:
+    """Los casos abiertos de una carpeta y de todo lo de dentro (*Liberar una carpeta…*)."""
+    return repo.open_ids_under(conn, place, rel)
+
+
+def moved(conn: Connection, place: str, old: str, new: str) -> None:
+    repo.moved(conn, place, old, new)
+
+
+# --- bloquear ------------------------------------------------------------------------------------------------------------
+
+def _place(root: dict) -> str:
+    from .finder.index import place_of  # noqa: PLC0415 (finder importa core)
+    return place_of(root)
+
+
+def blocked(conn: Connection, cfg: dict, root: dict, rels) -> set[str]:
+    """De ``rels`` de ``root``, las bloqueadas (con ``integrity.block``)."""
+    rels = [r for r in rels if r]
+    if not rels or not blocking(cfg) or root["backend"].kind == "unavailable":
+        return set()
+    return repo.blocked_at(conn, _place(root), rels)
+
+
+def can_analyse(cfg: dict, user) -> bool:
+    """Si ``user`` puede descargar lo que está en cuarentena para analizarlo: un administrador con el permiso
+    ``quarantine``, que no da serlo (se da con un rol en uno de sus grupos: el de serie *Analista de cuarentena*)."""
+    return user is not None and is_admin(user) and QUARANTINE in permissions_for(user, cfg)
+
+
+def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, folder: bool = False, *, attempt: str = "",
+           ip: str | None = None) -> None:
+    """:class:`Blocked` si ``rel`` (con ``folder``, o algo de dentro) está bloqueado: en cuarentena, para todos
+    (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<vía>:<qué>``,
+    p. ej. ``job:move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
+    (``guards.require_unblocked``, que antes mira si es un analista)."""
+    if not rel or not blocking(cfg):
+        return
+    if root["backend"].kind == "unavailable":
+        return
+    place = _place(root)
+    if repo.blocked_at(conn, place, [rel]) or (folder and repo.blocked_under(conn, place, rel)):
+        if attempt:
+            note_refused(conn, f"{root['name']}:/{rel}", user["username"] if user else None, attempt, ip)
+        raise Blocked(rel.rsplit("/", 1)[-1])
+
+
+REFUSED_SECONDS = 600       # un mismo intento (persona, archivo, vía) se apunta como mucho una vez en este tiempo
+_REFUSED: dict[tuple[str, str, str], float] = {}
+_REFUSED_LOCK = threading.Lock()
+
+
+def note_refused(conn: Connection, target: str, username: str | None, attempt: str, ip: str | None = None) -> bool:
+    """Un intento de usar algo en cuarentena, denegado: ``integrity_refused`` en la auditoría (``target``:
+    ``<raíz>:/<ruta>``; ``attempt``: ``<vía>:<qué>``: ``web:download``, ``webdav:GET``, ``api:…``, ``link``,
+    ``job:move``…). Un cliente que sincroniza lo reintentaría sin parar: una vez cada :data:`REFUSED_SECONDS` por
+    persona (o IP, sin sesión), archivo y vía (en la memoria de este proceso). Devuelve si lo apuntó."""
+    key = (username or ip or "", target, attempt)
+    now = time.monotonic()
+    with _REFUSED_LOCK:
+        if now - _REFUSED.get(key, float("-inf")) < REFUSED_SECONDS:
+            return False
+        if len(_REFUSED) >= 5000:
+            for old in [k for k, at in _REFUSED.items() if now - at >= REFUSED_SECONDS]:
+                del _REFUSED[old]
+        _REFUSED[key] = now
+    audit.log(conn, "integrity_refused", target, username=username, ip=ip, detail=attempt)
+    return True
+
+
+# --- la página -----------------------------------------------------------------------------------------------------------
+
+def activity(conn: Connection, days: int, whats: tuple[str, ...] = (*WHATS, "verified", "mismatch")) -> list:
+    """Lo contado los últimos ``days`` días: ``(place, bucket, what, n)``."""
+    return repo.activity_since(conn, bucket(utcnow() - timedelta(days=days)), whats)
+
+
+def outside_since(conn: Connection, days: int) -> int:
+    return sum(row["n"] for row in activity(conn, days, WHATS))
+
+
+# --- avisos del Resumen --------------------------------------------------------------------------------------------------
+
+@alerts.source("integrity", order=30)
+def _integrity_alerts(ctx):
+    if ctx.cfg.get("storage", {}).get("search_engine") != "index":
+        return []
+    conn = connect(ctx.cfg["database"])
+    try:
+        found = repo.counts_by_kind(conn)
+        mass = repo.page(conn, state="open", kind="mass", limit=1)
+    finally:
+        conn.close()
+    out = []
+    if mass:
+        row = mass[0]
+        out.append(alerts.alert("danger", "integrity_mass",
+                                _("Possible encryption of files (ransomware) in «%(name)s»", name=row["label"]),
+                                ngettext("%(num)s file changed outside StorageWeb in a few minutes.",
+                                         "%(num)s files changed outside StorageWeb in a few minutes.", row["count"]),
+                                "integrity", _("See what happened")))
+    if found.get("mismatch"):
+        out.append(alerts.alert("danger", "integrity_mismatch",
+                                ngettext("%(num)s file whose content no longer matches its fingerprint",
+                                         "%(num)s files whose content no longer matches their fingerprint",
+                                         found["mismatch"]),
+                                _("Same size and date, different content: a fault of the disk or a manipulation."),
+                                "integrity", _("Review")))
+    outside = found.get("modified", 0) + found.get("created", 0) + found.get("removed", 0)
+    if outside:
+        out.append(alerts.alert("warn", "integrity_modified",
+                                ngettext("%(num)s file changed outside StorageWeb",
+                                         "%(num)s files changed outside StorageWeb", outside),
+                                _("They changed, appeared or disappeared on the storage without going through "
+                                  "StorageWeb."),
+                                "integrity", _("Review")))
+    return out

@@ -26,7 +26,8 @@ from ..text import csv_text, fold
 
 # --------------------------------------------------------------------------- qué es «lo de» una persona
 
-FILES = ("upload", "download", "mkdir", "rename", "delete", "edit", "trash_restored", "trash_purged", "trash_emptied")
+FILES = ("upload", "copy", "download", "mkdir", "rename", "move", "delete", "edit", "trash_restored", "trash_purged",
+         "trash_emptied")
 LINKS_OWN = ("link_created", "link_revoked")
 LINKS_OTHERS = ("link_download", "link_upload")                # otros, con sus enlaces (``owner=`` en el detalle)
 ACCOUNT_OWN = ("login", "logout", "login_failed", "login_blocked", "mfa_enrolled", "mfa_disabled", "mfa_recovery_used",
@@ -105,6 +106,8 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "download": (N_("You downloaded %(name)s"), "download", "file"),
     "mkdir": (N_("You created the folder %(name)s"), "folder", "file"),
     "rename": (N_("You renamed %(name)s to %(new)s"), "rename", "file"),
+    "move": (N_("You moved %(name)s to %(new)s"), "arrow-right", "file"),
+    "copy": (N_("You copied %(name)s"), "copy", "file"),
     "delete": (N_("You deleted %(name)s"), "delete", "del"),
     "edit": (N_("You edited %(name)s"), "doc", "file"),
     "trash_restored": (N_("You restored %(name)s from the trash"), "restore", "file"),
@@ -243,12 +246,19 @@ def entry(row, user_uid: str, places: Places) -> dict:
             names["name"] = name or str(row["target"] or "")
     if action == "rename":
         new = detail.split(" ")[0] if detail and not detail.startswith("webdav") else ""
-        if detail.startswith("webdav:move:"):
-            template, new = N_("You moved %(name)s"), ""
         if new:
             names["new"] = new
         else:
-            template = N_("You moved %(name)s") if detail.startswith("webdav") else N_("You renamed or moved %(name)s")
+            template = N_("You renamed %(name)s")
+    if action in ("move", "copy"):
+        # El detalle es la otra ruta (<raíz>:/<ruta>, por la unidad de red con «webdav:» delante): a dónde se movió o
+        # de dónde viene la copia
+        other_root, _sep, other_rel = detail.removeprefix("webdav:").split(" ")[0].partition(":/")
+        if action == "move":
+            parent = posixpath.dirname(other_rel)
+            names["new"] = (places.label(other_root) if other_root else "") +                 (f" / {parent.replace('/', ' / ')}" if parent else "")
+        elif other_rel:
+            out["extra"] = str(_("from «%(name)s»", name=posixpath.basename(other_rel)))
     if action == "download" and "zip" in detail:
         template = N_("You downloaded %(name)s as a ZIP")
     if action == "link_download" and "zip" in detail.split():
@@ -309,9 +319,11 @@ def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "3
 # Lo seguido, junto: «Subiste 14 archivos» (con ngettext literal, para que se extraiga como plural)
 RUN_SENTENCES = {
     "upload": lambda n: ngettext("You uploaded %(num)s file", "You uploaded %(num)s files", n),
+    "copy": lambda n: ngettext("You copied %(num)s file", "You copied %(num)s files", n),
     "download": lambda n: ngettext("You downloaded %(num)s file", "You downloaded %(num)s files", n),
     "delete": lambda n: ngettext("You deleted %(num)s item", "You deleted %(num)s items", n),
-    "rename": lambda n: ngettext("You renamed or moved %(num)s item", "You renamed or moved %(num)s items", n),
+    "rename": lambda n: ngettext("You renamed %(num)s item", "You renamed %(num)s items", n),
+    "move": lambda n: ngettext("You moved %(num)s item", "You moved %(num)s items", n),
     "mkdir": lambda n: ngettext("You created %(num)s folder", "You created %(num)s folders", n),
     "edit": lambda n: ngettext("You edited %(num)s file", "You edited %(num)s files", n),
     "link_download": lambda n: ngettext("Someone downloaded %(num)s file with your links",

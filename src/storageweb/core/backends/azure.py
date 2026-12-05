@@ -42,6 +42,12 @@ class AzureBlobBackend(ObjectStoreBackend):
         icon="cloud",
         space="unlimited",
         description=_l("A container of an Azure storage account."),
+        change_token="etag", own_hash="sometimes",
+        change_note=_l("The ETag comes in the listing: a file is only read again if it changed."),
+        id_note=_l("Azure does not move: it copies and deletes. A moved file is recognised by its size and its MD5; "
+                   "if they do not match, it is read again."),
+        hash_note=_l("Azure keeps the MD5 of what was uploaded in one go. If not, StorageWeb computes the "
+                     "fingerprint by downloading the file."),
         doc="Contenedor de Azure Blob Storage.",
         place_title=_l("Container"),
         extra="azure",
@@ -159,7 +165,11 @@ class AzureBlobBackend(ObjectStoreBackend):
                 if not name:  # el marcador de la propia carpeta
                     continue
                 modified = getattr(item, "last_modified", None)
-                entries.append(Entry(name, False, int(item.size or 0), modified.timestamp() if modified else 0.0))
+                md5 = getattr(getattr(item, "content_settings", None), "content_md5", None)
+                entries.append(Entry(name, False, int(item.size or 0), modified.timestamp() if modified else 0.0,
+                                     etag=str(getattr(item, "etag", "") or "").strip('"'),
+                                     # Content-MD5: lo calcula Azure al subir de una vez (por bloques, solo si se envía)
+                                     **({"hash": bytes(md5).hex(), "hash_kind": "md5"} if md5 else {})))
         except Exception as exc:  # noqa: BLE001
             raise _error(exc) from exc
         return entries

@@ -60,11 +60,20 @@ def test_audit_says_which_token(dav):
     app, _client, call, _tmp = dav
     assert call("PUT", "/dav/equipo/nota.txt", b"hola").status_code == 201
     assert call("MOVE", "/dav/equipo/nota.txt", extra={"Destination": "/dav/equipo/nota2.txt"}).status_code == 201
-    assert call("DELETE", "/dav/equipo/nota2.txt").status_code == 204
+    assert call("MKCOL", "/dav/equipo/sub").status_code == 201
+    assert call("MOVE", "/dav/equipo/nota2.txt", extra={"Destination": "/dav/equipo/sub/nota2.txt"}).status_code == 201
+    assert call("COPY", "/dav/equipo/sub/nota2.txt", extra={"Destination": "/dav/equipo/copia.txt"}).status_code == 201
+    assert call("DELETE", "/dav/equipo/copia.txt").status_code == 204
     with app.app_context():
-        details = [(r["action"], r["detail"]) for r in audit.recent(get_db(), 3)]
-    assert details == [("delete", "webdav:trash token=dav"), ("rename", "webdav:move:equipo:/nota2.txt token=dav"),
-                       ("upload", "webdav:4 token=dav")]
+        details = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), 6)]
+    # Renombrar en su carpeta es «rename»; a otra carpeta, «move» (donde estaba → a dónde fue); copiar, «copy» (la
+    # copia nueva ← de dónde viene)
+    assert details == [("delete", "equipo:/copia.txt", "webdav:trash token=dav"),
+                       ("copy", "equipo:/copia.txt", "webdav:equipo:/sub/nota2.txt token=dav"),
+                       ("move", "equipo:/nota2.txt", "webdav:equipo:/sub/nota2.txt token=dav"),
+                       ("mkdir", "equipo:/sub", "webdav token=dav"),
+                       ("rename", "equipo:/nota.txt", "nota2.txt webdav token=dav"),
+                       ("upload", "equipo:/nota.txt", "webdav:4 token=dav")]
 
 
 def test_passwords_when_allowed(make_app):

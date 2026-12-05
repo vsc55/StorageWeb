@@ -118,6 +118,7 @@ nav:
           - Secretos guardados: administracion/seguridad/secretos.md
           - Auditoría y SIEM: administracion/seguridad/auditoria.md
           - Vulnerabilidades: administracion/seguridad/vulnerabilidades.md
+          - Integridad: administracion/seguridad/integridad.md
       - Sistema:
           - General: administracion/sistema/general.md
           - Apariencia: administracion/sistema/apariencia.md

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..i18n import _, _l
-from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS
+from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS, SHARE_LAYOUTS, SHARE_PANELS
 from ..fsutil import atomic_write
 
 # Nombre de cada opción de la ilustración del inicio de sesión, en el orden de LOGIN_ART_CHOICES
@@ -30,6 +30,40 @@ LOGIN_ART_LABELS = dict(zip(LOGIN_ART_CHOICES, (_l("Classic"), _l("Sync"), _l("W
 def pick_login_art(choice: str) -> str:
     """La ilustración que se muestra: la elegida o, con «random», una al azar en cada carga."""
     return random.choice(LOGIN_ARTS) if choice == "random" else choice
+
+
+# El texto de la página de un enlace (branding.share_layout): (clave, nombre, qué enseña), en el orden de SHARE_LAYOUTS
+SHARE_LAYOUT_TEXTS = tuple(zip(SHARE_LAYOUTS, (_l("The brand"), _l("Who shares it"), _l("No text")), (
+    _l("The name of the server and why the link can be trusted: private, with an expiry, checkable with its fingerprint."),
+    _l("Who shares it and the name of what is shared, in large type."),
+    _l("Only the card, in the middle, with the privacy note under it."))))
+
+
+# Cómo se separa el texto del fondo (branding.share_panel): (clave, nombre, qué hace), en el orden de SHARE_PANELS
+SHARE_PANEL_TEXTS = tuple(zip(SHARE_PANELS, (_l("Twin of the card"), _l("Side band"), _l("Fade from the left"),
+                                             _l("Stronger veil"), _l("Blur with a border")), (
+    _l("A panel like the card of the link: the same background, border and shadow. It reads the same on any image."),
+    _l("A dark band the whole height of the page, on the left; the image is only seen behind the card."),
+    _l("No panel: the image gets darker towards the left, where the text is."),
+    _l("No panel: the whole image is dimmed, so the text reads on its own."),
+    _l("The image behind the text is blurred, with a thin border and a shadow."))))
+
+
+def pick_share_art(cfg: dict) -> dict:
+    """El fondo de la página de un enlace para compartir (``branding.share_art``): de los elegidos, uno al azar en
+    cada visita (su foto propia solo si está subida); ``["random"]``, uno de todos; ninguno, el del inicio de sesión
+    (su foto subida o su ilustración). ``{"image": "login_image"|"share_image"}`` o ``{"art": <ilustración>}``."""
+    photo = bool(image_path(cfg, "share_image"))
+    chosen = list(cfg["branding"].get("share_art") or [])
+    if chosen == ["random"]:
+        chosen = [*LOGIN_ARTS, *(("photo",) if photo else ())]
+    chosen = [a for a in chosen if a != "photo" or photo]
+    if not chosen:
+        if image_path(cfg, "login_image"):
+            return {"image": "login_image"}
+        return {"art": pick_login_art(cfg["branding"]["login_art"])}
+    pick = random.choice(chosen)
+    return {"image": "share_image"} if pick == "photo" else {"art": pick}
 
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
          ".svg": "image/svg+xml"}
@@ -51,6 +85,7 @@ class Image:
 IMAGES = {
     "logo": Image("logo", "logo", 512 * 1024),
     "login_image": Image("login_image", "login", 3 * 1024 * 1024),
+    "share_image": Image("share_image", "share", 3 * 1024 * 1024),
 }
 
 

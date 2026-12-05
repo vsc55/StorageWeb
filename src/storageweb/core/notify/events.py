@@ -55,6 +55,15 @@ EVENTS: tuple[Event, ...] = (
     # --- seguridad
     Event("ip_banned", _l("IP address blocked"), _l("An address was blocked, by hand or after too many offenses."),
           "security", ("ip_banned",), page="ips"),
+    Event("integrity_mass", _l("Possible ransomware: mass change of files"),
+          _l("Many files of a folder changed, appeared or disappeared outside StorageWeb in a few minutes."),
+          "security", ("integrity_mass_change",), page="integrity"),
+    Event("integrity_mismatch", _l("A file no longer matches its fingerprint"),
+          _l("Same size and date, different content: a fault of the disk or a manipulation."),
+          "security", ("integrity_mismatch",), page="integrity"),
+    Event("integrity_changed", _l("File changed outside StorageWeb"),
+          _l("A file changed on the storage without going through StorageWeb (it stays blocked until released)."),
+          "security", ("integrity_changed",), default=False, page="integrity"),
     Event("account_locked", _l("Sign-in blocked"),
           _l("An account or an address cannot sign in for a while after too many failed attempts."),
           "security", ("login_blocked",), page="security"),
@@ -128,6 +137,9 @@ for _event in EVENTS:
 # Título de cada acción (administración): %(target)s, %(user)s, %(ip)s
 ADMIN_TITLES = {
     "ip_banned": N_("IP address %(target)s blocked"),
+    "integrity_mass_change": N_("Possible ransomware: mass change in %(target)s"),
+    "integrity_mismatch": N_("%(target)s no longer matches its fingerprint"),
+    "integrity_changed": N_("%(target)s changed outside StorageWeb"),
     "login_blocked": N_("Sign-in blocked after too many failed attempts"),
     "login": N_("Administrator %(user)s signed in"),
     "password_reset_by_admin": N_("Password of %(target)s reset by an administrator"),

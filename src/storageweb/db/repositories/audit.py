@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from sqlite3 import Connection
 
-from ..connection import contains, now_iso
+from ..connection import contains, escape_like, now_iso
 from . import users
 from ... import audit_levels, changes, metrics, siem, uids
 
@@ -128,7 +128,10 @@ def _filters(username: str | None, action: str | None, min_level: str | None = N
     elif username:                  # un nombre que no es una cuenta («cli», un intento con un usuario que no existe)
         where += " AND username = ?"
         params.append(username)
-    if action:
+    if action and action.endswith("*"):  # «integrity_*»: todas las que empiezan así
+        where += " AND action LIKE ? ESCAPE '\\'"
+        params.append(escape_like(action[:-1]) + "%")
+    elif action:
         where += " AND action = ?"
         params.append(action)
     return where, params
@@ -162,6 +165,19 @@ def count(conn: Connection, username: str | None = None, action: str | None = No
 def count_since(conn: Connection, action: str, since_iso: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = ? AND ts >= ?",
                         (action, since_iso)).fetchone()[0]
+
+
+def details_since(conn: Connection, action: str, since_iso: str) -> list:
+    """Cuántos de ``action`` hay desde una fecha por cada ``detail``: filas ``(detail, n)``."""
+    return conn.execute("SELECT detail, COUNT(*) AS n FROM audit_log WHERE action = ? AND ts >= ? GROUP BY detail",
+                        (action, since_iso)).fetchall()
+
+
+def recent_of(conn: Connection, actions, limit: int) -> list:
+    """Los últimos sucesos de esas acciones, lo más reciente primero."""
+    actions = list(actions)
+    return conn.execute(f"SELECT * FROM audit_log WHERE action IN ({', '.join('?' * len(actions))}) "  # noqa: S608
+                        "ORDER BY ts DESC, id DESC LIMIT ?", (*actions, int(limit))).fetchall()
 
 
 def count_levels_since(conn: Connection, levels, since_iso: str) -> int:
@@ -312,35 +328,64 @@ def _chunks(items: list, size: int = 500):
         yield items[start:start + size]
 
 
+# Las consultas por rutas (last_on_targets, on_targets, count_on_targets, touched_since) van por el índice
+# (target, ts): «+action» y «+user_uid» impiden que SQLite elija el de la acción o el de la cuenta, que con casi todas
+# las filas de esas acciones lee la tabla entera (80 ms frente a 2 con 67 000 filas)
 def last_on_targets(conn: Connection, targets, actions, user_uid: str | None = None) -> list:
     """La última de cada una de ``actions`` sobre cada uno de ``targets`` (``<raíz>:/<ruta>``), con quién la hizo; con
     ``user_uid``, solo las de esa cuenta. Una consulta para toda una lista (el índice ``(target, ts)``): filas
-    ``(target, ts, username, user_uid, action)``, una por ruta y acción."""
+    ``(target, ts, username, user_uid, action, detail)``, una por ruta y acción."""
     targets, actions = list(targets), list(actions)
     if not targets or not actions:
         return []
     rows = []
     for part in _chunks(targets):
         marks, acts = ", ".join("?" for _ in part), ", ".join("?" for _ in actions)
-        mine = " AND user_uid = ?" if user_uid else ""
+        mine = " AND +user_uid = ?" if user_uid else ""
         rows += conn.execute(
-            f"""SELECT target, ts, username, user_uid, action FROM (
-                  SELECT target, ts, username, user_uid, action,
+            f"""SELECT target, ts, username, user_uid, action, detail FROM (
+                  SELECT target, ts, username, user_uid, action, detail,
                          ROW_NUMBER() OVER (PARTITION BY target, action ORDER BY ts DESC, id DESC) AS n
-                  FROM audit_log WHERE target IN ({marks}) AND action IN ({acts}){mine}) WHERE n = 1""",  # noqa: S608
+                  FROM audit_log WHERE target IN ({marks}) AND +action IN ({acts}){mine}) WHERE n = 1""",  # noqa: S608
             [*part, *actions, *([user_uid] if user_uid else [])]).fetchall()
     return rows
+
+
+def on_targets(conn: Connection, targets, actions, limit: int = 50, user_uid: str | None = None) -> list:
+    """Las ``actions`` sobre ``targets`` (``<raíz>:/<ruta>``), la más reciente primero, hasta ``limit``; con
+    ``user_uid``, solo las de esa cuenta (la historia de un archivo en el explorador). Filas ``(target, ts, username,
+    user_uid, action, detail)``."""
+    targets, actions = list(targets), list(actions)
+    if not targets or not actions:
+        return []
+    marks, acts = ", ".join("?" for _ in targets), ", ".join("?" for _ in actions)
+    mine = " AND +user_uid = ?" if user_uid else ""
+    return conn.execute(f"SELECT target, ts, username, user_uid, action, detail FROM audit_log WHERE target IN ({marks}) "
+                        f"AND +action IN ({acts}){mine} ORDER BY ts DESC, id DESC LIMIT ?",  # noqa: S608
+                        [*targets, *actions, *([user_uid] if user_uid else []), limit]).fetchall()
+
+
+def touched_since(conn: Connection, targets, since: str) -> bool:
+    """Si alguna acción de StorageWeb tocó alguno de ``targets`` desde ``since`` (Integridad: lo que cambió por
+    StorageWeb no es un cambio de fuera)."""
+    targets = list(targets)
+    if not targets:
+        return False
+    marks = ", ".join("?" for _ in targets)
+    return conn.execute(f"SELECT 1 FROM audit_log WHERE target IN ({marks}) AND ts >= ? AND +action IN "  # noqa: S608
+                        "('upload', 'copy', 'move', 'rename', 'edit', 'delete', 'mkdir', 'trash_restored', 'link_upload') "
+                        "LIMIT 1", (*targets, since)).fetchone() is not None
 
 
 def count_on_targets(conn: Connection, targets, action: str, user_uid: str | None = None) -> list:
     """Cuántas ``action`` hay sobre cada uno de ``targets`` (las que guarda la auditoría: su retención); con
     ``user_uid``, solo las de esa cuenta. Filas ``(target, n)``."""
     targets, rows = list(targets), []
-    mine = " AND user_uid = ?" if user_uid else ""
+    mine = " AND +user_uid = ?" if user_uid else ""
     for part in _chunks(targets):
         marks = ", ".join("?" for _ in part)
         rows += conn.execute(f"SELECT target, COUNT(*) AS n FROM audit_log WHERE target IN ({marks}) "  # noqa: S608
-                             f"AND action = ?{mine} GROUP BY target",
+                             f"AND +action = ?{mine} GROUP BY target",
                              [*part, action, *([user_uid] if user_uid else [])]).fetchall()
     return rows
 

@@ -367,7 +367,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     assert f'name="p_{carla_uid}_columns" data-browse-columns value="name"' in page          # Nombre siempre se ve
     # Cada fila con su ↺ (a lo de serie: ancho vacío, y si se ve y dónde: data-default-pos)
     assert 'max="1200" step="1"' in page                # cualquier píxel: el explorador guarda 477, no 470
-    assert page.count("data-reset-row") == 24 and 'data-col="mtime" data-label="Modificado" data-index="3" data-default-pos="1"' in page
+    assert page.count("data-reset-row") == 26 and 'data-col="mtime" data-label="Modificado" data-index="3" data-default-pos="1"' in page
     admin_token = get_csrf(admin, "/admin/settings/appearance")
     send = lambda url, data: admin.post(url, data={"_csrf": admin_token, **data}, headers={"Accept": "application/json"})  # noqa: E731
     # Se guarda con la barra de la página, como los ajustes, y se vuelve a la misma persona

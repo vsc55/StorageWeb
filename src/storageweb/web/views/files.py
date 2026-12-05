@@ -17,9 +17,10 @@ from ...core import backends, favorites, links, preview, storage, thumbnails, tr
 from ...core import recent as recent_core
 from ...core import files as files_core
 from ...core import quota
+from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.security import PathError, safe_filename
-from ...i18n import _, format_date, ngettext
+from ...i18n import _, format_date, format_size, ngettext
 from ..context import boot_config, get_db, people_for, person, settings, vscode_link
 from ...settings.errors import UserError
 from .. import live
@@ -27,6 +28,7 @@ from ...changes import RECENT, TRASH, recent_of
 from ..downloads import send_entry, zip_response
 from ..forms import choice, date_arg, date_filter, flash_outcome, next_url, page_of, query_arg, remembered
 from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_available,
+                      require_unblocked,
                       require_write,
                       root_perms, safe_next, transfer_guard, wants_json)
 from ...clock import iso_from_ts, local_today
@@ -90,6 +92,13 @@ def _viewable(name: str) -> bool:
     return preview.kind_of(name, settings()["preview"]) is not None
 
 
+def _with_copies(root: dict, facts: dict) -> None:
+    """La columna *Copias*: cuántas veces está cada archivo (con él) en lo que ve esta persona (del índice)."""
+    counts = finder_dups.counts(get_db(), settings(), storage.available_roots(g.user, settings()), root, list(facts))
+    for rel, item in facts.items():
+        item["copies"] = counts.get(rel, 0)
+
+
 def _thumbable(name: str) -> bool:
     """Si el archivo tiene miniatura (``preview.thumbnails``, Pillow y una imagen que abre el visor)."""
     return thumbnails.can_thumb(name, settings()["preview"])
@@ -99,9 +108,9 @@ def _back(root: dict, rel: str):
     return redirect(url_for("files.browse", root=root["name"], sub=rel))
 
 
-def _file(root_name: str, sub: str, *perms: str) -> tuple[dict, str, backends.Entry]:
+def _file(root_name: str, sub: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
     """Lo que piden las vistas de un archivo: su raíz, los permisos (``download`` y los que se añadan), la ruta
-    limpia y el archivo (404 si no existe o es una carpeta)."""
+    limpia y el archivo (404 si no existe o es una carpeta; 423 si Integridad lo bloquea: ver, descargar, editar)."""
     r = _root(root_name)
     for perm in ("download", *perms):
         _require(r, perm)
@@ -109,6 +118,7 @@ def _file(root_name: str, sub: str, *perms: str) -> tuple[dict, str, backends.En
     entry = _stat(r, rel)
     if entry is None or entry.is_dir:
         abort(404)
+    require_unblocked(r, rel, analysis=analysis)
     return r, rel, entry
 
 
@@ -201,6 +211,7 @@ def browse(root, sub):
     if sort in files_core.FACT_SORTS:
         # Ordenar por quién lo subió, las descargas…: lo de toda la carpeta (las mismas cuatro consultas, por trozos)
         every = files_core.facts(get_db(), g.user, r, [e["rel"] for e in entries])
+        _with_copies(r, every)
         people_for([x for f in every.values() for x in (f["added"], f["edited"]) if x], uid="user_uid")
         entries = files_core.sort_entries(
             entries, every, sort, descending, favorites={k for root_name, k in favorite_keys if root_name == r["name"]},
@@ -211,7 +222,12 @@ def browse(root, sub):
     shown = listing["rows"]
     facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         files_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
     layout = files_core.browse_layout(g.user, settings())
+    if "copies" in layout["shown"] and every is None:
+        _with_copies(r, facts)
+    from ...core import integrity  # noqa: PLC0415
     rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
+            "blocked": integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]]),
+            "can_analyse": integrity.can_analyse(settings(), g.user),
             "columns": layout["shown"],
             "thumbable": _thumbable, "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
@@ -229,7 +245,9 @@ def browse(root, sub):
         session[LAST_FOLDER] = [r["name"], rel]
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
     vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
+    about_url = url_for("files.search_about", root=r["name"]) if finder_dups.available(settings()) else ""
     return render_template("browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
+                           about_url=about_url,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_hidden"], hidden, entries),
@@ -325,9 +343,9 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
 @bp.route("/download/<root>/<path:sub>")
 @login_required
 def download(root, sub):
-    r, rel, entry = _file(root, sub)
+    r, rel, entry = _file(root, sub, analysis=True)        # (en cuarentena: solo quien puede analizarlo)
     _audit("download", r, rel)
-    return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]))
+    return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
 
 
 # --------------------------------------------------------------------------- favoritos y recientes
@@ -352,6 +370,8 @@ def favorite_toggle():
     entry = _stat(r, rel) if rel else None
     if rel and entry is None:
         abort(404)
+    if entry is not None and not entry.is_dir:
+        require_unblocked(r, rel)              # en cuarentena (Integridad): ni a favoritos (quitarlo, por la X, sí)
     on = favorites.toggle(get_db(), g.user, r["name"], rel, True if not rel else entry.is_dir)
     _audit("favorite_added" if on else "favorite_removed", r, rel)
     if wants_json():
@@ -520,6 +540,7 @@ def rename(root, sub):
     rel = _rel(sub)
     if not rel or _stat(r, rel) is None:
         abort(404)
+    require_unblocked(r, rel, folder=True)
     parent = backends.parent_rel(rel)
     try:
         new_name = safe_filename(request.form.get("name", ""))
@@ -552,6 +573,7 @@ def delete(root, sub):
         abort(404)
     if _stat(r, rel) is None and not _is_broken_link(r, rel):
         abort(404)
+    require_unblocked(r, rel, folder=True)
     parent = backends.parent_rel(rel)
     # «Eliminar para siempre» (sin papelera): solo quien podría eliminarlo luego de ella (trash.can_skip)
     forever = request.form.get("forever") == "1"
@@ -595,7 +617,9 @@ def _transfer_perms(src: dict, dst: dict, move: bool) -> None:
 @login_required
 def transfer():
     """Mover o copiar los elementos elegidos (``items``, rutas en ``root``) a la carpeta ``dest_path`` de
-    ``dest_root``. Nunca sobrescribe; lo que no se puede, se cuenta en ``errors``."""
+    ``dest_root``. Si ya hay uno con ese nombre, ``on_conflict`` (fail —de serie: no se hace—, replace —lo de antes,
+    a la papelera; pide poder borrar en el destino—, keep —los dos, con otro nombre— o skip); lo que no se puede, se
+    cuenta en ``errors``."""
     action = request.form.get("action", "")
     if action not in ("move", "copy"):
         abort(400)
@@ -605,20 +629,51 @@ def transfer():
     dst_dir = _rel(request.form.get("dest_path", ""))
     _require_dir(dst, dst_dir)
     _transfer_perms(src, dst, move)
+    on_conflict = request.form.get("on_conflict", "fail")
+    if on_conflict not in files_core.CONFLICTS:
+        abort(400)
+    if on_conflict == "replace":
+        _require(dst, "delete")
     cfg = settings()
     done, errors = [], []
     for raw in request.form.getlist("items"):
         try:
-            new_rel = files_core.transfer_item(get_db(), cfg, g.user, src, raw, dst, dst_dir, move=move, ip=client_ip())
+            new_rel = files_core.transfer_item(get_db(), cfg, g.user, src, raw, dst, dst_dir, move=move, ip=client_ip(),
+                                               on_conflict=on_conflict, note_recent=g.get("api_token") is None)
         except files_core.FilesError as exc:
             errors.append(str(exc))
             continue
-        done.append(backends.name_of(new_rel))
+        if new_rel is not None:
+            done.append(backends.name_of(new_rel))
     if _api():
         return jsonify(done=done, errors=errors), (200 if done or not errors else 400)
     flash_outcome((ngettext("%(num)d item moved.", "%(num)d items moved.", len(done)) if move
                    else ngettext("%(num)d item copied.", "%(num)d items copied.", len(done))) if done else None, errors)
     return redirect(safe_next(request.form.get("next")))
+
+
+@bp.post("/transfer/conflicts")
+@login_required
+def transfer_conflicts():
+    """Antes de mover o copiar (``static/js/files/transfer.js``): lo que ya tiene uno con su nombre en el destino, para
+    preguntar qué hacer con cada uno, y si se puede reemplazar (borrar en el destino). JSON ``{action, root, items,
+    dest_root, dest_path}`` → ``{conflicts: [...], can_replace, where}`` (``where``: la carpeta de destino, para leerla). Los mismos permisos que la tarea."""
+    data = request.get_json(silent=True) or {}
+    action = str(data.get("action") or "")
+    if action not in ("move", "copy"):
+        abort(400)
+    src, dst = _root(str(data.get("root") or "")), _root(str(data.get("dest_root") or ""))
+    dst_dir = _rel(str(data.get("dest_path") or ""))
+    _require_dir(dst, dst_dir)
+    _transfer_perms(src, dst, action == "move")
+    items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i][:500]
+    found = files_core.conflicts(settings(), src, items, dst, dst_dir)
+    where = (dst.get("label") or dst["name"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
+    return jsonify(can_replace="delete" in _perms(dst), where=where, conflicts=[
+        {**c, "size_text": "" if c["is_dir"] else format_size(c["size"]),
+         "dst_size_text": "" if c["dst_is_dir"] else format_size(c["dst_size"]),
+         "mtime_text": storage.mtime_text(c["mtime"]) if c["mtime"] else "",
+         "dst_mtime_text": storage.mtime_text(c["dst_mtime"]) if c["dst_mtime"] else ""} for c in found])
 
 
 @bp.route("/roots")

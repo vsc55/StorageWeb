@@ -64,7 +64,9 @@ def test_move_and_copy_many(app, logged, home, tmp_path):
     # Nunca sobrescribe: el que ya está se apunta como fallido
     again = _start(client, token, action="copy", root="home", items=["b.txt"], dest_root=SHARE, dest_path="").get_json()
     assert again["done"] == 0 and again["failed"] == 1
-    assert last_audit(app, "upload")["detail"].startswith("copy:")
+    copied = last_audit(app, "copy")                  # la copia nueva, y de dónde viene
+    assert copied["target"].startswith(f"{SHARE}:/") and copied["detail"].startswith("home:/")
+    assert last_audit(app, "move")["detail"] == "home:/destino/a.txt"
 
 
 def test_the_same_permissions_as_one_by_one(make_app, tmp_path):
@@ -236,7 +238,7 @@ def test_two_people_at_once_never_mix(threaded, tmp_path):
             assert all(r["name"].startswith(name) for r in rows)
             for row in rows:
                 assert (home / TRASH_DIR / row["folder"] / row["name"]).exists()
-            audited = db.execute("SELECT username, target FROM audit_log WHERE action IN ('delete', 'rename') "
+            audited = db.execute("SELECT username, target FROM audit_log WHERE action IN ('delete', 'move') "
                                  "AND target LIKE ?", (f"home:/{name}-%",)).fetchall()
             assert len(audited) == 25 and {a["username"] for a in audited} == {name}
             # Cada uno ve solo sus dos tareas, acabadas
@@ -755,3 +757,54 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     assert "no es una zona horaria" in html and stored_settings(app)["timezone"] == "America/Mexico_City"
     page = client.get("/admin/settings/maintenance").get_data(as_text=True)
     assert "Las horas fijas van con la zona horaria America/Mexico_City" in page and "/admin/settings/general#f-timezone" in page
+
+
+def test_what_to_do_when_it_already_exists(app, logged, home, tmp_path):
+    """Si ya hay uno con ese nombre en el destino, se pregunta antes (/transfer/conflicts) y se hace lo elegido para
+    cada uno: reemplazar (el de antes, a la papelera), conservar los dos (otro nombre) u omitir."""
+    client, token = logged
+    share = tmp_path / "compartida"
+    for name in ("a.txt", "b.txt", "c.txt", "nuevo.txt"):
+        (home / name).write_text("nuevo " + name)
+    for name in ("a.txt", "b.txt", "c.txt"):
+        (share / name).write_text("viejo " + name)
+    asked = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": [
+        "a.txt", "b.txt", "c.txt", "nuevo.txt"], "dest_root": SHARE, "dest_path": ""}, headers={"X-CSRF-Token": token})
+    found = asked.get_json()
+    assert asked.status_code == 200 and found["can_replace"]
+    assert sorted(c["name"] for c in found["conflicts"]) == ["a.txt", "b.txt", "c.txt"]
+    assert not any(c["itself"] for c in found["conflicts"])
+    job = _start(client, token, action="copy", root="home", items=["a.txt", "b.txt", "c.txt", "nuevo.txt"],
+                 dest_root=SHARE, dest_path="", conflicts={"a.txt": "replace", "b.txt": "keep", "c.txt": "skip"}).get_json()
+    assert job["state"] == "done" and job["done"] == 4 and job["skipped"] == 1 and job["failed"] == 0
+    assert (share / "a.txt").read_text() == "nuevo a.txt"                    # reemplazado (el viejo, a la papelera)
+    assert (share / "b.txt").read_text() == "viejo b.txt" and (share / "b (1).txt").read_text() == "nuevo b.txt"
+    assert (share / "c.txt").read_text() == "viejo c.txt" and (share / "nuevo.txt").exists()
+    assert any(p.name == "a.txt" for p in (share / TRASH_DIR).rglob("a.txt"))
+    assert last_audit(app, "delete")["detail"] == "replaced:copy"
+    # Copiarlo en su misma carpeta choca consigo mismo: «conservar los dos» (reemplazarse no tiene sentido)
+    itself = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": ["nuevo.txt"],
+                                                      "dest_root": "home", "dest_path": ""},
+                         headers={"X-CSRF-Token": token}).get_json()["conflicts"]
+    assert itself[0]["itself"]
+    _start(client, token, action="copy", root="home", items=["nuevo.txt"], dest_root="home", dest_path="",
+           on_conflict="replace")
+    assert (home / "nuevo (1).txt").exists() and (home / "nuevo.txt").exists()
+    assert _start(client, token, action="copy", root="home", items=["a.txt"], dest_root=SHARE, dest_path="",
+                  on_conflict="otra").status_code == 400
+
+
+def test_replacing_needs_deleting_in_the_destination(make_app, tmp_path):
+    app = make_app({"permissions": {"user": {"delete": False}}})
+    client, token = signed_in(app, "ana")
+    home = tmp_path / "data" / "homes" / "ana"
+    (home / "d").mkdir(parents=True)
+    (home / "a.txt").write_text("a")
+    (home / "d" / "a.txt").write_text("viejo")
+    found = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": ["a.txt"],
+                                                     "dest_root": "home", "dest_path": "d"},
+                        headers={"X-CSRF-Token": token}).get_json()
+    assert found["can_replace"] is False
+    assert _start(client, token, action="copy", root="home", items=["a.txt"], dest_root="home", dest_path="d",
+                  conflicts={"a.txt": "replace"}).status_code == 403
+    assert (home / "d" / "a.txt").read_text() == "viejo"

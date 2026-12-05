@@ -6,14 +6,16 @@ contenido, también en la papelera, en el momento y sin índice.
 - :mod:`.content`: el texto de dentro de un archivo (texto, Office, OpenDocument y PDF con ``pypdf``).
 - :mod:`.engine`: recorrer las carpetas y la papelera.
 - :mod:`.index`: el índice en la base de datos (``storage.search_engine = "index"``) y su tarea.
+- :mod:`.duplicates`: los duplicados (la misma huella en varios sitios), las copias de un archivo y su historia.
+- :mod:`.integrity`: Integridad desde el índice (lo cambiado fuera de StorageWeb, la tarea «Verificar integridad»).
 - :mod:`.history`: el historial de búsquedas de cada persona.
 - :mod:`.runs`: las búsquedas en segundo plano de la página (resultados según aparecen, Detener).
 """
 from __future__ import annotations
 
-from . import content, engine, history, index, runs
+from . import content, duplicates, engine, history, index, integrity, runs
 from .engine import Result, content_allowed, resolve_places, search, trash_items
 from .query import KIND_LABELS, KINDS, LABELS, Query, Term, join, parse, token
 
-__all__ = ["KIND_LABELS", "KINDS", "LABELS", "Query", "Result", "Term", "content", "content_allowed", "engine",
+__all__ = ["KIND_LABELS", "KINDS", "LABELS", "Query", "Result", "Term", "content", "content_allowed", "duplicates", "engine",
            "history", "index", "join", "parse", "resolve_places", "runs", "search", "token", "trash_items"]

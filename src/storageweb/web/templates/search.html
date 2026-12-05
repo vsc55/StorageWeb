@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import empty_state with context %}
+{% from "_search_macros.html" import search_tabs, history_menu, history_again, dup_group with context %}
 {% block title %}{{ _("Search") }}{% if query.text %}: {{ query.text }}{% endif %} · {{ app_name }}{% endblock %}
 {% block content %}
 {# La página Buscar (diseño S1, con la consulta escrita de S3, el panel del resultado de S4, el panel de filtros de S2 y
@@ -20,27 +21,6 @@
   </form>
 </details>
 {%- endmacro %}
-{% macro history_list(items) -%}
-<ul class="finder-history" data-finder-history>
-  {% for h in items %}
-  <li>
-    <a href="{{ h.url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg><span class="finder-history-q">{{ h.q }}</span>
-      {% if h.match == 'any' %}<span class="finder-history-tag">{{ _("any") }}</span>{% endif %}
-      {% if h.inside %}<span class="finder-history-tag">{{ _("inside too") }}</span>{% endif %}
-      <small class="muted">{{ h.at|datetime if h.at else '' }}</small></a>
-    <form method="post" action="{{ url_for('files.search_history_forget') }}" data-finder-forget>
-      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="q" value="{{ h.q }}">
-      <input type="hidden" name="match" value="{{ h.match }}">{% if h.inside %}<input type="hidden" name="inside" value="1">{% endif %}
-      <button class="btn btn-icon btn-ghost btn-small" type="submit" title="{{ _('Remove from the history') }}" aria-label="{{ _('Remove from the history') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
-    </form>
-  </li>
-  {% endfor %}
-</ul>
-<form method="post" action="{{ url_for('files.search_history_clear') }}" class="finder-history-clear" data-finder-clear>
-  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <button class="btn btn-ghost btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Clear the history") }}</button>
-</form>
-{%- endmacro %}
 <div class="page finder-page" id="finder">
   <div class="page-head list-head">
     <div>
@@ -48,6 +28,7 @@
       <p class="muted small">{{ _("In all your folders and in the trash, by name, type, size, date or what is inside. Upper and lower case and accents do not matter.") }}</p>
     </div>
   </div>
+  {{ search_tabs(tabs) }}
 
   <div class="finder-bar">
   <form class="finder-search" method="get" action="{{ url_for('files.search') }}" role="search">
@@ -56,25 +37,25 @@
       <span class="sr-only">{{ _("What are you looking for?") }}</span>
       <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ query.text }}" autocomplete="off" spellcheck="false" {% if query.empty %}autofocus{% endif %}
-             placeholder="{{ _('Part of the name… or ext:pdf size:>1MB content:invoice') }}" aria-describedby="finder-syntax-hint">
+             placeholder="{{ _('Part of the name… or ext:pdf size:>1MB content:invoice') }}" aria-describedby="finder-syntax-hint"
+             {% if history %}role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="finder-history-menu"{% endif %}>
     </label>
+    {% if history %}{{ history_menu(history) }}{% endif %}
     <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
   </form>
     {# El panel de filtros (S2) cuenta lo encontrado: sin nada buscado, el botón está pero no se puede pulsar #}
     <button class="btn finder-toggle" type="button" data-finder-facets aria-pressed="false"{% if query.empty %} disabled title="{{ _('Search something first: the panel counts what is found by type, extension, size, date and folder.') }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"></use></svg>{{ _("Filters panel") }}</button>
-    <details class="popover finder-history-pop" data-finder-history-pop>
-      <summary class="btn"{% if not history %} aria-disabled="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("History") }}</summary>
-      <div class="popover-body finder-history-body">
-        {% if history %}{{ history_list(history) }}{% else %}<p class="muted small">{{ _("Your searches will appear here.") }}</p>{% endif %}
-      </div>
-    </details>
     <button class="btn finder-toggle" type="button" data-finder-advanced aria-expanded="{{ 'true' if query.match == 'any' else 'false' }}" aria-controls="finder-advanced"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Conditions") }}</button>
   </div>
 
   <div class="finder-chips">
     {% for c in ctx.chips %}
+    {% if c.term.key == 'duplicates' %}
+    <a class="finder-chip is-on" href="{{ c.url }}" title="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"></use></svg><b>{{ c.term.label }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
+    {% else %}
     <a class="finder-chip is-on{% if c.term.negate %} is-not{% endif %}" href="{{ c.url }}" title="{{ _('Remove this filter') }}">
       <span class="finder-chip-key">{% if c.term.negate %}{{ _("Not") }} · {% endif %}{{ c.term.label }}:</span><b>{{ c.term.shown }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
+    {% endif %}
     {% endfor %}
     {% if query.inside %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None) }}"><span class="finder-chip-key">{{ _("Content") }}:</span><b>{{ _("inside too") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
     {% if query.match == 'any' %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, inside=b.inside or None) }}"><span class="finder-chip-key">{{ _("Match") }}:</span><b>{{ _("any") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
@@ -129,7 +110,13 @@
       </form>
     </details>
     <span class="finder-chips-spacer"></span>
-    {% if ctx.chips %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Clear") }}</a>{% endif %}
+    {% if dups %}
+    <span class="muted small">{{ _("Group") }}</span>
+    <span class="segmented dup-group-by" role="group" aria-label="{{ _('Group') }}">
+      <a class="segment{% if not dups.by_folder %} active{% endif %}" href="{{ dups.group_url.file }}"{% if not dups.by_folder %} aria-current="true"{% endif %}>{{ _("By file") }}</a>
+      <a class="segment{% if dups.by_folder %} active{% endif %}" href="{{ dups.group_url.folder }}"{% if dups.by_folder %} aria-current="true"{% endif %}>{{ _("By folder") }}</a></span>
+    {% endif %}
+    {% if ctx.chips and not dups %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Clear") }}</a>{% endif %}
   </div>
 
   {% for text in query.problems %}<p class="notice is-warn small" role="status">{{ text }}</p>{% endfor %}
@@ -162,13 +149,33 @@
     </div>
   </form>
 
-  {% if query.empty %}
-  {% if history %}
-  <section class="finder-recent card" data-finder-recent>
-    <h2>{{ _("Your recent searches") }}</h2>
-    {{ history_list(history) }}
-  </section>
+  {% if dups %}
+  {# «duplicados:» (H1): los grupos de copias idénticas que cumplen el resto de la consulta #}
+  {% if not dups.available %}
+  <p class="notice is-warn small" role="status">{{ _("Duplicates need the search index: an administrator can turn it on in System → Finder.") }}</p>
+  {% elif not dups.groups %}
+  {{ empty_state('search', _("No duplicates."), _("No file of yours that meets this search has an identical copy in another place."), compact=True) }}
+  {% else %}
+  {% set sm = dups.summary %}
+  <div class="dup-summary" role="status">
+    <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+    <span>{{ _("<b>%(files)s files</b> with identical copies in <b>%(places)s places</b>: they take <b>%(size)s</b> more.", files=sm.groups_text, places=sm.copies_text, size=sm.extra_text) }}</span>
+    <small class="muted">{{ _("Equal by their content (SHA-256 fingerprint), not by the name") }}</small>
+  </div>
+  <div class="dup-list">
+    {% if dups.by_folder %}
+    {% for folder in dups.folders %}
+    <section class="dup-folder"><h2 class="dup-folder-head"><svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>{{ folder.label }}</h2>
+      {% for gv in folder.groups %}{{ dup_group(gv, open=False) }}{% endfor %}</section>
+    {% endfor %}
+    {% else %}
+    {% for gv in dups.groups %}{{ dup_group(gv, open=loop.index <= 5) }}{% endfor %}
+    {% endif %}
+    {% if dups.more %}<p class="muted small">{{ ngettext("%(num)d more group", "%(num)d more groups", dups.more) }} · <a href="{{ url_for('files.search_duplicates') }}">{{ _("See more") }}</a></p>{% endif %}
+  </div>
   {% endif %}
+  {% elif query.empty %}
+  {% if history %}{{ history_again(history) }}{% endif %}
   {# Sin nada que buscar: cómo se escribe una consulta, con ejemplos que se pueden pulsar #}
   <section class="finder-help card" id="finder-syntax-hint">
     <h2>{{ _("How to search") }}</h2>
@@ -181,7 +188,8 @@
         ('modificado:', _("less or more than some time ago, or a date"), 'modificado:<7d'),
         ('en:', _("a folder (and what is inside)"), 'en:"' ~ (ctx.places[0].label if ctx.places else '') ~ '"'),
         ('contenido:', _("text inside the file"), 'contenido:"orden de compra"'),
-        ('papelera:', _("yes (default), no or only"), 'papelera:solo')] %}
+        ('papelera:', _("yes (default), no or only"), 'papelera:solo'),
+        ('duplicados:', _("files with identical copies in other places (with the index)"), 'duplicados:')] %}
       <div><dt><code>{{ code }}</code></dt><dd>{{ text }} <a href="{{ url_for('files.search', q=example) }}"><code>{{ example }}</code></a></dd></div>
       {% endfor %}
     </dl>
@@ -207,4 +215,5 @@
   <script type="application/json" id="finder-config">{{ ctx.js|tojson }}</script>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/files/finder.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/files/finder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/files/duplicates.js') }}"></script>{% endblock %}

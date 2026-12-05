@@ -381,7 +381,8 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   await page.waitFor(`!!${modal}`);
   // Al acabar: el titular, lo revisado y el informe con cada cifra; la tabla se pone al día
   await page.waitFor(`!!${modal} && !${modal}.classList.contains('is-running')`, 15000);
-  assert.match(await page.evaluate(`${modal}.querySelector('.jm-banner').textContent`), /Elementos revisados: \d+ · Papeleras: \d+/);
+  // Las cifras de solo información, una por fila (no en un párrafo debajo del titular)
+  assert.match(await page.evaluate(`${modal}.querySelector('.jm-info').textContent`), /Elementos revisados\s*\d+\s*Papeleras\s*\d+/);
   assert.match(await page.evaluate(`${modal}.querySelector('.jm-figures').textContent`), /Huérfanos recuperados/);
   assert.match(await page.evaluate(`${modal}.querySelector('.jm-time').textContent`), /^Tardó \d+ s$/);
   // Solo cambia la fila de la tarea (la última vez y lo que encontró): el resto de la tabla sigue igual

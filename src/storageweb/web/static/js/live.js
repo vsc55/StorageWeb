@@ -28,7 +28,8 @@
     if (dragging) return "arrastrando";
     if (document.querySelector("dialog[open]")) return "una ventana abierta";
     if (SW.pageDirty && SW.pageDirty()) return "subiendo o con cambios sin guardar";
-    if (main.querySelector("table.files tbody input[type=checkbox]:checked, tr.is-selected")) return "elementos elegidos";
+    if (main.querySelector("table.files tbody input[type=checkbox]:checked, tr.is-selected, input.bulk-check:checked")) return "elementos elegidos";
+    if (main.querySelector("details.popover[open]")) return "un desplegable abierto";
     var active = document.activeElement;
     if (active && main.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return "escribiendo";
     var typed = Array.prototype.some.call(main.querySelectorAll("input[type=search], input[type=text]"), function (i) {

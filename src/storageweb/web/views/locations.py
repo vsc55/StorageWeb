@@ -13,7 +13,7 @@ from ...clock import iso_from_ts
 from ...core import backends, locations as core
 from ...core.locations import explorer, modes as location_modes, space as location_space
 from ...core.security import PathError
-from ...i18n import _, _l, duration_since, format_duration, ngettext
+from ...i18n import _, _l, duration_since, format_duration, format_size, ngettext
 from ..context import get_db, maintenance_state, runtime, settings
 from ..forms import remembered
 from ..guards import admin_required, audit_event, wants_json
@@ -61,8 +61,13 @@ def _render(loc: dict, original: str | None, status: int = 200, error: str | Non
     schema = core.schema(loc["type"])
     has_secret = {name: bool(stored and stored.get(name)) for name in schema.secrets}
     uses = core.uses(settings(), original) if original else []
+    cost = None
+    if original:
+        from ...core.finder import duplicates  # noqa: PLC0415
+        cost = duplicates.location_cost(get_db(), settings(), original)
     return render_template("admin/locations/edit.html", loc=loc, schema=schema, original=original, title=title,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
+                           search_cost={**cost, "bytes_text": format_size(cost["bytes"])} if cost else None,
                            where=core.describe(loc) if original else "",
                            **(_status(stored) if stored else {"space": location_space.view(loc, None)}),
                            has_secret=has_secret, **_lock_context(stored)), status

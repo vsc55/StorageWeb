@@ -17,7 +17,7 @@ from ...core import backends, markdown, preview, quota, storage, thumbnails
 from ...i18n import _, format_size
 from ..context import settings
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import login_required, transfer_guard
+from ..guards import login_required, safe_next, transfer_guard
 from .files import _audit, _file, _perms, bp
 
 _reason = backends.error_text
@@ -166,11 +166,13 @@ def view(root, sub):
     options = settings()["preview"]
     name = backends.name_of(rel)
     kind = preview.kind_of(name, options)
+    back, read_only = _back(), request.args.get("ro") == "1"
+    stay = _stay(back, read_only)
     if kind is None:     # visor desactivado, extensión fuera de la lista o bloqueada: se descarga
         return redirect(url_for("files.download", root=root, sub=rel))
     if kind not in preview.TEXT_KINDS:
         # Imagen, PDF, vídeo o audio: la página solo los pone en su sitio; el contenido lo sirve files.inline
-        previous, following = _neighbours(r, rel, options)
+        previous, following = _neighbours(r, rel, options) if not back else (None, None)
         return render_template(
             "view.html", root=r, rel=rel, name=name, parent=backends.parent_rel(rel),
             crumbs=storage.breadcrumbs(backends.parent_rel(rel)), kind=kind, media=kind,
@@ -178,17 +180,33 @@ def view(root, sub):
             mtime=storage.mtime_text(entry.mtime),
             content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
-            inline_url=url_for("files.inline", root=r["name"], sub=rel))
+            inline_url=url_for("files.inline", root=r["name"], sub=rel), back=back, stay=stay)
     source = kind != "markdown" or request.args.get("source") == "1"
     content = _read_text(r, rel, entry, options["max_mb"] * 1024 * 1024)
     window = None
+    scroll_end = False
+    first_line = 1
     if content.reason == "too_large" and kind != "markdown":
-        # Texto grande (un log): se ve por trozos, de entrada el final; el Markdown necesita el documento entero
+        # Texto grande: se ve por trozos. Un registro, de entrada por el final (lo último es lo que interesa); lo demás
+        # (código, traducciones…), por el principio. ``?from=end`` (el botón Final) va al final, y solo entonces se baja
+        # hasta la última línea; el Markdown necesita el documento entero
+        asked = request.args.get("from", "")
+        to_end = asked == "end" or (not asked and preview.is_log(name))
+        start = None if to_end else (int(asked) if asked.isdigit() else 0)
+        scroll_end = to_end
+        limit = options["max_mb"] * 1024 * 1024
+        before = request.args.get("before", "")
+        if before.isdigit() and 0 < int(before) <= entry.size:
+            # La parte que acaba justo donde empieza lo que el visor ya tiene (viewer.js, al subir)
+            start = max(0, int(before) - limit)
+            limit = int(before) - start
         try:
-            window = preview.read_window(r["backend"], rel, entry.size, request.args.get("from", type=int),
-                                         limit=options["max_mb"] * 1024 * 1024)
-        except backends.BackendError as exc:
-            abort(502, description=exc.message)
+            window = preview.read_window(r["backend"], rel, entry.size, start, limit=limit)
+            first_line = preview.line_at(r["backend"], rel, window.start)
+        except (backends.BackendError, OSError) as exc:
+            abort(502, description=getattr(exc, "message", None) or _reason(exc))
+        if request.args.get("part") == "1":
+            return _part(window, name, first_line)
         content = preview.Content(text=window.text, encoding=window.encoding, reason=window.reason)
     rendered = None
     if content.text is not None:
@@ -200,17 +218,14 @@ def view(root, sub):
                 current_app.logger.exception("Could not render %s:/%s as Markdown", r["name"], rel)
                 source = True
     parent = backends.parent_rel(rel)
-    previous, following = _neighbours(r, rel, options)
+    previous, following = _neighbours(r, rel, options) if not back else (None, None)
     is_log = preview.extension(name) in preview.LOG
     # Colores del código (highlight.js en el navegador): no en los logs (tienen los suyos), ni por partes, ni en
     # archivos grandes (colorear varios MB bloquea la página un buen rato)
     lang = (preview.language_of(name) if options["highlight"] and source and window is None and not is_log
             and entry.size <= preview.HIGHLIGHT_MAX_BYTES else "")
     lines = content.lines if source else []
-    # Las líneas, ya escapadas, en Python: un bucle de la plantilla por línea es varias veces más lento
-    lines_html = Markup("".join(
-        f'<li class="lvl-{level}">{escape(line)}</li>' if (level := preview.log_level(line) if is_log else "")
-        else f"<li>{escape(line)}</li>" for line in lines))
+    lines_html = _lines_html(lines, is_log)
     return render_template(
         "view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
         ext=preview.extension(name), size=format_size(entry.size),
@@ -222,9 +237,61 @@ def view(root, sub):
         lang=lang, lang_label=_lang_label(name),
         highlight_md=bool(rendered and options["highlight"] and 'class="language-' in rendered.html),
         extra_languages=sorted(preview.EXTRA_LANGUAGES), needs_extra=lang in preview.EXTRA_LANGUAGES,
-        previous=previous, following=following, max_mb=options["max_mb"], window=window,
-        window_step=options["max_mb"] * 1024 * 1024,
-        can_edit=window is None and _editable(content) and "edit" in _perms(r))
+        previous=previous, following=following, max_mb=options["max_mb"], window=window, scroll_end=scroll_end,
+        window_step=options["max_mb"] * 1024 * 1024, first_line=first_line if window else 1,
+        window_label=_window_label(window.start, window.end, window.size) if window else "",
+        loaded_max=preview.LOADED_MAX,
+        can_edit=not read_only and window is None and _editable(content) and "edit" in _perms(r), back=back,
+        stay=stay)
+
+
+def view_url(root_name: str, rel: str, *, back: str | None = None, read_only: bool = False) -> str:
+    """El enlace al visor desde otra página: ``back`` = a dónde vuelve su botón de la izquierda (esa página, con su
+    consulta; sin él, la carpeta del archivo) y ``read_only`` = solo ver, sin *Editar* (p. ej. desde Buscar →
+    Duplicados). Es un modo de la página, no un permiso: el editor sigue su propio permiso ``edit``."""
+    return url_for("files.view", root=root_name, sub=rel, back=back or None, ro=1 if read_only else None)
+
+
+def _stay(back: str, read_only: bool) -> dict:
+    """Lo que el visor conserva al pasar de una parte a otra o entre Vista y Código: de dónde se vino y el modo."""
+    return {k: v for k, v in (("back", back), ("ro", "1" if read_only else "")) if v}
+
+
+def _back() -> str:
+    """A dónde vuelve el botón de la izquierda si se llegó desde otra página que no es la carpeta (``?back=``, p. ej.
+    Buscar → Duplicados): solo una ruta del propio sitio. Entonces no hay anterior/siguiente: se ve este archivo."""
+    back = request.args.get("back", "")
+    return back if back and safe_next(back) == back else ""
+
+
+def _lines_html(lines: list[str], is_log: bool) -> Markup:
+    """Las líneas, ya escapadas, en Python (un bucle de la plantilla por línea es varias veces más lento); las de un
+    registro, con su nivel (avisos y errores en color)."""
+    return Markup("".join(
+        f'<li class="lvl-{level}">{escape(line)}</li>' if (level := preview.log_level(line) if is_log else "")
+        else f"<li>{escape(line)}</li>" for line in lines))
+
+
+def _window_label(start: int, end: int, size: int) -> str:
+    if start <= 0 and end >= size:
+        return _("Large file: you see all of it (%(size)s).", size=format_size(size))
+    return _("Large file: you see a part of it, from %(start)s to %(end)s of %(size)s.",
+             start=format_size(start), end=format_size(end), size=format_size(size))
+
+
+def _part(window: preview.Window, name: str, first_line: int | None):
+    """Una parte sola (``?part=1``), para que el visor la añada al bajar o al subir (viewer.js): sus líneas en HTML,
+    dónde empieza y acaba, el número de su primera línea y el texto del rango que se verá con ella (``seen=S-E``: lo
+    que la página ya tiene). No cuenta otra vez en la auditoría: es el mismo archivo que la página ya abrió."""
+    if window.text is None:
+        abort(415)
+    seen = request.args.get("seen", "").split("-")
+    start, end = window.start, window.end
+    if len(seen) == 2 and all(x.isdigit() for x in seen):
+        start, end = min(start, int(seen[0])), max(end, int(seen[1]))
+    return {"html": str(_lines_html(window.lines, preview.extension(name) in preview.LOG)),
+            "start": window.start, "end": window.end, "size": window.size, "line": first_line,
+            "label": _window_label(start, end, window.size)}
 
 
 def _editable(content: preview.Content) -> bool:

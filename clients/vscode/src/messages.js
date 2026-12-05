@@ -9,7 +9,8 @@
  *   `mfa_requires_token`, `throttled`; sin código, usuario o token rechazados.
  * - 403: `ip_banned`, `read_only`, `token_read_only`, `no_permission`, `same_path` (mover o copiar sobre sí mismo).
  * - 503: `maintenance` (restaurando una copia: pasajero), `location_maintenance` (el almacenamiento de esa carpeta,
- *   en mantenimiento: también pasajero). 413: `too_large`.
+ *   en mantenimiento: también pasajero). 413: `too_large`. 423: `integrity_blocked` (Seguridad → Integridad: cambiado
+ *   fuera de StorageWeb o dañado, bloqueado hasta que un administrador lo libere).
  * - Estado 0: sin red, o `interrupted` (una descarga cortada a medias).
  *
  * Lo usan los avisos de la sincronización (extension.js), los paneles (views.js) y los archivos `storageweb://`
@@ -81,6 +82,7 @@ function reasonText(code, status) {
     case "ip_banned": return t("The server has blocked the IP address of this computer: ask an administrator.");
     case "maintenance": return t("The server is in maintenance (restoring a backup): try again in a moment.");
     case "location_maintenance": return t("The storage of this folder is under maintenance: try again later.");
+    case "integrity_blocked": return t("The file was changed outside StorageWeb or no longer matches its fingerprint: it is blocked until an administrator reviews it.");
     case "too_large": return t("The file is larger than the server allows.");
     case "same_path": return t("A file or folder cannot be moved or copied onto itself, inside itself or onto the folder that contains it (on the server, a name that only changes in upper or lower case is the same).");
     case "interrupted": return t("The transfer was interrupted before it finished: nothing was saved. Try again.");

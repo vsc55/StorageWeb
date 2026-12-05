@@ -1,0 +1,59 @@
+{# Lo que el panel de detalles del explorador cuenta de un archivo (diseño H3; files.search_about, lo pide
+   static/js/files/about.js al elegir uno): sus copias idénticas, su historia y su huella. Vacío si no hay nada #}
+{% set labels = {'renamed': _("Renamed"), 'moved': _("Moved"), 'copied': _("Copied"), 'upload': _("Uploaded"), 'edit': _("Edited"), 'mkdir': _("Created")} %}
+{% set icons = {'renamed': 'rename', 'moved': 'arrow-right', 'copied': 'copy', 'upload': 'upload', 'edit': 'doc', 'mkdir': 'folder'} %}
+{% macro folder_of(rel) -%}{{ place }}{% if '/' in rel %} / {{ rel.rsplit('/', 1)[0].replace('/', ' / ') }}{% endif %}{%- endmacro %}
+{% if others or events or fingerprint or compute_url %}
+<div class="file-about">
+  {% if others %}
+  {# Plegadas de serie, como la historia: la cabecera ya dice cuántas y cuánto ocupan de más #}
+  <details class="file-about-part file-about-fold">
+    <summary><svg class="icon icon-sm file-about-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><b>{{ _("Identical copies") }}</b>
+      <span class="chip dup-chip is-extra">{{ ngettext("%(num)d more", "%(num)d more", others|length) }} · {{ extra }}</span></summary>
+    <ul class="file-about-copies">
+      {% for c in others %}
+      <li><span class="dup-where"><svg class="icon icon-sm {{ 'dup-cloud' if c.remote else 'folder-icon' }}" aria-hidden="true"><use href="#i-{{ 'cloud' if c.remote else 'folder' }}"></use></svg><span>{{ c.where }}</span></span><a href="{{ c.url }}">{{ _("Go") }}</a></li>
+      {% endfor %}
+    </ul>
+    <a class="small" href="{{ dups_url }}">{{ _("See in Duplicates") }}</a>
+  </details>
+  {% endif %}
+  {% if events %}
+  {# Plegada de serie: ahorra sitio en el panel #}
+  <details class="file-about-part file-about-fold">
+    <summary><svg class="icon icon-sm file-about-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><b>{{ _("Its history") }}</b> <span class="muted small">{{ events|length }}</span></summary>
+    {% if follows_id %}<small class="muted">{{ _("Followed by its id on the disk: the index does not read it again when it is moved or renamed") }}</small>{% endif %}
+    <ul class="file-about-history">
+      {% for e in events %}
+      <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icons[e.kind] }}"></use></svg>
+        <span><b>{{ labels[e.kind] }}</b>
+          {% if e.kind == 'renamed' %}<span class="muted">{{ _("from «%(name)s»", name=e.rel_from.rsplit('/', 1)[-1]) }}</span>
+          {% elif e.kind == 'copied' %}<span class="muted" title="{{ e.from_root }}:/{{ e.rel_from }}">{{ _("from «%(name)s»", name=e.rel_from.rsplit('/', 1)[-1]) }}</span>
+          {% elif e.kind == 'moved' %}<span class="muted">{{ _("from %(folder)s", folder=folder_of(e.rel_from)) }}</span>
+          {% elif e.kind == 'upload' %}<span class="muted">{{ _("to %(folder)s", folder=folder_of(e.rel_to)) }}</span>{% endif %}
+          <br><small class="muted">{{ e.ts|datetime }} · {% if e.username %}{{ (person(e.username, uid=e.user_uid) or {}).name or e.username }}{% else %}{{ _("outside StorageWeb") }}{% endif %}</small></span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% if not fingerprint and compute_url %}
+  {# Sin huella todavía (grande o de una ubicación externa): calcularla ahora; about.js la pide sin recargar #}
+  <form class="file-about-part file-about-hash" method="post" action="{{ compute_url }}" data-fingerprint>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="root" value="{{ root_name }}">
+    <input type="hidden" name="path" value="{{ rel }}">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>
+    <span>{{ _("No fingerprint yet") }}{% if remote %} <small class="muted">({{ _("computing it means downloading it") }})</small>{% endif %}</span>
+    <button type="submit" class="btn btn-ghost btn-small">{{ _("Compute the fingerprint") }}</button>
+  </form>
+  {% endif %}
+  {% if fingerprint %}
+  {# Entera: sirve para comprobar que una descarga llegó igual (sha256sum, Get-FileHash) #}
+  <div class="file-about-part file-about-hash">
+    <div class="file-about-hash-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>
+      <span>{{ _("Fingerprint %(kind)s", kind=fingerprint.label) }}</span>
+      <button type="button" class="btn btn-ghost btn-small js-copy" data-copy="#file-about-hash-full">{{ _("Copy") }}</button></div>
+    <code id="file-about-hash-full" class="file-about-hash-value">{{ fingerprint.value }}</code>
+  </div>
+  {% endif %}
+</div>
+{% endif %}

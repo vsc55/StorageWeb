@@ -2,7 +2,7 @@
 
 *Sistema → Buscador* decide cómo busca la página [Buscar](../../uso/buscar.md) de cada persona.
 
-Arriba, el estado del índice a todo el ancho; debajo, en tres tarjetas, el motor, lo de dentro de los archivos y los límites.
+Arriba, el estado del índice a todo el ancho; debajo, las huellas y los duplicados y, en tres tarjetas, el motor, lo de dentro de los archivos y los límites.
 
 ## Motor
 
@@ -36,6 +36,28 @@ El estado del índice: el **% indexado** (las carpetas ya miradas y, donde se gu
 - **Actualizar ahora** pasa la tarea entera, en segundo plano (la ventana de progreso de siempre).
 - **Vaciar** lo borra (pide confirmación; auditoría `search_index_cleared`), en segundo plano y por tandas, con su % en la ventana de progreso de siempre (se puede cancelar: queda a medio vaciar). Mientras, la tarea no arranca, ni desde aquí ni desde *Mantenimiento*; y con la tarea en marcha no se puede vaciar. No se pierde nada: se vuelve a rellenar poco a poco y, mientras, se busca en el momento.
 
+Con el motor *Con un índice* este bloque se pone al día solo, sin recargar la página: cada 2 segundos mientras la tarea trabaja y cada 15 cuando está parada (solo con la pestaña a la vista). Con él se renuevan también las cifras de *Huellas y duplicados* y la tabla *Lo que da cada carpeta*; los ajustes no se tocan, así que no se pierde lo que se esté escribiendo.
+
+## Huellas y duplicados
+
+Con el índice, cada archivo guarda además lo que su almacenamiento da **gratis al listar** (sin peticiones de más) y, si hace falta, su **huella** (el SHA-256 de su contenido). Con ellas la pestaña [Duplicados](../../uso/buscar.md#duplicados) de *Buscar* encuentra lo repetido, y el índice reconoce lo **movido o renombrado** sin volver a leerlo.
+
+- **Con huella**: de lo que podría estar repetido (lo que comparte tamaño con otro), cuánto la tiene ya.
+- **Duplicados**: los grupos de copias idénticas de todo lo indexado y lo que ocupan de más.
+- **Movidos sin releer**: lo movido o renombrado que el índice reconoció los últimos 7 días.
+
+**Lo que da cada carpeta**: por cada carpeta compartida, personal o de una ubicación, su **marca de cambio** (el *ETag* de S3, Azure y WebDAV, o solo la fecha y el tamaño), si tiene un **id** que sobrevive a mover o renombrar (el disco del servidor, SMB, FTP si da `unique`, Nextcloud/ownCloud), si da una **huella propia** (el MD5 de S3 o Azure, la de Nextcloud) y cuánto tiene ya **huella nuestra**. Con id, un archivo movido o renombrado se reconoce al momento; sin él, por su tamaño, fecha y marca (y su nombre o su carpeta); si no cuadra, se vuelve a leer. Lo que deja de estar se guarda 48 horas por si aparece en otro sitio.
+
+La tarjeta **Huellas**:
+
+- **Calcular huellas** (`storage.search_hashes`, encendido de serie): la tarea calcula y **guarda en el índice** la huella de cada archivo, y la vuelve a calcular cuando cambia (otro tamaño, otra fecha u otra marca de cambio). Primero lo que podría estar repetido (lo que comparte tamaño con otro: la de sus primeros 64 KB y, si coincide con la de otro, la del archivo entero) y después todo lo demás. En el disco del servidor, todos: el panel de detalles del explorador enseña la huella para comprobar una descarga (si aún no la tiene, la calcula al elegir el archivo, hasta 64 MB; más grande, con *Calcular la huella*). En una ubicación externa, solo en *Dentro y huella* y solo lo que podría estar repetido, porque calcularla es descargar el archivo; en el panel, *Calcular la huella* lo hace con uno.
+- **Aprovechar la del servicio** (`storage.search_service_hashes`, encendido de serie): el MD5 que da S3 (su ETag, si se subió de una vez) o Azure, y la suma que guarda Nextcloud u ownCloud, sin descargar nada. Solo se compara con otras de su mismo tipo.
+- **Tamaño mínimo** (`storage.search_hash_min_mb`, 0 de serie: todos): lo más pequeño no se mira. Los archivos vacíos no cuentan nunca.
+
+Al abrir *Duplicados* (o el panel de detalles de un archivo) se ponen al día antes las carpetas cambiadas por StorageWeb y, durante un par de segundos, las huellas pendientes del disco del servidor: una copia recién hecha sale enseguida. Lo de las ubicaciones externas, en la vuelta siguiente de la tarea.
+
+La tarea dice en su resultado cuántos movidos reconoció y cuántas huellas calculó.
+
 ## Ubicaciones externas
 
-En cada [ubicación externa](ubicaciones.md) se elige **Qué mira la búsqueda** (`storage.locations[].search`): **Nada** (`off`: sus carpetas no salen nunca en una búsqueda), **Solo nombres** (`names`, de serie: nombre, tamaño y fecha, que es solo listar) o **También lo de dentro** (`content`: lee los archivos, que es descargarlos: tráfico y, en S3 o Azure, coste). Vale igual con los dos motores; *Detalles* del índice lo enseña con el enlace a su ficha. En el disco del servidor se busca siempre también dentro (si está encendido *Buscar también dentro de los archivos*).
+En cada [ubicación externa](ubicaciones.md) se elige **Qué mira la búsqueda** (`storage.locations[].search`): **Nada** (`off`: sus carpetas no salen nunca en una búsqueda), **Solo nombres** (`names`, de serie: nombre, tamaño y fecha, que es solo listar), **También lo de dentro** (`content`: lee los archivos, que es descargarlos: tráfico y, en S3 o Azure, coste) o **Dentro y huella** (`hash`: además, la huella de lo que comparte tamaño con otro, para los duplicados). Vale igual con los dos motores; *Detalles* del índice lo enseña con el enlace a su ficha. En el disco del servidor se busca siempre también dentro (si está encendido *Buscar también dentro de los archivos*).

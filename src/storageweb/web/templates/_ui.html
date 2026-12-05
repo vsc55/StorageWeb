@@ -45,6 +45,11 @@
 {%- endmacro %}
 
 {# A dónde lleva una entrada: la carpeta, el visor si lo abre (viewable, del contexto de la vista) o la descarga #}
+{# El candado de un archivo en cuarentena (Integridad): en el explorador y en los resultados de Buscar #}
+{% macro blocked_mark() -%}
+<span class="mark mark-blocked" title="{{ _('Blocked by Integrity: it changed outside StorageWeb or no longer matches. An administrator has to release it.') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg><span class="sr-only">{{ _("Blocked by Integrity") }}</span></span>
+{%- endmacro %}
+
 {% macro entry_href(root, rel, name, is_dir=False) -%}
 {{ url_for('files.browse', root=root, sub=rel) if is_dir else url_for('files.view' if viewable(name) else 'files.download', root=root, sub=rel) }}
 {%- endmacro %}

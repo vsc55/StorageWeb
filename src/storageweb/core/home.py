@@ -47,7 +47,7 @@ WIDGETS = {w.key: w for w in (
 # Las de serie: «Novedades» solo si entra en alguna compartida (si no, «Recientes»)
 DEFAULT = ("account", "dev", "space", "shares", "links", "news", "fav")
 VSCODE = "Visual Studio Code"       # core/connect.CLIENTS: los tokens de la extensión se llaman así («… (equipo)»)
-NEWS_ACTIONS = ("upload", "edit", "mkdir", "rename", "delete")
+NEWS_ACTIONS = ("upload", "copy", "edit", "mkdir", "rename", "move", "delete")
 NEWS_DAYS = 7
 SOON_DAYS = 3                       # un enlace que caduca antes avisa
 

@@ -183,7 +183,7 @@
           {% else %}
           <span class="home-news-text"><span class="home-av" aria-hidden="true">{{ e.who|initials }}</span>
             <span><strong title="{{ e.who.title }}">{{ e.who.name }}</strong>
-            {% if e.kind == 'upload' %}{{ _("uploaded") }}{% elif e.kind == 'edit' %}{{ _("changed") }}{% elif e.kind == 'mkdir' %}{{ _("created the folder") }}{% elif e.kind == 'rename' %}{{ _("renamed or moved") }}{% else %}{{ _("deleted") }}{% endif %}
+            {% if e.kind == 'upload' %}{{ _("uploaded") }}{% elif e.kind == 'edit' %}{{ _("changed") }}{% elif e.kind == 'mkdir' %}{{ _("created the folder") }}{% elif e.kind == 'copy' %}{{ _("copied") }}{% elif e.kind == 'move' %}{{ _("moved") }}{% elif e.kind == 'rename' %}{{ _("renamed") }}{% else %}{{ _("deleted") }}{% endif %}
             {% if e.gone %}<span>{{ e.root_label }} / {{ e.rel }}</span>
             {% else %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>
           {% endif %}

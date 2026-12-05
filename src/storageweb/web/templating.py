@@ -56,6 +56,7 @@ def _brand() -> dict:
     # La versión va en las URL (se cachean una hora): cambia con el color y con cada imagen subida
     version = color + "".join(f"{p.name}{int(p.stat().st_mtime)}" for p in found.values() if p)
     return {"color": color, "logo": bool(found["logo"]), "login_image": bool(found["login_image"]),
+            "share_image": bool(found["share_image"]),
             "login_art": branding.pick_login_art(cfg["branding"]["login_art"]),
             "version": version or "0"}
 
@@ -67,6 +68,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.filters["datetime"] = i18n.format_datetime
     app.jinja_env.filters["date"] = i18n.format_date
     app.jinja_env.filters["filesize"] = i18n.format_size
+    app.jinja_env.filters["number"] = i18n.format_number      # 12.345 (los miles, según el idioma)
     app.jinja_env.filters["duration"] = i18n.format_duration
     app.jinja_env.filters["ago"] = i18n.duration_since      # cuánto hace de una fecha guardada: «2 horas»
     app.jinja_env.filters["datetime_input"] = i18n.datetime_input

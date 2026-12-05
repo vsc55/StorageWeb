@@ -25,7 +25,7 @@ DEFAULT_VIEW = "zones"
 PERIODS = (7, 30)                   # días de la vista Tendencias
 STATE_KEY = location_space.STATE_KEY  # en maintenance_state: lo que anotó la tarea (discos, ubicaciones, historia)
 HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
-FILE_ACTIONS = ("upload", "download", "delete", "rename", "mkdir", "edit")
+FILE_ACTIONS = ("upload", "copy", "download", "delete", "rename", "move", "mkdir", "edit")
 WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se pinta como aviso
 
 
@@ -248,7 +248,9 @@ SENTENCES = {
     "upload": _l("uploaded %(target)s"),
     "download": _l("downloaded %(target)s"),
     "delete": _l("deleted %(target)s"),
-    "rename": _l("renamed or moved %(target)s"),
+    "rename": _l("renamed %(target)s"),
+    "move": _l("moved %(target)s"),
+    "copy": _l("copied into %(target)s"),
     "mkdir": _l("created the folder %(target)s"),
     "edit": _l("edited %(target)s"),
     "link_created": _l("shared %(target)s with a link"),

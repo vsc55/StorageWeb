@@ -1,0 +1,409 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "_forms.html" import form_button with context %}
+{% from "_ui.html" import empty_state with context %}
+{% from "_pager.html" import pager with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% block section %}
+{# Seguridad → Integridad (web/views/settings/integrity.py): el aviso crítico de un cambio masivo arriba (diseño I4) y
+   tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Evolución (lo cambiado
+   fuera y lo comprobado, por día) y Ajustes (I5). Las acciones van por formularios de fuera (no se anidan con el de
+   los ajustes) y responden sin recargar (data-quiet) #}
+{% set ig = integ %}
+{% set f = ig.filters %}
+{% macro accept_form(id, label, root='', kind='') -%}
+<form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+  {% if root %}<input type="hidden" name="root" value="{{ root }}">{% endif %}
+  {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+  <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ label }}</button>
+</form>
+{%- endmacro %}
+{# Una acción sobre una carpeta ya elegida (la vista Carpetas): «Aceptar esta carpeta» y la de arriba (liberar: todo lo
+   de dentro) y «Poner en revisión» (todo lo de dentro, bloqueado hasta aceptarlo) #}
+{% macro folder_button(action, place, path, label, icon, confirm, primary=False) -%}
+<form method="post" action="{{ action }}" class="inline js-confirm" data-confirm="{{ confirm }}"
+      data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="place" value="{{ place }}"><input type="hidden" name="path" value="{{ path }}">
+  <button class="btn btn-small{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{# Una de las acciones del menú «Carpeta ▾» (diseño O4): una fila con lo que hace que, al abrirla, enseña su formulario
+   con la carpeta (el sitio: las personales se llaman todas «home») y la ruta; Examinar mira en la carpeta elegida
+   (admin/integrity.js). Una abierta a la vez (details name) #}
+{% macro folder_action(places, action, icon, title, sub, submit, confirm) -%}
+<details class="integrity-folder-action" name="integrity-folder-action">
+  <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
+    <span><b>{{ title }}</b><small class="muted">{{ sub }}</small></span></summary>
+  <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}"
+        data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="root" value="{{ places[0].root }}">
+    <label>{{ _("Folder") }}
+      <select name="place">{% for p in places %}<option value="{{ p.place }}" data-root="{{ p.root }}" data-browse="{{ p.browse }}">{{ p.label }}</option>{% endfor %}</select></label>
+    <label>{{ _("Path") }}
+      <input type="text" name="path" class="mono" placeholder="{{ _('Folder/Subfolder (empty = the whole folder)') }}"
+             autocomplete="off" spellcheck="false" data-root-from="input[name=root]" data-browse="{{ places[0].browse }}"
+             data-pick-title="{{ title }}"></label>
+    <button class="btn btn-primary btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ submit }}</button>
+  </form>
+</details>
+{%- endmacro %}
+
+<div id="integrity-body" data-jobs-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+{#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js; a medias
+    de algo (casos elegidos, la ventanita abierta), avisa con «Actualizar» #}
+{% include "_live.html" %}
+{% if not ig.active %}
+<p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
+  <a href="{{ url_for('settings.section', name='search') }}">{{ _("Go to Finder") }}</a></p>
+{% endif %}
+
+{# I4: el aviso crítico de un cambio masivo (posible ransomware), con lo que lo frena #}
+<div id="integrity-mass">
+{% for m in ig.mass %}
+<div class="integrity-mass" role="alert">
+  <svg class="icon integrity-mass-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+  <div class="integrity-mass-body">
+    <b>{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=m.label) }}</b>
+    <span>{{ ngettext("Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went through the web, the network drive or the API.",
+                      "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went through the web, the network drive or the API.",
+                      m.count, num=m.count_text, window=m.window) }}{% if m.exts %} {{ _("New extensions: %(exts)s.", exts=m.exts) }}{% endif %}</span>
+    {% if m.sample %}<details class="integrity-sample"><summary>{{ _("Some of them") }}</summary>
+      <ul>{% for rel in m.sample %}<li><code>{{ rel }}</code></li>{% endfor %}</ul></details>{% endif %}
+    <div class="integrity-mass-actions">
+      {% if m.can_lock %}
+      <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
+            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.label) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ m.id }}">
+        <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.label) }}</button>
+      </form>
+      {% endif %}
+      <a class="btn btn-small" href="{{ url_for('admin.audit_log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
+      {{ accept_form(m.id, _("It is not a problem")) }}
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+<div class="js-tabs">
+{# ---- Vigilancia (la primera pestaña): las cifras, la tarea y la evolución (lo cambiado fuera y lo comprobado, por día) ---- #}
+{% set ev = ig.evolution %}
+<fieldset class="tab-panel">
+  <legend>{{ _("Watch") }}</legend>
+  <div id="integrity-evolution">
+  {# Las cifras y la tarea (con «Comprobar ahora»), encima de la gráfica; «Por revisar» se queda con lo que hay que
+     revisar. Dentro de #integrity-evolution: se ponen al día con lo demás al acabar la tarea o aceptar casos #}
+  {# Diseño V1: arriba lo de ahora (lo que pide atención), debajo la cobertura (cuánto se vigila y se verifica) #}
+  {% set w = ig.watch %}
+  {% macro tile(label, icon, value, sub, tone='', link=None) -%}
+    <div class="search-tile{% if tone %} is-{{ tone }}{% endif %}" role="listitem"><span class="search-tile-label">{{ label }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
+      <b class="search-tile-value">{{ value }}</b><small class="muted">{{ sub }}</small>{% if link %}<a class="small" href="{{ link[1] }}">{{ link[0] }} →</a>{% endif %}</div>
+  {%- endmacro %}
+  {% if w %}
+  <p class="section-label integrity-watch-label">{{ _("Now") }}</p>
+  <div class="search-tiles integrity-tiles" role="list">
+    {{ tile(_("In quarantine"), 'lock', w.blocked, _("files blocked now"), 'bad' if w.blocked != '0' else '', (_("Review"), '#integrity-review') if w.blocked != '0' else None) }}
+    {{ tile(_("Pending review"), 'list', w.pending, w.oldest, 'warn' if w.pending != '0' else '') }}
+    {{ tile(_("Blocked attempts"), 'ban', w.refused, _("7 days") ~ (' · ' ~ w.refused_vias if w.refused_vias else ''), 'warn' if w.refused != '0' else '') }}
+    {{ tile(_("Do not match"), 'file-broken', w.mismatch, _("with their fingerprint"), 'bad' if w.mismatch != '0' else '') }}
+  </div>
+  <p class="section-label integrity-watch-label">{{ _("Coverage") }}</p>
+  <div class="search-tiles integrity-tiles" role="list">
+    {{ tile(_("Watched"), 'shield', ig.stats.files_text, ngettext("files in %(num)s folder", "files in %(num)s folders", ig.stats.folders)) }}
+    {{ tile(_("With fingerprint"), 'fingerprint', w.hashed ~ ' %', w.hashed_text) }}
+    {{ tile(_("Checked"), 'sync', ig.stats.percent ~ ' %', w.checked_text) }}
+    {{ tile(_("Outside StorageWeb"), 'eye', ig.stats.outside, _("changed, appeared or disappeared · last 7 days")) }}
+  </div>
+  {% endif %}
+
+  {# La tarea: cada cuánto, la última y la próxima; «Comprobar ahora» la lanza en segundo plano #}
+  <div class="integrity-task">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
+    <span>{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
+      {% if ig.task.last %}<span class="muted">{{ _("Last: %(when)s", when=ig.task.last) }}{% for fig in ig.task.figures %} · {{ fig.text }} {{ fig.label }}{% endfor %}</span>{% endif %}</span>
+    <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a>
+    {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-small', icon='sync', disabled=not ig.active) }}
+  </div>
+
+  {% if w %}
+  {# Lo hecho: lo liberado esta semana y los avisos de cambio masivo del mes #}
+  <p class="integrity-done">
+    <span><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Released (7 days):") }} <b>{{ w.released }}</b> · {{ _("%(hand)s by an administrator, %(alone)s by themselves", hand=w.released_by_hand, alone=w.released_alone) }}</span>
+    <span><svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Mass changes (30 days):") }} <b>{{ w.masses }}</b>{% if w.last_mass %} · {{ w.last_mass }}{% endif %}</span>
+  </p>
+  {# Lo último (diseño V6): lo que ha pasado, en frases, de la auditoría #}
+  <section class="integrity-latest">
+    <div class="integrity-latest-head"><b>{{ _("Latest") }}</b>
+      <a class="small" href="{{ url_for('admin.audit_log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
+    {% for e in w.latest %}
+    <div class="integrity-latest-row"><svg class="icon icon-sm is-{{ e.tone }}" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>
+      <small class="muted">{{ e.when }}</small><span>{{ e.text }}</span></div>
+    {% else %}
+    <p class="muted small integrity-latest-empty">{{ _("Nothing yet.") }}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="integrity-evo-head">
+    <b>{{ _("Changed outside StorageWeb, per day") }}</b>
+    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} active{% endif %}" href="{{ url_for('settings.section', name='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+  </div>
+  <div class="integrity-evo" id="integrity-evo">
+    <svg class="integrity-chart" viewBox="0 0 {{ ev.width }} {{ ev.height }}" preserveAspectRatio="none" role="img"
+         aria-label="{{ _('Changed outside StorageWeb per day, from %(first)s to %(last)s', first=ev.first, last=ev.last) }}">
+      {% for b in ev.bars %}
+      <g><title>{{ b.day }}: {{ ngettext("%(num)d change outside", "%(num)d changes outside", b.total) }} · {{ _("%(num)s checked", num=b.verified) }}{% if b.mismatch %} · {{ _("%(num)s do not match", num=b.mismatch) }}{% endif %}</title>
+        <rect class="integrity-bar-bg" x="{{ b.x }}" y="0" width="{{ b.w }}" height="{{ ev.height }}"></rect>
+        {% for s in b.stack %}<rect class="integrity-bar is-{{ s.what }}" x="{{ b.x }}" y="{{ s.y }}" width="{{ b.w }}" height="{{ s.h }}"></rect>{% endfor %}
+        {% if b.mismatch %}<circle class="integrity-dot" cx="{{ b.x + b.w / 2 }}" cy="6" r="4"></circle>{% endif %}</g>
+      {% endfor %}
+    </svg>
+    <div class="integrity-axis muted small"><span>{{ ev.first }}</span><span>{{ _("peak: %(num)s a day", num=ev.peak) }}</span><span>{{ ev.last }}</span></div>
+    <ul class="integrity-legend muted small">
+      <li><span class="integrity-key is-modified"></span>{{ _("Modified") }} · {{ ev.totals.modified }}</li>
+      <li><span class="integrity-key is-created"></span>{{ _("Appeared") }} · {{ ev.totals.created }}</li>
+      <li><span class="integrity-key is-removed"></span>{{ _("Disappeared") }} · {{ ev.totals.removed }}</li>
+      <li><span class="integrity-key is-mismatch"></span>{{ _("Did not match") }} · {{ ev.totals.mismatch }}</li>
+      <li>{{ _("Checked") }} · {{ ev.totals.verified }}</li>
+    </ul>
+  </div>
+  {% if ev.places %}
+  <table class="files small integrity-places" data-table="integrity-places" data-no-columns>
+    <thead><tr><th>{{ _("Folder") }}</th><th class="num">{{ _("Modified") }}</th><th class="num">{{ _("Appeared") }}</th><th class="num">{{ _("Disappeared") }}</th><th class="num">{{ _("Checked") }}</th><th class="num">{{ _("Did not match") }}</th></tr></thead>
+    <tbody>{% for p in ev.places %}<tr><td>{{ p.label }}</td>{% for key in ('modified', 'created', 'removed', 'verified', 'mismatch') %}<td class="num" data-sort-value="{{ p[key] }}">{{ p[key]|number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted small">{{ _("Nothing changed outside StorageWeb and nothing was checked in this period.") }}</p>{% endif %}
+</div>
+</fieldset>
+
+{# ---- I1: por revisar ---- #}
+<fieldset class="tab-panel"{% if ig.counts.open != '0' %} data-tab-state="warn" data-tab-state-text="{{ ig.counts.open }}"{% endif %}>
+  <legend>{{ _("Pending review") }}</legend>
+  <div id="integrity-review" data-tab-state-part="{{ 'warn' if ig.counts.open != '0' else '' }}" data-tab-state-text="{{ ig.counts.open }}">
+
+  {# La fila de filtros: un contenedor (no un formulario: el menú «Carpeta ▾» lleva sus propios formularios, y uno
+     dentro de otro no vale); el formulario solo envuelve el desplegable «En: …» #}
+  <div class="integrity-filters">
+    <span class="segmented" role="group" aria-label="{{ _('Show') }}">
+      {% for key, label in [('open', _("Pending review") ~ ' · ' ~ ig.counts.open), ('accepted', _("Accepted")), ('', _("All"))] %}
+      <a class="segment{% if f.state == key %} active{% endif %}" href="{{ ig.link(state=key or 'all') }}">{{ label }}</a>{% endfor %}</span>
+    <form class="inline" method="get" action="{{ url_for('settings.section', name='integrity') }}">
+      <input type="hidden" name="state" value="{{ f.state or 'all' }}">
+      {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
+      <label class="sr-only" for="integrity-root">{{ _("Folder") }}</label>
+      <select id="integrity-root" name="root" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
+        {% for r in ig.roots %}<option value="{{ r.root }}" {% if f.root == r.root %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }} ({{ r.n }})</option>{% endfor %}</select>
+      <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
+    </form>
+    <span class="finder-chips-spacer"></span>
+    {# Carpeta ▾ (diseño O4): poner en revisión o liberar una carpeta cualquiera (también una sin casos); en la vista
+       Carpetas, la elegida tiene además los suyos en su cabecera #}
+    {% if ig.active and ig.places %}
+    <details class="popover integrity-folder-menu">
+      <summary class="btn btn-small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Folder") }}<svg class="icon icon-xs" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+      <div class="popover-body integrity-folder-menu-body">
+        {{ folder_action(ig.places, url_for('settings.integrity_review'), 'eye', _("Put a folder under review…"),
+                         _("What got in without being seen: blocked until accepted"), _("Put under review"),
+                         _('Everything in that folder will be blocked (Under review) until you accept it. Go ahead?')) }}
+        {{ folder_action(ig.places, url_for('settings.integrity_release'), 'check', _("Release a folder…"),
+                         _("«It is correct» for everything inside it"), _("Release"),
+                         _('Every pending case of that folder and of everything inside it will be accepted (released). Go ahead?')) }}
+      </div>
+    </details>
+    {% endif %}
+    {# Recargar (softnav.js, sin recargar la web entera; como el de las tablas). La página también se pone al día sola #}
+    <a class="btn btn-small btn-icon" href="{{ request.full_path }}" data-reload title="{{ _('Reload') }}" aria-label="{{ _('Reload') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg></a>
+    {# Lista (con la columna Gravedad), agrupada por tipo (diseño T3) o por carpetas (diseño C2), recordada #}
+    <span class="segmented" role="group" aria-label="{{ _('View') }}">
+      {% for key, label, icon in [('list', _("List"), 'list'), ('groups', _("By type"), 'grid'), ('folders', _("Folders"), 'folder')] %}
+      <a class="segment{% if ig.view == key %} active{% endif %}" href="{{ ig.link(view=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>{% endfor %}</span>
+  </div>
+
+  {# La leyenda de los tipos, que también filtra (diseño T1): cada tipo con su color, su icono y cuántos hay; el
+     elegido, otra vez, vuelve a todos #}
+  {% if ig.legend %}
+  <div class="integrity-types" role="group" aria-label="{{ _('Type') }}">
+    <span class="muted small">{{ _("Show:") }}</span>
+    {% for t in ig.legend %}
+    <a class="chip integrity-chip is-{{ t.kind }}{% if t.active %} is-active{% endif %}" href="{{ ig.link(kind=t.next or None) }}"{% if t.active %} aria-current="true" title="{{ _('Show all the types') }}"{% endif %}>
+      <svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ t.icon }}"></use></svg>{{ t.label }} · {{ t.count }}{% if t.active %}<svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg>{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# Varios a la vez: los elegidos (las casillas de las filas, form="bulk-form") o todos los de lo filtrado #}
+  {% if f.state == 'open' and ig.rows %}
+  <form method="post" action="{{ url_for('settings.integrity_accept') }}" id="bulk-form" class="bulk-bar js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if f.root %}<input type="hidden" name="root" value="{{ f.root }}">{% endif %}
+    {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
+    {% if ig.view == 'groups' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}
+    <span class="small" id="bulk-count" aria-live="polite">{{ _("With the selected cases:") }}</span>
+    <button class="btn btn-small" type="submit" formaction="{{ url_for('settings.integrity_accept') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accept the selected") }}</button>
+    <span class="finder-chips-spacer"></span>
+    <button class="btn btn-small" type="submit" name="all" value="1"
+            data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) if not (f.root or f.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Accept all (%(num)s)", num=ig.counts.shown) }}</button>
+  </form>
+  {% endif %}
+
+  {# Una fila: ``grouped`` (en su grupo) sin las columnas Gravedad y Qué ha pasado, que ya dice la cabecera #}
+  {% macro case_row(e, grouped=False) -%}
+    <div class="integrity-row" id="integrity-{{ e.id }}">
+      <span>{% if e.state == 'open' %}<input type="checkbox" name="ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
+      {% if not grouped %}
+      <span class="integrity-sev is-{{ e.severity }}">{{ e.severity_label }}</span>
+      <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
+      {% endif %}
+      <span class="integrity-file"><b>{{ e.name }}</b>{% if e.where %}<small class="muted"><svg class="icon icon-xs folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>{{ e.where }}</small>{% endif %}</span>
+      <span class="muted integrity-when">{{ e.seen }}</span>
+      <span class="muted small integrity-what">{% if e.kind == 'mass' %}{{ ngettext("%(num)s file", "%(num)s files", e.count, num=e.count_text) }}{% else %}{{ e.what }}{% if e.before %}<br><span class="integrity-before">{{ e.before }}</span>{% endif %}{% endif %}</span>
+      <span class="integrity-actions">{% if e.state == 'open' %}{{ accept_form(e.id, _("It is correct")) }}{% else %}<span class="chip integrity-chip is-ok"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accepted") }}</span>{% endif %}</span>
+    </div>
+  {%- endmacro %}
+
+  {# Lo que significa estar por revisar (con el bloqueo): debajo de la lista; en Carpetas, encima (sus paneles se
+     quedan arriba al bajar y miden la ventana: nada debajo que los empuje) #}
+  {% set quarantine_note %}{% if ig.settings.block %}<p class="muted small">{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, the network drive, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</p>{% endif %}{% endset %}
+  {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
+  {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
+  {% set pg = ig.pager %}
+  {% if paged %}{{ pager('top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'name': 'integrity'}, parts='#integrity-review') }}{% endif %}
+  {% if not ig.rows %}
+  {{ empty_state('shield', _("Nothing to review."), _("Nothing changed outside StorageWeb and every file checked still matches its fingerprint.") if f.state == 'open' else _("Nothing here.")) }}
+  {% elif ig.view == 'groups' %}
+  {# Por tipo (diseño T3): un bloque plegable por tipo, de lo más grave a lo menos, con lo que significa y «Aceptar los N» #}
+  <div class="integrity-groups">
+    {% for g in ig.groups %}
+    <details class="integrity-group is-{{ g.kind }}" open>
+      <summary>
+        <svg class="icon icon-sm integrity-group-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-{{ g.icon }}"></use></svg>
+        <b>{{ g.label }} · {{ g.rows|length }}</b>
+        <span class="integrity-group-meaning">{{ g.meaning }}</span>
+        <span class="finder-chips-spacer"></span>
+        {% if g.open > 1 %}{{ accept_form('', _("Accept the %(num)s", num=g.open), root=f.root, kind=g.kind) }}{% endif %}
+      </summary>
+      <div class="integrity-list is-grouped">{% for e in g.rows %}{{ case_row(e, grouped=True) }}{% endfor %}</div>
+    </details>
+    {% endfor %}
+  </div>
+  {% elif ig.view == 'folders' and ig.folders %}
+  {# Por carpetas (diseño C2, como el explorador): el árbol de las que tienen algo, cada una con lo de dentro, y los
+     archivos de la elegida con «Aceptar esta carpeta» (todo lo de dentro, a cualquier profundidad) y la de arriba #}
+  {% set fo = ig.folders %}
+  {{ quarantine_note }}
+  <div class="integrity-folders">
+    {# Elegir una carpeta (el árbol, el camino) cambia solo esta parte, sin volver arriba (data-soft-parts, softnav.js) #}
+    <nav class="integrity-tree" id="integrity-tree" data-keep-scroll="page" aria-label="{{ _('Folders with something to review') }}">
+      <p class="section-label">{{ _("Folders with something to review") }}</p>
+      <ul>
+        {% for n in fo.tree recursive %}
+        <li>
+          <a href="{{ n.url }}" data-soft-parts="#integrity-review" class="integrity-node{% if n.selected %} is-on{% endif %}"{% if n.selected %} aria-current="true"{% endif %}>
+            <svg class="icon icon-xs integrity-node-chev{% if not n.has_children %} is-none{% endif %}" aria-hidden="true"><use href="#i-{{ 'chevron-down' if n.open else 'chevron-right' }}"></use></svg>
+            <svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+            <span class="integrity-node-name">{{ n.name }}</span><b class="integrity-node-count">{{ n.total }}</b></a>
+          {% if n.children %}<ul>{{ loop(n.children) }}</ul>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="integrity-folder">
+      <div class="integrity-folder-head">
+        <svg class="icon icon-sm folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+        <nav class="integrity-crumbs" aria-label="{{ _('Location') }}">{% for c in fo.crumbs %}{% if not loop.first %}<span class="muted">/</span>{% endif %}{% if loop.last %}<b>{{ c.name }}</b>{% else %}<a href="{{ c.url }}" data-soft-parts="#integrity-review">{{ c.name }}</a>{% endif %}{% endfor %}</nav>
+        {% if f.state == 'open' %}
+        <span class="integrity-folder-actions">
+          {% set release_confirm = _('Every pending case of that folder and of everything inside it will be accepted (released). Go ahead?') %}
+          {{ folder_button(url_for('settings.integrity_release'), fo.place, fo.path, _("Accept this folder (%(num)s)", num=fo.total_text), 'check', release_confirm, primary=True) }}
+          {% if fo.parent %}{{ folder_button(url_for('settings.integrity_release'), fo.place, fo.parent.path, _("…and the one above, %(name)s (%(num)s)", name=fo.parent.name, num=fo.parent.total_text), 'check', release_confirm) }}{% endif %}
+          {{ folder_button(url_for('settings.integrity_review'), fo.place, fo.path, _("Put under review"), 'eye', _('Everything in that folder will be blocked (Under review) until you accept it. Go ahead?')) }}
+        </span>
+        {% endif %}
+      </div>
+      {% if fo.files %}
+      <div class="integrity-list is-folder">
+        <div class="integrity-row is-head"><span>{% if f.state == 'open' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</span><span>{{ _("File") }}</span><span>{{ _("What happened") }}</span><span>{{ _("Size · when") }}</span><span></span></div>
+        {% for e in fo.files %}
+        <div class="integrity-row" id="integrity-{{ e.id }}">
+          <span>{% if e.state == 'open' %}<input type="checkbox" name="ids" value="{{ e.id }}" form="bulk-form" class="bulk-check" aria-label="{{ _('Select «%(name)s»', name=e.name) }}">{% endif %}</span>
+          <span class="integrity-file"><b title="{{ e.name }}"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg><span>{{ e.name }}</span></b></span>
+          <span><span class="chip integrity-chip is-{{ e.kind }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>{{ e.kind_label }}</span></span>
+          <span class="muted small">{% if e.size_text %}{{ e.size_text }} · {% endif %}{{ e.seen }}</span>
+          <span class="integrity-actions">{% if e.state == 'open' %}{{ accept_form(e.id, _("It is correct")) }}{% else %}<span class="chip integrity-chip is-ok"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accepted") }}</span>{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if fo.inside %}<p class="muted small">{{ ngettext("And %(num)s more in its subfolders: choose one on the left, or accept the whole folder.", "And %(num)s more in its subfolders: choose one on the left, or accept the whole folder.", fo.inside, num=fo.inside_text) }}</p>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="integrity-list">
+    <div class="integrity-row is-head"><span>{% if f.state == 'open' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</span><span>{{ _("Severity") }}</span><span>{{ _("What happened") }}</span><span>{{ _("File") }}</span><span>{{ _("When") }}</span><span>{{ _("What changed · before") }}</span><span></span></div>
+    {% for e in ig.rows %}{{ case_row(e) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if paged %}{{ pager('bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pg.keep, route={'name': 'integrity'}, parts='#integrity-review') }}{{ quarantine_note }}{% endif %}
+</div>
+</fieldset>
+
+{# ---- I5: ajustes ---- #}
+{% set ic = cfg.integrity %}
+<fieldset class="tab-panel">
+  <legend>{{ _("Settings") }}</legend>
+{{ form_start() }}
+  <div class="integrity-settings">
+    <section class="card form-grid integrity-watch">
+      <h3 class="card-title span2">{{ _("What is watched") }}</h3>
+      {% for key, label, note in [
+        ('watch_outside', _("Warn about what changes outside StorageWeb"), _("What changes on the disk or the storage without going through the web, the network drive or the API")),
+        ('verify', _("Verify the integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
+        ('block', _("Block it until an administrator releases it"), _("In quarantine while it is to review: nobody opens, downloads or touches it, administrators included")),
+        ('mass_alert', _("Warn about a mass change"), _("Many changes outside StorageWeb in a short time, or new extensions in many files: possible ransomware"))] %}
+      <label class="check span2"><input{{ lock('integrity.' ~ key) }} type="checkbox" name="integrity_{{ key }}" data-field="integrity.{{ key }}" {% if ic[key] %}checked{% endif %}>
+        {{ label }} {{ origin('integrity.' ~ key) }}<small class="muted">{{ note }}</small></label>
+      {% endfor %}
+      <label class="{{ err_class('integrity.mass_files') }}"><span class="label-row">{{ _("Mass change: files") }} {{ origin('integrity.mass_files') }}</span>
+        <input{{ lock('integrity.mass_files') }} type="number" name="integrity_mass_files" value="{{ ic.mass_files }}" min="10" max="1000000" data-needs="integrity_mass_alert">
+        {{ field_error('integrity.mass_files') }}</label>
+      <label class="{{ err_class('integrity.mass_minutes') }}"><span class="label-row">{{ _("Mass change: in minutes") }} {{ origin('integrity.mass_minutes') }}</span>
+        <input{{ lock('integrity.mass_minutes') }} type="number" name="integrity_mass_minutes" value="{{ ic.mass_minutes }}" min="10" max="1440" step="10" data-needs="integrity_mass_alert">
+        {{ field_error('integrity.mass_minutes') }}</label>
+      <label class="{{ err_class('integrity.cycle_days') }}"><span class="label-row">{{ _("Full round in (days)") }} {{ origin('integrity.cycle_days') }}</span>
+        <input{{ lock('integrity.cycle_days') }} type="number" name="integrity_cycle_days" value="{{ ic.cycle_days }}" min="1" max="3650" data-needs="integrity_verify">
+        {{ field_error('integrity.cycle_days') }}</label>
+      <label class="{{ err_class('integrity.run_minutes') }}"><span class="label-row">{{ _("Each run, at most (minutes)") }} {{ origin('integrity.run_minutes') }}</span>
+        <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify">
+        {{ field_error('integrity.run_minutes') }}</label>
+      <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
+    </section>
+    <section class="card integrity-exclude">
+      <h3 class="card-title">{{ _("Do not watch") }} {{ origin('integrity.exclude') }}</h3>
+      <p class="muted small">{{ _("What other programs change on purpose (a sync, a calculation that leaves its results in a folder, a copy restored every night): no warnings and never blocked. One per line, like «Hidden for everyone»: inside every folder (*.tmp, build/) or with the folder of StorageWeb in front, by its name or the name people see (Proyectos/resultados/).") }}</p>
+      <label class="{{ err_class('integrity.exclude') }}"><span class="sr-only">{{ _("Do not watch") }}</span>
+        <textarea{{ lock('integrity.exclude') }} name="integrity_exclude" rows="6" class="mono" spellcheck="false" placeholder="Proyectos/resultados/&#10;*.tmp&#10;~$*">{{ ic.exclude|join('\n') }}</textarea>
+        {{ field_error('integrity.exclude') }}</label>
+      <p class="muted small">{{ _("Who is warned: Overview (always) and the channels of System → Notifications (events «Possible ransomware», «A file no longer matches its fingerprint», «File changed outside StorageWeb»).") }}
+        <a href="{{ url_for('settings.section', name='notifications') }}">{{ _("Notifications") }}</a></p>
+    </section>
+  </div>
+{{ save_bar() }}
+</form>
+</fieldset>
+</div>
+</div>
+{# Fuera del formulario de los ajustes: «Comprobar ahora» (la tarea, en segundo plano) #}
+<form id="integrity-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
+      data-job="{{ {'action': 'maintenance', 'task': 'integrity_check'}|tojson|forceescape }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="integrity_check"></form>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/bulk.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/integrity.js') }}"></script>{% endblock %}

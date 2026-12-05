@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from ...clock import zone_of
 from ...db.connection import connect
 from ...i18n import get_locale, reset_locale, reset_timezone, set_locale, set_timezone
-from . import engine
+from . import engine, history
 from .query import Query
 
 _log = logging.getLogger(__name__)
@@ -110,6 +110,8 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
         progress(result)
         found.truncated, found.reason = result.truncated, result.reason
         found.state = DONE
+        if user is not None and not found.cancel:      # lo que dio, para su línea del historial
+            history.found(conn, user, found.query, len(found.items), result.truncated)
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la búsqueda «en marcha» para siempre)
         _log.exception("The search failed")
         found.state = FAILED

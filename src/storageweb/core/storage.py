@@ -357,12 +357,15 @@ def mtime_text(ts: float) -> str:
 
 
 def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
-                   descending: bool = False, hidden: Callable[[str, bool], bool] | None = None) -> list[dict]:
+                   descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
+                   ids: bool = False) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
-    no se muestra a nadie (``patterns.of(cfg)``)."""
+    no se muestra a nadie (``patterns.of(cfg)``). Cada una lleva también lo que su almacenamiento dio gratis
+    (``etag``, ``file_id``, ``hash``, ``hash_kind``; ``ids``: el id aunque cueste algo más, el índice de Buscar)."""
     base_rel = backends.clean_rel(rel)
     entries = []
-    for entry in root["backend"].listdir(base_rel):
+    backend = root["backend"]
+    for entry in (backend.listdir_ids(base_rel) if ids else backend.listdir(base_rel)):
         if internal_name(entry.name):        # subidas a medias y la papelera
             continue
         if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
@@ -381,6 +384,7 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
             "size": "" if entry.is_dir else format_size(entry.size),
             "mtime": mtime_text(entry.mtime),
             "rel": f"{base_rel}/{entry.name}".lstrip("/"),
+            "etag": entry.etag, "file_id": entry.file_id, "hash": entry.hash, "hash_kind": entry.hash_kind,
         })
     if sort not in SORT_KEYS:
         sort = "name"

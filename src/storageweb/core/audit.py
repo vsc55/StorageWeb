@@ -28,6 +28,8 @@ csv_cells = repo.csv_cells
 recent = repo.recent
 count = repo.count
 count_since = repo.count_since
+details_since = repo.details_since          # cuántos de una acción por detalle (Integridad: intentos por vía)
+recent_of = repo.recent_of                  # los últimos de varias acciones (Integridad: «Lo último»)
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
 
 # La retención (mantenimiento) y las tendencias del *Resumen*
@@ -49,4 +51,6 @@ mine_per_day_action = repo.mine_per_day_action
 last_of = repo.last_of
 last_on_targets = repo.last_on_targets
 count_on_targets = repo.count_on_targets
+on_targets = repo.on_targets
+touched_since = repo.touched_since
 by_others_in_roots = repo.by_others_in_roots

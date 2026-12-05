@@ -28,8 +28,13 @@ from ...tls import client_context
 
 TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 DAV = "{DAV:}"
-PROPFIND_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
-                 b"<d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>")
+# getetag: la marca de cambio; oc:fileid y oc:checksums (Nextcloud, ownCloud): el id que sobrevive a mover y la huella
+# que envió el cliente. Un servidor que no las tiene las contesta con 404 en su propstat (se ignoran)
+PROPFIND_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">'
+                 b"<d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/><oc:fileid/>"
+                 b"<oc:checksums/></d:prop></d:propfind>")
+OC = "{http://owncloud.org/ns}"
+CHECKSUM_KINDS = ("SHA256", "SHA1", "MD5")       # la mejor que dé, en este orden
 QUOTA_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
               b"<d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>")
 
@@ -121,7 +126,7 @@ def _parse_multistatus(xml: bytes) -> list[tuple[str, Entry]]:
     found = []
     for response in root.iter(f"{DAV}response"):
         href = urllib.parse.unquote(urllib.parse.urlsplit(response.findtext(f"{DAV}href") or "").path)
-        is_dir, size, mtime = False, 0, 0.0
+        is_dir, size, mtime, extra = False, 0, 0.0, {}
         for propstat in response.iter(f"{DAV}propstat"):
             if " 200" not in (propstat.findtext(f"{DAV}status") or " 200"):
                 continue
@@ -140,9 +145,30 @@ def _parse_multistatus(xml: bytes) -> list[tuple[str, Entry]]:
                     mtime = parsedate_to_datetime(modified).timestamp()
                 except (TypeError, ValueError):
                     pass
+            extra.update(_extras(prop))
         name = posixpath.basename(href.rstrip("/"))
-        found.append((href.rstrip("/"), Entry(name, is_dir, 0 if is_dir else size, mtime)))
+        found.append((href.rstrip("/"), Entry(name, is_dir, 0 if is_dir else size, mtime, **extra)))
     return found
+
+
+def _extras(prop) -> dict:
+    """La marca de cambio, el id y la huella de un ``<d:prop>``, si los trae."""
+    out = {}
+    etag = (prop.findtext(f"{DAV}getetag") or "").strip()
+    if etag:
+        out["etag"] = etag.removeprefix("W/").strip('"')[:200]
+    file_id = (prop.findtext(f"{OC}fileid") or "").strip()
+    if file_id:
+        out["file_id"] = file_id[:80]
+    node = prop.find(f"{OC}checksums")             # <oc:checksums><oc:checksum>SHA1:… MD5:…</oc:checksum></oc:checksums>
+    sums = " ".join(t.strip() for t in node.itertext() if t.strip()) if node is not None else ""
+    found = dict(part.split(":", 1) for part in sums.split() if ":" in part)
+    for kind in CHECKSUM_KINDS:
+        value = found.get(kind) or found.get(kind.lower())
+        if value and value.isalnum():
+            out.update(hash=value.lower()[:128], hash_kind=kind.lower())
+            break
+    return out
 
 
 def _parse_quota(xml: bytes) -> dict | None:
@@ -169,6 +195,12 @@ class WebDAVBackend(RemoteBackend):
         icon="globe",
         space="volume",
         description=_l("A folder of another server over WebDAV (https)."),
+        change_token="etag", stable_id="sometimes", own_hash="sometimes",
+        change_note=_l("The ETag comes in the listing: a file is only read again if it changed."),
+        id_note=_l("Nextcloud and ownCloud give an id per file (oc:fileid): a moved or renamed file is followed without "
+                   "reading it again. Other servers: by its name, size and ETag."),
+        hash_note=_l("Nextcloud and ownCloud keep the checksum that the client sent when uploading, if it sent one. If "
+                     "not, StorageWeb computes it by downloading the file."),
         doc="Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.",
         place_title=_l("Server"),
         label_placeholder=_l("Company cloud"),

@@ -40,7 +40,9 @@ from . import files as files_core
 
 _log = logging.getLogger(__name__)
 
-ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "search_index_clear")
+ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "search_index_clear",
+           "dedupe")
+WHOLE_ACTIONS = ("empty", "maintenance", "orphan_delete", "search_index_clear", "dedupe")  # no van elemento a elemento
 TRASH_ACTIONS = ("restore", "purge")     # sobre lo de la papelera: cada elemento es «uid» o «uid/ruta de dentro»
 MAX_ITEMS = 10_000
 MAX_RUNNING = 3
@@ -84,6 +86,12 @@ class Job:
     summary: str = ""          # mantenimiento: lo que encontró, ya traducido
     location: str = ""         # orphan_delete: la ubicación y el nombre escrito para confirmar
     confirm: str = ""
+    on_conflict: str = "fail"  # mover/copiar: si ya hay uno con ese nombre (files.CONFLICTS)…
+    conflicts: dict = field(default_factory=dict)  # … y lo elegido para cada elemento, si no es lo de todos
+    skipped: int = 0           # … los omitidos por eso
+    plan: list = field(default_factory=list)       # dedupe: por grupo, {name, size, keep: [raíz, ruta], drop: [[raíz, ruta]]}
+    move_links: bool = True    # … los enlaces y favoritos de las que se quitan pasan a la que se queda
+    shortcut: bool = False     # … y en su sitio, un acceso directo (.url) a la que se queda
     t0: float = field(default_factory=time.monotonic)
 
     def _result(self) -> dict | None:
@@ -123,7 +131,7 @@ class Job:
             handled = self.done + len(self.errors)
             percent = round(handled * 100 / self.total) if self.total else 100
         return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
-                "trashed": self.trashed, "failed": len(self.errors), "errors": self.errors[-50:],
+                "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
                 "current": current, "percent": percent, "source": self.src_label, "destination": self.dest_label,
                 "reason": self.reason, "started": self.started, "finished": self.finished,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
@@ -267,6 +275,66 @@ def _index_clear(conn, job: Job, ip: str | None) -> None:
     audit.log(conn, "search_index_cleared", None, username=user["username"], ip=ip, detail=str(gone))
 
 
+def create_dedupe(user, plan: list[dict], move_links: bool = True, shortcut: bool = False) -> Job:
+    """Reserva «Quedarme con una» (Buscar → Duplicados): de cada grupo de ``plan``, la que se queda y las que van a la
+    papelera (:func:`_dedupe`)."""
+    drops = sum(len(group["drop"]) for group in plan)
+    if not drops:
+        raise JobError(_("Nothing selected."))
+    label = plan[0]["name"] if len(plan) == 1 else         ngettext("%(num)s duplicated file", "%(num)s duplicated files", len(plan))
+    job = create(user, "dedupe", ["*"], label, total=drops)
+    job.plan, job.move_links, job.shortcut = plan, move_links, shortcut
+    return job
+
+
+def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
+    """Cada copia que sobra, a la papelera, si sigue siendo igual (mismo tamaño que la que se queda, que tiene que
+    seguir ahí): antes, sus enlaces y favoritos pasan a la que se queda (``move_links``) y, después, un acceso directo
+    en su sitio (``shortcut``). Los permisos, otra vez antes de cada una (borrar donde está, ver la que se queda)."""
+    for group in job.plan:
+        keep_root, keep_rel = group["keep"]
+        for drop_root, drop_rel in group["drop"]:
+            if job.cancel:
+                job.state = CANCELLED
+                break
+            user, reason = _still_allowed(conn, cfg, job, drop_root, keep_root)
+            if user is None:
+                job.state, job.reason = STOPPED, reason
+                break
+            job.current = backends.name_of(drop_rel)
+            roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+            src, keep = roots[drop_root], roots[keep_root]
+            try:
+                entry, kept = src["backend"].stat(drop_rel), keep["backend"].stat(keep_rel)
+                if entry is None or entry.is_dir:
+                    raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current))
+                if kept is None:
+                    raise trash.TrashError(_("«%(name)s», the copy that stays, no longer exists: nothing was removed.",
+                                             name=backends.name_of(keep_rel)))
+                if entry.size != group["size"] or kept.size != group["size"]:
+                    raise trash.TrashError(_("«%(name)s» changed in the meantime: it was left as it is.",
+                                             name=job.current))
+                if job.move_links:
+                    files_core.path_moved(conn, user, drop_root, drop_rel, keep_root, keep_rel)
+                if trash.delete_item(conn, cfg, user, src, drop_rel, ip=ip, batch=job.id):
+                    job.trashed += 1
+                if job.shortcut:
+                    files_core.leave_shortcut(conn, cfg, user, src, drop_rel, keep, keep_rel)
+                job.done += 1
+            except (trash.TrashError, files_core.FilesError) as exc:
+                job.errors.append(str(getattr(exc, "message", "") or exc))
+            except Exception:  # noqa: BLE001 (una copia que falla de forma inesperada no para las demás)
+                _log.exception("Removing the duplicate %s failed", job.current)
+                job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
+        if job.state != RUNNING:
+            break
+    account = people.get_by_id(conn, job.user_id)
+    audit.log(conn, "duplicates_resolved", None, username=account["username"] if account else None, ip=ip,
+              detail=f"groups={len(job.plan)} removed={job.done} trash={job.trashed} errors={len(job.errors)}")
+    if job.state == RUNNING:
+        job.state = DONE
+
+
 def _maintenance(conn, cfg: dict, job: Job) -> None:
     """Las tareas de mantenimiento de ``job``, en orden y como la programada (``maintenance.run_task``: no dos a la
     vez, apunta cuándo y lo que encontró y lo audita, cada una), con la cuenta leída otra vez antes de cada una:
@@ -300,9 +368,13 @@ def _maintenance(conn, cfg: dict, job: Job) -> None:
             " · ".join(f"{f['label']}: {f['text']}" for f in result["figures"]), *result["notes"]) if part)
 
 
-def _needed(action: str, same: bool) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """Los permisos de cada acción en el origen y en el destino (las mismas reglas que la web y WebDAV)."""
-    if action == "delete":
+def _needed(action: str, same: bool, replace: bool = False) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Los permisos de cada acción en el origen y en el destino (las mismas reglas que la web y WebDAV; reemplazar lo
+    que ya hay en el destino pide además borrar en él)."""
+    if replace and action in ("move", "copy"):
+        src, dst = _needed(action, same)
+        return src, (*dst, "delete")
+    if action in ("delete", "dedupe"):
         return ("delete",), ()
     if action == "move":
         return (("rename",), ()) if same else (("download", "delete"), ("upload",))
@@ -325,7 +397,8 @@ def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tupl
     if paused is not None:
         return None, paused.message
     perms = permissions_for(user, cfg)
-    on_src, on_dst = _needed(job.action, dst == src)
+    on_src, on_dst = _needed(job.action, dst == src,
+                             replace="replace" in (job.on_conflict, *job.conflicts.values()))
     if not all(p in effective_for_root(perms, roots[src]) for p in on_src) or \
             (dst is not None and not all(p in effective_for_root(perms, roots[dst]) for p in on_dst)):
         return None, _("You are no longer allowed to do this here.")
@@ -448,6 +521,9 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
         elif job.action == "search_index_clear":
             _index_clear(conn, job, ip)
             items = []
+        elif job.action == "dedupe":
+            _dedupe(conn, cfg, job, ip)
+            items = []
         for raw in items:
             if job.cancel:
                 job.state = CANCELLED
@@ -470,8 +546,10 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                     if trash.delete_item(conn, cfg, user, src, raw, ip=ip, forever=job.forever, batch=job.id):
                         job.trashed += 1
                 else:
-                    files_core.transfer_item(conn, cfg, user, src, raw, dst, dst_dir, move=job.action == "move",
-                                             ip=ip)
+                    choice = job.conflicts.get(str(raw), job.on_conflict)
+                    if files_core.transfer_item(conn, cfg, user, src, raw, dst, dst_dir, move=job.action == "move",
+                                                ip=ip, on_conflict=choice, note_recent=True) is None:
+                        job.skipped += 1
                 job.done += 1
             except (trash.TrashError, files_core.FilesError) as exc:
                 job.errors.append(str(getattr(exc, "message", "") or exc))
@@ -479,7 +557,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                 _log.exception("The %s operation failed on %s", job.action, job.current)
                 job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
         else:
-            if job.action not in ("empty", "maintenance", "orphan_delete", "search_index_clear"):
+            if job.action not in WHOLE_ACTIONS:
                 job.state = DONE
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la tarea «en marcha» para siempre)
         _log.exception("The %s operation failed", job.action)

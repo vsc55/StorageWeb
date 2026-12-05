@@ -37,4 +37,7 @@
                padding: 8px 10px; background: var(--bg-soft); border-radius: var(--radius); font-size: 13px; }
 .audit-pairs dt { font-family: var(--font-mono); }
 .audit-pairs dd { margin: 0; overflow-wrap: anywhere; }
+/* Una clave conocida, con su nombre (#audit-keys); una huella, entera, en letra de código y partida donde quepa */
+.audit-pairs dt.is-named { font-family: inherit; color: var(--muted); }
+.audit-pairs dd.audit-hash { font-family: var(--font-code); font-size: 12px; word-break: break-all; }
 

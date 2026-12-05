@@ -3,7 +3,8 @@
 ``POST /jobs`` (JSON ``action`` delete|move|copy, ``root``, ``items``; mover y copiar, además ``dest_root`` y
 ``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve;
 maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*; orphan_delete con
-``location``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar)
+``location``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar;
+dedupe con ``items`` = claves de grupos de duplicados, ``keep`` y ``move_links``/``shortcut``: «Quedarme con una»)
 comprueba los permisos como las rutas de siempre y empieza la tarea (202 con cómo va). ``GET /jobs``
 (las de la persona, para el aviso de cualquier página), ``GET /jobs/<id>``, ``POST /jobs/<id>/cancel`` y
 ``POST /jobs/<id>/dismiss`` (ya se vio el resultado). Solo con sesión (``static/js/jobs.js``).
@@ -20,7 +21,8 @@ from ...core.security import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav
-from ..guards import client_ip, login_required, require_available
+from ..guards import client_ip, login_required, require_available, root_perms
+from ...core import files as files_core
 from .files import _require, _transfer_perms
 
 bp = Blueprint("jobs", __name__)
@@ -63,6 +65,13 @@ def start():
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
         return jsonify(view_of(job)), 202
+    if action == "dedupe":
+        try:
+            job = start_dedupe(items, str(data.get("keep") or ""), data.get("move_links") is not False,
+                               data.get("shortcut") is True)
+        except jobs.JobError as exc:
+            return jsonify(error=exc.message), exc.status
+        return jsonify(view_of(job)), 202
     if action == "orphan_delete":
         try:
             job = start_orphan_delete(str(data.get("location") or ""), items[0] if items else "",
@@ -88,6 +97,14 @@ def start():
         dst = _root(data.get("dest_root"))
         dst_dir = _dir(dst, str(data.get("dest_path") or ""))
         _transfer_perms(src, dst, action == "move")
+        # Si ya hay uno con ese nombre: lo de todos (on_conflict) y lo elegido para alguno (conflicts: ruta → elección)
+        on_conflict = str(data.get("on_conflict") or "fail")
+        chosen = data.get("conflicts") if isinstance(data.get("conflicts"), dict) else {}
+        chosen = {str(k): str(v) for k, v in chosen.items()}
+        if on_conflict not in files_core.CONFLICTS or any(v not in files_core.CONFLICTS for v in chosen.values()):
+            abort(400)
+        if "replace" in (on_conflict, *chosen.values()):
+            _require(dst, "delete")
     forever = action == "delete" and data.get("forever") is True
     if forever and not trash.can_skip(settings(), g.user, src):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
@@ -96,6 +113,8 @@ def start():
     except jobs.JobError as exc:
         return jsonify(error=exc.message), exc.status
     job.forever = forever
+    if action in ("move", "copy"):
+        job.on_conflict, job.conflicts = on_conflict, chosen
     return _run(job, (job, boot_config()["database"], settings(), src, items, dst, dst_dir, client_ip(), get_locale()))
 
 
@@ -182,6 +201,35 @@ def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
         chosen = [t for t in known if t.name in wanted]
     job = jobs.create_maintenance(g.user, chosen, ip=client_ip())
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
+    return job
+
+
+def start_dedupe(keys: list[str], keep: str, move_links: bool, shortcut: bool) -> jobs.Job:
+    """«Quedarme con una» (Buscar → Duplicados): de cada grupo (``keys``: ``tipo:huella``, los que ve esta persona) se
+    queda ``keep`` (``raíz:/ruta``; solo con un grupo) o la más antigua, y las demás que puede quitar van a la
+    papelera. :class:`jobs.JobError` si no queda ninguna que quitar."""
+    from ...core.finder import duplicates  # noqa: PLC0415
+    cfg = settings()
+    roots = storage.available_roots(g.user, cfg)
+    plan = []
+    for key in keys[:jobs.MAX_ITEMS]:
+        group = duplicates.find(get_db(), cfg, roots, key)
+        if group is None:
+            continue
+        chosen = group.oldest
+        if keep and len(keys) == 1:
+            chosen = next((c for c in group.copies if c.target == keep), None)
+            if chosen is None:
+                raise jobs.JobError(_("The copy to keep is not one of them."), 400)
+        drop = [[c.root["name"], c.rel] for c in group.copies
+                if c is not chosen and "delete" in root_perms(c.root)]
+        if drop:
+            plan.append({"name": chosen.name, "size": group.size, "keep": [chosen.root["name"], chosen.rel],
+                         "drop": drop})
+    if not plan:
+        raise jobs.JobError(_("There is no copy that you can remove."), 400)
+    job = jobs.create_dedupe(g.user, plan, move_links, shortcut)
+    launch(job, (job, boot_config()["database"], cfg, None, [], None, "", client_ip(), get_locale()))
     return job
 
 

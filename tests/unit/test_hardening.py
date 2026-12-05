@@ -129,8 +129,24 @@ def test_an_admin_acting_with_a_file_token_keeps_its_files_but_not_the_administr
     person = users.get_by_id(db_conn, users.create(db_conn, username="ana", source="local"))
     acting = without_admin(admin)
     assert isinstance(acting, WithoutAdmin) and not is_admin(acting) and is_admin(admin)
-    assert permissions_for(acting, {}) == frozenset(PERMISSIONS) and acting["username"] == "root"
+    # todos los de los archivos (los que solo da un rol, como el de cuarentena, no: ser administrador no los da)
+    assert permissions_for(acting, {}) == frozenset(PERMISSIONS) - {"quarantine"} and acting["username"] == "root"
     assert without_admin(person) is person and without_admin(acting) is acting and without_admin(None) is None
     on, off = {"security": {"admin_tokens": True}}, {"security": {"admin_tokens": False}}
     assert tokens.administers(on, {"scope": "admin"}) and not tokens.administers(off, {"scope": "admin"})
     assert not tokens.administers(on, {"scope": "write"}) and not tokens.administers(on, None)
+
+
+def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_does():
+    """Integridad: descargar lo que está en cuarentena no viene con ser administrador (BY_ROLE_ONLY); lo da un rol que
+    lo lleve en uno de sus grupos, y a quien no es administrador no le sirve (integrity.can_analyse)."""
+    from storageweb.core import integrity
+    from storageweb.core.permissions import permissions_for
+    cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["quarantine"]}},
+           "group_roles": {"g-analistas": "quarantine"}, "permissions": {"user": {}}}
+    admin = {"role": "admin", "groups": "", "username": "root"}
+    analyst = {"role": "admin", "groups": "g-analistas", "username": "ana"}
+    user = {"role": "user", "groups": "g-analistas", "username": "pepe"}
+    assert "quarantine" not in permissions_for(admin, cfg) and not integrity.can_analyse(cfg, admin)
+    assert "quarantine" in permissions_for(analyst, cfg) and integrity.can_analyse(cfg, analyst)
+    assert not integrity.can_analyse(cfg, user)

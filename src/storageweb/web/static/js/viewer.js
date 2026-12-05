@@ -1,5 +1,6 @@
-// Visor (view.html): texto (ajustar líneas, que se recuerda en este navegador, y copiar todo) y diagramas Mermaid
-// de los .md, que se dibujan cada uno en un marco aislado (/diagram-frame, diagram-frame.js).
+// Visor (view.html): texto (numerar y ajustar líneas, que se recuerda en este navegador, copiar todo y, en un archivo
+// grande, las partes que se añaden solas al bajar o al subir) y diagramas Mermaid de los .md, que se dibujan cada uno
+// en un marco aislado (/diagram-frame, diagram-frame.js).
 // El visor (div.viewer) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
 // fuera de él (document, window) se va con él.
 (function () {
@@ -9,18 +10,23 @@
 
   // ------------------------------------------------------------------ texto
   var box = document.getElementById("viewer-text");
+
+  /** Un interruptor de la barra que se recuerda en este navegador (``key``): ``apply(on)`` al empezar y al cambiarlo. */
+  function remembered(id, key, byDefault, apply) {
+    var input = document.getElementById(id);
+    if (!input || input.disabled) return;
+    var stored = window.SW.store(key);
+    input.checked = stored === "1" || stored === "0" ? stored === "1" : byDefault;
+    apply(input.checked);
+    input.addEventListener("change", function () {
+      apply(input.checked);
+      window.SW.store(key, input.checked ? "1" : "0");
+    });
+  }
+
   if (box) {
-    var KEY = "storageweb.viewer.wrap";
-    var wrap = document.getElementById("viewer-wrap");
-    if (wrap) {
-      wrap.checked = window.SW.store(KEY) === "1";
-      var apply = function () { box.classList.toggle("is-wrapped", wrap.checked); };
-      apply();
-      wrap.addEventListener("change", function () {
-        apply();
-        window.SW.store(KEY, wrap.checked ? "1" : "0");
-      });
-    }
+    remembered("viewer-wrap", "storageweb.viewer.wrap", false, function (on) { box.classList.toggle("is-wrapped", on); });
+    remembered("viewer-numbers", "storageweb.viewer.numbers", true, function (on) { box.classList.toggle("no-numbers", !on); });
     var copy = document.getElementById("viewer-copy");
     if (copy) {
       copy.addEventListener("click", function () {
@@ -56,6 +62,116 @@
   // Un log grande se abre por el final: se baja hasta la última línea (después de ajustar las líneas)
   if (box && box.hasAttribute("data-scroll-end") && box.lastElementChild) {
     box.lastElementChild.scrollIntoView({ block: "end" });
+  }
+  if (box && box.hasAttribute("data-part-url")) parts();
+
+  // ------------------------------------------------------------------ archivo grande, por partes
+  // Al acercarse al final (o al principio) de lo que se ve, se pide la parte siguiente (o la anterior) con ?part=1 y se
+  // añade: el archivo se lee entero bajando, sin botones. Hasta data-loaded-max bytes en la página (más, el navegador
+  // iría muy lento): ahí vuelven Parte anterior / Parte siguiente, que abren otra parte en su lugar
+  function parts() {
+    var url = box.getAttribute("data-part-url");
+    var start = +box.dataset.start, end = +box.dataset.end, size = +box.dataset.size;
+    var most = +box.dataset.loadedMax;
+    var line = box.dataset.line ? +box.dataset.line : null;
+    var label = document.getElementById("viewer-window-label");
+    var busy = false, stopped = false;
+    root.classList.add("is-continuous");
+
+    function numbers() { if (line !== null) box.style.counterReset = "line " + (line - 1); }
+    numbers();
+
+    function sentinel(where) {
+      var el = window.SW.el("div", "viewer-more muted small", t("Loading…"));
+      box[where](el);
+      return el;
+    }
+    var above = sentinel("before"), below = sentinel("after");
+    var watchAbove, watchBelow;
+
+    function sync() {
+      above.hidden = stopped || start <= 0;
+      below.hidden = stopped || end >= size;
+      // Los botones, por si se llega al máximo: siguen desde lo que ya se ve
+      root.querySelectorAll("[data-part-step]").forEach(function (a) {
+        var back = a.getAttribute("data-part-step") === "back";
+        var link = new URL(a.href);   // con lo que ya lleva (?back=, de dónde se vino)
+        link.searchParams.delete("from");
+        link.searchParams.delete("before");
+        link.searchParams.set(back ? "before" : "from", String(back ? start : end));
+        a.href = link.pathname + link.search;
+        a.classList.toggle("is-disabled", back ? start <= 0 : end >= size);
+      });
+      // Principio y Final siempre sirven: si ya están en la página, llevan allí (el clic de abajo)
+      root.querySelectorAll("[data-part-go]").forEach(function (a) {
+        a.classList.remove("is-disabled");
+        a.removeAttribute("aria-disabled");
+        a.removeAttribute("tabindex");
+      });
+    }
+
+    function stop() {
+      stopped = true;
+      root.classList.remove("is-continuous");
+      if (watchAbove) watchAbove.stop();
+      if (watchBelow) watchBelow.stop();
+      sync();
+    }
+
+    /** La caja del texto si se desplaza ella sola (con sitio, files.css); si no, null: la página. */
+    var own = box.closest(".viewer-scroll");
+    function inner() {
+      var y = own && window.getComputedStyle(own).overflowY;
+      return (y === "auto" || y === "scroll") && own.scrollHeight > own.clientHeight ? own : null;
+    }
+    /** Lo que se desplaza: donde se corrige la posición al añadir por encima. */
+    function scroller() { return inner() || document.scrollingElement || document.documentElement; }
+
+    function load(up) {
+      if (busy || stopped || (up ? start <= 0 : end >= size)) return;
+      if (end - start >= most) { stop(); return; }
+      busy = true;
+      var query = (up ? "&before=" + start : "&from=" + end) + "&seen=" + start + "-" + end;
+      window.SW.getJSON(url + query).then(function (part) {
+        var holder = document.createElement("ol");
+        holder.innerHTML = part.html;
+        var count = holder.children.length;
+        var fragment = document.createDocumentFragment();
+        while (holder.firstChild) fragment.appendChild(holder.firstChild);
+        if (up) {
+          var anchor = box.firstElementChild, box0 = scroller(), top0 = anchor ? anchor.getBoundingClientRect().top : 0;
+          box.insertBefore(fragment, box.firstChild);
+          if (anchor) box0.scrollTop += anchor.getBoundingClientRect().top - top0;   // lo que se leía, en su sitio
+          start = part.start;
+          line = part.line !== null && part.line !== undefined ? part.line : (line !== null ? line - count : null);
+          numbers();
+        } else {
+          box.appendChild(fragment);
+          end = part.end;
+        }
+        if (label && part.label) label.textContent = part.label;
+        busy = false;
+        sync();
+        if (watchAbove) watchAbove.recheck();
+        if (watchBelow) watchBelow.recheck();
+      }).catch(function () { busy = false; stop(); });
+    }
+
+    // Principio y Final: si ya están en la página, se va allí sin cargarla de nuevo
+    scope.on(root, "click", function (e) {
+      var go = e.target.closest && e.target.closest("[data-part-go]");
+      if (!go) return;
+      var first = go.getAttribute("data-part-go") === "start";
+      if (first ? start > 0 : end < size) return;
+      e.preventDefault();
+      var target = first ? box.firstElementChild : box.lastElementChild;
+      if (target) target.scrollIntoView({ block: first ? "start" : "end" });
+    });
+
+    sync();
+    var area = inner();
+    watchBelow = window.SW.nearView(below, function () { load(false); }, "800px 0px", area);
+    watchAbove = window.SW.nearView(above, function () { load(true); }, "800px 0px", area);
   }
 
   // ------------------------------------------------------------------ colores del código (highlight.js)

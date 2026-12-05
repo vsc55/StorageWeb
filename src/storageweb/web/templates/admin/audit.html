@@ -74,7 +74,9 @@
 
 {{ pager('bottom') }}
 
-{# Lo que enseña el modal de una entrada: los rótulos los traduce el servidor y audit.js pone los valores (data-f) #}
+{# Lo que enseña el modal de una entrada: los rótulos los traduce el servidor y audit.js pone los valores (data-f).
+   #audit-keys: el nombre de las claves conocidas de un detalle «clave=valor» (las demás, tal cual) #}
+<script type="application/json" id="audit-keys">{{ detail_names|tojson }}</script>
 <template id="audit-detail">
   <div class="audit-detail">
     <dl class="audit-fields">

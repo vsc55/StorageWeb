@@ -298,6 +298,30 @@ test("mover: el selector de destino enseña las carpetas y no deja ponerlo donde
   noErrors(page);
 });
 
+test("copiar: si ya existe, la ventana pregunta qué hacer (uno a uno) y «Omitir» no lo toca", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
+  await page.evaluate("document.querySelector('#selection-bar [data-action=copy]').click()");
+  await page.waitFor("document.getElementById('pick-dest').open && !document.getElementById('pick-ok').disabled");
+  await page.evaluate("document.getElementById('pick-ok').click()");       // la misma carpeta: choca consigo mismo
+  const modal = "document.querySelector('dialog.conflict-modal[open]')";
+  await page.waitFor(`!!${modal}`);
+  assert.match(await page.evaluate(`${modal}.querySelector('h2').textContent`), /texto\.txt/);
+  assert.match(await page.evaluate(`${modal}.textContent`), /El que copias.*El que ya está allí/s);
+  const button = (text) => `[...${modal}.querySelectorAll('button')].find((b) => b.textContent.trim() === '${text}')`;
+  assert.ok(await page.evaluate(`${button("Reemplazar")}.disabled`), "no puede reemplazarse a sí mismo");
+  await page.evaluate(`${button("Omitir")}.click()`);
+  await page.waitFor(`!${modal}`);
+  const jobModal = "document.querySelector('dialog.job-modal[open]')";
+  await page.waitFor(`!!${jobModal} && !${jobModal}.classList.contains('is-running')`, 15000);
+  assert.match(await page.evaluate(`${jobModal}.textContent`), /1 omitidos: ya había uno con ese nombre/);
+  await page.evaluate(`[...${jobModal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
+  await page.waitFor(`!${jobModal}`);
+  assert.ok(await page.evaluate("!document.querySelector('tr.file-row[data-name=\"texto (1).txt\"]')"), "no se copió");
+  await page.evaluate("document.querySelector('#selection-bar [data-action=clear]').click()");
+  noErrors(page);
+});
+
 test("eliminar varios: barra de progreso, segundo plano, sigue al cambiar de página y el resultado", async () => {
   await page.go(`${BASE}/f/home/Lote/`);
   await page.evaluate("document.getElementById('select-all').click()");
@@ -723,15 +747,22 @@ test("buscar: los resultados llegan en segundo plano, el panel del resultado ens
   await page.evaluate("document.querySelector('[data-facets-clear]').click()");
   assert.equal(await visibleRows(), total, "Quitar las marcas lo enseña todo otra vez");
   await page.evaluate("document.querySelector('[data-finder-facets]').click()");     // se recuerda: lo dejamos cerrado
-  // El historial: la búsqueda de antes está; la X la quita sin recargar
-  await page.evaluate("document.querySelector('[data-finder-history-pop] summary').click()");
-  await page.waitFor("document.querySelector('[data-finder-history-pop][open] [data-finder-history] li')");
-  const items = () => page.evaluate("document.querySelectorAll('[data-finder-history-pop] [data-finder-history] li').length");
-  const had = await items();
-  await page.evaluate("window.__misma = 1; document.querySelector('[data-finder-history-pop] form[data-finder-forget] button').click()");
-  await page.waitFor(`document.querySelectorAll('[data-finder-history-pop] li').length === ${had - 1}`);
+  // El historial (H8): al pulsar en la caja sale el desplegable; ↓ elige, la X quita sin recargar, Esc lo cierra
+  const box = "document.querySelector('.finder-search input[name=q]')";
+  await page.evaluate(`${box}.focus(); ${box}.click()`);
+  await page.waitFor("!document.querySelector('[data-finder-history-menu]').hidden");
+  const opts = () => page.evaluate("document.querySelectorAll('[data-finder-history-menu] .finder-history-opt').length");
+  const had = await opts();
+  assert.ok(had >= 1);
+  await page.evaluate(`${box}.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))`);
+  assert.equal(await page.evaluate("document.querySelector('.finder-history-opt[aria-selected=true]') !== null"), true);
+  await page.evaluate("window.__misma = 1; document.querySelector('[data-finder-history-menu] [data-forget]').click()");
+  await page.waitFor(`document.querySelectorAll('.finder-history-opt').length === ${had - 1}`);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
-  await page.evaluate("document.querySelector('[data-finder-history-pop]').open = false");
+  if (had > 1) {
+    await page.evaluate(`${box}.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))`);
+    assert.equal(await page.evaluate("document.querySelector('[data-finder-history-menu]').hidden"), true);
+  }
   // Las condiciones: añadir una fila y quitarla
   await page.evaluate("document.querySelector('[data-finder-advanced]').click()");
   await page.waitFor("!document.getElementById('finder-advanced').hidden");

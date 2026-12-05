@@ -27,12 +27,13 @@ from . import backends, storage
 
 times_of = repo.times_of          # cuándo usó la persona cada ruta (columna «Abierto por ti» del explorador)
 
-ACTIONS = ("download", "upload", "edit")
+ACTIONS = ("download", "upload", "edit", "copy")
 VIEWS = ("days", "folders", "story", "calendar")    # la página: por días, por carpeta, en frases, calendario
 
 
 def note(conn: Connection, user, root: str, rel: str, action: str) -> None:
-    """``user`` acaba de abrir, descargar, subir o editar ``rel`` en la carpeta de StorageWeb ``root``."""
+    """``user`` acaba de abrir, descargar, subir, editar o crear con una copia ``rel`` en la carpeta de StorageWeb
+    ``root``."""
     rel = (rel or "").strip("/")
     if user is None or action not in ACTIONS or not rel:
         return

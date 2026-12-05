@@ -34,6 +34,7 @@
     "restore": "Restoring %(num)s items", "purge": "Deleting %(num)s items for good",
     "empty": "Emptying the trash (%(num)s items)", "orphan_delete": "Deleting a folder nobody uses",
     "search_index_clear": "Emptying the search index",
+    "dedupe": "Removing %(num)s duplicate copies",
   };
   var FINISHED = {
     "delete": "%(done)s of %(total)s deleted.", "move": "%(done)s of %(total)s moved.",
@@ -41,6 +42,7 @@
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
     "orphan_delete": "%(done)s of %(total)s deleted for good.",
     "search_index_clear": "%(done)s of %(total)s entries removed from the index.",
+    "dedupe": "%(done)s of %(total)s copies sent to the trash.",
   };
   var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
 
@@ -75,32 +77,35 @@
   function summary(job) {
     var text = t(FINISHED[job.action], { done: job.done, total: job.total });
     if (job.action === "delete" && job.trashed) text += " " + t("%(num)s went to the trash.", { num: job.trashed });
+    if (job.skipped) text += " " + t("%(num)s skipped: there was already one with that name.", { num: job.skipped });
     if (job.state === "cancelled") text += " " + t("Cancelled.");
     if (job.state === "stopped" || job.state === "failed") text += " " + t("Stopped: %(reason)s", { reason: job.reason });
     if (job.failed) text += " " + t("%(num)s could not be done.", { num: job.failed });
     return text;
   }
 
-  // Cómo acabó, igual para todas: titular, tono (ok, warn, bad), una línea debajo y el informe (las cifras que no son
-  // de solo información, notas y lo que no se pudo)
+  // Cómo acabó, igual para todas: titular, tono (ok, warn, bad), una línea debajo y el informe (las cifras que piden
+  // atención, notas y lo que no se pudo). Las de solo información: una sola, en la línea de debajo; más, en su propia
+  // tabla (etiqueta | valor), no una detrás de otra en un párrafo
   function outcome(job) {
     if (job.action === "maintenance") {
       var r = job.result;
       if (!r) {
         return { headline: job.state === "cancelled" ? t("Cancelled.") : t("Stopped: %(reason)s", { reason: job.reason }),
-          tone: "bad", sub: "", figures: [], notes: [], errors: [], tasks: [] };
+          tone: "bad", sub: "", figures: [], info: [], notes: [], errors: [], tasks: [] };
       }
+      var infos = r.figures.filter(function (f) { return f.kind === "info"; });
       return {
         headline: r.headline, tone: r.tone,
-        sub: r.sub || r.figures.filter(function (f) { return f.kind === "info"; })
-          .map(function (f) { return f.label + ": " + f.text; }).join(" · "),
-        figures: r.figures.filter(function (f) { return f.kind !== "info"; }), notes: r.notes || [], errors: [],
+        sub: r.sub || (infos.length === 1 ? infos[0].label + ": " + infos[0].text : ""),
+        figures: r.figures.filter(function (f) { return f.kind !== "info"; }),
+        info: infos.length > 1 ? infos : [], notes: r.notes || [], errors: [],
         tasks: r.tasks || [], details: r.details || null,
       };
     }
     var bad = job.state === "stopped" || job.state === "failed";
     return { headline: summary(job), tone: bad ? "bad" : (job.failed || job.state === "cancelled" ? "warn" : "ok"),
-      sub: whereOf(job), figures: [], notes: [], errors: job.errors || [], tasks: [] };
+      sub: whereOf(job), figures: [], info: [], notes: [], errors: job.errors || [], tasks: [] };
   }
 
   function remember() {
@@ -289,6 +294,20 @@
         });
         p.report.appendChild(dl);
       }
+      if (o.info.length) {                          // las de solo información, una por fila
+        var facts = SW.el("dl", "jm-figures jm-info");
+        o.info.forEach(function (f) {
+          facts.appendChild(SW.el("dt", "", f.label));
+          var dd = SW.el("dd", "");
+          if (f.url) {
+            var link = SW.el("a", "", f.text);
+            link.href = f.url;
+            dd.appendChild(link);
+          } else dd.textContent = f.text;
+          facts.appendChild(dd);
+        });
+        p.report.appendChild(facts);
+      }
       if (o.tasks.length) {                         // varias tareas: una línea cada una con su titular
         var list = SW.el("dl", "jm-figures jm-tasks");
         o.tasks.forEach(function (one) {
@@ -334,6 +353,13 @@
   // encontraron), traídas de la página sin tocar el resto; en el explorador y la papelera, la página (sin recargar la
   // web entera)
   function refreshPage(job) {
+    // Una página que dice qué partes renovar (data-jobs-swap="#a, #b": Seguridad → Integridad tras «Comprobar ahora»):
+    // solo esas, sin tocar lo demás (un formulario a medias sigue igual)
+    var parts = document.querySelector("[data-jobs-swap]");
+    if (parts && SW.swapParts) {
+      SW.swapParts(parts.getAttribute("data-jobs-swap")).catch(function () { /* sin red: ya se verá */ });
+      return;
+    }
     var table = document.querySelector("[data-jobs-reload]");
     if (table && job.action === "maintenance") {
       if (!(job.tasks || []).length) return;
@@ -448,6 +474,13 @@
         return el.name === f.dataset.jobList && el.checked && !el.disabled;
       }).map(function (el) { return el.value; });
       if (!payload.items.length) { SW.error(t("Nothing selected.")); return; }
+    }
+    if (f.dataset.jobFields) {                      // otros campos del formulario (la ventana «Quedarme con una»)
+      f.dataset.jobFields.split(" ").forEach(function (name) {
+        var el = f.elements[name];
+        if (!el) return;
+        payload[name] = el.type === "checkbox" ? el.checked : el.value;
+      });
     }
     var forever = f.querySelector('input[name="forever"]');
     if (forever) {                                  // «Eliminar para siempre» en el modal (common.js lo añade)

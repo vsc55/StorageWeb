@@ -6,6 +6,11 @@
   var tpl = document.getElementById("audit-detail");
   if (!tpl || !window.SW) return;
   var t = SW.t;
+  // El nombre de las claves conocidas de un detalle y de algunos de sus valores (#audit-keys, traducidos por el
+  // servidor: {keys: {clave: nombre}, values: {clave: {valor: nombre}}})
+  var names = {};
+  try { names = JSON.parse((document.getElementById("audit-keys") || {}).textContent || "{}"); } catch (e) { names = {}; }
+  var keys = names.keys || {}, values = names.values || {};
 
   // «stage=passkey error=bad_code» → pares, solo si TODO el detalle tiene esa forma (si no, se ve tal cual). Un valor
   // puede llevar espacios: llega hasta la siguiente «clave=» («task=backup error=No space left on device»)
@@ -48,13 +53,18 @@
       var dl = box.querySelector(".audit-pairs");
       found.forEach(function (p) {
         var dt = document.createElement("dt");
-        dt.textContent = p[0];
+        dt.textContent = keys[p[0]] || p[0];
+        if (keys[p[0]]) { dt.title = p[0]; dt.className = "is-named"; }
         var dd = document.createElement("dd");
-        dd.textContent = p[1];
+        var named = values[p[0]] && values[p[0]][p[1]];
+        dd.textContent = named || p[1].replace(/\s*->\s*/g, " → ");
+        if (named) dd.title = p[1];
+        if (/^[0-9a-f]{32,}$/i.test(p[1])) dd.className = "mono audit-hash";   // una huella: entera, partida donde quepa
         dl.appendChild(dt);
         dl.appendChild(dd);
       });
       dl.hidden = false;
+      box.querySelector('[data-f="detail"]').hidden = true;   // en pares, ya no hace falta la línea de seguido
     }
     var button = box.querySelector(".audit-copy");
     // Lo guardado tal cual: el nombre de entonces y la cuenta (uid), de quien lo hizo y de a quién le pasa

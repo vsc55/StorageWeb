@@ -1,19 +1,35 @@
 """Sistema → Buscador: lo que la página enseña además de sus campos —el estado del índice con su % y sus cifras y, en
-*Detalles*, cada carpeta con lo suyo y qué se busca en ella— y vaciar el índice. Los campos los lee
-``forms._search``."""
+*Detalles*, cada carpeta con lo suyo y qué se busca en ella; las huellas (diseño H5: con huella, duplicados, movidos
+sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee ``forms._search``."""
 from __future__ import annotations
 
 from flask import url_for
 
 from ....core import backends, finder, jobs, maintenance, storage
-from ....core.finder import index
-from ....i18n import _, _l, duration_since, format_number
+from ....core.finder import duplicates, index
+from ....i18n import _, _l, duration_since, format_number, format_size
 from ...context import get_db
 from ...guards import admin_required
 from . import bp
 from .common import action_done
 
-MODES = {"off": _l("Nothing"), "names": _l("Names only"), "content": _l("Also what is inside")}
+MODES = {"off": _l("Nothing"), "names": _l("Names only"), "content": _l("Also what is inside"),
+         "hash": _l("Inside and fingerprint")}
+# Lo que da el disco del servidor al listar (las ubicaciones lo dicen en su esquema: LocationSchema)
+DISK_CAPS = {"change_token": "date", "stable_id": "yes", "own_hash": "no"}
+
+
+def _caps(cfg: dict, root: dict) -> dict:
+    """Lo que da al listar el almacenamiento de una carpeta: marca de cambio, id y huella propia."""
+    if not root.get("location"):
+        return {**DISK_CAPS, "kind": _("disk")}
+    loc = backends.find_location(cfg, root["location"]) or {}
+    try:
+        schema = backends.type_of(loc).schema
+    except backends.BackendError:
+        return {**DISK_CAPS, "change_token": "date", "stable_id": "no", "kind": ""}
+    return {"change_token": schema.change_token, "stable_id": schema.stable_id, "own_hash": schema.own_hash,
+            "kind": schema.short_label}
 
 
 def _place_label(root: dict) -> str:
@@ -60,6 +76,17 @@ def context(cfg: dict) -> dict:
                        "edit": url_for("locations.edit", uid=loc_uid) if loc_uid else None})
     places.sort(key=lambda p: (p["remote"], p["label"].lower()))
     stats = index.stats(conn)
+    hashed = duplicates.place_coverage(conn, cfg, list(roots))
+    caps = []
+    for place, root in sorted(roots.items(), key=lambda kv: (bool(kv[1].get("location")), _place_label(kv[1]).lower())):
+        loc_uid = root.get("location") or ""
+        caps.append({"label": _place_label(root), "remote": bool(loc_uid), **_caps(cfg, root),
+                     "hashes": index.hash_allowed(cfg, root), "percent": hashed.get(place),
+                     "mode": _mode(cfg, root),
+                     "edit": url_for("locations.edit", uid=loc_uid) if loc_uid else None})
+    found = duplicates.groups(conn, cfg, list(roots.values())) if index.enabled(cfg) else []
+    dup = duplicates.summary(found)
+    coverage = duplicates.coverage(conn, cfg, list(roots.values()))
     task = maintenance.find_task("search_index")
     off = [{"label": loc.get("label") or loc["uid"], "edit": url_for("locations.edit", uid=loc["uid"])}
            for loc in cfg["storage"].get("locations") or [] if (loc.get("search") or "names") == "off"]
@@ -75,6 +102,9 @@ def context(cfg: dict) -> dict:
                   "running": maintenance.is_running("search_index") and not index.clearing(),
                   "clearing": index.clearing()},
         "location_modes": {k: str(v) for k, v in MODES.items()},
+        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["storage"].get("search_hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
+               "candidates": format_number(coverage["candidates"]), "groups": format_number(dup["groups"]),
+               "extra": format_size(dup["extra"]), "moved": format_number(duplicates.moved_lately(conn))},
     }
 
 

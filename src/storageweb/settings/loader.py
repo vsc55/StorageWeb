@@ -30,7 +30,7 @@ from . import auth_methods
 from . import checks, server_paths
 from ..audit_levels import LEVELS as AUDIT_LEVELS
 from .defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, THEMES
-from .defaults import (AUDIT_FORMATS, SYSLOG_FACILITIES, DEFAULTS, LISTING_MODES, LOGIN_ART_CHOICES, MFA_POLICIES, PAGE_SIZE_RANGE, PASSWORD_KINDS, PERMISSIONS, RUNTIME_SECTIONS)
+from .defaults import (AUDIT_FORMATS, SYSLOG_FACILITIES, DEFAULTS, LISTING_MODES, LOGIN_ART_CHOICES, MFA_POLICIES, PAGE_SIZE_RANGE, PASSWORD_KINDS, PERMISSIONS, RUNTIME_SECTIONS, SHARE_ARTS, SHARE_LAYOUTS, SHARE_PANELS)
 from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX, SMTP_SECURITY,
                        TELEGRAM_TOPIC_GROUPS)
 from ..fsutil import write_private
@@ -43,10 +43,10 @@ LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubica
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
 # Qué busca la página Buscar en cada ubicación externa (storage.locations[].search) y los motores (storage.search_engine)
-LOCATION_SEARCH = ("off", "names", "content")
+LOCATION_SEARCH = ("off", "names", "content", "hash")
 SEARCH_ENGINES = ("live", "index")
 STORAGE_RANGES = {"quota_warn_percent": (50, 99), "search_max_results": (10, 5000), "search_seconds": (1, 120),
-                  "search_content_max_mb": (1, 200),
+                  "search_content_max_mb": (1, 200), "search_hash_min_mb": (0, 10240),
                   "search_max_folders": (100, 1_000_000), "upload_stale_hours": (1, 720),
                   "live_seconds": (0, 600), "live_scan_seconds": (0, 3600), "recent_hours": (0, 720)}
 PREVIEW_MAX_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
@@ -670,7 +670,8 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
         raise ConfigError(_("storage.home_location_template must contain {username}"),
                           "storage.home_location_template")
     storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
-    for key in ("create_home", "create_shares", "show_hidden", "search_content", "search_index_content"):
+    for key in ("create_home", "create_shares", "show_hidden", "search_content", "search_index_content", "search_hashes",
+                "search_service_hashes"):
         storage[key] = bool(storage[key])
     storage["page_size"] = _positive_int(storage.get("page_size"), "storage.page_size")
     low, high = PAGE_SIZE_RANGE
@@ -844,6 +845,19 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     cfg["notifications"] = _notifications(cfg["notifications"])
 
+    # --- integridad
+    integ = cfg["integrity"]
+    for key in ("watch_outside", "verify", "block", "mass_alert"):
+        integ[key] = bool(integ.get(key, DEFAULTS["integrity"][key]))
+    integ["mass_files"] = _int_range(integ.get("mass_files", 200), 10, 1_000_000, "integrity.mass_files")
+    integ["mass_minutes"] = _int_range(integ.get("mass_minutes", 10), 10, 1440, "integrity.mass_minutes")
+    integ["cycle_days"] = _int_range(integ.get("cycle_days", 30), 1, 3650, "integrity.cycle_days")
+    integ["run_minutes"] = _int_range(integ.get("run_minutes", 20), 1, 600, "integrity.run_minutes")
+    try:
+        integ["exclude"] = patterns.normalize(_str_list(integ.get("exclude") or [], "integrity.exclude"))
+    except patterns.PatternError as exc:
+        raise ConfigError(str(exc), "integrity.exclude") from exc
+
     # --- papelera
     trash = cfg["trash"]
     for key in ("enabled", "home", "counts_quota", "replaced_folders"):
@@ -905,7 +919,21 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     if brand["login_art"] not in LOGIN_ART_CHOICES:
         raise ConfigError(_("branding.login_art must be one of: %(values)s", values=", ".join(LOGIN_ART_CHOICES)),
                           "branding.login_art")
-    for key, stem in (("logo", "logo"), ("login_image", "login")):
+    arts = _str_list(brand.get("share_art") or [], "branding.share_art")
+    wrong = [a for a in arts if a not in SHARE_ARTS] if arts != ["random"] else []
+    if wrong:
+        raise ConfigError(_("branding.share_art can only have: %(values)s", values=", ".join((*SHARE_ARTS, "random"))),
+                          "branding.share_art")
+    brand["share_art"] = list(dict.fromkeys(arts))
+    brand["share_layout"] = str(brand.get("share_layout") or "").strip() or DEFAULTS["branding"]["share_layout"]
+    if brand["share_layout"] not in SHARE_LAYOUTS:
+        raise ConfigError(_("branding.share_layout must be one of: %(values)s", values=", ".join(SHARE_LAYOUTS)),
+                          "branding.share_layout")
+    brand["share_panel"] = str(brand.get("share_panel") or "").strip() or DEFAULTS["branding"]["share_panel"]
+    if brand["share_panel"] not in SHARE_PANELS:
+        raise ConfigError(_("branding.share_panel must be one of: %(values)s", values=", ".join(SHARE_PANELS)),
+                          "branding.share_panel")
+    for key, stem in (("logo", "logo"), ("login_image", "login"), ("share_image", "share")):
         brand[key] = str(brand.get(key) or "").strip()
         if brand[key] and not re.match(rf"^{stem}\.(png|jpg|jpeg|webp|svg)$", brand[key]):
             raise ConfigError(_("branding.%(key)s is not valid", key=key), f"branding.{key}")

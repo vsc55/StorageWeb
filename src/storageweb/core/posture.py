@@ -318,3 +318,39 @@ def _share_links(ctx: Context) -> dict:
                   ngettext("They expire in %(num)s day at most.", "They expire in %(num)s days at most.",
                            int(sharing["max_days"]))
                   + (" " + _("A password is required.") if sharing.get("require_password") else ""), "sharing")
+
+
+@check(92)
+def _integrity(ctx: Context) -> dict:
+    """Seguridad → Integridad: si vigila (necesita el índice), lo que hay por revisar (un cambio masivo o lo que no
+    coincide con su huella, lo primero) y cuánto lleva comprobado de la vuelta."""
+    from . import integrity  # noqa: PLC0415
+    title = _("Integrity of the files")
+    if not integrity.active(ctx.cfg):
+        return result("integrity", "warn", title,
+                      _("Off: it needs the search index (System → Finder, engine «With an index»). Without it nothing "
+                        "notices what changes outside StorageWeb."), "integrity")
+    found = integrity.counts_by_kind(ctx.conn)
+    if found.get("mass"):
+        return result("integrity", "bad", title,
+                      _("Possible ransomware: a mass change of files outside StorageWeb is to review."), "integrity")
+    if found.get("mismatch"):
+        return result("integrity", "bad", title,
+                      ngettext("%(num)s file no longer matches its fingerprint (a fault of the disk or a manipulation).",
+                               "%(num)s files no longer match their fingerprint (a fault of the disk or a manipulation).",
+                               found["mismatch"]), "integrity")
+    pending = sum(found.values())
+    if pending:
+        return result("integrity", "warn", title,
+                      ngettext("%(num)s change outside StorageWeb to review (in quarantine meanwhile).",
+                               "%(num)s changes outside StorageWeb to review (in quarantine meanwhile).", pending),
+                      "integrity")
+    st = integrity.settings_of(ctx.cfg)
+    off = [str(label) for key, label in (("watch_outside", _("watching what changes outside")),
+                                          ("verify", _("verifying the fingerprints"))) if not st.get(key, True)]
+    if off:
+        return result("integrity", "warn", title, _("Turned off: %(what)s.", what=", ".join(off)), "integrity")
+    return result("integrity", "ok", title,
+                  _("Nothing to review. A full round of checks every %(num)s days.", num=st.get("cycle_days") or 30)
+                  + ("" if st.get("block", True) else " " + _("What changes outside is not put in quarantine.")),
+                  "integrity")

@@ -9,7 +9,7 @@ from ...forms import choice, page_of, per_page
 
 from .... import audit_levels
 from .... import changes
-from ....core import maintenance, people
+from ....core import integrity, maintenance, people
 from ....core import audit
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
@@ -55,7 +55,15 @@ def audit_log():
                            page_sizes=sizes, sort=sort, order=order,
                            retention_days=settings()["maintenance"]["audit_retention_days"],
                            last_purge=maintenance.state(get_db()).get("audit_purge"),
-                           live=live.config([changes.AUDIT]))
+                           detail_names=_detail_names(), live=live.config([changes.AUDIT]))
+
+
+def _detail_names() -> dict:
+    """Cómo se llaman, en el modal de una entrada, las claves conocidas de un detalle «clave=valor» y algunos de sus
+    valores (admin/audit.js; las demás, tal cual)."""
+    return {"keys": {"change": _("What happened"), "size": _("Size"),
+                     "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
+            "values": {"change": {k: str(v) for k, v in integrity.SHORT.items()}}}
 
 
 @bp.route("/audit/purge", methods=["POST"])

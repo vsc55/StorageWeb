@@ -111,6 +111,15 @@ class LocationSchema:
     # Qué dice del espacio (Backend.measure_space): "volume" = total y libre (SMB, SFTP con OpenSSH, WebDAV con
     # cuotas), "unlimited" = sin límite (S3, Azure), "" = nada (FTP: la ficha dice «este tipo no informa del espacio»)
     space: str = ""
+    # Lo que da al listar, para el índice de Buscar (la ficha, «Lo que da», y Sistema → Buscador): la marca de cambio
+    # ("etag" o "date": solo fecha y tamaño), un id que sobrevive a mover o renombrar y una huella propia del
+    # contenido ("yes", "sometimes" o "no"); cada una con su explicación para este tipo
+    change_token: str = "date"
+    stable_id: str = "no"
+    own_hash: str = "no"
+    change_note: object = ""
+    id_note: object = ""
+    hash_note: object = ""
     _by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):

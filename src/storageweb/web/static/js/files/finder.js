@@ -16,6 +16,108 @@
     (age, ts) => new Date(ts * 1000).toDateString() === new Date().toDateString(),
     (age) => age < 7 * DAY, (age) => age < 30 * DAY, (age) => age < 365 * DAY, (age) => age > 365 * DAY];
 
+  // --- el desplegable del historial bajo la caja de Buscar (diseño H8; _search_macros.history_menu) -----------------
+  // Se abre al pulsar en la caja, al escribir o con ↓ (no al llegar a la página con el foco ya en ella), enseña las que contienen lo escrito (sin tildes ni mayúsculas: data-
+  // fold) y se maneja con el teclado: ↑ ↓ eligen, Intro va a la elegida (sin elegir, busca lo escrito), Supr la quita
+  // del historial y Esc cierra. Un clic en una va a su búsqueda; su X la quita.
+  SW.component("[data-finder-history-menu]", function (menu, { on }) {
+    const form = menu.closest("form");
+    const input = form && form.elements.q;
+    if (!input) return;
+    let active = -1, typed = false;
+    const options = () => Array.from(menu.querySelectorAll(".finder-history-opt"));
+    const shown = () => options().filter((o) => !o.hidden);
+    function mark(i) {
+      const list = shown();
+      active = list.length ? Math.max(-1, Math.min(i, list.length - 1)) : -1;
+      options().forEach((o) => o.setAttribute("aria-selected", "false"));
+      if (active >= 0) {
+        list[active].setAttribute("aria-selected", "true");
+        list[active].scrollIntoView({ block: "nearest" });
+        input.setAttribute("aria-activedescendant", list[active].id);
+      } else input.removeAttribute("aria-activedescendant");
+    }
+    function filter() {
+      // Con la consulta de la página escrita tal cual (al llegar), todas; al escribir, las que la contienen
+      const text = typed ? SW.fold(input.value.trim()) : "";
+      options().forEach((o) => { o.hidden = !!text && !o.dataset.fold.includes(text); });
+      mark(-1);
+    }
+    function open() {
+      filter();
+      const any = shown().length > 0;
+      menu.hidden = !any;
+      input.setAttribute("aria-expanded", any ? "true" : "false");
+    }
+    function close() {
+      menu.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      mark(-1);
+    }
+    function forget(opt) {
+      const body = new FormData();
+      body.append("q", opt.dataset.q);
+      body.append("match", opt.dataset.match);
+      if (opt.dataset.inside) body.append("inside", "1");
+      SW.fetch(menu.dataset.forget, { method: "POST", body }).then((r) => {
+        if (!r.ok) return;
+        opt.remove();
+        if (!options().length) { close(); input.removeAttribute("role"); menu.remove(); return; }
+        if (!shown().length) close(); else mark(Math.min(active, shown().length - 1));
+      });
+    }
+    const go = (url) => (SW.nav ? SW.nav.go(url) : location.assign(url));
+    on(input, "click", () => { if (menu.hidden) open(); });
+    on(input, "input", () => { typed = true; open(); });
+    on(input, "keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (menu.hidden) { open(); if (menu.hidden) return; }
+        e.preventDefault();
+        mark(active + (e.key === "ArrowDown" ? 1 : -1));
+      } else if (e.key === "Enter" && !menu.hidden && active >= 0) {
+        e.preventDefault();
+        go(shown()[active].dataset.url);
+      } else if (e.key === "Delete" && !menu.hidden && active >= 0) {
+        e.preventDefault();
+        forget(shown()[active]);
+      } else if (e.key === "Escape" && !menu.hidden) {
+        e.preventDefault();
+        close();
+      }
+    });
+    on(menu, "mousedown", (e) => e.preventDefault());       // la caja no pierde el foco al pulsar dentro
+    on(menu, "click", (e) => {
+      const opt = e.target.closest(".finder-history-opt");
+      if (!opt) return;
+      e.preventDefault();
+      if (e.target.closest("[data-forget]")) forget(opt);
+      else go(opt.dataset.url);
+    });
+    on(input, "blur", close);
+  });
+
+  // --- Historial: filtrar lo que hay en la página al escribir (sin ir al servidor; sin JavaScript, ?q=) -------------
+  // Se vuelve a aplicar cuando la lista se renueva (fijar, quitar, borrar: data-quiet-swap)
+  function filterHistory() {
+    const input = document.querySelector("[data-history-filter]");
+    const list = document.getElementById("finder-history-list");
+    if (!input || !list) return;
+    const text = SW.fold(input.value.trim());
+    let any = false;
+    list.querySelectorAll("[data-fold]").forEach((item) => {
+      item.hidden = !!text && !item.dataset.fold.includes(text);
+      any = any || !item.hidden;
+    });
+    list.querySelectorAll("[data-history-group]").forEach((g) => { g.hidden = !g.querySelector("[data-fold]:not([hidden])"); });
+    const none = list.querySelector("[data-history-none]");
+    if (none) none.hidden = any || !text || !list.querySelector("[data-fold]");
+  }
+  SW.component("[data-history-filter]", function (input, { on }) {
+    on(input, "input", filterHistory);
+    on(input.form, "submit", (e) => { e.preventDefault(); filterHistory(); });
+  });
+  SW.component("#finder-history-list", function () { filterHistory(); });
+
   SW.component("#finder", function (root, { on, later }) {
     const cfg = JSON.parse(document.getElementById("finder-config").textContent);
     const table = root.querySelector("#finder-table");
@@ -317,34 +419,8 @@
     }
     on(root, "click", (e) => { if (e.target.closest("[data-finder-peek-close]")) closePeek(); });
 
-    // --- el historial: quitar una o borrarlo todo, sin recargar ------------------------------------------------------
-    on(root, "submit", (e) => {
-      const form = e.target.closest("form[data-finder-forget], form[data-finder-clear]");
-      if (!form) return;
-      e.preventDefault();
-      SW.fetch(form.action, { method: "POST", body: new FormData(form) }).then((r) => {
-        if (!r.ok) return;
-        if (form.hasAttribute("data-finder-clear")) {
-          root.querySelectorAll("[data-finder-history]").forEach((list) => { list.textContent = ""; });
-        } else {
-          const q = form.elements.q.value, match = form.elements.match.value, inside = !!form.elements.inside;
-          root.querySelectorAll("form[data-finder-forget]").forEach((f) => {
-            if (f.elements.q.value === q && f.elements.match.value === match && !!f.elements.inside === inside) f.closest("li").remove();
-          });
-        }
-        root.querySelectorAll("[data-finder-history]").forEach((list) => {
-          if (list.children.length) return;
-          const empty = SW.el("p", "muted small", t("Your searches will appear here."));
-          list.replaceWith(empty);
-        });
-        root.querySelectorAll("form[data-finder-clear]").forEach((f) => { if (!root.querySelector("[data-finder-history] li")) f.remove(); });
-        const recent = root.querySelector("[data-finder-recent]");
-        if (recent && !recent.querySelector("li")) recent.remove();
-      });
-    });
-
     // --- empezar -----------------------------------------------------------------------------------------------------
-    if (!cfg.empty && tbody && !tbody.rows.length && status && !status.textContent.trim()) start();
+    if (!cfg.empty && !cfg.duplicates && tbody && !tbody.rows.length && status && !status.textContent.trim()) start();
     else if (tbody && tbody.rows.length) facets();
     later(() => {                     // al salir de la página, la búsqueda que siga en marcha se para
       clearTimeout(timer);

@@ -125,26 +125,83 @@ def test_a_search_belongs_to_its_person(setup):
     assert client.post("/search/runs", json={"q": ""}, headers={"X-CSRF-Token": token}).status_code == 400
 
 
+def _history_order(html: str, *queries: str) -> list[int]:
+    return [html.index(f'data-fold="{q}"') for q in queries]
+
+
 def test_search_history(setup):
     app, client, token, _home, _shared = setup
     for q in ("presupuesto", "ext:md", "presupuesto"):          # la repetida sube, no se duplica
         client.get(f"/search?q={q}")
     client.get("/search?q=acta&match=any&inside=1")
-    html = client.get("/search").get_data(as_text=True)
-    assert "Tus búsquedas recientes" in html
-    assert html.index('finder-history-q">acta') < html.index('finder-history-q">presupuesto') < html.index('finder-history-q">ext:md')
-    assert html.count('finder-history-q">presupuesto') == 2     # la lista de la página y la ventana de Historial
+    html = client.get("/search/history").get_data(as_text=True)              # la pestaña Historial
+    a, p, e = _history_order(html, "acta", "presupuesto", "ext:md")
+    assert a < p < e
+    assert html.count('data-fold="presupuesto"') == 1             # sin repetir
+    assert "2 veces" in visible(html)                             # la contó dos veces (no estaba arriba)
+    # la consulta con las fichas de Buscar: los filtros como ficha, las opciones aparte
+    assert 'class="hq-key">Extensión</span> <b>md</b>' in html
+    assert "alguna" in visible(html) and "también dentro" in visible(html)
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     assert client.post("/search/history/forget", json={"q": "ext:md"}, headers=headers).get_json() == {"ok": True}
-    assert 'finder-history-q">ext:md' not in client.get("/search").get_data(as_text=True)
+    assert 'data-fold="ext:md"' not in client.get("/search/history").get_data(as_text=True)
     other, _ = signed_in(app, "luis")                           # el de cada uno
-    assert "Tus búsquedas recientes" not in other.get("/search").get_data(as_text=True)
+    assert "Aún no hay búsquedas" in visible(other.get("/search/history").get_data(as_text=True))
     assert client.post("/search/history/clear", headers=headers).status_code == 200
-    assert "Tus búsquedas recientes" not in client.get("/search").get_data(as_text=True)
+    assert 'data-fold="' not in client.get("/search/history").get_data(as_text=True)
+
+
+def test_search_history_counts_found_and_reloads(setup):
+    _app, client, token, _home, _shared = setup
+    client.get("/search?q=presupuesto")
+    client.get("/search?q=presupuesto")                           # recargar la misma: no cuenta otra vez
+    run = client.post("/search/runs", json={"q": "presupuesto"}, headers={"X-CSRF-Token": token}).get_json()
+    assert client.get(f"/search/runs/{run['id']}").get_json()["state"] == "done"
+    page = visible(client.get("/search/history").get_data(as_text=True))
+    assert "veces" not in page                                    # una sola vez
+    assert "2 resultados" in page                                 # lo que dio al acabar la búsqueda
+    client.get("/search?q=nadaquecoincida&now=1")                 # sin JavaScript: también apunta lo que dio
+    assert "nada encontrado" in visible(client.get("/search/history").get_data(as_text=True))
+
+
+def test_search_history_pinned(setup, monkeypatch):
+    from storageweb.core.finder import history
+    monkeypatch.setattr(history, "MAX", 3)
+    _app, client, token, _home, _shared = setup
+    headers = {"X-CSRF-Token": token, "Accept": "application/json"}
+    client.get("/search?q=presupuesto")
+    answer = client.post("/search/history/pin", json={"q": "presupuesto", "on": True}, headers=headers).get_json()
+    assert answer == {"ok": True, "message": "Fijada: se queda arriba."}
+    for q in ("uno", "dos", "tres", "cuatro"):                    # las no fijadas, como mucho MAX
+        client.get(f"/search?q={q}")
+    html = client.get("/search/history").get_data(as_text=True)
+    assert 'data-fold="uno"' not in html and 'data-fold="cuatro"' in html
+    assert html.index('class="history-pin"') < html.index('data-fold="presupuesto"') < html.index('class="history-timeline"')
+    assert "3 de 3 guardadas · 1 fijada" in visible(html)
+    client.post("/search/history/clear", headers=headers)          # borrar el historial: la fijada se queda
+    html = client.get("/search/history").get_data(as_text=True)
+    assert 'data-fold="presupuesto"' in html and 'data-fold="cuatro"' not in html
+    assert client.post("/search/history/pin", json={"q": "presupuesto"}, headers=headers).get_json()["ok"]
+    html = client.get("/search/history").get_data(as_text=True)
+    assert 'class="history-pin"' not in html and 'data-fold="presupuesto"' in html     # suelta: a la línea de tiempo
+    assert client.post("/search/history/pin", json={"q": "otra", "on": 1}, headers=headers).get_json() == {"ok": False}
+
+
+def test_search_history_filter_and_search_page(setup):
+    _app, client, _token, _home, _shared = setup
+    for q in ("presupuesto", "ext:md", "acta"):
+        client.get(f"/search?q={q}")
+    html = client.get("/search/history?q=PRESU").get_data(as_text=True)        # sin JavaScript: ?q=
+    assert 'data-fold="presupuesto"' in html and 'data-fold="acta"' not in html
+    assert "Nada coincide" in visible(client.get("/search/history?q=zzz").get_data(as_text=True))
+    page = client.get("/search").get_data(as_text=True)          # Buscar sin nada escrito: «Busca otra vez» y el desplegable
+    assert 'class="finder-again"' in page and "data-finder-history-menu" in page
+    assert page.index('data-fold="acta"') < page.index('data-fold="presupuesto"')
+    assert 'aria-controls="finder-history-menu"' in page
+    assert "data-finder-history-pop" not in page                  # el botón «Historial» de antes ya no está
 
 
 # --------------------------------------------------------------------------- el índice (storage.search_engine)
-
 def _index(app, by_hand=True):
     from storageweb.core import maintenance
     from storageweb.web.context import get_db, settings

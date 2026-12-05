@@ -1,7 +1,8 @@
 {# El panel del resultado elegido en Buscar (files.search_peek, diseño S4): qué es, dónde está, sus acciones y, si tiene
    texto, las líneas con lo que se busca marcado (o por qué no se ven) #}
 <div class="finder-peek-head">
-  <svg class="icon {{ 'folder-icon' if item.is_dir else 'file-icon' }}" aria-hidden="true"><use href="#i-{{ 'folder' if item.is_dir else 'file' }}"></use></svg>
+  {% if item.blocked %}<svg class="icon file-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+  {% else %}<svg class="icon {{ 'folder-icon' if item.is_dir else 'file-icon' }}" aria-hidden="true"><use href="#i-{{ 'folder' if item.is_dir else 'file' }}"></use></svg>{% endif %}
   <div class="finder-peek-title"><b>{{ item.name }}</b>
     <small class="muted">{{ item.where }}{% if item.size %} · {{ item.size }}{% endif %}{% if item.when %} · {{ _("deleted %(when)s", when=item.when) if item.in_trash else item.when }}{% endif %}</small></div>
   <button class="btn btn-icon btn-ghost" type="button" data-finder-peek-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>

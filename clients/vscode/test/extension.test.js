@@ -383,6 +383,7 @@ test("mensajes según el motivo del servidor (paneles y archivos storageweb://)"
   assert.equal(describe(e(403, "ip_banned")), "The server has blocked the IP address of this computer: ask an administrator.");
   assert.equal(describe(e(403, "token_read_only")), "Not allowed: the API token only allows reading.");
   assert.match(describe(e(403, "same_path")), /^A file or folder cannot be moved or copied onto itself/);
+  assert.match(describe(e(423, "integrity_blocked")), /^The file was changed outside StorageWeb/);
   assert.equal(describe(e(503, "maintenance")), "The server is in maintenance (restoring a backup): try again in a moment.");
   assert.equal(describe(e(0, "interrupted")), "The transfer was interrupted before it finished: nothing was saved. Try again.");
   assert.equal(describe(translate(e(404, ""), "compartida/x")),

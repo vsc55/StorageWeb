@@ -1,6 +1,6 @@
 # Apariencia
 
-*Sistema → Apariencia* es cómo se ve la web y lo que cada persona tiene de serie hasta que lo cambia para sí: el tema, la marca, las tablas y listas, el explorador y las carpetas.
+*Sistema → Apariencia* es cómo se ve la web y lo que cada persona tiene de serie hasta que lo cambia para sí: el tema, la marca, las tablas y listas, el explorador, las carpetas y la página de los enlaces compartidos.
 
 ## Tema y marca
 
@@ -51,3 +51,11 @@ En la pestaña **Carpetas**, cómo se ven las carpetas en el explorador:
 ### Lo modificado hace poco
 
 **Marcar los archivos modificados en las últimas (horas)** (`storage.recent_hours`, 24 de serie; 0 = sin marcas): esos archivos llevan **Reciente** junto al nombre en el explorador y en *Recientes*. En *Recientes*, los que se cambiaron **después** de que la persona los usara llevan **Modificado después**, sean de cuando sean. Para saberlo, *Recientes* mira la fecha de cada archivo de la página: en disco local siempre; en almacenamiento remoto, durante un segundo como mucho (lo que no da tiempo sale sin marca).
+
+## Enlaces compartidos
+
+La pestaña **Enlaces compartidos** decide lo que ve quien abre un [enlace para compartir](../../uso/compartir.md):
+
+- **Texto** (`branding.share_layout`), junto a la tarjeta: *La marca* (de serie: el nombre del servidor y por qué el enlace es de fiar —privado, con caducidad, comprobable con su huella—), *Quién lo comparte* (su nombre y el de lo compartido, en grande) o *Sin texto* (solo la tarjeta, en el centro, con el aviso de privacidad debajo).
+- **Panel del texto** (`branding.share_panel`, solo con texto): cómo se separa el texto del fondo para que se lea sobre cualquier imagen. *Gemela de la tarjeta* (de serie: un panel con el mismo fondo, borde y sombra que la tarjeta del enlace; también en el tema claro), *Franja lateral* (una franja oscura a toda la altura, a la izquierda), *Velo desde la izquierda* (sin panel: la imagen se oscurece hacia el texto), *Velo más fuerte* (sin panel: toda la imagen más apagada) o *Desenfoque con borde* (desenfoca lo de detrás, con borde y sombra).
+- **Fondo** (`branding.share_art`): *Como la entrada* (de serie: el mismo que la página de entrada), uno o varios de los cinco dibujos (varios = uno distinto en cada visita), *Aleatoria* (uno de todos en cada visita) o **tu foto**, que se sube aquí aparte (`branding.share_image`; al subirla queda elegida). Las miniaturas se ven como en la página: el dibujo sobre el fondo oscuro, con el velo que deja leer el texto.

@@ -94,6 +94,10 @@ ZONES: tuple[Zone, ...] = (
                   _l("Known vulnerabilities and new versions of the installed libraries"),
                   also=("settings.system_advisories*",),
                   words="vulnerabilidades cve osv bibliotecas dependencias versiones nuevas comprobar automático"),
+        _settings("integrity", _l("Integrity"), "op",
+                  _l("What changed outside StorageWeb, what no longer matches its fingerprint and mass changes"),
+                  also=("settings.integrity_*",),
+                  words="integridad cambiado fuera ransomware cifrado huella verificar bloquear corrupción integrity"),
         _settings("auth", _l("Sign-in"), hint=_l("Local users, PAM and Microsoft Entra ID"),
                   also=("settings.entra_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
         _settings("passwords", _l("Passwords"), hint=_l("Length, kinds of characters and rejected passwords"),
@@ -166,6 +170,7 @@ HELP = {
     "quotas": "administracion/acceso/cuotas.md",
     "security_status": "administracion/seguridad/estado.md",
     "vulnerabilities": "administracion/seguridad/vulnerabilidades.md",
+    "integrity": "administracion/seguridad/integridad.md",
     "auth": "administracion/seguridad/verificacion.md",
     "passwords": "administracion/seguridad/contrasenas.md",
     "security": "administracion/seguridad/intentos.md",
@@ -208,7 +213,7 @@ KIND_CHIPS = {"config": (_l("Applies when saved"), "save"), "op": (_l("Applies a
               "info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
 PAGE_ICONS = {"sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
-              "security_status": "shield", "vulnerabilities": "alert", "auth": "login", "passwords": "key",
+              "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",
               "security": "lock", "clients": "monitor", "ips": "ban", "audit_settings": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",

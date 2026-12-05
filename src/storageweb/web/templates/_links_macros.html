@@ -69,7 +69,7 @@
     <option value="keep" selected>{{ _("As it is (%(when)s)", when=l.expires_at|datetime if l.expires_at else _("never")) }}</option>
     {% for d in days %}<option value="{{ d }}">{{ _("Never") if not d else ngettext("%(num)s day from now", "%(num)s days from now", d) }}</option>{% endfor %}
   </select></label>
-<label>{{ _("At most this many downloads") }}
+<label>{{ _("Download limit") }}
   <input type="number" name="max_downloads" min="1" value="{{ l.max_downloads or '' }}" placeholder="{{ _('No limit') }}"></label>
 <fieldset class="links-pw">
   <legend>{{ _("Password") }}</legend>

@@ -33,6 +33,11 @@ class SMBBackend(RemoteBackend):
         icon="nas",
         space="volume",
         description=_l("A shared folder on the network: a NAS or a Windows server."),
+        stable_id="yes",
+        change_note=_l("Only the date and the size: a file is read again when either changes."),
+        id_note=_l("The server gives each file an id that stays the same when it is moved or renamed: it is followed "
+                   "without reading it again."),
+        hash_note=_l("SMB does not give one: StorageWeb computes it by reading the file over the network."),
         doc="Recurso compartido de Windows, Samba o un NAS, sin montarlo en el sistema.",
         place_title=_l("Share"),
         extra="smb",
@@ -111,7 +116,13 @@ class SMBBackend(RemoteBackend):
                     continue
                 is_dir = item.is_dir()
                 st = item.stat()
-                entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime))
+                # El File ID del servidor (FileIdFullDirectoryInformation): sigue igual al mover o renombrar
+                try:
+                    file_id = str(item.inode() or "")
+                except (AttributeError, OSError):
+                    file_id = ""
+                entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime,
+                                     file_id=file_id if file_id != "0" else ""))
         except OSError as exc:
             raise _error(exc) from exc
         return entries

@@ -24,6 +24,18 @@ def _active_bans(conn) -> tuple[int, int]:
     return len(rows), sum(1 for r in rows if r["automatic"])
 
 
+def _integrity_tile(conn, cfg: dict) -> dict:
+    """La cifra de Integridad: lo que hay por revisar (``None``: apagada, sin el índice), si es grave (un cambio
+    masivo o lo que no coincide) y cuánto lleva comprobado de la vuelta."""
+    from ....core import integrity  # noqa: PLC0415
+    if not integrity.active(cfg):
+        return {"value": None, "state": None, "percent": None}
+    from ....core.finder import integrity as finder_integrity  # noqa: PLC0415
+    found = integrity.counts_by_kind(conn)
+    state = "bad" if found.get("mass") or found.get("mismatch") else ("warn" if found else None)
+    return {"value": sum(found.values()), "state": state, "percent": finder_integrity.stats(conn, cfg)["percent"]}
+
+
 def security_context(cfg: dict) -> dict:
     conn = get_db()
     state = maintenance_state()
@@ -49,6 +61,7 @@ def security_context(cfg: dict) -> dict:
         "sessions": {"value": len(open_sessions), "admins": sum(1 for s in open_sessions if s["role"] == "admin")},
         "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts)},
         "tokens": {"value": len(valid_tokens)},
+        "integrity": _integrity_tile(conn, cfg),
     }
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles,
             "events": audit.recent(conn, EVENTS_SHOWN, min_level="warning")}

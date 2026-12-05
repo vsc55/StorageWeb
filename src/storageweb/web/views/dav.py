@@ -35,7 +35,7 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import audit_path, deny, missing_reason, require_available, root_perms, transfer_guard
+from ..guards import audit_path, deny, missing_reason, require_available, require_unblocked, root_perms, transfer_guard
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -360,6 +360,8 @@ def _put(root: dict, rel: str) -> Response:
     entry = _stat(root, rel)
     if entry is not None and entry.is_dir:
         abort(405)
+    if entry is not None:
+        require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
     _require(root, "upload", *(("delete",) if entry is not None else ()))  # sobrescribir = borrar lo anterior
     _preconditions(entry)
     _check_name(rel)
@@ -414,6 +416,7 @@ def _existing(root: dict, rel: str):
 def _delete(root: dict, rel: str) -> Response:
     _require(root, "delete")
     _existing(root, rel)
+    require_unblocked(root, rel, folder=True)
     try:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
     except (PathError, FileNotFoundError):
@@ -455,6 +458,7 @@ def _replace(root: dict, rel: str, entry) -> None:
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
     entry = _existing(root, rel)
+    require_unblocked(root, rel, folder=True)
     dst_root, dst_rel = _destination()
     _check_name(dst_rel)
     if storage.is_hidden(settings(), dst_rel):
@@ -511,8 +515,12 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     quota.invalidate(root, dst_root)
     if move:
         files_core.path_moved(get_db(), g.user, root["name"], rel, dst_root["name"], dst_rel)
-    target = f"{dst_root['name']}:/{dst_rel}"
-    _audit("rename" if move else "upload", root, rel, f"webdav:{'move' if move else 'copy'}:{target}")
+    if move and dst_root["name"] == root["name"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
+        _audit("rename", root, rel, f"{backends.name_of(dst_rel)} webdav")     # en su misma carpeta: renombrar
+    elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
+        _audit("move", root, rel, f"webdav:{dst_root['name']}:/{dst_rel}")
+    else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
+        _audit("copy", dst_root, dst_rel, f"webdav:{root['name']}:/{rel}")
     return _empty(204 if existing is not None else 201)
 
 

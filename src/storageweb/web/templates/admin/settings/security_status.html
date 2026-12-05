@@ -8,7 +8,7 @@
 {% set tl = tiles %}
 
 {# El tablero: cada cifra con su etiqueta y una línea de contexto; el estado va con texto, nunca solo con el color #}
-<div class="stat-grid" role="list">
+<div class="stat-grid security-tiles" role="list">
   {% call stat_tile(_("Known vulnerabilities"), tl.vulns.value if tl.vulns.value is not none else '—',
                     href=url_for('settings.section', name='vulnerabilities'), state='bad' if tl.vulns.value else None, icon='alert') -%}
     {% if tl.vulns.value is none %}{{ _("Never checked") if not tl.vulns.at else _("The last check could not ask") }}
@@ -24,6 +24,9 @@
   {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
   {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', name='auth'), icon='shield') }}
   {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and network drives"), href=url_for('settings.section', name='sessions'), icon='key') }}
+  {{ stat_tile(_("Integrity: to review"), tl.integrity.value if tl.integrity.value is not none else '—',
+               (_("%(num)s %% of the round checked", num=tl.integrity.percent) if tl.integrity.value is not none else _("Off: it needs the search index")),
+               href=url_for('settings.section', name='integrity'), state=tl.integrity.state, icon='fingerprint') }}
 </div>
 
 <section class="card section-gap" aria-labelledby="posture-title">

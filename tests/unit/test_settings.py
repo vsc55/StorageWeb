@@ -210,7 +210,7 @@ def test_permissions_normalized(tmp_path):
     # Los permisos no indicados toman el valor por defecto; las claves desconocidas se ignoran
     assert cfg["permissions"]["user"] == {"upload": True, "download": True, "mkdir": True,
                                           "rename": False, "delete": True, "edit": False, "share": False,
-                                          "trash": False}
+                                          "trash": False, "quarantine": False}
 
 
 def test_default_user_permissions(tmp_path):

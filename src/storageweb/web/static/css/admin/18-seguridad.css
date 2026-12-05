@@ -4,6 +4,8 @@
    siempre con su texto (la etiqueta del badge o la nota), nunca solo con el color */
 /* auto-fit: las fichas se reparten todo el ancho (con auto-fill quedaban columnas vacías a la derecha) */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+/* Estado de la seguridad: siete cifras (con la de Integridad), en una fila mientras quepan */
+.stat-grid.security-tiles { grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px;
              background: var(--surface, var(--bg)); border: 1px solid var(--line); color: var(--fg); }
 .stat-tile:hover { text-decoration: none; background: var(--bg-hover); }

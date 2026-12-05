@@ -1,5 +1,5 @@
 // Sistema → Apariencia (admin/settings/appearance.html). Tema y marca: el logo y la foto de la entrada se suben al
-// soltarlos en su zona o al elegirlos (su formulario aparte, por la navegación sin recarga; sin JavaScript, con su
+// soltarlos en su zona o al elegirlos (también la foto de la página de un enlace) (su formulario aparte, por la navegación sin recarga; sin JavaScript, con su
 // botón Subir, que aquí se esconde), y «Otro…» del color: mover su selector marca esa opción. Tablas y listas: el
 // selector segmentado de «Por página» de serie, reflejo del <select> real (oculto; tag-list.js le pone las opciones),
 // y su ejemplo. Carpetas: los atajos de cuántos de una vez y las filas de ejemplo, que siguen a lo elegido.
@@ -30,6 +30,22 @@
 
   // «Otro…»: elegirlo abre el selector de color (su muestra solo se ve con esa opción elegida); mover el selector
   // marca la opción
+  // El fondo de la página de un enlace: «Como la entrada» y «Aleatoria» (radios) excluyen los elegidos (casillas,
+  // uno o varios); al quitar el último elegido vuelve «Como la entrada»
+  SW.component("[data-share-art]", function (box, scope) {
+    var checks = function () { return box.querySelectorAll("input[name=share_art]"); };
+    var modes = function () { return box.querySelectorAll("input[name=share_art_mode]"); };
+    scope.on(box, "change", function (e) {
+      var input = e.target;
+      if (input.name === "share_art_mode" && input.checked) {
+        checks().forEach(function (c) { c.checked = false; });
+      } else if (input.name === "share_art") {
+        var any = Array.prototype.some.call(checks(), function (c) { return c.checked; });
+        modes().forEach(function (m) { m.checked = !any && m.value === "login"; });
+      }
+    });
+  });
+
   SW.component("[data-swatch-custom]", function (picker, scope) {
     var box = picker.closest(".color-swatches");
     var other = box && box.querySelector("input[type=radio][value=custom]");

@@ -325,6 +325,15 @@
     return box ? box.querySelector("table.files") : null;
   }
 
+  // Unas partes de la página con las de ``url`` (enlaces data-soft-parts): nueva entrada del historial que, al volver
+  // atrás o adelante, cambia también solo esas partes
+  function partsTo(parts, url, back) {
+    return SW.swapParts(parts, url).then(function (found) {
+      if (!found) return visit(url, { push: !back });
+      if (!back) history.pushState({ soft: true, parts: parts }, "", url);
+    }).catch(function () { return visit(url, { push: !back }); });
+  }
+
   function visit(url, opts) {
     return mayLeave().then(function (ok) { if (ok) return go(url, opts || { push: true }); });
   }
@@ -343,6 +352,9 @@
     if (submitter && submitter.name) data.append(submitter.name, submitter.value);
     if (method === "get") {
       action.search = new URLSearchParams(data).toString();
+      // data-soft-parts (como en los enlaces): solo esas partes, p. ej. «Por página» de una lista que no es una tabla
+      var parts = form.getAttribute("data-soft-parts");
+      if (parts) return partsTo(parts, action.href);
       // «Por página» de una paginación: solo las filas de su tabla
       var pager = form.closest(".pager");
       if (pager && action.pathname === location.pathname) return rowsTo(pagerTable(pager), action.href, { push: true });
@@ -365,6 +377,10 @@
     var u = softFor(a.href, a);
     if (!u) return;
     e.preventDefault();
+    // data-soft-parts="#a, #b": solo esas partes (la vista Carpetas de Integridad: otra carpeta), sin volver arriba;
+    // si la página nueva no las tiene, la página entera
+    var parts = a.getAttribute("data-soft-parts");
+    if (parts) { partsTo(parts, u.href); return; }
     // Otra página de la misma tabla (Primera, Anterior, Siguiente, Última): solo sus filas
     var pager = a.closest(".pager");
     if (pager && u.pathname === location.pathname) { rowsTo(pagerTable(pager), u.href, { push: true }); return; }
@@ -402,6 +418,8 @@
     if (!e.state || !e.state.soft || !prepared(document)) return;
     // Las entradas de un panel (admin/panels.js) las atiende él mientras se está en ese panel
     if (e.state.panel && SW.panelPath === location.pathname) return;
+    // Atrás o adelante entre partes (las puso partsTo): solo esas partes
+    if (e.state.parts) { partsTo(e.state.parts, location.href, true); return; }
     // Atrás o adelante entre páginas de una tabla (las puso rowsTo): solo sus filas
     var rows = (e.state.rows || shownRows) && tablesOf(document)[0];
     shownRows = !!e.state.rows;

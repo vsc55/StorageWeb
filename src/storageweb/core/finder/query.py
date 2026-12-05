@@ -2,12 +2,15 @@
 
     presupuesto acme ext:pdf,docx tipo:documento tamaño:>1MB modificado:<30d en:Proyectos/Acme
     contenido:"fase 1" -borrador -ext:tmp papelera:no
+    duplicados: tamaño:>1MB
 
 - Las palabras sueltas (y las frases entre comillas) van en el **nombre**, sin mayúsculas ni tildes; con «también
   dentro» (``inside``), en el nombre o en el contenido.
 - ``-`` delante quita lo que lo cumpla (``-borrador``, ``-ext:tmp``).
 - Una clave que no se conoce («10:30», «C:\\…») es una palabra más.
 - ``en:`` y ``papelera:`` no filtran cada archivo: dicen dónde se busca (:attr:`Query.places`, :attr:`Query.trash`).
+- ``duplicados:`` (sin valor, o ``duplicados:si``) cambia lo que se busca: los archivos con copias idénticas
+  (:attr:`Query.duplicates`, ``core/finder/duplicates.py``), con el resto como filtro de sus copias.
 
 Las fichas de la página y las condiciones de la búsqueda avanzada escriben esto mismo: la dirección de la página
 lleva siempre la consulta como texto (``q``), y con ella se puede compartir o guardar."""
@@ -30,13 +33,15 @@ KEYS = {"name": "name", "nombre": "name",
         "modified": "modified", "modificado": "modified", "mod": "modified", "fecha": "modified", "date": "modified",
         "in": "in", "en": "in", "dentro": "in", "carpeta": "in", "folder": "in",
         "content": "content", "contenido": "content", "texto": "content", "text": "content",
-        "trash": "trash", "papelera": "trash"}
+        "trash": "trash", "papelera": "trash",
+        "duplicates": "duplicates", "duplicados": "duplicates", "duplicado": "duplicates", "repetidos": "duplicates"}
 # Cómo se escribe cada una al construir la consulta (fichas, condiciones): la primera en castellano
 WRITE = {"name": "nombre", "ext": "ext", "kind": "tipo", "size": "tamaño", "modified": "modificado", "in": "en",
-         "content": "contenido", "trash": "papelera"}
+         "content": "contenido", "trash": "papelera", "duplicates": "duplicados"}
 LABELS = {"name": _l("Name"), "ext": _l("Extension"), "kind": _l("Type"), "size": _l("Size"),
-          "modified": _l("Modified"), "in": _l("In"), "content": _l("Content"), "trash": _l("Trash")}
-SCOPE_KEYS = frozenset({"in", "trash"})          # dicen dónde se busca, no filtran cada archivo
+          "modified": _l("Modified"), "in": _l("In"), "content": _l("Content"), "trash": _l("Trash"),
+          "duplicates": _l("Duplicates")}
+SCOPE_KEYS = frozenset({"in", "trash", "duplicates"})    # dicen dónde o qué se busca, no filtran cada archivo
 
 # --- tipos de archivo ----------------------------------------------------------------------------------------------------
 
@@ -130,8 +135,13 @@ class Query:
         return "with"
 
     @property
+    def duplicates(self) -> bool:
+        """Si se buscan duplicados (``duplicados:``): los filtros dicen entonces qué copias cuentan."""
+        return any(t.key == "duplicates" and not t.negate for t in self.terms)
+
+    @property
     def empty(self) -> bool:
-        return not self.filters
+        return not self.filters and not self.duplicates
 
     @property
     def wants_text(self) -> bool:
@@ -236,6 +246,9 @@ def parse(text: str, *, match: str = "all", inside: bool = False, zone=None, now
         quoted = m.group(4) is not None
         value = m.group(4) if quoted else m.group(3)
         key = KEYS.get(fold(key_raw)) if key_raw else None
+        if not key_raw and not quoted and value.endswith(":") and KEYS.get(fold(value[:-1].lstrip("-"))) == "duplicates":
+            query.terms.append(Term("duplicates", True, raw, "", negate))      # «duplicados:» sin valor
+            continue
         if key_raw and key is None:            # «10:30», «C:\…»: una palabra más, entera
             key, value, quoted = "name", raw[1:] if negate else raw, False
         key = key or "name"
@@ -274,6 +287,10 @@ def _term(key: str, value: str, raw: str, negate: bool, zone, now: datetime) -> 
         return Term(key, parse_when(value, raw, zone, now), raw, value, negate)
     if key == "in":
         return Term(key, value.strip("/"), raw, value.strip("/"), negate)
+    if key == "duplicates":
+        if TRASH_MODES.get(fold(value)) not in ("with", "only"):
+            raise QueryError(_("«%(text)s»: write duplicados: alone.", text=raw))
+        return Term(key, True, raw, "", negate)
     if key == "trash":
         mode = TRASH_MODES.get(fold(value))
         if mode is None:
@@ -381,6 +398,8 @@ def quote(value: str) -> str:
 def token(key: str, value: str, negate: bool = False) -> str:
     """Un filtro escrito: ``token("ext", "pdf")`` → ``ext:pdf``; el nombre, sin clave."""
     value = value.strip()
+    if key == "duplicates":
+        return ("-" if negate else "") + f"{WRITE[key]}:"
     if not value:
         return ""
     if key == "name":
