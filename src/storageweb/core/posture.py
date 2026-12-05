@@ -11,7 +11,7 @@ Las comprobaciones se registran con :func:`check` (como los avisos del Resumen):
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
@@ -37,6 +37,26 @@ class Context:
     state: dict
     network: dict
     secrets_key: bool
+    _memo: dict = field(default_factory=dict, compare=False, repr=False)
+
+    def _once(self, key: str, read):
+        if key not in self._memo:
+            self._memo[key] = read()
+        return self._memo[key]
+
+    # Lo que leen varias comprobaciones y el tablero de la página, una sola vez por petición
+    def accounts(self) -> list:
+        """:func:`password_accounts`."""
+        return self._once("accounts", lambda: password_accounts(self.conn))
+
+    def enrolled(self) -> set[int]:
+        """:func:`enrolled_ids`."""
+        return self._once("enrolled", lambda: mfa.enrolled_ids(self.conn))
+
+    def integrity_counts(self) -> dict:
+        """Lo abierto en Integridad, por tipo (``core.integrity.counts_by_kind``)."""
+        from . import integrity  # noqa: PLC0415
+        return self._once("integrity", lambda: integrity.counts_by_kind(self.conn))
 
 
 _CHECKS: list[tuple[int, Callable[[Context], dict | None]]] = []
@@ -122,11 +142,11 @@ def _default_role(ctx: Context) -> dict | None:
 
 @check(20)
 def _admins_mfa(ctx: Context) -> dict | None:
-    accounts = password_accounts(ctx.conn)
+    accounts = ctx.accounts()
     admins = [u for u in accounts if u["role"] == "admin"]
     if not admins:
         return None             # todos los administradores entran con Entra ID: su MFA es el de Microsoft
-    enrolled = mfa.enrolled_ids(ctx.conn)
+    enrolled = ctx.enrolled()
     missing = [u["username"] for u in admins if u["id"] not in enrolled]
     if not missing:
         return result("admins_mfa", "ok", _("Two-step verification of the administrators"),
@@ -145,10 +165,10 @@ def _admins_mfa(ctx: Context) -> dict | None:
 
 @check(25)
 def _users_mfa(ctx: Context) -> dict | None:
-    accounts = password_accounts(ctx.conn)
+    accounts = ctx.accounts()
     if not accounts:
         return None
-    enrolled = mfa.enrolled_ids(ctx.conn)
+    enrolled = ctx.enrolled()
     have = sum(1 for u in accounts if u["id"] in enrolled)
     policy = ctx.cfg["security"]["mfa_required"]
     detail = ngettext("%(have)s of %(num)s account with a password has it.",
@@ -330,7 +350,7 @@ def _integrity(ctx: Context) -> dict:
         return result("integrity", "warn", title,
                       _("Off: it needs the search index (System → Finder, engine «With an index»). Without it nothing "
                         "notices what changes outside StorageWeb."), "integrity")
-    found = integrity.counts_by_kind(ctx.conn)
+    found = ctx.integrity_counts()
     if found.get("mass"):
         return result("integrity", "bad", title,
                       _("Possible ransomware: a mass change of files outside StorageWeb is to review."), "integrity")

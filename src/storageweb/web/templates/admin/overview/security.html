@@ -1,6 +1,6 @@
 {# Resumen · Seguridad: la lista de comprobación de «Estado de la seguridad» (core/posture.py), quién intenta entrar,
    la verificación en dos pasos, la API y la auditoría #}
-{% from "admin/overview/_macros.html" import ring with context %}
+{% from "admin/overview/_macros.html" import ring, index_line with context %}
 {% set sum = posture.posture_summary %}
 {% set checks = sum.ok + sum.warn + sum.bad %}
 {% set tiles = posture.tiles %}
@@ -38,7 +38,7 @@
   </section>
 </div>
 
-<div class="ov-grid3">
+<div class="ov-grid4">
   <section class="ov-card" aria-labelledby="se-mfa">
     <h2 class="ov-h3" id="se-mfa">{{ _("Two-step verification") }}</h2>
     <span><strong class="ov-big">{{ _("%(num)s of %(total)s", num=tiles.mfa.value, total=tiles.mfa.total) }}</strong> <span class="muted small">{{ _("accounts with a password have it") }}</span></span>
@@ -68,5 +68,20 @@
       <dt>{{ _("Forwarded to") }}</dt><dd>{% if syslog %}syslog{% if audit_file %} · {{ _("a file") }}{% endif %}{% elif audit_file %}{{ _("a file") }}{% else %}{{ _("nowhere") }}{% endif %}</dd>
     </dl>
     <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("Audit log") }} →</a>
+  </section>
+  <section class="ov-card" aria-labelledby="se-int">
+    <h2 class="ov-h3" id="se-int">{{ _("Integrity") }}</h2>
+    {% set ti = tiles.integrity %}
+    {% if ti.value is none %}
+    <p class="muted small">{{ _("Off: it needs the search index (System → Finder).") }}</p>
+    {% else %}
+    <span><strong class="ov-big{% if ti.state == 'bad' %} is-bad{% elif ti.state == 'warn' %} is-warn{% endif %}">{{ ti.value }}</strong> <span class="muted small">{{ ngettext("file or warning to review", "files or warnings to review", ti.value) }}</span></span>
+    <div class="space-bar space-ok" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ti.percent }}" aria-label="{{ _('Checked') }}"><span data-percent="{{ ti.percent }}"></span></div>
+    {% endif %}
+    <dl class="ov-kv">
+      <dt>{{ _("Checked") }}</dt><dd>{{ _("%(num)s%% of the round", num=ti.percent) if ti.value is not none else '—' }}</dd>
+      <dt>{{ _("Search index") }}</dt><dd>{{ index_line(search_index) }}</dd>
+    </dl>
+    <a class="small" href="{{ url_for('settings.section', name='integrity') }}">{{ _("Integrity") }} →</a>
   </section>
 </div>

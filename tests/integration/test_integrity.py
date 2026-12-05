@@ -609,6 +609,33 @@ def test_deleted_outside_is_a_case_and_several_can_be_accepted_at_once(setup):
     assert _events(app) == []
 
 
+def test_a_reused_file_id_is_not_taken_for_a_move(setup, monkeypatch):
+    """En Linux un archivo nuevo puede recibir el inodo (el id) de uno recién borrado: no es el mismo archivo movido,
+    así que lo borrado sigue siendo un caso y lo nuevo, otro (antes, en el CI de Linux, el borrado desaparecía)."""
+    import shutil
+    from storageweb.core import storage
+    from storageweb.core.finder import index
+    from storageweb.db.repositories import search_index as repo
+    from storageweb.web.context import get_db, settings
+    app, shared, _ana, _t, _admin, _admin_token = setup
+    with app.test_request_context():
+        cfg, conn = settings(), get_db()
+        root = next(r for r in index.prepare(conn, cfg).values() if r["name"] == "equipo")
+        old_id = repo.file_at(conn, index.place_of(root), "otro.txt")["file_id"]
+    assert old_id
+    real = storage.list_directory
+
+    def reusing(*args, **kwargs):                       # el nuevo, con el id del que se borró
+        return [{**e, "file_id": old_id} if e["name"] == "nuevo.txt" else e for e in real(*args, **kwargs)]
+
+    monkeypatch.setattr(storage, "list_directory", reusing)
+    (shared / "otro.txt").unlink()
+    shutil.copy(shared / "informes" / "doc.txt", shared / "nuevo.txt")
+    _run(app, "integrity_check")
+    kinds = {e["rel"]: e["kind"] for e in _events(app)}
+    assert kinds == {"otro.txt": "removed", "nuevo.txt": "created"}
+
+
 def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
     """Un enlace creado antes de la cuarentena: la página del archivo, su descarga y el ZIP de su carpeta dicen solo
     «no está disponible» con la referencia Q423 (nada de Integridad ni de por qué), y la actividad del enlace lo

@@ -38,6 +38,8 @@ El estado del índice: el **% indexado** (las carpetas ya miradas y, donde se gu
 
 Con el motor *Con un índice* este bloque se pone al día solo, sin recargar la página: cada 2 segundos mientras la tarea trabaja y cada 15 cuando está parada (solo con la pestaña a la vista). Con él se renuevan también las cifras de *Huellas y duplicados* y la tabla *Lo que da cada carpeta*; los ajustes no se tocan, así que no se pierde lo que se esté escribiendo.
 
+Si el índice se para, la búsqueda vuelve a ir en el momento (más lenta) y, sobre todo, [Integridad](../seguridad/integridad.md) deja de ver lo que cambia fuera de StorageWeb. Por eso el [Resumen](../index.md) avisa cuando su tarea está en *Nunca*, cuando la última vuelta terminó con un error o cuando hace demasiado que no termina ninguna (tres veces su intervalo, y al menos una hora más): el programador parado o la tarea atascada. La tarjeta *Sistema* del Resumen dice también cuánto lleva indexado y cuándo terminó su última vuelta.
+
 ## Huellas y duplicados
 
 Con el índice, cada archivo guarda además lo que su almacenamiento da **gratis al listar** (sin peticiones de más) y, si hace falta, su **huella** (el SHA-256 de su contenido). Con ellas la pestaña [Duplicados](../../uso/buscar.md#duplicados) de *Buscar* encuentra lo repetido, y el índice reconoce lo **movido o renombrado** sin volver a leerlo.

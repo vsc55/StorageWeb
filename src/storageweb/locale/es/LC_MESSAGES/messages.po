@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 00:23+0100\n"
+"POT-Creation-Date: 2026-12-06 00:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2200,6 +2200,8 @@ msgid "The index is being updated right now: wait for it to finish to empty it."
 msgstr "El índice se está actualizando ahora mismo: espera a que termine para vaciarlo."
 
 #: storageweb/core/finder/index.py storageweb/core/jobs.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
 msgid "Search index"
 msgstr "Índice de búsqueda"
 
@@ -4400,6 +4402,40 @@ msgstr "Movidos o renombrados, sin releer"
 #: storageweb/core/finder/index.py
 msgid "Files fingerprinted"
 msgstr "Archivos con su huella calculada"
+
+#: storageweb/core/finder/index.py
+msgid "See the index"
+msgstr "Ver el índice"
+
+#: storageweb/core/finder/index.py
+msgid "The search index is not kept up to date"
+msgstr "El índice de búsqueda no se mantiene al día"
+
+#: storageweb/core/finder/index.py
+msgid ""
+"Its task is set to Never: what changes is not indexed and Integrity does not see what changes "
+"outside StorageWeb."
+msgstr ""
+"Su tarea está en «Nunca»: lo que cambia no se indexa e Integridad no ve lo que cambia fuera de "
+"StorageWeb."
+
+#: storageweb/core/finder/index.py
+msgid "The search index task failed"
+msgstr "La tarea del índice de búsqueda falló"
+
+#: storageweb/core/finder/index.py
+#, python-format
+msgid "The last round ended with an error: %(error)s"
+msgstr "La última vuelta terminó con un error: %(error)s"
+
+#: storageweb/core/finder/index.py
+msgid "The search index is not being updated"
+msgstr "El índice de búsqueda no se está poniendo al día"
+
+#: storageweb/core/finder/index.py
+#, python-format
+msgid "Its last round ended %(time)s ago, and it goes every %(num)s minutes."
+msgstr "Su última vuelta terminó hace %(time)s, y va cada %(num)s minutos."
 
 #: storageweb/core/finder/integrity.py
 msgid "Verify integrity"
@@ -9702,7 +9738,8 @@ msgstr "Cifras clave, qué está bien y qué revisar, y los últimos sucesos de 
 msgid "Known vulnerabilities and new versions of the installed libraries"
 msgstr "Vulnerabilidades conocidas y versiones nuevas de las bibliotecas instaladas"
 
-#: storageweb/web/nav.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
 msgid "Integrity"
 msgstr "Integridad"
 
@@ -15771,6 +15808,50 @@ msgstr "Atención"
 msgid "%(ok)s of %(total)s checks in order"
 msgstr "%(ok)s de %(total)s comprobaciones en orden"
 
+#: storageweb/web/templates/admin/overview/_macros.html
+msgid "off (it needs the search index)"
+msgstr "apagada (necesita el índice de búsqueda)"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+#, python-format
+msgid "%(num)s to review"
+msgid_plural "%(num)s to review"
+msgstr[0] "%(num)s por revisar"
+msgstr[1] "%(num)s por revisar"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+msgid "nothing to review"
+msgstr "nada por revisar"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+#, python-format
+msgid "%(num)s%% checked"
+msgstr "%(num)s %% comprobado"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+msgid "off: it searches at the moment"
+msgstr "apagado: busca en el momento"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+msgid "its task is off"
+msgstr "su tarea está apagada"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "up to date"
+msgstr "al día"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+#, python-format
+msgid "%(num)s%% indexed"
+msgstr "%(num)s %% indexado"
+
+#: storageweb/web/templates/admin/overview/_macros.html
+#, python-format
+msgid "last round %(time)s ago"
+msgstr "última vuelta hace %(time)s"
+
 #: storageweb/web/templates/admin/overview/pending.html
 msgid "Postpone for"
 msgstr "Posponer durante"
@@ -15978,6 +16059,26 @@ msgstr "un archivo"
 #: storageweb/web/templates/admin/overview/security.html
 msgid "nowhere"
 msgstr "ningún sitio"
+
+#: storageweb/web/templates/admin/overview/security.html
+msgid "Off: it needs the search index (System → Finder)."
+msgstr "Apagada: necesita el índice de búsqueda (Sistema → Buscador)."
+
+#: storageweb/web/templates/admin/overview/security.html
+msgid "file or warning to review"
+msgid_plural "files or warnings to review"
+msgstr[0] "archivo o aviso por revisar"
+msgstr[1] "archivos o avisos por revisar"
+
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Checked"
+msgstr "Comprobado"
+
+#: storageweb/web/templates/admin/overview/security.html
+#, python-format
+msgid "%(num)s%% of the round"
+msgstr "%(num)s %% de la vuelta"
 
 #: storageweb/web/templates/admin/overview/space.html
 msgid "Storage"
@@ -16685,11 +16786,6 @@ msgid "%(num)s library"
 msgid_plural "%(num)s libraries"
 msgstr[0] "%(num)s biblioteca"
 msgstr[1] "%(num)s bibliotecas"
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/system.html
-msgid "up to date"
-msgstr "al día"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Vulnerabilities and new versions"
@@ -18554,10 +18650,6 @@ msgstr[1] "archivos en %(num)s carpetas"
 #: storageweb/web/templates/admin/settings/search.html
 msgid "With fingerprint"
 msgstr "Con huella"
-
-#: storageweb/web/templates/admin/settings/integrity.html
-msgid "Checked"
-msgstr "Comprobado"
 
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Outside StorageWeb"

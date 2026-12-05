@@ -26,12 +26,12 @@ from datetime import datetime, timezone
 from sqlite3 import Connection
 
 from ... import changes, patterns
-from ...clock import iso_ago, now_iso
+from ...clock import iso_ago, now_iso, utcnow
 from ...db.connection import contains
 from ...db.repositories import search_index as repo
-from ...i18n import N_, _l, format_size
+from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
-from .. import backends, maintenance, people, preview, storage
+from .. import alerts, backends, maintenance, people, preview, storage
 from ..security import UPLOAD_TMP_PREFIX, PathError
 from . import content
 from .query import KINDS, Query
@@ -47,6 +47,17 @@ CHUNK = 1024 * 1024
 
 stats = repo.stats
 place_stats = repo.place_stats
+
+
+def summary(conn: Connection, cfg: dict, state: dict) -> dict:
+    """Lo que el Resumen dice del índice: si está encendido, el % de carpetas ya miradas, cuándo terminó la última vuelta
+    (``state``: el de mantenimiento) y cada cuántos minutos va (0: apagada)."""
+    if not enabled(cfg):
+        return {"on": False}
+    folders, pending = repo.folder_progress(conn)
+    hours = maintenance.scheduled_hours(cfg, "search_index")
+    return {"on": True, "percent": (folders - pending) * 100 // folders if folders else 0, "started": folders > 0,
+            "last": state.get("search_index"), "minutes": round(hours * 60)}
 
 
 def enabled(cfg: dict) -> bool:
@@ -316,7 +327,8 @@ def _came_back(conn: Connection, place: str, child: dict, parent: str):
     """Algo que se fue de este sitio y es ``child``, que acaba de aparecer: el mismo id o, sin él, el mismo tamaño,
     fecha y marca y el mismo nombre (movido) o carpeta (renombrado)."""
     if child["file_id"]:
-        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]))
+        return repo.gone_by_id(conn, place, child["file_id"], bool(child["is_dir"]), int(child["bytes"] or 0),
+                               child["ts"])
     if child["is_dir"]:
         return None
     return repo.gone_like(conn, place, int(child["bytes"] or 0), child["ts"], child["etag"] or "", child["name"],
@@ -534,6 +546,41 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
 
 class IndexBusy(Exception):
     """El índice se está rellenando ahora: no se puede vaciar hasta que acabe."""
+
+
+# --- el aviso del Resumen -------------------------------------------------------------------------------------------------
+
+STALE_ROUNDS = 3                   # vueltas seguidas sin hacerse (o una hora más, lo que sea mayor) para avisar
+
+
+@alerts.source("search_index", order=31)
+def _index_alerts(ctx):
+    """Con el motor de índice, que no se quede parado sin que nadie se entere: si se para, la búsqueda vuelve a ir en el
+    momento (más lenta) y, sobre todo, Integridad deja de ver lo que cambia fuera. Avisa si su tarea está apagada, si
+    la última vuelta falló o si hace demasiado que no termina ninguna (el programador parado o la tarea atascada)."""
+    if not enabled(ctx.cfg):
+        return []
+    hours = maintenance.scheduled_hours(ctx.cfg, "search_index")
+    page, action = "search", _("See the index")
+    if not hours:
+        return [alerts.alert("warn", "search_index_off", _("The search index is not kept up to date"),
+                             _("Its task is set to Never: what changes is not indexed and Integrity does not see "
+                               "what changes outside StorageWeb."), page, action)]
+    result = (ctx.maint_state.get(maintenance.RESULTS_KEY) or {}).get("search_index") or {}
+    if result.get("error"):
+        return [alerts.alert("warn", "search_index_failed", _("The search index task failed"),
+                             _("The last round ended with an error: %(error)s", error=result["error"]), page, action)]
+    last = ctx.maint_state.get("search_index")
+    if last:
+        try:
+            ago = (utcnow() - datetime.fromisoformat(last)).total_seconds() / 3600
+        except (TypeError, ValueError):
+            ago = 0
+        if ago > max(hours * STALE_ROUNDS, hours + 1):
+            return [alerts.alert("warn", "search_index_stale", _("The search index is not being updated"),
+                                 _("Its last round ended %(time)s ago, and it goes every %(num)s minutes.",
+                                   time=duration_since(last), num=round(hours * 60)), page, action)]
+    return []
 
 
 CLEAR_BATCH = 2000                 # filas por tanda al vaciarlo (una transacción corta cada una)

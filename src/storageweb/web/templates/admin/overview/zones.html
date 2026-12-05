@@ -1,5 +1,5 @@
 {# Resumen · Por zonas (la de serie): el estado de cada zona, lo que más se hace y lo último que ha pasado #}
-{% from "admin/overview/_macros.html" import state_pill, meter, ring, event_line with context %}
+{% from "admin/overview/_macros.html" import state_pill, meter, ring, event_line, integrity_line, index_line with context %}
 {% from "_ui.html" import empty_state with context %}
 {% set sum = posture.posture_summary %}
 {% set checks = sum.ok + sum.warn + sum.bad %}
@@ -49,6 +49,7 @@
       <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}</dd>
       <dt>{{ _("Two-step verification") }}</dt><dd>{{ _("%(num)s of %(total)s", num=tiles.mfa.value, total=tiles.mfa.total) }}</dd>
       <dt>{{ _("API tokens") }}</dt><dd>{{ tiles.tokens.value }}</dd>
+      <dt>{{ _("Integrity") }}</dt><dd>{{ integrity_line(tiles.integrity) }}</dd>
     </dl>
   </section>
 
@@ -65,6 +66,7 @@
       <dt>{{ _("Scheduler") }}</dt><dd>{{ _("running") if scheduler.running else _("stopped") }}{% if scheduler.jobs %} · {{ ngettext("%(num)s job", "%(num)s jobs", scheduler.jobs) }}{% endif %}</dd>
       <dt>{{ _("Trash") }}</dt><dd>{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</dd>
       <dt>{{ _("Storage locations") }}</dt><dd>{{ locations }}</dd>
+      <dt>{{ _("Search index") }}</dt><dd>{{ index_line(search_index) }}</dd>
       <dt>{{ _("Version") }}</dt><dd>{{ app_version }}</dd>
     </dl>
   </section>

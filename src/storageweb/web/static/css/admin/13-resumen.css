@@ -24,7 +24,8 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .ov-count { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
 .ov-count-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .ov-count-danger { background: var(--err-bg); color: var(--danger); }
-.ov-tab.active .ov-count { background: var(--primary-fg); color: var(--primary); }
+/* en la pestaña elegida, la cifra en blanco sobre su azul oscurecido (blanco con el azul del tema oscuro no llegaba a 4,5:1) */
+.ov-tab.active .ov-count { background: color-mix(in srgb, #000 30%, var(--primary-solid)); color: var(--primary-fg); }
 /* La línea de avisos (en todas las vistas menos Pendientes) */
 .ov-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px;
             border: 1px solid var(--line); font-size: 14px; }
@@ -54,6 +55,11 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-kv { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; font-size: 13px; }
 .ov-kv dt { color: var(--muted); white-space: nowrap; }
 .ov-kv dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.ov-kv dd .muted { font-weight: 400; }
+/* Integridad y el índice en una línea (_macros.html integrity_line/index_line): el enlace en el color de su estado */
+.ov-kv-link { color: var(--fg); }
+.ov-kv-link.is-warn, .ov-big.is-warn { color: var(--badge-admin-fg); }
+.ov-kv-link.is-bad, .ov-big.is-bad { color: var(--danger); }
 .ov-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ov-tile { padding: 10px; border-radius: 10px; background: var(--bg-soft); color: var(--fg); }
 .ov-tile:hover { text-decoration: none; background: var(--bg-hover); }
@@ -85,6 +91,10 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-two-wide > :first-child { flex: 3 1 520px; }
 .ov-two-wide > :last-child { flex: 2 1 300px; }
 .ov-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+/* Cuatro tarjetas (vista Seguridad): las cuatro en fila si caben, si no dos y dos (nunca tres y una sola debajo) */
+.ov-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1280px) { .ov-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ov-grid4 { grid-template-columns: minmax(0, 1fr); } }
 .ov-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 720px) { .ov-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ov-action { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 12px; border-radius: 10px;

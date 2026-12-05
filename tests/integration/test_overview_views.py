@@ -107,3 +107,58 @@ def test_security_view_uses_the_posture_checks(admin):
     html = _page(client, "/admin/?view=security")
     assert "Estado de la seguridad" in html and "Verificación en dos pasos" in html
     assert "API y unidad de red" in html and "Explorador de la API" in html
+
+
+def _index_app(make_app, tmp_path, **extra):
+    shared = tmp_path / "equipo"
+    shared.mkdir()
+    (shared / "a.txt").write_bytes(b"a")
+    return make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+                                 "search_engine": "index"}, **extra})
+
+
+def test_overview_shows_integrity_and_the_search_index(make_app, tmp_path):
+    from storageweb.web.context import get_db, settings
+    from tests.helpers import signed_in
+    app = _index_app(make_app, tmp_path)
+    client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
+    html = _page(client, "/admin/?view=zones")
+    assert "Integridad" in html and "nada por revisar" in html          # Seguridad: lo de Integridad
+    assert "Índice de búsqueda" in html and "0 % indexado" in html       # Sistema: aún sin ninguna vuelta
+    with app.test_request_context():
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("search_index"))
+    html = _page(client, "/admin/?view=zones")
+    assert "al día" in html and "última vuelta hace" in html
+    html = _page(client, "/admin/?view=security")                         # su tarjeta en la vista Seguridad
+    assert "archivos o avisos por revisar" in html and "de la vuelta" in html and "al día" in html
+    from tests.helpers import update_settings
+    update_settings(app, storage={"search_engine": "live"})                # sin índice: lo dice, sin cifras
+    html = _page(client, "/admin/?view=zones")
+    assert "apagado: busca en el momento" in html and "apagada (necesita el índice de búsqueda)" in html
+
+
+def test_the_search_index_alerts_when_it_stops(make_app, tmp_path):
+    from storageweb.clock import iso_ago
+    from storageweb.core import alerts
+    from storageweb.web.context import boot_config, get_db, settings
+    from tests.helpers import update_settings
+    app = _index_app(make_app, tmp_path, maintenance={"schedule": {"dependency_check": 0, "search_index": 0}})
+
+    def keys():
+        with app.app_context():
+            return {a["key"] for a in alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
+                    if a["key"].startswith("search_index")}
+
+    assert keys() == {"search_index_off"}                                 # su tarea, en «Nunca»
+    update_settings(app, maintenance={"schedule": {"dependency_check": 0, "search_index": 15}})
+    assert keys() == set()                                                # aún sin ninguna vuelta: nada
+    with app.app_context():
+        maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {"search_index": {"error": "disco lleno"}})
+    assert keys() == {"search_index_failed"}
+    with app.app_context():
+        maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {})
+        maintenance.put_state(get_db(), "search_index", iso_ago(hours=2))  # cada 15 min y nada en 2 horas
+    assert keys() == {"search_index_stale"}
+    with app.app_context():
+        maintenance.put_state(get_db(), "search_index", iso_ago(minutes=20))
+    assert keys() == set()

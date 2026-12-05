@@ -167,6 +167,14 @@ def count_since(conn: Connection, action: str, since_iso: str) -> int:
                         (action, since_iso)).fetchone()[0]
 
 
+def counts_since(conn: Connection, actions: tuple[str, ...], since_iso: str) -> dict[str, int]:
+    """Cuántos de cada una de ``actions`` hay desde una fecha, de una vez (las que no hay, 0)."""
+    marks = ",".join("?" * len(actions))
+    found = dict(conn.execute(f"SELECT action, COUNT(*) FROM audit_log WHERE action IN ({marks}) AND ts >= ? "
+                              "GROUP BY action", (*actions, since_iso)).fetchall())
+    return {a: int(found.get(a, 0)) for a in actions}
+
+
 def details_since(conn: Connection, action: str, since_iso: str) -> list:
     """Cuántos de ``action`` hay desde una fecha por cada ``detail``: filas ``(detail, n)``."""
     return conn.execute("SELECT detail, COUNT(*) AS n FROM audit_log WHERE action = ? AND ts >= ? GROUP BY detail",

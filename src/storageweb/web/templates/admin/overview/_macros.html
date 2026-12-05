@@ -41,3 +41,20 @@
   <span class="muted nowrap">{{ e.ts|datetime }}</span>
 </li>
 {%- endmacro %}
+
+{# Integridad en una línea (la cifra de Estado de la seguridad: posture.tiles.integrity) #}
+{% macro integrity_line(t) -%}
+{% if t.value is none %}<span class="muted">{{ _("off (it needs the search index)") }}</span>
+{%- else %}<a class="ov-kv-link{% if t.state == 'bad' %} is-bad{% elif t.state == 'warn' %} is-warn{% endif %}" href="{{ url_for('settings.section', name='integrity') }}">
+  {{- ngettext("%(num)s to review", "%(num)s to review", t.value) if t.value else _("nothing to review") }}</a>
+  <span class="muted"> · {{ _("%(num)s%% checked", num=t.percent) }}</span>{% endif %}
+{%- endmacro %}
+
+{# El índice de búsqueda en una línea (core/finder/index.summary): cuánto lleva mirado y su última vuelta #}
+{% macro index_line(ix) -%}
+{% if not ix.on %}<span class="muted">{{ _("off: it searches at the moment") }}</span>
+{%- elif not ix.minutes %}<a class="ov-kv-link is-warn" href="{{ url_for('settings.section', name='search') }}">{{ _("its task is off") }}</a>
+{%- else %}<a class="ov-kv-link" href="{{ url_for('settings.section', name='search') }}">
+  {{- _("up to date") if ix.started and ix.percent == 100 else _("%(num)s%% indexed", num=ix.percent) }}</a>
+  {%- if ix.last %}<span class="muted"> · {{ _("last round %(time)s ago", time=ix.last|ago) }}</span>{% endif %}{% endif %}
+{%- endmacro %}

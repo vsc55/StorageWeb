@@ -104,10 +104,16 @@ def mark_gone(conn: Connection, place: str, rel: str, at: str) -> None:
     conn.execute(f"DELETE FROM search_folders WHERE place = ? AND {cond}", (place, *args))
 
 
-def gone_by_id(conn: Connection, place: str, ident: str, is_dir: bool):
-    """Lo que se fue de ``place`` con ese id (el más reciente)."""
+# Un id de archivo solo vale con el mismo tamaño y fecha (mover o renombrar no los cambia): en un disco local el id es
+# el inodo, y Linux reutiliza enseguida el de un archivo borrado; sin esto, borrar uno y crear otro parecía moverlo
+_SAME_FILE = "(is_dir = 1 OR (size = ? AND mtime IS ?))"
+
+
+def gone_by_id(conn: Connection, place: str, ident: str, is_dir: bool, size: int = 0, mtime: float | None = None):
+    """Lo que se fue de ``place`` con ese id (el más reciente); un archivo, además, con ese tamaño y fecha."""
     return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND file_id = ? AND is_dir = ? "
-                        "AND gone_at IS NOT NULL ORDER BY gone_at DESC LIMIT 1", (place, ident, int(is_dir))).fetchone()
+                        f"AND {_SAME_FILE} AND gone_at IS NOT NULL ORDER BY gone_at DESC LIMIT 1",
+                        (place, ident, int(is_dir), size, mtime)).fetchone()
 
 
 def gone_like(conn: Connection, place: str, size: int, mtime: float | None, etag: str, name: str, parent: str):
@@ -120,11 +126,12 @@ def gone_like(conn: Connection, place: str, size: int, mtime: float | None, etag
 
 def new_twin(conn: Connection, place: str, row) -> object:
     """Lo contrario: para ``row``, que se acaba de ir, un archivo de ``place`` que apareció en otro sitio y aún no
-    tiene nada leído (lo listó antes la tarea): el mismo id o, sin id, lo mismo que :func:`gone_like`."""
+    tiene nada leído (lo listó antes la tarea): el mismo id (un archivo, con su tamaño y fecha) o, sin id, lo mismo que
+    :func:`gone_like`."""
     if row["file_id"]:
         return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND file_id = ? AND is_dir = ? "
-                            "AND gone_at IS NULL AND rel != ? LIMIT 1",
-                            (place, row["file_id"], row["is_dir"], row["rel"])).fetchone()
+                            f"AND {_SAME_FILE} AND gone_at IS NULL AND rel != ? LIMIT 1",
+                            (place, row["file_id"], row["is_dir"], row["size"], row["mtime"], row["rel"])).fetchone()
     if row["is_dir"]:
         return None
     return conn.execute(f"SELECT {FILE_COLS} FROM search_files WHERE place = ? AND is_dir = 0 AND gone_at IS NULL "
@@ -487,6 +494,13 @@ def stats(conn: Connection) -> dict:
         "(SELECT MAX(listed_at) FROM search_folders)").fetchone()
     return {"folders": row[0], "folders_pending": row[1], "files": row[2], "dirs": row[3], "text": row[4],
             "text_pending": row[5], "last": row[6]}
+
+
+def folder_progress(conn: Connection) -> tuple[int, int]:
+    """``(carpetas, nunca listadas)``: lo que el Resumen enseña del índice (solo la tabla de carpetas, que es pequeña;
+    los archivos y los textos, en Sistema → Buscador)."""
+    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(listed_at IS NULL), 0) FROM search_folders").fetchone()
+    return int(row[0]), int(row[1])
 
 
 def place_stats(conn: Connection) -> dict:

@@ -17,6 +17,7 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 from .... import providers
 from ....clock import iso_ago, utcnow
 from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, people, trash
+from ....core.finder import index as finder_index
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
 from ....core import audit
@@ -79,6 +80,10 @@ def _backups(cfg, state) -> dict:
             "offsite_on": offsite.enabled(cfg), "next": upcoming.isoformat() if upcoming else None}
 
 
+def _index(conn, cfg, state) -> dict:
+    return finder_index.summary(conn, cfg, state)
+
+
 def _recent(conn) -> list[dict]:
     rows = audit.recent(conn, RECENT, min_level="info")      # sin lo de depuración
     found = people.of_rows(conn, rows, uid="user_uid")        # quién, con su nombre de ahora, de una vez
@@ -103,7 +108,7 @@ def _zones(conn, cfg, state, posture) -> dict:
         "posture": posture, "tokens": len(tokens.list_all(conn)),
         "disk": disks[0] if disks else None, "backups": _backups(cfg, state), "scheduler": _scheduler(),
         "trash": trash.overview(conn, cfg), "locations": len(cfg["storage"].get("locations") or []),
-        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer"],
+        "recent": _recent(conn), "explorer": cfg["security"]["api_explorer"], "search_index": _index(conn, cfg, state),
     }
 
 
@@ -135,7 +140,7 @@ def _space(conn, cfg, state, posture) -> dict:
 def _security(conn, cfg, state, posture) -> dict:
     sec = cfg["security"]
     admins = people.list_all(conn, status="active", role="admin")
-    enrolled = {u["id"] for u in admins} & posture_enrolled(conn)
+    enrolled = {u["id"] for u in admins} & posture["enrolled"]      # ya leído por security_context
     week = iso_ago(days=7)
     return {"posture": posture, "admins": len(admins), "admins_mfa": len(enrolled),
             "mfa_policy": sec["mfa_required"], "passkeys": sec.get("passkeys"),
@@ -144,12 +149,7 @@ def _security(conn, cfg, state, posture) -> dict:
             "api": {"tokens": sec["api_tokens"], "admin_tokens": sec["admin_tokens"], "explorer": sec["api_explorer"],
                     "webdav": sec["webdav"], "webdav_passwords": sec["webdav_passwords"]},
             "retention": cfg["maintenance"]["audit_retention_days"], "syslog": cfg["audit"]["syslog"],
-            "audit_file": bool(cfg["audit"]["file"])}
-
-
-def posture_enrolled(conn) -> set[int]:
-    from ....core import posture as posture_core  # noqa: PLC0415
-    return posture_core.enrolled_ids(conn)
+            "audit_file": bool(cfg["audit"]["file"]), "search_index": _index(conn, cfg, state)}
 
 
 VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security}

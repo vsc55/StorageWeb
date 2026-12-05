@@ -24,14 +24,15 @@ def _active_bans(conn) -> tuple[int, int]:
     return len(rows), sum(1 for r in rows if r["automatic"])
 
 
-def _integrity_tile(conn, cfg: dict) -> dict:
+def _integrity_tile(ctx: posture.Context) -> dict:
     """La cifra de Integridad: lo que hay por revisar (``None``: apagada, sin el índice), si es grave (un cambio
     masivo o lo que no coincide) y cuánto lleva comprobado de la vuelta."""
     from ....core import integrity  # noqa: PLC0415
+    conn, cfg = ctx.conn, ctx.cfg
     if not integrity.active(cfg):
         return {"value": None, "state": None, "percent": None}
     from ....core.finder import integrity as finder_integrity  # noqa: PLC0415
-    found = integrity.counts_by_kind(conn)
+    found = ctx.integrity_counts()
     state = "bad" if found.get("mass") or found.get("mismatch") else ("warn" if found else None)
     return {"value": sum(found.values()), "state": state, "percent": finder_integrity.stats(conn, cfg)["percent"]}
 
@@ -40,30 +41,28 @@ def security_context(cfg: dict) -> dict:
     conn = get_db()
     state = maintenance_state()
     now, day_ago = now_iso(), iso_ago(hours=24)
-    checks = posture.collect(posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg),
-                                             runtime().secrets_key is not None))
+    ctx = posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg), runtime().secrets_key is not None)
+    checks = posture.collect(ctx)
     for row in checks:
         row["url"] = nav.PAGES[row["page"]].url() + (f"#{row['anchor']}" if row["anchor"] else "")
     bans, automatic = _active_bans(conn)
     open_sessions = sessions.list_all(conn)
     valid_tokens = [t for t in tokens.list_all(conn)
                     if not t["expires_at"] or t["expires_at"] > now]
-    accounts = posture.password_accounts(conn)
-    enrolled = posture.enrolled_ids(conn)
+    accounts, enrolled = ctx.accounts(), ctx.enrolled()
+    failed = audit.counts_since(conn, ("login_failed", "mfa_failed", "login_blocked"), day_ago)
     last = state.get(advisories.STATE_KEY) or {}
     tiles = {
         "vulns": {"value": last.get("vuln_total") if last.get("vulns_ok") else None, "worst": last.get("worst", ""),
                   "at": last.get("at", ""), "packages": last.get("vuln_packages", 0)},
         "bans": {"value": bans, "automatic": automatic},
-        "failed": {"value": audit.count_since(conn, "login_failed", day_ago) + audit.count_since(conn, "mfa_failed",
-                                                                                                  day_ago),
-                   "blocked": audit.count_since(conn, "login_blocked", day_ago)},
+        "failed": {"value": failed["login_failed"] + failed["mfa_failed"], "blocked": failed["login_blocked"]},
         "sessions": {"value": len(open_sessions), "admins": sum(1 for s in open_sessions if s["role"] == "admin")},
         "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts)},
         "tokens": {"value": len(valid_tokens)},
-        "integrity": _integrity_tile(conn, cfg),
+        "integrity": _integrity_tile(ctx),
     }
-    return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles,
+    return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
             "events": audit.recent(conn, EVENTS_SHOWN, min_level="warning")}
 
 
