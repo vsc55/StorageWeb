@@ -72,7 +72,9 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     assert ana.application.test_client().get("/dav/equipo/informes/doc.txt",
                                              headers=basic_auth("ana", token)).status_code == 423
     assert admin.get("/download/equipo/informes/doc.txt").status_code == 423   # cuarentena: también el administrador
-    assert admin.get("/view/equipo/informes/doc.txt").status_code == 423
+    page = admin.get("/view/equipo/informes/doc.txt")
+    assert page.status_code == 423
+    assert "Este archivo está en cuarentena" in visible(page.get_data(as_text=True))       # su página, en castellano
     resp = admin.post("/links", data={"_csrf": admin_token, "root": "equipo", "path": "informes/doc.txt"})
     assert resp.status_code == 423
     html = ana.get("/f/equipo/informes").get_data(as_text=True)
@@ -288,6 +290,25 @@ def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_round
     _run(app, "search_index")                                            # (tras reiniciar) el resto
     created = {e["rel"] for e in _events(app) if e["kind"] == "created"}
     assert created >= set(files) and len(files) == 15
+
+
+def test_writing_before_the_first_listing_does_not_make_what_was_there_new(make_app, tmp_path):
+    """StorageWeb escribe en una carpeta que el índice aún no ha listado (la primera indexación, a medias): esa carpeta
+    no pasa por conocida, así que lo que ya tenía (y lo de sus subcarpetas) no es «apareció fuera»."""
+    import io
+    shared = tmp_path / "equipo"
+    (shared / "Fotos" / "viaje").mkdir(parents=True)
+    for i in range(3):
+        (shared / "Fotos" / f"f{i}.jpg").write_bytes(b"f%d" % i)
+        (shared / "Fotos" / "viaje" / f"v{i}.jpg").write_bytes(b"v%d" % i)
+    app = make_app({"storage": {"shares": [{"name": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}],
+                                "search_engine": "index", "search_hash_min_mb": 0}})
+    ana, token = signed_in(app, "ana", csrf_url="/f/equipo/")
+    resp = ana.post("/upload/equipo/Fotos", data={"_csrf": token, "files": (io.BytesIO(b"subido"), "nueva.jpg")},
+                    content_type="multipart/form-data")
+    assert resp.status_code in (200, 302)
+    _run(app, "search_index")
+    assert [e["rel"] for e in _events(app)] == []
 
 
 def test_a_file_restored_as_it_was_releases_itself(setup):

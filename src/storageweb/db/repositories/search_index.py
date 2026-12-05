@@ -17,7 +17,16 @@ def want_folder(conn: Connection, place: str, rel: str) -> None:
 
 def dirty(conn: Connection, place: str, rel: str) -> None:
     """Volver a listar la carpeta cuanto antes (algo cambió en ella): ``listed_at = '0'`` va justo detrás de las
-    nunca listadas (NULL) y no cuenta como «sin indexar» (:func:`never_listed`)."""
+    nunca listadas (NULL) y no cuenta como «sin indexar» (:func:`never_listed`). Solo una que ya se listó: la que
+    aún no (NULL o sin fila) se lista igual en su turno, y marcarla haría creer a Integridad que lo que ya tenía es
+    nuevo (core/finder/index._list_folder: «0» = conocida)."""
+    conn.execute("UPDATE search_folders SET listed_at = '0' WHERE place = ? AND rel = ? AND listed_at IS NOT NULL",
+                 (place, rel))
+
+
+def fresh(conn: Connection, place: str, rel: str) -> None:
+    """Una carpeta que acaba de aparecer dentro de otra ya conocida: se lista cuanto antes y lo que tiene es nuevo
+    para Integridad (como :func:`dirty`, pero también si aún no se había listado)."""
     conn.execute("INSERT INTO search_folders (place, rel, listed_at) VALUES (?, ?, '0') "
                  "ON CONFLICT (place, rel) DO UPDATE SET listed_at = '0'", (place, rel))
 

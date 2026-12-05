@@ -17,6 +17,7 @@ ERROR_NAMES = {
     404: _l("Not found"),
     405: _l("Method not allowed"),
     413: _l("Request too large"),
+    423: _l("In quarantine"),
     500: _l("Internal server error"),
 }
 # El título de la tarjeta (más claro que el nombre del código, que va abajo junto al número)
@@ -27,12 +28,14 @@ ERROR_TITLES = {
     404: _l("We cannot find this page"),
     405: _l("This cannot be done here"),
     413: _l("This is too large"),
+    423: _l("This file is in quarantine"),
     429: _l("Too many attempts"),
     500: _l("Something went wrong"),
     503: _l("Under maintenance"),
 }
 # El dibujo de cada código (templates/_ui.html, art); los demás, «server» (algo ha fallado)
-ERROR_ART = {400: "bad", 401: "key", 403: "lock", 404: "lost", 405: "bad", 413: "big", 429: "wait", 503: "repair"}
+ERROR_ART = {400: "bad", 401: "key", 403: "lock", 404: "lost", 405: "bad", 413: "big", 423: "lock", 429: "wait",
+             503: "repair"}
 ERROR_DESCRIPTIONS = {
     404: _l("The requested page or file does not exist."),
     405: _l("This operation is not allowed here."),
@@ -54,6 +57,9 @@ def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
         return [("chevron-left", _("Go back and try again from the page."))]
     if code == 413:
         return [("upload", _("Send smaller files, or fewer at once."))]
+    if code == 423:
+        return [("shield", _("It changed outside StorageWeb: it cannot be opened until an administrator checks it.")),
+                ("users", _("If you need it, ask an administrator to review it in Security → Integrity."))]
     if code in (429, 503):
         return [("clock", _("Wait a few minutes before trying again."))]
     return [("sync", _("Try again in a few minutes.")),

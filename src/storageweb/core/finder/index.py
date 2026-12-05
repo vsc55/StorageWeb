@@ -277,7 +277,7 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
                     # Apareció en una carpeta que ya se conocía: lo de dentro (a cualquier profundidad) es nuevo. En la
                     # base, no en memoria: una copia grande se lista en varias vueltas y el servidor puede reiniciarse
                     # entre medias (antes, lo que quedaba se tomaba por lo de siempre)
-                    repo.dirty(conn, place, child["rel"])
+                    repo.fresh(conn, place, child["rel"])
             else:
                 found.append({"what": "created", "rel": child["rel"], "old": None, "new": child})
         if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and (

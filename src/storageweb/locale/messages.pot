@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 00:05+0100\n"
+"POT-Creation-Date: 2026-12-06 00:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7613,6 +7613,11 @@ msgstr ""
 msgid "Request too large"
 msgstr ""
 
+#: storageweb/web/errors.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/browse.html
+msgid "In quarantine"
+msgstr ""
+
 #: storageweb/web/errors.py
 msgid "Internal server error"
 msgstr ""
@@ -7639,6 +7644,10 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "This is too large"
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "This file is in quarantine"
 msgstr ""
 
 #: storageweb/web/errors.py
@@ -7691,6 +7700,14 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "Send smaller files, or fewer at once."
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "If you need it, ask an administrator to review it in Security → Integrity."
 msgstr ""
 
 #: storageweb/web/errors.py
@@ -11338,10 +11355,6 @@ msgstr[1] ""
 
 #: storageweb/web/templates/browse.html
 msgid "Select a file or folder to see its details."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/browse.html
-msgid "In quarantine"
 msgstr ""
 
 #: storageweb/web/templates/browse.html

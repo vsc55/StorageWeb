@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 00:05+0100\n"
+"POT-Creation-Date: 2026-12-06 00:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -7818,6 +7818,11 @@ msgstr "Método no permitido"
 msgid "Request too large"
 msgstr "Petición demasiado grande"
 
+#: storageweb/web/errors.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/browse.html
+msgid "In quarantine"
+msgstr "En cuarentena"
+
 #: storageweb/web/errors.py
 msgid "Internal server error"
 msgstr "Error interno del servidor"
@@ -7845,6 +7850,10 @@ msgstr "Esto no se puede hacer aquí"
 #: storageweb/web/errors.py
 msgid "This is too large"
 msgstr "Es demasiado grande"
+
+#: storageweb/web/errors.py
+msgid "This file is in quarantine"
+msgstr "Este archivo está en cuarentena"
 
 #: storageweb/web/errors.py
 msgid "Too many attempts"
@@ -7897,6 +7906,14 @@ msgstr "Vuelve atrás e inténtalo de nuevo desde la página."
 #: storageweb/web/errors.py
 msgid "Send smaller files, or fewer at once."
 msgstr "Envía archivos más pequeños, o menos a la vez."
+
+#: storageweb/web/errors.py
+msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
+msgstr "Cambió fuera de StorageWeb: no se puede abrir hasta que lo revise un administrador."
+
+#: storageweb/web/errors.py
+msgid "If you need it, ask an administrator to review it in Security → Integrity."
+msgstr "Si lo necesitas, pide a un administrador que lo revise en Seguridad → Integridad."
 
 #: storageweb/web/errors.py
 msgid "Wait a few minutes before trying again."
@@ -11562,10 +11579,6 @@ msgstr[1] "%(num)d elementos"
 #: storageweb/web/templates/browse.html
 msgid "Select a file or folder to see its details."
 msgstr "Selecciona un archivo o una carpeta para ver su detalle."
-
-#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/browse.html
-msgid "In quarantine"
-msgstr "En cuarentena"
 
 #: storageweb/web/templates/browse.html
 msgid ""
