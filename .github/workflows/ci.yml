@@ -10,12 +10,20 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo a la misma PR cancela la ejecución anterior, que ya no sirve (en master y en las publicaciones,
+# cada commit termina la suya)
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
+    # Al primer fallo, parar: pytest con -x y, si falla un sistema, se cancelan los otros (no gastar minutos de más)
+    timeout-minutes: 60
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # Solo la última versión de Python; las anteriores que admite pyproject (requires-python) no se prueban
@@ -33,7 +41,7 @@ jobs:
         run: python tools/deps.py sync
 
       - name: Pytest
-        run: python -m pytest -q
+        run: python -m pytest -q -x
         env:
           # Tests de navegador (tests/browser, con Chrome sin ventana): en Linux son obligatorios, así que si
           # faltan Node o Chrome falla en vez de omitirlos; en Windows y macOS se hacen si están (suelen estar)

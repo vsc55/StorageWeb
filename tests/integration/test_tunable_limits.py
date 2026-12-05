@@ -146,13 +146,14 @@ def test_location_timeout_option():
 
 def test_settings_pages_save_them(app, admin):
     client, token = admin
-    page = client.get("/admin/settings/files").get_data(as_text=True)
-    assert 'name="search_seconds"' in page and 'name="upload_stale_hours"' in page
-    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "page_size": "200",
-                                               "listing_mode": "scroll", "hidden": "", "upload_stale_hours": "48",
-                                               "recent_hours": "24", "live_seconds": "5", "live_scan_seconds": "30",
-                                               "search_max_results": "500", "search_seconds": "20",
-                                               "search_max_folders": "50000"})
+    assert 'name="upload_stale_hours"' in client.get("/admin/settings/files").get_data(as_text=True)
+    assert 'name="search_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
+    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden": "",
+                                               "upload_stale_hours": "48", "live_seconds": "5",
+                                               "live_scan_seconds": "30"})
+    client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
+                                                "search_seconds": "20", "search_max_folders": "50000",
+                                                "search_content": "on", "search_content_max_mb": "10"})
     client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
                                                 "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
     client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens": "on", "api_token_max_days": "0",

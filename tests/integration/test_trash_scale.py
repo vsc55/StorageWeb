@@ -17,7 +17,7 @@ from storageweb.core.trash import checking as trash_checking
 from storageweb.core.trash import limits as trash_limits
 from storageweb.db.repositories import trash as repo
 from storageweb.web.context import get_db, settings
-from tests.helpers import last_audit, update_settings
+from tests.helpers import last_audit, update_settings, visible
 
 ROWS = re.compile(r'class="trash-row" data-uid="[0-9a-f]+" data-name="([^"]+)"')
 
@@ -286,7 +286,7 @@ def test_recent_asks_the_trash_once_per_folder(app, logged, home, monkeypatch):
         calls.append(args[1])
         return real(*args, **kwargs)
     monkeypatch.setattr(repo, "covering_many", counted)
-    page = client.get("/recent").get_data(as_text=True)
+    page = visible(client.get("/recent").get_data(as_text=True))       # sin el catálogo de textos del JS
     assert calls == ["home"]
     assert page.count("En la papelera") == 2 and "r00.txt" in page and "r11.txt" in page
     newest = max((r for r in _row(app) if r["name"] == "r05.txt"), key=lambda r: r["id"])
