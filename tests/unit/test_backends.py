@@ -260,6 +260,11 @@ def test_locations_helpers():
     edited = locations.from_form({**form, "server": stored["server"]}, stored)
     assert edited["password"] == "viejo" and edited["uid"] == L("nas") and edited["label"] == "NAS 2"
     assert locations.from_form({**form, "password": "nuevo"}, stored)["password"] == "nuevo"
+    # Quitar un interruptor de protección (aquí, cifrar en SMB; en FTP, TLS o comprobar el certificado; en WebDAV, el
+    # certificado) con la contraseña vacía: tampoco se reusa, se mandaría con menos protección
+    same_server = {**form, "server": stored["server"]}
+    with pytest.raises(locations.LocationError, match="Cifrar|encrypt"):
+        locations.from_form({k: v for k, v in same_server.items() if k != "encrypt"}, stored)
 
 
 def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
