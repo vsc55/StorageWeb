@@ -142,6 +142,26 @@ def forget_place(conn: Connection, place: str) -> None:
     conn.execute("DELETE FROM search_folders WHERE place = ?", (place,))
 
 
+def count_rows(conn: Connection) -> int:
+    """Lo que hay que borrar para vaciarlo: archivos y carpetas apuntados (el texto va con su archivo)."""
+    return conn.execute("SELECT (SELECT COUNT(*) FROM search_files) + (SELECT COUNT(*) FROM search_folders)").fetchone()[0]
+
+
+def delete_some(conn: Connection, limit: int) -> int:
+    """Una tanda del vaciado: hasta ``limit`` archivos (con su texto) o, cuando ya no quedan, carpetas. Devuelve
+    cuántos borró (0: ya está vacío)."""
+    ids = [row[0] for row in conn.execute("SELECT id FROM search_files LIMIT ?", (limit,))]
+    if ids:
+        marks = ", ".join("?" for _ in ids)
+        conn.execute(f"DELETE FROM search_text WHERE rowid IN ({marks})", ids)
+        conn.execute(f"DELETE FROM search_files WHERE id IN ({marks})", ids)
+        return len(ids)
+    rows = [row[0] for row in conn.execute("SELECT rowid FROM search_folders LIMIT ?", (limit,))]
+    if rows:
+        conn.execute(f"DELETE FROM search_folders WHERE rowid IN ({', '.join('?' for _ in rows)})", rows)
+    return len(rows)
+
+
 def clear(conn: Connection) -> None:
     conn.execute("DELETE FROM search_text")
     conn.execute("DELETE FROM search_files")

@@ -57,6 +57,12 @@ def start():
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i]
     if action in jobs.TRASH_ACTIONS:
         return _start_trash(action, items)
+    if action == "search_index_clear":
+        try:
+            job = start_index_clear()
+        except jobs.JobError as exc:
+            return jsonify(error=exc.message), exc.status
+        return jsonify(view_of(job)), 202
     if action == "orphan_delete":
         try:
             job = start_orphan_delete(str(data.get("location") or ""), items[0] if items else "",
@@ -175,6 +181,17 @@ def start_maintenance(names: list[str], every: bool = False) -> jobs.Job:
             abort(404)
         chosen = [t for t in known if t.name in wanted]
     job = jobs.create_maintenance(g.user, chosen, ip=client_ip())
+    launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
+    return job
+
+
+def start_index_clear() -> jobs.Job:
+    """Vaciar el índice de búsqueda en segundo plano (solo administradores; :class:`jobs.JobError` 409 si se está
+    rellenando o ya se vacía)."""
+    if not is_admin(g.user):
+        abort(403, description=_("This section is for administrators only."))
+    from ...core.finder import index as search_index  # noqa: PLC0415
+    job = jobs.create_index_clear(g.user, search_index.count_rows(get_db()))
     launch(job, (job, boot_config()["database"], settings(), None, [], None, "", client_ip(), get_locale()))
     return job
 

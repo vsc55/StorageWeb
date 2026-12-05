@@ -202,8 +202,14 @@ def test_emptying_the_index(setup):
     with app.test_request_context():
         from storageweb.core.finder import index
         from storageweb.web.context import get_db
-        index.clear(get_db())
-        assert index.stats(get_db())["files"] == 0
+        index.CLEAR_BATCH, before = 3, index.CLEAR_BATCH          # tandas pequeñas: se ve avanzar
+        try:
+            total, seen = index.count_rows(get_db()), []
+            gone = index.clear(get_db(), progress=lambda done, of: seen.append((done, of)))
+        finally:
+            index.CLEAR_BATCH = before
+        assert gone == total and seen[0] == (0, total) and seen[-1] == (total, total) and len(seen) > 3
+        assert index.stats(get_db())["files"] == 0 and not index.clearing()
 
 
 def test_the_finder_settings_page(setup):
@@ -222,6 +228,16 @@ def test_the_finder_settings_page(setup):
     _index(app)
     html = admin.get("/admin/settings/search").get_data(as_text=True)
     assert '<b class="search-tile-value">100 %</b>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
+    from storageweb.core import maintenance
+    with maintenance.holding("search_index"):                  # la tarea en marcha: no se vacía, se dice que espere
+        resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+        assert resp.get_json()["ok"] is False and "espera a que termine" in resp.get_json()["message"]
+        assert 'data-index-poll="fast"' in admin.get("/admin/settings/search").get_data(as_text=True)
+        # Otro administrador, a la vez, desde Mantenimiento: tampoco arranca (la tarea está retenida o en marcha)
+        other, other_token = signed_in(app, "root2", role="admin")
+        started = other.post("/jobs", json={"action": "maintenance", "task": "search_index"},
+                             headers={"X-CSRF-Token": other_token, "Accept": "application/json"})
+        assert started.status_code == 409
     resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert resp.get_json()["ok"] is True
     with app.test_request_context():

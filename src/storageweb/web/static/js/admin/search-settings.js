@@ -10,6 +10,7 @@
   "use strict";
   var KEY = "sw.search-index-details";
   var EVERY = { fast: 2000, slow: 15000 };
+  var BUTTONS = "button[form=search-index-run], button[form=search-index-clear]";
 
   SW.component("[data-search-details]", function (button, { on }) {
     var table = document.getElementById(button.getAttribute("aria-controls"));
@@ -47,4 +48,13 @@
       setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts("#search-index-state"); }, 600);
     });
   });
+
+  // «Vaciar», ya confirmado (el modal propio lo vuelve a enviar con data-confirmed; jobs.js lo lleva a /jobs): los
+  // dos botones esperan y el bloque se renueva en seguida, ya con «Vaciando…» (la ventana del trabajo dice el %)
+  SW.pageOn(window, "submit", function (e) {
+    var form = e.target;
+    if (!form || form.id !== "search-index-clear" || form.dataset.confirmed !== "1") return;
+    document.querySelectorAll(BUTTONS).forEach(function (b) { b.disabled = true; });
+    setTimeout(function () { if (document.getElementById("search-index-state")) SW.swapParts("#search-index-state"); }, 600);
+  }, true);
 })();

@@ -7,6 +7,8 @@ la tabla ``settings``. La capa web la llama de vez en cuando en un hilo aparte.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import inspect
 from calendar import monthrange
 import logging
@@ -548,6 +550,20 @@ def _claim(name: str) -> bool:
 def _release(name: str) -> None:
     with _RUNNING_LOCK:
         _RUNNING.discard(name)
+
+
+@contextmanager
+def holding(name: str):
+    """Mientras dura, la tarea ``name`` no arranca en este proceso (ni la programada ni «Ejecutar ahora»): para lo que
+    chocaría con ella (vaciar el índice de búsqueda mientras se rellena). Da ``False`` si ya está en marcha (entonces
+    no se retiene nada)."""
+    if not _claim(name):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        _release(name)
 
 
 def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Run | None:

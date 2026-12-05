@@ -47,11 +47,19 @@ def _zone_names(locale: str) -> tuple[tuple[str, str, str], ...]:
     return tuple(out)
 
 
+@lru_cache(maxsize=1)
+def _zone_objects() -> dict[str, ZoneInfo]:
+    """Las zonas, cargadas una vez por proceso. ``ZoneInfo`` solo guarda en caché las que algo sigue usando: sin
+    esto, cada carga de la página leía del disco el fichero de las ~490 (unos 400 ms en Windows)."""
+    return {name: ZoneInfo(name) for name, _city, _country in _zone_names("en")}
+
+
 def _zones(now) -> list[list]:
     """Para el buscador de la zona horaria (admin/general.js): nombre, ciudad, país y minutos de diferencia con UTC
     ahora (con el horario de verano de hoy)."""
-    return [[name, city, country, int(now.astimezone(ZoneInfo(name)).utcoffset().total_seconds() // 60)]
-            for name, city, country in _zone_names(get_locale())]
+    zones = _zone_objects()
+    return [[name, city, country, int(now.astimezone(zones[name]).utcoffset().total_seconds() // 60)]
+            for name, city, country in _zone_names(get_locale()) if name in zones]
 
 
 def _offset(now) -> str:

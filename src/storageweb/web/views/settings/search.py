@@ -5,11 +5,11 @@ from __future__ import annotations
 
 from flask import url_for
 
-from ....core import backends, finder, maintenance, storage
+from ....core import backends, finder, jobs, maintenance, storage
 from ....core.finder import index
 from ....i18n import _, _l, duration_since, format_number
 from ...context import get_db
-from ...guards import admin_required, audit_event
+from ...guards import admin_required
 from . import bp
 from .common import action_done
 
@@ -72,7 +72,8 @@ def context(cfg: dict) -> dict:
                   "pdf": finder.content.pdf_available(), "task_minutes": task.interval(cfg) if task else 0,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone
                   # al día cada poco (admin/search-settings.js)
-                  "running": maintenance.is_running("search_index")},
+                  "running": maintenance.is_running("search_index") and not index.clearing(),
+                  "clearing": index.clearing()},
         "location_modes": {k: str(v) for k, v in MODES.items()},
     }
 
@@ -80,7 +81,11 @@ def context(cfg: dict) -> dict:
 @bp.route("/search/index-clear", methods=["POST"])
 @admin_required
 def search_index_clear():
-    """Vaciar el índice: se rehace en las vueltas siguientes de la tarea (mientras, se busca en el momento)."""
-    index.clear(get_db())
-    audit_event("search_index_cleared", None)
-    return action_done("search", "", _("The search index was emptied: it is filled again bit by bit."))
+    """Vaciar el índice sin JavaScript (con él, jobs.js usa ``POST /jobs``): el mismo trabajo en segundo plano. No
+    mientras la tarea lo está rellenando."""
+    from ..jobs import start_index_clear  # noqa: PLC0415 (las vistas de trabajos importan las de ajustes)
+    try:
+        start_index_clear()
+    except jobs.JobError as exc:
+        return action_done("search", "", exc.message, ok=False)
+    return action_done("search", "", _("The search index is being emptied in the background."))

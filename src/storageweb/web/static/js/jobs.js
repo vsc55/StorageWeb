@@ -33,12 +33,14 @@
     "delete": "Deleting %(num)s items", "move": "Moving %(num)s items", "copy": "Copying %(num)s items",
     "restore": "Restoring %(num)s items", "purge": "Deleting %(num)s items for good",
     "empty": "Emptying the trash (%(num)s items)", "orphan_delete": "Deleting a folder nobody uses",
+    "search_index_clear": "Emptying the search index",
   };
   var FINISHED = {
     "delete": "%(done)s of %(total)s deleted.", "move": "%(done)s of %(total)s moved.",
     "copy": "%(done)s of %(total)s copied.", "restore": "%(done)s of %(total)s restored.",
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
     "orphan_delete": "%(done)s of %(total)s deleted for good.",
+    "search_index_clear": "%(done)s of %(total)s entries removed from the index.",
   };
   var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
 

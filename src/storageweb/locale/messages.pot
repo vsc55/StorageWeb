@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 00:33+0100\n"
+"POT-Creation-Date: 2026-12-05 01:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1949,6 +1949,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/core/jobs.py
+msgid "The index is being updated right now: wait for it to finish to empty it."
+msgstr ""
+
+#: storageweb/core/finder/index.py storageweb/core/jobs.py
+msgid "Search index"
+msgstr ""
+
+#: storageweb/core/jobs.py
 msgid "You are no longer allowed to do this here."
 msgstr ""
 
@@ -3882,10 +3890,6 @@ msgstr ""
 
 #: storageweb/core/backends/webdav.py
 msgid "Folder inside that address where everything goes (empty = its root)."
-msgstr ""
-
-#: storageweb/core/finder/index.py
-msgid "Search index"
 msgstr ""
 
 #: storageweb/core/finder/index.py
@@ -8698,6 +8702,15 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/search.html
 msgid "Your searches will appear here."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Emptying the search index"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s entries removed from the index."
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -18265,6 +18278,10 @@ msgid "Indexing…"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search.html
+msgid "Emptying…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/search.html
 msgid "Update now"
 msgstr ""
 
@@ -21351,7 +21368,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/views/settings/search.py
-msgid "The search index was emptied: it is filled again bit by bit."
+msgid "The search index is being emptied in the background."
 msgstr ""
 
 #: storageweb/web/views/settings/sessions.py

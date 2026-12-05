@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 00:33+0100\n"
+"POT-Creation-Date: 2026-12-05 01:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1973,6 +1973,14 @@ msgid "%(num)s maintenance task"
 msgid_plural "%(num)s maintenance tasks"
 msgstr[0] "%(num)s tarea de mantenimiento"
 msgstr[1] "%(num)s tareas de mantenimiento"
+
+#: storageweb/core/jobs.py
+msgid "The index is being updated right now: wait for it to finish to empty it."
+msgstr "El índice se está actualizando ahora mismo: espera a que termine para vaciarlo."
+
+#: storageweb/core/finder/index.py storageweb/core/jobs.py
+msgid "Search index"
+msgstr "Índice de búsqueda"
 
 #: storageweb/core/jobs.py
 msgid "You are no longer allowed to do this here."
@@ -3961,10 +3969,6 @@ msgstr "Nextcloud y ownCloud: https://servidor/remote.php/dav/files/USUARIO/"
 #: storageweb/core/backends/webdav.py
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr "Carpeta dentro de esa dirección donde va todo (vacía = su raíz)."
-
-#: storageweb/core/finder/index.py
-msgid "Search index"
-msgstr "Índice de búsqueda"
 
 #: storageweb/core/finder/index.py
 msgid ""
@@ -8874,6 +8878,15 @@ msgstr "Nada que filtrar: no se ha encontrado nada."
 #: storageweb/web/js_messages.py storageweb/web/templates/search.html
 msgid "Your searches will appear here."
 msgstr "Aquí saldrán tus búsquedas."
+
+#: storageweb/web/js_messages.py
+msgid "Emptying the search index"
+msgstr "Vaciando el índice de búsqueda"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(done)s of %(total)s entries removed from the index."
+msgstr "%(done)s de %(total)s entradas quitadas del índice."
 
 #: storageweb/web/js_messages.py
 msgid "part of the name"
@@ -18905,6 +18918,10 @@ msgid "Indexing…"
 msgstr "Indexando…"
 
 #: storageweb/web/templates/admin/settings/search.html
+msgid "Emptying…"
+msgstr "Vaciando…"
+
+#: storageweb/web/templates/admin/settings/search.html
 msgid "Update now"
 msgstr "Actualizar ahora"
 
@@ -22208,8 +22225,8 @@ msgstr[0] "Se rechazaría: no cumple %(num)s regla."
 msgstr[1] "Se rechazaría: no cumple %(num)s reglas."
 
 #: storageweb/web/views/settings/search.py
-msgid "The search index was emptied: it is filled again bit by bit."
-msgstr "Se ha vaciado el índice de búsqueda: se vuelve a rellenar poco a poco."
+msgid "The search index is being emptied in the background."
+msgstr "El índice de búsqueda se está vaciando en segundo plano."
 
 #: storageweb/web/views/settings/sessions.py
 msgid "Select at least one session."

@@ -100,15 +100,17 @@
 {% macro index_state() -%}
 {# data-index-poll: cada cuánto se renueva solo este bloque (rápido mientras indexa; despacio con el motor de índice,
    para enterarse de cuándo empieza la tarea programada; nada con el otro motor) #}
-<div class="search-index" id="search-index-state"{% if ix.running %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
+<div class="search-index" id="search-index-state"{% if ix.running or ix.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
   <div class="search-index-head">
     <b class="search-index-title">{{ _("Index") }}</b>
-    {% if ix.running %}<span class="pill tone-run search-indexing"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Indexing…") }}</span>{% endif %}
+    {% if ix.running %}<span class="pill tone-run search-indexing"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Indexing…") }}</span>
+    {% elif ix.clearing %}<span class="pill tone-warn search-indexing"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Emptying…") }}</span>{% endif %}
     <span class="search-index-sum"></span>
     <span class="search-index-actions">
       {{ form_button('search-index-run', url_for('settings.maintenance_run'), _("Update now"), btn='btn btn-small', icon='sync',
-                     disabled=not on_index or ix.running, title=_("It is being updated now: wait for it to finish.") if ix.running else None) }}
-      {{ form_button('search-index-clear', url_for('settings.search_index_clear'), _("Empty"), btn='btn btn-small btn-ghost', icon='delete') }}
+                     disabled=not on_index or ix.running or ix.clearing, title=_("It is being updated now: wait for it to finish.") if ix.running or ix.clearing else None) }}
+      {{ form_button('search-index-clear', url_for('settings.search_index_clear'), _("Empty"), btn='btn btn-small btn-danger', icon='delete',
+                     disabled=ix.running or ix.clearing, title=_("It is being updated now: wait for it to finish.") if ix.running or ix.clearing else None) }}
       {{ index_details() }}
     </span>
   </div>
@@ -148,7 +150,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="search_index"></form>
 <form id="search-index-clear" method="post" action="{{ url_for('settings.search_index_clear') }}" class="js-confirm" hidden
       data-confirm="{{ _('Empty the search index? Nothing is lost: it is filled again bit by bit, and meanwhile the search works at the moment.') }}"
-      data-quiet data-quiet-swap="#search-index-state">
+      data-job="{{ {'action': 'search_index_clear'}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/search-settings.js') }}"></script>{% endblock %}

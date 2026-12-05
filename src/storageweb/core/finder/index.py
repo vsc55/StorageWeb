@@ -226,12 +226,46 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
     run.figure("texts", texts, N_("Files whose text was read"))
 
 
-def clear(conn: Connection) -> None:
-    """Vaciar el índice entero (se rehace en las vueltas siguientes)."""
-    with _DIRTY_LOCK:
-        _DIRTY.clear()
-    repo.clear(conn)
-    conn.commit()
+class IndexBusy(Exception):
+    """El índice se está rellenando ahora: no se puede vaciar hasta que acabe."""
+
+
+CLEAR_BATCH = 2000                 # filas por tanda al vaciarlo (una transacción corta cada una)
+_CLEARING = threading.Event()
+count_rows = repo.count_rows
+
+
+def clearing() -> bool:
+    """Si se está vaciando ahora (la página lo dice y espera)."""
+    return _CLEARING.is_set()
+
+
+def clear(conn: Connection, progress=None, stopped=None) -> int:
+    """Vaciar el índice entero, por tandas de :data:`CLEAR_BATCH` (``progress(hechas, total)`` tras cada una;
+    ``stopped()``: parar a medias, que deja el índice a medio vaciar, sin más). Se rehace en las vueltas siguientes.
+    Mientras, la tarea no arranca; si ya está en marcha, :class:`IndexBusy` (vaciarlo a medias de una vuelta dejaría
+    lo que esta escriba después). Devuelve cuántas filas quitó."""
+    with maintenance.holding("search_index") as held:
+        if not held:
+            raise IndexBusy()
+        _CLEARING.set()
+        try:
+            with _DIRTY_LOCK:
+                _DIRTY.clear()
+            total, gone = repo.count_rows(conn), 0
+            if progress:
+                progress(0, total)
+            while not (stopped and stopped()):
+                done = repo.delete_some(conn, CLEAR_BATCH)
+                conn.commit()
+                if not done:
+                    break
+                gone += done
+                if progress:
+                    progress(gone, max(total, gone))
+            return gone
+        finally:
+            _CLEARING.clear()
 
 
 # --- buscar en él --------------------------------------------------------------------------------------------------------

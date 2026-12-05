@@ -379,6 +379,8 @@ JS_MESSAGES = [
     N_("The filters appear as results come in."),
     N_("Nothing to filter: nothing was found."),
     N_("Your searches will appear here."),
+    N_("Emptying the search index"),
+    N_("%(done)s of %(total)s entries removed from the index."),
     N_("part of the name"),
     N_("a word or a phrase"),
     N_("document, image…"),

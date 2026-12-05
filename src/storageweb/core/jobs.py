@@ -40,7 +40,7 @@ from . import files as files_core
 
 _log = logging.getLogger(__name__)
 
-ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete")
+ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "search_index_clear")
 TRASH_ACTIONS = ("restore", "purge")     # sobre lo de la papelera: cada elemento es «uid» o «uid/ruta de dentro»
 MAX_ITEMS = 10_000
 MAX_RUNNING = 3
@@ -238,6 +238,35 @@ def create_maintenance(user, tasks: list[maintenance.Task], ip: str | None = Non
     return job
 
 
+def create_index_clear(user, total: int) -> Job:
+    """Reserva vaciar el índice de búsqueda (Sistema → Buscador): ``total`` = las filas que tiene. 409 si la tarea que
+    lo rellena (o otro vaciado) está en marcha."""
+    if maintenance.is_running("search_index"):
+        raise JobError(_("The index is being updated right now: wait for it to finish to empty it."), 409)
+    return create(user, "search_index_clear", ["*"], _("Search index"), total=max(int(total), 1))
+
+
+def _index_clear(conn, job: Job, ip: str | None) -> None:
+    """Vaciar el índice por tandas, con lo que lleva en la barra; «Cancelar» lo deja a medio vaciar. Solo un
+    administrador (se mira otra vez al empezar). Una entrada de auditoría con cuántas filas quitó."""
+    from .finder import index as search_index  # noqa: PLC0415 (finder importa core)
+    user = _account(conn, job)
+    if user is None or not user["enabled"] or not is_admin(user):
+        job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
+        return
+
+    def progress(done: int, total: int) -> None:
+        job.done, job.total = done, max(total, 1)
+
+    try:
+        gone = search_index.clear(conn, progress, stopped=lambda: job.cancel)
+    except search_index.IndexBusy:
+        job.state, job.reason = STOPPED, _("The index is being updated right now: wait for it to finish to empty it.")
+        return
+    job.state = CANCELLED if job.cancel else DONE
+    audit.log(conn, "search_index_cleared", None, username=user["username"], ip=ip, detail=str(gone))
+
+
 def _maintenance(conn, cfg: dict, job: Job) -> None:
     """Las tareas de mantenimiento de ``job``, en orden y como la programada (``maintenance.run_task``: no dos a la
     vez, apunta cuándo y lo que encontró y lo audita, cada una), con la cuenta leída otra vez antes de cada una:
@@ -416,6 +445,9 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
         elif job.action == "orphan_delete":
             _orphan_delete(conn, cfg, job, items[0], ip)
             items = []
+        elif job.action == "search_index_clear":
+            _index_clear(conn, job, ip)
+            items = []
         for raw in items:
             if job.cancel:
                 job.state = CANCELLED
@@ -447,7 +479,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                 _log.exception("The %s operation failed on %s", job.action, job.current)
                 job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
         else:
-            if job.action not in ("empty", "maintenance", "orphan_delete"):
+            if job.action not in ("empty", "maintenance", "orphan_delete", "search_index_clear"):
                 job.state = DONE
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la tarea «en marcha» para siempre)
         _log.exception("The %s operation failed", job.action)
