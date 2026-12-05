@@ -45,9 +45,13 @@ Las claves también valen en inglés (`name:`, `type:`, `size:`, `modified:`, `i
 
 StorageWeb apunta tus últimas 20 búsquedas, sin repetir: una que vuelves a hacer sube arriba y cuenta una vez más (recargar la página o volver atrás en unos minutos no cuenta). De cada una guarda también cuántos resultados dio la última vez. Se guarda en tu cuenta: lo ves en cualquier navegador y nadie más.
 
+![El desplegable del historial bajo la caja de Buscar, con las fijadas primero](../img/uso/buscar-desplegable.webp)
+
 - **En la caja de Buscar**: al pulsar en ella sale un desplegable con tus búsquedas (las fijadas primero) y, al escribir, solo las que contienen lo escrito. Con el teclado: **↑ ↓** eligen, **Intro** repite la elegida, **Supr** la quita del historial y **Esc** lo cierra. Sin nada escrito, debajo de la caja salen las últimas como fichas, en *Buscar otra vez*.
 - **La pestaña Historial**: arriba las **fijadas** y, debajo, las demás por día en una línea de tiempo, con su hora, cuántas veces la hiciste y lo que encontró («nada encontrado» en rojo). Cada búsqueda se ve como en la caja: las palabras en negrita, los filtros como fichas (*Extensión*, *Tipo*, *Modificado*…) y lo que va con «-» delante como *sin …*. Pulsar una la repite; *Filtrar el historial* busca entre ellas al escribir.
 - **Fijar** (la estrella): la búsqueda queda arriba siempre, no cuenta para las 20 y *Borrar el historial* no la quita (solo su **X**). Pulsar la estrella otra vez la suelta.
+
+![La pestaña Historial: las fijadas arriba y las demás por día en una línea de tiempo](../img/uso/buscar-historial.webp)
 
 ## Buscar dentro de los archivos
 

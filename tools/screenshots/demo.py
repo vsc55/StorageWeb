@@ -584,6 +584,7 @@ def build(base: Path, port: int) -> Path:
                          (_ago(minutes=minutes),))
         conn.commit()
         _demo_recent(conn)
+        _demo_search_history(conn)
 
         from storageweb.core import maintenance
         runtime = app.extensions["storageweb.runtime"]
@@ -784,6 +785,29 @@ def _demo_recent(conn) -> None:
     conn.commit()
 
 
+def _demo_search_history(conn) -> None:
+    """El historial de búsquedas de Ana (Buscar → Historial): unas fijadas y unas cuantas de los últimos días, con lo
+    que encontraron (lo que apuntaría core/finder/history al buscar)."""
+    from storageweb.core import people
+    from storageweb.core.finder import history
+    user = people.get_by_username(conn, "ana.garcia")
+    items = [  # q, match, inside, hace (horas), veces, encontrados, fijada
+        ("presupuesto", "all", False, 2, 7, 6, True),
+        ("informe ext:pdf", "all", False, 30, 4, 5, True),
+        ('contenido:"orden de compra"', "all", False, 1, 1, 2, False),
+        ("acta reunión", "any", False, 3, 2, 3, False),
+        ("tamaño:>10MB", "all", False, 26, 1, 4, False),
+        ("plan -borrador", "all", True, 27, 3, 2, False),
+        ("maquetas tipo:imagen", "all", False, 29, 1, 8, False),
+        ("factura modificado:<30d", "all", False, 74, 1, 0, False),
+        ('logo en:"Web corporativa"', "all", False, 76, 2, 3, False),
+    ]
+    entries = [{"q": q, "match": m, "inside": inside, "at": _ago(hours=h), "n": n, "found": found, "more": False,
+                "pinned": pinned} for q, m, inside, h, n, found, pinned in sorted(items, key=lambda i: i[3])]
+    people.set_ui(conn, user, history.KEY, entries)
+    conn.commit()
+
+
 DEMO_LINK = {}   # el token de un enlace de la demo, para capturar su página pública
 
 
@@ -925,6 +949,11 @@ def plan(uids: dict) -> list[dict]:
         {"file": "uso/buscar.webp", "path": "/search?q=presupuesto&inside=1", "as": "ana.garcia", "height": 860,
          "js": "setTimeout(function(){var b=document.querySelector('[data-finder-facets]');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();"
                "var r=document.querySelector('tr.finder-row[data-trash=\"0\"]');if(r)r.click();},2500)", "wait": 5000},
+        # El historial: fijadas arriba y la línea de tiempo; y el desplegable de la caja de Buscar
+        {"file": "uso/buscar-historial.webp", "path": "/search/history", "as": "ana.garcia", "height": 820},
+        {"file": "uso/buscar-desplegable.webp", "path": "/search", "as": "ana.garcia", "height": 620,
+         "js": "var i=document.querySelector('.finder-search input[name=q]');if(i){i.focus();i.click();"
+               "i.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));}"},
         {"file": "uso/recientes.webp", "path": "/recent", "as": "ana.garcia"},
         {"file": "uso/visor-markdown.webp", "path": "/view/home/Plan%20de%20proyecto.md", "as": "ana.garcia",
          "wait": 2500},   # el diagrama se dibuja en su marco
