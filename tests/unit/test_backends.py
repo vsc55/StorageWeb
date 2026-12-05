@@ -283,6 +283,8 @@ def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
     loc = {"type": "smb", "server": "srv", "share": "s"}
     mine = backends.new_client(loc)
     assert isinstance(mine, Client) and backends._clients == {}               # fuera de la caché
+    other = backends.new_client(dict(loc))                                    # otra prueba idéntica a la vez
+    assert other is not mine
     backends.close_client(mine)
-    assert closed == [mine]
+    assert closed == [mine]                                                   # la otra sigue con el suyo abierto
     backends.close_client(types.ModuleType("smbclient"))                       # un módulo: no se toca
