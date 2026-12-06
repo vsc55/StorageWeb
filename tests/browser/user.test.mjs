@@ -365,10 +365,16 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await page.go(`${BASE}/trash?view=list`);
   // Buscar es en el servidor: cambia solo las filas
   const typeIn = (text) => `(() => { const s = document.getElementById('trash-search'); s.value = '${text}'; s.dispatchEvent(new Event('input')); })()`;
-  await page.evaluate(typeIn("zzz-nada"));
-  await page.waitFor("!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
-  await page.evaluate(typeIn(""));
-  await page.waitFor("!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
+  // En una máquina lenta (el CI de Windows) la respuesta puede tardar, y si la página se pone al día sola a mitad
+  // (live.js, por lo que borró en segundo plano la prueba de antes) se lleva lo escrito: se vuelve a escribir
+  const search = async (text, done) => {
+    for (let tries = 1; ; tries++) {
+      await page.evaluate(typeIn(text));
+      try { await page.waitFor(done, 8000); return; } catch (err) { if (tries >= 3) throw err; }
+    }
+  };
+  await search("zzz-nada", "!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
+  await search("", "!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
   // Por trozos: una carpeta con más de storage.page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
   const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
