@@ -111,8 +111,10 @@ export async function launch(browser, options = {}) {
     if (r.exceptionDetails) throw new Error(`JavaScript: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
     return r.result?.value;
   };
-  /** Espera a que ``expression`` sea verdadera (o falla tras ``ms``). */
-  const waitFor = async (expression, ms = 5000) => {
+  /** Espera a que ``expression`` sea verdadera (o falla tras ``ms``). 15 s de serie: la máquina de Windows del CI es
+   * lenta y con 5 s fallaban escenarios distintos cada vez (lo que pasa no tarda más: acaba en cuanto se cumple). */
+  const WAIT_MS = 15000;
+  const waitFor = async (expression, ms = WAIT_MS) => {
     const deadline = Date.now() + ms;
     while (Date.now() < deadline) {
       if (await evaluate(`!!(${expression})`)) return;
