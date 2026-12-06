@@ -104,14 +104,28 @@
     },
     {
       "label": "StorageWeb: tests",
+      "detail": "Todos los tests; la salida queda también en .dev/logs/pytest.log (tools/run_tests.py)",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",
       "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
-      "args": ["-m", "pytest", "-q"],
+      "args": ["tools/run_tests.py", "-q"],
       "options": { "cwd": "${workspaceFolder}" },
       "group": { "kind": "test", "isDefault": true },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "StorageWeb: seguir los tests (en vivo)",
+      "detail": "Sigue .dev/logs/pytest.log como un tail -f: los tests lanzados con tools/run_tests.py, también desde otra terminal o por Claude",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "args": ["tools/run_tests.py", "--follow"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
       "label": "StorageWeb: documentación (servir)",

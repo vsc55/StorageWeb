@@ -323,14 +323,19 @@ jobs:
           $ErrorActionPreference = "Stop"
           $root = "C:\StorageWeb"
           New-Item -ItemType Directory -Force $root | Out-Null
-          python -m venv "$root\venv"
+          # Un programa que acaba mal no para PowerShell por sí solo: se mira su código de salida
+          function Assert-Ok($what) { if ($LASTEXITCODE) { throw ("{0} acabó con el código {1}" -f $what, $LASTEXITCODE) } }
+          python -m venv "$root\venv"; Assert-Ok "python -m venv"
           & "$root\venv\Scripts\python" -m pip --disable-pip-version-check -q install --require-hashes --only-binary=:all: -r requirements/app.txt
+          Assert-Ok "pip install (dependencias)"
           $wheel = (Get-ChildItem dist\storageweb-*-py3-none-any.whl).FullName
           & "$root\venv\Scripts\python" -m pip --disable-pip-version-check -q install --no-deps $wheel
+          Assert-Ok "pip install (wheel)"
           '{"server": {"host": "127.0.0.1", "port": 8080}, "data_dir": "C:/StorageWeb/data", "storage": {"home_template": "C:/StorageWeb/homes/{username}"}}' |
             Set-Content -Encoding utf8 "$root\config.json"
           $sw = "$root\venv\Scripts\storageweb.exe"
-          function Invoke-Sw { & $sw --config "$root\config.json" @args; if ($LASTEXITCODE) { throw "storageweb $args: $LASTEXITCODE" } }
+          # (no "$args:" en una cadena: PowerShell lo lee como una variable con ámbito, como $env:)
+          function Invoke-Sw { & $sw --config "$root\config.json" @args; Assert-Ok ("storageweb " + ($args -join " ")) }
           Invoke-Sw check-config
           Invoke-Sw user-add ci --role admin --password contraseña-de-prueba
           Invoke-Sw service install
@@ -349,7 +354,8 @@ jobs:
 
   docs:
     name: Publicar documentación (GitHub Pages)
-    needs: build
+    # Como la release: solo si cada paquete se instala (si no, la documentación diría una versión que no sale)
+    needs: [build, install]
     if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:

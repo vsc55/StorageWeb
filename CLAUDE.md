@@ -17,9 +17,11 @@ python tools/deps.py outdated | update | lock | check          # list only / upd
 python -m storageweb --config config/config.dev.json serve --dev   # dev server, auto-reload, http://127.0.0.1:5080 (CLI: storageweb/cli/)
 python -m storageweb --config config/config.dev.json user-add ana --role admin   # dev user
 
-python -m pytest -q                                            # all tests (~40 min on this PC; longer with other tests running)
+python -m pytest -q                                            # all tests (~2400; ~36 min on this PC, ~15 on Linux/macOS CI; longer with other tests running)
 python -m pytest -q tests/unit                                 # fast subset
 python -m pytest -q tests/integration/test_groups.py -k matrix # single file / test
+python tools/run_tests.py -q                                   # pytest + the same output in .dev/logs/pytest.log (use it for long runs)
+python tools/run_tests.py --follow                             # follow that log live (VS Code task «StorageWeb: seguir los tests (en vivo)»)
 
 python tools/i18n.py update      # re-extract strings into messages.pot and es/messages.po
 python tools/i18n.py check       # fails on untranslated/obsolete strings (CI + test_i18n)

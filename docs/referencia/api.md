@@ -2098,13 +2098,13 @@ Estado del servicio y conexión de aplicaciones.
 
 `GET /healthz`
 
-Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
+Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña). Mientras se restaura una copia de seguridad contesta `restoring` con un 200 (el resto de la web, 503): el proceso está vivo y un orquestador no debe reiniciarlo a mitad.
 
 Token: **no hace falta**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Servicio operativo — `status` |
+| `200` | Servicio operativo (`ok`), o restaurando una copia (`restoring`) — `status` |
 | `503` | La base de datos no responde — `status`, `detail` |
 
 ### Canjear la autorización de una aplicación {#connectToken}

@@ -453,8 +453,10 @@ FRAMED_BY_PROVIDER = {"auth.sso_frontchannel_logout"}
 
 
 def maintenance_gate():
-    """Mientras se restaura una copia (``maintenance.RESTORING``), el resto de peticiones esperan fuera: 503."""
-    if not maintenance.RESTORING.is_set() or request.endpoint == "static":
+    """Mientras se restaura una copia (``maintenance.RESTORING``), el resto de peticiones esperan fuera: 503. Menos
+    ``/healthz``, que dice «restaurando» con un 200: con un 503, Docker daría el contenedor por no sano y un
+    orquestador (Kubernetes, Swarm, autoheal) podría reiniciarlo a mitad de la restauración."""
+    if not maintenance.RESTORING.is_set() or request.endpoint in ("static", "health.healthz"):
         return None
     message = _("A backup is being restored. Try again in a moment.")
     g.deny_reason = "maintenance"

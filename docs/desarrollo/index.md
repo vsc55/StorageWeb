@@ -129,10 +129,14 @@ Las capas y el porqué de esta organización están en [Arquitectura](../arquite
 ## Tests
 
 ```bash
-python -m pytest -q                # todos (~1000 tests, ~10 min)
+python -m pytest -q                # todos (~2400 tests: ~36 min en Windows, ~15 en Linux y macOS)
 python -m pytest -q tests/unit     # unitarios, ~3 s
 python -m pytest -q -k uploads     # filtrar
+python tools/run_tests.py -q       # como pytest, y la salida queda también en .dev/logs/pytest.log
+python tools/run_tests.py --follow # seguir ese registro en vivo desde otra terminal (como tail -f)
 ```
+
+Para una ejecución larga, `tools/run_tests.py` deja la salida en `.dev/logs/pytest.log` mientras la enseña; la tarea de VS Code «StorageWeb: seguir los tests (en vivo)» la sigue desde otra terminal, también si la lanzó otra persona o un agente. «StorageWeb: tests» ya la usa.
 
 - **`tests/unit/`:** lógica pura con SQLite directo (fixture `db_conn`): settings, migraciones, cuentas, OAuth2, subidas, copias, i18n, empaquetado y documentación.
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).

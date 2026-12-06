@@ -297,3 +297,17 @@ def test_healthz_without_login(client):
     resp = client.get("/healthz")
     assert resp.status_code == 200
     assert resp.get_json() == {"status": "ok"}
+
+
+def test_healthz_says_restoring_without_failing_while_a_backup_is_restored(client):
+    """Mientras se restaura una copia, la web contesta 503, pero /healthz no: un 503 haría que un orquestador
+    reiniciara el contenedor a mitad de la restauración."""
+    from storageweb.core import maintenance
+    maintenance.RESTORING.set()
+    try:
+        resp = client.get("/healthz")
+        assert resp.status_code == 200 and resp.get_json() == {"status": "restoring"}
+        assert client.get("/login").status_code == 503
+    finally:
+        maintenance.RESTORING.clear()
+    assert client.get("/healthz").get_json() == {"status": "ok"}

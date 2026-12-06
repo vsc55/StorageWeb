@@ -2247,17 +2247,17 @@ paths:
       operationId: health
       tags: [Servicio]
       summary: Estado del servicio
-      description: Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña).
+      description: "Sin autenticación. Comprueba que la base de datos responde. Lo usa el healthcheck de Docker. No da la versión (sin sesión no se enseña). Mientras se restaura una copia de seguridad contesta `restoring` con un 200 (el resto de la web, 503): el proceso está vivo y un orquestador no debe reiniciarlo a mitad."
       security: []
       responses:
         "200":
-          description: Servicio operativo
+          description: Servicio operativo (`ok`), o restaurando una copia (`restoring`)
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: {type: string, enum: [ok]}
+                  status: {type: string, enum: [ok, restoring]}
         "503":
           description: La base de datos no responde
           content:
