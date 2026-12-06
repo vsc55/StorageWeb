@@ -44,12 +44,12 @@
       {% for part, label, cls in [('vulnerable', _("With vulnerabilities"), 'is-bad'), ('ready', _("Ready to update"), 'is-ready'), ('waiting', _("Waiting"), 'is-wait')] %}
       {% set values = st.series[part] %}
       {% set top = [values|reject('none')|max if values|reject('none')|list else 0, 1]|max %}
-      <figure class="adv-chart {{ cls }}">
-        <figcaption><span class="adv-chart-key" aria-hidden="true"></span><strong>{{ label }}</strong><span class="adv-tools-grow"></span><span class="adv-chart-now">{{ f[part] }}</span></figcaption>
-        <div class="adv-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=st.range) }}">
-          {%- for v in values %}<span class="adv-chart-bar{% if v is none %} is-gap{% elif not v %} is-zero{% endif %}" data-h="{{ ((v or 0) * 100 / top)|round(1) if v else 0 }}" title="{{ st.series.days[loop.index0]|date('medium') }}: {{ '—' if v is none else v }}{% if v is not none and not st.series.checked[loop.index0] %} ({{ _('no check that day') }}){% endif %}"></span>{% endfor -%}
+      <figure class="mini-chart {{ cls }}">
+        <figcaption><span class="mini-chart-key" aria-hidden="true"></span><strong>{{ label }}</strong><span class="mini-chart-now">{{ f[part] }}</span></figcaption>
+        <div class="mini-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=st.range) }}">
+          {%- for v in values %}<span class="mini-chart-bar{% if v is none %} is-gap{% elif not v %} is-zero{% endif %}" data-h="{{ ((v or 0) * 100 / top)|round(1) if v else 0 }}" title="{{ st.series.days[loop.index0]|date('medium') }}: {{ '—' if v is none else v }}{% if v is not none and not st.series.checked[loop.index0] %} ({{ _('no check that day') }}){% endif %}"></span>{% endfor -%}
         </div>
-        <div class="adv-chart-axis muted small"><span>{{ st.series.days[0]|date('medium') }}</span><span>{{ _("today") }}</span></div>
+        <div class="mini-chart-axis muted small"><span>{{ st.series.days[0]|date('medium') }}</span><span>{{ _("today") }}</span></div>
       </figure>
       {% endfor %}
     </div>

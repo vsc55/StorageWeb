@@ -72,11 +72,18 @@ def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = No
     conn.commit()
 
 
-def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | None = None) -> list[dict]:
-    """Las últimas, la más nueva primero, con la cuenta de los avisos personales."""
-    where, params = "", []
+def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | None = None,
+            events: tuple[str, ...] | None = None) -> list[dict]:
+    """Las últimas, la más nueva primero, con la cuenta de los avisos personales; ``events``: solo de esos avisos
+    (la pestaña Avisos de Seguridad → Bloqueos)."""
+    terms, params = [], []
     if state in STATES:
-        where, params = " WHERE n.state = ?", [state]
+        terms.append("n.state = ?")
+        params.append(state)
+    if events:
+        terms.append(f"n.event IN ({', '.join('?' * len(events))})")
+        params.extend(events)
+    where = f" WHERE {' AND '.join(terms)}" if terms else ""
     rows = conn.execute(f"""SELECT n.*, u.username, u.uid AS user_uid FROM notifications n
                             LEFT JOIN users u ON u.id = n.user_id{where}
                             ORDER BY n.id DESC LIMIT ? OFFSET ?""",  # noqa: S608 (fija)

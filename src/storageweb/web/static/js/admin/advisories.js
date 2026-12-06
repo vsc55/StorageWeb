@@ -128,13 +128,7 @@
   window.SW.pageOn(document, "sw:content", function () { applyFilters(); });
 
   // ------------------------------------------------------------------ La pestaña Estado
-  // Los gráficos pequeños: la altura de cada columna viene en data-h (la CSP no deja «style=» en el HTML)
-  window.SW.component(".adv-chart-bars", function (bars) {
-    bars.querySelectorAll("[data-h]").forEach(function (bar) {
-      var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-h")) || 0));
-      bar.style.height = (bar.classList.contains("is-zero") || bar.classList.contains("is-gap") ? 0 : Math.max(h, 3)) + "%";
-    });
-  });
+  // Los gráficos pequeños: la altura de cada columna (data-h) la pone common.js
   // «Qué ha pasado»: los botones dejan solo un grupo de hechos (vulnerabilidades, actualizaciones, versiones nuevas)
   window.SW.component(".adv-events", function (box, scope) {
     scope.on(box, "click", function (e) {

@@ -19,18 +19,34 @@ def get(conn: Connection, rule_id: int):
 
 def add(conn: Connection, kind: str, network: str, *, reason: str = "", automatic: bool = False,
         created_by: str | None = None, expires_at: str | None = None) -> int:
-    """Crea la regla o, si ya existe, la renueva (motivo y caducidad). ``created_by``: quién (su nombre; su cuenta
-    se guarda en ``created_by_id``)."""
+    """Crea la regla o, si ya existe, la renueva (motivo y caducidad; renovada, vuelve a estar por revisar).
+    ``created_by``: quién (su nombre; su cuenta se guarda en ``created_by_id``)."""
     cur = conn.execute(
         """INSERT INTO ip_rules (kind, network, reason, automatic, created_at, created_by, created_by_id, expires_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(kind, network) DO UPDATE SET reason = excluded.reason, automatic = excluded.automatic,
                created_at = excluded.created_at, created_by = excluded.created_by,
-               created_by_id = excluded.created_by_id, expires_at = excluded.expires_at""",
+               created_by_id = excluded.created_by_id, expires_at = excluded.expires_at,
+               reviewed_at = NULL, reviewed_by = NULL, reviewed_by_id = NULL""",
         (kind, network, reason, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
          expires_at))
     conn.commit()
     return cur.lastrowid
+
+
+def mark_reviewed(conn: Connection, rule_id: int, by: str | None) -> bool:
+    """Un bloqueo automático, visto por ``by`` (su nombre; su cuenta, en ``reviewed_by_id``): deja de estar por
+    revisar. False si no existe o ya estaba visto."""
+    cur = conn.execute("UPDATE ip_rules SET reviewed_at = ?, reviewed_by = ?, reviewed_by_id = ? "
+                       "WHERE id = ? AND reviewed_at IS NULL", (now_iso(), by, users.id_of(conn, by), rule_id))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def set_expires(conn: Connection, rule_id: int, expires_at: str | None) -> None:
+    """Cuándo acaba una regla (None = nunca)."""
+    conn.execute("UPDATE ip_rules SET expires_at = ? WHERE id = ?", (expires_at, rule_id))
+    conn.commit()
 
 
 def delete(conn: Connection, rule_id: int) -> None:

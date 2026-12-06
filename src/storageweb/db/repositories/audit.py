@@ -215,6 +215,154 @@ def per_day(conn: Connection, offset: str, since_iso: str, actions) -> list:
         f"AND action IN ({','.join('?' * len(actions))}) GROUP BY d, action", (offset, since_iso, *actions)).fetchall()
 
 
+def per_hour(conn: Connection, offset: str, since_iso: str, actions) -> list:
+    """Cuántos de cada acción por hora (``h``: «AAAA-MM-DDTHH» en la zona de ``offset``, p. ej. ``+60 minutes``)
+    desde una fecha: los intentos fallidos de *Seguridad → Bloqueos → Ahora*."""
+    actions = list(actions)
+    return conn.execute(
+        f"SELECT strftime('%Y-%m-%dT%H', ts, ?) AS h, action, COUNT(*) AS n FROM audit_log WHERE ts >= ? "
+        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY h, action", (offset, since_iso, *actions)).fetchall()
+
+
+# Los intentos fallidos de *Seguridad → Bloqueos → Ahora*: contraseñas (de la web y, con «webdav:…» en el detalle, de
+# la unidad de red), códigos del segundo paso, contraseñas de enlaces y formularios rechazados (CSRF). Una contraseña
+# buena de una cuenta desactivada no cuenta (detalle «account_disabled»)
+FAILED_ACTIONS = ("login_failed", "mfa_failed", "link_password_failed", "csrf_rejected")
+_FAILED = (f"action IN ({','.join(repr(a) for a in FAILED_ACTIONS)}) "
+           "AND NOT (action = 'login_failed' AND COALESCE(detail, '') = 'account_disabled')")
+
+
+def failures_per_hour(conn: Connection, offset: str, since_iso: str) -> list:
+    """Los intentos fallidos por hora (``h``: «AAAA-MM-DDTHH» en la zona de ``offset``) y por tipo (``kind``: la
+    acción, o ``webdav`` para las contraseñas de la unidad de red) desde una fecha."""
+    return conn.execute(
+        "SELECT strftime('%Y-%m-%dT%H', ts, ?) AS h, CASE WHEN action = 'login_failed' AND detail LIKE 'webdav:%' "
+        f"THEN 'webdav' ELSE action END AS kind, COUNT(*) AS n FROM audit_log WHERE ts >= ? AND {_FAILED} "
+        "GROUP BY h, kind", (offset, since_iso)).fetchall()
+
+
+def failures_by_ip(conn: Connection, since_iso: str, limit: int = 5000) -> list:
+    """Las direcciones con intentos fallidos desde una fecha: ``ip``, ``n`` y el último (``last``), de más a menos."""
+    return conn.execute(
+        f"SELECT ip, COUNT(*) AS n, MAX(ts) AS last FROM audit_log WHERE ts >= ? AND ip IS NOT NULL AND {_FAILED} "
+        "GROUP BY ip ORDER BY n DESC, last DESC LIMIT ?", (since_iso, limit)).fetchall()
+
+
+def failures_by_account(conn: Connection, since_iso: str, limit: int = 8) -> list:
+    """Con qué nombres se intentó entrar sin acierto (contraseña o código) desde una fecha: ``username``, ``n``, de
+    cuántas direcciones (``ips``) y el último (``last``), de más a menos. Puede ser un nombre que no existe."""
+    return conn.execute(
+        "SELECT username, COUNT(*) AS n, COUNT(DISTINCT ip) AS ips, MAX(ts) AS last FROM audit_log "
+        "WHERE ts >= ? AND username IS NOT NULL AND action IN ('login_failed', 'mfa_failed') "
+        "AND COALESCE(detail, '') != 'account_disabled' GROUP BY username ORDER BY n DESC, last DESC LIMIT ?",
+        (since_iso, limit)).fetchall()
+
+
+def failed_names_since(conn: Connection, since_iso: str) -> int:
+    """Con cuántos nombres distintos se intentó entrar sin acierto (contraseña o código) desde una fecha."""
+    return conn.execute(
+        "SELECT COUNT(DISTINCT username) FROM audit_log WHERE ts >= ? AND username IS NOT NULL "
+        "AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != 'account_disabled'",
+        (since_iso,)).fetchone()[0]
+
+
+def names_tried_from(conn: Connection, ip: str, since_iso: str) -> list[str]:
+    """Los nombres distintos con que se intentó entrar sin acierto desde una dirección desde una fecha."""
+    return [row[0] for row in conn.execute(
+        "SELECT DISTINCT username FROM audit_log WHERE ts >= ? AND +ip = ? AND username IS NOT NULL "
+        "AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != 'account_disabled'", (since_iso, ip))]
+
+
+def logins_by_ip(conn: Connection, ips, since_iso: str) -> dict[str, int]:
+    """Cuántas cuentas distintas entraron bien desde cada dirección desde una fecha (las compartidas: una oficina)."""
+    found: dict[str, int] = {}
+    for part in _chunks(list(ips)):
+        marks = ", ".join("?" for _ in part)
+        for ip, n in conn.execute(
+                f"SELECT ip, COUNT(DISTINCT username) FROM audit_log WHERE ts >= ? AND action = 'login' "  # noqa: S608
+                f"AND ip IN ({marks}) GROUP BY ip", (since_iso, *part)):
+            found[ip] = n
+    return found
+
+
+def auto_bans_of(conn: Connection, ip: str, since_iso: str) -> int:
+    """Cuántos bloqueos automáticos tuvo una dirección desde una fecha (los reincidentes)."""
+    return conn.execute("SELECT COUNT(*) FROM audit_log WHERE target = ? AND ts >= ? AND +action = 'ip_banned' "
+                        "AND detail LIKE 'auto:%'", (ip, since_iso)).fetchone()[0]
+
+
+def ips_seen(conn: Connection, since_iso: str) -> list[str]:
+    """Las direcciones distintas de la auditoría desde una fecha (para buscar las de una red: SQLite no sabe de redes)."""
+    return [row[0] for row in conn.execute("SELECT DISTINCT ip FROM audit_log WHERE ts >= ? AND ip IS NOT NULL",
+                                           (since_iso,))]
+
+
+def seen_span(conn: Connection, ips) -> tuple[str | None, str | None]:
+    """La primera y la última vez que aparecen unas direcciones en la auditoría, hicieran lo que hicieran."""
+    first = last = None
+    for part in _chunks(list(ips)):
+        marks = ", ".join("?" for _ in part)
+        lo, hi = conn.execute(f"SELECT MIN(ts), MAX(ts) FROM audit_log WHERE ip IN ({marks})", part).fetchone()  # noqa: S608
+        first = lo if lo and (first is None or lo < first) else first
+        last = hi if hi and (last is None or hi > last) else last
+    return first, last
+
+
+def activity_of_username(conn: Connection, offset: str, since_iso: str, username: str) -> list:
+    """Lo que se intentó con un nombre desde una fecha (las estadísticas de una cuenta de *Seguridad → Bloqueos*):
+    intentos fallidos (``kind`` como en :func:`failures_per_hour`) y entradas buenas (``login``), por día (``d`` en la
+    zona de ``offset``) y dirección: ``d``, ``kind``, ``ip``, ``n``."""
+    return conn.execute(
+        "SELECT date(ts, ?) AS d, CASE WHEN action = 'login_failed' AND detail LIKE 'webdav:%' THEN 'webdav' "
+        "ELSE action END AS kind, ip, COUNT(*) AS n FROM audit_log "
+        f"WHERE username = ? AND ts >= ? AND (({_FAILED}) OR action = 'login') GROUP BY d, kind, ip",
+        (offset, username, since_iso)).fetchall()
+
+
+def seen_span_of_username(conn: Connection, username: str) -> tuple[str | None, str | None]:
+    """La primera y la última vez que aparece un nombre en la auditoría (lo hiciera él o se lo hicieran)."""
+    first, last = conn.execute(
+        "SELECT MIN(ts), MAX(ts) FROM (SELECT ts FROM audit_log WHERE username = ? "
+        "UNION ALL SELECT ts FROM audit_log WHERE target = ?)", (username, username)).fetchone()
+    return first, last
+
+
+def days_of_username(conn: Connection, offset: str, since_iso: str, username: str, action: str) -> list[str]:
+    """Los días (en la zona de ``offset``) en que un nombre tuvo esa acción desde una fecha (los bloqueos de una
+    cuenta: ``login_blocked``)."""
+    return [row[0] for row in conn.execute(
+        "SELECT DISTINCT date(ts, ?) FROM audit_log WHERE username = ? AND ts >= ? AND action = ?",
+        (offset, username, since_iso, action))]
+
+
+def account_events(conn: Connection, username: str, actions, limit: int = 200) -> list:
+    """Lo que afecta a la seguridad de una cuenta (lo que hizo ella o le hicieron: ``username`` o ``target``), lo más
+    reciente primero: ``ts``, ``action``, ``username``, ``user_uid``, ``target``, ``detail``, ``ip``."""
+    actions = list(actions)
+    marks = ", ".join("?" for _ in actions)
+    return conn.execute(
+        f"SELECT id, ts, action, username, user_uid, target, detail, ip FROM audit_log WHERE username = ? "  # noqa: S608
+        f"AND +action IN ({marks}) UNION ALL SELECT id, ts, action, username, user_uid, target, detail, ip FROM audit_log "
+        f"WHERE target = ? AND +action IN ({marks}) AND (username IS NULL OR username != ?) ORDER BY ts DESC, id DESC LIMIT ?",
+        (username, *actions, username, *actions, username, limit)).fetchall()
+
+
+def activity_of_ips(conn: Connection, offset: str, since_iso: str, ips) -> list:
+    """Lo que hicieron unas direcciones desde una fecha (las estadísticas de una dirección o red de *Seguridad →
+    Bloqueos*): intentos fallidos (``kind`` como en :func:`failures_per_hour`) y entradas buenas (``login``), por día
+    (``d`` en la zona de ``offset``), dirección y nombre: ``d``, ``kind``, ``ip``, ``username``, ``n``, ``first``,
+    ``last``."""
+    rows = []
+    for part in _chunks(list(ips)):
+        marks = ", ".join("?" for _ in part)
+        rows += conn.execute(
+            "SELECT date(ts, ?) AS d, CASE WHEN action = 'login_failed' AND detail LIKE 'webdav:%' THEN 'webdav' "
+            "ELSE action END AS kind, ip, username, COUNT(*) AS n, MIN(ts) AS first, MAX(ts) AS last FROM audit_log "
+            f"WHERE ts >= ? AND ip IN ({marks}) AND (({_FAILED}) OR action = 'login') "  # noqa: S608
+            "GROUP BY d, kind, ip, username", (offset, since_iso, *part)).fetchall()
+    return rows
+
+
 def details_per_day(conn: Connection, offset: str, since_iso: str, action: str) -> list:
     """El ``detail`` de cada suceso de una acción, con su día (``d``) en la zona de ``offset`` (lo subido por día)."""
     return conn.execute("SELECT date(ts, ?) AS d, detail FROM audit_log WHERE ts >= ? AND action = ?",

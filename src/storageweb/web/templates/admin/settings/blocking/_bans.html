@@ -1,0 +1,123 @@
+{# Seguridad → Bloqueos, pestaña Bloqueadas: bloquear una dirección (arriba) y las bloqueadas, por páginas (el
+   paginador común con ?bpage= y ?bper_page=, que cambia solo esta parte). Sin tarjeta, como Bibliotecas de
+   Vulnerabilidades. Sin recargar: cada acción renueva esta lista, la de Ahora y la banda (y el punto de la pestaña:
+   data-tab-state-part, solo con bloqueos automáticos sin ver; los puestos a mano nunca: son decisión de quien los puso) #}
+{% from "_pager.html" import pager with context %}
+{% from "_ui.html" import export_menu with context %}
+{% set swap = "#blk-band, #blk-now, #ip-rules" %}
+{% set pending = blocking.pending %}
+{% set pg = ip_bans %}
+<section class="list-section" id="ip-rules" aria-label="{{ _('Blocked addresses') }}"
+         data-tab-state-part="{{ 'warn' if pending else '' }}" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', pending) if pending else '' }}">
+  {# Bloquear una: las etiquetas encima, la duración en botones y, mientras se escribe, qué va a pasar (admin/blocking.js
+     pregunta a settings.ip_check: si tu dirección está dentro, si choca con las permitidas, si ya está…) #}
+  <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box ip-form" data-quiet data-quiet-swap="{{ swap }}"
+        data-ip-check="{{ url_for('settings.ip_check') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="ban">
+    <div class="add-box-fields">
+      <label class="add-box-field is-wide">{{ _("Address or network") }}
+        <input type="text" name="network" required placeholder="{{ _('203.0.113.7 or 198.51.100.0/24; several, with commas') }}" class="mono" autocomplete="off" spellcheck="false"></label>
+      <fieldset class="add-box-field">
+        <legend>{{ _("For") }}</legend>
+        <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
+          {%- for value, label in [(60, _("1 hour")), (1440, _("1 day")), (10080, _("1 week")), (0, _("Always"))] %}
+          <label class="segment"><input type="radio" name="minutes" value="{{ value }}"{% if value == 0 %} checked{% endif %}>{{ label }}</label>
+          {%- endfor %}
+        </span>
+      </fieldset>
+      <label class="add-box-field is-wide">{{ _("Reason (optional)") }}
+        <input type="text" name="reason" placeholder="{{ _('Port scan, abuse…') }}"></label>
+      <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Block") }}</button>
+    </div>
+    <ul class="add-box-notes" aria-live="polite" hidden></ul>
+  </form>
+  {% call pager('bans-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'name': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
+    {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
+    {{- export_menu(export_options('ban'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
+  {% endcall %}
+  <div class="table-scroll">
+  <table class="files small" data-table="ip-bans">
+    <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {# Alineados entre filas: con alguna por revisar en la página, las demás guardan el hueco de «Revisado» #}
+      {% set any_review = pg.rows|selectattr('automatic')|rejectattr('reviewed_at')|list|length > 0 %}
+      {% for r in pg.rows %}
+      {% set to_review = r['automatic'] and not r['reviewed_at'] and not (r['expires_at'] and r['expires_at'] < now) %}
+      <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-disabled"{% endif %}>
+        <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}</td>
+        <td>{{ r['reason'] or '—' }}
+          {%- if r['reviewed_at'] %}<br><span class="muted small">{{ _("Reviewed by %(who)s, %(when)s", who=who(person(r['reviewed_by'], id=r['reviewed_by_id'])), when=r['reviewed_at']|datetime) }}</span>{% endif %}</td>
+        <td>{% if r['automatic'] %}<span class="badge">{{ _("automatic") }}</span>{% elif r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="nowrap">{{ r['created_at']|datetime }}</td>
+        <td class="nowrap">{{ r['expires_at']|datetime if r['expires_at'] else _("indefinitely") }}</td>
+        <td class="actions"><span class="row-buttons">
+          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
+          {%- if to_review %}{{ post_button(url_for('settings.ip_review', rule_id=r['id']), _("Reviewed"), btn='btn btn-small', icon='check', quiet=swap,
+                                            title=_('It stays blocked; it is no longer to review')) }}
+          {%- elif any_review %}<span class="btn btn-small is-slot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-check"></use></svg>{{ _("Reviewed") }}</span>{% endif %}
+          {#- Cambiar cuánto dura, desde ahora (admin/blocking.js: la ventana de #duration-template) #}
+          <form method="post" action="{{ url_for('settings.ip_duration', rule_id=r['id']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="minutes" value="0">
+            <button class="btn btn-small btn-ghost btn-icon" type="submit" data-duration="{{ _('How long is %(network)s blocked?', network=r['network']) }}"
+                    title="{{ _('Change how long it lasts') }}" aria-label="{{ _('Change how long %(network)s is blocked', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg></button>
+          </form>
+          {#- Desbloquear pide el motivo (admin/blocking.js, data-ask-reason; queda en la auditoría y en el historial) #}
+          <form method="post" action="{{ url_for('settings.ip_remove', rule_id=r['id']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="">
+            <input type="hidden" name="allow" value=""><input type="hidden" name="allow_note" value="">
+            {% set facts = {"since": r['created_at']|datetime, "until": r['expires_at']|datetime if r['expires_at'] else _("indefinitely"),
+                            "by": _("automatically") if r['automatic'] else (person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—'),
+                            "reason": r['reason'] or '—'} %}
+            <button class="btn btn-small" type="submit" data-ask-reason="{{ _('Unblock %(network)s', network=r['network']) }}"
+                    data-facts="{{ facts|tojson|forceescape }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button>
+          </form></span></td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="6">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'name': 'security'}, parts='#ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+    <span>{{ _("Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all", ip=my_ip) }}</span></p>
+  {# La ventana de la duración (admin/blocking.js la copia): cuánto, desde ahora #}
+  <template id="duration-template">
+    <div class="stack">
+      <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Duration') }}">
+        {%- for value, label in [(60, _("1 hour")), (1440, _("1 day")), (10080, _("1 week")), (0, _("Always"))] %}
+        <label class="segment"><input type="radio" name="duration" value="{{ value }}"{% if value == 1440 %} checked{% endif %}>{{ label }}</label>
+        {%- endfor %}
+      </span>
+      <p class="muted small">{{ _("From now. It stays in the audit log.") }}</p>
+    </div>
+  </template>
+  {# Lo de dentro de la ventana de desbloquear (admin/blocking.js la copia y rellena los datos de la fila): qué se
+     desbloquea, el motivo —respuestas rápidas que lo rellenan y el cuadro— y, si se quiere, añadirla a las permitidas #}
+  <template id="unban-template">
+    <div class="unban-box stack">
+      <dl class="unban-facts">
+        <dt>{{ _("Blocked since") }}</dt><dd data-fact="since"></dd>
+        <dt>{{ _("By") }}</dt><dd data-fact="by"></dd>
+        <dt>{{ _("Reason for the block") }}</dt><dd data-fact="reason"></dd>
+        <dt>{{ _("Until") }}</dt><dd data-fact="until"></dd>
+      </dl>
+      <label class="unban-reason">{{ _("Why is it unblocked?") }}
+        <span class="unban-chips">
+          {%- for text in [_("It is someone we trust"), _("It was a false positive"), _("It is no longer needed"), _("It was a test")] %}
+          <button type="button" class="chip" data-reason-chip>{{ text }}</button>
+          {%- endfor %}
+        </span>
+        <textarea rows="2" maxlength="200" data-reason-text placeholder="{{ _('Write it or pick one above') }}"></textarea>
+        <small class="field-error" data-reason-missing hidden>{{ _("Write why: it stays in the audit log and in the history of the address.") }}</small>
+      </label>
+      <label class="check"><input type="checkbox" data-also-allow>
+        <span>{{ _("Also add it to the allow list") }} <small class="muted">{{ _("It will never be blocked again, automatically or by hand.") }}</small></span></label>
+      {# Al marcarla, su nota (como en la caja de Permitidas); vacía, la del motivo #}
+      <label class="unban-allow-note" data-allow-note-field hidden>{{ _("Note for the allow list (optional)") }}
+        <input type="text" maxlength="200" data-allow-note placeholder="{{ _('The office, the VPN… (empty: the reason above)') }}"></label>
+      <p class="muted small">{{ _("The reason stays in the audit log and in the history of the address.") }}</p>
+    </div>
+  </template>
+</section>

@@ -82,6 +82,48 @@ def channels_for(cfg_or_section: dict, event: Event) -> list[str]:
     return list(CHANNELS) if event.default else []
 
 
+def routes(cfg: dict, key: str) -> list[dict]:
+    """A qué canales llega el aviso ``key`` y si cada uno está encendido (la tarjeta Avisos de otras páginas, como
+    Seguridad → Bloqueos): ``[{"channel", "on"}]``; ninguno, si no le llega a ninguno."""
+    event = BY_KEY.get(key)
+    if event is None:
+        return []
+    return [{"channel": c, "on": enabled(cfg, c)} for c in channels_for(cfg.get("notifications") or {}, event)]
+
+
+def sent_of(conn: Connection, keys: tuple[str, ...], limit: int = 10, scan: int = 500) -> list[dict]:
+    """Lo último que salió de los avisos ``keys``, **un suceso por línea** (lo mismo que salió por varios canales:
+    misma clave y mismo contenido), el más nuevo primero: ``{event, created_at, payload, channels: [fila…]}``, cada
+    fila con su ``channel``, ``state``, ``error`` y ``tries`` (la pestaña Avisos de Seguridad → Bloqueos)."""
+    found: dict[tuple, dict] = {}
+    for row in repo.history(conn, scan, events=keys):
+        key = (row["event"], json.dumps(row["payload"], sort_keys=True, default=str))
+        item = found.get(key)
+        if item is None:
+            if len(found) >= limit:
+                continue
+            item = found[key] = {"event": row["event"], "created_at": row["created_at"], "payload": row["payload"],
+                                 "channels": []}
+        item["channels"].append(row)
+    for item in found.values():
+        item["channels"].sort(key=lambda r: CHANNELS.index(r["channel"]) if r["channel"] in CHANNELS else 99)
+    return list(found.values())
+
+
+def figures_of(conn: Connection, keys: tuple[str, ...], days: int = 7) -> dict:
+    """Las tres cifras de unos avisos en los últimos ``days`` días: ``sent`` (envíos que salieron) de ``events``
+    sucesos, ``failed`` (y ``last_failed``, la fila del último que falló) y ``last`` (el último que salió, de
+    cuando sea)."""
+    since = iso_ago(days=days)
+    rows = repo.history(conn, 2000, events=keys)
+    recent = [r for r in rows if r["created_at"] >= since]
+    failed = [r for r in recent if r["state"] == "failed"]
+    sent = [r for r in rows if r["state"] == "sent"]
+    events = {(r["event"], json.dumps(r["payload"], sort_keys=True, default=str)) for r in recent}
+    return {"days": days, "sent": sum(r["state"] == "sent" for r in recent), "events": len(events),
+            "failed": len(failed), "last_failed": failed[0] if failed else None, "last": sent[0] if sent else None}
+
+
 def _targets(event: Event) -> list[str]:
     """Los canales encendidos que reciben ``event`` (con la configuración del proceso)."""
     if _config is None:

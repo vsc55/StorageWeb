@@ -74,7 +74,7 @@ Con el [índice](../administracion/sistema/buscador.md) encendido, la pestaña *
 - Arriba, cuántos **archivos repetidos** hay y en cuántos sitios, el **espacio de más** que ocupan (todas las copias menos una), la carpeta **donde más** sobra y cuánto de lo que podría estar repetido **se ha mirado** ya (mientras no llega al 100 %, pueden faltar duplicados).
 - Los filtros: por el nombre, en una carpeta, por tipo, por tamaño y **Solo dentro de una misma carpeta** (las copias repetidas dentro de una misma carpeta de StorageWeb). Como las demás tablas, se ordena al pulsar el título de una columna (de serie, por el espacio de más) y va por páginas, con *Columnas* y *Recargar* arriba.
 - Cada fila es un archivo; la flecha despliega sus copias: dónde está cada una, su fecha, quién la subió y cuál es **la más antigua**. Si el visor lo abre, el ojo (o su nombre) enseña su contenido, el de la más antigua, como en el explorador; se abre solo para ver (sin *Editar*) y su botón de volver te trae de vuelta a esta lista, con sus filtros y su orden. Un archivo en cuarentena (*Integridad*) no se abre.
-- **Exportar CSV** (a la derecha de los filtros, junto a *Dejar la más antigua*) descarga la lista con una fila por copia.
+- **Exportar** (a la derecha de los filtros, junto a *Dejar la más antigua*) descarga la lista con una fila por copia, en CSV o JSON, con los filtros puestos.
 
 **Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de serie, la más antigua) y ves de cada una sus enlaces compartidos, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
 

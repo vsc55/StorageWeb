@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 16:50+0100\n"
+"POT-Creation-Date: 2026-12-06 21:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -297,15 +297,20 @@ msgstr ""
 msgid "There are no blocked or allowed addresses."
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/ips.html
+#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "indefinitely"
 msgstr ""
 
-#: storageweb/cli/security.py
+#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "blocked"
 msgstr ""
 
-#: storageweb/cli/security.py
+#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "allowed"
 msgstr ""
 
@@ -326,7 +331,7 @@ msgstr ""
 msgid "%(num)s block(s) removed (the service notices within 30 seconds)."
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/ips.html
+#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_allows.html
 msgid "Note"
 msgstr ""
 
@@ -334,7 +339,7 @@ msgstr ""
 msgid "Add an IP address or network to the allow list (never blocked)"
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/views/settings/ips.py
+#: storageweb/cli/security.py
 #, python-format
 msgid "%(network)s added to the allow list."
 msgstr ""
@@ -851,11 +856,15 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "7 days"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/core/activity.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/sessions.html
 msgid "30 days"
 msgstr ""
 
@@ -1085,6 +1094,9 @@ msgstr ""
 
 #: storageweb/core/activity.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
 #: storageweb/web/views/profile.py
 msgid "Network drive"
@@ -1265,7 +1277,7 @@ msgstr ""
 msgid "CSV"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/web/downloads.py
 msgid "For Excel or a spreadsheet"
 msgstr ""
 
@@ -2214,12 +2226,85 @@ msgstr ""
 msgid "%(count)s offenses in %(minutes)s minutes (last one: %(kind)s)"
 msgstr ""
 
+#: storageweb/core/ipban.py storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "repeat offender: %(num)s earlier block in 30 days"
+msgid_plural "repeat offender: %(num)s earlier blocks in 30 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "Tried the trap name «%(name)s»"
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "%(num)s different names that do not exist in %(minutes)s minutes"
+msgstr ""
+
 #: storageweb/core/ipban.py
 #, python-format
 msgid "You cannot block the address you are using (%(ip)s)."
 msgstr ""
 
+#: storageweb/core/ipban.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "and %(num)s more"
+msgid_plural "and %(num)s more"
+msgstr[0] ""
+msgstr[1] ""
+
 #: storageweb/core/ipban.py
+msgid "It is not an IP address or a network."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "A very large network: %(num)s addresses."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "A network of %(num)s addresses."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "Your address (%(ip)s) is inside: it cannot be blocked."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "Your address (%(ip)s) is not in it."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "Your address (%(ip)s) is in it."
+msgstr ""
+
+#: storageweb/core/ipban.py
+msgid "It is already blocked: it is renewed with this duration and reason."
+msgstr ""
+
+#: storageweb/core/ipban.py
+msgid "It is already in the allow list: its note is replaced."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "It overlaps the allow list (%(network)s): those addresses will not be blocked."
+msgstr ""
+
+#: storageweb/core/ipban.py
+#, python-format
+msgid "It undoes a block that is in force: %(network)s."
+msgstr ""
+
+#: storageweb/core/ipban.py storageweb/web/templates/admin/settings/security.html
 msgid "Expired IP blocks"
 msgstr ""
 
@@ -3063,6 +3148,11 @@ msgid "blocked the IP %(target)s"
 msgstr ""
 
 #: storageweb/core/overview.py
+#, python-format
+msgid "reviewed the block of %(target)s (it stays blocked)"
+msgstr ""
+
+#: storageweb/core/overview.py
 msgid "made a backup"
 msgstr ""
 
@@ -3756,6 +3846,7 @@ msgstr ""
 
 #: storageweb/core/locations/modes.py storageweb/core/shares.py storageweb/web/nav.py
 #: storageweb/web/templates/_dedupe_modal.html storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "Read only"
 msgstr ""
 
@@ -4174,9 +4265,13 @@ msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
-#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/login.html
-#: storageweb/web/templates/profile.html storageweb/web/templates/share.html
+#: storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/templates/admin/user_form.html
+#: storageweb/web/templates/login.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/share.html
 msgid "Password"
 msgstr ""
 
@@ -4394,6 +4489,8 @@ msgid "In Nextcloud and ownCloud, better an app password (Settings → Security)
 msgstr ""
 
 #: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/profile.html
 msgid "Address"
 msgstr ""
@@ -4783,7 +4880,7 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: storageweb/core/notify/events.py
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "Accounts"
 msgstr ""
 
@@ -4824,7 +4921,7 @@ msgstr ""
 msgid "Their space"
 msgstr ""
 
-#: storageweb/core/notify/events.py
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "IP address blocked"
 msgstr ""
 
@@ -4852,7 +4949,7 @@ msgstr ""
 msgid "A file changed on the storage without going through StorageWeb (it stays blocked until released)."
 msgstr ""
 
-#: storageweb/core/notify/events.py
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "Sign-in blocked"
 msgstr ""
 
@@ -5346,7 +5443,8 @@ msgstr ""
 msgid "IP address"
 msgstr ""
 
-#: storageweb/core/notify/render.py
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "By"
 msgstr ""
 
@@ -5377,7 +5475,7 @@ msgstr ""
 msgid "Now urgent: %(title)s"
 msgstr ""
 
-#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/ips.html
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "Since"
 msgstr ""
 
@@ -6781,6 +6879,24 @@ msgstr ""
 msgid "Block for (minutes)"
 msgstr ""
 
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+msgid "Longer blocks for repeat offenders"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "Different names that do not exist"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+msgid "Trap names"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "A shared address: people who signed in from it (7 days)"
+msgstr ""
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
 msgid "Allow personal API tokens"
 msgstr ""
@@ -7948,7 +8064,9 @@ msgstr ""
 msgid "unused"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/server_folders.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/server_folders.html
 msgid "does not exist"
 msgstr ""
 
@@ -8122,7 +8240,8 @@ msgstr ""
 msgid "Permission for %(name)s"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/sharing.html
 msgid "disabled"
 msgstr ""
 
@@ -9125,7 +9244,7 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/profile.html
@@ -9229,6 +9348,8 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_maintenance_schedule.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "now"
 msgstr ""
 
@@ -9307,6 +9428,63 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
 msgid "Copy the address"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "Statistics of %(network)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/search.html
+msgid "Change"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Failure %(num)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Failures %(from)s–%(to)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "waits %(num)s s"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "no wait"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "blocked %(num)s min"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "One address: at failure %(num)s, blocked %(min)s min."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "With automatic blocking, %(num)s offenses in %(window)s min block it for %(min)s min."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid ""
+"With automatic blocking, %(num)s offenses in %(window)s min block it until an administrator "
+"removes it."
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -9738,11 +9916,11 @@ msgid "Length, kinds of characters and rejected passwords"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Blocking rules"
+msgid "Blocking"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Failed sign-ins and automatic IP blocking"
+msgid "Failed sign-ins, blocked addresses and the allow list"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
@@ -9751,16 +9929,6 @@ msgstr ""
 
 #: storageweb/web/nav.py
 msgid "Personal API tokens and the WebDAV network drive"
-msgstr ""
-
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Blocked IPs"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "Blocked addresses and the allow list"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/audit.html
@@ -9886,7 +10054,8 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/admin/users.html
@@ -10622,6 +10791,9 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/views/links.py
@@ -10655,6 +10827,7 @@ msgstr ""
 #: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_trash_macros.html
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "today"
 msgstr ""
 
@@ -10697,12 +10870,6 @@ msgstr ""
 
 #: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/link_activity.html
 msgid "never expires"
-msgstr ""
-
-#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_links_macros.html
-#: storageweb/web/templates/admin/settings/_maintenance_views.html
-#: storageweb/web/templates/admin/settings/search.html
-msgid "Change"
 msgstr ""
 
 #: storageweb/web/templates/_links_at_activity.html
@@ -10851,7 +11018,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Last"
 msgstr ""
 
@@ -10920,6 +11087,9 @@ msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Period"
 msgstr ""
@@ -10942,11 +11112,8 @@ msgstr ""
 msgid "Timeline"
 msgstr ""
 
-#: storageweb/web/templates/_profile_activity.html
-msgid "Export"
-msgstr ""
-
-#: storageweb/web/templates/_profile_activity.html
+#: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/audit.html
+#: storageweb/web/templates/search_duplicates.html
 msgid "With the filters you have on."
 msgstr ""
 
@@ -11101,6 +11268,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/_search_macros.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html storageweb/web/templates/home.html
 #: storageweb/web/templates/link_activity.html storageweb/web/templates/search_history.html
@@ -11109,6 +11278,7 @@ msgid "History"
 msgstr ""
 
 #: storageweb/web/templates/_search_macros.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "See the whole history"
 msgstr ""
 
@@ -11351,6 +11521,10 @@ msgstr ""
 #: storageweb/web/templates/_ui.html
 #, python-format
 msgid "Back to %(place)s"
+msgstr ""
+
+#: storageweb/web/templates/_ui.html
+msgid "Export"
 msgstr ""
 
 #: storageweb/web/templates/api_docs.html
@@ -11653,6 +11827,8 @@ msgstr ""
 msgid "Scope"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/connect.html storageweb/web/templates/home.html
 #: storageweb/web/templates/profile.html
 #, python-format
@@ -12554,6 +12730,7 @@ msgstr ""
 msgid "Current password"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "On"
@@ -13093,7 +13270,8 @@ msgstr ""
 msgid "Extensions, separated by commas"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/settings/ips.html
+#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/server_folders.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/search.html
 msgid "Add"
@@ -13397,10 +13575,6 @@ msgstr ""
 
 #: storageweb/web/templates/search_duplicates.html
 msgid "Leave the oldest"
-msgstr ""
-
-#: storageweb/web/templates/admin/audit.html storageweb/web/templates/search_duplicates.html
-msgid "Export CSV"
 msgstr ""
 
 #: storageweb/web/templates/search_duplicates.html
@@ -14174,6 +14348,8 @@ msgstr ""
 msgid "Recent activity"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/views/profile.py
 msgid "Account"
@@ -14357,16 +14533,9 @@ msgid_plural "%(num)s people"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/settings/_advisories_status.html
-#, python-format
-msgid "and %(num)s more"
-msgid_plural "and %(num)s more"
-msgstr[0] ""
-msgstr[1] ""
-
 #: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "nobody"
 msgstr ""
 
@@ -15773,6 +15942,8 @@ msgid "off (it needs the search index)"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/_macros.html
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "%(num)s to review"
@@ -15820,7 +15991,8 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/trends.html
-#: storageweb/web/templates/admin/settings/_advisories_status.html storageweb/web/views/links.py
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html storageweb/web/views/links.py
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
@@ -15843,6 +16015,7 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/security.html
 msgid "Now"
 msgstr ""
 
@@ -15946,6 +16119,14 @@ msgid "Blocked sign-ins (24 h)"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Blocked IPs"
+msgstr ""
+
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "%(num)s automatic"
@@ -16152,11 +16333,15 @@ msgid "Uploaded per day"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/security.html
 msgid "Failed sign-ins"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "Failed sign-ins per day"
 msgstr ""
 
@@ -16750,6 +16935,7 @@ msgid "further down"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "Always"
 msgstr ""
 
@@ -17721,6 +17907,8 @@ msgid "Run «%(name)s» now"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "Last time"
 msgstr ""
 
@@ -17756,6 +17944,22 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 msgid "Last / next"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_notify_history.html
+msgid "the recipients of the channel"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_notify_history.html
+#, python-format
+msgid "%(num)s try"
+msgid_plural "%(num)s tries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_notify_history.html
+#, python-format
+msgid "Next try: %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_password_list.html
@@ -19164,106 +19368,6 @@ msgid ""
 "ransomware», «A file no longer matches its fingerprint», «File changed outside StorageWeb»)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Blocked"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Blocked addresses"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-#, python-format
-msgid "Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Address or network"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Reason"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Until"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "automatic"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Unblock"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "No address is blocked"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid ""
-"They are blocked here by hand or automatically after too many failed sign-ins (Security → "
-"Blocking rules)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Duration"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "1 hour"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "1 day"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "1 week"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Indefinitely"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Reason (optional)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Block"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Allow list"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid ""
-"These addresses are never blocked, automatically or by hand (for example the office network or "
-"your VPN)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Added"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "The allow list is empty"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Add the office network or your VPN so they are never blocked."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/ips.html
-msgid "Note (optional)"
-msgstr ""
-
 #: storageweb/web/templates/admin/settings/maintenance.html
 msgid "Scheduled tasks"
 msgstr ""
@@ -20353,22 +20457,6 @@ msgid "Sent to"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
-msgid "the recipients of the channel"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/notifications.html
-#, python-format
-msgid "%(num)s try"
-msgid_plural "%(num)s tries"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/notifications.html
-#, python-format
-msgid "Next try: %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/notifications.html
 msgid "Nothing sent yet"
 msgstr ""
 
@@ -20485,7 +20573,8 @@ msgstr ""
 msgid "Email notices stop being sent until someone signs in with the account again."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/views/settings/passwords.py
+#: storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/templates/admin/settings/security.html storageweb/web/views/settings/passwords.py
 msgid "Rules"
 msgstr ""
 
@@ -21041,6 +21130,33 @@ msgid ""
 "works at the moment."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/security.html
+#, python-format
+msgid "%(num)s automatic block to review"
+msgid_plural "%(num)s automatic blocks to review"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Allowed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Automatic IP blocking is off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "How an account goes with these values"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/security.html
 msgid ""
 "An address is blocked for those minutes after its failed attempts. An account is not blocked at "
@@ -21062,6 +21178,72 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/security.html
 msgid "0 = until an administrator removes it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid ""
+"Each automatic block of the same address in 30 days lasts longer: the one above, then 1 day, 1 "
+"week and for ever. Never for a shared address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Recognising attacks"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid ""
+"Only names that do not exist count: whoever tries real accounts goes by the rules above. And none"
+" of this applies to a shared address (an office or a VPN, where many people sign in), so it does "
+"not give false positives."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "From one address: it is blocked. 0 = no."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "A name and Enter to add it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid ""
+"Names nobody uses here: if no account has it, the address that tries it is blocked at once (from "
+"a shared address, it is one more offense)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid ""
+"From that many different people up, it is shared: only the normal block applies to it. 0 = none "
+"is."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "The expired blocks are removed by the maintenance task"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "How far back the history of Now and of each address goes depends on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "how long the audit log is kept"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "If everything comes from one address of your network, check"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "the trusted proxies"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+msgid "Nobody gets the blocking warnings"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Warnings"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
@@ -21207,10 +21389,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 msgid "exists · writable"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/server_folders.html
-msgid "Allowed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/server_folders.html
@@ -21386,6 +21564,21 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
 msgid "Close sessions without activity for more than"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "1 hour"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "1 day"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "1 week"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -21727,6 +21920,7 @@ msgstr ""
 msgid "Optional"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "For"
 msgstr ""
@@ -21991,10 +22185,6 @@ msgid "It is a maintenance task: it is scheduled there, with the others."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
-msgid "Warnings"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "A new vulnerability shows in the Overview and in the Security status."
 msgstr ""
 
@@ -22190,6 +22380,867 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "empty = everyone"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "6 months"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "1 year"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "The whole history"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Internet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Private networks"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Allow list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "This computer"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "a wrong password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "a rejected form"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "an invalid token"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "The account was blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Changed its password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "An administrator changed its password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Turned on two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Turned off two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "An administrator reset its two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Used a recovery code"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Added a passkey"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Removed a passkey"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "The account was disabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "The account was enabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Its sessions were closed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Someone is guessing user names"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "blocked: %(num)s minute left"
+msgid_plural "blocked: %(num)s minutes left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "waits %(num)s second before the next attempt"
+msgid_plural "waits %(num)s seconds before the next attempt"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Good sign-ins"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#, python-format
+msgid "from %(num)s address"
+msgid_plural "from %(num)s addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "First time"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "From which addresses"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#, python-format
+msgid "%(num)s address"
+msgid_plural "%(num)s addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Failures"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Got in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Statistics of this address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "No sign-in with this name in this period"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#, python-format
+msgid "%(num)s attempt while blocked"
+msgid_plural "%(num)s attempts while blocked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+msgid "Nothing about its security in the audit log"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Address or network"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "10.0.0.0/8; several, with commas"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Note (optional)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "The office, the VPN…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#, python-format
+msgid "Your address (%(ip)s) is not in the allow list: if it gets blocked, you are left out too."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "My address"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Add it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "The list is empty: nothing to export"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Added by"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Added"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#, python-format
+msgid "Remove %(network)s from the allow list? It can be blocked again, automatically or by hand."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+#, python-format
+msgid "Remove %(network)s from the allow list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "The allow list is empty"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Add the office network or your VPN so they are never blocked."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid ""
+"These addresses are never blocked, automatically or by hand (for example the office network or "
+"your VPN)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "Allowed since"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "A block in force includes it: removing it applies the block of"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_allows.html
+msgid "It can be blocked again, automatically or by hand. It stays in the audit log."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#, python-format
+msgid "Almost everything comes from %(ip)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+msgid ""
+"it looks like a proxy StorageWeb does not trust: it sees its address instead of the real ones, "
+"and blocking it would leave everyone out."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+msgid "Check the trusted proxies"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+msgid "Automatic blocking on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s address blocked"
+msgid_plural "%(num)s addresses blocked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+msgid "no address blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#, python-format
+msgid "%(num)s failed sign-in in 24 h"
+msgid_plural "%(num)s failed sign-ins in 24 h"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+#, python-format
+msgid "%(num)s account slowed down now"
+msgid_plural "%(num)s accounts slowed down now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_band.html
+msgid "addresses with many offenses are not blocked by themselves: turn it on in the Rules tab"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Blocked addresses"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "203.0.113.7 or 198.51.100.0/24; several, with commas"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Duration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Reason (optional)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Port scan, abuse…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Block"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Reason"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Blocked by"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Until"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "to review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#, python-format
+msgid "Reviewed by %(who)s, %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "automatic"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Reviewed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It stays blocked; it is no longer to review"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#, python-format
+msgid "How long is %(network)s blocked?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Change how long it lasts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#, python-format
+msgid "Change how long %(network)s is blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "automatically"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#, python-format
+msgid "Unblock %(network)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Unblock"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "No address is blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid ""
+"They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules "
+"tab)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#, python-format
+msgid "Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "From now. It stays in the audit log."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Blocked since"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Reason for the block"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Why is it unblocked?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It is someone we trust"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It was a false positive"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It is no longer needed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It was a test"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Write it or pick one above"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Write why: it stays in the audit log and in the history of the address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Also add it to the allow list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "It will never be blocked again, automatically or by hand."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Note for the allow list (optional)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "The office, the VPN… (empty: the reason above)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "The reason stays in the audit log and in the history of the address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Two-step code"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Link password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Rejected form (CSRF)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+msgid "Failed sign-ins per week"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+msgid "Failed sign-ins per month"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+msgid "Failed sign-ins per day, by type"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s failed sign-in"
+msgid_plural "%(num)s failed sign-ins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+msgid "Days it was blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+msgid "blocked now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "It was blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "It was unblocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Marked as reviewed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Added to the allow list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Removed from the allow list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Neither blocked nor allowed now."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "%(num)s address of it seen"
+msgid_plural "%(num)s addresses of it seen"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "someone got in from here"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "nobody got in from here"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s name tried"
+msgid_plural "%(num)s names tried"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Point at it to see its failures in the chart"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Statistics of this account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "and %(num)s more name"
+msgid_plural "and %(num)s more names"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "No account named"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "Addresses with most failures"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "%(num)s failure"
+msgid_plural "%(num)s failures"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "It was blocked automatically"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "after trying the trap name «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "after trying %(num)s name that does not exist"
+msgid_plural "after trying %(num)s names that do not exist"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "after %(num)s offense, the last one %(offense)s"
+msgid_plural "after %(num)s offenses, the last one %(offense)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "still blocked, for %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "it was blocked for %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "it expired by itself"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+msgid "It was never blocked or allowed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "24 hours"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Blocked now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "in %(period)s · from %(num)s address"
+msgid_plural "in %(period)s · from %(num)s addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Accounts slowed down now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "none: everyone can try"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "never blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Failed sign-ins by type"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "Failed sign-ins by type in %(period)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "an address was blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Accounts tried the most"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Addresses"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Nobody failed to sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Addresses with most failed sign-ins"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "People signed in well from it: the stricter rules do not apply to it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "shared · %(num)s person"
+msgid_plural "shared · %(num)s people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "No failed sign-ins in this period"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "Where they come from"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid ""
+"Only data: the audit log of the period and the accounts the server is slowing down now (kept in "
+"memory: a restart forgets them). Nothing here changes anything."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "When an address is blocked, by hand or on its own"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "When an account or an address reaches the limit of attempts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(network)s blocked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "automatic block"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "the trap name «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(num)s name that does not exist"
+msgid_plural "%(num)s names that do not exist"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(num)s offense"
+msgid_plural "%(num)s offenses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "repeat offender"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "blocked by hand"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "Sign-in blocked: %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "from %(ip)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "How they arrive"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "They are chosen in System → Notifications. Struck through: the channel is off and sends nothing."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Change in Notifications"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Choose who gets it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "arrives by"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Off: it is not sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "No channel that is on gets them: a block happens and nobody finds out until they come here."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Warnings sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "in %(days)s days · from %(num)s event"
+msgid_plural "in %(days)s days · from %(num)s events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Failed warnings"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "none in %(days)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "Last warning sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "nothing sent yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "What went out"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(channel)s sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(channel)s failed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(channel)s retrying"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(channel)s waiting"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "%(channel)s not sent"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+msgid "No warning of this page sent yet"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -22634,6 +23685,10 @@ msgstr ""
 
 #: storageweb/web/views/finder.py
 msgid "What you are looking for is in its name, not inside."
+msgstr ""
+
+#: storageweb/web/views/finder.py
+msgid "For programs: every copy with all its data"
 msgstr ""
 
 #: storageweb/web/views/finder.py
@@ -23155,6 +24210,10 @@ msgid "%(num)s audit entry removed."
 msgid_plural "%(num)s audit entries removed."
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/views/admin/audit.py
+msgid "For programs: every event with all its data"
+msgstr ""
 
 #: storageweb/web/views/admin/audit.py
 msgid "Export the audit log (CSV)"
@@ -23750,7 +24809,9 @@ msgid "How users sign in. Several methods can be enabled at the same time."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
-msgid "Protection against password guessing and automatic IP blocking."
+msgid ""
+"Who tries to get in by force: what happened in the last hours, the blocked addresses, the ones "
+"that are never blocked and when an address or an account is blocked."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -23773,10 +24834,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid "How scripts, apps and network drives reach the files: personal API tokens and WebDAV."
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
-msgid "Addresses blocked by hand or automatically, and addresses that are never blocked."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -24078,12 +25135,76 @@ msgstr ""
 
 #: storageweb/web/views/settings/ips.py
 #, python-format
-msgid "%(network)s blocked."
+msgid "%(network)s added to the allow list: it will never be blocked."
 msgstr ""
 
 #: storageweb/web/views/settings/ips.py
 #, python-format
-msgid "%(network)s removed."
+msgid "%(network)s blocked for %(time)s."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s blocked until an administrator unblocks it."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(num)s address blocked."
+msgid_plural "%(num)s addresses blocked."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(num)s address added to the allow list."
+msgid_plural "%(num)s addresses added to the allow list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(num)s was not valid:"
+msgid_plural "%(num)s were not valid:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/settings/ips.py
+msgid "For programs: every rule with all its data"
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s now blocked for %(time)s."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s now blocked until an administrator unblocks it."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+msgid "Which account?"
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s unblocked and added to the allow list: it will never be blocked again."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s unblocked: it can try to sign in again."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s removed from the allow list: it can be blocked again."
+msgstr ""
+
+#: storageweb/web/views/settings/ips.py
+#, python-format
+msgid "%(network)s marked as reviewed: it stays blocked."
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

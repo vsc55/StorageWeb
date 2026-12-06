@@ -1,0 +1,96 @@
+{# Seguridad → Bloqueos, pestaña Avisos: solo se ve (los canales se eligen en Sistema → Notificaciones, una página
+   por tema). Por dónde llega cada aviso de esta página (los canales elegidos; tachado, el canal apagado), tres cifras
+   (enviados en 7 días, fallidos, el último) y lo que salió: un suceso por línea, con cómo salió por cada canal
+   (core/notify.sent_of, figures_of) #}
+{% from "_ui.html" import stat_tile with context %}
+{% set channel_icons = {"email": "mail", "teams": "users", "telegram": "send", "webhook": "link"} %}
+{% set event_icons = {"ip_banned": "ban", "account_locked": "lock"} %}
+{% set event_notes = {"ip_banned": _("When an address is blocked, by hand or on its own"),
+                      "account_locked": _("When an account or an address reaches the limit of attempts")} %}
+{% set f = notify_figures %}
+{# Qué fue: el título y por qué (el detalle del bloqueo, core/ipban.ban_detail) #}
+{% macro what(item) -%}
+  {%- set ev = item.payload.get('event') or {} -%}
+  {%- if item.event == 'ip_banned' -%}
+    {%- set d = ban_detail(ev.get('detail')) -%}
+    <strong>{{ _("%(network)s blocked", network=ev.get('target') or '?') }}</strong>
+    <span class="muted small">·
+    {%- if d.auto %} {{ _("automatic block") }} ·
+      {% if d.offense == 'trap' %}{{ _("the trap name «%(name)s»", name=d.name) }}
+      {%- elif d.offense == 'names' %}{{ ngettext("%(num)s name that does not exist", "%(num)s names that do not exist", d.count or 0) }}
+      {%- else %}{{ ngettext("%(num)s offense", "%(num)s offenses", d.count or 0) }}{% endif %}
+      {%- if d.repeat %} · {{ _("repeat offender") }}{% endif %}
+    {%- else %} {{ _("blocked by hand") }}{% if ev.get('user_name') or ev.get('user') %} · {{ ev.get('user_name') or ev.get('user') }}{% endif %}{% if d.reason %} · {{ d.reason }}{% endif %}{% endif %}</span>
+  {%- else -%}
+    <strong>{{ _("Sign-in blocked: %(name)s", name=ev.get('user') or ev.get('target') or '?') }}</strong>
+    {%- if ev.get('ip') %} <span class="muted small">· {{ _("from %(ip)s", ip=ev.get('ip')) }}</span>{% endif %}
+  {%- endif -%}
+{%- endmacro %}
+
+<div class="stack">
+<section class="card stack" aria-labelledby="blk-notify-title">
+  <div class="blk-warn-head">
+    <div class="stack-tight">
+      <h3 class="card-title" id="blk-notify-title">{{ _("How they arrive") }}</h3>
+      <p class="muted small">{{ _("They are chosen in System → Notifications. Struck through: the channel is off and sends nothing.") }}</p>
+    </div>
+    {#- La misma ficha que la cabecera de las páginas de solo mirar (nav.KIND_CHIPS) #}
+    <span class="head-chip" title="{{ _('Read only') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("Read only") }}</span>
+    <a class="btn btn-small" href="{{ url_for('settings.section', name='notifications') }}#notify-events"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change in Notifications") }}</a>
+  </div>
+  <ul class="blk-routes">
+    {% for key, label in [("ip_banned", _("IP address blocked")), ("account_locked", _("Sign-in blocked"))] %}
+    <li>
+      <span class="blk-route-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ event_icons[key] }}"></use></svg></span>
+      <span class="blk-route-text"><a href="{{ url_for('settings.section', name='notifications') }}#nev-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
+        <span class="muted small">{{ event_notes[key] }}</span></span>
+      <span class="muted small">{{ _("arrives by") }}</span>
+      <span class="blk-route-chips">{% for r in notify_routes[key] %}
+        <span class="blk-chip{{ ' is-on' if r.on else ' is-off' }}" title="{{ _('On') if r.on else _('Off: it is not sent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons.get(r.channel, 'bell') }}"></use></svg>{% if r.on %}{{ notify_channel_labels.get(r.channel, r.channel) }}{% else %}<s>{{ notify_channel_labels.get(r.channel, r.channel) }}</s>{% endif %}</span>
+        {%- else %}<span class="muted small">{{ _("nobody") }}</span>{% endfor %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if notify_off %}<p class="info-note is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <span>{{ _("No channel that is on gets them: a block happens and nobody finds out until they come here.") }}</span></p>{% endif %}
+</section>
+
+<div class="stat-grid blk-warn-figures" role="list">
+  {{ stat_tile(_("Warnings sent"), f.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", f.events, days=f.days), icon='send') }}
+  {% call stat_tile(_("Failed warnings"), f.failed, state='bad' if f.failed else None, icon='alert') -%}
+    {%- if f.last_failed %}{{ notify_channel_labels.get(f.last_failed.channel, f.last_failed.channel) }} · {{ f.last_failed.created_at|datetime }}
+    {%- else %}{{ _("none in %(days)s days", days=f.days) }}{% endif %}
+  {%- endcall %}
+  {% call stat_tile(_("Last warning sent"), _("%(time)s ago", time=f.last.created_at|ago) if f.last else '—', icon='clock') -%}
+    {%- if f.last %}{{ notify_event_labels.get(f.last.event, f.last.event) }}{% else %}{{ _("nothing sent yet") }}{% endif %}
+  {%- endcall %}
+</div>
+
+<section class="card stack" aria-labelledby="blk-sent-title">
+  <h3 class="card-title" id="blk-sent-title">{{ _("What went out") }}</h3>
+  {% if notify_sent %}
+  <ol class="blk-sent">
+    {% for item in notify_sent %}
+    <li>
+      <span class="blk-sent-when">{{ item.created_at|datetime }}</span>
+      <span class="blk-sent-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ event_icons.get(item.event, 'bell') }}"></use></svg></span>
+      <span class="blk-sent-body">
+        <span>{{ what(item) }}</span>
+        <span class="blk-sent-channels">{% for r in item.channels %}
+          {%- set name = notify_channel_labels.get(r.channel, r.channel) %}
+          <span class="blk-sent-ch is-{{ {'sent': 'ok', 'failed': 'bad'}.get(r.state, 'wait') }}"{% if r.error %} title="{{ notify_skip_labels.get(r.error, r.error) }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons.get(r.channel, 'bell') }}"></use></svg>
+            {%- if r.state == 'sent' %}{{ _("%(channel)s sent", channel=name) }}
+            {%- elif r.state == 'failed' %}{{ _("%(channel)s failed", channel=name) }}
+            {%- elif r.state == 'pending' %}{{ _("%(channel)s retrying", channel=name) if r.error else _("%(channel)s waiting", channel=name) }}
+            {%- else %}{{ _("%(channel)s not sent", channel=name) }}{% endif %}</span>
+        {%- endfor %}</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">{{ _("No warning of this page sent yet") }}</p>
+  {% endif %}
+  <p class="small"><a href="{{ url_for('settings.section', name='notifications') }}#notify-history">{{ _("See the whole history") }} →</a></p>
+</section>
+</div>

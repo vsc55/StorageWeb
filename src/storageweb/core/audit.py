@@ -42,6 +42,23 @@ count_between = repo.count_between
 people_since = repo.people_since
 busiest_people = repo.busiest_people
 recent_ips = repo.recent_ips                      # «inicio de sesión desde una dirección nueva»
+# *Seguridad → Bloqueos → Ahora*: los intentos fallidos por hora y de qué direcciones
+per_hour = repo.per_hour
+FAILED_ACTIONS = repo.FAILED_ACTIONS
+failures_per_hour = repo.failures_per_hour
+failures_by_ip = repo.failures_by_ip
+failures_by_account = repo.failures_by_account
+ips_seen = repo.ips_seen
+seen_span = repo.seen_span
+activity_of_username = repo.activity_of_username
+seen_span_of_username = repo.seen_span_of_username
+days_of_username = repo.days_of_username
+account_events = repo.account_events
+names_tried_from = repo.names_tried_from
+logins_by_ip = repo.logins_by_ip
+auto_bans_of = repo.auto_bans_of
+failed_names_since = repo.failed_names_since
+activity_of_ips = repo.activity_of_ips
 
 # Lo de una persona: su ficha (lo último), *Mi actividad* y las novedades de *Inicio*
 for_user = repo.for_user

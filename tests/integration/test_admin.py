@@ -247,7 +247,7 @@ def test_settings_sections_render(admin):
     for section, text in (("general", "Idioma por defecto"), ("storage", "Plantilla de carpeta personal"),
                           ("auth", "Entra ID"),
                           ("security", "Minutos de bloqueo"), ("clients", "Permitir tokens de API personales"),
-                          ("ips", "IPs bloqueadas"),
+                          ("security", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit_settings", "Conservar la auditoría (días)"),
                           ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
@@ -516,7 +516,7 @@ def test_audit_shows_people_by_their_name_now(app, admin):
     assert "antes.txt" in by_account and "despues.txt" in by_account and f"u={ana['uid']}" in by_account
     by_name = client.get("/admin/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
     assert "antes.txt" in by_name and "despues.txt" in by_name
-    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export.csv?u={ana['uid']}").get_data(as_text=True)
+    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?u={ana['uid']}").get_data(as_text=True)
                                            .lstrip("﻿"))))
     assert {r["username"] for r in rows} >= {"ana@old.example", "ana@new.example"}
     assert {r["user_uid"] for r in rows if r["action"] == "upload"} == {ana["uid"]} and "target_uid" in rows[0]

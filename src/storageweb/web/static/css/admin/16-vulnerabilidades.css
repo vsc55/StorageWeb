@@ -381,19 +381,6 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 @media (max-width: 1100px) { .adv-status-main { grid-template-columns: minmax(0, 1fr); } }
 .adv-charts { display: flex; flex-direction: column; gap: 12px; }
 .adv-charts-head { display: flex; align-items: center; gap: 10px; }
-.adv-chart { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
-  display: flex; flex-direction: column; gap: 8px; --adv-chart: var(--muted); }
-.adv-chart.is-bad { --adv-chart: var(--danger); }
-.adv-chart.is-ready { --adv-chart: var(--ok-fg); }
-.adv-chart.is-wait { --adv-chart: var(--warn-bar); }
-.adv-chart figcaption { display: flex; align-items: center; gap: 8px; }
-.adv-chart-key { width: 10px; height: 10px; border-radius: 3px; background: var(--adv-chart); }
-.adv-chart-now { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.adv-chart-bars { display: flex; align-items: flex-end; gap: 2px; height: 70px; border-bottom: 1px solid var(--line); }
-.adv-chart-bar { flex: 1; min-width: 1px; height: 0; border-radius: 2px 2px 0 0; background: var(--adv-chart); }
-.adv-chart-bar.is-zero { height: 0; }
-.adv-chart-bar.is-gap { background: transparent; }
-.adv-chart-axis { display: flex; justify-content: space-between; }
 .adv-events { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .adv-events-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .adv-events-head h3 { margin: 0; font-size: 15px; }

@@ -54,7 +54,7 @@ class Event:
 EVENTS: tuple[Event, ...] = (
     # --- seguridad
     Event("ip_banned", _l("IP address blocked"), _l("An address was blocked, by hand or after too many offenses."),
-          "security", ("ip_banned",), page="ips"),
+          "security", ("ip_banned",), page="security"),
     Event("integrity_mass", _l("Possible ransomware: mass change of files"),
           _l("Many files of a folder changed, appeared or disappeared outside StorageWeb in a few minutes."),
           "security", ("integrity_mass_change",), page="integrity"),

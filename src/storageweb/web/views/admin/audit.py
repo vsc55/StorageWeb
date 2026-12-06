@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from flask import flash, redirect, render_template, request, url_for
-from ...downloads import csv_response
+from flask import abort, flash, redirect, render_template, request, url_for
+from ... import downloads
 from ...forms import choice, page_of, per_page
 
 from .... import audit_levels
@@ -50,7 +50,7 @@ def audit_log():
     rows = audit.recent(get_db(), limit=size, offset=(page - 1) * size, username=username, action=action,
                         min_level=level, sort=sort, descending=order == "desc", user_uid=user_uid)
     return render_template("admin/audit.html", rows=rows, user_filter=user_text, action_filter=action or "",
-                           uid_filter=request.args.get("u", "").strip(),
+                           export_options=export_options(), uid_filter=request.args.get("u", "").strip(),
                            level_filter=level or "", total=total, page=page, pages=pages, page_size=size,
                            page_sizes=sizes, sort=sort, order=order,
                            retention_days=settings()["maintenance"]["audit_retention_days"],
@@ -87,17 +87,30 @@ def _level_filter() -> str | None:
     return level if level in audit_levels.RANK and level != "debug" else None
 
 
-@bp.route("/audit/export.csv")
+def export_options() -> list[dict]:
+    """Las opciones del desplegable Exportar (CSV, JSON), con los filtros que hay puestos."""
+    return downloads.export_options(
+        "admin.audit_export", _l("For programs: every event with all its data"), u=request.args.get("u") or None,
+        user=request.args.get("user") or None, action=request.args.get("action") or None,
+        level=request.args.get("level") or None)
+
+
+@bp.route("/audit/export")
 @admin_required
 def audit_export():
-    """Toda la auditoría (o la filtrada) en CSV, con BOM para que Excel respete los acentos."""
+    """Toda la auditoría (o la filtrada) en CSV (con BOM para que Excel respete los acentos) o JSON (``?format=``);
+    las fechas en UTC."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in downloads.EXPORT_FORMATS:
+        abort(404)
     username, user_uid, _text = _who_filter()
     action = request.args.get("action", "").strip() or None
     rows = audit.recent(get_db(), limit=1_000_000, username=username, action=action, min_level=_level_filter(),
                         user_uid=user_uid)
-    audit_event("audit_exported", None, f"{len(rows)} rows")
-    return csv_response(list(audit.CSV_COLUMNS), audit.csv_cells(rows),
-                        f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}.csv")
+    audit_event("audit_exported", None, f"{fmt} {len(rows)} rows")
+    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
+    return downloads.table_response(fmt, audit.CSV_COLUMNS, cells,
+                                    f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}")
 
 
 search.action("audit", _l("Export the audit log (CSV)"), "admin.audit_export", words="auditoría exportar csv",

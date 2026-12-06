@@ -119,8 +119,10 @@ ecurso`) |
 | `app_authorized` | `info` | El usuario permitió a una aplicación (la extensión de VS Code) conectarse a su cuenta desde el navegador, o entró con ella con la cuenta de Windows; el token se crea al canjearlo (`api_token_created`) | Nombre del equipo; con la cuenta de Windows, `entra:desktop` |
 | `api_token_rotated` | `info` | El usuario rotó un token de API (*Mi perfil*): uno nuevo con el mismo nombre, alcance y caducidad; el anterior deja de valer | Nombre del token |
 | `api_token_revoked` | `info` | Token de API revocado por su usuario o por un admin; o por el servidor, cuando una aplicación de escritorio vuelve a canjear el mismo token de Microsoft (detalle `connect-desktop`: el nuevo sustituye al anterior) | Nombre del token |
-| `ip_banned` | `critical` | IP bloqueada (automática por infracciones o manual) | `auto:<tipo>:<n>` o `manual:<motivo>` |
+| `ip_banned` | `critical` | IP bloqueada (automática por infracciones o manual) | `auto:<tipo>:<n>` (faltas), `auto:trap:<nombre>` (un nombre trampa), `auto:names:<n>` (probó muchos nombres que no existen), con `:repeat<n>` si es reincidente (cuántos bloqueos automáticos antes en 30 días), o `manual:<motivo>` |
 | `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) |  |
+| `ip_ban_changed` | `info` | Se cambió cuánto dura un bloqueo, desde ahora (*Seguridad → Bloqueos*, botón *Duración*) | `minutes=<n>` (`0` = para siempre) |
+| `ip_ban_reviewed` | `info` | Un bloqueo automático marcado como revisado (botón *Revisado*) en *Seguridad → Bloqueos*: sigue bloqueado y deja de estar por revisar; quién lo revisó, en su fila y en el historial de la dirección |  |
 | `ip_allowed` | `info` | IP o red añadida a la lista blanca | Nota |
 | `ip_allow_removed` | `info` | IP o red quitada de la lista blanca |  |
 | `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `password-list` o la tarea *Lista de contraseñas comunes*); objetivo: los ficheros (el nombre de cada uno, o el subido) | `download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` las contraseñas que tiene la lista |

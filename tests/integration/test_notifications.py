@@ -113,7 +113,7 @@ def test_from_the_event_to_the_webhook_with_its_link(app, admin, posted):
     assert done["sent"] == 1
     import json
     item = json.loads(posted[0]["body"])["items"][0]
-    assert item["title"] == "IP 203.0.113.7 bloqueada" and item["link"] == "https://files.example.com/admin/settings/ips"
+    assert item["title"] == "IP 203.0.113.7 bloqueada" and item["link"] == "https://files.example.com/admin/settings/security"
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Enviada" in html and "Funciona" in html
 

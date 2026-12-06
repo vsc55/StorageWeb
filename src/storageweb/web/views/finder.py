@@ -32,10 +32,10 @@ from ...core import recent as recent_core
 from ...core.finder import content as finder_content
 from ...core.finder import duplicates as finder_dups
 from ...core.finder import query as finder_query
-from ...i18n import _, format_datetime, format_number, format_size, get_locale
+from ...i18n import _, _l, format_datetime, format_number, format_size, get_locale
 from ...text import fold
 from ..context import boot_config, get_db, settings
-from ..downloads import csv_response
+from .. import downloads
 from ..forms import page_of, per_page, query_arg
 from ..guards import login_required, root_perms, wants_json
 from .files import _audit, _entry_json, _perms, _rel, _root, _viewable, bp
@@ -587,7 +587,11 @@ def search_duplicates():
     keep = {k: v for k, v in (("q", f["name"]), ("root", f["root"]), ("kind", f["kind"]), ("min", f["min"]),
                               ("same", "1" if f["same"] else ""), ("sort", f["sort"] if f["sort"] != "extra" else ""),
                               ("order", f["order"] if (f["sort"], f["order"]) != ("extra", "desc") else ""))}
+    keep = {k: v for k, v in keep.items() if v}
+    export_options = downloads.export_options("files.search_duplicates_export",
+                                              _l("For programs: every copy with all its data"), **keep)
     return render_template("search_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
+                           export_options=export_options,
                            groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
                            summary=_summary_view(found),
                            coverage=finder_dups.coverage(get_db(), cfg, roots),
@@ -598,18 +602,24 @@ def search_duplicates():
                            min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
 
 
-@bp.get("/search/duplicates.csv")
+DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified", "oldest", "hash_kind",
+                     "hash")
+
+
+@bp.get("/search/duplicates/export")
 @login_required
-def search_duplicates_csv():
-    """Lo de la pestaña Duplicados, con sus filtros, en CSV: una fila por copia."""
+def search_duplicates_export():
+    """Lo de la pestaña Duplicados, con sus filtros, en CSV o JSON (``?format=``): una fila por copia."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in downloads.EXPORT_FORMATS:
+        abort(404)
     cfg = settings()
     roots = storage.available_roots(g.user, cfg)
     found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
     rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
              "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
-    _audit("download", {"name": "*"}, "", "duplicates.csv")
-    return csv_response(["file", "bytes", "copies", "extra_bytes", "folder", "path", "modified", "oldest", "hash_kind",
-                         "hash"], rows, "duplicados.csv")
+    _audit("download", {"name": "*"}, "", f"duplicates.{fmt}")
+    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
 
 
 @bp.get("/search/duplicates/resolve")

@@ -319,6 +319,18 @@ DEFAULTS: dict = {
         "ipban_threshold": 20,
         "ipban_window_minutes": 10,
         "ipban_minutes": 60,
+        # Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más (1 día, 1 semana, siempre)
+        "ipban_escalate": True,
+        # Probar muchos nombres: con tantos nombres que no existen desde una dirección en esos minutos, bloquearla
+        # (0 = no)
+        "ipban_names_threshold": 10,
+        "ipban_names_window_minutes": 60,
+        # Nombres trampa: si no existe una cuenta con ese nombre, quien lo intente queda bloqueado al momento
+        "ipban_trap_names": ["admin", "administrator", "administrador", "root", "test", "guest", "oracle", "postgres",
+                             "ubuntu", "user"],
+        # Una dirección desde la que entraron bien tantas personas distintas en 7 días es compartida (una oficina):
+        # ni reincidente, ni por probar nombres, ni por nombres trampa (0 = ninguna lo es)
+        "ipban_shared_accounts": 3,
         # Tokens de API personales (Authorization: Bearer sw_…)
         "api_tokens": True,
         # El explorador de la API (/api/v1/docs: la referencia con ejemplos y «probar», para quien ha entrado)

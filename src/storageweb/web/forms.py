@@ -75,21 +75,22 @@ def keep_search(key: str, query: str) -> None:
         session[key] = query
 
 
-def per_page(key: str, default: int | None = None) -> tuple[int, tuple[int, ...]]:
-    """``(tamaño, opciones)`` del «Por página» de una lista: ``?per_page=`` y recordado en la sesión (``key``) hasta
-    cambiarlo; las opciones son las del ajuste ``tables.page_sizes`` más ``default`` (de serie, ``tables.per_page``)
-    si no es una de ellas."""
+def per_page(key: str, default: int | None = None, arg: str = "per_page") -> tuple[int, tuple[int, ...]]:
+    """``(tamaño, opciones)`` del «Por página» de una lista: ``?per_page=`` (o ``arg``: dos listas en una página) y
+    recordado en la sesión (``key``) hasta cambiarlo; las opciones son las del ajuste ``tables.page_sizes`` más
+    ``default`` (de serie, ``tables.per_page``) si no es una de ellas."""
     from .context import settings  # noqa: PLC0415 (context importa de aquí)
     tables = settings()["tables"]
     default = tables["per_page"] if default is None else default
     sizes = tuple(sorted(set(tables["page_sizes"]) | {default}))
-    return int(remembered("per_page", key, [str(n) for n in sizes], str(default))), sizes
+    return int(remembered(arg, key, [str(n) for n in sizes], str(default))), sizes
 
 
-def page_of(total: int, size: int) -> tuple[int, int]:
-    """``(página, páginas)`` de una lista de ``total`` elementos de ``size`` en ``size``: ``?page=`` acotada."""
+def page_of(total: int, size: int, arg: str = "page") -> tuple[int, int]:
+    """``(página, páginas)`` de una lista de ``total`` elementos de ``size`` en ``size``: ``?page=`` (o ``arg``)
+    acotada."""
     pages = max(-(-total // size), 1)
-    return min(max(request.args.get("page", 1, type=int), 1), pages), pages
+    return min(max(request.args.get(arg, 1, type=int), 1), pages), pages
 
 
 def pick(rows, wanted, key: str = "uid"):

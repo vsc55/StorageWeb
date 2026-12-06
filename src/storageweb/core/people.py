@@ -49,6 +49,12 @@ count_admins = repo.count_admins                    # cuántos administradores (
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
 
+def by_usernames(conn: Connection, usernames: Iterable[str]) -> dict:
+    """Las cuentas que se llaman así ahora, por su nombre, en una sola consulta (las cuentas más intentadas de
+    *Seguridad → Bloqueos*: cuáles existen); las que no existen, no están."""
+    return {row["username"]: row for row in repo.who_by(conn, "username", usernames)}
+
+
 def search(conn: Connection, text: str = "") -> list:
     """Las cuentas cuyo nombre visible, usuario o correo contienen ``text`` (sin tildes ni mayúsculas), por nombre de
     usuario; sin texto, todas. Los buscadores de personas (Quién entra de una carpeta, los miembros de un grupo)."""

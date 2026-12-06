@@ -27,6 +27,9 @@
   --warn-bar: #f79009;        /* casi lleno */
   --star-fill: #f5b301; --star-stroke: #d99a00;
   --backdrop: rgba(16, 24, 40, .45);
+  /* Series de un gráfico por categorías (los tipos de intento fallido de Bloqueos → Ahora), en este orden y nunca
+     repartidas de otra forma; validadas para daltonismo y contraste contra el fondo (dataviz validate_palette) */
+  --series-1: #2563eb; --series-2: #0f8f83; --series-3: #7c4ddb; --series-4: #b06d0a; --series-5: #c7457a;
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -40,6 +43,7 @@
   --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
   --shadow: 0 10px 30px rgba(0, 0, 0, .5);
   --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
+  --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
@@ -54,6 +58,7 @@
     --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
     --shadow: 0 10px 30px rgba(0, 0, 0, .5);
     --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
+    --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a;
   }
 }
 
@@ -143,6 +148,7 @@ label.btn-primary { color: var(--primary-fg); }
 .badge-admin { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .badge-ok { background: var(--ok-bg); }
 .badge-err { background: var(--err-bg); }
+.badge-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }   /* por revisar (un bloqueo automático sin ver) */
 .pill { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--line);
         color: var(--muted); font-weight: 500; }
 .flashes { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
@@ -219,8 +225,10 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 /* Lo que pasará al confirmar, punto por punto (data-confirm-points, common.js): debajo de la pregunta */
 .sw-modal-points { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;
   font-size: 14px; line-height: 1.5; color: var(--muted); }
-.sw-modal.is-danger .sw-modal-message::before { content: ""; display: block; width: 36px; height: 4px; margin-bottom: 14px;
-                                                border-radius: 2px; background: var(--danger); }
+.sw-modal.is-danger .sw-modal-message::before, .sw-modal.is-warn .sw-modal-message::before { content: ""; display: block;
+  width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--danger); }
+/* is-warn: lo que no destruye nada pero conviene pensarlo (desbloquear una dirección): la raya, en naranja */
+.sw-modal.is-warn .sw-modal-message::before { background: var(--warn-bar); }
 .sw-modal-input { width: 100%; }
 .sw-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }

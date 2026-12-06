@@ -264,6 +264,7 @@ SENTENCES = {
     "integrity_mass_change": _l("possible mass change in %(target)s"),
     "integrity_refused": _l("an attempt on %(target)s was refused (in quarantine)"),
     "ip_banned": _l("blocked the IP %(target)s"),
+    "ip_ban_reviewed": _l("reviewed the block of %(target)s (it stays blocked)"),
     "backup_created": _l("made a backup"),
     "backup_restored": _l("restored a backup"),
     "user_created": _l("created the user %(target)s"),

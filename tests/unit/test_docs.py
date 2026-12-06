@@ -108,4 +108,4 @@ def test_every_admin_page_has_its_help_page():
             assert anchor in slugs, f"{key}: {path} no tiene el apartado #{anchor}"
     assert nav.help_url("users") == nav.DOCS_URL + "administracion/personas/usuarios/"
     assert nav.help_url("overview") == nav.DOCS_URL + "administracion/"
-    assert nav.help_url("ips").endswith("administracion/seguridad/intentos/#bloqueo-de-ips")
+    assert nav.help_url("clients").endswith("uso/unidad-de-red/#para-el-administrador")

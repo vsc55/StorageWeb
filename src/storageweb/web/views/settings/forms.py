@@ -13,25 +13,23 @@ from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....core import people
 from ....core import tokens
-from ....core import ipban
 from ....core import sessions
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
 from ... import nav
 from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, runtime, settings
-from ...guards import admin_required, audit_event, client_ip, wants_json
+from ...guards import admin_required, audit_event, wants_json
 from . import bp
 from . import auth_forms
 from ....settings import store as settings_store
 from ...forms import next_url, split_lines, split_list
 from .common import checked, form_int, network_context, save_partial, to_section
 from ..links import listing_context as link_listing
-from ....clock import now_iso
 
 
 SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
             "security",
-            "clients", "ips",
+            "clients",
             "sessions", "network",
             "sharing", "server_folders", "files", "search", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
             "notifications", "system")
@@ -59,7 +57,8 @@ SECTION_DESCRIPTIONS = {
     "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
                         "and the personal ones each person gets by email or Telegram about their own things."),
     "auth": _l("How users sign in. Several methods can be enabled at the same time."),
-    "security": _l("Protection against password guessing and automatic IP blocking."),
+    "security": _l("Who tries to get in by force: what happened in the last hours, the blocked addresses, the ones "
+                   "that are never blocked and when an address or an account is blocked."),
     "passwords": _l("What a new password of a local account must have and which ones are rejected: common ones, "
                     "forbidden words and passwords from known data breaches."),
     "security_status": _l("Security at a glance: key figures, a review of what is right and what to review (with "
@@ -67,7 +66,6 @@ SECTION_DESCRIPTIONS = {
     "vulnerabilities": _l("Known vulnerabilities and new versions of the installed libraries (Python and JavaScript), "
                           "checked with the button or automatically."),
     "clients": _l("How scripts, apps and network drives reach the files: personal API tokens and WebDAV."),
-    "ips": _l("Addresses blocked by hand or automatically, and addresses that are never blocked."),
     "trash": _l("What is deleted goes to the trash of its folder and can be restored. How long it is kept, how much it "
                "can hold and whether it counts for the quota. Who sees it is the permission «See the trash» of the role."),
     "preview": _l("Which files open in the browser without downloading them, how large they can be and whether "
@@ -290,6 +288,14 @@ def _security() -> dict:
         "ipban_threshold": form_int("ipban_threshold", "security.ipban_threshold", _("Offenses")),
         "ipban_window_minutes": form_int("ipban_window_minutes", "security.ipban_window_minutes", _("Window")),
         "ipban_minutes": form_int("ipban_minutes", "security.ipban_minutes", _("Block duration")),
+        "ipban_escalate": checked("ipban_escalate"),
+        "ipban_names_threshold": form_int("ipban_names_threshold", "security.ipban_names_threshold",
+                                          _("Different names that do not exist")),
+        "ipban_names_window_minutes": form_int("ipban_names_window_minutes", "security.ipban_names_window_minutes",
+                                               _("Window")),
+        "ipban_trap_names": split_lines("ipban_trap_names"),
+        "ipban_shared_accounts": form_int("ipban_shared_accounts", "security.ipban_shared_accounts",
+                                          _("A shared address: people who signed in from it (7 days)")),
     }}
 
 
@@ -526,9 +532,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "appearance":
         from .browse import context as browse_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(browse_context())          # la tabla de lo de serie (lo escrito va en sus campos ocultos) y las personas
-    if section == "ips":
-        ctx.update(ip_bans=ipban.list_rules(get_db(), "ban"), ip_allows=ipban.list_rules(get_db(), "allow"),
-                   my_ip=client_ip(), now=now_iso())
+    if section == "security":
+        from .ips import context as blocking_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(blocking_context(cfg))
     if section == "audit_settings":
         ctx.update(forward_status=siem.FORWARDER.status())
     if section == "backups":

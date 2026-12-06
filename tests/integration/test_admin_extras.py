@@ -25,11 +25,11 @@ def test_blocked_ip_gets_403(app, admin):
     client, token = admin
     resp = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "ban", "network": "203.0.113.0/24",
                                                             "minutes": "0", "reason": "pruebas"})
-    assert resp.status_code == 302
+    assert resp.status_code == 302 and resp.headers["Location"].endswith("/admin/settings/security#ip-rules")
     blocked = app.test_client()
     resp = blocked.get("/login", environ_base=OTHER_IP)
     assert resp.status_code == 403 and "bloqueada" in resp.get_data(as_text=True)
-    html = client.get("/admin/settings/ips").get_data(as_text=True)
+    html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "203.0.113.0/24" in html and "pruebas" in html
     with app.app_context():
         rule = ip_rules.list_rules(get_db(), "ban")[0]
@@ -97,10 +97,17 @@ def test_vacuum_purge_and_csv(app, admin):
     assert "Define antes la retención" in html
     assert client.post("/admin/settings/maintenance/purge", data={"_csrf": token}).status_code == 404
     page = client.get("/admin/settings/maintenance").get_data(as_text=True)
-    assert "audit/purge" not in page and "audit/export.csv" not in page
-    resp = client.get("/admin/audit/export.csv?action=login")
+    assert "audit/purge" not in page and "audit/export" not in page
+    resp = client.get("/admin/audit/export?action=login")
     text = resp.data.decode("utf-8-sig")
     assert resp.mimetype == "text/csv" and text.splitlines()[0] == "ts,level,username,user_uid,action,target,target_uid,ip,detail"
+    # El desplegable Exportar de la auditoría: CSV y JSON, con los filtros puestos
+    page = client.get("/admin/audit?action=login").get_data(as_text=True)
+    assert "/admin/audit/export?format=csv&amp;action=login" in page and "/admin/audit/export?format=json&amp;action=login" in page
+    rows = client.get("/admin/audit/export?format=json&action=login").get_json()
+    assert rows and set(rows[0]) == {"ts", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail"}
+    assert {r["action"] for r in rows} == {"login"}
+    assert client.get("/admin/audit/export?format=xml").status_code == 404
     assert ",root," in text and ",login," in text and "db_vacuum" not in text     # (entre los dos, el uid de root)
 
 

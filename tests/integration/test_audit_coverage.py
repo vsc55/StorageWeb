@@ -67,6 +67,6 @@ def test_min_level_and_audit_page(make_app, home):
     page = client.get("/admin/audit?level=error").get_data(as_text=True)
     assert "backup_failed" in page and "login_blocked" in page and "<code>login</code>" not in page
     assert 'class="level level-critical"' in page and "Crítico" in page
-    csv_text = client.get("/admin/audit/export.csv?level=critical").get_data(as_text=True)
+    csv_text = client.get("/admin/audit/export?level=critical").get_data(as_text=True)
     assert csv_text.lstrip("﻿").splitlines()[0].startswith("ts,level,username,user_uid,action,target,target_uid")   # con BOM
     assert "critical" in csv_text and "backup_failed" not in csv_text

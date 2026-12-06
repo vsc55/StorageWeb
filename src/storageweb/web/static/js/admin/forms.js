@@ -872,7 +872,8 @@
       return target ? panels.findIndex(function (p) { return p.contains(target); }) : -1;
     };
     // Primero la que tiene un error; luego la del campo al que lleva el buscador; luego la que estaba abierta
-    var start = withError >= 0 ? withError : byHash();
+    var hashed = byHash();
+    var start = withError >= 0 ? withError : hashed;
     if (start < 0) {
       var kept = remembered();
       // Sin nada recordado, la marcada como de serie (data-tab-default: Vulnerabilidades abre en «Bibliotecas») o la primera
@@ -880,6 +881,8 @@
       start = kept >= 0 && kept < panels.length ? kept : Math.max(0, preset);
     }
     show(start);
+    // Al llegar con un ancla de una pestaña que estaba escondida, el navegador no pudo ir a ella: ahora sí
+    if (start === hashed && hashed >= 0) document.getElementById(location.hash.slice(1)).scrollIntoView({ block: "center" });
     // Una parte renovada sin recargar (data-quiet-swap, un trabajo que acaba) que dice cómo está su pestaña
     // (data-tab-state-part, vacío = nada que señalar, + data-tab-state-text): el punto de la pestaña, al día
     scope.on(document, "sw:content", function (e) {

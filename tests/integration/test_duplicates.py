@@ -87,8 +87,13 @@ def test_the_duplicates_query_and_tab(setup):
     assert "Archivos repetidos" in tab and "Dejar la más antigua" in tab and "Espacio de más" in tab
     assert "Presupuesto" in visible(client.get("/search/duplicates?q=presu").get_data(as_text=True))
     assert "No hay duplicados" in visible(client.get("/search/duplicates?q=zzz").get_data(as_text=True))
-    csv = client.get("/search/duplicates.csv")
+    csv = client.get("/search/duplicates/export")
     assert csv.status_code == 200 and "Presupuesto" in csv.get_data(as_text=True)
+    # El desplegable Exportar: CSV y JSON, con los filtros puestos
+    assert "/search/duplicates/export?format=json&amp;q=presu" in client.get("/search/duplicates?q=presu").get_data(as_text=True)
+    rows = client.get("/search/duplicates/export?format=json").get_json()
+    assert any(r["file"].startswith("Presupuesto") for r in rows) and "hash" in rows[0]
+    assert client.get("/search/duplicates/export?format=xml").status_code == 404
     assert "Historial" in visible(client.get("/search/history").get_data(as_text=True))
 
 

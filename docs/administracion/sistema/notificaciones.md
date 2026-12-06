@@ -152,7 +152,7 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
     "title": "IP 203.0.113.7 bloqueada",
     "text": "",
     "at": "2026-12-01T10:14:41+00:00",
-    "link": "https://files.example.com/admin/settings/ips",
+    "link": "https://files.example.com/admin/settings/security",
     "facts": [{"name": "Cuándo", "value": "1/12/26, 11:14"}, {"name": "Detalle", "value": "auto:login_failed:20"}],
     "data": {"action": "ip_banned", "target": "203.0.113.7", "target_uid": null, "user": null, "user_uid": null,
              "ip": "203.0.113.7", "detail": "auto:login_failed:20", "level": "critical",
@@ -185,7 +185,7 @@ def valido(secreto: str, cabeceras, cuerpo: bytes) -> bool:
 
 ## Qué se avisa
 
-La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por aviso con **un chip por canal**: encendido, ese aviso va por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada aviso va a todos los canales o a ninguno).
+La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por aviso con **un chip por canal**: encendido, ese aviso va por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada aviso va a todos los canales o a ninguno). Otras páginas enseñan, solo para verlo, por dónde llegan sus avisos y lo último que salió (por ejemplo [*Seguridad → Bloqueos → Avisos*](../seguridad/intentos.md#bloqueo-de-ips)); su enlace lleva a la fila del aviso aquí, resaltada.
 
 - Un aviso que no va como de serie lleva la **raya de color** a la izquierda y **↺** para volver a su valor de serie.
 - *Todos a todos* y *Ninguno*, junto al nombre de cada grupo, encienden o apagan todos los chips del grupo.

@@ -207,3 +207,6 @@
 .state-check.is-ok .state-check-verdict .icon { color: var(--ok-dot); }
 .state-check.is-fail .state-check-verdict .icon { color: var(--danger); }
 .state-check-links { display: inline-flex; gap: 10px; white-space: nowrap; }
+/* La fila a la que lleva un enlace de otra página (Seguridad → Bloqueos → Avisos: #nev-ip_banned): resaltada */
+.nev-row:target { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px;
+  background: var(--primary-soft); }

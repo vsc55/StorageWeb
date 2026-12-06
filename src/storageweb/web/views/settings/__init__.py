@@ -3,7 +3,7 @@
 * ``forms``    — una página por sección con su formulario (se aplica al guardar), restablecer campos
 * ``branding`` — subir y quitar el logo
 * ``browse``   — Archivos → Explorador: quién tiene su propio explorador y devolverle lo de serie
-* ``ips``      — IPs bloqueadas y lista blanca
+* ``ips``      — Seguridad → Bloqueos: lo de Ahora, bloquear, permitir y quitar direcciones
 * ``sessions`` — cerrar sesiones y revocar tokens de API (de cualquier usuario)
 * ``backups``  — copias de seguridad, compactar la base de datos y limpiar la auditoría
 * ``entra``    — Entra ID: probar la conexión, asistente y registro con código de dispositivo

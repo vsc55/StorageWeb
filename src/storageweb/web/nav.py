@@ -102,12 +102,11 @@ ZONES: tuple[Zone, ...] = (
                   also=("settings.entra_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
         _settings("passwords", _l("Passwords"), hint=_l("Length, kinds of characters and rejected passwords"),
                   words="contraseñas reglas longitud mayúsculas comunes prohibidas filtradas pwned lista password policy"),
-        _settings("security", _l("Blocking rules"), hint=_l("Failed sign-ins and automatic IP blocking"),
-                  words="bloqueo intentos fallidos contraseña ip automático lockout"),
+        _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
+                  words="bloqueo bloqueos intentos fallidos contraseña ip automático lockout bloqueadas desbloquear "
+                        "ban unban lista permitidas allow"),
         _settings("clients", _l("API and network drive"), hint=_l("Personal API tokens and the WebDAV network drive"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
-        _settings("ips", _l("Blocked IPs"), "op", _l("Blocked addresses and the allow list"),
-                  words="ip bloqueadas desbloquear ban unban lista permitidas allow"),
         Page("audit", _l("Audit"), "admin.audit_log", kind="info", hint=_l("Who did what and when"),
              also=("admin.audit_export",), words="auditoría registro eventos log"),
         _settings("audit_settings", _l("Audit log"), hint=_l("Retention, levels and sending it to a SIEM"),
@@ -175,7 +174,6 @@ HELP = {
     "passwords": "administracion/seguridad/contrasenas.md",
     "security": "administracion/seguridad/intentos.md",
     "clients": "uso/unidad-de-red.md#para-el-administrador",
-    "ips": "administracion/seguridad/intentos.md#bloqueo-de-ips",
     "audit": "administracion/seguridad/auditoria.md",
     "audit_settings": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",
@@ -214,7 +212,7 @@ KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
 PAGE_ICONS = {"sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",
-              "security": "lock", "clients": "monitor", "ips": "ban", "audit_settings": "audit", "general": "settings",
+              "security": "ban", "clients": "monitor", "audit_settings": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
               "notifications": "bell", "system": "info"}

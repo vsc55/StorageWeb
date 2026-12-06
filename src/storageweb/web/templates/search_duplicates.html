@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, export_menu with context %}
 {% from "_pager.html" import pager with context %}
 {% from "_search_macros.html" import search_tabs, copy_where, resolve_button with context %}
 {% block title %}{{ _("Duplicates") }} · {{ _("Search") }} · {{ app_name }}{% endblock %}
@@ -48,7 +48,7 @@
     {# Las acciones de la lista, a la derecha de los filtros («Dejar la más antigua» envía #dup-pick, el de las casillas) #}
     <span class="dup-actions">
     <button class="btn btn-small btn-danger" type="submit" form="dup-pick" title="{{ _('Choose files and «Leave the oldest»: the other copies go to the trash, in the background.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Leave the oldest") }}</button>
-    <a class="btn btn-small" href="{{ url_for('files.search_duplicates_csv', **keep) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export CSV") }}</a>
+    {{ export_menu(export_options, _("With the filters you have on."), small=True) }}
     </span>
     {% endif %}
   </form>

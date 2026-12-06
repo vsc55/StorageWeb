@@ -9,17 +9,19 @@ vídeo y audio **en línea**, pero siempre con el tipo que decide él (``mimetyp
 """
 from __future__ import annotations
 
+import json
 import mimetypes
 import time
 from collections.abc import Iterable
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from flask import Response, abort, request, send_file, stream_with_context
+from flask import Response, abort, request, send_file, stream_with_context, url_for
 
 from .. import metrics
 from ..core import backends
 from ..core import files as files_core
+from ..i18n import _l
 from ..text import csv_text
 
 SANDBOX = "sandbox"
@@ -120,4 +122,28 @@ def csv_response(header: list[str], rows: Iterable[list], filename: str) -> Resp
     """Una tabla en CSV para descargar, con BOM para que Excel respete los acentos y sin fórmulas
     (``text.csv_text``)."""
     return attachment(csv_text(header, rows), "text/csv; charset=utf-8", filename)
+
+
+# Los formatos de una tabla para el desplegable «Exportar» (``_ui.export_menu``): CSV y JSON. La nota de JSON la da
+# cada lista (qué es cada elemento: «cada regla», «cada suceso»)
+EXPORT_FORMATS = ("csv", "json")
+
+
+def export_options(endpoint: str, json_note, **args) -> list[dict]:
+    """Las opciones del desplegable Exportar de una tabla: ``url_for(endpoint, format=…, **args)`` de cada formato,
+    con su nombre y para qué sirve."""
+    notes = {"csv": _l("For Excel or a spreadsheet"), "json": json_note}
+    return [{"url": url_for(endpoint, format=fmt, **args), "label": fmt.upper(), "note": notes[fmt]}
+            for fmt in EXPORT_FORMATS]
+
+
+def table_response(fmt: str, header: list[str] | tuple, rows: Iterable[list], filename: str) -> Response:
+    """Una tabla para descargar en ``fmt`` (CSV, o JSON: una lista de objetos con las columnas de ``header``);
+    ``filename`` sin la extensión. Un formato desconocido, 404."""
+    if fmt == "csv":
+        return csv_response(list(header), rows, f"{filename}.csv")
+    if fmt == "json":
+        body = json.dumps([dict(zip(header, row)) for row in rows], ensure_ascii=False, indent=2)
+        return attachment(body, "application/json", f"{filename}.json")
+    abort(404)
 

@@ -1,0 +1,40 @@
+{# El gráfico de las estadísticas de una dirección o de una cuenta (``s``: core/ipban.stats / account_stats): los
+   intentos fallidos por tipo en columnas (por días, semanas o meses), los días bloqueada sombreados y en una franja
+   debajo, las fechas y la leyenda #}
+{% set kind_names = {"password": _("Password"), "webdav": _("Network drive"), "code": _("Two-step code"),
+                     "link": _("Link password"), "csrf": _("Rejected form (CSRF)")} %}
+{# Los intentos por día y, sobre el mismo eje, los días que estuvo bloqueada: las columnas sombreadas y una franja
+   debajo (los días seguidos con el mismo estado, juntos; en rojo vivo, el bloqueo de ahora) #}
+{% if s.failed or s.blocked_days %}
+<figure class="mini-chart blk-chart">
+  <figcaption><strong>{{ {1: _("Failed sign-ins per day"), 7: _("Failed sign-ins per week")}.get(s.step, _("Failed sign-ins per month")) }}</strong><span class="mini-chart-now">{{ s.failed }}</span></figcaption>
+  <div class="mini-chart-bars blk-bars ip-bars" data-top="{{ s.top }}" role="img" aria-label="{{ _('Failed sign-ins per day, by type') }}">
+    {%- for c in s.columns %}
+    <span class="ip-day{% if c.blocked %} is-{{ c.blocked }}{% endif %}"><span class="ip-focus" hidden></span>
+      <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-h="{{ c.h }}"
+            title="{{ c.day|date('medium') }}{% if c.end != c.day %} – {{ c.end|date('medium') }}{% endif %} · {{ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total) }}{% if c.blocked %} · {{ _('blocked') }}{% endif %}">
+        {%- for kind, n in c.parts.items() if n %}<span class="blk-seg is-{{ kind }}" data-grow="{{ n }}"></span>{% endfor -%}
+      </span></span>
+    {%- endfor %}
+  </div>
+  {% if s.blocked_days %}
+  <div class="ip-strip" role="img" aria-label="{{ _('Days it was blocked') }}">
+    {%- for c in s.columns %}<span class="ip-strip-day{% if c.blocked %} is-{{ c.blocked }}{% endif %}"
+      {%- if c.blocked %} title="{{ c.day|date('medium') }} · {{ _('blocked now') if c.blocked == 'now' else _('blocked') }}"{% endif %}>
+      {%- if c.run %}<span class="ip-strip-label{% if c.label_end %} is-end{% endif %}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-ban"></use></svg>{% if c.blocked == 'now' %}{{ _("now") }}{% elif s.step == 1 %}{{ ngettext("%(num)s day", "%(num)s days", c.run) }}{% endif %}</span>{% endif %}</span>{% endfor -%}
+  </div>
+  {% endif %}
+  {# Las fechas, alineadas con las columnas: el mes (y el año debajo, en enero y en la primera) por meses; el día y el mes
+     por semanas o por días; la última, hacia dentro #}
+  <div class="ip-axis muted small{% if s.step == 30 %} is-months{% endif %}" aria-hidden="true">
+    {%- for c in s.columns %}<span class="ip-axis-day">{% if c.tick %}<span class="ip-axis-label{% if loop.last %} is-end{% endif %}">
+      {%- if s.step == 30 %}{{ c.day|date('MMM') }}{% if loop.first or c.day[5:7] == '01' %}<span class="ip-axis-year">{{ c.day[:4] }}</span>{% endif %}
+      {%- elif loop.last and s.step == 1 %}{{ _("today") }}{% else %}{{ c.day|date('d MMM') }}{% endif %}</span>{% endif %}</span>{% endfor -%}
+  </div>
+  <ul class="blk-legend">
+    {% for kind, n in s.kinds.items() if n %}<li class="is-{{ kind }}"><span class="blk-key" aria-hidden="true"></span>{{ kind_names[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
+    {% if s.blocked_days %}<li class="is-blocked-past"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked") }}</li>
+    {%- if s.columns|selectattr('blocked', 'equalto', 'now')|list %}<li class="is-blocked-now"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked now") }}</li>{% endif %}{% endif %}
+  </ul>
+</figure>
+{% endif %}

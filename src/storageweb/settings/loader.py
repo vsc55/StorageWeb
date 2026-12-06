@@ -780,6 +780,14 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     sec["ipban_threshold"] = _positive_int(sec["ipban_threshold"], "security.ipban_threshold")
     sec["ipban_window_minutes"] = _positive_int(sec["ipban_window_minutes"], "security.ipban_window_minutes")
     sec["ipban_minutes"] = _non_negative_int(sec["ipban_minutes"], "security.ipban_minutes")
+    sec["ipban_escalate"] = bool(sec.get("ipban_escalate", True))
+    sec["ipban_names_threshold"] = _non_negative_int(sec.get("ipban_names_threshold", 10), "security.ipban_names_threshold")
+    sec["ipban_names_window_minutes"] = _positive_int(sec.get("ipban_names_window_minutes", 60),
+                                                      "security.ipban_names_window_minutes")
+    sec["ipban_trap_names"] = list(dict.fromkeys(n.strip().lower() for n in _lines(sec.get("ipban_trap_names") or [],
+                                                                                   "security.ipban_trap_names")
+                                                 if n.strip()))
+    sec["ipban_shared_accounts"] = _non_negative_int(sec.get("ipban_shared_accounts", 3), "security.ipban_shared_accounts")
     sec["api_tokens"] = bool(sec["api_tokens"])
     sec["webdav"] = bool(sec["webdav"])
     sec["webdav_passwords"] = bool(sec["webdav_passwords"])

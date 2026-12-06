@@ -73,6 +73,23 @@
    compartidas) | cloud (almacenamiento externo) | users | grid (la matriz) | shield (nada bloqueado, nada que avisar)
    | check (lista blanca) | box (copias) | list (auditoría, actividad). ``compact``: más pequeño, dentro de una tarjeta,
    una pestaña o una fila vacía de una tabla (``tr.row-empty``, como el explorador) #}
+{# El botón desplegable «Exportar» (Mi actividad, Seguridad → Bloqueos): ``options`` = [{url, label, note}], un
+   formato por opción; ``note``: una línea al pie (p. ej. «Con los filtros que tienes puestos»); ``empty``: si se da,
+   el botón sale desactivado con ese texto al pasar por encima (nada que exportar); ``small``: btn-small #}
+{% macro export_menu(options, note=None, small=False, empty=None) -%}
+{%- if empty -%}
+<button class="btn{{ ' btn-small' if small }}" type="button" disabled title="{{ empty }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export") }}</button>
+{%- else -%}
+<details class="popover export-menu">
+  <summary class="btn{{ ' btn-small' if small }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+  <div class="popover-body export-menu-body">
+    {% for o in options %}<a data-no-soft href="{{ o.url }}"><strong>{{ o.label }}</strong>{% if o.note %}<span class="muted small">{{ o.note }}</span>{% endif %}</a>{% endfor %}
+    {% if note %}<p class="muted small">{{ note }}</p>{% endif %}
+  </div>
+</details>
+{%- endif %}
+{%- endmacro %}
+
 {% macro empty_state(kind, title, text, id=None, compact=False) -%}
 <div class="empty-state{% if compact %} is-compact{% endif %}"{% if id %} role="group" aria-labelledby="{{ id }}"{% endif %}>
   {{ art(kind) }}

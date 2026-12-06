@@ -70,3 +70,152 @@
 .sec-event:first-child { border-top: 0; }
 .sec-event.is-error, .sec-event.is-critical { --sec: var(--danger); }
 .sec-event-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+/* Seguridad → Bloqueos. Ahora: el periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie,
+   con un hueco del color del fondo entre tramos; una marca roja encima donde se bloqueó una dirección); la leyenda con
+   la cifra de cada tipo; la barra de dónde vienen; las cuentas frenadas */
+.blk-now-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.blk-bars { gap: 3px; }
+.blk-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
+.blk-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
+.blk-seg { flex: 0 0 0; min-height: 2px; background: var(--muted); }
+.blk-seg.is-password, .blk-legend .is-password .blk-key { background: var(--series-1); }
+.blk-seg.is-webdav, .blk-legend .is-webdav .blk-key { background: var(--series-2); }
+.blk-seg.is-code, .blk-legend .is-code .blk-key { background: var(--series-3); }
+.blk-seg.is-link, .blk-legend .is-link .blk-key { background: var(--series-4); }
+.blk-seg.is-csrf, .blk-legend .is-csrf .blk-key { background: var(--series-5); }
+.blk-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; }
+.blk-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.blk-legend li.is-none { color: var(--muted); }
+.blk-legend strong { font-variant-numeric: tabular-nums; }
+.blk-key { width: 10px; height: 10px; border-radius: 3px; background: var(--muted); }
+.blk-legend .is-blocked .blk-key { height: 3px; background: var(--danger); }
+.blk-origin { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+.blk-origin-part { flex: 0 0 0; min-width: 3px; }
+.blk-origin-part.is-internet, .blk-legend .is-internet .blk-key { background: var(--danger); }
+.blk-origin-part.is-private, .blk-legend .is-private .blk-key { background: var(--warn-bar); }
+.blk-origin-part.is-allowed, .blk-legend .is-allowed .blk-key { background: var(--ok-dot); }
+.blk-origin-part.is-local, .blk-legend .is-local .blk-key { background: var(--scroll-thumb-near); }
+.blk-waiting { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.blk-waiting li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.blk-waiting li:first-child { border-top: 0; }
+/* Reglas: la escalera de una cuenta, fallo tras fallo (admin/blocking.js): libres en verde, con espera en naranja y el
+   bloqueo en rojo, en una caja algo más oscura */
+.blk-ladder { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg-soft); }
+.blk-ladder[hidden] { display: none; }
+.blk-ladder-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.blk-ladder-note { margin: 0; }
+.blk-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.blk-step { flex: 1 1 72px; min-width: 72px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font-size: 12px; }
+.blk-step-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--ok-dot); }
+.blk-step.is-wait .blk-step-bar { background: var(--warn-bar); }
+.blk-step.is-block .blk-step-bar { background: var(--danger); }
+.blk-step strong { font-weight: 600; white-space: nowrap; }
+.blk-step small { white-space: nowrap; font-size: 11px; }
+/* Las estadísticas de una dirección (la ventana): las columnas de cada día, sombreadas los días que estuvo bloqueada
+   (más fuerte, el bloqueo de ahora); debajo, la franja de esos días, con la misma separación que las columnas (cada
+   día rellena el hueco con el de antes para que un tramo se vea seguido) y su etiqueta en el primero; y el historial
+   como línea de tiempo (cada suceso con su icono y color; en los bloqueos, cuánto duró) */
+.ip-bars { align-items: stretch; }
+.ip-day { flex: 1; min-width: 2px; display: flex; align-items: flex-end; border-radius: 3px 3px 0 0; }
+.ip-day > .blk-col { flex: 1; }
+.ip-day.is-past { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.ip-day.is-now { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.ip-strip { display: flex; gap: 3px; height: 20px; margin-top: 2px; }
+.ip-strip-day { position: relative; flex: 1; min-width: 2px; border-radius: 3px; background: var(--surface-head); }
+.ip-strip-day.is-past { background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.ip-strip-day.is-now { background: var(--danger-solid); }
+.ip-strip-day.is-past + .ip-strip-day.is-past { box-shadow: -3px 0 0 color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.ip-strip-day.is-now + .ip-strip-day.is-now { box-shadow: -3px 0 0 var(--danger-solid); }
+.ip-strip-label { position: absolute; left: 4px; top: 0; bottom: 0; z-index: 1; display: inline-flex; align-items: center; gap: 3px;
+  color: #fff; font-size: 10.5px; white-space: nowrap; pointer-events: none; }
+.ip-strip-label.is-end { left: auto; right: 0; padding: 0 5px; border-radius: 3px; }   /* un tramo corto al final: hacia dentro */
+/* Con su fondo (el de su tramo): si se sale de él, sobre las casillas grises de al lado, se sigue leyendo */
+.ip-strip-day.is-past > .ip-strip-label { background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.ip-strip-day.is-now > .ip-strip-label { background: var(--danger-solid); }
+.blk-legend .is-blocked-past .blk-key { background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.blk-legend .is-blocked-now .blk-key { background: var(--danger-solid); }
+.ip-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ip-timeline li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; }
+.ip-timeline li:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
+.ip-tl-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-head); color: var(--muted); }
+.ip-timeline .is-ban .ip-tl-dot { background: var(--err-bg); color: var(--danger); }
+.ip-timeline .is-unban .ip-tl-dot, .ip-timeline .is-allow .ip-tl-dot { background: var(--ok-bg); color: var(--ok-fg); }
+.ip-timeline .is-seen .ip-tl-dot { background: var(--primary-soft); color: var(--primary); }
+.ip-tl-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-top: 4px; }
+.ip-tl-body > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.ip-tl-pill { align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--surface-head); color: var(--muted); }
+.ip-tl-pill.is-now { background: var(--err-bg); color: var(--danger); }
+.ip-stats-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ip-stats-head .ip-stats-now { margin: 0; }
+/* Las fechas bajo las columnas (la misma separación que ellas, para que cada una quede bajo la suya) y el historial,
+   con su propio scroll: la ventana no crece con él */
+.ip-axis { display: flex; gap: 3px; height: 16px; font-size: 11px; }
+.ip-axis-day { position: relative; flex: 1; min-width: 2px; }
+.ip-axis-label { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.ip-axis-label.is-end { left: auto; right: 0; }
+.ip-axis.is-months { height: 30px; }   /* por meses, el año en una segunda línea */
+.ip-axis-year { display: block; font-size: 10.5px; opacity: .8; }
+.ip-timeline { padding-right: 6px; }
+/* Las cuentas y el historial, cada uno con su propio scroll: la ventana no crece con ellos (cabe en la pantalla) */
+.ip-scroll { max-height: 250px; overflow-y: auto; }
+/* Resaltar una cuenta (pasar por encima de su fila): lo de todos, atenuado; sus fallos, encima, en el color del texto */
+.ip-day { position: relative; }
+.ip-focus { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; border-radius: 2px 2px 0 0; background: var(--fg); opacity: .85; }
+.ip-focus[hidden] { display: none; }
+.ip-stats.has-focus .blk-seg { opacity: .25; }
+tr.ip-account { cursor: default; }
+tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--primary-soft); }
+/* La ventana de desbloquear: qué se desbloquea (en dos columnas), las respuestas rápidas en fila y el cuadro */
+.unban-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); font-size: 13px; }
+.unban-facts dt { color: var(--muted); }
+.unban-facts dd { margin: 0; overflow-wrap: anywhere; }
+.unban-reason { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.unban-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.unban-chips .chip { min-height: 26px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
+.unban-reason textarea { width: 100%; resize: vertical; font: inherit; }
+.unban-allow-note { display: flex; flex-direction: column; gap: 6px; margin: 0 0 0 26px; }
+.unban-allow-note[hidden] { display: none; }
+.unban-allow-note input { width: 100%; }
+/* La ventana de quitar de las permitidas: si un bloqueo en vigor la incluye, el aviso en naranja */
+.unallow-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--warn-bar) 12%, transparent); color: var(--badge-admin-fg); font-size: 13px; }
+.unallow-warn[hidden] { display: none; }
+.unallow-warn > .icon { flex: none; margin-top: 2px; color: var(--warn-bar); }
+/* Avisos (solo lectura): la cabecera (título, la ficha «Solo lectura», Cambiar en Notificaciones); cada aviso de esta página con
+   sus canales (encendido: verde; apagado: tachado y discontinuo); las tres cifras; lo que salió, en línea de tiempo */
+.blk-warn-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.blk-warn-head > .stack-tight { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.blk-warn-head p { margin: 0; }
+.blk-routes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.blk-routes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.blk-route-icon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
+.blk-route-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; }
+.blk-route-text > a { font-weight: 600; }
+.blk-route-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.blk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 20px; font-size: 12px; }
+.blk-chip.is-on { background: var(--ok-bg); border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, transparent); }
+.blk-chip.is-on .icon { color: var(--ok-fg); }
+.blk-chip.is-off { border: 1px dashed var(--line); color: var(--muted); }
+.blk-warn-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .blk-warn-figures { grid-template-columns: 1fr; } }
+.blk-sent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.blk-sent li { display: grid; grid-template-columns: 130px 26px minmax(0, 1fr); gap: 10px; }
+.blk-sent-when { text-align: right; font-size: 12px; color: var(--muted); padding-top: 4px; }
+.blk-sent-dot { position: relative; display: flex; justify-content: center; }
+.blk-sent-dot > .icon { position: relative; z-index: 1; box-sizing: content-box; padding: 5px; border-radius: 50%;
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
+.blk-sent li:not(:last-child) .blk-sent-dot::after { content: ""; position: absolute; top: 26px; bottom: 0; width: 2px;
+  background: var(--line); }
+.blk-sent-body { display: flex; flex-direction: column; gap: 4px; padding: 3px 0 16px; }
+.blk-sent-channels { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+.blk-sent-ch { display: inline-flex; align-items: center; gap: 4px; }
+.blk-sent-ch.is-ok { color: var(--ok-fg); }
+.blk-sent-ch.is-bad { color: var(--danger); }
+.blk-sent-ch.is-wait { color: var(--muted); }
+/* Permitidas: tu dirección no está (añadirla de un clic): la nota con su botón a la derecha */
+.my-ip-note { align-items: center; }
+.my-ip-note > span { flex: 1; }

@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import empty_state, who with context %}
+{% from "_ui.html" import empty_state, export_menu, who with context %}
 {% from "_forms.html" import post_button with context %}
 {% block title %}{{ _("Audit") }} · {{ app_name }}{% endblock %}
 {% from "_pager.html" import pager as list_pager with context %}
@@ -32,7 +32,7 @@
     </select></label>
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-filter"></use></svg>{{ _("Filter") }}</button>
   {% if uid_filter or user_filter or action_filter or level_filter %}<a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
-  <a class="btn btn-ghost" data-no-soft href="{{ url_for('admin.audit_export', u=uid_filter or None, user=user_filter or None, action=action_filter or None, level=level_filter or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export CSV") }}</a>
+  {{ export_menu(export_options, _("With the filters you have on.")) }}
 </form>
 
 {{ pager('top') }}

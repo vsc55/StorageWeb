@@ -3,6 +3,7 @@
    que junta lo seguido) y Exportar; el detalle de cada entrada en un diálogo (static/js/activity.js). Lo de un
    administrador sale sin su nombre. Se pone al día sola (live.js) #}
 {% from "_pager.html" import pager with context %}
+{% from "_ui.html" import export_menu with context %}
 {% from "_activity_macros.html" import sentence, ev_icon, week_bars, failed_hint with context %}
 {% include "_live.html" %}
 {% set sm = activity_summary %}
@@ -43,15 +44,9 @@
       <a class="segment{% if activity_view == 'table' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='table')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Table") }}</a>
       <a class="segment{% if activity_view == 'timeline' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='timeline')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Timeline") }}</a>
     </nav>
-    <details class="popover act-export">
-      <summary class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export") }}</summary>
-      <div class="popover-body act-export-menu">
-        {% for key, ex in activity_exporters.items() %}
-        <a href="{{ url_for('profile.activity_export', format=key, kind=activity_kind, period=activity_period, q=activity_query or None) }}"><strong>{{ ex.label }}</strong><span class="muted small">{{ ex.note }}</span></a>
-        {% endfor %}
-        <p class="muted small">{{ _("With the filters you have on.") }}</p>
-      </div>
-    </details>
+    {% set ns = namespace(options=[]) %}
+    {% for key, ex in activity_exporters.items() %}{% set ns.options = ns.options + [{"url": url_for('profile.activity_export', format=key, kind=activity_kind, period=activity_period, q=activity_query or None), "label": ex.label, "note": ex.note}] %}{% endfor %}
+    {{ export_menu(ns.options, _("With the filters you have on.")) }}
   </div>
 
   {% if not activity_items %}

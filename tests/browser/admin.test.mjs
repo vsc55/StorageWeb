@@ -1093,8 +1093,113 @@ test("alta de usuario y probador de contraseñas: el medidor con el nombre que s
   noErrors(page);
 });
 
+test("bloqueos: la escalera de una cuenta sigue a los valores del formulario, sin guardar", async () => {
+  await page.go(`${BASE}/admin/settings/security`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Reglas')).click()");
+  const last = "[...document.querySelectorAll('.blk-steps li')].pop()";
+  await page.waitFor(`!document.querySelector('[data-ladder]').hidden && /Fallo 20/.test(${last}.textContent)`);
+  assert.match(await page.evaluate("document.querySelector('.blk-steps li').textContent"), /Fallos 1–2.*sin espera/);
+  await page.evaluate(`(() => { const i = document.querySelector('input[name=account_lockout_failures]'); i.value = '10';
+    i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await page.waitFor(`/Fallo 10/.test(${last}.textContent) && /bloqueada 15 min/.test(${last}.textContent)`);
+  assert.match(await page.evaluate("document.querySelector('.blk-ladder-note').textContent"), /Una dirección: al fallo 5/);
+  // Descartar: vuelve a la de lo guardado (con borradores de otras páginas, antes pregunta si se descartan todos)
+  await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
+  await page.waitFor(`!!document.querySelector('dialog.sw-modal[open]') || /Fallo 20/.test(${last}.textContent)`);
+  if (await page.evaluate("!!document.querySelector('dialog.sw-modal[open]')")) {
+    await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  }
+  await page.waitFor(`/Fallo 20/.test(${last}.textContent)`);
+  noErrors(page);
+});
+
+test("bloqueos: la caja de añadir avisa mientras se escribe y las estadísticas de una dirección se abren en una ventana", async () => {
+  await page.go(`${BASE}/admin/settings/security`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Bloqueadas')).click()");
+  const input = "document.querySelector('#ip-rules input[name=network]')";
+  const button = "document.querySelector('#ip-rules form.add-box button[type=submit]')";
+  // La dirección de este navegador: no se puede bloquear (aviso en rojo y el botón desactivado)
+  const mine = await page.evaluate("document.querySelector('#ip-rules .foot-note').textContent.match(/: ([0-9a-f.:]+)\\./)[1]");
+  await page.evaluate(`${input}.focus()`);
+  await page.send("Input.insertText", { text: mine });
+  await page.waitFor(`!!document.querySelector('#ip-rules .add-box-notes li.is-bad') && ${button}.disabled`);
+  // Otra: se puede, y dice que la tuya no está en ella
+  await page.evaluate(`(() => { const i = ${input}; i.value = ''; i.focus(); })()`);
+  await page.send("Input.insertText", { text: "192.0.2.77" });
+  await page.waitFor(`!!document.querySelector('#ip-rules .add-box-notes li.is-ok') && !${button}.disabled`);
+  await page.evaluate(`${button}.click()`);
+  const row = "[...document.querySelectorAll('#ip-rules tbody tr')].find((r) => r.textContent.includes('192.0.2.77'))";
+  await page.waitFor(`!!(${row})`);
+  // Sus estadísticas, en el modal de solo mirar
+  await page.evaluate(`${row}.querySelector('[data-ip-stats]').click()`);
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .ip-stats')");
+  assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent"), /Estadísticas de 192\.0\.2\.77/);
+  // Otro periodo: renueva la ventana, sin cerrarla
+  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .ip-stats .segment')].find((b) => b.textContent === 'Todo').click()");
+  await page.waitFor("document.querySelector('dialog.sw-modal[open] .ip-stats .segment.active')?.textContent === 'Todo'");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  // Cuánto dura: el reloj de la fila abre su ventana; «Siempre» y lo cambia, sin recargar
+  await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
+  await page.evaluate(`${row}.querySelector('[data-duration]').click()`);
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] input[name=duration]')");
+  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('input[name=duration][value=\"0\"]').click(); d.querySelector('button[value=ok]').click(); })()");
+  await page.waitFor("/hasta que una persona administradora/.test(document.querySelector('.toast')?.textContent || '')");
+  await page.waitFor(`!!(${row})`);
+  await page.evaluate(`${row}.querySelector('form:last-of-type button').click()`);
+  // Desbloquear pide el motivo en su ventana (qué se desbloquea, respuestas rápidas): vacío lo vuelve a pedir; con
+  // una respuesta rápida, desbloquea
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-text]')");
+  assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open] .unban-facts').textContent"), /Bloqueada desde/);
+  assert.ok(await page.evaluate("document.querySelector('dialog.sw-modal[open]').classList.contains('is-warn')"), "la raya naranja");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-missing]:not([hidden])')");
+  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-reason-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
+  await page.waitFor(`!(${row})`);
+  noErrors(page);
+});
+
+test("bloqueos: quitar una dirección de las permitidas pregunta antes, y sin recargar", async () => {
+  await page.go(`${BASE}/admin/settings/security`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Permitidas')).click()");
+  await page.evaluate("window.__misma = 1");
+  await page.evaluate(`(() => { const f = document.querySelector('#ip-allow form.add-box');
+    f.querySelector('input[name=network]').value = '10.9.9.0/24'; f.querySelector('button[type=submit]').click(); })()`);
+  const row = "[...document.querySelectorAll('#ip-allow tbody tr')].find((r) => r.textContent.includes('10.9.9.0/24'))";
+  await page.waitFor(`!!(${row})`);
+  // Exportar: el desplegable, a la derecha del paginador, en línea con «Por página» (misma altura y alto, el hueco de
+  // siempre: «fieldset details» no le pone margen); abre CSV y JSON sin salirse de la ventana
+  const line = await page.evaluate(`(() => { const s = document.querySelector('#ip-allow nav.pager-allows-top select').getBoundingClientRect();
+    const e = document.querySelector('#ip-allow details.export-menu summary').getBoundingClientRect();
+    return { top: Math.round(e.top - s.top), height: Math.round(e.height - s.height), gap: Math.round(e.left - s.right) }; })()`);
+  assert.deepEqual(line, { top: 0, height: 0, gap: 12 });
+  await page.evaluate("document.querySelector('#ip-allow details.export-menu summary').click()");
+  const menu = await page.evaluate(`(() => { const b = document.querySelector('#ip-allow details.export-menu[open] .popover-body');
+    const r = b.getBoundingClientRect(); return { n: b.querySelectorAll('a').length, inside: r.left >= 0 && r.right <= innerWidth }; })()`);
+  assert.deepEqual(menu, { n: 2, inside: true });
+  await page.evaluate("document.querySelector('#ip-allow details.export-menu').open = false");
+  await page.evaluate(`${row}.querySelector('form:last-of-type button').click()`);
+  await page.waitFor("/de las permitidas/.test(document.querySelector('dialog.sw-modal[open]')?.textContent || '')");
+  assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open] .unban-facts').textContent"), /Permitida desde/);
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  await page.waitFor(`!(${row})`);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
+  noErrors(page);
+});
+
+test("bloqueos: cada aviso de la pestaña Avisos lleva a su fila de Notificaciones, con su pestaña abierta", async () => {
+  await page.go(`${BASE}/admin/settings/security`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Avisos')).click()");
+  await page.evaluate("document.querySelector('a[href$=\"#nev-ip_banned\"]').click()");
+  await page.waitFor("location.pathname === '/admin/settings/notifications' && !!document.getElementById('nev-ip_banned')?.offsetParent");
+  assert.match(await page.evaluate("document.querySelector('button.tab[aria-selected=true]')?.textContent || ''"), /Qué se avisa/);
+  noErrors(page);
+});
+
 test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear una IP, cambiar de página", async () => {
-  await page.go(`${BASE}/admin/settings/ips`);
+  await page.go(`${BASE}/admin/settings/security`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Bloqueadas')).click()");
+  // Columnas y Recargar, en la última cabecera de la tabla
+  await page.waitFor("document.querySelectorAll('table[data-table=ip-bans] thead button').length >= 2");
   await page.evaluate("window.__misma = 1");
   await page.evaluate(`(() => { const f = document.querySelector('form.ip-form input[name=kind][value=ban]').form;
     f.querySelector('input[name=network]').value = '198.51.100.77';
@@ -1102,13 +1207,16 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   const row = "[...document.querySelectorAll('#ip-rules tbody tr')].find((r) => r.textContent.includes('198.51.100.77'))";
   await page.waitFor(`!!(${row}) && !!document.querySelector('.toast')`);
   assert.equal(await page.evaluate("window.__misma"), 1, "bloquear: sin recargar");
-  await page.evaluate(`${row}.querySelector('td.actions button').click()`);
+  await page.evaluate(`${row}.querySelector("td.actions form:last-of-type button").click()`);
+  // Desbloquear pide el motivo (como arriba): una respuesta rápida y desbloquea
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open] [data-reason-chip]')");
+  await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('[data-reason-chip]').click(); d.querySelector('button[value=ok]').click(); })()");
   await page.waitFor(`!(${row})`);
   // El menú de la zona: otra página de ajustes, igual
-  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => /Reglas de bloqueo/.test(a.textContent)).click()");
-  await page.waitFor("location.pathname === '/admin/settings/security' && /Reglas de bloqueo/.test(document.querySelector('h1').textContent)");
+  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => /Contraseñas/.test(a.textContent)).click()");
+  await page.waitFor("location.pathname === '/admin/settings/passwords' && /Contraseñas/.test(document.querySelector('h1').textContent)");
   assert.equal(await page.evaluate("window.__misma"), 1, "cambiar de página: sin recargar");
-  assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/security\"]')"), "el menú marca la nueva");
+  assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/passwords\"]')"), "el menú marca la nueva");
   // A Auditoría (la misma zona, otra plantilla), igual
   await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => a.getAttribute('href') === '/admin/audit').click()");
   await page.waitFor("location.pathname === '/admin/audit' && !!document.querySelector('#audit-table, table.files')");

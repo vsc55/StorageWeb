@@ -435,6 +435,16 @@ AUDIT = [
     (2900, "ana.garcia", "backup_created", "storageweb-backup.tar.gz", "192.0.2.15", None),
     (4300, "ana.garcia", "settings_updated", "general", "192.0.2.15", None),
 ]
+# Seguridad → Bloqueos → Ahora: intentos fallidos repartidos por el día y, hace unas diez horas, una ráfaga desde una
+# dirección que acaba bloqueada sola
+AUDIT += [(m, "ana.garcia", "login_failed", None, "198.51.100.77", None) for m in (180, 390, 395, 760, 1210, 1330)]
+AUDIT += [(m, "luis.martin", "mfa_failed", None, "192.0.2.41", None) for m in (250, 1020)]
+AUDIT += [(612 - n, "admin", "login_failed", None, "203.0.113.58", None) for n in range(23)]
+AUDIT += [(589, None, "ip_banned", "203.0.113.58", "203.0.113.58", "auto:login_failed:20")]
+AUDIT += [(m, "luis.martin", "login_failed", None, "198.51.100.120", "webdav:bad_password") for m in (130, 131, 132, 860)]
+AUDIT += [(m, None, "link_password_failed", "proyectos:/Briefing", "192.0.2.200", "link=demo") for m in (330, 333, 1100)]
+AUDIT += [(m, None, "csrf_rejected", None, "198.51.100.33", None) for m in (470, 1260)]
+AUDIT += [(m, "root", "login_failed", None, "203.0.113.90", None) for m in (60, 61, 62, 63, 700)]
 
 
 def build(base: Path, port: int) -> Path:
@@ -640,6 +650,19 @@ def _demo_notifications(conn, ids) -> None:
          "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
         (95, "ip_banned", "teams", "admin", None,
          audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
+         "sent", "Teams", None),
+        # Seguridad → Bloqueos → Avisos: un nombre trampa y una entrada bloqueada (Teams no llegó una vez)
+        (620, "account_locked", "email", "admin", None,
+         audit_event(620, "login_blocked", None, "pedro.sanz", "198.51.100.44", None, "critical"),
+         "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
+        (620, "account_locked", "teams", "admin", None,
+         audit_event(620, "login_blocked", None, "pedro.sanz", "198.51.100.44", None, "critical"),
+         "failed", "Teams", "HTTP 502"),
+        (25, "ip_banned", "email", "admin", None,
+         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", "auto:trap:admin", "critical"),
+         "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
+        (25, "ip_banned", "teams", "admin", None,
+         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", "auto:trap:admin", "critical"),
          "sent", "Teams", None),
         (40, "new_sign_in", "email", "user", ids["elena.navarro"],
          audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "local"), "skipped", None,
@@ -1145,7 +1168,19 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance", "as": "ana.garcia",
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')"
                "?.click(); document.querySelector('#task-trash_check a.task-history').click()", "wait": 1500},
-        {"file": "admin/ips.webp", "path": "/admin/settings/ips", "as": "ana.garcia"},
+        {"file": "admin/bloqueos.webp", "path": "/admin/settings/security", "as": "ana.garcia"},            # Ahora
+        {"file": "admin/bloqueos-bloqueadas.webp", "path": "/admin/settings/security", "as": "ana.garcia",
+         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[1].click(); const i = document.querySelector('#ip-rules input[name=network]');"
+               " i.value = '192.0.2.0/24'; i.dispatchEvent(new Event('input', {bubbles: true})); })()", "wait": 1200},
+        {"file": "admin/bloqueos-reglas.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
+        # Las estadísticas de una dirección (la de más fallos de Ahora: bloqueada sola) y de una cuenta (ana.garcia)
+        {"file": "admin/bloqueos-estadisticas-ip.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelector('#blk-now [data-ip-stats*=\"network=203.0.113.58\"]').click()", "wait": 1500},
+        {"file": "admin/bloqueos-estadisticas-cuenta.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelector('#blk-now [data-ip-stats*=\"username=ana.garcia\"]').click()", "wait": 1500},
+        {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 980,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
         {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
         {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},

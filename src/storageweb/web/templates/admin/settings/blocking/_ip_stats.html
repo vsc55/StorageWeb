@@ -1,0 +1,83 @@
+{# Seguridad → Bloqueos: las estadísticas de una dirección o red (``s``: core/ipban.stats), dentro de la ventana que
+   abren los botones de las listas y de Ahora (admin/blocking.js). Solo datos: cuántos fallos y entradas buenas, cuándo,
+   los fallos por día y tipo (las columnas y colores de Ahora), con qué nombres, sus direcciones y su historia #}
+{% from "_ui.html" import stat_tile, who with context %}
+{% set kind_names = {"password": _("Password"), "webdav": _("Network drive"), "code": _("Two-step code"),
+                     "link": _("Link password"), "csrf": _("Rejected form (CSRF)")} %}
+{% set offense_names = {"login_failed": _("a wrong password"), "csrf": _("a rejected form"),
+                         "bad_token": _("an invalid token")} %}
+{% set rule_actions = {"ip_banned": _("It was blocked"), "ip_unbanned": _("It was unblocked"),
+                       "ip_ban_reviewed": _("Marked as reviewed"), "ip_allowed": _("Added to the allow list"),
+                       "ip_allow_removed": _("Removed from the allow list")} %}
+{% set periods = {"30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"), "all": _("The whole history")} %}
+<div class="ip-stats stack">
+  {# El periodo: cambiarlo renueva esta ventana (admin/blocking.js, data-ip-stats-swap) #}
+  <div class="ip-stats-head">
+  <p class="ip-stats-now">
+    {%- for r in s.rules %}<span class="badge {{ 'badge-err' if r.kind == 'ban' else 'badge-ok' }}">{{ _("blocked") if r.kind == 'ban' else _("allowed") }}{% if r.network != s.network %} · {{ r.network }}{% endif %}{% if r.automatic %} · {{ _("automatic") }}{% endif %}</span> {% endfor %}
+    {%- if not s.rules %}<span class="muted">{{ _("Neither blocked nor allowed now.") }}</span>{% endif %}
+    {%- if not s.single %} <span class="muted small">· {{ ngettext("%(num)s address of it seen", "%(num)s addresses of it seen", s.seen) }}</span>{% endif %}</p>
+    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+      {%- for key, label in periods.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
+        data-ip-stats-swap="{{ url_for('settings.ip_stats', network=s.network, period=key) }}">{{ label }}</button>{% endfor -%}
+    </span>
+  </div>
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(_("Failed sign-ins"), s.failed, ngettext("in %(num)s day", "in %(num)s days", s.days), state='warn' if s.failed else None, icon='lock') }}
+    {{ stat_tile(_("Good sign-ins"), s.logins, _("someone got in from here") if s.logins else _("nobody got in from here"), state='bad' if s.logins and s.failed else None, icon='login') }}
+    {# La primera y la última vez que aparece en la auditoría (de siempre, no del periodo): la fecha en grande y
+       cuánto hace debajo #}
+    {{ stat_tile(_("First time"), s.first|date('short') if s.first else '—', _("%(time)s ago", time=s.first|ago) if s.first else None, icon='clock') }}
+    {{ stat_tile(_("Last time"), s.last|date('short') if s.last else '—', _("%(time)s ago", time=s.last|ago) if s.last else None, icon='clock') }}
+  </div>
+  {% include "admin/settings/blocking/_failures_chart.html" %}
+  <div class="page-split">
+    <section class="stack" aria-labelledby="ips-accounts-title">
+      <h3 class="card-title" id="ips-accounts-title">{{ _("Accounts") }}{% if s.names %} <span class="muted small">· {{ ngettext("%(num)s name tried", "%(num)s names tried", s.names) }}</span>{% endif %}</h3>
+      {% if s.accounts %}
+      <div class="ip-scroll">
+      <table class="files small" data-plain>
+        <thead><tr><th>{{ _("Account") }}</th><th class="num">{{ _("Failures") }}</th><th class="num">{{ _("Got in") }}</th></tr></thead>
+        {# Al pasar por encima (o con el foco), el gráfico resalta los fallos de esa cuenta (admin/blocking.js) #}
+        <tbody>{% for a in s.accounts %}<tr class="ip-account" tabindex="0" data-ip-account="{{ a.cols|join(',') }}" data-total="{{ a.failed }}" title="{{ _('Point at it to see its failures in the chart') }}"><td>{{ who(person(a.username)) }} <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td><td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
+      </table>
+      </div>
+      {% if s.names > s.accounts|length %}<p class="muted small">{{ ngettext("and %(num)s more name", "and %(num)s more names", s.names - s.accounts|length) }}</p>{% endif %}
+      {% else %}<p class="muted small">{{ _("No account named") }}</p>{% endif %}
+    </section>
+    <section class="stack" aria-labelledby="ips-history-title">
+      {% if not s.single and s.addresses %}
+      <h3 class="card-title">{{ _("Addresses with most failures") }}</h3>
+      <ul class="blk-waiting">{% for ip, n in s.addresses %}<li><code>{{ ip }}</code> <span class="muted small">{{ ngettext("%(num)s failure", "%(num)s failures", n) }}</span></li>{% endfor %}</ul>
+      {% endif %}
+      <h3 class="card-title" id="ips-history-title">{{ _("History") }}</h3>
+      {# Una línea de tiempo: cada suceso con su icono y color, quién, por qué y, en los bloqueos, cuánto duró #}
+      {% if s.history %}
+      <ol class="ip-timeline ip-scroll">
+        {% for h in s.history %}
+        {% set kind = {'ip_banned': 'ban', 'ip_unbanned': 'unban', 'ip_ban_reviewed': 'seen', 'ip_allowed': 'allow', 'ip_allow_removed': 'unallow'}[h.action] %}
+        <li class="is-{{ kind }}">
+          <span class="ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ {'ban': 'ban', 'unban': 'unlock', 'seen': 'check', 'allow': 'check-circle', 'unallow': 'x'}[kind] }}"></use></svg></span>
+          <div class="ip-tl-body">
+            <div><strong>{% if kind == 'ban' %}{{ _("It was blocked automatically") if h.auto else _("It was blocked") }}{% else %}{{ rule_actions[h.action] }}{% endif %}</strong>
+              <span class="muted small">{{ h.ts|datetime }} · {% if h.username %}{{ who(person(h.username, uid=h.user_uid)) }}{% else %}{{ _("automatic") }}{% endif %}
+                {%- if h.target != s.network %} · {{ h.target }}{% endif %}</span></div>
+            {% if kind == 'ban' %}
+              {% if h.auto and h.offense == 'trap' %}<span class="muted small">{{ _("after trying the trap name «%(name)s»", name=h.name) }}</span>
+              {% elif h.auto and h.offense == 'names' %}<span class="muted small">{{ ngettext("after trying %(num)s name that does not exist", "after trying %(num)s names that do not exist", h.count or 0) }}</span>
+              {% elif h.auto and h.count %}<span class="muted small">{{ ngettext("after %(num)s offense, the last one %(offense)s", "after %(num)s offenses, the last one %(offense)s", h.count, offense=offense_names.get(h.offense, h.offense)) }}</span>
+              {% elif h.reason %}<span class="muted small">{{ h.reason }}</span>{% endif %}
+              {% if h.repeat %}<span class="muted small">{{ ngettext("repeat offender: %(num)s earlier block in 30 days", "repeat offender: %(num)s earlier blocks in 30 days", h.repeat) }}</span>{% endif %}
+              {% if h.state == 'now' %}<span class="ip-tl-pill is-now">{{ _("still blocked, for %(time)s", time=h.duration) }}{% for r in s.rules if r.kind == 'ban' and r.pending %}{% if loop.first %} · {{ _("to review") }}{% endif %}{% endfor %}</span>
+              {% elif h.state == 'ended' %}<span class="ip-tl-pill">{{ _("it was blocked for %(time)s", time=h.duration) }}</span>
+              {% elif h.state == 'expired' %}<span class="ip-tl-pill">{{ _("it expired by itself") }}</span>{% endif %}
+            {% elif kind == 'unban' and h.detail %}<span class="muted small">{{ h.detail }}</span>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted small">{{ _("It was never blocked or allowed") }}</p>{% endif %}
+    </section>
+  </div>
+</div>

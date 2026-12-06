@@ -214,6 +214,27 @@ class LoginThrottle:
                 self._prune(k, now)
                 self._fails.setdefault(k, []).append(now)
 
+    def waiting(self) -> list[dict]:
+        """Las cuentas que ahora no pueden intentarlo (esperando tras unos fallos o bloqueadas), de cualquier
+        ``scope``: ``{"username", "seconds", "blocked"}``, la que más falta primero (*Seguridad → Bloqueos → Ahora*)."""
+        now = time.monotonic()
+        found: dict[str, dict] = {}
+        with self._lock:
+            for key in list(self._fails):
+                head, sep, name = key.partition("user:")
+                if not sep or (head and not head.endswith(":")) or "ip:" in head:
+                    continue
+                fails = self._prune(key, now)
+                if not fails:
+                    continue
+                blocked = len(fails) >= self.account_failures
+                until = (fails[-self.account_failures] + self.lockout if blocked
+                         else fails[-1] + self.account_delay(len(fails)))
+                left = math.ceil(until - now)
+                if left > 0 and left > found.get(name, {}).get("seconds", 0):
+                    found[name] = {"username": name, "seconds": left, "blocked": blocked}
+        return sorted(found.values(), key=lambda w: -w["seconds"])
+
     def success(self, ip: str, username: str, scope: str = "") -> None:
         with self._lock:
             self._fails.pop(self._keys(ip, username, scope)[-1], None)

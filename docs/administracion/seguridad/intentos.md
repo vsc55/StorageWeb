@@ -1,8 +1,45 @@
 # Intentos fallidos y bloqueo de IPs
 
+Todo está en *Seguridad → Bloqueos*. Arriba, una banda dice si el bloqueo automático está encendido (verde) o apagado
+(naranja), cuántas direcciones hay bloqueadas, cuántos intentos fallidos hubo en 24 horas y cuántas cuentas está
+frenando el servidor ahora. Debajo, cinco pestañas:
+
+- **Ahora**, solo datos, de las últimas 24 horas, 7 días o 30 días (se elige arriba y se recuerda): las cifras; los
+  intentos fallidos en columnas apiladas **por tipo** (contraseña, unidad de red, código de dos pasos, contraseña de un
+  enlace, formulario rechazado), con una raya roja donde se bloqueó una dirección; las **cuentas más intentadas** (con
+  qué nombres se intentó entrar: uno que no existe dice *no existe*, alguien está probando nombres); las direcciones
+  con más intentos (bloqueadas o permitidas) y **de dónde vienen** (internet, redes privadas, permitidas, este equipo);
+  y las cuentas que el servidor está frenando y cuánto les queda. Sale de la auditoría y, las cuentas frenadas, de la
+  memoria del servidor (al reiniciar se olvidan).
+- **Bloqueadas** y **Permitidas**: las listas, con [bloquear, permitir y quitar](#bloqueo-de-ips) al momento, sin
+  recargar la página. Un bloqueo **automático** queda *por revisar* (el punto de la pestaña y la cifra de *Ahora*) hasta
+  que pulsas **Revisado**: sigue bloqueado, pero deja de avisar, y la fila dice quién lo revisó y cuándo (queda en la auditoría como `ip_ban_reviewed`) (si la misma
+  dirección se vuelve a bloquear sola, vuelve a estar por revisar). Los que pones a mano nunca avisan: ya los conoces.
+  Para añadir una, la caja de arriba dice **mientras escribes** qué va a pasar: si tu dirección está dentro (entonces
+  no se puede bloquear), cuántas direcciones son (y si es una red enorme), si choca con las permitidas o ya está, y al
+  permitir, qué bloqueo deja sin efecto. Cada fila (y cada dirección de *Ahora*) tiene un botón con sus
+  **estadísticas** de los últimos 30 días: intentos fallidos por día y tipo, si alguien entró desde ella, con qué
+  nombres, sus direcciones (si es una red) y su historia de bloqueos. Lo mismo para una **cuenta** (botón en las
+  cuentas de *Ahora* y en las de las estadísticas de una dirección): si existe (o «no existe»: alguien probando
+  nombres) y si el servidor la frena ahora, sus fallos por tipo con los días que quedó bloqueada, desde qué
+  direcciones y de dónde vienen, y su historial de seguridad (bloqueos, cambios de contraseña, verificación en dos
+  pasos, passkeys, si se desactivó…). Las dos ventanas tienen periodo (30 días, 6 meses, 1 año o todo); al pasar por
+  encima de una cuenta en la de una dirección, el gráfico resalta sus fallos.
+- **Reglas**: lo de abajo, con la barra de guardar. Encima de los campos, una **escalera** dibuja con los valores que hay
+  escritos (también sin guardar) lo que le pasa a una cuenta fallo tras fallo, y debajo, lo de una dirección.
+- **Avisos**: por qué canales salen los avisos de esta página y los últimos que salieron (ver [más abajo](#bloqueo-de-ips)).
+
+![Seguridad → Bloqueos, pestaña Ahora: las cifras, los intentos por hora y las direcciones con más fallos](../../img/admin/bloqueos.webp)
+
+![Seguridad → Bloqueos, pestaña Bloqueadas: la caja de añadir avisando mientras se escribe, la lista y el desplegable Exportar](../../img/admin/bloqueos-bloqueadas.webp)
+
+![Las estadísticas de una dirección: cifras, fallos por día y tipo con los días bloqueada, con qué nombres y su historial de bloqueos](../../img/admin/bloqueos-estadisticas-ip.webp)
+
+![Las estadísticas de una cuenta: si existe, sus fallos, desde qué direcciones y su historial de seguridad](../../img/admin/bloqueos-estadisticas-cuenta.webp)
+
 ## Intentos fallidos
 
-*Seguridad → Reglas de bloqueo*, pestaña *Inicios de sesión fallidos*. Cuentan las contraseñas equivocadas, los códigos de la verificación en dos pasos y las contraseñas de los enlaces; la unidad de red lleva su propia cuenta (una unidad mal configurada que reintenta sola no bloquea la web).
+*Seguridad → Bloqueos*, pestaña *Reglas*, tarjeta *Inicios de sesión fallidos*. Cuentan las contraseñas equivocadas, los códigos de la verificación en dos pasos y las contraseñas de los enlaces; la unidad de red lleva su propia cuenta (una unidad mal configurada que reintenta sola no bloquea la web).
 
 - **Por IP** (`security.max_login_failures`, 5 de serie): con esos fallos desde una misma dirección, queda bloqueada `security.lockout_minutes` (15 de serie) para cualquier cuenta.
 - **Por cuenta** (`security.account_lockout_failures`, 20 de serie), desde cualquier IP: **no se bloquea a la primera**. Los primeros fallos no hacen esperar (`security.account_free_failures`, 2 de serie); desde el siguiente, cada uno obliga a esperar **el doble** que el anterior antes de poder intentarlo otra vez, empezando por 1 segundo, hasta la espera más larga (`security.account_max_wait_seconds`, 60 de serie), y al llegar al límite se bloquea `security.lockout_minutes`. Con los valores de serie:
@@ -20,11 +57,20 @@ El bloqueo está en memoria: un reinicio del servicio lo vacía. Si ves a todo e
 
 ## Bloqueo de IPs
 
-*Seguridad → Reglas de bloqueo* e *IPs bloqueadas*:
+*Seguridad → Bloqueos*: las reglas, en la pestaña *Reglas* (tarjeta *Bloqueo automático de IPs*); las listas, en *Bloqueadas* y *Permitidas*; a quién llegan los avisos, en *Avisos*:
 
 - **Automático:** con `security.ipban_threshold` infracciones (contraseña errónea, CSRF no válido, token de API no válido) en `ipban_window_minutes`, la IP queda bloqueada `ipban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1. Una IPv4 que llega como IPv6 (`::ffff:203.0.113.7`, un servidor que escucha en `::` con doble pila) cuenta como su IPv4: los bloqueos, la lista blanca, las redes permitidas y la auditoría la ven igual.
-- **Manual:** bloquea una IP o una red CIDR, con duración. No puedes bloquear la dirección que estás usando.
-- **Lista blanca:** redes que nunca se bloquean (la oficina, la VPN).
+- **Manual:** bloquea una IP o una red CIDR, con duración. No puedes bloquear la dirección que estás usando. Se pueden poner varias de una vez, separadas por comas, espacios o líneas (lo mismo en las permitidas); las que no valen se dicen y el resto se añaden. El reloj de cada fila cambia **cuánto dura** un bloqueo, contando desde ahora (1 hora, 1 día, 1 semana o siempre); queda en la auditoría como `ip_ban_changed`.
+- **Desbloquear** pide el motivo (queda en la auditoría y en el historial de la dirección) y deja añadirla a la vez a las permitidas, con su nota, para que no se vuelva a bloquear.
+- **Lista blanca:** redes que nunca se bloquean (la oficina, la VPN). Si tu dirección no está, la pestaña *Permitidas* lo avisa y la añade de un clic (*Añadirla*, con la nota «Mi dirección»). Las dos listas se descargan (el desplegable *Exportar*, a la derecha de la paginación: CSV o JSON).
+- **Reincidentes** (`security.ipban_escalate`, encendido de serie): cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: el de `ipban_minutes`, luego 1 día, 1 semana y para siempre. El motivo dice «reincidente» y el detalle de la auditoría lleva `:repeat<n>`.
+- **Muchos nombres que no existen** (`ipban_names_threshold`, 10, en `ipban_names_window_minutes`, 60): una dirección que prueba tantos nombres de cuenta distintos que no existen queda bloqueada (`auto:names:<n>`). Solo cuentan los nombres que no existen: quien prueba cuentas reales sigue las reglas de arriba. 0 = no se mira.
+- **Nombres trampa** (`ipban_trap_names`: admin, root, test, oracle…): si ninguna cuenta se llama así, la dirección que lo prueba queda bloqueada en el acto (`auto:trap:<nombre>`). Si una cuenta real tiene ese nombre, deja de ser trampa.
+- **Direcciones compartidas** (`ipban_shared_accounts`, 3): una dirección desde la que entraron bien al menos tantas personas distintas en 7 días (una oficina o una VPN que sale a internet con una sola IP, con decenas o cientos de personas detrás) es **compartida**: ni los reincidentes, ni los nombres, ni las trampas se le aplican —un nombre trampa cuenta como una infracción más—, para que un error de unos pocos no deje fuera a todos. Solo le llega el bloqueo automático normal. En *Ahora* lleva la etiqueta «compartida · N personas». 0 = ninguna es compartida. La lista de permitidas manda siempre sobre todo esto.
+- **Un proxy que no es de confianza:** si casi todos los fallos (el 80 %, con al menos 20) vienen de una sola dirección de la red local, la banda lo avisa: probablemente es un proxy inverso que StorageWeb no reconoce, ve su dirección en lugar de la de cada persona y bloquearla dejaría fuera a todo el mundo. Revisa *Sistema → Red y HTTPS* (los proxies de confianza).
+- **Avisos:** la pestaña *Avisos* es de solo lectura (los canales se eligen en [Notificaciones](../sistema/notificaciones.md), con el botón *Cambiar en Notificaciones*). *Por dónde llegan*: el aviso de una IP bloqueada (`ip_banned`) y el de una entrada bloqueada (`account_locked`) con sus canales (tachado, un canal apagado que no envía nada); cada aviso lleva a su fila de *Notificaciones*. Tres cifras: avisos enviados en 7 días (de cuántos sucesos), fallidos (el último, con su canal) y cuándo salió el último. Y *Lo que salió*, en línea de tiempo: un suceso por línea (qué dirección o cuenta, por qué: automático —cuántas faltas, el nombre trampa, reincidente— o a mano) con cómo salió por cada canal (enviado, falló, en espera). Si no le llegan a ningún canal encendido, la pestaña lleva el punto naranja. Al pie de *Reglas*, los enlaces a lo que vive en otras páginas: la tarea de mantenimiento que quita los bloqueos caducados, la retención de la auditoría (de ella depende hasta dónde llega el historial) y los proxies de confianza.
 - **Rescate** si te bloqueas: `sudo storageweb-admin ip-unban --all` (o `ip-unban <ip>`); `ip-list` muestra las reglas.
 
-![Seguridad → IPs bloqueadas: una red bloqueada y la lista blanca de la oficina](../../img/admin/ips.webp)
+![Seguridad → Bloqueos, pestaña Reglas: la escalera de una cuenta con los valores de serie y el bloqueo automático](../../img/admin/bloqueos-reglas.webp)
+
+![Seguridad → Bloqueos, pestaña Avisos: por dónde llegan, las tres cifras y lo que salió, un suceso por línea](../../img/admin/bloqueos-avisos.webp)

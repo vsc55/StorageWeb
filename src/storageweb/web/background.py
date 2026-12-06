@@ -9,7 +9,7 @@ from flask import current_app, url_for
 
 from .. import audit_levels, i18n, siem
 from ..clock import now_iso, zone_of
-from ..core import maintenance, notify, quota
+from ..core import ipban, maintenance, notify, quota
 from ..core.notify import delivery
 from ..db import connect
 
@@ -27,6 +27,7 @@ def apply_process_settings() -> None:
         siem.configure(settings()["audit"])
         audit_levels.configure(settings()["audit"]["min_level"])
         notify.configure(settings())
+        ipban.configure(settings())     # reincidentes, probar nombres y nombres trampa (core/ipban)
         quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
         # Los saltos y los proxies de confianza (Red y HTTPS): valen sin reiniciar, desde la petición siguiente
         fix = current_app.extensions.get("storageweb.proxy_fix")

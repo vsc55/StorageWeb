@@ -4,8 +4,12 @@
    tiene que llevar (los demás se pierden al cambiarlo, como al filtrar); ``tools_id``: arriba, el hueco donde
    tables.js pone Columnas y Recargar (data-tools de la tabla). Va dentro de las regiones data-soft (softnav.js).
    ``route``: los parámetros de la ruta de ``endpoint`` (p. ej. ``{'name': 'integrity'}`` de una página de ajustes);
-   ``parts``: sus enlaces cambian solo esas partes de la página (data-soft-parts, softnav.js), no la página entera. #}
-{% macro pager(where, endpoint, page, pages, total, size, sizes, keep={}, tools_id=None, route={}, parts=None) %}
+   ``parts``: sus enlaces cambian solo esas partes de la página (data-soft-parts, softnav.js), no la página entera.
+   ``arg``/``size_arg``: los nombres de la página y de «Por página» en la dirección (dos listas en la misma página,
+   como Seguridad → Bloqueos; ``forms.page_of``/``per_page`` con los mismos). Con ``{% call %}``, lo de dentro (los
+   botones de la lista, p. ej. Exportar CSV) va en la misma línea, a la derecha del todo. #}
+{% macro pager(where, endpoint, page, pages, total, size, sizes, keep={}, tools_id=None, route={}, parts=None,
+               arg='page', size_arg='per_page') %}
 {% set args = dict(request.args.to_dict(), **route) %}
 {% set soft %}{% if parts %} data-soft-parts="{{ parts }}"{% endif %}{% endset %}
 <nav class="pager pager-{{ where }}" aria-label="{{ _('Pages') }}">
@@ -14,7 +18,7 @@
     <form method="get" class="inline small" action="{{ url_for(endpoint, **route) }}"{{ soft }}>
       {% for name, value in keep.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
       <label class="inline">{{ _("Per page") }}
-        <select name="per_page" class="js-autosubmit" aria-label="{{ _('Per page') }}">
+        <select name="{{ size_arg }}" class="js-autosubmit" aria-label="{{ _('Per page') }}">
           {% for n in sizes %}<option value="{{ n }}" {% if n == size %}selected{% endif %}>{{ n }}</option>{% endfor %}
         </select></label>
       <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button></noscript>
@@ -22,16 +26,16 @@
     <span class="inline pager-pages" id="pager-{{ where }}-pages" data-reload-part>
     {% if pages > 1 %}
     {% if page > 1 %}
-    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, page=1)) }}"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</a>
-    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, page=page - 1)) }}" rel="prev"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
+    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, **{arg: 1})) }}"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</a>
+    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, **{arg: page - 1})) }}" rel="prev"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</a>
     {% else %}
     <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("First") }}</button>
     <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous") }}</button>
     {% endif %}
     <span class="small muted">{{ _("Page %(page)s of %(pages)s", page=page, pages=pages) }}</span>
     {% if page < pages %}
-    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, page=page + 1)) }}" rel="next"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>
-    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, page=pages)) }}"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</a>
+    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, **{arg: page + 1})) }}" rel="next"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</a>
+    <a class="btn btn-small" href="{{ url_for(endpoint, **dict(args, **{arg: pages})) }}"{{ soft }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</a>
     {% else %}
     <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next") }}</button>
     <button class="btn btn-small" type="button" disabled><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("Last") }}</button>
@@ -39,6 +43,7 @@
     {% endif %}
     </span>
     {% if tools_id and where == 'top' %}<span id="{{ tools_id }}" class="table-tools-slot"></span>{% endif %}
+    {% if caller is defined %}{{ caller() }}{% endif %}
   </span>
 </nav>
 {% endmacro %}

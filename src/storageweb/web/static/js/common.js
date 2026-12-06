@@ -28,7 +28,9 @@
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
       // is-danger: la raya roja de arriba (también en los avisos de error, ``opts.error``, que no destruyen nada)
-      dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.wide ? " is-wide" : "");
+      // is-warn: la raya en naranja (lo que no destruye nada pero conviene pensarlo, como desbloquear una dirección)
+      dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.warn ? " is-warn" : "") +
+        (opts.wide ? " is-wide" : "") + (opts.large ? " is-large" : "");
       dialog.setAttribute("role", opts.cancel === false ? "alertdialog" : "dialog");
       var form = document.createElement("form");
       form.method = "dialog";
@@ -103,7 +105,7 @@
     tMissing: function () { return Object.keys(MISSING); },   // los textos de SW.t sin traducción
     t: t,
     confirm: function (message, opts) {
-      return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger,
+      return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger, warn: opts && opts.warn,
                      content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra });
     },
     prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
@@ -111,9 +113,11 @@
     // Algo que no salió (error de red, no se pudo subir…): el mismo modal con la raya roja de los avisos de peligro
     error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true }); },
     // Un modal solo para mirar: ``title`` arriba, el elemento ``content`` debajo y un botón de cerrar (``opts.ok``:
-    // otro texto para él). Para cerrarlo desde fuera: ``content.closest("dialog").close()``
+    // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos). Para cerrarlo desde fuera:
+    // ``content.closest("dialog").close()``
     show: function (title, content, opts) {
-      return modal({ message: title, content: content, cancel: false, ok: (opts && opts.ok) || t("Close"), wide: true });
+      return modal({ message: title, content: content, cancel: false, ok: (opts && opts.ok) || t("Close"), wide: true,
+                     large: opts && opts.large });
     }
   };
 
@@ -525,6 +529,17 @@
   window.SW.component("[data-percent]", function (bar) {
     var p = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-percent")) || 0));
     bar.style.width = p + "%";
+  }, { global: true });
+  // Partes en proporción (la barra de Estado de la seguridad, las columnas apiladas de Bloqueos → Ahora): cuánto le toca a
+  // cada una viene en data-grow (flex-grow; la CSP no deja «style=» en el HTML)
+  window.SW.component("[data-grow]", function (part) {
+    part.style.flexGrow = String(Math.max(0, parseInt(part.getAttribute("data-grow"), 10) || 0));
+  }, { global: true });
+  // Columnas de los gráficos pequeños (Vulnerabilidades → Estado, Bloqueos → Ahora): la altura en % viene en data-h;
+  // con algo, al menos 3 % para que se vea; .is-zero / .is-gap, nada
+  window.SW.component("[data-h]", function (bar) {
+    var h = Math.max(0, Math.min(100, parseFloat(bar.getAttribute("data-h")) || 0));
+    bar.style.height = (bar.classList.contains("is-zero") || bar.classList.contains("is-gap") ? 0 : Math.max(h, 3)) + "%";
   }, { global: true });
   // Desplegables que envían su formulario al cambiar (p. ej. registros por página)
   window.SW.component("select.js-autosubmit", function (s) {

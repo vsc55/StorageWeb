@@ -681,6 +681,40 @@ FIELDS: dict[str, Field] = {
         label=_l("Block for (minutes)"),
         page="security",
         words="ip bloqueo duración"),
+    "security.ipban_escalate": Field(
+        doc=("Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: la "
+             "duración de serie, luego 1 día, 1 semana y para siempre. Nunca con una dirección compartida "
+             "(`security.ipban_shared_accounts`): una oficina detrás de una sola dirección no acaba bloqueada para "
+             "siempre por los despistes de unos pocos."),
+        label=_l("Longer blocks for repeat offenders"),
+        page="security",
+        words="reincidentes repetidores escalado bloqueo más largo"),
+    "security.ipban_names_threshold": Field(
+        doc=("Probar muchos nombres: con tantos nombres **que no existen** desde una misma dirección en "
+             "`security.ipban_names_window_minutes`, se bloquea (adivinar cuentas, o probar una contraseña en "
+             "muchas). Solo cuentan los que no existen, y nunca con una dirección compartida. `0` = no."),
+        label=_l("Different names that do not exist"),
+        page="security",
+        words="nombres distintos adivinar cuentas spraying"),
+    "security.ipban_names_window_minutes": Field(
+        doc="La ventana, en minutos, de `security.ipban_names_threshold`.",
+        label=_l("In (minutes)"),
+        page="security",
+        words="nombres ventana minutos"),
+    "security.ipban_trap_names": Field(
+        doc=("Nombres trampa: nombres que nadie usa aquí (`admin`, `root`, `test`…). Si no existe una cuenta con "
+             "ese nombre, la dirección que lo intente queda bloqueada al momento; desde una dirección compartida, "
+             "cuenta como una falta más. Uno por línea, sin distinguir mayúsculas."),
+        label=_l("Trap names"),
+        page="security",
+        words="nombres trampa admin root honeypot"),
+    "security.ipban_shared_accounts": Field(
+        doc=("Una dirección desde la que entraron bien al menos tantas personas distintas en los últimos 7 días es "
+             "compartida (una oficina, una VPN): no se le aplican los reincidentes, probar muchos nombres ni los "
+             "nombres trampa, solo el bloqueo normal. `0` = ninguna es compartida."),
+        label=_l("A shared address: people who signed in from it (7 days)"),
+        page="security",
+        words="compartida oficina vpn nat falsos positivos"),
     "security.api_tokens": Field(
         doc="Permitir tokens de API personales (`Authorization: Bearer sw_…`) para scripts.",
         label=_l("Allow personal API tokens"),

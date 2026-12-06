@@ -15,7 +15,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_list_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
-| Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → IPs bloqueadas* |
+| Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
 | Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_retention_days` no es 0 | *Seguridad → Auditoría* |
 | Copia automática | Hace una copia de seguridad y la envía fuera del servidor si está configurado (cuántas se guardan y dónde, en su página) | nunca | | [*Sistema → Copias de seguridad*](copias.md) |
 | Vulnerabilidades | Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas (sale a internet) | cada día | | *Seguridad → Vulnerabilidades* |

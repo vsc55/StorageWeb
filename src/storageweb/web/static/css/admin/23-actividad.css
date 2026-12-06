@@ -24,10 +24,6 @@
 .act-search { flex: 1 1 220px; position: relative; display: flex; align-items: center; margin: 0; }
 .act-search > .icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
 .act-search > input { width: 100%; padding-left: 36px; }
-.act-export-menu { padding: 6px; gap: 2px; }
-.act-export-menu a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; color: var(--fg); }
-.act-export-menu a:hover { background: var(--bg-hover); text-decoration: none; }
-.act-export-menu p { margin: 4px 10px 2px; }
 
 /* Cada entrada: el icono redondo del color de su tipo y la frase, que abre el detalle */
 .act-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;

@@ -42,7 +42,7 @@
   {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
                href=url_for('admin.audit_log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
-               href=url_for('settings.section', name='ips'), icon='ban') }}
+               href=url_for('settings.section', name='security') ~ '#ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
                href=url_for('settings.section', name='sessions'), icon='monitor') }}
   {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and network drives"), href=url_for('settings.section', name='sessions'), icon='key') }}
@@ -105,4 +105,3 @@
   </section>
 </div>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/security-status.js') }}"></script>{% endblock %}

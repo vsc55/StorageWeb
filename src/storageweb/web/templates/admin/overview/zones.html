@@ -84,7 +84,7 @@
         <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest %}{{ _("latest: %(date)s", date=backups.newest.created|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
       <a class="ov-action" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>
         <span><strong>{{ _("Restore something deleted") }}</strong><small>{{ ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty") }}</small></span></a>
-      <a class="ov-action" href="{{ url_for('settings.section', name='ips') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
+      <a class="ov-action" href="{{ url_for('settings.section', name='security') ~ '#ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>
         <span><strong>{{ _("Block an IP address") }}</strong><small>{{ ngettext("%(num)s blocked", "%(num)s blocked", tiles.bans.value) }}</small></span></a>
       {% if explorer %}
       <a class="ov-action" href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>

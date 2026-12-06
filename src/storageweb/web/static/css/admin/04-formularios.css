@@ -30,6 +30,7 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 
 /* Diálogo de Restablecer una lista (admin/forms.js listDiff): cifras, lo que se quita y lo que se añade */
 .sw-modal.is-wide { width: min(600px, calc(100vw - 32px)); }
+.sw-modal.is-large { width: min(960px, calc(100vw - 32px)); }   /* SW.show(…, {large}): cifras y gráficos */
 .sw-modal { max-height: calc(100vh - 32px); }
 .sw-modal-title { font-size: 17px; font-weight: 600; }
 .password-modal-form { padding: 20px 22px 18px; margin: 0; }

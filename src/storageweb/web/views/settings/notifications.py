@@ -55,6 +55,14 @@ FLOW_WRITES = {
 }
 
 
+def history_labels() -> dict:
+    """Lo que necesita una fila del historial (``admin/settings/_notify_history.html``): los nombres de los avisos
+    (los personales, «sus», no «tus»), de los canales, de los estados y de por qué no se envió."""
+    return {"notify_event_labels": {e.key: e.admin_label for e in (*ADMIN, *PERSONAL)},
+            "notify_channel_labels": CHANNEL_LABELS, "notify_state_labels": STATE_LABELS,
+            "notify_skip_labels": SKIP_LABELS}
+
+
 def parse() -> dict:
     """Los campos de la página (solo los suyos). Los secretos vacíos conservan el que hay (``RuntimeSettings.save``)."""
     matrix = {}
@@ -149,7 +157,6 @@ def context(cfg: dict) -> dict:
         rows = [e for e in ADMIN if e.group == key]
         if rows:
             groups.append({"key": key, "label": label, "events": rows})
-    labels = {e.key: e.admin_label for e in (*ADMIN, *PERSONAL)}   # los personales, «sus», no «tus»
     return {
         "notify_groups": groups, "notify_wanted": wanted, "notify_personal": PERSONAL,
         "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.CHANNELS],
@@ -164,7 +171,7 @@ def context(cfg: dict) -> dict:
                               "webhook_url": bool(saved["webhook"]["url"]),
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
-        "notify_history": notify.history(get_db(), HISTORY_ROWS), "notify_event_labels": labels,
+        "notify_history": notify.history(get_db(), HISTORY_ROWS),
         "notify_counts": notify.counts(get_db(), iso_ago(days=7)),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_off"])],
@@ -173,7 +180,7 @@ def context(cfg: dict) -> dict:
         "notify_people": notify.people(get_db(), settings()),
         "notify_personal_channels": personal_channels(settings()),
         "notify_personal_counts": notify.counts(get_db(), iso_ago(days=7), audience="user"),
-        "notify_state_labels": STATE_LABELS, "notify_channel_labels": CHANNEL_LABELS, "notify_skip_labels": SKIP_LABELS,
+        **history_labels(),
         "m365_account": m365.account(get_db()), **_m365_card(saved["email"]),
         "m365_app_name": default_app_name(), "m365_months": saved["email"]["graph_secret_months"],
         "telegram_found": session.pop("telegram_chats", None), "telegram_kinds": telegram.KINDS,

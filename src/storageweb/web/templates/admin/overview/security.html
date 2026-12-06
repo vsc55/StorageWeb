@@ -34,7 +34,7 @@
       <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}{% if tiles.bans.automatic %} · {{ ngettext("%(num)s automatic", "%(num)s automatic", tiles.bans.automatic) }}{% endif %}</dd>
       <dt>{{ _("Open sessions") }}</dt><dd>{{ tiles.sessions.value }}{% if tiles.sessions.admins %} · {{ ngettext("%(num)s of an administrator", "%(num)s of administrators", tiles.sessions.admins) }}{% endif %}</dd>
     </dl>
-    <a class="small" href="{{ url_for('settings.section', name='ips') }}">{{ _("Blocked IPs") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', name='security') ~ '#ip-rules' }}">{{ _("Blocked IPs") }} →</a>
   </section>
 </div>
 

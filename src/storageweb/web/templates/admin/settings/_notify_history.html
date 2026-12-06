@@ -1,0 +1,13 @@
+{# Una fila del historial de notificaciones: Sistema → Notificaciones (pestaña Historial) y Seguridad → Bloqueos
+   (pestaña Avisos). Necesita del contexto notify_event_labels, notify_channel_labels, notify_state_labels y
+   notify_skip_labels (web/views/settings/notifications.history_labels) #}
+{% macro history_row(row) -%}
+<tr>
+  <td class="nowrap">{{ row.created_at|datetime }}</td>
+  <td>{{ notify_event_labels.get(row.event, row.event) }}{% if row.payload.get('event') %}<br><small class="muted mono">{{ row.payload.event.action }}{% if row.payload.event.target %} · {{ row.payload.event.target }}{% endif %}</small>{% elif row.payload.get('title') %}<br><small class="muted">{{ row.payload.title }}</small>{% endif %}</td>
+  <td>{{ notify_channel_labels.get(row.channel, row.channel) }}{% if row.channel != 'teams' %}<br><small class="muted">{% if row.audience == 'user' %}{{ row.username or '—' }}{% else %}{{ row.recipient or _("the recipients of the channel") }}{% endif %}</small>{% endif %}</td>
+  <td><span class="pill{% if row.state == 'sent' %} tone-ok{% elif row.state == 'failed' %} tone-bad{% elif row.error %} tone-warn{% endif %}">{{ notify_state_labels[row.state] }}</span>
+    {% if row.tries > 1 %}<small class="muted">{{ ngettext("%(num)s try", "%(num)s tries", row.tries) }}</small>{% endif %}
+    {% if row.error %}<br><small class="muted">{{ notify_skip_labels.get(row.error, row.error) }}{% if row.state == 'pending' and row.next_try %} · {{ _("Next try: %(when)s", when=row.next_try|datetime) }}{% endif %}</small>{% endif %}</td>
+</tr>
+{%- endmacro %}

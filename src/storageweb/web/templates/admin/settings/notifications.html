@@ -1,5 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, check_list, secret_months_input with context %}
+{% from "admin/settings/_notify_history.html" import history_row with context %}
 {% from "_ui.html" import empty_state, who with context %}
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
 {% block section %}
@@ -390,7 +391,7 @@
       <summary>{{ _("What it receives") }}</summary>
       <pre class="mono notify-sample">{"kind": "notification", "app": "StorageWeb", "url": "https://files.example.com", "sent_at": "…", "more": 0,
  "items": [{"event": "ip_banned", "level": "danger", "title": "…", "text": "", "at": "…",
-            "link": "https://files.example.com/admin/settings/ips",
+            "link": "https://files.example.com/admin/settings/security",
             "facts": [{"name": "…", "value": "…"}],
             "data": {"action": "ip_banned", "target": "203.0.113.7", "user": null, "ip": "203.0.113.7", "detail": "auto:login_failed:20"}}]}</pre>
     </details>
@@ -425,7 +426,7 @@
             <button type="button" class="segment" data-nev-all="off"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minus"></use></svg>{{ _("None of these") }}</button></span>{% endif %}</p>
         {% for ev in group.events %}
         {% set mine = notify_wanted[ev.key] %}
-        <div class="nev-row" data-event="{{ ev.key }}" data-default="{{ 'all' if ev.default else 'none' }}">
+        <div class="nev-row" id="nev-{{ ev.key }}" data-event="{{ ev.key }}" data-default="{{ 'all' if ev.default else 'none' }}">
           <span class="nev-text"><span class="nev-title">{{ ev.label }}</span>
             {% if ev.hint %}<small class="muted">{{ ev.hint }}</small>{% endif %}
             <span class="nev-warn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span></span></span></span>
@@ -529,14 +530,7 @@
       <thead><tr><th data-sort="date">{{ _("When") }}</th><th>{{ _("Notification") }}</th><th>{{ _("Sent to") }}</th><th>{{ _("State") }}</th></tr></thead>
       <tbody>
       {% for row in notify_history %}
-        <tr>
-          <td class="nowrap">{{ row.created_at|datetime }}</td>
-          <td>{{ notify_event_labels.get(row.event, row.event) }}{% if row.payload.get('event') %}<br><small class="muted mono">{{ row.payload.event.action }}{% if row.payload.event.target %} · {{ row.payload.event.target }}{% endif %}</small>{% elif row.payload.get('title') %}<br><small class="muted">{{ row.payload.title }}</small>{% endif %}</td>
-          <td>{{ notify_channel_labels.get(row.channel, row.channel) }}{% if row.channel != 'teams' %}<br><small class="muted">{% if row.audience == 'user' %}{{ row.username or '—' }}{% else %}{{ row.recipient or _("the recipients of the channel") }}{% endif %}</small>{% endif %}</td>
-          <td><span class="pill{% if row.state == 'sent' %} tone-ok{% elif row.state == 'failed' %} tone-bad{% elif row.error %} tone-warn{% endif %}">{{ notify_state_labels[row.state] }}</span>
-            {% if row.tries > 1 %}<small class="muted">{{ ngettext("%(num)s try", "%(num)s tries", row.tries) }}</small>{% endif %}
-            {% if row.error %}<br><small class="muted">{{ notify_skip_labels.get(row.error, row.error) }}{% if row.state == 'pending' and row.next_try %} · {{ _("Next try: %(when)s", when=row.next_try|datetime) }}{% endif %}</small>{% endif %}</td>
-        </tr>
+        {{ history_row(row) }}
       {% else %}
         <tr class="row-empty"><td colspan="4">{{ empty_state('list', _("Nothing sent yet"), _("Turn on a channel and send a test notification."), compact=True) }}</td></tr>
       {% endfor %}
