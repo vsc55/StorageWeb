@@ -20,9 +20,6 @@
         </a></li>
         {% endfor %}
       </ul>
-      {% if nav_zone.hint %}<p class="muted small zone-hint">{{ nav_zone.hint }}</p>{% endif %}
-      {% set help = nav_page and help_url(nav_page.key) %}
-      {% if help %}<a class="zone-help small" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _('Help: %(page)s', page=nav_page.label) }}</a>{% endif %}
     </div>
   </nav>
   {% endif %}

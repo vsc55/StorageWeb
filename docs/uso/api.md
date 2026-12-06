@@ -563,7 +563,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
     Con él, quien lo tenga administra StorageWeb entero: crea administradores, abre carpetas, cambia la seguridad.
     Por eso están **apagados de serie**, y con estas protecciones:
 
-    - Solo los activa un administrador, en *Seguridad → API y unidad de red → API de administración*
+    - Solo los activa un administrador, en *Seguridad → Aplicaciones y API → API de administración*
       (`security.admin_tokens`); al apagarlo, los que existan dejan de valer para la administración al momento.
     - Solo los crea un administrador, en *Mi perfil → Tokens de API* con el alcance **Administración**, y si tiene
       verificación en dos pasos, la confirma (un código de su aplicación) al crearlo o rotarlo.

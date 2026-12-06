@@ -137,7 +137,12 @@ def _render(section: str):
                        new_token=session.pop("new_token", None),
                        SCOPE_LABELS=tokens.SCOPE_LABELS,
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
-                               if k != "admin" or (is_admin(user) and cfg["security"]["admin_tokens"])},
+                               if k in tokens.scopes_for(cfg["security"]["api_token_max_scope"])
+                               or (k == "admin" and is_admin(user) and cfg["security"]["admin_tokens"])},
+                       # Crear o rotar uno personal pide la verificación en dos pasos (security.api_token_mfa)
+                       personal_token_proof=cfg["security"]["api_token_mfa"] and mfa.enrolled(get_db(), user)
+                       and not mfa_views.proof_ok(user),
+                       tokens_per_user=cfg["security"]["api_tokens_per_user"],
                        admin_token_days=tokens.admin_max_days(cfg["security"]["api_token_max_days"]),
                        admin_token_proof=is_admin(user) and cfg["security"]["admin_tokens"]
                        and mfa.enrolled(get_db(), user) and not mfa_views.proof_ok(user),
@@ -570,10 +575,12 @@ def token_create():
             return redirect(back)
         # el plazo que se elige en el formulario es el de los demás: este dura como mucho ADMIN_MAX_DAYS
         days = tokens.clamp_days(days, tokens.admin_max_days(settings()["security"]["api_token_max_days"]))
+    elif settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
+        return redirect(back)
     try:
         plain, _token_id = tokens.create(get_db(), g.user, name=request.form.get("name", ""),
                                          scope=request.form.get("scope", "read"), days=days,
-                                         max_days=settings()["security"]["api_token_max_days"])
+                                         **tokens.policy(settings()))
     except tokens.TokenError as exc:
         flash(str(exc), "error")
     else:
@@ -587,8 +594,15 @@ def _admin_token_allowed(code_in_form: bool = True) -> bool:
     quien lo hace confirma antes su segundo paso, si lo tiene (una sesión abierta en un equipo ajeno no basta): con un
     código en el formulario (al crearlo) o confirmado hace poco en *Seguridad*."""
     if not settings()["security"]["admin_tokens"]:
-        flash(_("Administration tokens are turned off (Security → API and network drive)."), "error")
+        flash(_("Administration tokens are turned off (Security → Applications and API)."), "error")
         return False
+    return _token_proof_ok(code_in_form)
+
+
+def _token_proof_ok(code_in_form: bool = True) -> bool:
+    """Quien crea o rota un token y tiene la verificación en dos pasos la confirma antes: con un código en el
+    formulario o confirmada hace poco en *Seguridad* (los de administración siempre; los personales, con
+    ``security.api_token_mfa``)."""
     if not mfa.enrolled(get_db(), g.user):
         return True
     if code_in_form:
@@ -605,7 +619,11 @@ def token_rotate(token_id: int):
     """Rotar: un secreto nuevo para el mismo token (nombre, alcance y caducidad); el anterior deja de valer."""
     require_api_tokens()
     token = tokens.get(get_db(), token_id)
-    if token is not None and token["user_id"] == g.user["id"] and token["scope"] == "admin"             and not _admin_token_allowed(code_in_form=False):
+    mine = token is not None and token["user_id"] == g.user["id"]
+    if mine and token["scope"] == "admin" and not _admin_token_allowed(code_in_form=False):
+        return redirect(section_url("tokens"))
+    if (mine and token["scope"] != "admin" and settings()["security"]["api_token_mfa"]
+            and not _token_proof_ok(code_in_form=False)):
         return redirect(section_url("tokens"))
     try:
         plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get(get_db(), token_id),

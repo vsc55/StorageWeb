@@ -54,7 +54,8 @@ def test_zone_subnav_and_page_kind(admin):
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "Bloqueos" in html and "Direcciones bloqueadas" in html and "IPs bloqueadas" not in html
     # La cabecera solo dice «Solo lectura» (en las que solo enseñan); ni «al guardar» ni «al momento»
-    assert 'class="head-chip"' not in html and "Se aplica al guardar" not in html
+    head = html[html.index('class="page-card-title"'):html.index("</h1>", html.index('class="page-card-title"')) + 200]
+    assert 'class="head-chip"' not in head.split("</div>")[0] and "Se aplica al guardar" not in html
     # Una página por tema: los tokens y WebDAV no están entre las reglas de bloqueo, sino en la suya
     assert 'name="api_tokens"' not in html and 'name="webdav"' not in html
     html = client.get("/admin/settings/clients").get_data(as_text=True)

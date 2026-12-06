@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 21:21+0100\n"
+"POT-Creation-Date: 2026-12-06 22:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1092,7 +1092,7 @@ msgstr ""
 msgid "Web"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/posture.py
+#: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
@@ -1102,11 +1102,12 @@ msgstr ""
 msgid "Network drive"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/core/apps.py
+#: storageweb/web/templates/admin/settings/clients.html
 msgid "API"
 msgstr ""
 
-#: storageweb/core/activity.py
+#: storageweb/core/activity.py storageweb/core/apps.py
 msgid "VS Code"
 msgstr ""
 
@@ -1395,6 +1396,93 @@ msgstr[1] ""
 
 #: storageweb/core/alerts.py
 msgid "See which ones"
+msgstr ""
+
+#: storageweb/core/apps.py storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/home.html
+msgid "Visual Studio Code"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Windows Explorer"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "macOS Finder"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Linux file manager"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "A script (Python, PowerShell…)"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "A browser"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Another program"
+msgstr ""
+
+#: storageweb/core/apps.py storageweb/core/network.py
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Public address"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Not set: the «Open in VS Code» links and the passkeys use the address of each request."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "HTTPS"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Applications send their token in every request: only over HTTPS."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "This same computer: fine for trying it out."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Connections are encrypted."
+msgstr ""
+
+#: storageweb/core/apps.py storageweb/core/posture.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/profile.py
+msgid "API tokens"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Allowed."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Off: no application can connect."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "On: VS Code and the other programs use it."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Off: VS Code and the other programs cannot reach the files."
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "No answer."
+msgstr ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It answers, but not as a network drive (HTTP %(status)s): a proxy in between may be stopping it."
 msgstr ""
 
 #: storageweb/core/backup.py
@@ -2902,10 +2990,6 @@ msgid ""
 " can say who the user is."
 msgstr ""
 
-#: storageweb/core/network.py storageweb/web/templates/admin/settings/system.html
-msgid "Public address"
-msgstr ""
-
 #: storageweb/core/network.py
 #, python-format
 msgid ""
@@ -3515,14 +3599,6 @@ msgid ""
 "after each one), for %(minutes)s minutes; an address with %(offenses)s offenses is blocked."
 msgstr ""
 
-#: storageweb/core/posture.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/clients.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/profile.py
-msgid "API tokens"
-msgstr ""
-
 #: storageweb/core/posture.py
 msgid "Turned off."
 msgstr ""
@@ -3841,11 +3917,14 @@ msgstr ""
 
 #: storageweb/core/shares.py storageweb/core/tokens.py
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/matrix.html
+#: storageweb/web/templates/admin/settings/apps/_api.html
 msgid "Read and write"
 msgstr ""
 
 #: storageweb/core/locations/modes.py storageweb/core/shares.py storageweb/web/nav.py
 #: storageweb/web/templates/_dedupe_modal.html storageweb/web/templates/admin/locations/_status.html
+#: storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "Read only"
 msgstr ""
@@ -3980,6 +4059,17 @@ msgstr ""
 #: storageweb/core/tokens.py
 msgid "Only administrators can create administration tokens."
 msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Only read tokens can be created (set by the administrator)."
+msgstr ""
+
+#: storageweb/core/tokens.py
+#, python-format
+msgid "You already have %(num)s token, the most allowed: revoke one first."
+msgid_plural "You already have %(num)s tokens, the most allowed: revoke one first."
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/core/tokens.py
 #, python-format
@@ -5373,7 +5463,8 @@ msgid "Link"
 msgstr ""
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
-#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/connect.html
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 msgid "Expires"
@@ -5435,7 +5526,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: storageweb/core/notify/render.py
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/apps/_now.html
 msgid "Token"
 msgstr ""
 
@@ -6744,7 +6835,7 @@ msgstr ""
 msgid "The trash counts for the quota"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Replaced folders go to the trash"
 msgstr ""
 
@@ -6897,39 +6988,65 @@ msgstr ""
 msgid "A shared address: people who signed in from it (7 days)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
 msgid "Allow personal API tokens"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Network drive (WebDAV)"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/api_docs.html
+#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
 #: storageweb/web/templates/home.html
 msgid "API explorer"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
 msgid "Allow administration API tokens"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
 msgid "Networks allowed for administration tokens"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
 #: storageweb/web/views/settings/forms.py
 msgid "Longest API token lifetime (days)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
 #: storageweb/web/views/settings/forms.py
 msgid "Warn about tokens unused for (days)"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/clients.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "What personal tokens can ask for"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/views/settings/forms.py
+msgid "Tokens per person, at most"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Ask for the two-step verification to create one"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Connect from the browser"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Read only for everyone"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Networks it can be used from"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Also accept the account password in WebDAV"
 msgstr ""
 
@@ -7660,6 +7777,11 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "security.api_token_max_scope must be one of: %(values)s"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "security.api_token_max_days cannot be more than %(num)s"
 msgstr ""
 
@@ -8037,6 +8159,10 @@ msgstr ""
 
 #: storageweb/web/guards.py
 msgid "API tokens can only be used to list, download and upload files."
+msgstr ""
+
+#: storageweb/web/guards.py
+msgid "The network drive is not available from this address."
 msgstr ""
 
 #: storageweb/web/guards.py storageweb/web/js_messages.py
@@ -8831,6 +8957,8 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_file_about.html
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/mfa_codes.html
 #: storageweb/web/templates/share.html storageweb/web/views/settings/maintenance.py
@@ -9084,6 +9212,7 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "none"
 msgstr ""
@@ -9442,6 +9571,7 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/_links_at_activity.html
 #: storageweb/web/templates/_links_macros.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/search.html
 msgid "Change"
 msgstr ""
@@ -9829,10 +9959,6 @@ msgstr ""
 msgid "Who is signed in and which API tokens exist"
 msgstr ""
 
-#: storageweb/web/nav.py
-msgid "Who can sign in and the groups they belong to."
-msgstr ""
-
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/user_form.html
 msgid "Access"
@@ -9878,10 +10004,6 @@ msgstr ""
 msgid "Space of personal folders, blocking and measuring the usage"
 msgstr ""
 
-#: storageweb/web/nav.py
-msgid "Who sees each folder and how much fits in it. Groups are created in People → Groups."
-msgstr ""
-
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
 msgid "Security status"
 msgstr ""
@@ -9924,11 +10046,12 @@ msgid "Failed sign-ins, blocked addresses and the allow list"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
-msgid "API and network drive"
+#: storageweb/web/templates/admin/settings/trash.html
+msgid "Applications and API"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Personal API tokens and the WebDAV network drive"
+msgid "API tokens, the network drive (WebDAV) and connected applications such as VS Code"
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/audit.html
@@ -9941,10 +10064,6 @@ msgstr ""
 
 #: storageweb/web/nav.py
 msgid "Retention, levels and sending it to a SIEM"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "How users sign in and how the server defends itself."
 msgstr ""
 
 #: storageweb/web/nav.py storageweb/web/templates/admin/roles/_macros.html
@@ -10043,16 +10162,13 @@ msgstr ""
 msgid "Startup settings and where each value comes from"
 msgstr ""
 
-#: storageweb/web/nav.py
-msgid "The server itself: name, network, storage, files, backups and monitoring."
-msgstr ""
-
 #: storageweb/web/search.py storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
@@ -10069,7 +10185,8 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: storageweb/web/search.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/search.py storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Settings"
@@ -10424,7 +10541,7 @@ msgid "Between dates…"
 msgstr ""
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/search.html
+#: storageweb/web/templates/admin/settings/apps/_now.html storageweb/web/templates/search.html
 msgid "From"
 msgstr ""
 
@@ -10735,6 +10852,7 @@ msgid "with password"
 msgstr ""
 
 #: storageweb/web/templates/_link_filter.html storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/connect.html
 #: storageweb/web/templates/profile.html
 msgid "never"
@@ -10791,6 +10909,8 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
@@ -10827,6 +10947,7 @@ msgstr ""
 #: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_trash_macros.html
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "today"
 msgstr ""
@@ -10868,7 +10989,8 @@ msgstr ""
 msgid "expires %(left)s"
 msgstr ""
 
-#: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/_links_at_activity.html
+#: storageweb/web/templates/admin/settings/apps/_now.html storageweb/web/templates/link_activity.html
 msgid "never expires"
 msgstr ""
 
@@ -11822,6 +11944,7 @@ msgid ""
 " only if you started this from %(app)s."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/connect.html
 #: storageweb/web/templates/home.html storageweb/web/templates/profile.html
 msgid "Scope"
@@ -12198,7 +12321,7 @@ msgstr ""
 msgid "read only"
 msgstr ""
 
-#: storageweb/web/templates/home.html
+#: storageweb/web/templates/home.html storageweb/web/views/settings/apps.py
 msgid "read and write"
 msgstr ""
 
@@ -12319,10 +12442,6 @@ msgstr[1] ""
 
 #: storageweb/web/templates/home.html
 msgid "In the Windows Explorer, the Finder or Linux"
-msgstr ""
-
-#: storageweb/web/templates/home.html
-msgid "Visual Studio Code"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/home.html
@@ -12492,7 +12611,8 @@ msgstr ""
 msgid "created %(when)s"
 msgstr ""
 
-#: storageweb/web/templates/link_activity.html
+#: storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/templates/admin/settings/apps/_now.html storageweb/web/templates/link_activity.html
 #, python-format
 msgid "expires %(when)s"
 msgstr ""
@@ -12730,6 +12850,7 @@ msgstr ""
 msgid "Current password"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
@@ -12737,6 +12858,7 @@ msgid "On"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
@@ -12949,6 +13071,25 @@ msgstr ""
 #: storageweb/web/templates/profile.html
 msgid "only for administration"
 msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid ""
+"To create or rotate a token, write a code from your authenticator app (or a recovery code): set "
+"by the administrator."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+msgid ""
+"To create or rotate a token, confirm it is you with your passkey first in Security: set by the "
+"administrator."
+msgstr ""
+
+#: storageweb/web/templates/profile.html
+#, python-format
+msgid "You can have %(num)s valid token at the same time: set by the administrator."
+msgid_plural "You can have %(num)s valid tokens at the same time: set by the administrator."
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/profile.html
 #, python-format
@@ -14076,15 +14217,6 @@ msgid_plural "%(num)s settings are fixed in config.json or the environment: they
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/_layout.html storageweb/web/templates/admin/settings/_layout.html
-msgid "Open the documentation of this page in a new tab"
-msgstr ""
-
-#: storageweb/web/templates/admin/_layout.html
-#, python-format
-msgid "Help: %(page)s"
-msgstr ""
-
 #: storageweb/web/templates/admin/_page.html
 #, python-format
 msgid "Set by the environment variable %(name)s: it cannot be changed here."
@@ -14527,6 +14659,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/roles/_macros.html storageweb/web/templates/admin/roles/panel.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #, python-format
 msgid "%(num)s person"
 msgid_plural "%(num)s people"
@@ -14603,10 +14736,6 @@ msgstr ""
 msgid ""
 "On the disk of the server: absolute path or relative to the folder of config.json. In a storage "
 "location: folder inside it (empty = its root)."
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html
-msgid "Read only for everyone"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
@@ -14764,7 +14893,7 @@ msgstr ""
 msgid "It will be created on first use."
 msgstr ""
 
-#: storageweb/web/templates/admin/access/folders.html
+#: storageweb/web/templates/admin/access/folders.html storageweb/web/views/settings/apps.py
 msgid "read"
 msgstr ""
 
@@ -16014,6 +16143,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/security.html
 msgid "Now"
@@ -16163,9 +16293,12 @@ msgid "everybody"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_api.html
 #, python-format
 msgid "%(num)s valid"
-msgstr ""
+msgid_plural "%(num)s valid"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/overview/security.html
 msgid "Administration tokens"
@@ -17281,6 +17414,7 @@ msgid "Time to update"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #, python-format
 msgid "%(num)s days"
 msgstr ""
@@ -17609,6 +17743,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 msgid "See it in the reference"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_layout.html
+msgid "Open the documentation of this page in a new tab"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_layout.html
@@ -18807,57 +18945,18 @@ msgid "See the backups there"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"Users create them in their profile to list, download and upload files from scripts. Disabling "
-"this stops every existing token."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"0 = no limit. With a limit, tokens cannot be created without expiry or for longer, and the ones "
-"that already exist stop working when they reach it."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"The Overview warns about valid tokens nobody has used for that long: better revoke them. 0 = no "
-"warning."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"Every operation of the API with examples to copy and a button to try it against this server, at "
-"/api/v1/docs. Only for signed-in people, and what they try runs with their own permissions."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid "Administration API"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"With one, a program administers StorageWeb through the API: people, groups, roles, shared "
-"folders, sessions, IP blocks, the audit log, maintenance, backups and settings. Only "
-"administrators create them, they last at most 30 days and the Overview warns while one is valid."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"One address or network (CIDR) per line. Empty = from anywhere. From any other address the token "
-"is refused."
+msgid "The last test of the network drive failed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/clients.html
 #, python-format
-msgid ""
-"Users connect %(url)s as a network drive (Windows, macOS, Linux) or with rclone, with their user "
-"name and an API token as the password."
-msgstr ""
+msgid "%(num)s thing the applications need is missing"
+msgid_plural "%(num)s things the applications need are missing"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/clients.html
-msgid ""
-"Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to "
-"reading, and Entra ID users only have tokens."
+msgid "Applications"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entra.html
@@ -19547,8 +19646,17 @@ msgstr ""
 msgid "Prometheus sends it as «Authorization: Bearer …» (bearer_token). At least 16 characters."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
 #: storageweb/web/templates/admin/settings/monitoring.html
-msgid "Without the token. With neither a token nor networks, only from this server."
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Add an address or network…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/monitoring.html
+msgid ""
+"An address or a network (CIDR) and Enter to add it. Without the token. With neither a token nor "
+"networks, only from this server."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -19693,10 +19801,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid "when saving"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network.html
-msgid "Add an address or network…"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -20172,6 +20276,7 @@ msgstr ""
 msgid "Sign in with the account"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Disconnect"
 msgstr ""
@@ -21626,7 +21731,7 @@ msgid "Users create them in their profile. Revoking one stops it at once."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
-msgid "Allow or forbid tokens in Security → API and network drive"
+msgid "Allow or forbid tokens in Security → Applications and API"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -21879,6 +21984,7 @@ msgstr ""
 msgid "writable"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/apps/_band.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "missing"
 msgstr ""
@@ -22057,9 +22163,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid ""
-"Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) "
-"removes it with everything inside. On: it goes to the trash; off: it is deleted for good. "
-"Overwritten files never go to the trash."
+"What happens to a folder replaced through the network drive (it goes to the trash or not) is set "
+"in"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash.html
@@ -22203,6 +22308,439 @@ msgid ""
 "It goes out to the internet (pypi.org, registry.npmjs.org, api.osv.dev, through the system proxy "
 "if there is one), so it is only done when you press the button; nothing about this server is sent"
 " except the names and versions of the libraries."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Personal tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"Each person creates them in My profile → API tokens for their scripts, the network drive or VS "
+"Code."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Off, no token works: neither scripts, nor the network drive with a token, nor VS Code."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"With «Read only», nobody creates one that can upload, move or delete; an application that asks to"
+" write gets a read one. The ones that exist do not change."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"0 = no limit. With a limit, tokens cannot be created without expiry or for longer, and the ones "
+"that already exist stop working when they reach it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"The Overview warns about valid tokens nobody has used for that long: better revoke them. 0 = no "
+"warning."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"Valid at the same time, the ones of the connected applications included (administration ones "
+"apart). 0 = no limit."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"Whoever has it confirms it before creating or rotating a token, as for administration ones: a "
+"session left open on someone else's computer is not enough to take a token."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Administration API"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "A program administers StorageWeb: people, groups, shared folders, blocks, backups, settings…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"Only administrators create them, they last at most 30 days and the Overview warns while one is "
+"valid."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"An address or a network (CIDR) and Enter to add it. Empty = from anywhere. From any other address"
+" the token is refused."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid ""
+"Every operation with examples to copy and a button to try it, with the permissions of whoever "
+"tries it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+#, python-format
+msgid "Open %(path)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Only for signed-in people, at /api/v1/docs; the OpenAPI specification, at /api/v1/openapi.yaml."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_api.html
+msgid "For programs nobody watches, better a read token with a short expiry."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "The StorageWeb Sync extension: folders kept in sync and the files of the server inside the editor."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#, python-format
+msgid "Download the extension (%(version)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Download the extension"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid ""
+"The extension opens this web, the person signs in and goes back with a read and write token. Off,"
+" it connects with a token made by hand."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Sign in with the computer's account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid ""
+"Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, "
+"in the card of its method."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Computer"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "How it connected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Last use"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "(no name)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "computer's account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#, python-format
+msgid "Disconnect «%(name)s»? Its token stops working and the extension asks to sign in again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "No computer has VS Code connected."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "The guide for people"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "What they need"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "For applications to find this server and trust it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Other programs"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Ready to copy, with this address; the password is always a token."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Address for Cyberduck or WinSCP"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "WebDAV (HTTPS) connection; the user name and an API token as the password."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "The folders the token can enter; the rest of the API, in the explorer."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+msgid "API and network drive on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+msgid "API on, network drive off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+msgid "Network drive on, API tokens off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+msgid "API tokens and network drive off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+#, python-format
+msgid "%(num)s valid token"
+msgid_plural "%(num)s valid tokens"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+#, python-format
+msgid "%(num)s for administration"
+msgid_plural "%(num)s for administration"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+#, python-format
+msgid "%(num)s computer with VS Code"
+msgid_plural "%(num)s computers with VS Code"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+#, python-format
+msgid "%(num)s operation through the network drive in 24 h"
+msgid_plural "%(num)s operations through the network drive in 24 h"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/apps/_band.html
+msgid "the last test of the network drive failed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "How it is connected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "What people see in the guide; here, with the address of this server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Test the connection"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Address of the network drive"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "File Explorer → This PC → Map network drive."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Folder: the address above. Tick «Connect using different credentials»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "User: the user name. Password: an API token (My profile → API tokens)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Finder → Go → Connect to Server (⌘K)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Server address: the address above."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Registered user: the user name and an API token as the password."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Files → Other Locations → Connect to Server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Server address:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "The user name and an API token as the password."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "(an API token, with rclone obscure)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#, python-format
+msgid "Tested %(time)s ago: it answers%(https)s, %(ms)s ms."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ", over HTTPS"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#, python-format
+msgid "Tested %(time)s ago: %(error)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Not tested yet: «Test the connection» asks the address above as a client would."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Windows, macOS, Linux or rclone, with the user name and an API token as the password."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to "
+"reading, and Entra ID users only have tokens."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"Through the network drive things are seen and downloaded, but nothing changes (the web stays the "
+"same)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it "
+"only for the office or the VPN."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) "
+"removes it with everything inside. On: it goes to the trash; off: it is deleted for good. "
+"Overwritten files never go to the trash."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Valid tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#, python-format
+msgid "%(read)s read · %(write)s read and write"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "For administration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "none now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "turned off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Expiring in 30 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#, python-format
+msgid "the first one, %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#, python-format
+msgid "Unused for %(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Unused"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "no warning set"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "better revoked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "all in use"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#, python-format
+msgid "Use per day · %(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Operations by programs per day and way"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#, python-format
+msgid "%(num)s operation"
+msgid_plural "%(num)s operations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "What people connect with"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Nobody used a token this week."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid ""
+"By the program each token was used with last (only tokens: an account password on the network "
+"drive does not count)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Tokens used lately"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "All of them in People → Sessions and tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "With"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "No token has been used yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid ""
+"Only data: the tokens and the audit log (what the programs did; listing folders through the "
+"network drive is not recorded). Nothing here changes anything."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
@@ -23562,6 +24100,10 @@ msgstr ""
 msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or with a WebDAV client."
 msgstr ""
 
+#: storageweb/web/views/dav.py
+msgid "The network drive is read-only."
+msgstr ""
+
 #: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr ""
@@ -24104,7 +24646,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/views/profile.py
-msgid "Administration tokens are turned off (Security → API and network drive)."
+msgid "Administration tokens are turned off (Security → Applications and API)."
 msgstr ""
 
 #: storageweb/web/views/profile.py
@@ -24411,6 +24953,33 @@ msgstr ""
 #: storageweb/web/views/mfa/profile.py
 #, python-format
 msgid "Passkey «%(name)s» removed."
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+msgid "administration"
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+msgid "The network drive is off: turn it on and save first."
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+#, python-format
+msgid "The network drive answers (%(ms)s ms)."
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+#, python-format
+msgid "The network drive does not answer: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+#, python-format
+msgid "«%(name)s» disconnected: it asks to sign in again."
+msgstr ""
+
+#: storageweb/web/views/settings/apps.py
+msgid "Test the network drive"
 msgstr ""
 
 #: storageweb/web/views/settings/auth_forms.py
@@ -24833,7 +25402,9 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
-msgid "How scripts, apps and network drives reach the files: personal API tokens and WebDAV."
+msgid ""
+"How programs get in: API tokens, the administration API, the network drive (WebDAV) and connected"
+" applications such as Visual Studio Code."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py

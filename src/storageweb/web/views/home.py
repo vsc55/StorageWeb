@@ -22,7 +22,7 @@ from .finder import _place_token, history_view
 bp = Blueprint("home", __name__)
 
 
-def _extension() -> dict:
+def extension() -> dict:
     """El .vsix que se ofrece: su nombre y versión (sin construirlo: eso, al pedirlo) o, si no hay, la página de
     versiones de GitHub."""
     bundled = sorted(vsix.BUNDLED.glob(f"{vsix.NAME}-*.vsix")) if vsix.BUNDLED.is_dir() else []
@@ -68,7 +68,7 @@ def index():
     if "dev" in available or "connect" in available:
         security = cfg["security"]
         data["dev"] = dict(
-            home.vscode(conn, cfg, user, tokens=mine), extension=_extension(), vscode_link=vscode_link(),
+            home.vscode(conn, cfg, user, tokens=mine), extension=extension(), vscode_link=vscode_link(),
             new_token=session.pop("new_token", None), api_url=external_url("api_v1.roots"),
             scopes={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
             days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],

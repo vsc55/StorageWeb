@@ -15,10 +15,11 @@
       <small class="muted">{{ _("Prometheus sends it as «Authorization: Bearer …» (bearer_token). At least 16 characters.") }}</small>
       {{ field_error('metrics.token') }}</label>
     <label class="{{ err_class('metrics.allowed_networks') }}"><span class="label-row">{{ _("Networks allowed to read the metrics") }} {{ origin('metrics.allowed_networks') }}</span>
-      <input{{ lock('metrics.allowed_networks') }} type="text" name="metrics_allowed_networks" value="{{ mt.allowed_networks|join(', ') }}" placeholder="10.0.0.5, 192.168.10.0/24" class="mono">
-      <small class="muted">{{ _("Without the token. With neither a token nor networks, only from this server.") }}</small>
+      <input{{ lock('metrics.allowed_networks') }} type="text" name="metrics_allowed_networks" data-list="network" value="{{ mt.allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks allowed to read the metrics') }}">
+      <small class="muted">{{ _("An address or a network (CIDR) and Enter to add it. Without the token. With neither a token nor networks, only from this server.") }}</small>
       {{ field_error('metrics.allowed_networks') }}</label>
   </section>
   {{ save_bar() }}
 </form>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>{% endblock %}

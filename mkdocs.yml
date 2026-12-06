@@ -115,6 +115,7 @@ nav:
           - Contraseñas: administracion/seguridad/contrasenas.md
           - Verificación en dos pasos: administracion/seguridad/verificacion.md
           - Intentos fallidos y bloqueo de IPs: administracion/seguridad/intentos.md
+          - Aplicaciones y API: administracion/seguridad/aplicaciones.md
           - Secretos guardados: administracion/seguridad/secretos.md
           - Auditoría y SIEM: administracion/seguridad/auditoria.md
           - Vulnerabilidades: administracion/seguridad/vulnerabilidades.md

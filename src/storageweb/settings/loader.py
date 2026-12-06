@@ -791,6 +791,15 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     sec["api_tokens"] = bool(sec["api_tokens"])
     sec["webdav"] = bool(sec["webdav"])
     sec["webdav_passwords"] = bool(sec["webdav_passwords"])
+    sec["webdav_read_only"] = bool(sec.get("webdav_read_only"))
+    sec["webdav_networks"] = _networks(sec.get("webdav_networks") or [], "security.webdav_networks")
+    sec["app_connect"] = bool(sec.get("app_connect", True))
+    sec["api_token_mfa"] = bool(sec.get("api_token_mfa"))
+    sec["api_tokens_per_user"] = _int_range(sec.get("api_tokens_per_user", 0), 0, 1000, "security.api_tokens_per_user")
+    sec["api_token_max_scope"] = str(sec.get("api_token_max_scope") or "write").strip().lower()
+    if sec["api_token_max_scope"] not in ("read", "write"):
+        raise ConfigError(_("security.api_token_max_scope must be one of: %(values)s", values="read, write"),
+                          "security.api_token_max_scope")
     sec["api_token_max_days"] = _non_negative_int(sec.get("api_token_max_days") or 0, "security.api_token_max_days")
     sec["api_token_unused_days"] = _int_range(sec.get("api_token_unused_days", 90), 0, 3650,
                                               "security.api_token_unused_days")

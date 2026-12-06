@@ -1,0 +1,85 @@
+{# Aplicaciones y API, pestaña Aplicaciones: Visual Studio Code (la extensión para descargar, conectar desde el
+   navegador —ajuste del formulario—, entrar con la cuenta del sistema —solo se ve: es del método de inicio de sesión—
+   y los equipos conectados, con Desconectar sin recargar), lo que necesitan las aplicaciones (el punto naranja de la
+   pestaña si falta algo) y la configuración de otros programas para copiar #}
+<div class="stack">
+<section class="card form-grid" aria-labelledby="apps-vscode-title">
+  <div class="span2 apps-card-head">
+    <h3 class="card-title" id="apps-vscode-title">{{ _("Visual Studio Code") }}
+      <small class="muted">{{ _("The StorageWeb Sync extension: folders kept in sync and the files of the server inside the editor.") }}</small></h3>
+    <a class="btn btn-small" href="{{ vscode_ext.url }}" data-no-soft{% if vscode_ext.external %} target="_blank" rel="noopener"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>
+      {%- if vscode_ext.version %}{{ _("Download the extension (%(version)s)", version=vscode_ext.version) }}{% else %}{{ _("Download the extension") }}{% endif %}</a>
+  </div>
+  <label class="check span2"><input{{ lock('security.app_connect') }} type="checkbox" name="app_connect" data-field="security.app_connect" {% if sec.app_connect %}checked{% endif %}>
+    <span>{{ _("Connect from the browser") }} {{ origin('security.app_connect') }}
+      <small class="muted">{{ _("The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.") }}</small></span></label>
+  {# Entrar con la cuenta del sistema: es del método de inicio de sesión (su tarjeta); aquí solo se ve #}
+  <div class="span2 apps-row">
+    <span class="apps-row-text"><span>{{ _("Sign in with the computer's account") }}
+      <span class="head-chip" title="{{ _('Read only') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("Read only") }}</span></span>
+      <small class="muted">{{ _("Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, in the card of its method.") }}</small></span>
+    {% if desktop_methods %}<span class="badge badge-ok">{{ _("On") }} · {{ desktop_methods|map(attribute='label')|map('string')|join(', ') }}</span>
+    {% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+    {#- Al campo de su método en Inicio de sesión (se abre su pestaña: el ancla #f-… del macro origin) #}
+    {%- for m in desktop_capable %}
+    <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}#f-auth-{{ m.key }}-desktop_sign_in">{{ _("Change") }}{% if desktop_capable|length > 1 %} ({{ m.label }}){% endif %} →</a>
+    {%- else %}
+    <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}">{{ _("Change") }} →</a>
+    {%- endfor %}
+  </div>
+  <div class="span2" id="apps-devices">
+    {% if app_devices %}
+    <div class="table-scroll">
+    <table class="files small" data-table="apps-devices">
+      <thead><tr><th>{{ _("Computer") }}</th><th>{{ _("How it connected") }}</th><th>{{ _("Last use") }}</th><th>{{ _("Expires") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% for d in app_devices %}
+        <tr>
+          <td><strong>{{ d.device or _("(no name)") }}</strong><div class="muted small">{{ who(person(d.username, uid=d.user_uid)) }}</div></td>
+          <td>{% if d.how == 'connect-desktop' %}<span class="badge">{{ _("computer's account") }}</span>{% elif d.how == 'connect' %}<span class="badge">{{ _("browser") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="nowrap">{% if d.last_used_at %}<span title="{{ d.last_used_at|datetime }}">{{ _("%(time)s ago", time=d.last_used_at|ago) }}</span>{% else %}<span class="muted">{{ _("never") }}</span>{% endif %}</td>
+          <td class="nowrap">{{ d.expires|date if d.expires else _("never") }}</td>
+          <td class="actions">{{ form_button('apps-action', url_for('settings.device_disconnect', token_id=d.id), _("Disconnect"), btn='btn btn-small', icon='x',
+                                             confirm=_('Disconnect «%(name)s»? Its token stops working and the extension asks to sign in again.', name=d.name)) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="muted small">{{ _("No computer has VS Code connected.") }} <a href="{{ guides.vscode }}" target="_blank" rel="noopener">{{ _("The guide for people") }} →</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<div class="page-split">
+  <section class="card stack" aria-labelledby="apps-needs-title">
+    <h3 class="card-title" id="apps-needs-title">{{ _("What they need") }}
+      <small class="muted">{{ _("For applications to find this server and trust it.") }}</small></h3>
+    <ul class="apps-needs">
+      {% for n in app_needs %}
+      <li class="{{ 'is-ok' if n.ok else 'is-warn' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if n.ok else 'alert' }}"></use></svg>
+        <span class="apps-row-text"><span>{{ n.title }}</span><small class="muted">{{ n.text }}</small></span>
+        {% if n.page != 'clients' %}<a class="small nowrap" href="{{ url_for('settings.section', name=n.page) }}">{{ page_labels[n.page] }} →</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="card stack" aria-labelledby="apps-others-title">
+    <h3 class="card-title" id="apps-others-title">{{ _("Other programs") }}
+      <small class="muted">{{ _("Ready to copy, with this address; the password is always a token.") }}</small></h3>
+    <div class="js-tabs apps-os" data-tabs-row>
+      <fieldset class="tab-panel">
+        <legend>Cyberduck · WinSCP</legend>
+        {{ copy_field('apps-davs', drive_url.replace('https://', 'davs://').replace('http://', 'dav://'), _("Address for Cyberduck or WinSCP")) }}
+        <p class="muted small">{{ _("WebDAV (HTTPS) connection; the user name and an API token as the password.") }}</p>
+      </fieldset>
+      <fieldset class="tab-panel">
+        <legend>curl (API)</legend>
+        <pre class="apps-snippet" id="apps-curl">curl -H "Authorization: Bearer sw_…" {{ api_roots_url }}</pre>
+        <button type="button" class="btn btn-small js-copy" data-copy="#apps-curl"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button>
+        <p class="muted small">{{ _("The folders the token can enter; the rest of the API, in the explorer.") }}</p>
+      </fieldset>
+    </div>
+  </section>
+</div>
+</div>

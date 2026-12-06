@@ -268,7 +268,8 @@ def _load_token_user(plain: str) -> None:
     cfg = settings()
     if not cfg["security"]["api_tokens"]:
         deny(401, "tokens_disabled", _("API tokens are disabled."))
-    found, why = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"])
+    found, why = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
+                              agent=request.headers.get("User-Agent"))
     if not found:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
@@ -287,7 +288,12 @@ def _load_token_user(plain: str) -> None:
 
 def admin_token_network_ok(cfg: dict, ip: str) -> bool:
     """Si un token de administración vale desde ``ip`` (``security.admin_token_networks``; vacío = desde cualquiera)."""
-    nets = cfg["security"].get("admin_token_networks") or []
+    return network_ok(cfg["security"].get("admin_token_networks") or [], ip)
+
+
+def network_ok(nets: list[str], ip: str) -> bool:
+    """Si ``ip`` está en alguna de las redes ``nets`` (vacío = desde cualquiera): los tokens de administración y la
+    unidad de red (``security.webdav_networks``)."""
     if not nets:
         return True
     try:
@@ -315,6 +321,10 @@ def _load_dav_user(header: str) -> None:
     cfg = settings()
     if not cfg["security"]["webdav"]:
         abort(404)
+    # Solo desde sus redes (Aplicaciones y API → Unidad de red): desde otra, ni se miran las credenciales (no cuenta
+    # como intento fallido: es la oficina o la VPN de alguien que se olvidó)
+    if not network_ok(cfg["security"].get("webdav_networks") or [], client_ip()):
+        deny(403, "network_not_allowed", _("The network drive is not available from this address."))
     if header[:7].lower() == "bearer ":
         _load_token_user(header[7:].strip())
         return
@@ -337,7 +347,8 @@ def _load_dav_user(header: str) -> None:
         if not cfg["security"]["api_tokens"]:
             g.deny_reason = "tokens_disabled"
             return
-        found, why = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"])
+        found, why = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"],
+                                  agent=request.headers.get("User-Agent"))
         if found and found[0]["username"].lower() == username.lower():
             user, token = found
             if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):

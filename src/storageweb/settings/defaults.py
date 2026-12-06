@@ -344,10 +344,22 @@ DEFAULTS: dict = {
         "api_token_max_days": 0,
         # Aviso del Resumen: tokens que siguen valiendo pero nadie usa desde hace tantos días (0 = sin aviso)
         "api_token_unused_days": 90,
+        # Lo más que puede pedir un token personal o de una aplicación: write (lectura y escritura) o read
+        "api_token_max_scope": "write",
+        # Cuántos tokens vigentes puede tener cada persona (0 = sin límite; los de administración, aparte)
+        "api_tokens_per_user": 0,
+        # Pedir la verificación en dos pasos (a quien la tiene) para crear o rotar un token personal
+        "api_token_mfa": False,
+        # Conectar una aplicación desde el navegador (/connect/<app>: la extensión de VS Code)
+        "app_connect": True,
         # Unidad de red (WebDAV en /dav/): se entra con el usuario y un token de API como contraseña
         "webdav": True,
         # Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV
         "webdav_passwords": False,
+        # La unidad de red solo para ver y descargar (la web, igual)
+        "webdav_read_only": False,
+        # Desde qué redes se puede usar la unidad de red (vacío = desde cualquiera)
+        "webdav_networks": [],
         # Quién debe tener la verificación en dos pasos (MFA_POLICIES): off, admins o all. Quien la tenga la usa siempre
         "mfa_required": "off",
         # Passkeys (WebAuthn) como segundo paso, además de la app de códigos. Necesitan network.public_url con un

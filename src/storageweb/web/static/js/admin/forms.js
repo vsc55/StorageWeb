@@ -882,7 +882,7 @@
     }
     show(start);
     // Al llegar con un ancla de una pestaña que estaba escondida, el navegador no pudo ir a ella: ahora sí
-    if (start === hashed && hashed >= 0) document.getElementById(location.hash.slice(1)).scrollIntoView({ block: "center" });
+    if (start === hashed && hashed >= 0) window.SW.reveal(document.getElementById(location.hash.slice(1)), true);
     // Una parte renovada sin recargar (data-quiet-swap, un trabajo que acaba) que dice cómo está su pestaña
     // (data-tab-state-part, vacío = nada que señalar, + data-tab-state-text): el punto de la pestaña, al día
     scope.on(document, "sw:content", function (e) {
@@ -904,7 +904,7 @@
       var i = byHash();
       if (i >= 0) {
         show(i);
-        document.getElementById(location.hash.slice(1)).scrollIntoView({ block: "center" });
+        window.SW.reveal(document.getElementById(location.hash.slice(1)));
       }
     });
     markSections(box);

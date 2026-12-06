@@ -427,7 +427,9 @@ AUDIT = [
     (58, "ana.garcia", "share_updated", "proyectos", "192.0.2.15", None),
     (95, "carlos.diaz", "login_failed", None, "203.0.113.50", None),
     (96, "carlos.diaz", "login", None, "192.0.2.77", "local"),
-    (140, "ana.garcia", "api_token_created", "Portátil (VS Code)", "192.0.2.15", "connect"),
+    (140, "ana.garcia", "api_token_created", "Visual Studio Code (PORTATIL-ANA)", "192.0.2.15", "connect"),
+    (2000, "javier.moreno@ejemplo.com", "api_token_created", "Visual Studio Code (MAC-JAVIER)", "198.51.100.40",
+     "connect-desktop"),
     (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", "entra"),
     (420, "ana.garcia", "user_created", "elena.navarro", "192.0.2.15", None),
     (600, "elena.navarro", "mkdir", "marketing:/Redes sociales", "192.0.2.88", None),
@@ -445,6 +447,13 @@ AUDIT += [(m, "luis.martin", "login_failed", None, "198.51.100.120", "webdav:bad
 AUDIT += [(m, None, "link_password_failed", "proyectos:/Briefing", "192.0.2.200", "link=demo") for m in (330, 333, 1100)]
 AUDIT += [(m, None, "csrf_rejected", None, "198.51.100.33", None) for m in (470, 1260)]
 AUDIT += [(m, "root", "login_failed", None, "203.0.113.90", None) for m in (60, 61, 62, 63, 700)]
+# Seguridad → Aplicaciones y API → Ahora: un mes de lo que hacen los programas (la unidad de red, VS Code y un script)
+AUDIT += [(d * 1440 + 120 + n * 7, "elena.navarro", "download", f"marketing:/Fotos/IMG_{d:02d}{n}.jpg", "203.0.113.44",
+           "webdav token=Unidad de red casa") for d in range(30) for n in range((d * 7) % 9 + 2)]
+AUDIT += [(d * 1440 + 300 + n * 11, "ana.garcia", "upload", f"home:/Proyectos/web/src/app{n}.js", "192.0.2.15",
+           "webdav token=Visual Studio Code (PORTATIL-ANA)") for d in range(0, 30, 2) for n in range((d * 5) % 7 + 1)]
+AUDIT += [(d * 1440 + 180, "luis.martin", "upload", f"proyectos:/Copias/noche-{d:02d}.zip", "198.51.100.120",
+           "token=Copias nocturnas") for d in range(30)]
 
 
 def build(base: Path, port: int) -> Path:
@@ -568,8 +577,19 @@ def build(base: Path, port: int) -> Path:
             conn.execute("UPDATE sessions SET created_at = ?, last_seen = ? WHERE id = ?",
                          (_ago(hours=hours + 2), _ago(hours=hours), sid))
         ana = users.get_by_id(conn, ids["ana.garcia"])
-        tokens.create(conn, ana, name="Portátil (VS Code)", scope="write", days=365)
-        tokens.create(conn, ana, name="Script de copias", scope="read", days=90)
+        # Aplicaciones y API: tokens con su último uso y el programa con que se usaron (api_tokens.last_agent)
+        for who, name, scope, days, used, ip, agent in (
+                ("ana.garcia", "Visual Studio Code (PORTATIL-ANA)", "write", 90, 0.1, "192.0.2.15", "node"),
+                ("ana.garcia", "Script de copias", "read", 90, 30, "192.0.2.15", "python-requests/2.32"),
+                ("luis.martin", "Copias nocturnas", "write", 365, 3, "198.51.100.120", "rclone/v1.68.1"),
+                ("elena.navarro", "Unidad de red casa", "read", 365, 2, "203.0.113.44",
+                 "Microsoft-WebDAV-MiniRedir/10.0.22631"),
+                ("javier.moreno@ejemplo.com", "Visual Studio Code (MAC-JAVIER)", "write", 90, 26, "198.51.100.40", "node"),
+                ("carlos.diaz", "Script viejo", "read", 0, 24 * 140, None, "curl/8.4.0")):
+            _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), name=name, scope=scope, days=days)
+            conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = ?, created_at = ? WHERE id = ?",
+                         (_ago(hours=used), ip, agent, _ago(hours=used + 200), tid))
+        conn.commit()
 
         # Verificación en dos pasos: Luis la tiene (pantalla del código al entrar) y Ana, un alta a medias (el QR)
         from storageweb.core import mfa
@@ -1182,6 +1202,9 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/security", "as": "ana.garcia", "height": 980,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
+        {"file": "admin/aplicaciones.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1050},
+        {"file": "admin/aplicaciones-equipos.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
         {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
         {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},
         # La última: deja el widget «Mi actividad» en el Inicio de Ana (las anteriores ven el Inicio de serie)

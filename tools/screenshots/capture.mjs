@@ -90,11 +90,16 @@ try {
     }
 
     await go(plan.base + shot.path);
+    // Los trabajos en segundo plano de capturas anteriores (una tarea de Mantenimiento lanzada a mano) se recuerdan en
+    // el navegador y su línea saldría abajo en todas las siguientes: fuera, salvo en la captura que la enseña
+    if (!shot.keep_jobs) await evaluate("localStorage.removeItem('sw.jobs'); document.querySelectorAll('.job-dock').forEach((d) => d.remove())");
     if (shot.js) await evaluate(shot.js);
     await sleep(shot.wait || 400);
     // Las rutas reales de la demo (carpeta temporal de este equipo) se ven como las de un servidor Linux
     await evaluate(`(${disguisePaths.toString()})(${JSON.stringify(plan.replace || [])})`);
     await evaluate("document.activeElement && document.activeElement.blur && !document.querySelector('dialog[open]') && document.activeElement.blur()");
+    // Por si /jobs la trajo otra vez mientras se esperaba
+    if (!shot.keep_jobs) await evaluate("document.querySelectorAll('.job-dock').forEach((d) => d.remove())");
     const png = plan.format === "png";
     const { data } = await send("Page.captureScreenshot", png ? { format: "png" } : { format: "webp", quality: 88 });
     const target = path.join(plan.out, shot.file);

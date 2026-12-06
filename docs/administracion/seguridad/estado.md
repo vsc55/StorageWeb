@@ -2,7 +2,8 @@
 
 ![Seguridad → Estado de la seguridad: las cifras clave y la lista de comprobación](../../img/admin/estado-seguridad.webp)
 
-*Seguridad → Estado de la seguridad* es el tablero de la seguridad, de solo lectura:
+*Seguridad → Estado de la seguridad* es el tablero de la seguridad, de solo lectura. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada suceso de nivel aviso o superior, los ajustes que se guardan, los tokens que se crean o revocan, los cambios de la verificación en dos pasos, los bloqueos y un resultado nuevo de vulnerabilidades; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+
 
 - **La barra de arriba** dice cómo está todo de un vistazo: en rojo si hay algo **a corregir**, en naranja si hay algo
   **a revisar** y en verde si todo está bien, con cuántas comprobaciones están bien y una raya que las reparte por

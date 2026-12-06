@@ -570,6 +570,16 @@
       });
     });
   }, { global: true });
+  // Llevar a la vista un campo al que se llega por un ancla (#f-…: el buscador, un enlace de otra página): lo justo para
+  // que se vea, sin centrarlo (con la página desde arriba, si ya se ve, no se mueve y la cabecera sigue a la vista).
+  // ``fromTop``: al llegar de otra página, se empieza por arriba
+  window.SW.reveal = function (el, fromTop) {
+    if (!el) return;
+    if (fromTop) window.scrollTo(0, 0);
+    var box = el.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+    el.scrollIntoView({ block: "nearest" });
+  };
   // Cargar más al bajar, el disparador de todas las listas que siguen solas (la pieza [data-more-list] de abajo, el
   // explorador de archivos, la papelera, importar del directorio): llama a fn() cuando el (botón «Mostrar más») se
   // acerca a la vista (``margin``: cuánto antes); sin IntersectionObserver, nunca (queda el clic del botón). Devuelve

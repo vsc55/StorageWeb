@@ -12,6 +12,8 @@
 
 {# La barra: rojo con algo a corregir, naranja con algo a revisar, verde si todo está bien; y cómo se reparten #}
 {% set band = 'bad' if ps.bad else ('warn' if ps.warn else 'ok') %}
+{#- Se pone al día sola (static/js/live.js) #}
+{% include "_live.html" %}
 <div class="status-bar sec-band is-{{ band }}">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if band == 'ok' else 'alert' }}"></use></svg>
   <span class="status-bar-text">

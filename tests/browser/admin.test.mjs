@@ -1195,6 +1195,23 @@ test("bloqueos: cada aviso de la pestaña Avisos lleva a su fila de Notificacion
   noErrors(page);
 });
 
+test("aplicaciones y API: probar la unidad de red contesta en su sitio, sin recargar", async () => {
+  await page.go(`${BASE}/admin/settings/clients`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Unidad de red')).click()");
+  await page.evaluate("window.__misma = 1");
+  await page.evaluate("[...document.querySelectorAll('#apps-drive button')].find((b) => /Probar la conexión/.test(b.textContent)).click()");
+  await page.waitFor("/Probada hace/.test(document.getElementById('apps-drive-check')?.textContent || '')");
+  assert.match(await page.evaluate("document.getElementById('apps-drive-check').textContent"), /contesta/);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
+  // Las redes desde las que se puede usar: una e Intro, como etiqueta
+  const box = "document.querySelector('input[name=webdav_networks]').parentElement.querySelector('input:not([name])')";
+  await page.evaluate(`${box}.focus()`);
+  await page.send("Input.insertText", { text: "10.0.0.0/8" });
+  await page.press("Enter");
+  await page.waitFor("document.querySelector('input[name=webdav_networks]').value === '10.0.0.0/8'");
+  noErrors(page);
+});
+
 test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear una IP, cambiar de página", async () => {
   await page.go(`${BASE}/admin/settings/security`);
   await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Bloqueadas')).click()");

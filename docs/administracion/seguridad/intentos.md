@@ -2,7 +2,8 @@
 
 Todo está en *Seguridad → Bloqueos*. Arriba, una banda dice si el bloqueo automático está encendido (verde) o apagado
 (naranja), cuántas direcciones hay bloqueadas, cuántos intentos fallidos hubo en 24 horas y cuántas cuentas está
-frenando el servidor ahora. Debajo, cinco pestañas:
+frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada intento fallido, cada cuenta frenada y cada cambio en las reglas de IP; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+
 
 - **Ahora**, solo datos, de las últimas 24 horas, 7 días o 30 días (se elige arriba y se recuerda): las cifras; los
   intentos fallidos en columnas apiladas **por tipo** (contraseña, unidad de red, código de dos pasos, contraseña de un

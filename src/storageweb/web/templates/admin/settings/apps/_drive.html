@@ -1,0 +1,82 @@
+{# Aplicaciones y API, pestaña Unidad de red: a la izquierda, cómo se conecta (la dirección para copiar, los pasos de
+   cada sistema y «Probar la conexión», que contesta sin recargar: apps.check_drive); a la derecha, sus ajustes (del
+   formulario de la página): encendida, la contraseña de la cuenta, solo lectura, desde qué redes y qué pasa con una
+   carpeta reemplazada (trash.replaced_folders: solo pasa por aquí) #}
+{% set davs = drive_url.replace('https://', 'davs://').replace('http://', 'dav://') %}
+<div class="page-split">
+  <section class="card stack" id="apps-drive" aria-labelledby="apps-drive-title">
+    <div class="apps-card-head">
+      <h3 class="card-title" id="apps-drive-title">{{ _("How it is connected") }}
+        <small class="muted">{{ _("What people see in the guide; here, with the address of this server.") }}</small></h3>
+      {{ form_button('apps-action', url_for('settings.drive_check'), _("Test the connection"), btn='btn btn-small', icon='check-circle', disabled=not sec.webdav) }}
+    </div>
+    {{ copy_field('apps-drive-url', drive_url, _("Address of the network drive")) }}
+    <div class="js-tabs apps-os" data-tabs-row>
+      <fieldset class="tab-panel">
+        <legend>Windows</legend>
+        <ol class="apps-steps">
+          <li>{{ _("File Explorer → This PC → Map network drive.") }}</li>
+          <li>{{ _("Folder: the address above. Tick «Connect using different credentials».") }}</li>
+          <li>{{ _("User: the user name. Password: an API token (My profile → API tokens).") }}</li>
+        </ol>
+      </fieldset>
+      <fieldset class="tab-panel">
+        <legend>macOS</legend>
+        <ol class="apps-steps">
+          <li>{{ _("Finder → Go → Connect to Server (⌘K).") }}</li>
+          <li>{{ _("Server address: the address above.") }}</li>
+          <li>{{ _("Registered user: the user name and an API token as the password.") }}</li>
+        </ol>
+      </fieldset>
+      <fieldset class="tab-panel">
+        <legend>Linux</legend>
+        <ol class="apps-steps">
+          <li>{{ _("Files → Other Locations → Connect to Server.") }}</li>
+          <li>{{ _("Server address:") }} <code>{{ davs }}</code></li>
+          <li>{{ _("The user name and an API token as the password.") }}</li>
+        </ol>
+      </fieldset>
+      <fieldset class="tab-panel">
+        <legend>rclone</legend>
+        <pre class="apps-snippet" id="apps-rclone">[storageweb]
+type = webdav
+url = {{ drive_url }}
+vendor = other
+user = {{ g.user.username }}
+pass = {{ _("(an API token, with rclone obscure)") }}</pre>
+        <button type="button" class="btn btn-small js-copy" data-copy="#apps-rclone"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button>
+      </fieldset>
+    </div>
+    {# La última prueba (la renuevan «Probar la conexión» y las demás acciones: data-quiet-swap) #}
+    <div id="apps-drive-check">
+      {% if drive_check %}
+      <p class="info-note{{ '' if drive_check.ok else ' is-warn' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if drive_check.ok else 'alert' }}"></use></svg>
+        <span>{% if drive_check.ok %}{{ _("Tested %(time)s ago: it answers%(https)s, %(ms)s ms.", time=drive_check.at|ago, https=_(", over HTTPS") if drive_check.https else "", ms=drive_check.ms) }}
+          {%- else %}{{ _("Tested %(time)s ago: %(error)s", time=drive_check.at|ago, error=drive_check.error) }}{% endif %}</span></p>
+      {% else %}
+      <p class="muted small">{{ _("Not tested yet: «Test the connection» asks the address above as a client would.") }}</p>
+      {% endif %}
+    </div>
+    <p class="small"><a href="{{ guides.drive }}" target="_blank" rel="noopener">{{ _("The guide for people") }} →</a></p>
+  </section>
+
+  <section class="card form-grid" aria-labelledby="apps-drive-settings-title">
+    <h3 class="card-title span2" id="apps-drive-settings-title">{{ _("Settings") }}</h3>
+    <label class="check span2"><input{{ lock('security.webdav') }} type="checkbox" name="webdav" data-field="security.webdav" {% if sec.webdav %}checked{% endif %}>
+      <span>{{ _("Network drive (WebDAV)") }} {{ origin('security.webdav') }}
+        <small class="muted">{{ _("Windows, macOS, Linux or rclone, with the user name and an API token as the password.") }}</small></span></label>
+    <label class="check span2"><input{{ lock('security.webdav_passwords') }} type="checkbox" name="webdav_passwords" data-field="security.webdav_passwords" {% if sec.webdav_passwords %}checked{% endif %}>
+      <span>{{ _("Also accept the account password in WebDAV") }} {{ origin('security.webdav_passwords') }}
+        <small class="muted">{{ _("Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to reading, and Entra ID users only have tokens.") }}</small></span></label>
+    <label class="check span2"><input{{ lock('security.webdav_read_only') }} type="checkbox" name="webdav_read_only" data-field="security.webdav_read_only" {% if sec.webdav_read_only %}checked{% endif %}>
+      <span>{{ _("Read only for everyone") }} {{ origin('security.webdav_read_only') }}
+        <small class="muted">{{ _("Through the network drive things are seen and downloaded, but nothing changes (the web stays the same).") }}</small></span></label>
+    <label class="span2 {{ err_class('security.webdav_networks') }}"><span class="label-row">{{ _("Networks it can be used from") }} {{ origin('security.webdav_networks') }}</span>
+      <input{{ lock('security.webdav_networks') }} type="text" name="webdav_networks" data-list="network" value="{{ sec.webdav_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks it can be used from') }}">
+      <small class="muted">{{ _("An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it only for the office or the VPN.") }}</small>
+      {{ field_error('security.webdav_networks') }}</label>
+    <label class="check span2"><input{{ lock('trash.replaced_folders') }} type="checkbox" name="trash_replaced_folders" data-field="trash.replaced_folders" {% if cfg.trash.replaced_folders %}checked{% endif %}>
+      <span>{{ _("Replaced folders go to the trash") }} {{ origin('trash.replaced_folders') }}
+        <small class="muted">{{ _("Moving or copying onto a folder with the same name and choosing Replace (network drive, VS Code) removes it with everything inside. On: it goes to the trash; off: it is deleted for good. Overwritten files never go to the trash.") }}</small></span></label>
+  </section>
+</div>

@@ -121,8 +121,11 @@ def back_url(redirect_uri: str, **params: str) -> str:
 challenge_of = pkce_challenge
 
 
-def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: int = 0):
-    """Canjea el código (una sola vez, se acierte o no). Devuelve (usuario, token en claro, nombre, días)."""
+def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: int = 0, *, max_scope: str = "write",
+           per_user: int = 0):
+    """Canjea el código (una sola vez, se acierte o no). Devuelve (usuario, token en claro, nombre, días).
+    ``max_scope``/``per_user``: la política de tokens (``tokens.policy``); si la persona ya tiene los que puede,
+    ``tokens.TokenError``."""
     with _LOCK:
         grant = _PENDING.pop(code or "", None)
     if grant is None or grant.expires < time.monotonic():
@@ -134,7 +137,7 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
     if user is None or not user["enabled"]:
         raise ConnectError("invalid_grant")
     plain, name, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
-                                              grant.days, max_days)
+                                              grant.days, max_days, max_scope, per_user)
     return user, plain, name, days
 
 
@@ -152,7 +155,7 @@ _DESKTOP: dict[str, tuple[int, str, float]] = {}   # huella → (id del token de
 
 
 def desktop_token(conn: Connection, user, client: str, device: str, max_days: int = 0, *,
-                  proof: str = "") -> tuple[str, str, int, str | None]:
+                  proof: str = "", max_scope: str = "write", per_user: int = 0) -> tuple[str, str, int, str | None]:
     """El token de API de una aplicación que entró con la cuenta del sistema (``/connect/desktop``): de lectura y
     escritura, para el equipo ``device``. ``proof``: el token del proveedor que se canjea; si ya se canjeó antes, el
     token de API que dio entonces se revoca (uno vivo por cada uno del proveedor, aunque alguien lo repita). Devuelve
@@ -173,18 +176,24 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
         if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
             tokens.delete(conn, old["id"])
             replaced = old["name"]
-    plain, name, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days)
+    plain, name, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days,
+                                             max_scope, per_user)
     if key:
         with _LOCK:
             _DESKTOP[key] = (token_id, tokens.prefix_of(plain), time.monotonic() + DESKTOP_REPLAY_SECONDS)
     return plain, name, days, replaced
 
 
-def _token_for(conn: Connection, user, app: Client, device: str, scope: str, days: int, max_days: int):
-    """El token de API de una aplicación conectada, con su nombre («Visual Studio Code (PC-ANA)»)."""
+def _token_for(conn: Connection, user, app: Client, device: str, scope: str, days: int, max_days: int,
+               max_scope: str = "write", per_user: int = 0):
+    """El token de API de una aplicación conectada, con su nombre («Visual Studio Code (PC-ANA)»). Con la política
+    de solo lectura (``max_scope``), uno de lectura aunque pida escribir."""
     name = (f"{app.label} ({device})" if device else app.label)[:80]
     days = tokens.clamp_days(days, max_days)   # la política pudo cambiar entre medias
-    plain, token_id = tokens.create(conn, user, name=name, scope=scope, days=days, max_days=max_days)
+    if scope not in tokens.scopes_for(max_scope):
+        scope = "read"
+    plain, token_id = tokens.create(conn, user, name=name, scope=scope, days=days, max_days=max_days,
+                                    max_scope=max_scope, per_user=per_user)
     return plain, name, days, token_id
 
 

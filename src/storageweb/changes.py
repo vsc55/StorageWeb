@@ -36,6 +36,9 @@ INTEGRITY = "integrity"            # los casos de Seguridad → Integridad (uno 
 LAYOUTS = "layouts"                # el explorador de alguien (sus columnas, anchos, panel): la lista de la administración
 BROWSE_DEFAULTS = "browse-defaults"  # lo de serie del explorador (Sistema → Apariencia → Explorador): lo ve todo el que no lo cambió
 ADVISORIES = "advisories"          # Seguridad → Vulnerabilidades: un resultado nuevo (el botón o la tarea programada)
+BLOCKING = "blocking"              # Seguridad → Bloqueos: un intento fallido, un bloqueo o un cambio en las listas
+APPS = "apps"                      # Seguridad → Aplicaciones y API: lo que hace un programa, un token nuevo o revocado
+SECURITY = "security"              # Seguridad → Estado de la seguridad: un suceso de aviso o más, ajustes, tokens, 2 pasos
 
 
 HOME = "home"                      # la carpeta personal (core/storage.HOME: los backends importan este módulo)

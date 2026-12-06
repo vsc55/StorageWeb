@@ -267,11 +267,16 @@
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="grow">{{ _("New token") }}<input type="text" name="name" maxlength="80" required placeholder="{{ _('e.g. nightly backup') }}"></label>
         <label>{{ _("Scope") }}<select name="scope">{% for k, v in scopes.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-        {% if admin_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="{{ _('only for administration') }}"></label>{% endif %}
+        {#- El código del segundo paso: siempre si los tokens personales lo piden (security.api_token_mfa); si no, solo
+            para los de administración #}
+        {% if personal_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required></label>
+        {%- elif admin_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="{{ _('only for administration') }}"></label>{% endif %}
         <label>{{ _("Expires") }}<select name="days">
           {% for d in EXPIRY_DAYS %}<option value="{{ d }}" {% if d == 90 or (90 not in EXPIRY_DAYS and loop.last) %}selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", d) if d else _("never") }}</option>{% endfor %}
         </select></label>
         <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
+      {% if personal_token_proof %}<p class="muted small profile-form-note">{% if admin_token_code %}{{ _("To create or rotate a token, write a code from your authenticator app (or a recovery code): set by the administrator.") }}{% else %}{{ _("To create or rotate a token, confirm it is you with your passkey first in Security: set by the administrator.") }}{% endif %}</p>{% endif %}
+      {% if tokens_per_user %}<p class="muted small profile-form-note">{{ ngettext("You can have %(num)s valid token at the same time: set by the administrator.", "You can have %(num)s valid tokens at the same time: set by the administrator.", tokens_per_user) }}</p>{% endif %}
       {% if token_max_days %}<p class="muted small profile-form-note">{{ ngettext("Tokens can last at most %(num)s day: set by the administrator.", "Tokens can last at most %(num)s days: set by the administrator.", token_max_days) }}</p>{% endif %}
       {% if 'admin' in scopes %}<p class="muted small profile-form-note">{{ ngettext("An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It lasts at most %(num)s day.", "An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It lasts at most %(num)s days.", admin_token_days) }}
         {% if admin_token_proof %}{% if admin_token_code %}{{ _("To create one, write a code from your authenticator app (or a recovery code).") }}{% else %}{{ _("To create one, confirm it is you with your passkey first in Security.") }}{% endif %}{% endif %}</p>{% endif %}

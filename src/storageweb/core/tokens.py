@@ -46,6 +46,20 @@ list_all = repo.list_all
 list_for_user = repo.list_for_user
 unused_for = repo.unused_for
 count_valid = repo.count_valid            # cuántos no han caducado (las métricas)
+used_since = repo.used_since              # los usados desde una fecha (Aplicaciones y API → Ahora)
+
+
+def policy(cfg: dict) -> dict:
+    """La política de los tokens de ``cfg`` (Aplicaciones y API → API), lista para :func:`create`: ``max_days``,
+    ``max_scope`` (lo más que pide uno personal o de una aplicación) y ``per_user`` (cuántos vigentes a la vez)."""
+    sec = cfg["security"]
+    return {"max_days": sec["api_token_max_days"], "max_scope": sec.get("api_token_max_scope", "write"),
+            "per_user": sec.get("api_tokens_per_user", 0)}
+
+
+def scopes_for(max_scope: str) -> tuple[str, ...]:
+    """Los alcances que puede pedir un token personal o de una aplicación con ``max_scope``."""
+    return ("read",) if max_scope == "read" else APP_SCOPES
 
 
 # --------------------------------------------------------------------------- política de caducidad
@@ -74,9 +88,11 @@ def effective_expiry(token, max_days: int = 0) -> str | None:
     return min(expires, limit) if expires else limit
 
 
-def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days: int = 0) -> tuple[str, int]:
+def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days: int = 0, max_scope: str = "write",
+           per_user: int = 0) -> tuple[str, int]:
     """Crea un token y devuelve (token en claro, id). El token en claro no se vuelve a poder ver. Con política
-    (``max_days``), no se puede crear sin caducidad ni más largo que el máximo."""
+    (``max_days``), no se puede crear sin caducidad ni más largo que el máximo; ``max_scope``: lo más que puede pedir
+    uno que no es de administración; ``per_user``: cuántos vigentes puede tener cada persona (0 = sin límite)."""
     name = (name or "").strip()
     if not name or len(name) > 80:
         raise TokenError(_("Give the token a name (up to 80 characters)."))
@@ -86,6 +102,12 @@ def create(conn: Connection, user, *, name: str, scope: str, days: int, max_days
         if not is_admin(user):
             raise TokenError(_("Only administrators can create administration tokens."))
         max_days = admin_max_days(max_days)
+    else:
+        if scope not in scopes_for(max_scope):
+            raise TokenError(_("Only read tokens can be created (set by the administrator)."))
+        if per_user and repo.count_valid_for(conn, user["id"], now_iso()) >= per_user:
+            raise TokenError(ngettext("You already have %(num)s token, the most allowed: revoke one first.",
+                                      "You already have %(num)s tokens, the most allowed: revoke one first.", per_user))
     if days not in allowed_days(max_days):
         if max_days and (not days or days > max_days):
             raise TokenError(_("Tokens can last at most %(num)s days.", num=max_days))
@@ -139,7 +161,7 @@ def rotate(conn: Connection, user, token, max_days: int = 0) -> tuple[str, int]:
     return plain, token_id
 
 
-def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0):
+def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0, agent: str | None = None):
     """``((usuario, token), "")`` si vale; si no, ``(None, motivo)``: ``token_invalid`` (no existe: revocado,
     borrado o inventado), ``token_expired`` (caducó por su fecha o por la política ``max_days``) o
     ``account_disabled`` (su cuenta está desactivada). El motivo se le dice al cliente (cabecera
@@ -157,7 +179,7 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
         return None, "token_invalid"
     if not user["enabled"]:
         return None, "account_disabled"
-    repo.touch(conn, token["id"], ip)
+    repo.touch(conn, token["id"], ip, (agent or "")[:200] or None)
     return (user, token), ""
 
 

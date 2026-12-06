@@ -69,7 +69,10 @@ def security_context(cfg: dict) -> dict:
     found = people.of_rows(conn, rows, uid="user_uid")
     events = [{**overview.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or ""} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
-            "events": events}
+            "events": events,
+            # Se pone al día sola: sucesos de aviso o más, ajustes, tokens y 2 pasos (core/posture._live), bloqueos e
+            # intentos (core/ipban._live) y un resultado nuevo de vulnerabilidades (static/js/live.js)
+            "live": live.config([changes.SECURITY, changes.BLOCKING, changes.ADVISORIES])}
 
 
 def _backup_tile(cfg: dict, state: dict, checks: list[dict]) -> dict:

@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from .. import providers
-from . import mfa
+from .. import changes, providers
+from . import audit, mfa
 from . import tokens
 from . import people
 from ..i18n import _, format_number, ngettext
@@ -379,3 +379,20 @@ def _integrity(ctx: Context) -> dict:
                   _("Nothing to review. A full round of checks every %(num)s days.", num=st.get("cycle_days") or 30)
                   + ("" if st.get("block", True) else " " + _("What changes outside is not put in quarantine.")),
                   "integrity")
+
+
+# --------------------------------------------------------------------------- la página, al día sola
+
+# Lo que cambia *Estado de la seguridad* sin ser de aviso o más: los ajustes (la lista de comprobación), los tokens y la
+# verificación en dos pasos (sus cifras). Lo de bloqueos y vulnerabilidades lo avisan sus propias claves
+LIVE_ACTIONS = frozenset({"settings_updated", "settings_reset", "settings_field_reset", "api_token_created",
+                          "api_token_revoked", "api_token_rotated", "mfa_enrolled", "mfa_disabled", "mfa_reset_by_admin",
+                          "passkey_added", "passkey_removed"})
+
+
+@audit.listen
+def _live(conn: Connection, event: dict) -> None:
+    """La página, abierta, se pone al día sola (static/js/live.js): con un suceso de nivel aviso o más (sus «Últimos
+    sucesos») y :data:`LIVE_ACTIONS`."""
+    if event.get("level") in ("warning", "error", "critical") or event["action"] in LIVE_ACTIONS:
+        changes.bump(changes.SECURITY)

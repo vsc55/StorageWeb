@@ -10,7 +10,8 @@ from ....core import ipban, notify
 from ....i18n import _, _l, format_duration, ngettext
 from ...context import get_db, settings, throttle
 from ...guards import admin_required, audit_event, client_ip
-from ... import downloads, search
+from .... import changes
+from ... import downloads, live, search
 from ...forms import page_of, per_page, remembered
 from . import bp
 from .common import action_done
@@ -48,6 +49,8 @@ def context(cfg: dict) -> dict:
             "notify_figures": notify.figures_of(get_db(), NOTIFY_EVENTS), "ban_detail": ipban.ban_detail,
             **history_labels(),
             "my_ip_allowed": ipban.is_allowed(get_db(), client_ip()),
+            # Se pone al día sola con cada intento fallido o bloqueo (core/ipban._live, static/js/live.js)
+            "live": live.config([changes.BLOCKING]),
             "export_options": export_options}
 
 

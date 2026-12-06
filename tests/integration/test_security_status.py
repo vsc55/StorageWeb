@@ -280,3 +280,20 @@ def test_a_library_whose_version_was_not_told_is_not_up_to_date(app, admin):
     # En el árbol, su propia marca (no «Al día»)
     tree = client.get("/admin/settings/vulnerabilities?view=tree").get_data(as_text=True)
     assert 'class="adv-dot is-unknown" title="Sin saber la versión más nueva"' in tree and "data-unknown" in tree
+
+
+def test_the_page_updates_itself(admin, app):
+    """Se pone al día sola (live.js) con un suceso de aviso o más o un ajuste cambiado; no con cualquier cosa."""
+    from storageweb import changes
+    from storageweb.core import audit
+    from storageweb.web.context import get_db
+    client, _token = admin
+    assert 'id="live-config"' in client.get("/admin/settings/security_status").get_data(as_text=True)
+    ids = [changes.watch_id(changes.SECURITY)]
+    with app.app_context():
+        conn = get_db()
+        before = changes.version(ids)
+        audit.log(conn, "download", "home:/a.txt", username="ana")
+        assert changes.version(ids) == before
+        audit.log(conn, "settings_updated", None, username="root", detail="general")
+        assert changes.version(ids) != before

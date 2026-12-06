@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from sqlite3 import Connection
 
 from . import audit
+from .. import changes
 from ..db.repositories import ip_rules as repo
 from ..i18n import N_, _, _l, format_duration, format_number, ngettext
 from .maintenance import task
@@ -178,6 +179,17 @@ def configure(cfg: dict | None) -> None:
     ``web/background.apply_process_settings``, como las notificaciones)."""
     global _config  # noqa: PLW0603 (ajuste del proceso, como notify.configure)
     _config = {"security": dict(cfg["security"])} if cfg else None
+
+
+# Lo que cambia Seguridad → Bloqueos: los intentos fallidos, lo de las reglas de IP y las cuentas que se frenan
+LIVE_ACTIONS = frozenset(audit.FAILED_ACTIONS) | {"login_blocked", "login_wait"}
+
+
+@audit.listen
+def _live(conn: Connection, event: dict) -> None:
+    """La página de Bloqueos, abierta, se pone al día sola (static/js/live.js) con lo que la cambia."""
+    if event["action"] in LIVE_ACTIONS or event["action"].startswith("ip_"):
+        changes.bump(changes.BLOCKING)
 
 
 @audit.listen

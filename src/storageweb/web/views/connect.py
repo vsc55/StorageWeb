@@ -33,10 +33,12 @@ def token():
     data = request.get_json(silent=True) or request.form
     try:
         user, plain, name, days = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
-                                                 max_days=settings()["security"]["api_token_max_days"])
+                                                 **tokens.policy(settings()))
     except connect.ConnectError:
         ipban.offense(get_db(), settings(), client_ip(), "bad_token")
         return jsonify(error="invalid_grant"), 400
+    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
+        return jsonify(error="too_many_tokens", message=str(exc)), 409
     audit.log(get_db(), "api_token_created", name, username=user["username"], ip=client_ip(), detail="connect")
     response = jsonify(username=user["username"], token=plain, name=name, days=days)
     response.headers["Cache-Control"] = "no-store"
@@ -95,9 +97,12 @@ def desktop():
         audit.log(get_db(), "login_denied", username=identity.username, ip=ip,
                   detail=f"{method.key}:desktop:{exc.code}")
         return jsonify(error="denied", message=exc.message), 403
-    plain, name, days, replaced = connect.desktop_token(
-        get_db(), user, data["client"], str(data.get("device") or ""),
-        max_days=cfg["security"]["api_token_max_days"], proof=str(data.get("access_token") or ""))
+    try:
+        plain, name, days, replaced = connect.desktop_token(
+            get_db(), user, data["client"], str(data.get("device") or ""),
+            proof=str(data.get("access_token") or ""), **tokens.policy(cfg))
+    except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
+        return jsonify(error="too_many_tokens", message=str(exc)), 409
     if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
         audit.log(get_db(), "api_token_revoked", replaced, username=user["username"], ip=ip, detail="connect-desktop")
     label = connect.CLIENTS[data["client"]].label
@@ -112,6 +117,8 @@ def desktop():
 @login_required
 def authorize(client: str):
     require_api_tokens()
+    if not settings()["security"]["app_connect"]:      # Aplicaciones y API → «Conectar desde el navegador», apagado
+        abort(404)
     values = request.values
     redirect_uri, state = values.get("redirect_uri", ""), values.get("state", "")
     try:
@@ -125,6 +132,8 @@ def authorize(client: str):
                                    target=connect.back_url(redirect_uri, error="access_denied", state=state))
         try:
             scope = request.form.get("scope", "write")
+            if scope not in tokens.scopes_for(settings()["security"]["api_token_max_scope"]):
+                scope = "read"                         # con la política de solo lectura, aunque pida escribir
             max_days = settings()["security"]["api_token_max_days"]
             days = tokens.clamp_days(int(request.form.get("days", "365")), max_days)
             code = connect.issue(g.user["id"], app, device, values["challenge"], scope=scope, days=days,
@@ -136,5 +145,6 @@ def authorize(client: str):
                                target=connect.back_url(redirect_uri, code=code, state=state))
     return render_template("connect.html", app=app, done=None, device=device, client=client,
                            redirect_uri=redirect_uri, state=state, challenge=values.get("challenge"),
-                           SCOPE_LABELS={k: tokens.SCOPE_LABELS[k] for k in tokens.APP_SCOPES},
+                           SCOPE_LABELS={k: tokens.SCOPE_LABELS[k]
+                                         for k in tokens.scopes_for(settings()["security"]["api_token_max_scope"])},
                            EXPIRY_DAYS=tokens.allowed_days(settings()["security"]["api_token_max_days"]))

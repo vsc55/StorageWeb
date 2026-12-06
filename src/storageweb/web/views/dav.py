@@ -569,6 +569,10 @@ def _folder_page() -> Response:
     return Response(text, mimetype="text/plain", headers={"Content-Security-Policy": SANDBOX})
 
 
+# Lo que cambia algo (lo que «Solo lectura para todos» rechaza; LOCK, que es de mentira, sigue: Office lo pide para abrir)
+WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
+
+
 def dav(sub: str = ""):
     method = request.method
     if method == "OPTIONS":
@@ -585,6 +589,9 @@ def dav(sub: str = ""):
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
         return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
     root = _root(root_name)
+    if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
+        # Aplicaciones y API → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
+        deny(403, "read_only", _("The network drive is read-only."))
     if method == "PROPFIND":
         return _propfind(root, rel)
     if method in ("GET", "HEAD"):

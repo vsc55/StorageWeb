@@ -44,7 +44,6 @@ class Zone:
     label: object
     icon: str
     pages: tuple[Page, ...]
-    hint: object = ""
 
     @property
     def first(self) -> Page:
@@ -67,7 +66,7 @@ ZONES: tuple[Zone, ...] = (
              words="grupos miembros members importar clonar desactivar entra directorio import clone disable"),
         _settings("sessions", _l("Sessions and tokens"), "op", _l("Who is signed in and which API tokens exist"),
                   words="sesiones conectados tokens api signed"),
-    ), _l("Who can sign in and the groups they belong to.")),
+    )),
     Zone("access", _l("Access"), "key", (
         Page("folders", _l("Shared folders"), "access.folders",
              hint=_l("Each folder, who enters and with which permission"),
@@ -85,7 +84,7 @@ ZONES: tuple[Zone, ...] = (
                   words="almacenamiento home carpeta personal plantilla crear storage"),
         _settings("quotas", _l("Quotas"), hint=_l("Space of personal folders, blocking and measuring the usage"),
                   words="cuota cuotas espacio límite bloquear medir uso quota"),
-    ), _l("Who sees each folder and how much fits in it. Groups are created in People → Groups.")),
+    )),
     Zone("security", _l("Security"), "shield", (
         _settings("security_status", _l("Security status"), "info",
                   _l("Key figures, what is right and what to review, and the latest security events"),
@@ -105,13 +104,14 @@ ZONES: tuple[Zone, ...] = (
         _settings("security", _l("Blocking"), hint=_l("Failed sign-ins, blocked addresses and the allow list"),
                   words="bloqueo bloqueos intentos fallidos contraseña ip automático lockout bloqueadas desbloquear "
                         "ban unban lista permitidas allow"),
-        _settings("clients", _l("API and network drive"), hint=_l("Personal API tokens and the WebDAV network drive"),
+        _settings("clients", _l("Applications and API"),
+                  hint=_l("API tokens, the network drive (WebDAV) and connected applications such as VS Code"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
         Page("audit", _l("Audit"), "admin.audit_log", kind="info", hint=_l("Who did what and when"),
              also=("admin.audit_export",), words="auditoría registro eventos log"),
         _settings("audit_settings", _l("Audit log"), hint=_l("Retention, levels and sending it to a SIEM"),
                   words="auditoría retención nivel debug siem syslog wazuh splunk sentinel graylog reenviar"),
-    ), _l("How users sign in and how the server defends itself.")),
+    )),
     Zone("system", _l("System"), "settings", (
         _settings("general", _l("General"), hint=_l("Name, default language and time zone"),
                   words="nombre idioma zona horaria región language timezone"),
@@ -147,7 +147,7 @@ ZONES: tuple[Zone, ...] = (
                   words="notificaciones avisos alertas correo email smtp microsoft 365 graph teams telegram bot webhook enviar personales notifications"),
         _settings("system", _l("Information"), "info", _l("Startup settings and where each value comes from"),
                   words="sistema información versión config.json system info"),
-    ), _l("The server itself: name, network, storage, files, backups and monitoring.")),
+    )),
 )
 
 PAGES: dict[str, Page] = {p.key: p for z in ZONES for p in z.pages}
@@ -173,7 +173,7 @@ HELP = {
     "auth": "administracion/seguridad/verificacion.md",
     "passwords": "administracion/seguridad/contrasenas.md",
     "security": "administracion/seguridad/intentos.md",
-    "clients": "uso/unidad-de-red.md#para-el-administrador",
+    "clients": "administracion/seguridad/aplicaciones.md",
     "audit": "administracion/seguridad/auditoria.md",
     "audit_settings": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",

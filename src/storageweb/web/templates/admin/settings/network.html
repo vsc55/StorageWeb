@@ -282,7 +282,7 @@ services:
   {% if not behind %}
   {% if kind == 'docker' %}
   {% call step(2, _("Enable it in StorageWeb"), _("So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only travels over HTTPS.")) %}
-    {% call file_block('net-enable-' ~ suffix, 'compose.yaml', _("the variables of the storageweb service (they win over config.json)"), ['docker compose up -d']) -%}
+    {% call file_block('net-enable-' ~ kind ~ '-' ~ suffix, 'compose.yaml', _("the variables of the storageweb service (they win over config.json)"), ['docker compose up -d']) -%}
 services:
   storageweb:
     environment:
@@ -293,7 +293,7 @@ services:
   {% endcall %}
   {% else %}
   {% call step(2, _("Enable it in StorageWeb"), _("So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only travels over HTTPS.")) %}
-    {% call file_block('net-enable-' ~ suffix, config_path, _("added to what it already has; then restart the service"), ['Linux: sudo systemctl restart storageweb', 'Windows: storageweb service stop && storageweb service start', _('macOS: start storageweb serve again (there is no system service)')]) -%}
+    {% call file_block('net-enable-' ~ kind ~ '-' ~ suffix, config_path, _("added to what it already has; then restart the service"), ['Linux: sudo systemctl restart storageweb', 'Windows: storageweb service stop && storageweb service start', _('macOS: start storageweb serve again (there is no system service)')]) -%}
 {
   "server": {
     "behind_proxy": true,

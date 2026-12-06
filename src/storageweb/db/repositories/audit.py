@@ -241,6 +241,29 @@ def failures_per_hour(conn: Connection, offset: str, since_iso: str) -> list:
         "GROUP BY h, kind", (offset, since_iso)).fetchall()
 
 
+def via_per_day(conn: Connection, offset: str, since_iso: str) -> list:
+    """Lo hecho por los programas desde una fecha, por día (``d``, en la zona de ``offset``) y por vía (``via``):
+    ``vscode`` (con un token de la extensión: «token=Visual Studio Code…»), ``webdav`` (la unidad de red) o ``api``
+    (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). Aplicaciones y API → Ahora."""
+    return conn.execute(
+        "SELECT date(ts, ?) AS d, CASE WHEN detail LIKE '%token=Visual Studio Code%' THEN 'vscode' "
+        "WHEN detail LIKE 'webdav%' THEN 'webdav' ELSE 'api' END AS via, COUNT(*) AS n FROM audit_log "
+        f"WHERE ts >= ? AND (detail LIKE 'webdav%' OR detail LIKE '%token=%') AND NOT ({_FAILED}) "
+        "GROUP BY d, via", (offset, since_iso)).fetchall()
+
+
+def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
+    """Cómo se creó cada token de una aplicación conectada, por su nombre: ``connect`` (desde el navegador) o
+    ``connect-desktop`` (con la cuenta del sistema); el último si hay varios con el mismo nombre."""
+    if not names:
+        return {}
+    marks = ", ".join("?" * len(names))
+    rows = conn.execute(f"""SELECT target, detail FROM audit_log WHERE action = 'api_token_created'
+                            AND detail IN ('connect', 'connect-desktop') AND target IN ({marks}) ORDER BY id""",  # noqa: S608
+                        list(names)).fetchall()
+    return {r["target"]: r["detail"] for r in rows}
+
+
 def failures_by_ip(conn: Connection, since_iso: str, limit: int = 5000) -> list:
     """Las direcciones con intentos fallidos desde una fecha: ``ip``, ``n`` y el último (``last``), de más a menos."""
     return conn.execute(

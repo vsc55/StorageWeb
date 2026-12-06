@@ -83,6 +83,9 @@
 .blk-seg.is-code, .blk-legend .is-code .blk-key { background: var(--series-3); }
 .blk-seg.is-link, .blk-legend .is-link .blk-key { background: var(--series-4); }
 .blk-seg.is-csrf, .blk-legend .is-csrf .blk-key { background: var(--series-5); }
+/* Aplicaciones y API → Ahora: el uso por vía con las mismas columnas (unidad de red = is-webdav, series-2) */
+.blk-seg.is-api, .blk-legend .is-api .blk-key { background: var(--series-1); }
+.blk-seg.is-vscode, .blk-legend .is-vscode .blk-key { background: var(--series-3); }
 .blk-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; }
 .blk-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .blk-legend li.is-none { color: var(--muted); }
@@ -219,3 +222,31 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 /* Permitidas: tu dirección no está (añadirla de un clic): la nota con su botón a la derecha */
 .my-ip-note { align-items: center; }
 .my-ip-note > span { flex: 1; }
+/* Aplicaciones y API: la cabecera de una tarjeta con su botón a la derecha; con qué se conectan (una barra por
+   programa); los pasos de cada sistema y los ejemplos para copiar; una fila de solo mirar con su estado (entrar con la
+   cuenta del sistema) y lo que necesitan las aplicaciones */
+.apps-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .apps-split { grid-template-columns: 1fr; } }
+.apps-os .copy-row { display: flex; gap: 8px; }
+.apps-os .copy-row input { flex: 1 1 auto; min-width: 0; }
+.apps-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.apps-card-head > .card-title, .apps-card-head > span { flex: 1 1 260px; }
+.apps-card-head small, .card-title small { display: block; font-weight: 400; margin-top: 2px; }
+.apps-clients { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.apps-clients li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+  padding: 8px 0; border-top: 1px solid var(--line); }
+.apps-clients .apps-meter { grid-column: 1 / -1; }
+.apps-meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.apps-meter > span { display: block; height: 100%; width: 0; background: var(--series-2); }
+.apps-steps { margin: 0; padding-left: 20px; line-height: 1.7; font-size: 13px; }
+.apps-snippet { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.apps-os .tab-panel { display: flex; flex-direction: column; gap: 8px; }
+.apps-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.apps-row-text { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; }
+.apps-row-text > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.apps-needs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.apps-needs li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.apps-needs li > .icon { flex: none; }
+.apps-needs li.is-ok > .icon { color: var(--ok-fg); }
+.apps-needs li.is-warn > .icon { color: var(--warn-bar); }

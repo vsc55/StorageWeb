@@ -13,11 +13,11 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `throttled` | 401 | Demasiados intentos fallidos: hay que esperar unos minutos |
 | `signed_out` | 401 | (El JavaScript de la web) la sesión ha terminado |
 | `ip_banned` | 403 | La IP está bloqueada |
-| `read_only` | 403 | La carpeta es de solo lectura para esa persona |
+| `read_only` | 403 | La carpeta es de solo lectura para esa persona, o la unidad de red es de solo lectura para todos (`security.webdav_read_only`) |
 | `token_read_only` | 403 | El token solo permite leer |
 | `no_permission` | 403 | Su rol no permite eso (subir, borrar…) |
 | `admin_token_required` | 403 | La API de administración (`/api/v1/admin`) con un token que no es de administración, o con los tokens de administración apagados (`security.admin_tokens`) |
-| `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks` |
+| `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_networks`, o la unidad de red desde una fuera de `security.webdav_networks` |
 | `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens`, `security.admin_token_networks` y `security.mfa_required` |
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows, macOS o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |

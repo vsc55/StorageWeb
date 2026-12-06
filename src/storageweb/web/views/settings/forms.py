@@ -65,7 +65,8 @@ SECTION_DESCRIPTIONS = {
                           "where to change it) and the latest security events."),
     "vulnerabilities": _l("Known vulnerabilities and new versions of the installed libraries (Python and JavaScript), "
                           "checked with the button or automatically."),
-    "clients": _l("How scripts, apps and network drives reach the files: personal API tokens and WebDAV."),
+    "clients": _l("How programs get in: API tokens, the administration API, the network drive (WebDAV) and connected "
+                  "applications such as Visual Studio Code."),
     "trash": _l("What is deleted goes to the trash of its folder and can be restored. How long it is kept, how much it "
                "can hold and whether it counts for the quota. Who sees it is the permission «See the trash» of the role."),
     "preview": _l("Which files open in the browser without downloading them, how large they can be and whether "
@@ -256,7 +257,6 @@ def _trash() -> dict:
         "enabled": checked("trash_enabled"),
         "home": checked("trash_home"),
         "counts_quota": checked("trash_counts_quota"),
-        "replaced_folders": checked("trash_replaced_folders"),
         "keep_days": form_int("trash_keep_days", "trash.keep_days", _("Keep deleted items (days)")),
         "max_percent": form_int("trash_max_percent", "trash.max_percent", _("Largest trash (percent)")),
         "max_mb": form_int("trash_max_mb", "trash.max_mb", _("Largest trash (MB)")),
@@ -309,9 +309,21 @@ def _clients() -> dict:
                                           _("Warn about tokens unused for (days)")),
         "webdav": checked("webdav"),
         "webdav_passwords": checked("webdav_passwords"),
+        "webdav_read_only": checked("webdav_read_only"),
+        "webdav_networks": split_list(request.form.get("webdav_networks", "")),
         "admin_tokens": checked("admin_tokens"),
-        "admin_token_networks": split_lines("admin_token_networks"),
-    }}
+        "admin_token_networks": split_list(request.form.get("admin_token_networks", "")),
+        "api_token_mfa": checked("api_token_mfa"),
+        "app_connect": checked("app_connect"),
+        # Los que no son casillas, solo si llegan (un formulario a medias no los borra)
+        **({"api_token_max_scope": "read" if request.form["api_token_max_scope"] == "read" else "write"}
+           if "api_token_max_scope" in request.form else {}),
+        **({"api_tokens_per_user": form_int("api_tokens_per_user", "security.api_tokens_per_user",
+                                            _("Tokens per person, at most"))}
+           if "api_tokens_per_user" in request.form else {}),
+    },
+        # Reemplazar carpetas solo pasa por la unidad de red (y VS Code): su ajuste está aquí, aunque sea de la papelera
+        "trash": {"replaced_folders": checked("trash_replaced_folders")}}
 
 
 def _preview() -> dict:
@@ -535,6 +547,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "security":
         from .ips import context as blocking_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(blocking_context(cfg))
+    if section == "clients":
+        from .apps import context as apps_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(apps_context(cfg))
     if section == "audit_settings":
         ctx.update(forward_status=siem.FORWARDER.status())
     if section == "backups":

@@ -235,7 +235,7 @@
           if (target) {
             // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña
             window.dispatchEvent(new HashChangeEvent("hashchange"));
-            target.scrollIntoView({ block: "center" });
+            window.SW.reveal(target, true);
           }
           else if (opts.keepScroll) {
             // Guardar y volver a la misma página: donde estaba; si algo no se aceptó, a su error

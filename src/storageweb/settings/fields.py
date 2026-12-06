@@ -483,7 +483,7 @@ FIELDS: dict[str, Field] = {
              "archivos que se sobrescriben (subir o guardar encima, mover o copiar un archivo encima de otro) no van "
              "nunca. Encendido de serie."),
         label=_l("Replaced folders go to the trash"),
-        page="trash",
+        page="clients",
         words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
     "integrity.watch_outside": Field(
         doc=("Avisar de lo que cambia **fuera de StorageWeb**: un archivo que el índice de búsqueda ve cambiado (otro "
@@ -764,6 +764,48 @@ FIELDS: dict[str, Field] = {
         label=_l("Warn about tokens unused for (days)"),
         page="clients",
         words="tokens sin usar aviso revocar días unused"),
+    "security.api_token_max_scope": Field(
+        doc=("Lo más que puede pedir un token personal o el de una aplicación conectada (VS Code): `write` (lectura y "
+             "escritura, de serie) o `read` (solo listar y descargar: nadie crea uno que suba, mueva o borre; una "
+             "aplicación que pide escribir recibe uno de lectura). Los que ya existen no cambian; los de "
+             "administración, aparte."),
+        label=_l("What personal tokens can ask for"),
+        page="clients",
+        words="tokens alcance lectura escritura solo lectura scope read write"),
+    "security.api_tokens_per_user": Field(
+        doc=("Cuántos tokens vigentes puede tener cada persona a la vez (los personales y los de las aplicaciones "
+             "conectadas; los de administración, aparte). Al llegar, tiene que revocar uno para crear otro. `0` = sin "
+             "límite."),
+        label=_l("Tokens per person, at most"),
+        page="clients",
+        words="tokens máximo por persona límite cuántos"),
+    "security.api_token_mfa": Field(
+        doc=("Pedir la **verificación en dos pasos** para crear o rotar un token personal, a quien la tiene (como ya se "
+             "pide para los de administración): una sesión abierta en un equipo ajeno no basta para sacar un token."),
+        label=_l("Ask for the two-step verification to create one"),
+        page="clients",
+        words="tokens verificación dos pasos mfa crear rotar"),
+    "security.app_connect": Field(
+        doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
+             "esta web, la persona inicia sesión y vuelve con un token de lectura y escritura). Apagado, la página da "
+             "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
+             "(`auth.entra.desktop_sign_in`)."),
+        label=_l("Connect from the browser"),
+        page="clients",
+        words="conectar aplicación navegador vscode visual studio code connect"),
+    "security.webdav_read_only": Field(
+        doc=("La unidad de red **solo para ver y descargar**: subir, crear carpetas, renombrar, mover, copiar y borrar "
+             "se rechazan (`403`, motivo `read_only`) para todos. La web sigue igual."),
+        label=_l("Read only for everyone"),
+        page="clients",
+        words="webdav unidad red solo lectura read only"),
+    "security.webdav_networks": Field(
+        doc=("Desde qué direcciones o redes (CIDR) se puede usar la unidad de red; vacío = desde cualquiera. Desde "
+             "otra, `403` con el motivo `network_not_allowed` (no cuenta como intento fallido). Para dejarla solo en "
+             "la oficina o la VPN."),
+        label=_l("Networks it can be used from"),
+        page="clients",
+        words="webdav unidad red redes ip permitidas cidr oficina vpn"),
     "security.webdav_passwords": Field(
         doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Desactivado: solo "
              "tokens, que se pueden revocar y limitar a lectura."),

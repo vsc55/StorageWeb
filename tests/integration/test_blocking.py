@@ -519,3 +519,22 @@ def test_warnings_tab(admin, app):
     assert "de 2 sucesos" in page
     # Notificaciones sigue enseñando su historial completo
     assert "otra cosa" in client.get("/admin/settings/notifications").get_data(as_text=True)
+
+
+def test_the_page_updates_itself(admin, app):
+    """Bloqueos se pone al día sola (live.js) con cada intento fallido o cambio en las reglas; no con cualquier cosa."""
+    from storageweb import changes
+    client, _token = admin
+    assert 'id="live-config"' in client.get("/admin/settings/security").get_data(as_text=True)
+    ids = [changes.watch_id(changes.BLOCKING)]
+    with app.app_context():
+        conn = get_db()
+        before = changes.version(ids)
+        audit.log(conn, "download", "home:/a.txt", username="ana")
+        assert changes.version(ids) == before
+        _failed(conn, "ana", "198.51.100.9")
+        middle = changes.version(ids)
+        assert middle != before
+        ipban.ban(conn, "198.51.100.10", by="admin", reason="x")
+        audit.log(conn, "ip_banned", "198.51.100.10", username="admin", detail="manual:x")
+        assert changes.version(ids) != middle

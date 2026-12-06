@@ -9,6 +9,8 @@
    pasa a una cuenta fallo tras fallo: admin/blocking.js) y Avisos (a quién llegan y los últimos enviados: solo se ve) #}
 {% set sec = cfg.security %}
 {% include "admin/settings/blocking/_band.html" %}
+{#- Se pone al día sola (static/js/live.js); a medias de algo (escribiendo, una ventana abierta), avisa con «Actualizar» #}
+{% include "_live.html" %}
 <div class="js-tabs">
 <fieldset class="tab-panel">
   <legend>{{ _("Now") }}</legend>

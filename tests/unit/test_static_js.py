@@ -24,9 +24,14 @@ def test_every_script_is_loaded_by_some_page():
 
 
 def test_a_page_with_tag_lists_loads_their_script():
-    for path, text in _templates().items():
-        if "data-list" in text:
-            assert "js/admin/tag-list.js" in text, f"{path.name} usa data-list sin admin/tag-list.js"
+    """Lo carga la propia plantilla o, si es una parte (``{% include %}``), la que la incluye."""
+    templates = _templates()
+    for path, text in templates.items():
+        if "data-list" in text and "js/admin/tag-list.js" not in text:
+            name = path.relative_to(TEMPLATES).as_posix()
+            parents = [t for t in templates.values() if f'include "{name}"' in t]
+            assert parents and all("js/admin/tag-list.js" in t for t in parents), (
+                f"{path.name} usa data-list sin admin/tag-list.js")
 
 
 def test_the_file_browser_loads_its_modules_after_the_core():
