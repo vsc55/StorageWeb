@@ -1,70 +1,108 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "_ui.html" import stat_tile, empty_state with context %}
+{% from "_ui.html" import stat_tile, empty_state, who with context %}
 {% block section %}
-{# Seguridad → Estado de la seguridad (security_status.py): el tablero, la lista de comprobación (core/posture.py) y
-   los últimos sucesos de seguridad. Solo lectura: cada punto enlaza a la página donde se cambia #}
+{# Seguridad → Estado de la seguridad (security_status.py): la barra con el estado de todo, las cifras, la lista de
+   comprobación por grupos (core/posture.py: lo que está bien, plegado) y los últimos sucesos de seguridad. Solo lectura:
+   cada punto enlaza a la página donde se cambia #}
 {% set state_names = {"bad": _("To fix"), "warn": _("To review"), "ok": _("Right"), "info": _("For your information")} %}
 {% set severity_names = {"critical": _("critical"), "high": _("high"), "moderate": _("moderate"), "low": _("low")} %}
 {% set tl = tiles %}
+{% set ps = posture_summary %}
+{% set total = posture|length %}
 
-{# El tablero: cada cifra con su etiqueta y una línea de contexto; el estado va con texto, nunca solo con el color #}
-<div class="stat-grid security-tiles" role="list">
+{# La barra: rojo con algo a corregir, naranja con algo a revisar, verde si todo está bien; y cómo se reparten #}
+{% set band = 'bad' if ps.bad else ('warn' if ps.warn else 'ok') %}
+<div class="status-bar sec-band is-{{ band }}">
+  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if band == 'ok' else 'alert' }}"></use></svg>
+  <span class="status-bar-text">
+    {%- if ps.bad or ps.warn %}<strong>{% if ps.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", ps.bad) }}{% endif %}{% if ps.bad and ps.warn %} · {% endif %}{% if ps.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", ps.warn) }}{% endif %}</strong>
+    {%- else %}<strong>{{ _("Everything in order") }}</strong>{% endif %}
+    <span class="muted"> · {{ _("%(ok)s of %(total)s checks right", ok=ps.ok, total=total) }}</span></span>
+  <span class="sec-share" role="img" aria-label="{{ _('%(bad)s to fix, %(warn)s to review, %(ok)s right', bad=ps.bad, warn=ps.warn, ok=ps.ok) }}">
+    {%- for st in ("bad", "warn", "info", "ok") if ps[st] %}<span class="sec-share-part is-{{ st }}" data-grow="{{ ps[st] }}"></span>{% endfor -%}
+  </span>
+</div>
+
+{# Las cifras (cada una con su etiqueta, una línea de contexto y su estado: borde y fondo; nunca solo el color) #}
+<div class="stat-grid security-tiles section-gap" role="list">
   {% call stat_tile(_("Known vulnerabilities"), tl.vulns.value if tl.vulns.value is not none else '—',
                     href=url_for('settings.section', name='vulnerabilities'), state='bad' if tl.vulns.value else None, icon='alert') -%}
     {% if tl.vulns.value is none %}{{ _("Never checked") if not tl.vulns.at else _("The last check could not ask") }}
       {% elif tl.vulns.value %}{{ _("worst: %(severity)s", severity=severity_names.get(tl.vulns.worst, tl.vulns.worst)) }} · {{ tl.vulns.at|datetime }}
       {% else %}{{ _("checked %(date)s", date=tl.vulns.at|datetime) }}{% endif %}
   {%- endcall %}
-  {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
-               href=url_for('settings.section', name='ips'), icon='ban') }}
-  {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
-               href=url_for('admin.audit_log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
-  {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
-               href=url_for('settings.section', name='sessions'), icon='monitor') }}
-  {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
-  {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', name='auth'), icon='shield') }}
-  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and network drives"), href=url_for('settings.section', name='sessions'), icon='key') }}
   {{ stat_tile(_("Integrity: to review"), tl.integrity.value if tl.integrity.value is not none else '—',
                (_("%(num)s %% of the round checked", num=tl.integrity.percent) if tl.integrity.value is not none else _("Off: it needs the search index")),
                href=url_for('settings.section', name='integrity'), state=tl.integrity.state, icon='fingerprint') }}
+  {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
+  {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', name='auth'),
+               state=('bad' if posture|selectattr('key', 'in', ['admins_mfa', 'users_mfa'])|selectattr('state', 'equalto', 'bad')|list
+                      else ('warn' if posture|selectattr('key', 'in', ['admins_mfa', 'users_mfa'])|selectattr('state', 'equalto', 'warn')|list else None)),
+               icon='shield') }}
+  {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
+               href=url_for('admin.audit_log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
+  {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
+               href=url_for('settings.section', name='ips'), icon='ban') }}
+  {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
+               href=url_for('settings.section', name='sessions'), icon='monitor') }}
+  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and network drives"), href=url_for('settings.section', name='sessions'), icon='key') }}
+  {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.section', name='backups'), state=tl.backup.state, icon='save') -%}
+    {% if not tl.backup.hours %}{{ _("no automatic backup") }}
+    {% elif tl.backup.last %}{{ _("automatic, every %(num)s h", num=tl.backup.hours|round|int) }}
+    {% else %}{{ _("automatic, every %(num)s h · none made yet", num=tl.backup.hours|round|int) }}{% endif %}
+  {%- endcall %}
 </div>
 
-<section class="card section-gap" aria-labelledby="posture-title">
-  <div class="card-title-row">
-    <h3 class="card-title" id="posture-title">{{ _("Checklist") }}</h3>
-    <span class="inline small">{% for st in ("bad", "warn", "ok") if posture_summary[st] %}<span class="badge posture-badge-{{ st }}">{{ state_names[st] }}: {{ posture_summary[st] }}</span>{% endfor %}</span>
-  </div>
-  <ul class="posture-list section-gap">
-    {% for r in posture %}
-    <li class="posture-{{ r.state }}">
-      <span class="badge posture-badge-{{ r.state }}">{{ state_names[r.state] }}</span>
-      <div class="posture-text"><strong>{{ r.title }}</strong><span class="muted small">{{ r.detail }}</span></div>
-      <a class="small nowrap" href="{{ r.url }}">{{ _("Go") }} →</a>
-    </li>
+<div class="sec-main section-gap">
+  {# La lista de comprobación por grupos: a corregir y a revisar, abiertos; lo que es para saber y lo que está bien,
+     plegados #}
+  <section class="sec-checks" aria-labelledby="posture-title">
+    <h3 class="sec-title" id="posture-title">{{ _("Checklist") }}</h3>
+    {% for st in ("bad", "warn", "info", "ok") %}
+    {% set rows = posture|selectattr('state', 'equalto', st)|list %}
+    {% if rows %}
+    <details class="sec-group is-{{ st }}"{% if st in ('bad', 'warn') %} open{% endif %}>
+      <summary class="sec-group-head">{{ state_names[st] }}<span class="sec-group-num">{{ rows|length }}</span></summary>
+      <ul class="sec-list">
+        {% for r in rows %}
+        <li class="posture-{{ r.state }}">
+          <span class="sec-dot" aria-hidden="true"></span>
+          <div class="posture-text"><strong>{{ r.title }}</strong><span class="muted small">{{ r.detail }}</span></div>
+          <a class="small nowrap" href="{{ r.url }}">{{ _("Go") }} →</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
     {% endfor %}
-  </ul>
-</section>
+  </section>
 
-<section class="card section-gap" aria-labelledby="events-title">
-  <div class="card-title-row">
-    <h3 class="card-title" id="events-title">{{ _("Latest security events") }}</h3>
-    <a class="small" href="{{ url_for('admin.audit_log', level='warning') }}">{{ _("See the audit log") }}</a>
-  </div>
-  {% if events %}
-  <div class="table-scroll section-gap">
-  <table class="files small js-sortable">
-    <thead><tr><th data-sort="text">{{ _("When") }}</th><th data-sort="text">{{ _("Action") }}</th><th data-sort="text">{{ _("User") }}</th><th data-sort="text">{{ _("Address") }}</th><th>{{ _("Detail") }}</th></tr></thead>
-    <tbody>
+  {# Los últimos sucesos de seguridad (aviso o peor), en una frase, como en el Resumen #}
+  <section class="sec-events" aria-labelledby="events-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
+      <a class="small" href="{{ url_for('admin.audit_log', level='warning') }}">{{ _("See the audit log") }} →</a>
+    </div>
+    {% if events %}
+    <ol class="sec-event-list">
       {% for e in events %}
-      <tr><td class="nowrap" data-sort-value="{{ e.ts }}">{{ e.ts|datetime }}</td><td><code>{{ e.action }}</code></td>
-        <td>{{ e.username or '—' }}</td><td>{{ e.ip or '—' }}</td><td class="muted">{{ e.target or '' }}{% if e.target and e.detail %} · {% endif %}{{ e.detail or '' }}</td></tr>
+      <li class="sec-event is-{{ e.level }}">
+        <time class="muted small" datetime="{{ e.ts }}" title="{{ e.ts|datetime }}">{{ e.ts|datetime }}</time>
+        <span class="sec-dot" aria-hidden="true"></span>
+        <span class="sec-event-text">
+          <span>{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
+            {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}</span>
+          {% if e.ip %}<small class="muted">{{ e.ip }}</small>{% endif %}
+        </span>
+      </li>
       {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  {{ empty_state('shield', _("Nothing worth a warning in the audit log"), None, compact=True) }}
-  {% endif %}
-</section>
-
+    </ol>
+    {% else %}
+    {{ empty_state('shield', _("Nothing worth a warning in the audit log"), None, compact=True) }}
+    {% endif %}
+    <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+      <span>{{ _("It only looks at the settings and the audit log: it changes nothing and does not go out to the internet. Each point leads to the page where it is changed.") }}</span></p>
+  </section>
+</div>
 {% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/security-status.js') }}"></script>{% endblock %}

@@ -97,9 +97,9 @@
 {% set task_state = '' if not ig.active or not w
      else ('bad' if ig.mass or w.blocked != '0' or w.mismatch != '0' else ('warn' if w.pending != '0' else 'ok')) %}
 <div id="integrity-task">
-  <div class="integrity-task{% if task_state %} is-{{ task_state }}{% endif %}">
+  <div class="integrity-task status-bar{% if task_state %} is-{{ task_state }}{% endif %}">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-    <span>{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
+    <span class="status-bar-text">{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
       {% if ig.task.last %}<span class="muted">{{ _("Last: %(when)s", when=ig.task.last) }}{% for fig in ig.task.figures %} · {{ fig.text }} {{ fig.label }}{% endfor %}</span>{% endif %}</span>
     {# Botón partido (btn-split, como el de Vulnerabilidades): «Comprobar ahora» y, en su flecha, cada cuánto se hace sola,
        la próxima y la Programación #}

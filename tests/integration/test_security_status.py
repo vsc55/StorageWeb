@@ -28,9 +28,12 @@ def test_the_dashboard_and_the_checklist(app, admin):
         audit.log(get_db(), "login_blocked", username="nadie", ip="203.0.113.7")
     page = client.get("/admin/settings/security_status").get_data(as_text=True)
     for text in ("Vulnerabilidades conocidas", "IPs bloqueadas", "Intentos fallidos (24 h)", "Sesiones abiertas",
-                 "Tokens de API vigentes", "Lista de comprobación", "Últimos sucesos de seguridad", "login_blocked",
-                 "203.0.113.7", "/static/js/tables.js", "/admin/settings/vulnerabilities"):
+                 "Tokens de API vigentes", "Copia de seguridad", "Lista de comprobación", "Últimos sucesos de seguridad",
+                 "nadie", "203.0.113.7", "/static/js/tables.js", "/admin/settings/vulnerabilities"):
         assert text in page, text
+    # Arriba, la barra con el estado de todo; la lista, por grupos (a corregir y a revisar abiertos; lo que está bien, plegado)
+    assert 'class="status-bar sec-band is-' in page and 'class="sec-share"' in page
+    assert '<details class="sec-group is-ok">' in page and re.search(r'<details class="sec-group is-(bad|warn)" open>', page)
     assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     for text in ("Cambiar la programación…", "#f-schedule-dependency_check", 'id="advisories"',

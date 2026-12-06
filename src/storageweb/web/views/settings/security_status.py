@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .... import __version__
 from ....core import advisories, advisory_history, dependencies, maintenance, posture
-from ....core import audit
+from ....core import audit, overview, people
 from ....core import sessions
 from ....core import ipban
 from ....core import tokens
@@ -62,9 +62,21 @@ def security_context(cfg: dict) -> dict:
         "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts)},
         "tokens": {"value": len(valid_tokens)},
         "integrity": _integrity_tile(ctx),
+        "backup": _backup_tile(cfg, state, checks),
     }
+    # Los sucesos, en una frase (como en el Resumen), con quién (su nombre de ahora) y desde dónde
+    rows = audit.recent(conn, EVENTS_SHOWN, min_level="warning")
+    found = people.of_rows(conn, rows, uid="user_uid")
+    events = [{**overview.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or ""} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
-            "events": audit.recent(conn, EVENTS_SHOWN, min_level="warning")}
+            "events": events}
+
+
+def _backup_tile(cfg: dict, state: dict, checks: list[dict]) -> dict:
+    """La cifra de las copias de seguridad: la última automática, cada cuánto y su estado (el de su comprobación)."""
+    check = next((c for c in checks if c["key"] == "backups"), None)
+    return {"last": str(state.get("backup") or ""), "hours": maintenance.scheduled_hours(cfg, "backup"),
+            "state": check["state"] if check and check["state"] in ("bad", "warn") else None}
 
 
 def vulnerabilities_context() -> dict:

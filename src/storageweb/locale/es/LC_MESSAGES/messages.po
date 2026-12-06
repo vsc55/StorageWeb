@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 14:16+0100\n"
+"POT-Creation-Date: 2026-12-06 15:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3087,6 +3087,36 @@ msgstr "entrada bloqueada para %(target)s"
 
 #: storageweb/core/overview.py
 #, python-format
+msgid "sign-in slowed down for %(target)s"
+msgstr "inicio de sesión frenado para %(target)s"
+
+#: storageweb/core/notify/events.py storageweb/core/overview.py
+#, python-format
+msgid "%(target)s changed outside StorageWeb"
+msgstr "%(target)s cambió fuera de StorageWeb"
+
+#: storageweb/core/overview.py
+#, python-format
+msgid "%(target)s was put in quarantine"
+msgstr "%(target)s quedó en cuarentena"
+
+#: storageweb/core/notify/events.py storageweb/core/overview.py
+#, python-format
+msgid "%(target)s no longer matches its fingerprint"
+msgstr "%(target)s ya no coincide con su huella"
+
+#: storageweb/core/overview.py
+#, python-format
+msgid "possible mass change in %(target)s"
+msgstr "posible cambio masivo en %(target)s"
+
+#: storageweb/core/overview.py
+#, python-format
+msgid "an attempt on %(target)s was refused (in quarantine)"
+msgstr "se rechazó un intento sobre %(target)s (en cuarentena)"
+
+#: storageweb/core/overview.py
+#, python-format
 msgid "blocked the IP %(target)s"
 msgstr "bloqueó la IP %(target)s"
 
@@ -3276,7 +3306,6 @@ msgstr "Administrador"
 #: storageweb/core/backends/webdav.py storageweb/core/permissions.py
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/audit.html
 #: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/user_form.html
 #: storageweb/web/templates/admin/users.html storageweb/web/templates/profile.html
 msgid "User"
@@ -4452,7 +4481,6 @@ msgid "In Nextcloud and ownCloud, better an app password (Settings → Security)
 msgstr "En Nextcloud y ownCloud, mejor una contraseña de aplicación (Configuración → Seguridad)."
 
 #: storageweb/core/backends/webdav.py storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/system.html storageweb/web/templates/profile.html
 msgid "Address"
 msgstr "Dirección"
@@ -5114,16 +5142,6 @@ msgid "Possible ransomware: mass change in %(target)s"
 msgstr "Posible ransomware: cambio masivo en %(target)s"
 
 #: storageweb/core/notify/events.py
-#, python-format
-msgid "%(target)s no longer matches its fingerprint"
-msgstr "%(target)s ya no coincide con su huella"
-
-#: storageweb/core/notify/events.py
-#, python-format
-msgid "%(target)s changed outside StorageWeb"
-msgstr "%(target)s cambió fuera de StorageWeb"
-
-#: storageweb/core/notify/events.py
 msgid "Sign-in blocked after too many failed attempts"
 msgstr "Inicio de sesión bloqueado tras demasiados intentos fallidos"
 
@@ -5413,7 +5431,6 @@ msgstr "Si lees esto, %(app)s puede enviar notificaciones por este canal."
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/link_activity.html
 msgid "When"
 msgstr "Cuándo"
@@ -9017,6 +9034,7 @@ msgid "No known vulnerability"
 msgstr "Ninguna vulnerabilidad conocida"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/security_status.html
 msgid "Everything in order"
 msgstr "Todo en orden"
 
@@ -10808,6 +10826,7 @@ msgstr "descargas"
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/views/links.py
 #, python-format
@@ -14321,9 +14340,7 @@ msgstr "Filtrar"
 msgid "Date"
 msgstr "Fecha"
 
-#: storageweb/web/templates/admin/audit.html
-#: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/users.html
 msgid "Action"
 msgstr "Acción"
 
@@ -14332,7 +14349,6 @@ msgid "Object"
 msgstr "Objeto"
 
 #: storageweb/web/templates/admin/audit.html
-#: storageweb/web/templates/admin/settings/security_status.html
 msgid "Detail"
 msgstr "Detalle"
 
@@ -16120,6 +16136,7 @@ msgid "off (it needs the search index)"
 msgstr "apagada (necesita el índice de búsqueda)"
 
 #: storageweb/web/templates/admin/overview/_macros.html
+#: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "%(num)s to review"
 msgid_plural "%(num)s to review"
@@ -17266,18 +17283,6 @@ msgid "Nothing with this filter"
 msgstr "Nada con este filtro"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Ready to update: the version to put"
-msgstr "Lista para actualizar: la versión que poner"
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Waiting: the day it will be ready"
-msgstr "Esperando: el día en que estará lista"
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Inside a branch: how many are ready and how many waiting"
-msgstr "En una rama: cuántas listas y cuántas esperando"
-
-#: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Library"
 msgstr "Biblioteca"
@@ -17312,6 +17317,18 @@ msgstr[0] ""
 msgstr[1] ""
 "publicadas hace menos de %(num)s días: una versión maliciosa suele descubrirse y retirarse en sus"
 " primeros días"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Ready to update: the version to put"
+msgstr "Lista para actualizar: la versión que poner"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Waiting: the day it will be ready"
+msgstr "Esperando: el día en que estará lista"
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Inside a branch: how many are ready and how many waiting"
+msgstr "En una rama: cuántas listas y cuántas esperando"
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 msgid ""
@@ -21639,6 +21656,23 @@ msgid "For your information"
 msgstr "Para tu información"
 
 #: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "%(num)s to fix"
+msgid_plural "%(num)s to fix"
+msgstr[0] "%(num)s a corregir"
+msgstr[1] "%(num)s a corregir"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "%(ok)s of %(total)s checks right"
+msgstr "%(ok)s de %(total)s comprobaciones bien"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "%(bad)s to fix, %(warn)s to review, %(ok)s right"
+msgstr "%(bad)s a corregir, %(warn)s a revisar, %(ok)s bien"
+
+#: storageweb/web/templates/admin/settings/security_status.html
 msgid "Never checked"
 msgstr "Nunca comprobado"
 
@@ -21657,25 +21691,6 @@ msgid "checked %(date)s"
 msgstr "comprobado %(date)s"
 
 #: storageweb/web/templates/admin/settings/security_status.html
-#, python-format
-msgid "%(num)s lockout"
-msgid_plural "%(num)s lockouts"
-msgstr[0] "%(num)s bloqueo"
-msgstr[1] "%(num)s bloqueos"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "accounts with a password that have it"
-msgstr "cuentas con contraseña que la tienen"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Valid API tokens"
-msgstr "Tokens de API vigentes"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "scripts, apps and network drives"
-msgstr "scripts, aplicaciones y unidades de red"
-
-#: storageweb/web/templates/admin/settings/security_status.html
 msgid "Integrity: to review"
 msgstr "Integridad: por revisar"
 
@@ -21687,6 +21702,43 @@ msgstr "%(num)s %% de la vuelta comprobado"
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Off: it needs the search index"
 msgstr "Apagada: necesita el índice de búsqueda"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "accounts with a password that have it"
+msgstr "cuentas con contraseña que la tienen"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "%(num)s lockout"
+msgid_plural "%(num)s lockouts"
+msgstr[0] "%(num)s bloqueo"
+msgstr[1] "%(num)s bloqueos"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Valid API tokens"
+msgstr "Tokens de API vigentes"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "scripts, apps and network drives"
+msgstr "scripts, aplicaciones y unidades de red"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Backup"
+msgstr "Copia de seguridad"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "no automatic backup"
+msgstr "ninguna automática"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "automatic, every %(num)s h"
+msgstr "automática, cada %(num)s h"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "automatic, every %(num)s h · none made yet"
+msgstr "automática, cada %(num)s h · aún ninguna"
 
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Checklist"
@@ -21703,6 +21755,14 @@ msgstr "Ver la auditoría"
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Nothing worth a warning in the audit log"
 msgstr "Nada que merezca un aviso en la auditoría"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid ""
+"It only looks at the settings and the audit log: it changes nothing and does not go out to the "
+"internet. Each point leads to the page where it is changed."
+msgstr ""
+"Solo mira los ajustes y la auditoría: no cambia nada ni sale a internet. Cada punto lleva a la "
+"página donde se cambia."
 
 #: storageweb/web/templates/admin/settings/server_folders.html
 msgid "Shared folder"

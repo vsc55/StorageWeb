@@ -4,16 +4,22 @@
 
 *Seguridad → Estado de la seguridad* es el tablero de la seguridad, de solo lectura:
 
-- **Cifras de un vistazo:** vulnerabilidades conocidas de las bibliotecas (y la peor), IPs bloqueadas ahora (y cuántas
-  automáticamente), intentos fallidos de inicio de sesión en las últimas 24 horas (y bloqueos), sesiones abiertas (y
-  de administradores), cuentas con contraseña que tienen la verificación en dos pasos y tokens de API vigentes. Cada
-  cifra lleva a su página.
+- **La barra de arriba** dice cómo está todo de un vistazo: en rojo si hay algo **a corregir**, en naranja si hay algo
+  **a revisar** y en verde si todo está bien, con cuántas comprobaciones están bien y una raya que las reparte por
+  colores.
+- **Cifras de un vistazo**, cuatro por fila: vulnerabilidades conocidas de las bibliotecas (y la peor), lo que
+  *Integridad* tiene por revisar, cuentas con contraseña que tienen la verificación en dos pasos, intentos fallidos de
+  inicio de sesión en las últimas 24 horas (y bloqueos), IPs bloqueadas ahora (y cuántas automáticamente), sesiones
+  abiertas (y de administradores), tokens de API vigentes y la **última copia de seguridad** (cuánto hace y cada cuánto
+  se hace sola). Una cifra que pide atención lleva el borde de su color. Cada cifra lleva a su página.
 - **Lista de comprobación:** HTTPS y la dirección pública, el rol de las cuentas nuevas (solo si es *Administrador*:
   entonces es un problema), la verificación en dos pasos de los administradores y de
   los usuarios, las reglas de las contraseñas, la protección contra quien prueba contraseñas, los tokens de API (sin
   caducidad o sin usar), la unidad de red (si admite la contraseña de la cuenta), las copias (automáticas, recientes y
   fuera del servidor), la auditoría (si sale a un SIEM), la clave de los secretos y las vulnerabilidades de las
-  bibliotecas. Cada punto dice **A corregir**, **A revisar**, **Bien** o **Para tu información** (lo que depende de la
-  organización, como tener un SIEM), por qué, y lleva a la página donde se cambia. Lo grave sale arriba.
-- **Últimos sucesos de seguridad:** lo último de la auditoría con nivel *warning* o más grave (contraseñas y códigos
-  equivocados, bloqueos, IPs bloqueadas, accesos denegados…), con un enlace a la auditoría filtrada.
+  bibliotecas. Van **por grupos**: *A corregir* y *A revisar* abiertos; *Para tu información* (lo que depende de la
+  organización, como tener un SIEM) y *Bien*, plegados (se abren con un clic). Cada punto dice por qué y lleva a la
+  página donde se cambia.
+- **Últimos sucesos de seguridad**, al lado: lo último de la auditoría con nivel *warning* o más grave (contraseñas y
+  códigos equivocados, bloqueos, IPs bloqueadas, accesos denegados, lo que *Integridad* puso en cuarentena…), cada uno
+  en una frase, con desde dónde y un punto rojo si es un error o algo crítico; con un enlace a la auditoría filtrada.
