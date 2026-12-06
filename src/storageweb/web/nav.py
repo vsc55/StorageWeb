@@ -206,11 +206,11 @@ def help_url(key: str) -> str | None:
     page = page.removesuffix("index") if page.endswith("/index") or page == "index" else page + "/"
     return DOCS_URL + page + (f"#{anchor}" if anchor else "")
 ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
-KIND_LABELS = {"config": _l("Configuration · applies when saved"), "op": _l("Operation · applies at once"),
-               "info": _l("Read only")}
-# La ficha del tipo de página en la cabecera de los ajustes (con su icono)
-KIND_CHIPS = {"config": (_l("Applies when saved"), "save"), "op": (_l("Applies at once"), "check"),
-              "info": (_l("Read only"), "eye")}
+# La ficha del tipo de página en su cabecera: solo «Solo lectura». Las de configuración y operación no la llevan: casi
+# todas tienen de las dos cosas (ajustes que se guardan con la barra y acciones que valen al momento), y eso ya lo
+# dicen la barra de guardar, que aparece con el primer cambio, y el aviso o la ventana de cada acción
+KIND_LABELS = {"info": _l("Read only")}
+KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
 PAGE_ICONS = {"sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",

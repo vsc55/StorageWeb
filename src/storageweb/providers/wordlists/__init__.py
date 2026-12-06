@@ -8,17 +8,22 @@ Nunca lanza: ``{"ok": True, "files": [(dirección, bytes)]}`` o ``{"ok": False, 
 (``not_https``, ``unreachable``, ``http``, ``redirect``, ``too_large``)."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ... import httpclient
 
 MAX_BYTES = 64 << 20          # entre todas: la de SecLists con un millón son unos 8 MB
 TIMEOUT = 60.0
 
 
-def download(urls: list[str], max_bytes: int = MAX_BYTES, timeout: float = TIMEOUT) -> dict:
+def download(urls: list[str], max_bytes: int = MAX_BYTES, timeout: float = TIMEOUT,
+             on_file: Callable[[int, str], None] | None = None) -> dict:
     """Descarga ``urls`` en orden, con ``max_bytes`` entre todas. Solo ``https://``; nada a medias: un fallo en
-    cualquiera es el resultado entero."""
+    cualquiera es el resultado entero. ``on_file(i, url)``: antes de cada una (el progreso de quien la pide)."""
     files, budget = [], max_bytes
-    for url in urls:
+    for index, url in enumerate(urls):
+        if on_file is not None:
+            on_file(index, url)
         if not str(url).lower().startswith("https://"):
             return {"ok": False, "error": "not_https", "url": url, "detail": ""}
         try:

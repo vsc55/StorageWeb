@@ -35,11 +35,11 @@ La ficha sale en una ventana centrada; el botón de su cabecera la pasa a un **p
 
 **Ajustes sí/no:** se ven como filas con un interruptor, juntas en una lista: el texto y su explicación a la izquierda; ⓘ, ↺ y el interruptor a la derecha. Si uno depende de otro (en *Vista previa*, ver las imágenes o los PDF necesita *Abrir los archivos en el navegador*), con el otro apagado sale atenuado, dice por qué y no se puede cambiar.
 
-Cada página dice de qué tipo es:
+En una misma página puede haber ajustes y acciones:
 
-- **Configuración · se aplica al guardar:** un formulario. La barra de guardar aparece al cambiar algo y dice cuántos cambios hay; el navegador avisa si sales sin guardar. Si un valor no es válido, el error sale junto al campo y no se guarda nada.
-- **Operación · se aplica al momento:** acciones que se hacen al pulsar (cerrar sesiones, bloquear una IP, crear una copia, ejecutar una tarea de mantenimiento…).
-- **Solo lectura:** *Información* y *Auditoría*.
+- **Los ajustes se aplican al guardar.** La barra de guardar aparece al cambiar algo y dice cuántos cambios hay; el navegador avisa si sales sin guardar. Si un valor no es válido, el error sale junto al campo y no se guarda nada.
+- **Las acciones se aplican al momento** (cerrar sesiones, bloquear una IP, crear una copia, ejecutar una tarea de mantenimiento, descargar la lista de contraseñas comunes…), sin recargar la página: responden con un aviso o, si tardan, con una ventana de progreso.
+- Las páginas que solo enseñan llevan **Solo lectura** junto al título: el *Resumen*, *Estado de la seguridad*, *Información* y *Auditoría*.
 
 Las direcciones de las secciones de ajustes no cambian (`/admin/settings/auth`, `/admin/settings/ips`…); `/admin/settings/shares` redirige a *Acceso → Carpetas compartidas*.
 

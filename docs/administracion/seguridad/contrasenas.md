@@ -4,6 +4,26 @@ Las reglas de las contraseñas de las cuentas locales están en *Seguridad → C
 (crear la cuenta, cambiarla en *Mi perfil*, un administrador a otra persona o `storageweb-admin user-add`/
 `user-passwd`); las que ya existen no se tocan. Se guardan con el hash scrypt de Werkzeug.
 
+La página tiene arriba una **banda** con cómo está la política (la longitud, cuántas comunes se rechazan, cuántas
+palabras prohibidas hay y si se miran las filtraciones): verde mientras se rechacen las contraseñas comunes y naranja
+si no (con un punto en *Rechazadas*). Las filtraciones conocidas apagadas, que es como vienen (van a internet), no la
+ponen en naranja: se dice en gris dentro del texto y *Filtraciones* lleva un punto gris, igual que en
+[*Estado de la seguridad*](estado.md), donde salen como *Para tu información*. Debajo, cuatro pestañas:
+
+- **Reglas**: la longitud, los caracteres distintos, los tipos obligatorios y el nombre de usuario.
+- **Rechazadas**: las contraseñas comunes (con [su lista](#la-lista-de-contrasenas-comunes) al lado) y las palabras
+  prohibidas.
+- **Filtraciones**: [Have I Been Pwned](#filtraciones-conocidas), con cómo funciona en cuatro pasos.
+- **Probar**: el probador (más abajo).
+
+Las tres primeras son un mismo formulario: se guardan juntas con la barra de guardar de siempre (aparece con el primer
+cambio; *Descartar* las deja como estaban). Lo que se hace con la lista de comunes (descargarla, subir una, volver a
+la predeterminada) va al momento, sin la barra y sin recargar la página. Las direcciones de descarga y las palabras
+prohibidas se escriben una a una: se añaden con Intro y se quitan con su ×; cada dirección sale en su fila, con el
+nombre del fichero y el servidor (la dirección entera al pasar el ratón) y un botón para copiarla.
+
+![Seguridad → Contraseñas, pestaña Rechazadas: la banda, las comunes y las palabras prohibidas, y la lista al lado](../../img/admin/contrasenas-rechazadas.webp)
+
 Quien escribe una contraseña nueva (*Mi perfil → Seguridad*, un administrador en *Cambiar contraseña* de otra
 cuenta o en *Nuevo usuario*, donde se usa el nombre de usuario que se está escribiendo) ve **mientras escribe** un
 medidor con su fortaleza (de *Muy débil* a *Muy fuerte*; orientativa: una que no
@@ -27,10 +47,13 @@ caracteres, con una mayúscula, un número.»).
 | No ser una de las **más comunes** | `security.password_check` | sí |
 | No aparecer en **filtraciones conocidas** (Have I Been Pwned) | `security.password_breach_check` | no |
 
-La pestaña *Probar*, en la misma página, dice regla por regla si una contraseña (y, si se
-escribe, un nombre de usuario) se aceptaría con las reglas que hay en la otra pestaña, aunque aún no
-estén guardadas, y sin guardarla en ningún sitio, con la misma barra de fortaleza. Se actualiza sola mientras escribes
-(y al cambiar las reglas de la otra pestaña); las filtraciones conocidas, que van a internet, solo al pulsar *Probar*.
+La pestaña *Probar*, en la misma página, dice regla por regla si una contraseña (y, con *Probar como*, un nombre
+de usuario) se aceptaría con las reglas que hay en las otras pestañas, aunque aún no estén guardadas, y sin guardarla
+en ningún sitio. A la derecha, **Las reglas de ahora** están siempre a la vista: en gris hasta que escribes (también
+las apagadas, para ver qué no se comprueba), y luego cada una con ✓ o ✗ y el porqué, el veredicto junto al título y la
+misma barra de fortaleza. Cada regla lleva a la pestaña donde se cambia y dice *sin guardar* si su campo ha cambiado.
+Se actualiza sola mientras escribes (y al cambiar las reglas de las otras pestañas); las filtraciones conocidas, que
+van a internet, solo al pulsar *Probar*. Lo que se escribe en el probador no cuenta como un cambio por guardar.
 **Generar** pone una aleatoria que cumple esas reglas (las de la página, guardadas o no) y la prueba.
 
 Lo que más protege es la longitud. Obligar a mezclar tipos de caracteres las hace más difíciles de recordar más que
@@ -48,12 +71,18 @@ con la CLI:
 - **Descargar ahora** la junta de las direcciones de `security.password_list_urls` (de serie, la versión actual de
   las mismas listas de SecLists: el millón de las más usadas, de las que se quedan las de 10 caracteres o más). Solo
   `https://`, con un tope de 64 MB; una dirección que redirige no se sigue (el error dice adónde lleva: escribe esa).
-  Para tenerla al día sin acordarse, la tarea *Lista de contraseñas comunes* la
-  vuelve a descargar cada cuánto se diga en [*Sistema → Mantenimiento → Programación*](../sistema/mantenimiento.md) (de serie,
-  *Nunca*: sale a internet y cambia la de serie por la descargada).
+  Es la tarea de mantenimiento *Lista de contraseñas comunes*, en segundo plano y con su ventana de progreso (qué
+  fichero descarga y, al acabar, cuántas tiene y si cambió). Para tenerla al día sin acordarse, se programa en
+  [*Sistema → Mantenimiento → Programación*](../sistema/mantenimiento.md) (de serie, *Nunca*: sale a internet y cambia
+  la predeterminada por la descargada); la tarjeta de la lista dice cada cuánto se descarga sola, cuándo toca y lleva
+  ahí (*Cambiar la programación…*).
 - **Subir una lista**: un fichero de texto con una por línea (la de tu organización, o una descargada en otro
-  equipo para un servidor sin internet).
-- **Volver a la de serie** borra la propia.
+  equipo para un servidor sin internet); se suelta en la franja o se elige, y se sube sola.
+- **Volver a la lista predeterminada** borra la propia (pregunta antes).
+
+La tarjeta dice cuántas tiene la que se usa, si es la propia o la predeterminada y, la propia, cuándo se puso y de qué
+ficheros salió. En la [auditoría](../../referencia/auditoria.md) queda `password_list_updated` con los ficheros y
+cuántas tiene.
 
 De cualquier lista solo se guardan las de 10 caracteres o más (las más cortas ya las rechaza la longitud), en
 minúsculas y sin repetir. Para añadir unas pocas palabras propias, mejor *Palabras prohibidas*, que además rechaza
@@ -63,7 +92,7 @@ las contraseñas que las **contienen**.
 sudo storageweb-admin password-list                 # cuál se usa y cuántas tiene
 sudo storageweb-admin password-list --download      # de security.password_list_urls (o --url …)
 sudo storageweb-admin password-list --file lista.txt
-sudo storageweb-admin password-list --reset         # vuelve la de serie
+sudo storageweb-admin password-list --reset         # vuelve la predeterminada
 ```
 
 ## Filtraciones conocidas

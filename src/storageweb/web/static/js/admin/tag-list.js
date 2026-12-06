@@ -2,7 +2,10 @@
 // páginas que las tienen ({% block page_scripts %}), detrás de admin/forms.js. data-list="number": números enteros
 // de 1 a 1000, siempre de menor a mayor (las opciones de «Por página» en Sistema → Apariencia). data-required:
 // no se guarda vacía. data-list="pattern": patrones como los de .gitignore (Ocultos para todos), uno por línea, tal cual
-// (mayúsculas, espacios y comas incluidos); solo Intro los añade. data-list="telegram-chat": chats de Telegram (un
+// (mayúsculas, espacios y comas incluidos). data-list="url": direcciones https://, una por línea, en filas (el nombre
+// del fichero y el servidor; entera al pasar el ratón): las listas de contraseñas comunes. data-list="word": palabras
+// de 4 caracteres o más, una por línea, en minúsculas y con espacios si los llevan: las palabras prohibidas. Las de una
+// por línea (pattern, url, word) solo se añaden con Intro. data-list="telegram-chat": chats de Telegram (un
 // número o @canal). data-list="network":
 // direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
@@ -25,6 +28,8 @@
   var TELEGRAM_CHAT = /^(-?\d{1,20}|@[a-z][a-z0-9_]{3,31})$/;  // data-list="telegram-chat" (ya en minúsculas)
   // data-list="network": una IP o una red (10.0.0.1, 10.0.0.0/8, ::1, fc00::/7); el servidor la valida del todo
   var NETWORK_ITEM = /^((\d{1,3}\.){3}\d{1,3}|[0-9a-f.]*:[0-9a-f:.]*)(\/\d{1,3})?$/;
+  var URL_ITEM = /^https:\/\/[^\s/]+\S*$/i;                 // data-list="url" (el servidor la valida del todo)
+  var LINE_LISTS = ["pattern", "url", "word"];               // un elemento por línea, tal cual: solo Intro los añade
   // Los elementos de una lista escrita (separados por comas o espacios), en minúsculas y sin repetir; ``keepDot``:
   // sin quitar el punto del principio (las extensiones se guardan sin él; la comparación del diálogo, tal cual)
   function listItems(text, keepDot) {
@@ -46,7 +51,17 @@
     });
   }
   function itemsOf(source, text) {
-    return source.dataset.list === "pattern" ? patternItems(text) : listItems(text);
+    var kind = source.dataset.list;
+    if (kind === "word") return patternItems(String(text || "").toLowerCase());     // se guardan en minúsculas
+    return LINE_LISTS.indexOf(kind) >= 0 ? patternItems(text) : listItems(text);
+  }
+  // Una dirección, para enseñarla: el nombre del fichero (…/Pwdb_top-1000000.txt) y el servidor
+  function urlParts(url) {
+    try {
+      var u = new URL(url);
+      var name = decodeURIComponent(u.pathname.replace(/\/+$/, "").split("/").pop() || "");
+      return { name: name || u.host, host: u.host };
+    } catch (e) { return { name: url, host: "" }; }
   }
   // Las opciones de un desplegable, las de la lista ``items``; si la elegida ya no está, la anterior (la menor más
   // cercana, en una lista de números) o, si no hay, la siguiente; sin ninguna, vacío. Si cambia lo elegido, se avisa
@@ -118,9 +133,12 @@
     var telegramChat = source.dataset.list === "telegram-chat";
     var network = source.dataset.list === "network";
     var pattern = source.dataset.list === "pattern";
+    var url = source.dataset.list === "url";
+    var word = source.dataset.list === "word";
+    var lines = LINE_LISTS.indexOf(source.dataset.list) >= 0;     // uno por línea, tal cual: solo Intro los añade
     var items_ = function (text) { return itemsOf(source, text); };
     var box = document.createElement("div");
-    box.className = "tags" + (locked ? " is-locked" : "");
+    box.className = "tags" + (locked ? " is-locked" : "") + (url ? " is-rows" : "");
     var list = document.createElement("div");
     list.className = "tags-list";
     list.setAttribute("role", "list");
@@ -142,7 +160,7 @@
     source.parentNode.insertBefore(box, source.nextSibling);
 
     var setItems = function (items) {
-      source.value = items.join(pattern ? "\n" : ", ");
+      source.value = items.join(lines ? "\n" : ", ");
       source.dispatchEvent(new Event("input", { bubbles: true }));  // «sin guardar», borradores
       render();
     };
@@ -151,17 +169,38 @@
       list.textContent = "";
       items.forEach(function (item) {
         var tag = document.createElement("span");
-        tag.className = "tag";
+        tag.className = "tag" + (url ? " is-row" : "");
         tag.setAttribute("role", "listitem");
+        tag.dataset.value = item;
         var text = document.createElement("span");
-        text.textContent = item;
+        if (url) {                       // en una fila: el fichero y, apagado, el servidor; entera al pasar el ratón
+          var parts = urlParts(item);
+          text.className = "tag-text";
+          text.appendChild(window.SW.el("strong", "", parts.name));
+          if (parts.host) text.appendChild(window.SW.el("span", "muted small", parts.host));
+          tag.title = item;
+        } else {
+          text.textContent = item;
+        }
         tag.appendChild(text);
+        if (url) {                       // copiar la dirección (también con el campo bloqueado)
+          var copy = document.createElement("button");
+          copy.type = "button";
+          copy.className = "tag-remove tag-copy";
+          copy.appendChild(window.SW.icon("copy", "icon-sm"));
+          copy.title = t("Copy the address");
+          copy.setAttribute("aria-label", t("Copy the address"));
+          copy.addEventListener("click", function () {
+            window.SW.copy(item).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "info"); });
+          });
+          tag.appendChild(copy);
+        }
         if (!locked) {
           var remove = document.createElement("button");
           remove.type = "button";
           remove.className = "tag-remove";
           remove.textContent = "×";
-          remove.setAttribute("aria-label", t("Remove %(name)s", { name: item }));
+          remove.setAttribute("aria-label", t("Remove %(name)s", { name: url ? urlParts(item).name : item }));
           remove.addEventListener("click", function () {
             setItems(items_(source.value).filter(function (x) { return x !== item; }));
             if (input) input.focus();
@@ -180,15 +219,15 @@
     hint.hidden = true;
     box.appendChild(hint);
     var filter = function () {
-      var q = input ? (pattern ? input.value.trim() : input.value.trim().toLowerCase().replace(/^\./, "")) : "";
+      var q = input ? (lines ? input.value.trim() : input.value.trim().toLowerCase().replace(/^\./, "")) : "";
       var shown = 0;
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
-        var text = tag.firstChild.textContent;
+        var text = tag.dataset.value;
         // En una de correos lo escrito es un nombre que se busca (admin/suggest.js): las demás no se esconden
-        var found = pattern ? text.toLowerCase().indexOf(q.toLowerCase()) >= 0 : text.indexOf(q) >= 0;
+        var found = lines ? text.toLowerCase().indexOf(q.toLowerCase()) >= 0 : text.indexOf(q) >= 0;
         tag.hidden = !email && Boolean(q) && !found;
-        var same = pattern ? text.toLowerCase() === q.toLowerCase() : text === q;
+        var same = lines ? text.toLowerCase() === q.toLowerCase() : text === q;
         tag.classList.toggle("is-match", Boolean(q) && same);
         if (!tag.hidden) shown++;
         if (q && same) exact = true;
@@ -223,13 +262,16 @@
     if (!input) return;
 
     var add = function () {
-      var typed = pattern ? (input.value.trim() ? [input.value.trim()] : []) : listItems(input.value);
+      var typed = lines ? (input.value.trim() ? [word ? input.value.trim().toLowerCase() : input.value.trim()] : [])
+        : listItems(input.value);
       if (!typed.length) { input.value = ""; return; }
       var valid = function (x) {
         if (numeric) return NUMBER_ITEM.test(x);
         if (email) return EMAIL_ITEM.test(x);
         if (network) return NETWORK_ITEM.test(x);
         if (pattern) return x.length <= 300;
+        if (url) return URL_ITEM.test(x) && x.length <= 2000;
+        if (word) return x.length >= 4 && x.length <= 200;
         return telegramChat ? TELEGRAM_CHAT.test(x) : LIST_ITEM.test(x);
       };
       var bad = typed.filter(function (x) { return !valid(x); });
@@ -238,6 +280,8 @@
           : email ? t("%(value)s is not an email address", { value: bad[0] })
           : telegramChat ? t("%(value)s is not a chat (a number like -1001234567890 or @channel)", { value: bad[0] })
           : network ? t("%(value)s is not an IP address or network", { value: bad[0] })
+          : url ? t("%(value)s is not an https:// address", { value: bad[0] })
+          : word ? t("«%(value)s» is too short: 4 characters at least", { value: bad[0] })
           : t("%(value)s is not a file extension", { value: bad[0] }));
         input.reportValidity();
         return;
@@ -246,7 +290,7 @@
       var items = items_(source.value);
       typed.forEach(function (x) {
         var value = numeric ? String(Number(x)) : x;          // «025» es 25
-        var has = pattern ? items.some(function (y) { return y.toLowerCase() === value.toLowerCase(); }) : items.indexOf(value) >= 0;
+        var has = lines ? items.some(function (y) { return y.toLowerCase() === value.toLowerCase(); }) : items.indexOf(value) >= 0;
         if (!has) items.push(value);
       });
       if (numeric) items.sort(function (a, b) { return Number(a) - Number(b); });
@@ -254,7 +298,7 @@
       setItems(items);
     };
     input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || (e.key === "," && !pattern)) { e.preventDefault(); add(); }  // Intro no envía el formulario
+      if (e.key === "Enter" || (e.key === "," && !lines)) { e.preventDefault(); add(); }  // Intro no envía el formulario
       else if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; filter(); }  // borra el filtro
       else if (e.key === "Backspace" && !input.value) {
         var items = items_(source.value);
@@ -264,7 +308,7 @@
     input.addEventListener("input", function () {
       input.setCustomValidity("");
       // pegar «md, txt log» o escribir un espacio: se añaden (en una de correos, el espacio no: se busca un nombre)
-      if (!pattern && (email ? /[,;]/ : /[\s,]/).test(input.value)) add();
+      if (!lines && (email ? /[,;]/ : /[\s,]/).test(input.value)) add();
       else filter();
     });
     // Lo que elige un buscador (admin/suggest.js): se añade como si se hubiera escrito; y si ya está
@@ -277,7 +321,9 @@
 
   // Antes de volver a la lista predeterminada, qué se añade y qué se quita. Promesa: true = restablecer
   function confirmReset(source, value) {
-    var listOf = function (text) { return source.dataset.list === "pattern" ? patternItems(text) : listItems(text, true); };
+    var listOf = function (text) {
+      return LINE_LISTS.indexOf(source.dataset.list) >= 0 ? itemsOf(source, text) : listItems(text, true);
+    };
     var now = listOf(source.value);
     var wanted = listOf(value);
     var added = wanted.filter(function (x) { return now.indexOf(x) < 0; });

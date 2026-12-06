@@ -14,7 +14,8 @@ from storageweb.settings import ConfigError
 from storageweb.settings.loader import normalize
 from storageweb.web.context import boot_config
 from storageweb.httpclient import HTTPFailure
-from tests.helpers import PASSWORD, fake_http, get_csrf, run_cli, settings_form, stored_settings, visible, signed_in
+from tests.helpers import (PASSWORD, fake_http, get_csrf, last_audit, run_cli, settings_form, signed_in, stored_settings,
+                           visible)
 
 
 def _hibp(monkeypatch, text):
@@ -136,10 +137,63 @@ def test_download(tmp_path, monkeypatch):
         passwords.download(tmp_path, ["https://a/1.txt", "https://a/2.txt"])
 
 
+def test_the_page_tabs_and_band(admin):
+    """Cuatro pestañas (Reglas, Rechazadas, Filtraciones, Probar) en un solo formulario con la barra de guardar; la
+    banda, verde con las comunes (las filtraciones apagadas, de serie, se dicen en gris y su pestaña lleva el punto
+    «info») y naranja sin ellas; el probador no es parte del formulario (form= de ninguno: ni se guarda ni cuenta como
+    cambio)."""
+    client, _token = admin
+    html = client.get("/admin/settings/passwords").get_data(as_text=True)
+    page = visible(html)
+    for tab in ("Reglas", "Rechazadas", "Filtraciones", "Probar"):
+        assert f"<legend>{tab}</legend>" in html
+    assert html.count("data-save-bar") == 1 and 'class="status-bar is-ok" id="pw-band"' in html
+    assert "Contraseñas en orden" in page and "las filtraciones conocidas no se miran" in page
+    assert 'data-tab-state="info" data-tab-state-text="Las filtraciones conocidas están apagadas"' in html
+    for name in ("test_password", "test_username"):
+        assert f'name="{name}" form="pw-tester"' in html
+    # Probar: «Las reglas de ahora», ya en la página (sin JavaScript también), esperando; la apagada, en gris
+    assert "Las reglas de ahora" in page and html.count('<li class="is-wait"') >= 3 and '<li class="is-off"' in html
+    # Encendidas: verde, sin punto
+    data = settings_form(client, "passwords")
+    data.update({"password_breach_check": ["on"], "password_blocklist": ["contoso\nmadrid"]})
+    assert client.post("/admin/settings/passwords", data=data).status_code == 302
+    html = client.get("/admin/settings/passwords").get_data(as_text=True)
+    assert 'class="status-bar is-ok" id="pw-band"' in html and "data-tab-state=" not in html
+    assert "Todas las defensas encendidas" in visible(html) and "2 palabras prohibidas" in visible(html)
+    # Sin las comunes: naranja, y el punto en Rechazadas
+    data = settings_form(client, "passwords")
+    data.pop("password_check", None)
+    assert client.post("/admin/settings/passwords", data=data).status_code == 302
+    html = client.get("/admin/settings/passwords").get_data(as_text=True)
+    assert 'class="status-bar is-warn" id="pw-band"' in html and "Se aceptan las contraseñas comunes" in visible(html)
+    assert 'data-tab-state="warn" data-tab-state-text="Se aceptan las contraseñas comunes"' in html
+
+
+def test_the_list_actions_answer_in_place(app, admin):
+    """Las acciones de la lista de comunes no recargan la página: a JavaScript le contestan JSON con el aviso (la
+    página renueva la tarjeta y la banda); sin él, aviso y vuelta a la página."""
+    client, token = admin
+    h = {"Accept": "application/json", "X-CSRF-Token": token}
+    got = client.post("/admin/settings/passwords/list/upload", headers=h, content_type="multipart/form-data",
+                      data={"file": (io.BytesIO(b"Mi-Clave-De-Empresa1\n"), "lista.txt")}).get_json()
+    assert got["ok"] is True and "1 contraseñas" in got["message"]
+    html = client.get("/admin/settings/passwords").get_data(as_text=True)
+    assert "Actualizada el" in visible(html) and 'formaction="/admin/settings/passwords/list/reset"' in html
+    got = client.post("/admin/settings/passwords/list/reset", headers=h).get_json()
+    assert got["ok"] is True and "vuelve a usar" in got["message"]
+    with app.app_context():
+        assert not passwords.status(boot_config()["data_dir"])["own"]
+    # Sin JavaScript: el aviso, de vuelta en la página (en su tarjeta)
+    response = client.post("/admin/settings/passwords/list/reset", data={"_csrf": token})
+    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings/passwords#common-list")
+
+
 def test_the_page(app, admin, monkeypatch):
     client, token = admin
     page = visible(client.get("/admin/settings/passwords").get_data(as_text=True))
-    assert "La lista que viene con StorageWeb" in page and "Volver a la de serie" not in page
+    assert "La que viene con StorageWeb, de SecLists." in page and "Volver a la lista predeterminada" not in page
+    assert "Solo con el botón: no se descarga sola." in page             # la tarea, de serie nunca
     assert 'name="password_check"' not in client.get("/admin/settings/auth").get_data(as_text=True)
     data = settings_form(client, "passwords")
     data.update({"password_require": ["upper", "digit"], "password_blocklist": ["Contoso"],
@@ -164,7 +218,7 @@ def test_the_page(app, admin, monkeypatch):
     assert "1 contraseñas" in response.get_data(as_text=True)
     with app.app_context():
         assert passwords.status(boot_config()["data_dir"])["own"]
-    assert "Volver a la de serie" in client.get("/admin/settings/passwords").get_data(as_text=True)
+    assert "Volver a la lista predeterminada" in client.get("/admin/settings/passwords").get_data(as_text=True)
     t = get_csrf(ana, "/profile/security")
     page = ana.post("/profile/password", data={"_csrf": t, "current_password": PASSWORD,
                                                "new_password": "Mi-Clave-De-Empresa1",
@@ -174,10 +228,19 @@ def test_the_page(app, admin, monkeypatch):
     client.post("/admin/settings/passwords/list/reset", data={"_csrf": token})
     with app.app_context():
         assert not passwords.status(boot_config()["data_dir"])["own"]
-    # Descargar: de las direcciones guardadas
+    # Descargar ahora: la tarea «Lista de contraseñas comunes» (sin JavaScript, «Ejecutar ahora», que vuelve aquí),
+    # de las direcciones guardadas; en la auditoría, de dónde y cuántas
     fake_http(monkeypatch, lambda method, url, body: (200, b"descargada-clave-1\n"))
-    response = client.post("/admin/settings/passwords/list/download", data={"_csrf": token}, follow_redirects=True)
-    assert "1 contraseñas" in response.get_data(as_text=True)
+    response = client.post("/admin/settings/maintenance/run",
+                           data={"_csrf": token, "task": "password_list", "back": "passwords"})
+    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings/passwords")
+    with app.app_context():
+        state = passwords.status(boot_config()["data_dir"])
+    assert state["own"] and state["count"] == 1 and state["sources"][0]["host"] == "raw.githubusercontent.com"
+    row = last_audit(app, "password_list_updated")
+    assert row["detail"] == "download count=1" and row["target"].endswith(".txt")
+    page = visible(client.get("/admin/settings/passwords").get_data(as_text=True))
+    assert "Propia" in page and "Actualizada el" in page and "raw.githubusercontent.com" in page
 
 
 def test_the_cli(write_config, tmp_path):
@@ -201,7 +264,16 @@ def test_the_tester(app, admin, monkeypatch):
     by_key = {c["key"]: c for c in got["checks"]}
     assert not got["ok"] and "Se rechazaría: no cumple 1 regla" in got["summary"]
     assert by_key["length"]["ok"] and by_key["username"]["ok"] and by_key["common"]["ok"] is False
-    assert "breach" not in by_key                                              # apagado: ni se muestra
+    # Las apagadas se ven, en gris (las filtraciones, de serie); cada una con su pestaña y el ancla de su campo
+    assert by_key["breach"]["state"] == "off" and by_key["breach"]["tab"] == "Filtraciones"
+    assert by_key["length"]["state"] == "ok" and by_key["common"]["state"] == "bad"
+    assert by_key["length"]["anchor"] == "f-security-password_min_length" and by_key["common"]["tab"] == "Rechazadas"
+    # Sin contraseña: las reglas de ahora, todas esperando (sin veredicto)
+    got = client.post("/admin/settings/passwords/test", data={"test_password": ""}, headers=h).get_json()
+    assert got["pending"] and {c["state"] for c in got["checks"]} == {"wait", "off"} and got["summary"] == ""
+    # Con la regla del usuario y sin escribir de quién sería: espera
+    got = client.post("/admin/settings/passwords/test", data={"test_password": "caballo-grapa-bateria"}, headers=h)
+    assert {c["key"]: c for c in got.get_json()["checks"]}["username"]["state"] == "wait"
     got = client.post("/admin/settings/passwords/test", data={"test_password": "caballo-grapa-bateria"}, headers=h)
     assert got.get_json()["ok"] and got.get_json()["summary"] == "Se aceptaría."
     # Con las filtraciones: sin servicio, «sin comprobar», y no cuenta como fallo

@@ -191,6 +191,11 @@ def _passwords(ctx: Context) -> dict:
     detail = _("At least %(num)s characters; common ones are refused.", num=sec.get("password_min_length", 10))
     if extra:
         detail += " " + _("Also: %(checks)s.", checks=", ".join(extra))
+    if not sec.get("password_breach_check"):
+        # Apagadas de serie a propósito (van a internet): para saber, no a revisar (como la verificación en dos pasos
+        # opcional o la auditoría sin enviar fuera). La banda de Contraseñas dice lo mismo
+        detail += " " + _("Passwords leaked on other websites are not looked up: it needs internet access.")
+        return result("passwords", "info", _("Password rules"), detail, "passwords")
     return result("passwords", "ok", _("Password rules"), detail, "passwords")
 
 

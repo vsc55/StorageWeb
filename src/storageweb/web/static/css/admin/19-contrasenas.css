@@ -3,16 +3,70 @@
 /* Seguridad → Contraseñas: los tipos de caracteres (sin el recuadro del fieldset) y el probador */
 .kinds-fieldset { gap: 6px; }
 .kinds-fieldset legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
-.file-input { max-width: 100%; }
 .password-test-summary { font-weight: 600; margin: 0; }
-.password-test-summary.text-ok { color: var(--ok-fg); }
 .password-checks { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.password-checks li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.password-checks li .icon { flex: 0 0 auto; align-self: center; }
+/* El icono en su columna y el texto (y el porqué, debajo) en la otra: en una columna estrecha el texto se parte en
+   líneas, nunca deja el icono solo en la suya */
+.password-checks li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 2px; align-items: start; }
+.password-checks li .icon { margin-top: 2px; }
+.password-checks li > small { grid-column: 2; }
 .password-checks .is-ok .icon { color: var(--ok-fg); }
 .password-checks .is-bad .icon { color: var(--danger); }
 .password-checks .is-unknown .icon { color: var(--muted); }
+/* Probar: la contraseña a la izquierda (más estrecha) y «Las reglas de ahora» a la derecha */
+.page-split.pw-try { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1000px) { .page-split.pw-try { grid-template-columns: minmax(0, 1fr); } }
+.password-test-form .inline { flex-wrap: wrap; }                 /* en la columna estrecha, «Ver la contraseña» baja */
+.js-show-password[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }   /* «Ver», pulsado */
+.pw-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pw-rules-head .card-title { margin: 0; }
+/* El veredicto, una pastilla junto al título (vacía: no se ve) */
+.password-test-summary { padding: 2px 10px; border-radius: 999px; font-size: 12.5px; }
+.password-test-summary:empty { display: none; }
+.password-test-summary.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.password-test-summary.is-bad { background: var(--err-bg); color: var(--danger); }
+.pw-rules-card.has-result .pw-result-empty { display: none; }
+/* Cada regla: icono, el texto (y el porqué) y su pestaña a la derecha; separadas por una línea. Esperando o apagada,
+   en gris; «sin guardar», en naranja */
+.password-checks.pw-rules { margin: 0; gap: 0; }
+.pw-rules li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.pw-rules li:first-child { border-top: 0; }
+.pw-rule-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pw-rules .is-wait .icon, .pw-rules .is-off .icon { color: var(--muted); }
+.pw-rules .is-off .pw-rule-text > span:first-child { color: var(--muted); }
+.pw-unsaved { margin-left: 4px; background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--badge-admin-fg); }
 .js-test-username[hidden], .password-test-result[hidden] { display: none; }
+.password-test-result .password-checks { margin-top: 0; }
+.pw-result-empty { margin: 0; }
+/* La lista de comunes (pestaña Rechazadas, a la derecha): el número grande y los botones uno debajo de otro */
+/* El resumen de la lista: un panel algo más oscuro con la cifra y su etiqueta, cuándo y, separados por líneas, los
+   ficheros de los que salió */
+.pw-list-summary { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg-soft); }
+.pw-list-summary p { margin: 0; }
+.pw-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pw-list-count { display: flex; align-items: baseline; gap: 8px; }
+.pw-list-count strong { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.pw-sources { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 13px; }
+.pw-sources li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
+.pw-sources li > .icon { flex: none; margin-top: 2px; color: var(--muted); }
+.pw-source-text { display: flex; flex-direction: column; min-width: 0; }
+.pw-source-text a { overflow-wrap: anywhere; }
+.pw-list-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.pw-list-actions > .btn { justify-content: center; }
+/* La descarga automática (la tarea): separada de los botones por una línea */
+.pw-list-auto { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pw-list-auto p { margin: 0; }
+.pw-list-auto-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pw-list-warn { color: var(--badge-admin-fg); }   /* el texto naranja de la aplicación (como .info-plate .text-warn) */
+/* Filtraciones: cómo funciona, en pasos numerados dentro de una caja algo más oscura */
+.pw-how { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
+.pw-how-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pw-steps { margin: 0; padding: 0; list-style: none; counter-reset: pw-step; display: flex; flex-direction: column; gap: 8px; }
+.pw-steps li { counter-increment: pw-step; display: flex; gap: 10px; align-items: flex-start; }
+.pw-steps li::before { content: counter(pw-step); flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: var(--primary-soft);
+  color: var(--primary); }
 /* Medidor de las páginas de contraseña nueva (password-meter.js): barra por fortaleza, de rojo a verde */
 .pw-meter[hidden], .pw-match[hidden], .js-rules-text[hidden] { display: none; }
 .pw-meter { display: flex; flex-direction: column; gap: 4px; }

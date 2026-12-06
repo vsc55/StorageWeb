@@ -89,7 +89,8 @@ def test_the_task_downloads_the_list_again(make_app, monkeypatch):
     assert first == {"count": 2, "changed": 1} and not run.error
     assert {f["key"]: f["value"] for f in again.figures}["changed"] == 0     # la misma lista
     row = last_audit(app, "password_list_updated")
-    assert row["detail"] == "auto" and row["username"] == "system"
+    assert row["detail"] == "auto count=2" and row["username"] == "system" and row["target"] == "lista.txt"
+    assert run.total == 2 and run.done == 2                                  # un paso por fichero y el de instalarla
     off = make_app({"security": {"password_check": False}})
     with off.test_request_context():
         assert not task.available(settings())                                # sin la comprobación, no tiene sentido

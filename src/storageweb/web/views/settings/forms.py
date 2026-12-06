@@ -488,8 +488,18 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(thumbnails_available=thumbnails.available(), pillow_version=thumbnails.pillow_version(),
                    thumbnail_usage=thumbnails.usage(boot_config()["data_dir"]))
     if section == "passwords":
+        # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
+        from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
+        task, eff = maintenance.find_task("password_list"), settings()
+        scheduled = bool(task.hours(eff))
+        from .passwords import tester_rows  # noqa: PLC0415 (importa este paquete)
         ctx.update(password_kinds=list(local.KIND_LABELS.items()),
-                   password_list=passwords.status(boot_config()["data_dir"]))
+                   password_list=passwords.status(boot_config()["data_dir"]),
+                   password_rules=tester_rows("", "", local.rules(eff)),       # el probador: las reglas, esperando
+                   password_list_task={"scheduled": scheduled, "runs": task.available(eff),
+                                       "every": how_often(task, eff) if scheduled else "",
+                                       "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
+                                       else ""})
     if section == "server_folders":
         # Lo que hay ahora en el disco y si cabe en la lista que se muestra (tras un error, la que se escribió)
         view = server_folders.overview(get_db(), settings(), cfg["storage"]["allowed_folders"])

@@ -171,7 +171,8 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .color-swatch-custom::-moz-color-swatch { border: 0; border-radius: 50%; }
 /* Su selector, solo con «Otro…» elegido (sin él, fuera de la vista pero a mano: elegirlo lo abre) */
 .color-swatch-other:not(:has(> input:checked)) + .color-swatch-custom { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-/* Subir arrastrando (el logo, la foto de la entrada): la zona entera es la etiqueta del campo de archivo */
+/* Subir arrastrando ([data-dropzone] de admin/forms.js: el logo y las fotos de Apariencia, la lista de contraseñas
+   comunes): la zona entera es la etiqueta del campo de archivo */
 .brand-drop { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 12px;
   background: var(--bg-soft); cursor: pointer; }
 .brand-drop.is-small { padding: 10px 12px; }
@@ -180,12 +181,12 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
   gap: 10px; text-align: center; }
 .brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-preview { width: 56px; height: 56px; }
 .brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-drop-text { flex: none; align-items: center; }
-/* La foto propia de la entrada: una franja (soltar encima también vale) con el botón a la derecha */
-.brand-zone label.brand-drop.is-strip { gap: 10px; padding: 8px 10px 8px 12px; }
-.brand-zone label.brand-drop.is-strip > svg { color: var(--primary); flex: none; }
-.brand-zone label.brand-drop.is-strip > small { flex: 1; min-width: 0; }
+/* Una franja (la foto propia de la entrada, la lista de comunes; soltar encima también vale) con el botón a la derecha */
+label.brand-drop.is-strip { gap: 10px; padding: 8px 10px 8px 12px; }
+label.brand-drop.is-strip > svg { color: var(--primary); flex: none; }
+label.brand-drop.is-strip > small { flex: 1; min-width: 0; }
 /* Es un <label>: sin la columna de los campos de los formularios */
-.brand-zone label.brand-drop { flex-direction: row; align-items: center; text-align: left; margin: 0; }
+label.brand-drop { flex-direction: row; align-items: center; text-align: left; margin: 0; }
 .brand-drop.is-over { border-color: var(--primary); background: var(--primary-soft); }
 .brand-drop:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .brand-drop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }

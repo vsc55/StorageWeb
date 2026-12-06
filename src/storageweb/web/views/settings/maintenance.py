@@ -452,12 +452,15 @@ def _every(hours: float) -> str:
 @admin_required
 def maintenance_run():
     """«Ejecutar ahora» sin JavaScript (con él, ``jobs.js`` usa ``POST /jobs``): la misma tarea en segundo plano. En
-    los tests se hace en la petición y la página dice lo que encontró."""
+    los tests se hace en la petición y la página dice lo que encontró. ``back``: la página de ajustes a la que se
+    vuelve (la de un botón de otra página, como «Descargar ahora» de Contraseñas); si no, Mantenimiento."""
+    back = request.form.get("back", "")
+    section = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
     try:
         job = start_maintenance([n for n in request.form.getlist("task") if n], every=request.form.get("all") == "1")
     except jobs.JobError as exc:
         flash(exc.message, "info" if exc.status == 409 else "error")
-        return to_section("maintenance")
+        return to_section(section)
     if job.state == jobs.RUNNING:
         flash(_("«%(name)s» started: it runs in the background; reload the page to see when it finishes.",
                 name=job.src_label), "info")
@@ -467,7 +470,7 @@ def maintenance_run():
         flash(_("«%(name)s» done: %(result)s", name=job.src_label, result=job.summary), "info")
     else:
         flash(_("«%(name)s» did not finish: %(reason)s", name=job.src_label, reason=job.reason), "error")
-    return to_section("maintenance")
+    return to_section(section)
 
 
 @bp.route("/maintenance/vacuum", methods=["POST"])

@@ -85,8 +85,8 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .profile-space .space-info { max-width: none; margin: 0; }
 .profile-space .space-info + .space-info { margin-top: 14px; }
 @media (max-width: 900px) { .profile-who { display: none; } }  /* el submenú pasa a una barra horizontal */
-.card-title { margin: 0; font-size: 16px; font-weight: 600; }
-.form-grid .card-title { margin-top: 6px; }
+.card-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25; }   /* ajustado: sin aire de más encima */
+.form-grid .card-title:not(:first-child) { margin-top: 6px; }   /* un título en medio de los campos; el primero, no */
 .theme-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .theme-field legend { padding: 0; margin-bottom: 4px; }
 .theme-options { display: flex; flex-wrap: wrap; gap: 10px; }

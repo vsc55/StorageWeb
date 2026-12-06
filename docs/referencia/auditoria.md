@@ -123,8 +123,8 @@ ecurso`) |
 | `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) |  |
 | `ip_allowed` | `info` | IP o red añadida a la lista blanca | Nota |
 | `ip_allow_removed` | `info` | IP o red quitada de la lista blanca |  |
-| `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `password-list` o la tarea *Lista de contraseñas comunes*) | `download`, `upload` o `auto` (la tarea) |
-| `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la de serie |  |
+| `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `password-list` o la tarea *Lista de contraseñas comunes*); objetivo: los ficheros (el nombre de cada uno, o el subido) | `download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` las contraseñas que tiene la lista |
+| `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la predeterminada |  |
 | `audit_purged` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
 | `audit_exported` | `info` | Auditoría exportada a CSV | Número de filas |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | Formato y cuántas entradas (`csv 120`) |

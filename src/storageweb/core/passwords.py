@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from sqlite3 import Connection
 
@@ -49,8 +50,36 @@ def _header(path: Path) -> dict:
     return info
 
 
+def url_parts(url: str) -> dict:
+    """Una dirección de una lista, para enseñarla: ``{"url", "name", "host"}`` (el nombre, el del fichero:
+    ``…/Pwdb_top-1000000.txt`` → ``Pwdb_top-1000000.txt``; sin fichero, el servidor)."""
+    parts = urlsplit(url)
+    name = unquote(parts.path.rstrip("/").rsplit("/", 1)[-1])
+    return {"url": url, "name": name or parts.netloc or url, "host": parts.netloc}
+
+
+def sources_of(source: str) -> list[dict]:
+    """El origen de la cabecera de la lista propia, uno a uno: cada dirección (las descargadas) con
+    :func:`url_parts`; si no son direcciones (una subida: «fichero lista.txt»), tal cual, sin dirección."""
+    words = source.split()
+    if words and all(w.lower().startswith("https://") for w in words):
+        return [url_parts(w) for w in words]
+    return [{"url": "", "name": source, "host": ""}] if source else []
+
+
+def audit_target(urls: Iterable[str]) -> str:
+    """El objetivo de ``password_list_updated`` al descargar: los ficheros, por su nombre («a.txt, b.txt»)."""
+    return ", ".join(url_parts(u)["name"] for u in urls if u and u.strip())[:300]
+
+
+def audit_detail(how: str, count: int) -> str:
+    """El detalle de ``password_list_updated``: cómo (``download``, ``upload``, ``auto``) y cuántas tiene ahora."""
+    return f"{how} count={count}"
+
+
 def status(data_dir: str | os.PathLike) -> dict:
-    """Qué lista se usa: ``{"own", "count", "source", "updated_at", "sha256"}``."""
+    """Qué lista se usa: ``{"own", "count", "source", "sources", "updated_at", "sha256"}`` (``sources``: el origen,
+    uno a uno, :func:`sources_of`)."""
     path = own_path(data_dir)
     own = path.is_file()
     used = path if own else local.COMMON_PASSWORDS_FILE
@@ -58,6 +87,7 @@ def status(data_dir: str | os.PathLike) -> dict:
     info = _header(used) if own else {}
     return {"own": own, "count": len(local.common_passwords(str(used))),
             "source": info.get("source", "") if own else "SecLists",
+            "sources": sources_of(info.get("source", "")) if own else [],
             "updated_at": info.get("updated", "") if own else "",
             "sha256": hashlib.sha256(data).hexdigest()}
 
@@ -82,20 +112,22 @@ def install(data_dir: str | os.PathLike, texts: Iterable[str], source: str) -> i
     path = own_path(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     now = now_iso()
-    source = " ".join(str(source).split())[:500]
+    source = " ".join(str(source).split())[:2000]
     body = (f"# Contraseñas comunes que rechaza security.password_check (lista propia de este servidor).\n"
             f"# source: {source}\n# updated: {now}\n" + "\n".join(words) + "\n")
     atomic_write(path, body)
     return len(words)
 
 
-def download(data_dir: str | os.PathLike, urls: list[str]) -> int:
+def download(data_dir: str | os.PathLike, urls: list[str],
+             on_file: Callable[[int, str], None] | None = None) -> int:
     """Descarga y junta las listas de ``urls`` (``security.password_list_urls``) como lista propia; la descarga es
-    del proveedor de listas de palabras (``providers/wordlists``), y un fallo, un :class:`PasswordListError`."""
+    del proveedor de listas de palabras (``providers/wordlists``), y un fallo, un :class:`PasswordListError`.
+    ``on_file(i, url)``: antes de descargar cada una (el progreso de la tarea)."""
     urls = [u.strip() for u in urls if u and u.strip()]
     if not urls:
         raise PasswordListError(_("There is no address to download the list from."))
-    got = wordlists.download(urls, MAX_BYTES)
+    got = wordlists.download(urls, MAX_BYTES, on_file=on_file)
     if not got["ok"]:
         if got["error"] == "not_https":
             raise PasswordListError(_("Only https:// addresses: %(url)s", url=got["url"]))
@@ -138,10 +170,19 @@ def _list_enabled(cfg: dict) -> bool:
                   label=_l("Common passwords list"),
                   hint=_l("Downloads the list of common passwords again from its addresses (it goes to the internet)."))
 def _refresh_list(conn: Connection, cfg: dict, run) -> None:
-    run.current = _("Downloading the list")
+    urls = [u.strip() for u in cfg["security"]["password_list_urls"] if u and u.strip()]
+    run.total = len(urls) + 1                     # cada fichero y, al final, juntarlos e instalar la lista
+
+    def progress(index: int, url: str) -> None:
+        run.done = index
+        run.current = _("Downloading %(name)s", name=url_parts(url)["name"])
+
     before = _words_hash(cfg["data_dir"])
-    count = download(cfg["data_dir"], cfg["security"]["password_list_urls"])
-    audit.log(conn, "password_list_updated", None, username=run.by, ip=run.ip, detail="auto")
+    count = download(cfg["data_dir"], urls, on_file=progress)
+    run.step(_("List installed"), done=run.total - run.done)
+    # A mano (el botón «Descargar ahora» de la página, «Ejecutar ahora»): una descarga; si no, la programada
+    audit.log(conn, "password_list_updated", audit_target(urls), username=run.by, ip=run.ip,
+              detail=audit_detail("download" if run.by_hand else "auto", count))
     run.figure("count", count, N_("Passwords in the list"))
     run.figure("changed", 1 if _words_hash(cfg["data_dir"]) != before else 0, N_("New version installed"), "fixed")
 

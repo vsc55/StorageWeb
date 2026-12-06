@@ -712,28 +712,36 @@
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (!form.matches || !form.matches("form[data-quiet]") || !window.fetch) return;
-    if (form.classList.contains("js-confirm") && form.dataset.confirmed !== "1") return;
+    var button = e.submitter || null;
+    // Con js-confirm, primero la pregunta (confirmForm la hace y vuelve a enviar con data-confirmed); salvo un botón de
+    // fuera (form= + formaction, como los de form_button) que no pregunta nada: ese, directamente
+    if (form.classList.contains("js-confirm") && form.dataset.confirmed !== "1") {
+      var own = button && button.form === form && button.dataset.confirm;
+      if (own || form.dataset.confirm || !(button && button.hasAttribute("formaction"))) return;
+    }
     delete form.dataset.confirmed;
     e.preventDefault();
     e.stopPropagation();
-    var button = e.submitter || null;
+    // A donde va: la del botón si lleva formaction (un botón de fuera que envía este formulario oculto)
+    var url = button && button.hasAttribute("formaction") ? button.formAction : form.action;
     if (button) { if (button.disabled) return; button.disabled = true; button.setAttribute("aria-busy", "true"); }
     var done = function () { if (button) { button.disabled = false; button.removeAttribute("aria-busy"); } };
     var body;
     try { body = new FormData(form, button || undefined); } catch (err) { body = new FormData(form); }   // con el botón
     if (button && button.name && !body.has(button.name)) body.append(button.name, button.value);
-    window.SW.fetch(form.action, { method: "POST", body: body }).then(function (res) {
+    var fallback = function () { form.action = url; form.submit(); };   // el envío de siempre, a la misma dirección
+    window.SW.fetch(url, { method: "POST", body: body }).then(function (res) {
       var json = (res.headers.get("content-type") || "").indexOf("json") >= 0;
       return json ? res.json() : null;
     }).then(function (data) {
       done();
-      if (!data) { form.submit(); return; }
+      if (!data) { fallback(); return; }
       if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "info", data.points);
       if (data.ok !== false && form.dataset.quietRemove) {
         document.querySelectorAll(form.dataset.quietRemove).forEach(function (el) { el.remove(); });
       }
       if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
-    }).catch(function () { done(); form.submit(); });
+    }).catch(function () { done(); fallback(); });
   }, true);
 
   // F5 (recargar) enseña lo que manda el servidor, nunca lo que había en la página: Chrome y Firefox vuelven a poner

@@ -1,6 +1,8 @@
 """Comandos de rescate: IPs bloqueadas y sesiones."""
 from __future__ import annotations
 
+import os
+
 
 from ..core import audit
 from ..i18n import _, _l, ngettext
@@ -131,17 +133,19 @@ def cmd_password_list(cfg, conn, args):
         if args.download:
             urls = args.url or effective(cfg, conn, args)["security"]["password_list_urls"]
             count = passwords.download(data_dir, urls)
-            audit.log(conn, "password_list_updated", None, username="cli", detail="download")
+            audit.log(conn, "password_list_updated", passwords.audit_target(urls), username="cli",
+                      detail=passwords.audit_detail("download", count))
             print(_("Common passwords list updated: %(num)s passwords.", num=count))
         elif args.file:
             with open(args.file, "rb") as fh:
                 count = passwords.upload(data_dir, fh.read(passwords.MAX_BYTES + 1), args.file)
-            audit.log(conn, "password_list_updated", None, username="cli", detail="upload")
+            audit.log(conn, "password_list_updated", os.path.basename(args.file), username="cli",
+                      detail=passwords.audit_detail("upload", count))
             print(_("Common passwords list updated: %(num)s passwords.", num=count))
         elif args.reset:
             if passwords.reset(data_dir):
                 audit.log(conn, "password_list_reset", None, username="cli")
-            print(_("The list that comes with StorageWeb is used again."))
+            print(_("The default list is used again."))
     except passwords.PasswordListError as exc:
         _fail(exc.message)
     except OSError as exc:

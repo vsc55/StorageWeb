@@ -52,13 +52,17 @@ def test_zone_subnav_and_page_kind(admin):
     assert 'href="/admin/users/"' in html and 'href="/admin/settings/sessions"' in html
     assert 'class="zone-link active" href="/admin/groups/"' in html
     html = client.get("/admin/settings/security").get_data(as_text=True)
-    assert "Reglas de bloqueo" in html and "IPs bloqueadas" in html and "Configuración · se aplica al guardar" in html
+    assert "Reglas de bloqueo" in html and "IPs bloqueadas" in html
+    # La cabecera solo dice «Solo lectura» (en las que solo enseñan); ni «al guardar» ni «al momento»
+    assert 'class="head-chip"' not in html and "Se aplica al guardar" not in html
     # Una página por tema: los tokens y WebDAV no están entre las reglas de bloqueo, sino en la suya
     assert 'name="api_tokens"' not in html and 'name="webdav"' not in html
     html = client.get("/admin/settings/clients").get_data(as_text=True)
     assert 'name="api_tokens"' in html and 'name="webdav_passwords"' in html and 'name="lockout_minutes"' not in html
     html = client.get("/admin/settings/ips").get_data(as_text=True)
-    assert "Operación · se aplica al momento" in html
+    assert 'class="head-chip"' not in html and "Se aplica al momento" not in html
+    html = client.get("/admin/settings/security_status").get_data(as_text=True)
+    assert 'class="head-chip"' in html and "Solo lectura" in html
     # Acceso: la matriz de grupos cuenta como página de la zona
     html = client.get("/admin/groups/matrix").get_data(as_text=True)
     assert 'class="zone-link active" href="/admin/groups/matrix"' in html and "Carpetas compartidas" in html

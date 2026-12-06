@@ -68,6 +68,15 @@ def test_posture_checks(app, make_app):
     assert rows["libraries"]["state"] == "warn" and "Nunca se ha comprobado" in rows["libraries"]["detail"]
     ordered = [r["state"] for r in posture.collect(ctx)]
     assert ordered == sorted(ordered, key=posture.STATES.index)          # lo grave, arriba
+    # Con las comunes, las filtraciones apagadas (de serie: van a internet) son para saber, no a revisar; encendidas, bien
+    for breach, state in ((False, "info"), (True, "ok")):
+        with app.app_context():
+            cfg = {**settings(), "security": {**settings()["security"], "password_check": True,
+                                               "password_breach_check": breach}}
+            ctx = posture.Context(get_db(), cfg, app.config["SW"], {}, {"notes": []}, secrets_key=False)
+            rows = {r["key"]: r for r in posture.collect(ctx)}
+        assert rows["passwords"]["state"] == state
+        assert ("no se miran" in rows["passwords"]["detail"]) is not breach
     with app.app_context():
         maintenance.put_state(get_db(), advisories.STATE_KEY, _result(3, "critical"))
         ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notes": []}, True)

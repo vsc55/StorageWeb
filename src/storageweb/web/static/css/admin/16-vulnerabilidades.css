@@ -408,6 +408,3 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 .adv-event.is-removed .adv-event-dot, .adv-event.is-first .adv-event-dot { background: var(--muted); }
 .adv-event-text { display: flex; flex-direction: column; gap: 2px; }
 .adv-event-text strong { font-weight: 600; }
-/* Ajustes: lo que se guarda a la izquierda; lo que vive en otra página, a la derecha */
-.adv-settings { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-@media (max-width: 1000px) { .adv-settings { grid-template-columns: minmax(0, 1fr); } }

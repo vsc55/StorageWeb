@@ -1,35 +1,22 @@
-"""Seguridad → Contraseñas: la lista de contraseñas comunes (descargarla de las direcciones guardadas, subir una o
-volver a la de serie). Las reglas se guardan con el formulario de la página (``forms._passwords``); la lista la
+"""Seguridad → Contraseñas: la lista de contraseñas comunes (subir una o volver a la de serie; acciones sin recargar:
+``action_done``; descargarla de las direcciones guardadas es la tarea de mantenimiento ``password_list``, que la
+página lanza con su barra de progreso: ``POST /jobs`` o, sin JavaScript, ``settings.maintenance_run``). Las reglas se guardan con el formulario de la página (``forms._passwords``); la lista la
 lleva ``core/passwords``. Y el probador: qué reglas cumple una contraseña escrita, sin guardar nada."""
 from __future__ import annotations
 
 import copy
 
-from flask import flash, jsonify, request
+from flask import jsonify, request
 
 from ....core import passwords
-from ....i18n import _, ngettext
+from ....i18n import _, _l, ngettext
 from ....providers import local
 from ....settings import ConfigError, loader
 from ...context import boot_config, runtime, settings
 from ...forms import uploaded
 from ...guards import admin_required, audit_event
 from . import bp, forms
-from .common import to_section
-
-
-@bp.route("/passwords/list/download", methods=["POST"])
-@admin_required
-def password_list_download():
-    urls = settings()["security"]["password_list_urls"]
-    try:
-        count = passwords.download(boot_config()["data_dir"], urls)
-    except passwords.PasswordListError as exc:
-        flash(exc.message, "error")
-        return to_section("passwords")
-    audit_event("password_list_updated", None, "download")
-    flash(_("Common passwords list updated: %(num)s passwords.", num=count), "info")
-    return to_section("passwords")
+from .common import action_done
 
 
 @bp.route("/passwords/list/upload", methods=["POST"])
@@ -37,25 +24,22 @@ def password_list_download():
 def password_list_upload():
     file = uploaded("file")
     if file is None:
-        flash(_("Choose a text file with one password per line."), "error")
-        return to_section("passwords")
+        return action_done("passwords", "common-list", _("Choose a text file with one password per line."), ok=False)
     try:
         count = passwords.upload(boot_config()["data_dir"], file.read(passwords.MAX_BYTES + 1), file.filename)
     except passwords.PasswordListError as exc:
-        flash(exc.message, "error")
-        return to_section("passwords")
-    audit_event("password_list_updated", None, "upload")
-    flash(_("Common passwords list updated: %(num)s passwords.", num=count), "info")
-    return to_section("passwords")
+        return action_done("passwords", "common-list", exc.message, ok=False)
+    audit_event("password_list_updated", (file.filename or "")[:300] or None, passwords.audit_detail("upload", count))
+    return action_done("passwords", "common-list", _("Common passwords list updated: %(num)s passwords.", num=count))
 
 
 @bp.route("/passwords/list/reset", methods=["POST"])
 @admin_required
 def password_list_reset():
-    if passwords.reset(boot_config()["data_dir"]):
-        audit_event("password_list_reset")
-        flash(_("The list that comes with StorageWeb is used again."), "info")
-    return to_section("passwords")
+    if not passwords.reset(boot_config()["data_dir"]):
+        return action_done("passwords", "common-list")
+    audit_event("password_list_reset")
+    return action_done("passwords", "common-list", _("The default list is used again."))
 
 
 def _page_rules() -> dict:
@@ -71,26 +55,69 @@ def _page_rules() -> dict:
     return local.rules({"security": sec, "data_dir": settings().get("data_dir")})
 
 
+# Cada regla del probador: su pestaña (0 Reglas, 1 Rechazadas, 2 Filtraciones) y el campo que la cambia (el de la
+# página: su nombre en el formulario y el ajuste, para el enlace #f-… y la marca «sin guardar»)
+RULE_PLACES = {"length": (0, "password_min_length"), "require": (0, "password_require"),
+               "distinct": (0, "password_min_distinct"), "username": (0, "password_reject_username"),
+               "blocklist": (1, "password_blocklist"), "common": (1, "password_check"),
+               "breach": (2, "password_breach_check")}
+TAB_LABELS = (_l("Rules"), _l("Rejected"), _l("Breaches"))
+
+
+def tester_rows(password: str, username: str, rules: dict, *, live: bool = False) -> list[dict]:
+    """Las reglas del probador, todas y en el orden de la página: las que se comprueban (``state`` ok / bad / wait —sin
+    contraseña aún, o sin poder comprobarse—) y las apagadas (``off``), cada una con su pestaña (``tab``), el ancla de
+    su campo (``anchor``) y el nombre de ese campo en el formulario (``field``). Sin contraseña, todas esperan (y sin ir
+    a internet); ``live``: mientras se escribe, las filtraciones esperan al botón."""
+    found = {r["key"]: r for r in local.checks(password or "", username=username,
+                                                **{**rules, "breach_check": rules["breach_check"] and bool(password)
+                                                   and not live})}
+    rows = []
+    for key, (tab, field) in RULE_PLACES.items():
+        row = found.get(key)
+        if row is not None:
+            row = dict(row)
+            row["state"] = "wait" if not password or row["ok"] is None else ("ok" if row["ok"] else "bad")
+            if not password:
+                row.update(ok=None, message="")
+        elif key == "username" and rules["reject_username"]:
+            row = {"key": key, "label": _("Does not contain the user name"), "ok": None, "state": "wait",
+                   "message": _("Write whose password it would be to check it.") if password else ""}
+        elif key == "breach" and rules["breach_check"]:
+            # Va a internet: solo con el botón (lo que se envía, dicho aquí, que es donde se ve)
+            row = {"key": key, "label": _("Does not appear in known data breaches"), "ok": None, "state": "wait",
+                   "message": _("Press «Try» to check it: the start of its SHA-1 is sent to Have I Been Pwned.")}
+        elif key in ("username", "blocklist", "common", "breach"):     # las defensas apagadas: se ven, en gris
+            label = {"username": _("Does not contain the user name"),
+                     "blocklist": _("Does not contain forbidden words"),
+                     "common": _("Is not one of the common passwords"),
+                     "breach": _("Does not appear in known data breaches")}[key]
+            row = {"key": key, "label": label, "ok": None, "state": "off",
+                   "message": _("There are no forbidden words.") if key == "blocklist" else _("Off: not checked.")}
+        else:
+            continue
+        row.update(tab=str(TAB_LABELS[tab]), anchor=f"f-security-{field}", field=field)
+        rows.append(row)
+    return rows
+
+
 @bp.route("/passwords/test", methods=["POST"])
 @admin_required
 def password_test():
     """El probador de la página: cada regla, con lo que hay en la página, para la contraseña escrita (y un nombre de
-    usuario, si se da). POST con el token CSRF (en la cabecera ``X-CSRF-Token``); no guarda nada ni la escribe en
-    ningún sitio."""
+    usuario, si se da); sin contraseña, la lista de las reglas de ahora, todas esperando. POST con el token CSRF (en la
+    cabecera ``X-CSRF-Token``); no guarda nada ni la escribe en ningún sitio."""
     password = request.form.get("test_password", "")[:local.MAX_PASSWORD_LENGTH * 8]
     username = request.form.get("test_username", "").strip()[:200]
     try:
         rules = _page_rules()
     except ConfigError as exc:
         return jsonify({"ok": False, "checks": [], "summary": str(exc)})
-    live = request.form.get("live") == "1"      # mientras se escribe: sin preguntar a internet en cada tecla
-    results = list(local.checks(password, username=username, **{**rules, "breach_check": rules["breach_check"]
-                                                                  and not live}))
-    if live and rules["breach_check"]:
-        results.append({"key": "breach", "label": _("Does not appear in known data breaches"), "ok": None,
-                        "message": _("Press «Try» to check it.")})
-    failed = [r for r in results if r["ok"] is False]
-    return jsonify({**local.verdict(password, results), "checks": results,
+    rows = tester_rows(password, username, rules, live=request.form.get("live") == "1")
+    if not password:
+        return jsonify({"ok": None, "pending": True, "checks": rows, "summary": ""})
+    failed = [r for r in rows if r["state"] == "bad"]
+    return jsonify({**local.verdict(password, [r for r in rows if r["state"] != "off"]), "checks": rows,
                     "summary": _("It would be accepted.") if not failed else
                     ngettext("It would be rejected: %(num)s rule is not met.",
                              "It would be rejected: %(num)s rules are not met.", len(failed))})

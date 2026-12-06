@@ -27,7 +27,7 @@
   </fieldset>
   <fieldset class="tab-panel">
     <legend>{{ _("Settings") }}</legend>
-    <div class="adv-settings">
+    <div class="page-split">
       {{ form_start() }}
       <section class="card" aria-labelledby="adv-new-title">
         <h3 class="card-title" id="adv-new-title">{{ _("New versions") }}</h3>
@@ -46,12 +46,12 @@
       </section>
       {{ save_bar() }}
       </form>
-      <div class="adv-settings-side">
+      <div>
         <section class="card" aria-labelledby="adv-auto-title">
           <h3 class="card-title" id="adv-auto-title">{{ _("Automatic check") }}</h3>
           <p>{% if advisories_auto %}{{ _("Checks by itself: %(when)s", when=advisories_auto) }} · {{ _("Next: %(when)s", when=advisories_next) }}{% else %}{{ _("Only with the button: it does not check by itself") }}{% endif %}</p>
           <p class="muted small">{{ _("It is a maintenance task: it is scheduled there, with the others.") }}</p>
-          <a data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check">{{ _("Change the schedule…") }}</a>
+          <a href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check">{{ _("Change the schedule…") }}</a>
         </section>
         <section class="card section-gap" aria-labelledby="adv-notify-title">
           <h3 class="card-title" id="adv-notify-title">{{ _("Warnings") }}</h3>

@@ -1,32 +1,10 @@
-// Sistema → Apariencia (admin/settings/appearance.html). Tema y marca: el logo y la foto de la entrada se suben al
-// soltarlos en su zona o al elegirlos (también la foto de la página de un enlace) (su formulario aparte, por la navegación sin recarga; sin JavaScript, con su
-// botón Subir, que aquí se esconde), y «Otro…» del color: mover su selector marca esa opción. Tablas y listas: el
+// Sistema → Apariencia (admin/settings/appearance.html). Tema y marca: el logo y las fotos se suben al soltarlos en su
+// zona o al elegirlos (la zona, [data-dropzone], es de admin/forms.js), y «Otro…» del color: mover su selector marca esa opción. Tablas y listas: el
 // selector segmentado de «Por página» de serie, reflejo del <select> real (oculto; tag-list.js le pone las opciones),
 // y su ejemplo. Carpetas: los atajos de cuántos de una vez y las filas de ejemplo, que siguen a lo elegido.
 (function () {
   "use strict";
   var SW = window.SW;
-
-  SW.component("[data-dropzone]", function (zone, scope) {
-    var input = zone.querySelector("input[type=file]");
-    if (!input || input.disabled) return;
-    var box = zone.closest(".brand-zone");
-    var submit = box && box.querySelector("[data-dropzone-submit]");
-    if (submit) submit.hidden = true;
-    function send() {
-      if (input.files && input.files.length && input.form) input.form.requestSubmit();
-    }
-    scope.on(input, "change", send);
-    scope.on(zone, "dragover", function (e) { e.preventDefault(); zone.classList.add("is-over"); });
-    scope.on(zone, "dragleave", function () { zone.classList.remove("is-over"); });
-    scope.on(zone, "drop", function (e) {
-      e.preventDefault();
-      zone.classList.remove("is-over");
-      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
-      input.files = e.dataTransfer.files;
-      send();
-    });
-  });
 
   // «Otro…»: elegirlo abre el selector de color (su muestra solo se ve con esa opción elegida); mover el selector
   // marca la opción

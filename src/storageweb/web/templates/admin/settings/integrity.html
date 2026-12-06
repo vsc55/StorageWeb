@@ -112,7 +112,7 @@
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=ig.task.often) }}</span>
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=ig.task.next) }}</span>
           {% endif %}
-          <a class="menu-item" data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          <a class="menu-item" href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
       </details>
     </span>

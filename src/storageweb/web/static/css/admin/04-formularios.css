@@ -73,6 +73,14 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .tag-remove { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted);
               font-size: 15px; line-height: 1; cursor: pointer; }
 .tag-remove:hover, .tag-remove:focus-visible { background: var(--bg-hover); color: var(--danger); }
+/* data-list="url": una dirección por fila (el fichero y el servidor) y el campo de añadir debajo, a lo ancho */
+.tags.is-rows { flex-direction: column; align-items: stretch; }
+.tag.is-row { justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; font-family: inherit; font-size: 13px; }
+.tag.is-row .tag-text { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.tag-copy { display: inline-flex; align-items: center; justify-content: center; }   /* copiar la dirección, junto a la × */
+.tag-copy:hover, .tag-copy:focus-visible { color: var(--primary); }
+.tag.is-row .tag-text strong { font-weight: 600; overflow-wrap: anywhere; }
+.tags.is-rows input.tags-input { flex: none; width: 100%; }
 /* Más específico que los estilos generales de input: dentro de la caja no lleva borde propio */
 .tags input.tags-input { flex: 1 1 140px; min-width: 120px; width: auto; height: 28px; min-height: 0; padding: 0 6px;
                          border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; }

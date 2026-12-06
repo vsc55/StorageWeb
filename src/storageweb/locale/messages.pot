@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 15:21+0100\n"
+"POT-Creation-Date: 2026-12-06 16:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -429,15 +429,15 @@ msgid "Common passwords list updated: %(num)s passwords."
 msgstr ""
 
 #: storageweb/cli/security.py storageweb/web/views/settings/passwords.py
-msgid "The list that comes with StorageWeb is used again."
+msgid "The default list is used again."
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/cli/security.py
 #, python-format
 msgid "Own list of this server: %(num)s passwords, from %(source)s, updated %(when)s."
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/cli/security.py
 #, python-format
 msgid "The list that comes with StorageWeb: %(num)s passwords (SecLists)."
 msgstr ""
@@ -3150,6 +3150,14 @@ msgstr ""
 msgid "emptied the trash"
 msgstr ""
 
+#: storageweb/core/overview.py
+msgid "updated the list of common passwords"
+msgstr ""
+
+#: storageweb/core/overview.py
+msgid "went back to the default list of common passwords"
+msgstr ""
+
 #: storageweb/core/passwords.py
 #, python-format
 msgid "The list has no password of %(num)s characters or more: nothing was changed."
@@ -3188,7 +3196,12 @@ msgid "Downloads the list of common passwords again from its addresses (it goes 
 msgstr ""
 
 #: storageweb/core/passwords.py
-msgid "Downloading the list"
+#, python-format
+msgid "Downloading %(name)s"
+msgstr ""
+
+#: storageweb/core/passwords.py
+msgid "List installed"
 msgstr ""
 
 #: storageweb/core/passwords.py
@@ -3391,6 +3404,10 @@ msgstr ""
 #: storageweb/core/posture.py
 #, python-format
 msgid "Also: %(checks)s."
+msgstr ""
+
+#: storageweb/core/posture.py
+msgid "Passwords leaked on other websites are not looked up: it needs internet access."
 msgstr ""
 
 #: storageweb/core/posture.py
@@ -6173,7 +6190,7 @@ msgstr ""
 msgid "The password repeats too few characters: it is easy to guess."
 msgstr ""
 
-#: storageweb/providers/local/__init__.py
+#: storageweb/providers/local/__init__.py storageweb/web/views/settings/passwords.py
 msgid "Does not contain the user name"
 msgstr ""
 
@@ -6181,7 +6198,7 @@ msgstr ""
 msgid "The password cannot contain your user name."
 msgstr ""
 
-#: storageweb/providers/local/__init__.py
+#: storageweb/providers/local/__init__.py storageweb/web/views/settings/passwords.py
 msgid "Does not contain forbidden words"
 msgstr ""
 
@@ -6190,7 +6207,7 @@ msgstr ""
 msgid "The password contains «%(word)s», which is not allowed here: choose another."
 msgstr ""
 
-#: storageweb/providers/local/__init__.py
+#: storageweb/providers/local/__init__.py storageweb/web/views/settings/passwords.py
 msgid "Is not one of the common passwords"
 msgstr ""
 
@@ -8603,7 +8620,8 @@ msgid "Show all columns"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/templates/recent.html
 msgid "Show"
 msgstr ""
 
@@ -9283,6 +9301,20 @@ msgid "%(value)s is not an IP address or network"
 msgstr ""
 
 #: storageweb/web/js_messages.py
+#, python-format
+msgid "%(value)s is not an https:// address"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
+msgid "Copy the address"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "«%(value)s» is too short: 4 characters at least"
+msgstr ""
+
+#: storageweb/web/js_messages.py
 msgid "Checking…"
 msgstr ""
 
@@ -9315,7 +9347,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_password_rule.html
 msgid "unsaved"
 msgstr ""
 
@@ -9847,22 +9879,6 @@ msgstr ""
 msgid "The server itself: name, network, storage, files, backups and monitoring."
 msgstr ""
 
-#: storageweb/web/nav.py
-msgid "Configuration · applies when saved"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "Operation · applies at once"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "Applies when saved"
-msgstr ""
-
-#: storageweb/web/nav.py
-msgid "Applies at once"
-msgstr ""
-
 #: storageweb/web/search.py storageweb/web/templates/_trash_list.html
 #: storageweb/web/templates/admin/_user_import_results.html
 #: storageweb/web/templates/admin/groups/_import_results.html
@@ -9885,7 +9901,6 @@ msgid "Pages"
 msgstr ""
 
 #: storageweb/web/search.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Settings"
@@ -10714,10 +10729,6 @@ msgstr ""
 #: storageweb/web/templates/_links_macros.html
 #, python-format
 msgid "%(num)s of %(max)s downloads"
-msgstr ""
-
-#: storageweb/web/templates/_links_macros.html
-msgid "Copy the address"
 msgstr ""
 
 #: storageweb/web/templates/_links_macros.html
@@ -17005,6 +17016,7 @@ msgid "Checks by itself: %(when)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/_password_list.html
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #, python-format
@@ -17017,6 +17029,7 @@ msgid "Only with the button: it does not check by itself"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/_password_list.html
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Change the schedule…"
@@ -17745,6 +17758,135 @@ msgstr ""
 msgid "Last / next"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "List of common passwords"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "password"
+msgid_plural "passwords"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Own"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Default list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+#, python-format
+msgid "Updated %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "The one that comes with StorageWeb, from SecLists."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Where it comes from"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Write at least one address in «Download the list from» and save"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Download now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Or upload your own: a .txt with one password per line."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+#: storageweb/web/templates/admin/settings/appearance.html
+msgid "Choose a file"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Text file with one password per line"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Upload a list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Back to the default list"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Delete the own list and use the default one again?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Automatic update"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+#, python-format
+msgid "Downloads it by itself: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "Only with the button: it does not download it by itself."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid "It does not run while «Reject common passwords» is off or there is no address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_password_list.html
+msgid ""
+"Only passwords of 10 characters or more are kept (shorter ones are already rejected by the "
+"length), in lower case. The command line does the same: storageweb-admin password-list."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "Common passwords are accepted"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+msgid "turn on «Reject common passwords» in the Rejected tab"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+msgid "Every defence on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+msgid "Passwords in order"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+#, python-format
+msgid "%(num)s characters or more"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+#, python-format
+msgid "common ones are rejected (%(num)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+#, python-format
+msgid "%(num)s forbidden word"
+msgid_plural "%(num)s forbidden words"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+msgid "and the ones in known data breaches"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_passwords_band.html
+msgid "known data breaches are not looked up (it needs internet access)"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/_state.html
 msgid "Connection OK"
 msgstr ""
@@ -17848,10 +17990,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance.html
 msgid "PNG, JPEG, WebP or SVG up to 512 KB, square works best."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/appearance.html
-msgid "Choose a file"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/appearance.html
@@ -20347,7 +20485,7 @@ msgstr ""
 msgid "Email notices stop being sent until someone signs in with the account again."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/views/settings/passwords.py
 msgid "Rules"
 msgstr ""
 
@@ -20367,19 +20505,36 @@ msgid "«aaaaaaaaaa» or «abababababab» are long but are guessed at once. From
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
+msgid "The Try tab uses the rules of these tabs even before they are saved."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/views/settings/passwords.py
+msgid "Rejected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
 msgid "Rejected passwords"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
 msgid ""
-"The most used ones in data breaches, from the list below. It is checked on this server: nothing "
-"is looked up outside."
+"The most used ones in data breaches, from the list of common passwords of this tab. It is checked"
+" on this server: nothing is looked up outside."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "https://… and Enter to add it"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
 msgid ""
 "One https:// address per line, text files with one password per line (they are joined). Used by "
-"«Download now» below and by the command line; save first if you change them."
+"«Download now» of the list of common passwords and by the command line; save first if you change "
+"them."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "A word and Enter to add it"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
@@ -20387,6 +20542,14 @@ msgid ""
 "One per line, of 4 characters or more: a password that contains any of them is rejected, without "
 "distinguishing capitals (the name of the company, of the service, the city…). Applies even with "
 "common passwords off."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "Known data breaches are off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/views/settings/passwords.py
+msgid "Breaches"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
@@ -20402,33 +20565,27 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "List of common passwords"
+msgid "How it works"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "Download now"
+msgid "When a password is set, this server computes its SHA-1."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "Text file with one password per line"
+msgid "It only sends the first 5 characters to api.pwnedpasswords.com (k-anonymity)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "Upload a list"
+msgid "It gets back a few hundred endings that start the same and looks for its own here."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "Use the built-in list"
+msgid "If it is there, the password is rejected."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "Delete the own list and use the one that comes with StorageWeb again?"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/passwords.html
-msgid ""
-"Only passwords of 10 characters or more are kept (shorter ones are already rejected by the "
-"length), in lower case. The command line does the same: storageweb-admin password-list."
+msgid "It goes out to the internet, so it is off by default."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
@@ -20440,17 +20597,11 @@ msgid "Try a password"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid ""
-"Checks a password against the rules of this page, one by one, even before saving them, without "
-"storing it anywhere."
+msgid "With the rules of the other tabs, even unsaved. It is not stored anywhere."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
-msgid "With known data breaches on, its SHA-1 prefix is sent to Have I Been Pwned, as when it is set."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/passwords.html
-msgid "Whose password it would be (optional)"
+msgid "Try as (optional)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
@@ -20459,6 +20610,14 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/passwords.html
 msgid "Show the password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "The rules now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/passwords.html
+msgid "Write a password to see, rule by rule, whether it would be accepted."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview.html
@@ -24265,7 +24424,19 @@ msgid "Choose a text file with one password per line."
 msgstr ""
 
 #: storageweb/web/views/settings/passwords.py
-msgid "Press «Try» to check it."
+msgid "Write whose password it would be to check it."
+msgstr ""
+
+#: storageweb/web/views/settings/passwords.py
+msgid "Press «Try» to check it: the start of its SHA-1 is sent to Have I Been Pwned."
+msgstr ""
+
+#: storageweb/web/views/settings/passwords.py
+msgid "There are no forbidden words."
+msgstr ""
+
+#: storageweb/web/views/settings/passwords.py
+msgid "Off: not checked."
 msgstr ""
 
 #: storageweb/web/views/settings/passwords.py

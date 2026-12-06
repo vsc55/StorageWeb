@@ -283,6 +283,8 @@ SENTENCES = {
     "dependencies_checked": _l("checked the installed libraries for vulnerabilities"),
     "maintenance_failed": _l("the maintenance task %(target)s failed"),
     "trash_emptied": _l("emptied the trash"),
+    "password_list_updated": _l("updated the list of common passwords"),
+    "password_list_reset": _l("went back to the default list of common passwords"),
 }
 
 

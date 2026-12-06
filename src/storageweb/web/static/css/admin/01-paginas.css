@@ -66,6 +66,16 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 [data-theme="dark"] .foot-note { --note-bg: rgba(0, 0, 0, .22); }
 @media (prefers-color-scheme: dark) { [data-theme="system"] .foot-note { --note-bg: rgba(0, 0, 0, .22); } }
 .foot-note.section-gap { margin-top: 16px; }
+/* Un aviso de información dentro de una tarjeta (lo que conviene saber antes de usarla: el probador de Contraseñas):
+   icono y texto sobre el azul suave de la aplicación */
+.info-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line)); background: var(--primary-soft); color: var(--fg);
+  font-size: 13px; line-height: 1.5; }
+.info-note > .icon { flex: none; margin-top: 2px; color: var(--primary); }
+/* Dos columnas: lo principal a la izquierda y, a la derecha, lo que lo acompaña (Ajustes de Vulnerabilidades; Rechazadas y
+   Probar de Contraseñas); en una columna en pantallas estrechas */
+.page-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .page-split { grid-template-columns: minmax(0, 1fr); } }
 /* Una barra de estado (la tarea de Integridad, el estado de la seguridad): icono, texto en una línea y, a la derecha, su
    acción; con el color de su estado, los de la aplicación */
 .status-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line);

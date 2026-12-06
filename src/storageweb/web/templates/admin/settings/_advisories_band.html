@@ -60,7 +60,7 @@
           {% else %}
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Only with the button: it does not check by itself") }}</span>
           {% endif %}
-          <a class="menu-item" data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+          <a class="menu-item" href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
       </details>
     </span>

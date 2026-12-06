@@ -1075,8 +1075,10 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/carpetas.webp", "path": "/admin/access/folders", "as": "ana.garcia"},
         {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad", "as": "ana.garcia"},
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia"},
+        {"file": "admin/contrasenas-rechazadas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
         {"file": "admin/contrasenas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
-         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[1].click();"
+         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
                " const t = document.getElementById('password-test');"
                " t.querySelector('[name=test_password]').value = 'Ejemplo-2026';"
                " t.querySelector('.js-show-password').click(); t.querySelector('.js-try').click();"

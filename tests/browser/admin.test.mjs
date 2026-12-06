@@ -818,6 +818,9 @@ test("rutas: Examinar abre las carpetas para elegir y al escribir se autocomplet
 test("contraseñas: el probador dice regla por regla si se aceptaría", async () => {
   await page.go(`${BASE}/admin/settings/passwords`);
   const form = "document.querySelector('.password-test-form')";
+  // Antes de escribir: «Las reglas de ahora», todas a la vista y esperando (en gris; las apagadas también)
+  assert.ok(await page.evaluate("document.querySelectorAll('.pw-rules li.is-wait').length >= 3 && !!document.querySelector('.pw-rules li.is-off')"));
+  assert.ok(await page.evaluate("document.querySelector('.password-test-result').hidden"));
   await page.evaluate(`(() => { const f = ${form}; f.querySelector('[name=test_password]').value = 'qwertyuiop'; f.querySelector('.js-try').click(); })()`);
   await page.waitFor("!document.querySelector('.password-test-result').hidden");
   assert.match(await page.evaluate("document.querySelector('.password-test-summary').textContent"), /Se rechazaría/);
@@ -825,9 +828,19 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   await page.evaluate(`(() => { const f = ${form}; f.querySelector('[name=test_password]').value = 'caballo-grapa-bateria'; f.querySelector('.js-try').click(); })()`);
   await page.waitFor("document.querySelector('.password-test-summary').textContent === 'Se aceptaría.'");
   assert.ok(await page.evaluate("!document.querySelector('.password-checks li.is-bad')"));
+  // Cuatro pestañas a la izquierda, la de las filtraciones (apagadas de serie) con su punto gris; lo escrito en el probador
+  // no es un cambio sin guardar (sus campos no son del formulario de los ajustes)
+  assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.js-tabs.tabs-side button.tab')].map((b) => b.firstChild.textContent.trim())"),
+                   ["Reglas", "Rechazadas", "Filtraciones", "Probar"]);
+  assert.ok(await page.evaluate("document.querySelector('#pw-band').classList.contains('is-ok')"));   // las filtraciones apagadas: para saber
+  await page.evaluate(`${form}.querySelector('[name=test_password]').focus()`);
+  await page.send("Input.insertText", { text: "-mas" });
+  await page.waitFor("document.querySelector('.password-test-summary').textContent !== ''");
+  assert.equal(await page.evaluate("document.querySelector('[data-save-status]').textContent.trim()"), "Guarda para aplicar los cambios.");
   // Ver la contraseña
   await page.evaluate("document.querySelector('.js-show-password').click()");
   assert.equal(await page.evaluate(`${form}.querySelector('[name=test_password]').classList.contains('is-masked')`), false);
+  assert.equal(await page.evaluate("document.querySelector('.js-show-password').getAttribute('aria-pressed')"), "true");
   // Nunca un campo de contraseña ni un formulario: el navegador no ofrece guardarla
   assert.equal(await page.evaluate("document.querySelectorAll('#password-test input[type=password], #password-test form').length"), 0);
   // Las reglas de la página, aunque no estén guardadas: marcar «una mayúscula» y probar otra vez
@@ -835,9 +848,75 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   await page.evaluate(`${form}.querySelector('.js-try').click()`);
   await page.waitFor("document.querySelector('.password-test-summary').textContent.startsWith('Se rechazaría')");
   assert.match(await page.evaluate("document.querySelector('.password-checks li.is-bad').textContent"), /mayúscula/);
+  // Esa regla, «sin guardar»; su enlace abre su pestaña (Reglas) con el campo
+  await page.waitFor("!document.querySelector('.pw-rules li[data-field=password_require] .pw-unsaved').hidden");
+  assert.ok(await page.evaluate("document.querySelector('.pw-rules li[data-field=password_min_length] .pw-unsaved').hidden"));
+  await page.evaluate("document.querySelector('.pw-rules li[data-field=password_require] a').click()");
+  await page.waitFor("document.getElementById('f-security-password_require').closest('.tab-panel').getClientRects().length > 0");
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Probar')).click()");
   // Sin la regla del nombre de usuario, el campo del usuario no sale
   await page.evaluate("document.querySelector('form.settings-form input[name=password_reject_username]').click()");
   assert.equal(await page.evaluate("getComputedStyle(document.querySelector('.js-test-username')).display"), "none");
+  noErrors(page);
+});
+
+test("contraseñas: «Cambiar la programación…» del desplegable de Vulnerabilidades e Integridad va sin recargar", async () => {
+  for (const [name, anchor] of [["vulnerabilities", "f-schedule-dependency_check"], ["integrity", "task-integrity_check"]]) {
+    await page.go(`${BASE}/admin/settings/${name}`);
+    await page.evaluate("window.__samePage = true");
+    await page.evaluate(`(() => { const a = document.querySelector('.btn-split-menu a[href$="#${anchor}"]'); a.closest('details').open = true; a.click(); })()`);
+    await page.waitFor("location.pathname.endsWith('/admin/settings/maintenance')");
+    assert.equal(await page.evaluate("window.__samePage"), true, `${name}: la página no se recargó`);
+  }
+  noErrors(page);
+});
+
+test("apariencia: las zonas de soltar el logo y las fotos (data-dropzone de admin/forms.js) esconden su botón Subir", async () => {
+  await page.go(`${BASE}/admin/settings/appearance`);
+  for (const form of ["logo-upload", "login-image-upload", "share-image-upload"]) {
+    assert.ok(await page.evaluate(`document.querySelector('[data-dropzone-submit][form=${form}]').hidden`), form);
+  }
+  noErrors(page);
+});
+
+test("contraseñas: la lista de comunes sin recargar: subir una y volver a la predeterminada (con su pregunta)", async () => {
+  await page.go(`${BASE}/admin/settings/passwords`);
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Rechazadas')).click()");
+  await page.evaluate("window.__samePage = true");
+  // Subir: elegir el fichero en la franja (data-dropzone, de un formulario oculto con form=) lo envía solo; su botón
+  // (el de sin JavaScript) no se ve
+  assert.ok(await page.evaluate("document.querySelector('#common-list button[form=pw-list-upload]').hidden"));
+  await page.evaluate(`(() => {
+    const input = document.querySelector('#common-list [data-dropzone] input[type=file]');
+    const dt = new DataTransfer();
+    dt.items.add(new File(['Mi-Clave-De-Empresa1\\n'], 'lista.txt', { type: 'text/plain' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('1 contraseñas'))");
+  await page.waitFor("document.querySelector('#common-list').textContent.includes('Actualizada el')");
+  // Volver a la predeterminada: un botón de fuera (form_button) que pregunta antes, y tampoco recarga
+  await page.evaluate("document.querySelector('#common-list button[formaction$=\"/list/reset\"]').click()");
+  await page.waitFor("document.querySelector('dialog.sw-modal[open]')");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Se vuelve a usar la lista predeterminada'))");
+  await page.waitFor("document.querySelector('#common-list').textContent.includes('La que viene con StorageWeb')");
+  // Las direcciones, una por fila (el fichero y el servidor), con copiar y quitar
+  const rows = "[...document.querySelectorAll('.tags.is-rows .tag.is-row')]";
+  assert.ok(await page.evaluate(`${rows}.length >= 1 && ${rows}.every((r) => r.querySelector('.tag-copy') && r.querySelector('.tag-remove:not(.tag-copy)'))`));
+  assert.match(await page.evaluate(`${rows}[0].title`), /^https:\/\//);
+  // Descargar ahora: la tarea, con el modal de siempre (aquí sin internet: acaba diciendo que no se pudo descargar)
+  await page.evaluate("document.querySelector('#common-list button[form=pw-list-download]').click()");
+  const modal = "document.querySelector('dialog.job-modal[open]')";
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.jm-title').textContent.includes('Lista de contraseñas comunes')`);
+  await page.waitFor(`!${modal}.classList.contains('is-running')`, 15000);
+  await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
+  assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");
+  // «Cambiar la programación…»: a Mantenimiento sin recargar, con la tarea a la vista (su pestaña abierta)
+  await page.evaluate("document.querySelector('#common-list a[href$=\"#f-schedule-password_list\"]').click()");
+  await page.waitFor("location.pathname.endsWith('/admin/settings/maintenance')");
+  await page.waitFor("(() => { const f = document.getElementById('f-schedule-password_list'); return !!f && !!f.closest('.tab-panel:not([hidden])') && f.getClientRects().length > 0; })()");
+  assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");
   noErrors(page);
 });
 
