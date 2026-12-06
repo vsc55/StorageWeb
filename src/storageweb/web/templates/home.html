@@ -16,20 +16,6 @@
 </ul>
 {%- endmacro %}
 
-{# El aviso de «En revisión» (diseño 2A): qué pasa, por qué no se abren y los últimos; arriba del Inicio, sin la
-   pieza #}
-{% macro review_notice(rv) -%}
-<div class="home-review-notice-head">
-  <strong>{% if rv.mass %}{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.label) }}
-    {% elif rv.quarantine %}{{ ngettext("%(num)s file in quarantine", "%(num)s files in quarantine", rv.blocked) }}
-    {% else %}{{ ngettext("%(num)s file to review", "%(num)s files to review", rv.blocked) }}{% endif %}</strong>
-  <a class="btn btn-small btn-primary" href="{{ url_for('settings.section', name='integrity') }}">{{ _("Review") }}</a>
-</div>
-<p class="small">{% if rv.quarantine %}{{ _("They changed outside StorageWeb: nobody can open, download or move them until you check them in Security → Integrity.") }}{% else %}{{ _("They changed outside StorageWeb. Check them in Security → Integrity.") }}{% endif %}</p>
-{% if rv['items'] %}{{ review_rows(rv['items'][:3]) }}{% endif %}
-{% if rv.blocked > 3 %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", rv.blocked - 3) }}</p>{% endif %}
-{%- endmacro %}
-
 {# Lo que más ocupa (Ordenar tu espacio y «Mi carpeta»): nombre con su barra, relativa al mayor, y su tamaño #}
 {% macro tidy_rows(rows) -%}
 {% set top = (rows|map(attribute='size')|max) if rows else 0 %}
@@ -73,39 +59,6 @@
     {% if searched %}{{ history_menu(searched) }}{% endif %}
   </form>
 
-  {# Sin la pieza «Mis búsquedas»: las fijadas y las últimas como fichas bajo la caja (data-unless: home.js las quita
-     si la persona pone la pieza) #}
-  {% if searched %}
-  {% set again = ((searched|selectattr('pinned')|list) + (searched|rejectattr('pinned')|list))[:6] %}
-  <div class="home-again" data-unless="searches"{% if 'searches' in chosen_bases %} hidden{% endif %}>
-    <span class="muted small">{{ _("Search again:") }}</span>
-    {% for h in again %}<a class="finder-again-chip{% if h.pinned %} is-pinned{% endif %}" href="{{ h.url }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ 'star' if h.pinned else 'clock' }}"></use></svg>{{ query_tokens(h) }}</a>{% endfor %}
-    <a class="small" href="{{ url_for('files.search_history') }}">{{ _("History") }} →</a>
-  </div>
-  {% endif %}
-
-  {# Sin la pieza «En revisión» (administradores): un aviso arriba mientras haya algo en cuarentena (diseño 2A) #}
-  {% set rv = data.review %}
-  {% if rv and (rv.blocked or rv.mass) %}
-  <section class="home-review-alert{% if rv.severe %} is-severe{% endif %}" data-unless="review" aria-label="{{ _('In review') }}"{% if 'review' in chosen_bases %} hidden{% endif %}>
-    {{ review_notice(rv) }}
-  </section>
-  {% endif %}
-
-  {# Sin la pieza «Subidas a medias»: una franja mientras haya alguna #}
-  {% set ups = data.uploads['items'] %}
-  {% if ups %}
-  <div class="home-uploads-strip" data-unless="uploads" data-uploads{% if 'uploads' in chosen_bases %} hidden{% endif %}>
-    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
-    <span class="home-uploads-strip-text"><strong>{{ ngettext("%(num)s upload was left unfinished", "%(num)s uploads were left unfinished", ups|length) }}</strong>
-      <span class="muted">· {% for u in ups[:3] %}{{ u.filename }} ({{ u.percent }} %){% if not loop.last %}, {% endif %}{% endfor %}{% if ups|length > 3 %}…{% endif %}</span></span>
-    <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', root=ups[0].root, sub=ups[0].dir_rel, resume=ups[0].id) }}">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Continue") }}</a>
-    {% if ups|length > 1 %}<button type="button" class="btn btn-small" data-show-widget="uploads">{{ _("See them") }}</button>{% endif %}
-    <button type="button" class="btn btn-small btn-ghost" data-upload-discard-all>
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ ngettext("Discard it", "Discard them", ups|length) }}</button>
-  </div>
-  {% endif %}
 
   {# La bandeja: las piezas ocultas que se pueden añadir (solo al personalizar) #}
   <section class="home-tray home-editing" aria-labelledby="home-tray-title">
@@ -242,15 +195,6 @@
         {% endif %}
         {% if s.trash['items'] %}
         <p class="muted small">{{ ngettext("%(num)s item in the trash, %(size)s", "%(num)s items in the trash, %(size)s", s.trash['items'], size=s.trash['size']|filesize) }}{% if s.quota and not s.trash_counts %} {{ _("(it does not count)") }}{% endif %}</p>
-        {% endif %}
-        {# Cuando aprieta la cuota y sin la pieza «Ordenar tu espacio»: lo que más ocupa y lo repetido #}
-        {% set td = data.tidy %}
-        {% if td and td.ready and s.quota and s.quota.percent >= tidy_at %}
-        <div class="home-tidy-inline" data-unless="tidy"{% if 'tidy' in chosen_bases %} hidden{% endif %}>
-          <span class="home-label">{{ _("What takes most") }}</span>
-          {{ tidy_rows(td.largest[:3]) }}
-          {% if td.dups.groups %}<a class="small" href="{{ url_for('files.search_duplicates', root='home') }}">{{ _("%(size)s repeated", size=td.dups.extra|filesize) }} → {{ _("Duplicates") }}</a>{% endif %}
-        </div>
         {% endif %}
       </div>
 

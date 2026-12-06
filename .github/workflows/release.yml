@@ -2,7 +2,8 @@ name: Release
 
 # Al publicar un tag vX.Y.Z (p. ej. `git tag v1.2.0 && git push origin v1.2.0`) se comprueban los tests,
 # se generan wheel, zip, tar.gz, deb, rpm, el overlay de Gentoo y la extensión de VS Code (.vsix, con
-# su propia versión), se publica la imagen Docker en
+# su propia versión), se prueba que cada paquete se instala y arranca (install: rpm en Rocky y Fedora, deb en Debian
+# y en ARM, el wheel en macOS y en Windows como servicio, el zip de código fuente), se publica la imagen Docker en
 # ghcr.io/<owner>/<repo>, se publica la documentación en GitHub Pages y se crea la release de GitHub.
 # También se puede lanzar a mano (Actions > Release > Run workflow) para probar el build sin publicar.
 #
@@ -218,6 +219,134 @@ jobs:
           storageweb --help
           storageweb --config /etc/storageweb/config.json check-config
 
+  install:
+    # Cada paquete, instalado como lo haría una persona en su sistema: arranca, contesta en /login (en castellano,
+    # tools/install_smoke.py), se crea un administrador, se revisa la configuración y se desinstala. Bloquea la
+    # release: un paquete que no se instala no se publica. (El .deb amd64 con systemd ya se prueba en «build».)
+    name: Probar instalación · ${{ matrix.name }}
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "rpm · Rocky Linux 9", kind: rpm, os: ubuntu-latest, container: "rockylinux:9", arch: x86_64 }
+          - { name: "rpm · Fedora", kind: rpm, os: ubuntu-latest, container: "fedora:latest", arch: x86_64 }
+          - { name: "deb · Debian 13", kind: deb, os: ubuntu-latest, container: "debian:13", arch: amd64 }
+          - { name: "deb arm64 · Ubuntu 26.04 (systemd)", kind: deb-systemd, os: ubuntu-26.04-arm, container: "", arch: arm64 }
+          - { name: "wheel · macOS", kind: wheel, os: macos-latest, container: "" }
+          - { name: "wheel y servicio · Windows", kind: windows, os: windows-latest, container: "" }
+          - { name: "código fuente (zip) · Ubuntu", kind: source, os: ubuntu-latest, container: "" }
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container || null }}
+    env:
+      V: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Herramientas del contenedor
+        if: matrix.container != ''
+        run: |
+          if command -v dnf >/dev/null; then dnf install -y -q tar gzip; else apt-get update -qq && apt-get install -y -qq ca-certificates; fi
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: storageweb-${{ needs.build.outputs.version }}
+          path: dist
+
+      # --- Linux en contenedor (sin systemd): el paquete se instala y el servidor se arranca a mano, como el servicio
+      - name: Instalar el .rpm
+        if: matrix.kind == 'rpm'
+        run: dnf install -y ./dist/storageweb-*.${{ matrix.arch }}.rpm
+      - name: Instalar el .deb
+        if: matrix.kind == 'deb'
+        run: apt-get install -y ./dist/storageweb_*_${{ matrix.arch }}.deb
+      - name: Arrancar y probar (como el servicio)
+        if: matrix.kind == 'rpm' || matrix.kind == 'deb'
+        run: |
+          cd /var/lib/storageweb
+          runuser -u storageweb -- env STORAGEWEB_CONFIG=/etc/storageweb/config.json \
+            /opt/storageweb/venv/bin/storageweb serve > /tmp/serve.log 2>&1 &
+          python3 "$GITHUB_WORKSPACE/tools/install_smoke.py" || { cat /tmp/serve.log; exit 1; }
+          storageweb-admin user-add ci --role admin --password contraseña-de-prueba
+          storageweb-admin user-list | grep -q '^ci .* admin '
+          storageweb-admin check-config
+          kill %1 || true
+      - name: Desinstalar
+        if: matrix.kind == 'rpm' || matrix.kind == 'deb'
+        run: |
+          if command -v dnf >/dev/null; then dnf remove -y storageweb; else apt-get remove -y storageweb; fi
+          ! test -e /usr/bin/storageweb-admin
+
+      # --- Ubuntu ARM con systemd: el .deb arm64 tal cual (lo arranca su postinstall)
+      - name: Instalar y probar el .deb arm64
+        if: matrix.kind == 'deb-systemd'
+        run: |
+          sudo apt-get install -y ./dist/storageweb_*_arm64.deb
+          systemctl is-active storageweb
+          python3 tools/install_smoke.py || { sudo journalctl -u storageweb -n 80 --no-pager; exit 1; }
+          sudo storageweb-admin user-add ci --role admin --password contraseña-de-prueba
+          sudo storageweb-admin check-config
+          sudo apt-get remove -y storageweb
+          ! systemctl is-active storageweb
+
+      # --- wheel (macOS) y código fuente (zip): en un venv, con las dependencias fijadas (hashes) y el servidor a mano
+      - uses: actions/setup-python@v6
+        if: matrix.kind == 'wheel' || matrix.kind == 'source' || matrix.kind == 'windows'
+        with:
+          python-version: "3.12"
+      - name: Instalar y probar
+        if: matrix.kind == 'wheel' || matrix.kind == 'source'
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          PIP="$RUNNER_TEMP/venv/bin/python -m pip --disable-pip-version-check -q"
+          $PIP install --require-hashes --only-binary=:all: -r requirements/app.txt
+          if [[ "${{ matrix.kind }}" == wheel ]]; then
+            $PIP install --no-deps dist/storageweb-*-py3-none-any.whl
+          else
+            $PIP install --require-hashes --only-binary=:all: -r requirements/build.txt
+            $PIP install --no-deps --no-build-isolation "dist/storageweb-$V.zip"
+          fi
+          SW="$RUNNER_TEMP/venv/bin/storageweb --config $RUNNER_TEMP/config.json"
+          printf '{"server": {"host": "127.0.0.1", "port": 8080}, "data_dir": "%s/data",
+                   "storage": {"home_template": "%s/homes/{username}"}}' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/config.json"
+          $SW check-config
+          $SW serve > "$RUNNER_TEMP/serve.log" 2>&1 &
+          python tools/install_smoke.py || { cat "$RUNNER_TEMP/serve.log"; exit 1; }
+          $SW user-add ci --role admin --password contraseña-de-prueba
+          $SW user-list | grep -q '^ci .* admin '
+          kill %1 || true
+
+      # --- Windows: el wheel en un venv (docs/instalacion/windows.md) y StorageWeb como servicio de Windows
+      - name: Instalar y probar como servicio
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = "C:\StorageWeb"
+          New-Item -ItemType Directory -Force $root | Out-Null
+          python -m venv "$root\venv"
+          & "$root\venv\Scripts\python" -m pip --disable-pip-version-check -q install --require-hashes --only-binary=:all: -r requirements/app.txt
+          $wheel = (Get-ChildItem dist\storageweb-*-py3-none-any.whl).FullName
+          & "$root\venv\Scripts\python" -m pip --disable-pip-version-check -q install --no-deps $wheel
+          '{"server": {"host": "127.0.0.1", "port": 8080}, "data_dir": "C:/StorageWeb/data", "storage": {"home_template": "C:/StorageWeb/homes/{username}"}}' |
+            Set-Content -Encoding utf8 "$root\config.json"
+          $sw = "$root\venv\Scripts\storageweb.exe"
+          function Invoke-Sw { & $sw --config "$root\config.json" @args; if ($LASTEXITCODE) { throw "storageweb $args: $LASTEXITCODE" } }
+          Invoke-Sw check-config
+          Invoke-Sw user-add ci --role admin --password contraseña-de-prueba
+          Invoke-Sw service install
+          Invoke-Sw service start
+          python tools/install_smoke.py
+          if ($LASTEXITCODE) {
+            sc.exe query StorageWeb
+            Get-Content "C:\StorageWeb\data\logs\service.log" -ErrorAction SilentlyContinue
+            throw "El servicio no contesta"
+          }
+          Invoke-Sw service status
+          Invoke-Sw service stop
+          Invoke-Sw service remove
+          sc.exe query StorageWeb; if ($LASTEXITCODE -eq 0) { throw "El servicio sigue registrado" }
+          exit 0
+
   docs:
     name: Publicar documentación (GitHub Pages)
     needs: build
@@ -250,7 +379,7 @@ jobs:
 
   release:
     name: Publicar release
-    needs: [build, docker]
+    needs: [build, docker, install]
     if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:

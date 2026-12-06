@@ -135,22 +135,20 @@ def test_the_trash_of_the_home_folder_is_read_once(app, monkeypatch):
 
 # --------------------------------------------------------------------------- las piezas nuevas
 
-def test_searches_under_the_box_its_menu_and_its_piece(app):
+def test_searches_its_menu_and_its_piece(app):
     client, csrf = signed_in(app, "ana", csrf_url="/home")
     html = _home(client)
-    assert "home-again" not in html and "data-finder-history-menu" not in html      # sin historial: nada
+    assert "data-finder-history-menu" not in html                                          # sin historial: nada
     for q in ("presupuesto", "informe ext:pdf"):
         client.get(f"/search?q={q}")
     client.post("/search/history/pin", json={"q": "presupuesto", "on": True},
                 headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     html = _home(client)
     assert 'aria-controls="finder-history-menu"' in html and "files/history-menu.js" in html   # el desplegable
-    again = html.split('class="home-again"', 1)[1].split("</div>", 1)[0]
-    assert ">presupuesto<" in again and "is-pinned" in again and 'class="hq-key">Extensión' in again
-    assert 'data-unless="searches">' in html.replace('data-unless="searches" hidden', "x")   # se ven (sin la pieza)
+    assert "home-again" not in html and "Buscar otra vez:" not in visible(html)            # sin la pieza, nada más
     client.post("/home/widgets", json={"widgets": ["searches"]}, headers={"X-CSRF-Token": csrf})
     html = _home(client)
-    assert _shown(html) == ["searches"] and 'data-unless="searches" hidden' in html        # con la pieza, solo ella
+    assert _shown(html) == ["searches"]
     piece = html.split('id="w-searches"', 1)[1].split("</section>", 1)[0]
     assert piece.index(">presupuesto<") < piece.index(">informe<")                        # la fijada, primero
     # «Solo las fijadas»: la misma lista, con las demás ocultas por su modo (data-mode="pinned")
@@ -170,7 +168,7 @@ def _index(app):
                              maintenance.Run("search_index", by_hand=True))
 
 
-def test_tidy_up_your_space_and_inside_my_folder(make_app, tmp_path):
+def test_tidy_up_your_space(make_app, tmp_path):
     app = make_app({"storage": {"search_engine": "index", "search_hash_min_mb": 0, "home_quota_mb": 1}})
     home = tmp_path / "data" / "homes" / "ana"            # antes de entrar: la cuota se mide (y se guarda) al abrir
     (home / "Vídeos").mkdir(parents=True)
@@ -183,17 +181,15 @@ def test_tidy_up_your_space_and_inside_my_folder(make_app, tmp_path):
     _index(app)
     html = _home(client)
     assert 'data-add="tidy"' in html                                      # se ofrece (con el índice)
-    inline = html.split('class="home-tidy-inline"', 1)[1].split("</div>", 1)[0]
-    assert "grande.mp4" in inline and "Lo que más ocupa" in visible(html)  # cuota por encima del 70 %: en Mi carpeta
+    space = html.split('id="w-space"', 1)[1].split("</section>", 1)[0]
+    assert "grande.mp4" not in space                                      # sin la pieza, nada en Mi carpeta
     piece = visible(html.split('id="w-tidy"', 1)[1].split("</section>", 1)[0])
     assert "grande.mp4" in piece and "repetidos" in piece and "sin cambios desde hace un año" in piece
-    client.post("/home/widgets", json={"widgets": ["space", "tidy"]}, headers={"X-CSRF-Token": csrf})
-    assert 'data-unless="tidy" hidden' in _home(client)                   # con la pieza, no se repite en Mi carpeta
     plain, _ = signed_in(make_app({}), "luis", csrf_url=None)
     assert 'data-add="tidy"' not in _home(plain)                          # sin índice, no se ofrece
 
 
-def test_unfinished_uploads_strip_piece_and_resume_in_the_folder(app):
+def test_unfinished_uploads_piece_and_resume_in_the_folder(app):
     client, csrf = signed_in(app, "ana", csrf_url="/home")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
     started = client.post("/api/uploads", json={"root": "home", "path": "", "name": "grabación.mp4", "size": 1000},
@@ -201,15 +197,16 @@ def test_unfinished_uploads_strip_piece_and_resume_in_the_folder(app):
     client.put(f"/api/uploads/{started['id']}?offset=0", data=b"x" * 250,
                headers={**headers, "Content-Type": "application/octet-stream"})
     html = _home(client)
-    strip = visible(html.split('class="home-uploads-strip"', 1)[1].split("</div>", 1)[0])
-    assert "1 subida se quedó a medias" in strip and "grabación.mp4 (25 %)" in strip
+    assert "home-uploads-strip" not in html and "se quedó a medias" not in visible(html)     # sin la pieza, nada
+    piece = visible(html.split('id="w-uploads"', 1)[1].split("</section>", 1)[0])
+    assert "grabación.mp4" in piece and "250 B de 1000 B" in piece
     assert f"resume={started['id']}" in html and 'data-add="uploads"' in html
     page = visible(client.get(f"/f/home/?resume={started['id']}").get_data(as_text=True))
     assert "Sigue subiendo «grabación.mp4»" in page and "Elegir el archivo" in page          # en su carpeta: elígelo
     other, _ = signed_in(app, "luis", csrf_url=None)
     assert "Sigue subiendo" not in visible(other.get(f"/f/home/?resume={started['id']}").get_data(as_text=True))
     assert client.delete(f"/api/uploads/{started['id']}", headers=headers).status_code == 204
-    assert "home-uploads-strip" not in _home(client)
+    assert "grabación.mp4" not in _home(client)
 
 
 def test_shared_with_you_lately_and_new_in_shared_folders(make_app, tmp_path):
@@ -280,22 +277,20 @@ def test_in_review_only_for_administrators(make_app, tmp_path):
 
     run("search_index")
     html = _home(admin)
-    assert 'data-add="review"' in html and "home-review-alert" not in html     # se ofrece; sin nada, ni aviso
+    assert 'data-add="review"' in html                                                     # se ofrece
     (shared / "contrato.pdf").write_bytes(b"cambiado fuera")
     stat = (shared / "contrato.pdf").stat()
     os.utime(shared / "contrato.pdf", (stat.st_atime, stat.st_mtime + 5))
     run("integrity_check")
-    html = _home(admin)
-    alert = visible(html.split('class="home-review-alert', 1)[1].split("</section>", 1)[0])
-    assert "1 archivo en cuarentena" in alert and "contrato.pdf" in alert and "Revisar" in alert
+    html = _home(admin)                                    # sin la pieza, nada (solo en su copia oculta, para Personalizar)
+    before, piece = html.split('id="w-review"', 1)
+    assert "review" not in _shown(html) and "contrato.pdf" not in before + piece.split("</section>", 1)[1]
     admin.post("/home/widgets", json={"widgets": ["review"]}, headers={"X-CSRF-Token": csrf})
     html = _home(admin)
-    alert_tag = html.split('class="home-review-alert', 1)[1].split(">", 1)[0]
-    assert _shown(html) == ["review"] and " hidden" in alert_tag                           # con la pieza, solo ella
-    assert "archivo que no se puede abrir" in visible(html.split('id="w-review"', 1)[1].split("</section>", 1)[0])
+    piece = visible(html.split('id="w-review"', 1)[1].split("</section>", 1)[0])
+    assert _shown(html) == ["review"] and "contrato.pdf" in piece and "archivo que no se puede abrir" in piece
     assert "has-review" in html.split('id="w-review"', 1)[0].rsplit("<section", 1)[1]      # teñida: algo bloqueado
-    plain = _home(user)                                                                    # una persona normal: nada
-    assert "home-review-alert" not in plain and 'data-add="review"' not in plain
+    assert 'data-add="review"' not in _home(user)                                          # una persona normal: no
 
 
 def test_pieces_that_need_attention_are_tinted(make_app, tmp_path):

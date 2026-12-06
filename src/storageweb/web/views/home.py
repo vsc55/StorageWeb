@@ -74,8 +74,8 @@ def index():
             days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],
             webdav=security["webdav"] and (security["api_tokens"] or security["webdav_passwords"]),
             tokens_on=security["api_tokens"])
-    # Lo nuevo: el historial de búsquedas (las fichas bajo la caja, su desplegable y su pieza), las subidas a medias
-    # (su franja y su pieza), ordenar el espacio (dentro de «Mi carpeta» y su pieza) y las compartidas nuevas
+    # Lo nuevo: el historial de búsquedas (el desplegable de la caja y su pieza), las subidas a medias, ordenar el
+    # espacio, las compartidas nuevas (su pieza y «Nueva» en «Carpetas compartidas») y lo que está en revisión
     data["searches"] = history_view(finder.history.entries(user))
     data["uploads"] = home.pending_uploads(conn, cfg, user)
     if "tidy" in available:
@@ -94,8 +94,7 @@ def index():
              "hidden": not any(w["base"] == k and not w["shown"] for w in widgets)} for k in available]
     return render_template(
         "home.html", widgets=widgets, tray=tray, chosen=chosen, data=data, user=user,
-        chosen_bases={home.split_key(k)[0] for k in chosen},
-        defaults=home.defaults(available), tidy_at=home.TIDY_AT,
+        defaults=home.defaults(available),
         session_id=g.get("session_id"), viewable=viewable)
 
 

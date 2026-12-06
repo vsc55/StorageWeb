@@ -1,7 +1,7 @@
 // El Inicio (templates/home.html, web/views/home.py): «Personalizar» para quitar, añadir y mover piezas (con las
 // flechas o arrastrando) y «Restablecer» las de serie; «Listo» guarda el orden (POST /home/widgets). Todas las piezas
 // que la persona puede tener vienen en la página: las que no ha elegido, ocultas. Sin JavaScript, las elegidas. Además:
-// lo que se enseña fuera de su pieza (data-unless), los modos de una pieza (Mi actividad: completa, solo la gráfica
+// los modos de una pieza (Mi actividad: completa, solo la gráfica
 // o solo la lista; una copia de cada uno) y descartar las subidas a medias.
 // El Inicio (#home) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
 // fuera de él (document, window) se va con él.
@@ -88,14 +88,6 @@
 
   function touched() { changed = true; reset = false; }
 
-  // Lo que se enseña sin su pieza (las fichas de búsquedas, lo que más ocupa en «Mi carpeta», la franja de subidas a
-  // medias: data-unless="<pieza>") se quita mientras la pieza está en el Inicio, y vuelve si se quita
-  function syncInline() {
-    page.querySelectorAll("[data-unless]").forEach(function (el) {
-      el.hidden = !!grid.querySelector('.home-w[data-base="' + el.dataset.unless + '"]:not([hidden])');
-    });
-  }
-
   function addWidget(key) {
     var added = grid.querySelector('.home-w[data-base="' + key + '"][hidden]');
     if (!added) return null;
@@ -112,12 +104,11 @@
     added.hidden = false;
     added.draggable = editing;
     refreshTray();
-    syncInline();
     touched();
     return added;
   }
 
-  // Descartar subidas a medias (DELETE /api/uploads/<id>): la fila se va; sin ninguna, la franja también
+  // Descartar subidas a medias (DELETE /api/uploads/<id>): la fila se va; sin ninguna, el aviso de que no hay
   function discard(rows) {
     return Promise.all(rows.map(function (li) {
       return window.SW.fetch(li.dataset.uploadUrl, { method: "DELETE" }).then(function (r) {
@@ -125,7 +116,7 @@
       });
     })).then(function () {
       if (page.querySelector("[data-upload-id]")) return;
-      page.querySelectorAll(".home-uploads-strip, .home-uploads").forEach(function (el) { el.remove(); });
+      page.querySelectorAll(".home-uploads").forEach(function (el) { el.remove(); });
       var empty = page.querySelector("[data-uploads-empty]");
       if (empty) empty.hidden = false;
     });
@@ -174,13 +165,6 @@
       discard([target.closest("[data-upload-id]")]);
       return;
     }
-    if (target.hasAttribute("data-upload-discard-all")) {
-      window.SW.confirm(window.SW.t("Discard the unfinished uploads? What was uploaded so far is lost."),
-                        { ok: window.SW.t("Discard"), danger: true }).then(function (ok) {
-        if (ok) discard(Array.prototype.slice.call(page.querySelectorAll("[data-upload-id]")));
-      });
-      return;
-    }
     if (w && target.dataset.sizeSet) {
       setSize(w, Number(target.dataset.sizeSet));
       touched();
@@ -190,11 +174,6 @@
       setMode(w, target.dataset.modeSet);
       refreshModes();
       touched();
-      return;
-    }
-    if (target.dataset.showWidget) {          // «Verlas»: la pieza entra en el Inicio y se guarda ya
-      var shown = addWidget(target.dataset.showWidget);
-      if (shown) { save(); shown.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       return;
     }
     if (target === toggle) {
@@ -211,7 +190,6 @@
         if (x) grid.appendChild(x);
       });
       refreshTray();
-      syncInline();
       changed = true;
       reset = true;
     } else if (target.dataset.add) {
@@ -220,7 +198,6 @@
     } else if (w && target.hasAttribute("data-remove")) {
       w.hidden = true;
       refreshTray();
-      syncInline();
       touched();
       toggle.focus();
     } else if (w && target.dataset.move) {

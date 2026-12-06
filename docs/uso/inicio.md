@@ -22,7 +22,7 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 | **Tus archivos, también fuera del navegador** | Accesos a la [unidad de red](unidad-de-red.md), VS Code y los programas | Si el servidor tiene unidad de red o tokens |
 | **Mis búsquedas** | Tus búsquedas fijadas y las últimas, cada una con lo que encontró; pulsar una la repite. Dos modos: *Todas* o *Solo las fijadas* | Siempre; no sale de serie |
 | **Ordenar tu espacio** | Lo que más ocupa en tu carpeta, lo repetido (con enlace a [Duplicados](buscar.md#duplicados)), lo que nadie ha cambiado en un año y tu papelera | Si el servidor busca con índice; no sale de serie |
-| **Subidas a medias** | Las subidas grandes que se cortaron (se fue la conexión, cerraste el navegador), con cuánto llevan, *Continuar* y *Descartar* | Siempre; no sale de serie |
+| **Subidas a medias** | Las subidas grandes que se cortaron (se fue la conexión, cerraste el navegador), con cuánto llevan, *Continuar* y *Descartar*. *Continuar* abre su carpeta y te pide **el mismo archivo** otra vez (el navegador no puede volver a leerlo sin que lo elijas): sigue donde se quedó, también desde otro equipo | Siempre; no sale de serie |
 | **Compartido contigo** | Las carpetas compartidas a las que te han dado acceso en los últimos 14 días: por qué vía entras y quién la cambió por última vez | Si entras en alguna compartida; no sale de serie |
 | **En revisión** | Los archivos en cuarentena por [Integridad](../administracion/seguridad/integridad.md) (cambiaron fuera de StorageWeb): cuántos, los últimos con su carpeta y por qué, y si hay un aviso de posible cifrado masivo. Mientras haya alguno, la pieza se tiñe (ámbar, o rojo si es grave). | Solo para administradores, con el índice de búsqueda; no sale de serie |
 
@@ -30,12 +30,9 @@ De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpe
 
 Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay entradas fallidas con tu nombre, *En revisión* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
 
-Aunque no tengas sus piezas, algunas cosas salen igual cuando hay algo que decir (y dejan de salir si pones la pieza):
+Solo sale lo que tienes puesto. Dos detalles más:
 
-- **Buscar otra vez**: bajo la caja de buscar, tus búsquedas fijadas y las últimas como fichas. Al pulsar en la caja sale además un desplegable con ellas (como en [Buscar](buscar.md#historial)): ↑ ↓ eligen, Intro busca, Supr la quita del historial.
-- **Subidas a medias**: una franja con las que se cortaron. *Continuar* abre su carpeta y te pide **el mismo archivo** otra vez (el navegador no puede volver a leerlo sin que lo elijas): sigue donde se quedó, también desde otro equipo. Se borran solas tras unas horas sin avanzar.
-- **Lo que más ocupa**: dentro de *Mi carpeta*, cuando pasas del 70 % de tu cuota (con el índice de búsqueda), lo más grande y lo repetido.
-- **En revisión** (administradores): un aviso arriba mientras haya archivos en cuarentena, con los últimos y el botón *Revisar*; en rojo si hay un posible cifrado masivo o un archivo que ya no coincide con su huella.
+- **La caja de buscar**: al pulsar en ella sale un desplegable con tus búsquedas fijadas y las últimas (como en [Buscar](buscar.md#historial)): ↑ ↓ eligen, Intro busca, Supr la quita del historial.
 - **Nueva**: en *Carpetas compartidas*, las que te acaban de dar salen arriba con esa marca hasta que las abres (o pasan 14 días).
 
 !!! note "Las novedades solo son de las carpetas compartidas"

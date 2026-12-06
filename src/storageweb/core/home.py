@@ -136,9 +136,6 @@ def instances(chosen: list[str], available: list[str]) -> list[dict]:
     return out
 
 
-# Lo que también se enseña sin su pieza (y deja de enseñarse si la persona la pone): las búsquedas bajo la caja, lo que
-# más ocupa dentro de «Mi carpeta» cuando aprieta la cuota y las subidas a medias en una franja
-INLINE = ("searches", "tidy", "uploads", "review")
 # Las de serie: «Novedades» solo si entra en alguna compartida (si no, «Recientes»)
 DEFAULT = ("account", "dev", "space", "shares", "links", "news", "fav")
 VSCODE = "Visual Studio Code"       # core/connect.CLIENTS: los tokens de la extensión se llaman así («… (equipo)»)
@@ -358,7 +355,6 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
 
 # --------------------------------------------------------------------------- ordenar el espacio, subidas, compartidas
 
-TIDY_AT = 70                        # % de la cuota desde el que «Mi carpeta» enseña lo que más ocupa (sin la pieza)
 NEW_SHARE_DAYS = 14                 # una compartida es «nueva» estos días (o hasta que se abre)
 SEEN_KEY = "shares_seen"            # users.ui: compartida → cuándo la vio por primera vez («»: de antes, o ya abierta)
 
@@ -437,7 +433,7 @@ REVIEW_SHOWN = 5                    # archivos en cuarentena que enseña (el res
 
 
 def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> dict | None:
-    """Lo que está en cuarentena por Integridad (solo para administradores y con el índice de búsqueda): cuántos
+    """Lo que está en cuarentena por Integridad (la pieza «En revisión»: administradores, con el índice): cuántos
     archivos, si hay un aviso de cambio masivo abierto y los últimos casos. ``None`` si no le toca."""
     if not is_admin(user) or not integrity.active(cfg):
         return None

@@ -76,7 +76,6 @@ JS_MESSAGES = [
     N_("Are you sure?"),
     N_("Your Home is saved."),
     N_("Another piece already shows this"),
-    N_("Discard the unfinished uploads? What was uploaded so far is lost."),
     N_("Could not save the columns: try again."),
     N_("Share links"),
     N_("Could not save your Home: try again."),

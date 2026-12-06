@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 01:51+0100\n"
+"POT-Creation-Date: 2026-12-06 02:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1982,7 +1982,7 @@ msgstr ""
 msgid "folders you were given lately"
 msgstr ""
 
-#: storageweb/core/home.py storageweb/web/templates/home.html
+#: storageweb/core/home.py
 msgid "In review"
 msgstr ""
 
@@ -2166,7 +2166,7 @@ msgid "Same size and date, different content: a fault of the disk or a manipulat
 msgstr ""
 
 #: storageweb/core/integrity.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/templates/home.html storageweb/web/views/settings/integrity.py
+#: storageweb/web/views/settings/integrity.py
 msgid "Review"
 msgstr ""
 
@@ -4445,8 +4445,7 @@ msgid "Content"
 msgstr ""
 
 #: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/search.html
-#: storageweb/web/templates/home.html storageweb/web/templates/search_duplicates.html
-#: storageweb/web/views/finder.py
+#: storageweb/web/templates/search_duplicates.html storageweb/web/views/finder.py
 msgid "Duplicates"
 msgstr ""
 
@@ -8132,10 +8131,6 @@ msgid "Another piece already shows this"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "Discard the unfinished uploads? What was uploaded so far is lost."
-msgstr ""
-
-#: storageweb/web/js_messages.py
 msgid "Could not save the columns: try again."
 msgstr ""
 
@@ -11694,38 +11689,6 @@ msgstr ""
 
 #: storageweb/web/templates/home.html
 #, python-format
-msgid "%(num)s file in quarantine"
-msgid_plural "%(num)s files in quarantine"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/home.html
-#, python-format
-msgid "%(num)s file to review"
-msgid_plural "%(num)s files to review"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/home.html
-msgid ""
-"They changed outside StorageWeb: nobody can open, download or move them until you check them in "
-"Security → Integrity."
-msgstr ""
-
-#: storageweb/web/templates/home.html
-msgid "They changed outside StorageWeb. Check them in Security → Integrity."
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/home.html
-#, python-format
-msgid "and %(num)s more"
-msgid_plural "and %(num)s more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/home.html
-#, python-format
 msgid "Hello, %(name)s"
 msgstr ""
 
@@ -11756,31 +11719,6 @@ msgstr ""
 #: storageweb/web/templates/home.html
 msgid "Search in all my folders…"
 msgstr ""
-
-#: storageweb/web/templates/home.html
-msgid "Search again:"
-msgstr ""
-
-#: storageweb/web/templates/home.html
-#, python-format
-msgid "%(num)s upload was left unfinished"
-msgid_plural "%(num)s uploads were left unfinished"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/home.html
-msgid "Continue"
-msgstr ""
-
-#: storageweb/web/templates/home.html
-msgid "See them"
-msgstr ""
-
-#: storageweb/web/templates/home.html
-msgid "Discard it"
-msgid_plural "Discard them"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/templates/home.html
 msgid "Add pieces to your Home"
@@ -11983,15 +11921,6 @@ msgid "(it does not count)"
 msgstr ""
 
 #: storageweb/web/templates/home.html
-msgid "What takes most"
-msgstr ""
-
-#: storageweb/web/templates/home.html
-#, python-format
-msgid "%(size)s repeated"
-msgstr ""
-
-#: storageweb/web/templates/home.html
 msgid "New"
 msgstr ""
 
@@ -12155,7 +12084,16 @@ msgid "Your folder is still being indexed: come back in a while."
 msgstr ""
 
 #: storageweb/web/templates/home.html
+msgid "What takes most"
+msgstr ""
+
+#: storageweb/web/templates/home.html
 msgid "Your folder is empty."
+msgstr ""
+
+#: storageweb/web/templates/home.html
+#, python-format
+msgid "%(size)s repeated"
 msgstr ""
 
 #: storageweb/web/templates/home.html
@@ -12213,6 +12151,10 @@ msgstr ""
 #: storageweb/web/templates/home.html
 #, python-format
 msgid "%(done)s of %(total)s"
+msgstr ""
+
+#: storageweb/web/templates/home.html
+msgid "Continue"
 msgstr ""
 
 #: storageweb/web/templates/home.html
@@ -14313,6 +14255,13 @@ msgstr ""
 #, python-format
 msgid "%(num)s person"
 msgid_plural "%(num)s people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/overview/space.html
+#, python-format
+msgid "and %(num)s more"
+msgid_plural "and %(num)s more"
 msgstr[0] ""
 msgstr[1] ""
 
