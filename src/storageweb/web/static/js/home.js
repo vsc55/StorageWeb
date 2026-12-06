@@ -1,6 +1,8 @@
 // El Inicio (templates/home.html, web/views/home.py): «Personalizar» para quitar, añadir y mover piezas (con las
 // flechas o arrastrando) y «Restablecer» las de serie; «Listo» guarda el orden (POST /home/widgets). Todas las piezas
-// que la persona puede tener vienen en la página: las que no ha elegido, ocultas. Sin JavaScript, las elegidas.
+// que la persona puede tener vienen en la página: las que no ha elegido, ocultas. Sin JavaScript, las elegidas. Además:
+// lo que se enseña fuera de su pieza (data-unless), los modos de una pieza (Mi actividad: completa, solo la gráfica
+// o solo la lista; una copia de cada uno) y descartar las subidas a medias.
 // El Inicio (#home) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
 // fuera de él (document, window) se va con él.
 (function () {
@@ -16,18 +18,118 @@
 
   function widgets() { return Array.prototype.slice.call(grid.querySelectorAll(".home-w")); }
   function shown() { return widgets().filter(function (w) { return !w.hidden; }); }
-  function trayButton(key) { return page.querySelector('.home-add[data-add="' + key + '"]'); }
 
+  // La bandeja: una entrada por pieza, mientras quede alguna copia suya oculta (de una con modos, una por modo)
   function refreshTray() {
     var any = false;
-    widgets().forEach(function (w) {
-      var button = trayButton(w.dataset.key);
-      if (button) { button.hidden = !w.hidden; any = any || w.hidden; }
+    page.querySelectorAll(".home-add").forEach(function (button) {
+      var spare = grid.querySelector('.home-w[data-base="' + button.dataset.add + '"][hidden]');
+      button.hidden = !spare;
+      any = any || !!spare;
     });
     page.querySelector(".home-tray-empty").hidden = any;
+    refreshModes();
+  }
+
+  // Los modos de una pieza (Mi actividad: completa, solo la gráfica, solo la lista): una copia por modo, así que en
+  // cada copia que se ve, los modos de las otras que se ven no se pueden elegir
+  function modeButtons(w) { return Array.prototype.slice.call(w.querySelectorAll("[data-mode-set]")); }
+
+  function usedModes(base, except) {
+    return shown().filter(function (x) { return x !== except && x.dataset.base === base; })
+      .map(function (x) { return x.dataset.mode; });
+  }
+
+  function refreshModes() {
+    shown().forEach(function (w) {
+      var used = usedModes(w.dataset.base, w);
+      modeButtons(w).forEach(function (b) {
+        b.disabled = used.indexOf(b.dataset.modeSet) >= 0;
+        b.title = b.disabled ? window.SW.t("Another piece already shows this") : "";
+      });
+    });
+  }
+
+  // La clave que se guarda (core/home.key_of): la pieza, su modo si no es el de serie y su ancho si no es el de serie
+  function keyFor(w) {
+    var buttons = modeButtons(w);
+    var key = w.dataset.base;
+    if (buttons.length && w.dataset.mode !== buttons[0].dataset.modeSet) key += ":" + w.dataset.mode;
+    if (w.dataset.span !== w.dataset.defaultSpan) key += "@" + w.dataset.span;
+    return key;
+  }
+
+  function press(buttons, on) {
+    buttons.forEach(function (b) {
+      b.classList.toggle("is-on", b === on);
+      b.setAttribute("aria-pressed", b === on ? "true" : "false");
+    });
+  }
+
+  // El ancho de una pieza (1, 2 o 3 columnas: «Estrecha», «Mediana», «Ancha»)
+  function setSize(w, n) {
+    w.dataset.span = String(n);
+    w.className = w.className.replace(/home-span-\d/, "home-span-" + n);
+    var buttons = Array.prototype.slice.call(w.querySelectorAll("[data-size-set]"));
+    press(buttons, buttons.filter(function (b) { return b.dataset.sizeSet === String(n); })[0]);
+    w.dataset.key = keyFor(w);
+  }
+
+  // Cambiar de modo vuelve al ancho de serie de ese modo (solo la gráfica es estrecha)
+  function setMode(w, mode) {
+    var buttons = modeButtons(w);
+    var button = buttons.filter(function (b) { return b.dataset.modeSet === mode; })[0];
+    if (!button) return;
+    w.dataset.mode = mode;
+    w.dataset.defaultSpan = button.dataset.span;
+    press(buttons, button);
+    setSize(w, Number(button.dataset.span));
   }
 
   function touched() { changed = true; reset = false; }
+
+  // Lo que se enseña sin su pieza (las fichas de búsquedas, lo que más ocupa en «Mi carpeta», la franja de subidas a
+  // medias: data-unless="<pieza>") se quita mientras la pieza está en el Inicio, y vuelve si se quita
+  function syncInline() {
+    page.querySelectorAll("[data-unless]").forEach(function (el) {
+      el.hidden = !!grid.querySelector('.home-w[data-base="' + el.dataset.unless + '"]:not([hidden])');
+    });
+  }
+
+  function addWidget(key) {
+    var added = grid.querySelector('.home-w[data-base="' + key + '"][hidden]');
+    if (!added) return null;
+    // Otra copia de una pieza con modos: con uno que no tenga ya otra que se ve
+    var buttons = modeButtons(added);
+    if (buttons.length) {
+      var used = usedModes(key, added);
+      if (used.indexOf(added.dataset.mode) >= 0) {
+        var free = buttons.filter(function (b) { return used.indexOf(b.dataset.modeSet) < 0; })[0];
+        if (free) setMode(added, free.dataset.modeSet);
+      }
+    }
+    grid.appendChild(added);
+    added.hidden = false;
+    added.draggable = editing;
+    refreshTray();
+    syncInline();
+    touched();
+    return added;
+  }
+
+  // Descartar subidas a medias (DELETE /api/uploads/<id>): la fila se va; sin ninguna, la franja también
+  function discard(rows) {
+    return Promise.all(rows.map(function (li) {
+      return window.SW.fetch(li.dataset.uploadUrl, { method: "DELETE" }).then(function (r) {
+        if (r.ok || r.status === 404) li.remove();
+      });
+    })).then(function () {
+      if (page.querySelector("[data-upload-id]")) return;
+      page.querySelectorAll(".home-uploads-strip, .home-uploads").forEach(function (el) { el.remove(); });
+      var empty = page.querySelector("[data-uploads-empty]");
+      if (empty) empty.hidden = false;
+    });
+  }
 
   function setEditing(on) {
     editing = on;
@@ -37,6 +139,7 @@
     toggle.classList.toggle("btn-primary", on);
     hint.textContent = hint.dataset[on ? "editing" : "normal"];
     widgets().forEach(function (w) { w.draggable = on; });
+    if (on) refreshModes();
     if (!on && changed) save();
   }
 
@@ -67,30 +170,57 @@
     var target = e.target.closest("button");
     if (!target || !page.contains(target)) return;
     var w = target.closest(".home-w");
+    if (target.hasAttribute("data-upload-discard")) {
+      discard([target.closest("[data-upload-id]")]);
+      return;
+    }
+    if (target.hasAttribute("data-upload-discard-all")) {
+      window.SW.confirm(window.SW.t("Discard the unfinished uploads? What was uploaded so far is lost."),
+                        { ok: window.SW.t("Discard"), danger: true }).then(function (ok) {
+        if (ok) discard(Array.prototype.slice.call(page.querySelectorAll("[data-upload-id]")));
+      });
+      return;
+    }
+    if (w && target.dataset.sizeSet) {
+      setSize(w, Number(target.dataset.sizeSet));
+      touched();
+      return;
+    }
+    if (w && target.dataset.modeSet) {
+      setMode(w, target.dataset.modeSet);
+      refreshModes();
+      touched();
+      return;
+    }
+    if (target.dataset.showWidget) {          // «Verlas»: la pieza entra en el Inicio y se guarda ya
+      var shown = addWidget(target.dataset.showWidget);
+      if (shown) { save(); shown.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      return;
+    }
     if (target === toggle) {
       setEditing(!editing);
     } else if (target.dataset.home === "reset") {
       var defaults = (grid.dataset.defaults || "").split(",").filter(Boolean);
-      widgets().forEach(function (x) { x.hidden = defaults.indexOf(x.dataset.key) < 0; });
+      // Las de serie (ninguna con modos), con su ancho de serie, en su orden
+      widgets().forEach(function (x) {
+        x.hidden = defaults.indexOf(x.dataset.base) < 0;
+        if (!x.hidden && x.dataset.span !== x.dataset.defaultSpan) setSize(x, Number(x.dataset.defaultSpan));
+      });
       defaults.forEach(function (key) {
-        var x = document.getElementById("w-" + key);
+        var x = grid.querySelector('.home-w[data-base="' + key + '"]');
         if (x) grid.appendChild(x);
       });
       refreshTray();
+      syncInline();
       changed = true;
       reset = true;
     } else if (target.dataset.add) {
-      var added = document.getElementById("w-" + target.dataset.add);
-      if (!added) return;
-      grid.appendChild(added);
-      added.hidden = false;
-      added.draggable = editing;
-      refreshTray();
-      touched();
-      added.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      var added = addWidget(target.dataset.add);
+      if (added) added.scrollIntoView({ block: "nearest", behavior: "smooth" });
     } else if (w && target.hasAttribute("data-remove")) {
       w.hidden = true;
       refreshTray();
+      syncInline();
       touched();
       toggle.focus();
     } else if (w && target.dataset.move) {
@@ -127,6 +257,7 @@
 
   // Irse con cambios sin «Listo»: se guardan igual (no hay nada que perder)
   scope.later(function () { if (changed) save(); });
+  refreshModes();
   toggle.hidden = false;
   });
 })();

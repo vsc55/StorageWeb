@@ -964,6 +964,14 @@ li.list-empty { display: block; border: 0; padding: 0; background: none; list-st
 .home-w-icon { color: var(--muted); }
 .home-grip { color: var(--primary); }
 .home-edit { display: inline-flex; gap: 4px; }
+.home-edit { flex-wrap: wrap; justify-content: flex-end; }
+/* Al personalizar, los controles de cada pieza (qué enseña, ancho, mover, quitar) van en su propia fila, bajo el
+   título: en una pieza estrecha no caben a su lado y lo tapaban */
+.home-page.is-editing .home-edit { flex: 1 1 100%; justify-content: flex-start; }
+.home-page.is-editing .home-w-head h2 { flex-basis: 100%; }
+.home-modes { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 9px; }
+.home-modes .btn { border-color: transparent; }
+.home-modes .btn.is-on { background: var(--primary-soft); color: var(--primary-ink); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .home-more { font-size: 13px; white-space: nowrap; }
 .home-empty { margin: 0; font-size: 14px; }
 .home-big { font-size: 26px; line-height: 1.1; }
@@ -1006,10 +1014,80 @@ li.list-empty { display: block; border: 0; padding: 0; background: none; list-st
 .home-mini { display: flex; flex-direction: column; gap: 4px; background: var(--bg-soft); border-radius: 10px; padding: 12px;
   color: inherit; text-decoration: none; }
 .home-mini:hover { background: var(--bg-hover); text-decoration: none; }
+/* La caja de buscar con su desplegable del historial (como en Buscar) y, debajo, las búsquedas como fichas */
+.home-search { position: relative; }
+.home-again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -6px; }
+.home-again[hidden] { display: none; }
+/* Las subidas a medias en una franja (sin su pieza) */
+.home-uploads-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
+.home-uploads-strip[hidden] { display: none; }
+.home-uploads-strip > .icon { color: var(--primary); flex: none; }
+.home-uploads-strip-text { flex: 1; min-width: 220px; }
+/* Las piezas nuevas: mis búsquedas, ordenar el espacio, subidas a medias, compartido contigo */
+.home-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.home-searches li > a .icon { color: var(--muted); flex: none; }
+.home-searches li > a .icon.is-star, .home-again .is-pinned > .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
+.home-searches .hq { flex-wrap: nowrap; overflow: hidden; }
+/* «Solo las fijadas» (data-mode="pinned"): fuera las demás; el aviso de que no hay ninguna, solo en ese modo */
+.home-w[data-mode="pinned"] .home-searches li:not(.is-pinned) { display: none; }
+.home-w:not([data-mode="pinned"]) .home-searches-nopins { display: none; }
+.home-tidy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.home-tidy-ways { display: flex; flex-direction: column; gap: 8px; }
+.home-tidy-inline { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.home-tidy-inline[hidden] { display: none; }
+.home-tidy-rows { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.home-tidy-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; font-size: 13px; }
+.home-tidy-rows li > a { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.home-tidy-rows li > a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-tidy-bar { grid-column: 1 / -1; display: block; height: 4px; border-radius: 3px; background: var(--bg-soft); overflow: hidden; }
+.home-tidy-bar > span { display: block; height: 100%; width: 0; background: var(--primary); }
+.home-uploads li { flex-direction: column; align-items: stretch; gap: 6px; }
+.home-upload-name { display: flex !important; align-items: center; gap: 6px; }
+.home-upload-name strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.home-upload-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.home-upload-foot > .muted { flex: 1; min-width: 140px; white-space: normal; }
+.home-new-share { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 2px; }
+.home-new-share > a { display: inline-flex; align-items: center; gap: 6px; }
+.home-new-share .muted { white-space: normal; }
+.pill.pill-new { background: var(--ok-bg); color: var(--ok-fg); font-weight: 700; font-size: 11px; padding: 1px 8px; }
+/* En revisión (Integridad, administradores): el aviso de arriba (2A) y su pieza (2B) */
+.home-review-alert { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--warn-bar) 45%, var(--line)); background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface)); }
+.home-review-alert.is-severe { border-color: var(--danger-line); background: var(--err-bg); }
+.home-review-card { display: flex; flex-direction: column; gap: 8px; }
+.home-review-card p, .home-review-alert p { margin: 0; }
+.home-review-notice-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.home-review-notice-head strong { font-size: 15px; }
+/* Las piezas que piden atención se tiñen, solo mientras dura (sin nada, la normal): ámbar, o rojo si es grave —
+   En revisión con algo bloqueado, Mi carpeta desde el aviso de la cuota (rojo: pasada), Mi actividad con entradas
+   fallidas con tu nombre — y azul (informativo) Subidas a medias mientras quede alguna */
+.home-w.has-review, .home-w.is-tinted { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface)); }
+.home-w.has-review.is-severe, .home-w.is-tinted.is-severe { border-color: var(--danger-line); background: var(--err-bg); }
+.home-w.has-review .home-w-icon, .home-w.is-tinted .home-w-icon { color: var(--badge-admin-fg); }
+.home-w.has-review.is-severe .home-w-icon, .home-w.is-tinted.is-severe .home-w-icon { color: var(--danger); }
+.home-w.is-info { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
+.home-w.is-info .home-w-icon { color: var(--primary); }
+/* Sobre ese fondo, el enlace con el azul más intenso del tema (el normal no llega a 4.5:1 en oscuro) y el aviso de
+   cifrado sin su propio fondo ámbar (ya está teñida) */
+.home-w.has-review a:not(.btn), .home-w.is-tinted a:not(.btn), .home-w.is-info a:not(.btn) { color: var(--primary-ink); }
+.home-w.has-review .home-warn { background: transparent; padding: 0; color: var(--danger); font-weight: 600; }
+.home-review-alert[hidden] { display: none; }
+.home-review-alert p { margin: 0; }
+.home-review-name { display: flex !important; align-items: center; gap: 6px; flex-wrap: wrap; white-space: normal !important; }
+.home-review-name > .icon { color: var(--danger); flex: none; }
+.home-big.is-bad { color: var(--danger); }
+.home-w > p { margin: 0; }
+/* El explorador: «Continuar» una subida a medias (elegir otra vez el archivo) */
+.upload-resume { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
+.upload-resume > .icon { color: var(--primary); }
+.upload-resume > span { flex: 1; min-width: 220px; }
 @media (max-width: 1000px) {
   .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-span-2 { grid-column: 1 / -1; }
-  .home-dev, .home-connect { grid-template-columns: 1fr; }
+  .home-dev, .home-connect, .home-tidy { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .home-grid { grid-template-columns: 1fr; }

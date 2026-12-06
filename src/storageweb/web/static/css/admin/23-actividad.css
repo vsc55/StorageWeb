@@ -77,6 +77,11 @@
 .home-activity-list { flex: 2 1 280px; }
 .home-activity-list .act-what { min-width: 0; }
 .home-activity-list .act-icon { width: 24px; height: 24px; }
+/* Los modos de la pieza (Inicio → Personalizar): solo la gráfica o solo la lista */
+.home-w[data-mode="chart"] .home-activity-list, .home-w[data-mode="list"] .home-activity-week { display: none; }
+/* Estrecha (una columna): la fecha debajo de cada frase, que no se corte */
+.home-span-1 .home-activity-list li { flex-direction: column; align-items: flex-start; gap: 2px; }
+.home-span-1 .home-activity-list li > .nowrap { padding-left: 32px; }
 
 /* «Mostrar más» al final de la línea de tiempo (static/js/activity.js lo carga solo al llegar) */
 .act-more { display: flex; justify-content: center; padding: 4px 0 8px; }

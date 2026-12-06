@@ -496,6 +496,19 @@ def stats(conn: Connection) -> dict:
             "text_pending": row[5], "last": row[6]}
 
 
+def largest(conn: Connection, place: str, limit: int) -> list:
+    """Los archivos que más ocupan de un sitio (el Inicio: *Ordenar tu espacio*): filas ``(rel, name, ext, size)``."""
+    return conn.execute("SELECT rel, name, ext, size FROM search_files WHERE place = ? AND is_dir = 0 AND gone_at IS NULL "
+                        "ORDER BY size DESC LIMIT ?", (place, int(limit))).fetchall()
+
+
+def unchanged_since(conn: Connection, place: str, before: float) -> tuple[int, int]:
+    """``(archivos, bytes)`` de un sitio que no cambian desde ``before`` (marca de tiempo)."""
+    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM search_files WHERE place = ? AND is_dir = 0 "
+                       "AND gone_at IS NULL AND mtime < ?", (place, before)).fetchone()
+    return int(row[0]), int(row[1])
+
+
 def folder_progress(conn: Connection) -> tuple[int, int]:
     """``(carpetas, nunca listadas)``: lo que el Resumen enseña del índice (solo la tabla de carpetas, que es pequeña;
     los archivos y los textos, en Sistema → Buscador)."""

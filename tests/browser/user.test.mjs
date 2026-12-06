@@ -747,7 +747,7 @@ test("buscar: los resultados llegan en segundo plano, el panel del resultado ens
   await page.evaluate("document.querySelector('[data-facets-clear]').click()");
   assert.equal(await visibleRows(), total, "Quitar las marcas lo enseña todo otra vez");
   await page.evaluate("document.querySelector('[data-finder-facets]').click()");     // se recuerda: lo dejamos cerrado
-  // El historial (H8): al pulsar en la caja sale el desplegable; ↓ elige, la X quita sin recargar, Esc lo cierra
+  // El historial (H8): al pulsar en la caja sale el desplegable; ↓ elige, Supr quita sin recargar, Esc lo cierra
   const box = "document.querySelector('.finder-search input[name=q]')";
   await page.evaluate(`${box}.focus(); ${box}.click()`);
   await page.waitFor("!document.querySelector('[data-finder-history-menu]').hidden");
@@ -756,7 +756,9 @@ test("buscar: los resultados llegan en segundo plano, el panel del resultado ens
   assert.ok(had >= 1);
   await page.evaluate(`${box}.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))`);
   assert.equal(await page.evaluate("document.querySelector('.finder-history-opt[aria-selected=true]') !== null"), true);
-  await page.evaluate("window.__misma = 1; document.querySelector('[data-finder-history-menu] [data-forget]').click()");
+  // Supr quita la elegida sin recargar (no hay botón de quitar en la línea: pulsarla es buscar)
+  assert.equal(await page.evaluate("document.querySelector('[data-finder-history-menu] .btn')"), null);
+  await page.evaluate(`window.__misma = 1; ${box}.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true}))`);
   await page.waitFor(`document.querySelectorAll('.finder-history-opt').length === ${had - 1}`);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
   if (had > 1) {

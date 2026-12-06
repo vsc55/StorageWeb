@@ -165,7 +165,7 @@ def search():
             if not i["in_trash"]])
     return render_template("search.html", query=query, result=result, missing=missing, roots=roots,
                            tabs=_tabs("search"), dups=None,
-                           history=_history(history),
+                           history=history_view(history),
                            ctx=_page_context(cfg, query, roots), rows=_rows(result.items, query) if result else [])
 
 
@@ -310,9 +310,9 @@ def search_cancel(run_id: str):
 
 # --------------------------------------------------------------------------- el historial
 
-def _history(items: list[dict]) -> list[dict]:
+def history_view(items: list[dict]) -> list[dict]:
     """El historial listo para pintar (``_search_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
-    leída como en la página Buscar), el texto para filtrarla (``fold``), su día y su hora."""
+    leída como en la página Buscar), el texto para filtrarla (``fold``), su día y su hora. También el Inicio."""
     cfg = settings()
     zone, today = zone_of(cfg), recent_core.local_today(cfg)
     out = []
@@ -540,7 +540,7 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
                     folder["groups"].append(gv)
         folders = list(index.values())
     return render_template("search.html", query=query, result=None, missing=[], roots=roots, tabs=_tabs("search"),
-                           history=_history(history),
+                           history=history_view(history),
                            ctx=_page_context(cfg, query, roots), rows=[],
                            dups={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,
                                  "by_folder": by_folder, "summary": _summary_view(found),
@@ -635,7 +635,7 @@ def search_duplicates_resolve():
 def search_history():
     """Buscar → Historial: arriba las fijadas; debajo, las últimas por día (una línea de tiempo), con fijar, quitar y
     borrar las no fijadas."""
-    items = _history(finder.history.entries(g.user))
+    items = history_view(finder.history.entries(g.user))
     q = query_arg()
     shown = [h for h in items if fold(q) in h["fold"]] if q else items
     days: list[dict] = []

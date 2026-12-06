@@ -49,6 +49,23 @@ stats = repo.stats
 place_stats = repo.place_stats
 
 
+OLD_DAYS = 365                     # «sin cambios desde hace un año» (Inicio: Ordenar tu espacio)
+
+
+def tidy(conn: Connection, cfg: dict, root: dict, limit: int = 4) -> dict | None:
+    """Para ordenar el espacio de una carpeta (el Inicio): lo que más ocupa y lo que no cambia desde hace
+    :data:`OLD_DAYS` días, sacado del índice (nunca recorre el almacenamiento). ``None``: sin el motor de índice o la
+    carpeta no se busca; ``{"ready": False}``: aún no se ha listado entera."""
+    if not enabled(cfg) or not searchable(cfg, root):
+        return None
+    if not ready(conn, root):
+        return {"ready": False}
+    place = place_of(root)
+    old, old_size = repo.unchanged_since(conn, place, time.time() - OLD_DAYS * 86400)
+    return {"ready": True, "largest": [dict(r) for r in repo.largest(conn, place, limit)], "old": old,
+            "old_size": old_size, "old_days": OLD_DAYS}
+
+
 def summary(conn: Connection, cfg: dict, state: dict) -> dict:
     """Lo que el Resumen dice del índice: si está encendido, el % de carpetas ya miradas, cuándo terminó la última vuelta
     (``state``: el de mantenimiento) y cada cuántos minutos va (0: apagada)."""

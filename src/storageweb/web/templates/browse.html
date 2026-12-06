@@ -155,7 +155,7 @@
       <form id="upload-form" method="post" enctype="multipart/form-data" class="inline"
             action="{{ url_for('files.upload', root=root.name, sub=rel) }}"
             data-api="{{ url_for('uploads.init') }}" data-root="{{ root.name }}" data-path="{{ rel }}"
-            data-max-file="{{ max_file_size_mb * 1024 * 1024 }}">
+            data-max-file="{{ max_file_size_mb * 1024 * 1024 }}"{% if resume %} data-resume-id="{{ resume.id }}" data-resume-name="{{ resume.filename }}" data-resume-size="{{ resume.size }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload files") }}
           <input id="file-input" type="file" name="files" multiple hidden>
@@ -170,6 +170,15 @@
       {% endif %}
     </div>
 
+    {# «Continuar» una subida a medias desde el Inicio (?resume=): hay que elegir otra vez el mismo archivo #}
+    {% if resume and can_upload %}
+    <div class="upload-resume" data-upload-resume role="status">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+      <span><strong>{{ _("Go on uploading «%(name)s»", name=resume.filename) }}</strong>
+        <span class="muted">· {{ _("%(percent)s %%, %(done)s of %(total)s: choose that file again and it goes on where it stopped.", percent=resume.percent, done=resume.received|filesize, total=resume.size|filesize) }}</span></span>
+      <button type="button" class="btn btn-small btn-primary" data-resume-pick>{{ _("Choose the file") }}</button>
+    </div>
+    {% endif %}
     {% if quota_status and quota_status.level != 'ok' %}
     <p class="quota-notice quota-{{ quota_status.level }}" role="status">
       {% if quota_status.level == 'over' %}{{ _("This folder is over its quota: %(used)s of %(limit)s. Free some space.", used=quota_status.used_text, limit=quota_status.limit_text) }}

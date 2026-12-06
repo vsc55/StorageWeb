@@ -16,7 +16,11 @@ from ..clock import iso_ago, now_iso, utcnow
 from . import audit
 from . import sessions as sessions_core
 from ..i18n import _l
-from . import backends, favorites, links, mfa, people, quota, recent, storage, trash
+from . import backends, favorites, links, mfa, people, quota, recent, storage, trash, uploads
+from . import groups as group_core
+from . import integrity
+from .finder import duplicates as finder_dups
+from .finder import index as finder_index
 from . import tokens as token_core
 from .permissions import is_admin, permissions_for
 
@@ -28,6 +32,7 @@ class Widget:
     note: object        # lo que es, en la bandeja de «Añadir»
     span: int           # columnas que ocupa (de 3)
     icon: str           # el de _icons.html
+    modes: tuple = ()   # qué puede enseñar (la primera, la de serie): se puede tener una copia de cada una
 
 
 WIDGETS = {w.key: w for w in (
@@ -38,12 +43,102 @@ WIDGETS = {w.key: w for w in (
     Widget("links", _l("My links"), _l("downloads and drop boxes"), 1, "link"),
     Widget("news", _l("What is new"), _l("changes in the folders you share"), 2, "bell"),
     Widget("recent", _l("Recent"), _l("the last things you opened"), 2, "clock"),
-    Widget("activity", _l("My activity"), _l("what you did this week"), 2, "audit"),
+    Widget("activity", _l("My activity"), _l("what you did this week"), 2, "audit", ("full", "chart", "list")),
     Widget("fav", _l("Favorites"), _l("your folders at hand"), 1, "star"),
     Widget("trash", _l("Trash"), _l("what you deleted"), 1, "delete"),
     Widget("devices", _l("Where you are signed in"), _l("sessions and tokens"), 1, "monitor"),
     Widget("connect", _l("Your files, also outside the browser"), _l("network drive, VS Code, API"), 3, "globe"),
+    Widget("searches", _l("My searches"), _l("the pinned ones and the last ones"), 1, "search", ("all", "pinned")),
+    Widget("tidy", _l("Tidy up your space"), _l("what takes most and where to make room"), 2, "gauge"),
+    Widget("uploads", _l("Unfinished uploads"), _l("large uploads that were cut"), 1, "upload"),
+    Widget("new_shares", _l("Shared with you"), _l("folders you were given lately"), 1, "share"),
+    Widget("review", _l("In review"), _l("files in quarantine (Integrity)"), 1, "lock"),
 )}
+# Los modos de una pieza (Widget.modes): su nombre y las columnas que ocupa (``None``: las de la pieza)
+MODES = {"full": (_l("Complete"), None), "chart": (_l("Only the chart"), 1), "list": (_l("Only the list"), 2),
+         "all": (_l("All of them"), None), "pinned": (_l("Only the pinned ones"), None)}
+
+
+FIXED = ("account", "dev", "connect")   # piezas de tres columnas por dentro: su ancho no se cambia
+SIZES = {1: _l("Narrow"), 2: _l("Medium"), 3: _l("Wide")}
+
+
+def split_key(key: str) -> tuple[str, str, int]:
+    """``activity:list@1`` → ``(activity, list, 1)``: la pieza, su modo (sin él, el de serie de la pieza, o «») y las
+    columnas que ocupa (0: las de serie de la pieza o de su modo)."""
+    rest, _sep, size = str(key).partition("@")
+    base, _sep, mode = rest.partition(":")
+    widget = WIDGETS.get(base)
+    return (base, mode or (widget.modes[0] if widget and widget.modes else ""),
+            int(size) if size.isdigit() else 0)
+
+
+def default_span(base: str, mode: str = "") -> int:
+    """Las columnas de una pieza (o de su modo) si la persona no ha cambiado el ancho."""
+    widget = WIDGETS[base]
+    return (MODES[mode][1] if widget.modes and mode in MODES else None) or widget.span
+
+
+def key_of(base: str, mode: str = "", size: int = 0) -> str:
+    """La clave que se guarda: sin el modo de serie ni el ancho de serie (``activity``, ``activity:list``,
+    ``news@1``, ``activity:list@1``)."""
+    widget = WIDGETS[base]
+    key = base if not widget.modes or mode == widget.modes[0] else f"{base}:{mode}"
+    return f"{key}@{size}" if size and size != default_span(base, mode) else key
+
+
+def _valid(key: str, available: list[str]) -> str | None:
+    """La clave limpia si la persona puede tener esa pieza (con un modo y un ancho que existen); ``None`` si no."""
+    base, mode, size = split_key(key)
+    if base not in available:
+        return None
+    widget = WIDGETS[base]
+    if (widget.modes and mode not in widget.modes) or (size and (size not in SIZES or base in FIXED)):
+        return None
+    return key_of(base, mode, size)
+
+
+def _unique(keys) -> list[str]:
+    """Una copia por pieza y modo (el ancho no cuenta): la primera."""
+    out, seen = [], set()
+    for key in keys:
+        if key:
+            base, mode, _size = split_key(key)
+            if (base, mode) not in seen:
+                seen.add((base, mode))
+                out.append(key)
+    return out
+
+
+def instances(chosen: list[str], available: list[str]) -> list[dict]:
+    """Lo que pinta la página: las piezas elegidas en su orden y, ocultas, las demás que puede tener (de una con
+    modos, una copia por cada modo que no tiene), para que «Personalizar» las añada sin ir al servidor."""
+    out, taken = [], set()
+
+    def add(key: str, shown: bool) -> None:
+        base, mode, size = split_key(key)
+        widget = WIDGETS[base]
+        mode = mode if widget.modes else ""
+        taken.add((base, mode))
+        out.append({"key": key, "base": base, "mode": mode, "id": key.replace(":", "-").replace("@", "-"),
+                    "title": widget.title, "note": widget.note, "icon": widget.icon,
+                    "span": size or default_span(base, mode), "default_span": default_span(base, mode),
+                    "sizes": [] if base in FIXED else list(SIZES.items()),
+                    "modes": [(m, MODES[m][0], default_span(base, m)) for m in widget.modes], "shown": shown})
+
+    for key in chosen:
+        add(key, True)
+    for base in available:
+        widget = WIDGETS[base]
+        for mode in widget.modes or ("",):
+            if (base, mode) not in taken:
+                add(key_of(base, mode), False)
+    return out
+
+
+# Lo que también se enseña sin su pieza (y deja de enseñarse si la persona la pone): las búsquedas bajo la caja, lo que
+# más ocupa dentro de «Mi carpeta» cuando aprieta la cuota y las subidas a medias en una franja
+INLINE = ("searches", "tidy", "uploads", "review")
 # Las de serie: «Novedades» solo si entra en alguna compartida (si no, «Recientes»)
 DEFAULT = ("account", "dev", "space", "shares", "links", "news", "fav")
 VSCODE = "Visual Studio Code"       # core/connect.CLIENTS: los tokens de la extensión se llaman así («… (equipo)»)
@@ -72,6 +167,13 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
         has.add("trash")
     if cfg["audit"]["own_activity"]:
         has.add("activity")
+    has |= {"searches", "uploads"}
+    if _shares(cfg, user):
+        has.add("new_shares")
+    if finder_index.enabled(cfg) and finder_index.searchable(cfg, storage.available_roots(user, cfg)[0]):
+        has.add("tidy")
+    if is_admin(user) and integrity.active(cfg):        # de momento, solo los administradores
+        has.add("review")
     return [key for key in WIDGETS if key in has]
 
 
@@ -98,16 +200,17 @@ def chosen(conn: Connection, cfg: dict, user, available: list[str] | None = None
     mine = stored(user)
     if mine is None:
         return defaults(available)
-    return [k for k in dict.fromkeys(mine) if k in available]
+    return _unique(_valid(k, available) for k in mine)
 
 
 def save(conn: Connection, cfg: dict, user, keys: list[str] | None) -> list[str]:
-    """Guarda las piezas y su orden (``None``: volver a las de serie). Lo que no puede tener se descarta."""
+    """Guarda las piezas y su orden (``None``: volver a las de serie). Lo que no puede tener se descarta; de una pieza
+    con modos, una copia por modo (``activity``, ``activity:chart``, ``activity:list``)."""
     if keys is None:
         people.update(conn, user["id"], home_widgets=None)
         return defaults(offered(conn, cfg, user))
     available = offered(conn, cfg, user)
-    clean = [k for k in dict.fromkeys(str(k) for k in keys) if k in available]
+    clean = _unique(_valid(str(k), available) for k in keys)
     people.update(conn, user["id"], home_widgets=json.dumps(clean))
     return clean
 
@@ -251,3 +354,105 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
             device = t["name"][len(VSCODE) + 2:-1] if t["name"].endswith(")") else ""
             connected.append({"device": device, "last_used_at": t["last_used_at"]})
     return {"connected": connected, "tokens": len(valid)}
+
+
+# --------------------------------------------------------------------------- ordenar el espacio, subidas, compartidas
+
+TIDY_AT = 70                        # % de la cuota desde el que «Mi carpeta» enseña lo que más ocupa (sin la pieza)
+NEW_SHARE_DAYS = 14                 # una compartida es «nueva» estos días (o hasta que se abre)
+SEEN_KEY = "shares_seen"            # users.ui: compartida → cuándo la vio por primera vez («»: de antes, o ya abierta)
+
+
+def tidy(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dict | None:
+    """Para ordenar su carpeta personal (del índice de búsqueda, sin recorrer el almacenamiento): lo que más ocupa,
+    lo que no cambia desde hace un año, lo repetido (duplicados) y su papelera. ``None`` sin el índice;
+    ``ready`` falso mientras su carpeta no se ha listado entera."""
+    home = storage.available_roots(user, cfg)[0]
+    found = finder_index.tidy(conn, cfg, home)
+    if found is None or not found["ready"]:
+        return found
+    dups = finder_dups.summary(finder_dups.groups(conn, cfg, [home]))
+    in_trash = in_trash if in_trash is not None else home_trash(conn, cfg, user)
+    return {**found, "dups": dups, "trash": dict(in_trash), "trash_counts": trash.counts_quota(cfg)}
+
+
+def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
+    """Sus subidas grandes a medias (se cortó la red, cerró el navegador…), con dónde iban y cuánto llevan; y cuántas
+    horas se guardan antes de borrarse solas."""
+    labels = {r["name"]: str(r["label"]) for r in storage.available_roots(user, cfg)}
+    items = [{**u, "root_label": labels.get(u["root"], u["root"])} for u in uploads.pending(conn, user["id"])
+             if u["root"] in labels]
+    return {"items": items, "hours": int(cfg["storage"].get("upload_stale_hours") or 0)}
+
+
+def _seen(user) -> dict | None:
+    value = people.ui(user, SEEN_KEY)
+    return value if isinstance(value, dict) else None
+
+
+def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
+    """Las compartidas en las que entra desde hace poco (:data:`NEW_SHARE_DAYS`, hasta que la abre), la más nueva
+    primero: cuándo, por qué vía entra, con qué permiso y quién la cambió por última vez antes de eso. Apunta las que
+    ve por primera vez; la primera vez de todas, las que ya tenía cuentan como de antes (no todo es nuevo)."""
+    roots = _shares(cfg, user)
+    names = [r["name"] for r in roots]
+    seen, now = _seen(user), now_iso()
+    if seen is None:
+        people.set_ui(conn, user, SEEN_KEY, {n: "" for n in names})
+        return []
+    if set(names) != set(seen):
+        seen = people.update_ui(conn, user, SEEN_KEY, lambda old: {
+            n: (old.get(n, now) if isinstance(old, dict) else "") for n in names})
+    cutoff = iso_ago(days=NEW_SHARE_DAYS)
+    fresh = [r for r in roots if (seen.get(r["name"]) or "") >= cutoff]
+    if not fresh:
+        return []
+    shares_cfg = {s["name"]: s for s in cfg["storage"]["shares"]}
+    groups = set(storage.effective_groups(user))
+    refs = sorted(groups)
+    labels = dict(zip(refs, group_core.names_of(conn, refs)))
+    changes = audit.last_on_targets(conn, [r["name"] for r in fresh], ("share_created", "share_updated"))
+    found = people.of_rows(conn, changes, uid="user_uid")
+    out = []
+    for r in fresh:
+        since = seen[r["name"]]
+        before = [c for c in changes if c["target"] == r["name"] and c["ts"] <= since]
+        last = max(before, key=lambda c: c["ts"], default=None)
+        share = shares_cfg.get(r["name"])
+        ways = storage.share_reasons(share, user["username"].lower(), groups, labels) if share else []
+        out.append({"name": r["name"], "label": str(r["label"]), "read_only": bool(r["read_only"]), "since": since,
+                    "way": ways[0] if ways else "",
+                    "by": found.get(last["username"], uid=last["user_uid"]) if last else None})
+    return sorted(out, key=lambda x: x["since"], reverse=True)
+
+
+def share_opened(conn: Connection, user, root_name: str) -> None:
+    """La persona abrió una compartida: deja de ser «nueva» (lo llama el explorador; solo escribe si lo era)."""
+    seen = _seen(user)
+    if seen and seen.get(root_name):
+        people.update_ui(conn, user, SEEN_KEY, lambda old: {**(old if isinstance(old, dict) else {}), root_name: ""})
+
+
+REVIEW_SHOWN = 5                    # archivos en cuarentena que enseña (el resto, en Seguridad → Integridad)
+
+
+def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> dict | None:
+    """Lo que está en cuarentena por Integridad (solo para administradores y con el índice de búsqueda): cuántos
+    archivos, si hay un aviso de cambio masivo abierto y los últimos casos. ``None`` si no le toca."""
+    if not is_admin(user) or not integrity.active(cfg):
+        return None
+    found = integrity.counts_by_kind(conn)
+    blocked = sum(n for kind, n in found.items() if kind in integrity.BLOCKING)
+    mass = integrity.page(conn, state="open", kind="mass", limit=1)
+    items = []
+    for row in integrity.page(conn, state="open", limit=limit * 4):
+        if row["kind"] in integrity.BLOCKING and row["rel"]:
+            folder, _sep, name = row["rel"].rpartition("/")
+            items.append({"name": name, "folder": folder, "root": row["root"], "label": row["label"],
+                          "kind": row["kind"], "why": integrity.SHORT.get(row["kind"], row["kind"]),
+                          "seen_at": row["seen_at"]})
+            if len(items) >= limit:
+                break
+    return {"blocked": blocked, "items": items, "severe": bool(found.get("mismatch") or mass),
+            "quarantine": integrity.blocking(cfg),
+            "mass": {"label": mass[0]["label"], "count": mass[0]["count"]} if mass else None}

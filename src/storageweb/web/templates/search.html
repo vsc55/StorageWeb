@@ -215,5 +215,5 @@
   <script type="application/json" id="finder-config">{{ ctx.js|tojson }}</script>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/files/finder.js') }}"></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/files/history-menu.js') }}"></script><script src="{{ url_for('static', filename='js/files/finder.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/duplicates.js') }}"></script>{% endblock %}

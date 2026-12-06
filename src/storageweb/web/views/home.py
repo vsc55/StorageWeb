@@ -11,12 +11,13 @@ from pathlib import Path
 from flask import Blueprint, abort, g, jsonify, render_template, request, send_file, session, url_for
 
 from ... import vsix
-from ...core import activity, home, tokens
+from ...core import activity, finder, home, storage, tokens
 from ...core.permissions import is_admin
 from ...i18n import _
 from ..context import external_url, get_db, settings, vscode_link
 from ..guards import audit_event, login_required
 from .files import _viewable as viewable
+from .finder import _place_token, history_view
 
 bp = Blueprint("home", __name__)
 
@@ -45,7 +46,7 @@ def index():
         data["account"] = home.account(conn, cfg, user, tokens=mine)
     # Lo de su carpeta personal en la papelera, una vez para Espacio y Papelera (la de un administrador es solo eso)
     in_home = (home.home_trash(conn, cfg, user)
-               if "space" in available or ("trash" in available and is_admin(user)) else None)
+               if "space" in available or "tidy" in available or ("trash" in available and is_admin(user)) else None)
     if "space" in available:
         data["space"] = home.space(conn, cfg, user, in_trash=in_home)
     if "shares" in available:
@@ -73,10 +74,28 @@ def index():
             days=tokens.allowed_days(security["api_token_max_days"]), api_explorer=security["api_explorer"],
             webdav=security["webdav"] and (security["api_tokens"] or security["webdav_passwords"]),
             tokens_on=security["api_tokens"])
-    widgets = [home.WIDGETS[key] for key in chosen] + [home.WIDGETS[k] for k in available if k not in chosen]
+    # Lo nuevo: el historial de búsquedas (las fichas bajo la caja, su desplegable y su pieza), las subidas a medias
+    # (su franja y su pieza), ordenar el espacio (dentro de «Mi carpeta» y su pieza) y las compartidas nuevas
+    data["searches"] = history_view(finder.history.entries(user))
+    data["uploads"] = home.pending_uploads(conn, cfg, user)
+    if "tidy" in available:
+        data["tidy"] = home.tidy(conn, cfg, user, in_trash=in_home)
+        if data["tidy"] and data["tidy"]["ready"]:
+            roots = storage.available_roots(user, cfg)
+            data["tidy"]["old_url"] = url_for("files.search", q=finder.join(
+                f"modificado:>{data['tidy']['old_days']}d", _place_token(roots[0], "", roots)))
+    if "new_shares" in available:
+        data["new_shares"] = home.new_shares(conn, cfg, user)
+    if "review" in available:
+        data["review"] = home.in_review(conn, cfg, user)
+    widgets = home.instances(chosen, available)
+    # La bandeja de «Añadir»: una entrada por pieza (las que tienen alguna copia oculta)
+    tray = [{"base": k, "title": home.WIDGETS[k].title, "note": home.WIDGETS[k].note,
+             "hidden": not any(w["base"] == k and not w["shown"] for w in widgets)} for k in available]
     return render_template(
-        "home.html", widgets=widgets, chosen=chosen, data=data, user=user,
-        defaults=home.defaults(available),
+        "home.html", widgets=widgets, tray=tray, chosen=chosen, data=data, user=user,
+        chosen_bases={home.split_key(k)[0] for k in chosen},
+        defaults=home.defaults(available), tidy_at=home.TIDY_AT,
         session_id=g.get("session_id"), viewable=viewable)
 
 

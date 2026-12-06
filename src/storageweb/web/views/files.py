@@ -15,6 +15,8 @@ from ... import patterns
 from ... import metrics
 from ...core import backends, favorites, links, preview, storage, thumbnails, trash
 from ...core import recent as recent_core
+from ...core import home as home_core
+from ...core import uploads as uploads_core
 from ...core import files as files_core
 from ...core import quota
 from ...core.finder import duplicates as finder_dups
@@ -243,6 +245,8 @@ def browse(root, sub):
         return resp
     if session.get(LAST_FOLDER) != [r["name"], rel]:
         session[LAST_FOLDER] = [r["name"], rel]
+    if r["name"] != storage.HOME:            # una compartida «nueva» deja de serlo al abrirla (el Inicio)
+        home_core.share_opened(get_db(), g.user, r["name"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
     vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
     about_url = url_for("files.search_about", root=r["name"]) if finder_dups.available(settings()) else ""
@@ -255,7 +259,18 @@ def browse(root, sub):
                            max_upload_mb=boot_config()["server"]["max_upload_mb"],
                            sort=sort, descending=descending, layout=layout,
                            favorites=favorites.listing(get_db(), g.user, settings(), starred), share=_share_config(r),
-                           max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel))
+                           max_file_size_mb=settings()["storage"]["max_file_size_mb"], live=live.folder(r, rel),
+                           resume=_resume(r, rel))
+
+
+def _resume(root: dict, rel: str) -> dict | None:
+    """La subida a medias que el Inicio manda continuar aquí (``?resume=<id>``): solo una de esta persona, de esta
+    carpeta y con su parte aún guardada."""
+    wanted = request.args.get("resume", "")
+    if not wanted:
+        return None
+    return next((u for u in uploads_core.pending(get_db(), g.user["id"])
+                 if u["id"] == wanted and u["root"] == root["name"] and u["dir_rel"] == rel), None)
 
 
 @bp.route("/files/layout", methods=["POST"])

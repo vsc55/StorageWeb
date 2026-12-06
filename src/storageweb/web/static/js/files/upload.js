@@ -60,12 +60,35 @@
 
   // ------------------------------------------------------------------ subida por partes
 
+  // Clave para reanudar la misma subida tras recargar la página (con su subcarpeta, si viene de una carpeta)
+  function keyOf(item) {
+    return "sw-upload:" + [form.dataset.root, form.dataset.path, item.folder, item.file.name, item.file.size,
+                           item.file.lastModified].join("|");
+  }
+
+  // «Continuar» una subida a medias desde el Inicio (?resume=<id>: data-resume-* en el formulario): el navegador no
+  // puede volver a leer el archivo sin que la persona lo elija, así que se le pide; si es el mismo (nombre y tamaño),
+  // se apunta su subida para que siga donde se quedó (en otro navegador también: el servidor sabe cuánto lleva)
+  function primeResume(files) {
+    var id = form.dataset.resumeId;
+    if (!id) return;
+    var match = Array.prototype.filter.call(files, function (f) {
+      return f.name === form.dataset.resumeName && String(f.size) === form.dataset.resumeSize;
+    })[0];
+    if (!match) {
+      window.SW.notify(t("It is not the same file: it is uploaded as a new one."), "error");
+      return;
+    }
+    store(keyOf(asItem(match)), id);
+    delete form.dataset.resumeId;
+    var notice = document.querySelector("[data-upload-resume]");
+    if (notice) notice.remove();
+  }
+
   function uploadFile(item, ui) {
     var api = form.dataset.api;
     var file = item.file;
-    // Clave para reanudar la misma subida tras recargar la página (con su subcarpeta, si viene de una carpeta)
-    var key = "sw-upload:" + [form.dataset.root, form.dataset.path, item.folder, file.name, file.size,
-                              file.lastModified].join("|");
+    var key = keyOf(item);
     var id = store(key), received = 0, chunk = 0;
 
     function start() {
@@ -279,7 +302,9 @@
   }
 
   if (input) {
-    scope.on(input, "change", function () { uploadAll(input.files); });
+    scope.on(input, "change", function () { primeResume(input.files); uploadAll(input.files); });
+    var pick = document.querySelector("[data-resume-pick]");
+    if (pick) scope.on(pick, "click", function () { input.click(); });
   }
   if (folderInput) {
     scope.on(folderInput, "change", function () { uploadAll(folderInput.files); });

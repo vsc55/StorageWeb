@@ -137,6 +137,22 @@ def _drop(conn: Connection, rows) -> int:
     return len(rows)
 
 
+def pending(conn: Connection, user_id: int) -> list[dict]:
+    """Las subidas a medias de una persona, la más reciente primero, con cuánto llevan (el Inicio: *Subidas a
+    medias*): ``id``, ``root``, ``dir_rel``, ``filename``, ``size``, ``received``, ``percent``, ``updated_at``."""
+    out = []
+    for row in repo.of_user(conn, user_id):
+        try:
+            got = received(part_path(Path(row["dir_path"]), row["id"]))
+        except UploadError:             # su .part ya no está: no se puede seguir (la limpieza quitará la fila)
+            continue
+        size = int(row["size"] or 0)
+        out.append({"id": row["id"], "root": row["root"], "dir_rel": row["dir_rel"] or "", "filename": row["filename"],
+                    "size": size, "received": got, "percent": min(100, got * 100 // size) if size else 0,
+                    "updated_at": row["updated_at"]})
+    return sorted(out, key=lambda u: u["updated_at"] or "", reverse=True)
+
+
 def discard_stale(conn: Connection, max_age_hours: int) -> int:
     """Borra las subidas a medias sin partes nuevas desde hace ``max_age_hours`` (su ``.part`` y su fila)."""
     return _drop(conn, repo.stale(conn, max_age_hours))
