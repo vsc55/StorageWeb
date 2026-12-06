@@ -27,6 +27,7 @@ from pathlib import Path
 from babel import Locale
 from babel.dates import format_date as _babel_format_date
 from babel.dates import format_datetime as _babel_format_datetime
+from babel.dates import format_skeleton as _babel_format_skeleton
 from babel.dates import format_time as _babel_format_time
 from babel.dates import format_timedelta as _babel_format_timedelta
 from babel.messages.mofile import write_mo
@@ -274,6 +275,14 @@ def format_date(value: datetime | str | None, fmt: str = "long") -> str:
     if isinstance(value, datetime):
         value = _local(value)
     return _babel_format_date(value, fmt, locale=get_locale())
+
+
+def format_day(value: str | None) -> str:
+    """Un día corto, sin año, en el formato del idioma activo: «11 dic», «Dec 11». ``value``: ISO, solo la fecha."""
+    try:
+        return _babel_format_skeleton("MMMd", datetime.fromisoformat(str(value or "")[:10]), locale=get_locale())
+    except ValueError:
+        return str(value or "")
 
 
 def format_age(seconds: float) -> str:

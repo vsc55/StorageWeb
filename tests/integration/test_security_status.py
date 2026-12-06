@@ -3,8 +3,10 @@ las bibliotecas con su comprobación automática (la tarea dependency_check, en 
 sin pedirlo."""
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
+from storageweb import clock
 from storageweb.core import advisories, maintenance, posture
 from storageweb.db.repositories import ip_rules, users
 from storageweb.web.context import get_db
@@ -34,7 +36,10 @@ def test_the_dashboard_and_the_checklist(app, admin):
     for text in ("Cambiar la programación…", "#f-schedule-dependency_check", 'id="advisories"',
                  "/static/js/admin/advisories.js", "/static/js/tables.js"):
         assert text in vuln, text
-    assert 'class="js-tabs"' not in vuln and 'class="settings-form"' not in vuln        # solo las bibliotecas
+    # En pestañas (Estado, Bibliotecas de serie, Ajustes) y solo sus ajustes: el plazo y el historial
+    assert 'class="js-tabs adv-tabs"' in vuln and 'data-tabs-row' not in vuln and vuln.count('class="settings-form"') == 1
+    assert "<legend>Estado</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
+    assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"advisories.min_days", "advisories.history_days"}
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
     assert "Verificación en dos pasos de los administradores" in page and "root" in page
     assert "posture-bad" in page
@@ -87,7 +92,7 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
     assert "minutos de 5 a 43200" in bad.get_data(as_text=True)
     calls = []
 
-    def fake_check(rows, timeout=advisories.TIMEOUT, progress=None):
+    def fake_check(rows, timeout=advisories.TIMEOUT, progress=None, min_days=0):
         calls.append(len(rows))
         return _result()
 
@@ -129,9 +134,9 @@ def test_only_administrators(app, make_app):
 
 
 def test_one_table_by_state_with_the_band(app, admin):
-    """Una sola tabla, por estados (con vulnerabilidades, con versión nueva, al día), cada uno con su fila de título;
-    las de versión nueva, marcadas para los filtros; la banda, verde cuando no hay vulnerabilidades; las que no pide
-    StorageWeb, con su nota."""
+    """Una sola tabla, por estados (con vulnerabilidades, listas para actualizar, esperando al plazo, al día), cada uno
+    con su fila de título; las de versión nueva, marcadas para los filtros; la banda, verde cuando no hay
+    vulnerabilidades; las que no pide StorageWeb, con su nota."""
     client, _token = admin
     row = {"ecosystem": "PyPI", "kind": "Python", "group": "other", "installed": "1.0", "url": "", "error": "",
            "vulns": [], "risk": 0}
@@ -139,16 +144,42 @@ def test_one_table_by_state_with_the_band(app, admin):
         maintenance.put_state(get_db(), advisories.STATE_KEY,
                               {**_result(), "rows": [{**row, "name": "vieja", "state": "behind", "latest": "2.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    assert 'data-adv-sep="newer"' in html and 'data-adv-sep="ok"' not in html and 'data-adv-sep="vulns"' not in html
-    assert 'data-group="newer" data-newer>' in html and '<strong class="adv-newer">2.0</strong>' in html
-    assert "badge-newer" not in html and "Nadie la pide" in html       # la columna ya se llama «Más nueva»
-    assert 'class="adv-band is-ok"' in html and "Ninguna vulnerabilidad conocida · 1 con una versión más nueva" in html
+    # Sin plazo (min_days 0): lista para actualizar
+    assert 'data-adv-sep="ready"' in html and 'data-adv-sep="ok"' not in html and 'data-adv-sep="vulns"' not in html
+    assert 'data-group="ready" data-ready>' in html and '<strong class="adv-ready">2.0</strong>' in html
+    assert "Nadie la pide" in html and ">Actualizar a</th>" in html
+    # Sin vulnerabilidades pero con algo por actualizar: la banda, naranja
+    assert 'class="adv-band is-updates"' in html and "Ninguna vulnerabilidad conocida · 1 lista para actualizar" in html
+    # Con plazo: la de hoy espera (su barra y el día en que estará lista); con una intermedia madura, lista con esa
+    today, month = clock.now_iso(), clock.iso_ago(days=30)
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "min_days": 7, "rows": [
+            {**row, "name": "nueva", "state": "behind", "latest": "2.0", "latest_at": today},
+            {**row, "name": "madura", "state": "behind", "latest": "3.0", "latest_at": today,
+             "mature": "2.5", "mature_at": month, "mature_url": "https://pypi.org/project/madura/2.5/"}]})
+    html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    ready_on = clock.utcnow() + timedelta(days=7)
+    assert 'data-group="wait" data-wait>' in html and '<span class="adv-wait">2.0</span>' in html
+    assert html.count('class="adv-bars"') == 2 and 'class="is-on"' not in html          # de hoy: ninguna raya llena
+    assert f"lista el {ready_on.day} " in visible(html)
+    assert 'data-group="ready" data-ready>' in html and '<strong class="adv-ready">2.5</strong>' in html
+    assert "hace 30 días" in html and "la 3.0 espera" in html and "https://pypi.org/project/madura/2.5/" in html
+    assert "publicadas hace 7 días o más" in html and "publicadas hace menos de 7 días" in html
+    assert "1 lista para actualizar · 1 esperando" in html
+    assert 'data-adv-filter="ready"' in html and 'data-adv-filter="wait"' in html
     with app.app_context():
         maintenance.put_state(get_db(), advisories.STATE_KEY,
                               {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-    assert 'data-adv-sep="ok"' in html and 'data-adv-sep="newer"' not in html
+    assert 'data-adv-sep="ok"' in html and 'data-adv-sep="ready"' not in html
     assert 'class="adv-band is-ok"' in html and "Todo en orden" in html
+    # Con vulnerabilidades: rojo cálido si ninguna es alta ni crítica; rojo puro si alguna lo es
+    vuln = {**row, "name": "fallo", "state": "current", "latest": "1.0",
+            "vulns": [{"id": "GHSA-x", "severity": "moderate", "url": ""}]}
+    for worst, band in (("moderate", "is-bad"), ("critical", "is-severe")):
+        with app.app_context():
+            maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(1, worst), "rows": [vuln]})
+        assert f'class="adv-band {band}"' in client.get("/admin/settings/vulnerabilities").get_data(as_text=True), worst
     # La columna Origen: lo que llega con StorageWeb, un extra, las herramientas y quién pide las demás
     origins = [{**row, "name": "flask", "group": "required"}, {**row, "name": "boto3", "group": "optional", "feature": "S3"},
                {**row, "name": "pytest", "group": "tools"}, {**row, "name": "botocore", "required_by": ["boto3", "s3transfer"]},
@@ -175,7 +206,7 @@ def test_one_table_by_state_with_the_band(app, admin):
             "newest": "4.0.0", "blocked": [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert "la 4.0.0 no es compatible:" in html and "botocore pide &lt;3.0.0,&gt;=2.1" in html
-    assert " data-newer" not in html
+    assert " data-ready" not in html and " data-wait" not in html
 
 
 def test_dependencies_why_tree_and_diagram_data(app, admin):
@@ -201,7 +232,8 @@ def test_dependencies_why_tree_and_diagram_data(app, admin):
     assert "data-adv-tree" not in html
     tree = client.get("/admin/settings/vulnerabilities?view=tree").get_data(as_text=True)
     assert "data-adv-tree" in tree and 'id="dep-pypi-jinja2"' in tree and "Nadie las pide" in tree
-    assert "Siempre" in tree and "data-sub-newer" in tree and "data-adv-find" in tree
+    assert "Siempre" in tree and "data-sub-ready" in tree and "data-adv-find" in tree
+    assert '<span class="adv-pill is-ready">→ 2.0</span>' in tree
     # Recordada: sin ?view= sigue en el árbol
     assert "data-adv-tree" in client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     # 4 · La vista Diagrama: el sitio donde lo dibuja el navegador, con los datos; ni tabla ni árbol

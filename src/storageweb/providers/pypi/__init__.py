@@ -3,7 +3,9 @@ lo de hablar con PyPI está aquí (su dirección, su formato); las peticiones pa
 
 «Más nueva» es la más nueva **instalable**: final (ni previa ni de desarrollo), no retirada (*yanked*), para este
 Python (``requires_python``) y que cumple lo que piden los demás paquetes instalados (``rules``, de
-``core/advisories.constraints``). Si la última publicada no lo es, se dice cuál es y por qué (``blocked``).
+``core/advisories.constraints``). Si la última publicada no lo es, se dice cuál es y por qué (``blocked``). De cada una,
+cuándo se publicó (``latest_at``: su primer archivo subido) y, con ``min_days``, la más nueva instalable que ya lleva
+al menos ese tiempo publicada (``mature``, si no es la misma).
 
 Nunca lanza: un fallo es ``{"ok": False, "error": …}`` (los de :func:`storageweb.httpclient.fetch_json`, más
 ``bad_name``)."""
@@ -32,10 +34,17 @@ def _python_ok(files: list) -> bool:
     return any(versions.satisfies(here, str(f.get("requires_python") or "")) for f in files)
 
 
-def _installable(releases: dict, rules: list[tuple[str, str]]) -> str:
-    """La versión más nueva de ``releases`` que se podría instalar: final, no retirada, para este Python y que cumple
-    todas las ``rules`` (``[(especificador, quién lo pide)]``)."""
-    best, best_key = "", None
+def _released(files: list) -> str:
+    """Cuándo se publicó una versión: la fecha (ISO, UTC) de su primer archivo subido; «» si no se sabe."""
+    dates = sorted(str(f.get("upload_time_iso_8601") or "") for f in files
+                   if isinstance(f, dict) and f.get("upload_time_iso_8601"))
+    return dates[0] if dates else ""
+
+
+def _installable(releases: dict, rules: list[tuple[str, str]]) -> list[tuple[tuple, str, str]]:
+    """Las versiones de ``releases`` que se podrían instalar (final, no retirada, para este Python y que cumplen todas
+    las ``rules``, ``[(especificador, quién lo pide)]``), de la más nueva a la más vieja: ``(clave, versión, publicada)``."""
+    out = []
     for version, files in (releases or {}).items():
         if not files or versions.is_prerelease(version):
             continue
@@ -45,14 +54,17 @@ def _installable(releases: dict, rules: list[tuple[str, str]]) -> str:
         if not all(versions.satisfies(version, spec) for spec, _by in rules):
             continue
         k = versions.key(version)
-        if k is not None and (best_key is None or k > best_key):
-            best, best_key = version, k
-    return best
+        if k is not None:
+            out.append((k, version, _released(usable)))
+    return sorted(out, reverse=True)
 
 
-def newest(name: str, rules: list[tuple[str, str]] | None = None, timeout: float = httpclient.TIMEOUT) -> dict:
-    """``{"ok": True, "latest": la más nueva instalable}`` y, si la última publicada no lo es, ``newest`` (cuál) y
-    ``blocked`` (``[{"by", "spec"}]``: lo que piden otros paquetes, o ``Python`` y lo que exige)."""
+def newest(name: str, rules: list[tuple[str, str]] | None = None, timeout: float = httpclient.TIMEOUT,
+           min_days: int = 0) -> dict:
+    """``{"ok": True, "latest": la más nueva instalable, "latest_at": cuándo se publicó}`` y, si la última publicada no
+    lo es, ``newest`` (cuál) y ``blocked`` (``[{"by", "spec"}]``: lo que piden otros paquetes, o ``Python`` y lo que
+    exige). Con ``min_days``, si la más nueva lleva menos días publicada, ``mature``/``mature_at``: la más nueva
+    instalable que ya los lleva."""
     if not NAME_RE.match(str(name or "")):
         return {"ok": False, "error": "bad_name"}
     got = httpclient.fetch_json(JSON_URL.format(name=versions.canonical(name)), timeout=timeout)
@@ -64,8 +76,10 @@ def newest(name: str, rules: list[tuple[str, str]] | None = None, timeout: float
     if not releases:
         return {"ok": True, "latest": published}
     rules = list(rules or [])
-    latest = _installable(releases, rules) or published
-    out = {"ok": True, "latest": latest}
+    found = _installable(releases, rules)
+    latest = found[0][1] if found else published
+    out = {"ok": True, "latest": latest, "latest_at": found[0][2] if found else _released(releases.get(published) or [])}
+    out.update(versions.mature([(v, at) for _k, v, at in found], min_days))
     if published and latest != published and (versions.key(published) or ()) > (versions.key(latest) or ()):
         blocked = [{"by": by, "spec": spec} for spec, by in rules if not versions.satisfies(published, spec)]
         files = [f for f in releases.get(published) or [] if isinstance(f, dict)]

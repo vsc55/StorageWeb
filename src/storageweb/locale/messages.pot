@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 02:03+0100\n"
+"POT-Creation-Date: 2026-12-06 14:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1279,6 +1279,33 @@ msgstr ""
 
 #: storageweb/core/advisories.py
 #, python-format
+msgid "%(num)s library ready to update"
+msgid_plural "%(num)s libraries ready to update"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/advisories.py
+msgid "Their newer version has been out for the waiting period: it can be updated."
+msgstr ""
+
+#: storageweb/core/advisories.py
+msgid "See the libraries"
+msgstr ""
+
+#: storageweb/core/advisories.py
+#, python-format
+msgid "%(num)s library with a newer version waiting"
+msgid_plural "%(num)s libraries with a newer version waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/advisories.py
+#, python-format
+msgid "Its newer version is still too recent; the next one will be ready on %(day)s."
+msgstr ""
+
+#: storageweb/core/advisories.py
+#, python-format
 msgid "%(num)s known vulnerability in the installed libraries"
 msgid_plural "%(num)s known vulnerabilities in the installed libraries"
 msgstr[0] ""
@@ -1287,10 +1314,6 @@ msgstr[1] ""
 #: storageweb/core/advisories.py
 #, python-format
 msgid "Found in the check of %(date)s. Update those libraries and check again."
-msgstr ""
-
-#: storageweb/core/advisories.py
-msgid "See the libraries"
 msgstr ""
 
 #: storageweb/core/advisories.py storageweb/web/js_messages.py
@@ -1308,6 +1331,7 @@ msgid "Severity of each vulnerability: %(done)s of %(total)s"
 msgstr ""
 
 #: storageweb/core/advisories.py storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 msgid "Vulnerabilities"
 msgstr ""
 
@@ -1333,7 +1357,6 @@ msgid "Known vulnerabilities"
 msgstr ""
 
 #: storageweb/core/advisories.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/_advisories.html
 msgid "With a newer version"
 msgstr ""
 
@@ -6619,6 +6642,16 @@ msgstr ""
 msgid "Mass change: in minutes"
 msgstr ""
 
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/vulnerabilities.html
+#: storageweb/web/views/settings/forms.py
+msgid "Recommend versions published at least (days)"
+msgstr ""
+
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/vulnerabilities.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep the history of checks (days)"
+msgstr ""
+
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/views/settings/forms.py
 msgid "Full round in (days)"
@@ -8749,7 +8782,7 @@ msgstr ""
 msgid "Something went wrong: the previous result is kept."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories_band.html
 msgid "The vulnerability database did not answer"
 msgstr ""
 
@@ -8768,10 +8801,11 @@ msgid "%(num)s known vulnerabilities"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
 msgid "No known vulnerability"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories_band.html
 msgid "Everything in order"
 msgstr ""
 
@@ -8799,7 +8833,7 @@ msgid "See the ones with vulnerabilities"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
 msgid "Try again"
 msgstr ""
 
@@ -8869,27 +8903,32 @@ msgid "The CVE record"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "critical"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "high"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "moderate"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "low"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "none"
 msgstr ""
@@ -8927,6 +8966,25 @@ msgid "Up to date"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Ready to update"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/panel.html
+msgid "everything"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Waiting"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(version)s ready on %(day)s"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
 msgid "Newest version not known"
 msgstr ""
 
@@ -8936,6 +8994,7 @@ msgid "%(num)s without knowing the newest version"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 msgid "With vulnerabilities"
 msgstr ""
 
@@ -9810,6 +9869,7 @@ msgstr ""
 #: storageweb/web/search.py storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/passwords.html
 #: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Settings"
 msgstr ""
 
@@ -10528,7 +10588,7 @@ msgstr ""
 #: storageweb/web/templates/_links_at_activity.html
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/views/links.py
 #, python-format
@@ -10559,6 +10619,8 @@ msgid "Visits"
 msgstr ""
 
 #: storageweb/web/templates/_links_at_activity.html storageweb/web/templates/_trash_macros.html
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 msgid "today"
 msgstr ""
 
@@ -10827,6 +10889,7 @@ msgid "Search by file name"
 msgstr ""
 
 #: storageweb/web/templates/_profile_activity.html storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Period"
 msgstr ""
@@ -11008,7 +11071,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/_search_macros.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
-#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/home.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html storageweb/web/templates/home.html
 #: storageweb/web/templates/link_activity.html storageweb/web/templates/search_history.html
 #: storageweb/web/views/finder.py
 msgid "History"
@@ -12709,8 +12773,10 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/profile.html
 msgid "Status"
 msgstr ""
 
@@ -12918,7 +12984,8 @@ msgstr[1] ""
 msgid "Less"
 msgstr ""
 
-#: storageweb/web/templates/recent.html storageweb/web/templates/search.html
+#: storageweb/web/templates/admin/settings/_advisories.html storageweb/web/templates/recent.html
+#: storageweb/web/templates/search.html
 msgid "More"
 msgstr ""
 
@@ -13750,7 +13817,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: storageweb/web/templates/view.html
+#: storageweb/web/templates/admin/settings/_advisories.html storageweb/web/templates/view.html
 msgid "Actual size"
 msgstr ""
 
@@ -13785,6 +13852,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/_layout.html
 msgid "Needs attention"
+msgstr ""
+
+#: storageweb/web/templates/admin/_layout.html
+msgid "Something to do here"
 msgstr ""
 
 #: storageweb/web/templates/admin/_layout.html
@@ -13944,6 +14015,7 @@ msgid "%(level)s and above"
 msgstr ""
 
 #: storageweb/web/templates/admin/audit.html storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/appearance.html
 msgid "Filter"
 msgstr ""
@@ -14259,6 +14331,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
 #, python-format
 msgid "and %(num)s more"
 msgid_plural "and %(num)s more"
@@ -15718,7 +15791,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/trends.html storageweb/web/views/links.py
+#: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html storageweb/web/views/links.py
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
@@ -16441,10 +16515,6 @@ msgid "List of roles"
 msgstr ""
 
 #: storageweb/web/templates/admin/roles/panel.html
-msgid "everything"
-msgstr ""
-
-#: storageweb/web/templates/admin/roles/panel.html
 msgid "Sections of the role"
 msgstr ""
 
@@ -16487,6 +16557,7 @@ msgid "Nobody asks for it"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
 #, python-format
 msgid "%(num)s known vulnerability"
 msgid_plural "%(num)s known vulnerabilities"
@@ -16494,7 +16565,25 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Newest"
+#, python-format
+msgid "%(num)d day ago"
+msgid_plural "%(num)d days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "%(version)s: published %(when)s, ready on %(day)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "ready on %(day)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "%(version)s waits"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
@@ -16580,15 +16669,35 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
-msgid "%(num)s inside with a newer version"
-msgid_plural "%(num)s inside with a newer version"
+msgid "%(num)s inside ready to update"
+msgid_plural "%(num)s inside ready to update"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#, python-format
+msgid "%(num)s ready to update"
+msgid_plural "%(num)s ready to update"
 msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
-msgid "%(num)s with a newer version"
-msgid_plural "%(num)s with a newer version"
+msgid "%(num)s inside waiting"
+msgid_plural "%(num)s inside waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#, python-format
+msgid "%(num)s waiting"
+msgid_plural "%(num)s waiting"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -16621,6 +16730,7 @@ msgid "Included with StorageWeb (JavaScript)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/_advisories_band.html
 #, python-format
 msgid "%(num)s library"
 msgid_plural "%(num)s libraries"
@@ -16628,88 +16738,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Vulnerabilities and new versions"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid ""
-"Asks the public databases about every installed library (Python and JavaScript): the "
-"vulnerability database OSV.dev (CVE, GitHub advisories) and PyPI and npm for the newest version. "
-"It goes out to the internet (pypi.org, registry.npmjs.org, api.osv.dev, through the system proxy "
-"if there is one), so it is only done when you press the button; nothing about this server is sent"
-" except the names and versions of the libraries."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Checking in the background…"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "It goes on even if you leave the page; the result appears here when it ends."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Not checked yet"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Only the names and versions of the libraries are sent."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
 #, python-format
-msgid "in %(num)s library"
-msgid_plural "in %(num)s libraries"
+msgid "Published less than %(num)s day ago"
+msgid_plural "Published less than %(num)s days ago"
 msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-#, python-format
-msgid "%(num)s without knowing its newest version"
-msgid_plural "%(num)s without knowing their newest version"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#, python-format
-msgid "Checked on %(date)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#, python-format
-msgid "the vulnerabilities were not checked (%(error)s)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/integrity.html
-msgid "Check now"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Automatic check"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#, python-format
-msgid "Checks by itself: %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-#, python-format
-msgid "Next: %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Only with the button: it does not check by itself"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Change the schedule…"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_advisories.html
-msgid "See the progress"
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Libraries"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
@@ -16752,6 +16789,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid "The diagram needs JavaScript: the Table and Tree views show the same."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "What is drawn besides StorageWeb"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Show:"
 msgstr ""
@@ -16769,6 +16814,16 @@ msgid "Vertical"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid ""
+"Put every box back in its place, spread out to fill what you see at this zoom (enlarged, the "
+"whole window)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Reset positions"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 msgid "Expand all"
 msgstr ""
 
@@ -16777,15 +16832,55 @@ msgid "Collapse all"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Put the boxes you moved back in their place"
+msgid "Zoom"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "Reset positions"
+msgid "Zoom out (Ctrl + wheel)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
-msgid "The diagram needs JavaScript: the Table and Tree views show the same."
+msgid "Zoom out"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Zoom in (Ctrl + wheel)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Zoom in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Fit it all in view"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Fit"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Put the drawing in the middle of what you see"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Center"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Nothing with this filter"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Ready to update: the version to put"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Waiting: the day it will be ready"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Inside a branch: how many are ready and how many waiting"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
@@ -16799,6 +16894,28 @@ msgid "Installed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories.html
+msgid "Update to"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid "published at least %(num)s day ago"
+msgid_plural "published at least %(num)s days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
+#, python-format
+msgid ""
+"published less than %(num)s day ago: a malicious release is usually found and withdrawn in its "
+"first days"
+msgid_plural ""
+"published less than %(num)s days ago: a malicious release is usually found and withdrawn in its "
+"first days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories.html
 msgid ""
 "The severity is the one the vulnerability database published or, without one, the CVSS score of "
 "its vector (shown with the number)."
@@ -16809,6 +16926,272 @@ msgid ""
 "A newer version is not always needed: the libraries StorageWeb asks for are updated with "
 "StorageWeb. A known vulnerability is worth acting on whatever its origin: it is code that runs on"
 " this server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+msgid "Checking in the background…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+msgid "It goes on even if you leave the page; the result appears here when it ends."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/auth/entra.html
+msgid "Not checked yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+msgid "Only the names and versions of the libraries are sent."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#, python-format
+msgid "in %(num)s library"
+msgid_plural "in %(num)s libraries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#, python-format
+msgid "%(num)s without knowing its newest version"
+msgid_plural "%(num)s without knowing their newest version"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#, python-format
+msgid "Checked on %(date)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#, python-format
+msgid "the vulnerabilities were not checked (%(error)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "Check now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Automatic check"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#, python-format
+msgid "Checks by itself: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#, python-format
+msgid "Next: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Only with the button: it does not check by itself"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Change the schedule…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_band.html
+msgid "See the progress"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/trash.html
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "the oldest, open since today"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "the oldest, open for %(days)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "none since today"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(num)d day in a row without any"
+msgid_plural "%(num)d days in a row without any"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "no history yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "the oldest, ready since today"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "the oldest, ready for %(days)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "nothing to update"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "the next one, ready on %(day)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Time to update"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "on average since it was offered · %(num)s update"
+msgid_plural "on average since it was offered · %(num)s updates"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "since it is ready, on average: no update seen yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "No history yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid ""
+"Each check from now on is kept here: how many libraries had vulnerabilities, were ready or "
+"waiting, and what changed from one check to the next."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(num)s check"
+msgid_plural "%(num)s checks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(label)s per day, the last %(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "no check that day"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/views/admin/audit.py
+msgid "What happened"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Everything"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Updates"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "New versions"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "First check kept: %(num)s libraries"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(num)s with vulnerabilities"
+msgid_plural "%(num)s with vulnerabilities"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "New vulnerability in %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "Vulnerability of %(name)s solved"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "open for %(days)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "Updated %(name)s %(from)s → %(to)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "ready for %(days)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "Installed %(name)s %(version)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "Removed %(name)s %(version)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(name)s %(version)s published"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "waits until %(day)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "%(name)s %(version)s is ready"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Nothing of this kind in these days."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Nothing has changed in these days."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_browse.html
@@ -18317,6 +18700,16 @@ msgid "It is not a problem"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "The task «Verify integrity» runs %(often)s; next: %(next)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#, python-format
+msgid "Last: %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Watch"
 msgstr ""
 
@@ -18369,21 +18762,6 @@ msgid "changed, appeared or disappeared · last 7 days"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity.html
-#, python-format
-msgid "The task «Verify integrity» runs %(often)s; next: %(next)s."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/integrity.html
-#, python-format
-msgid "Last: %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-msgid "Schedule"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/integrity.html
 msgid "Released (7 days):"
 msgstr ""
 
@@ -18407,14 +18785,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Changed outside StorageWeb, per day"
 msgstr ""
-
-#: storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/templates/admin/settings/trash.html
-#, python-format
-msgid "%(num)d day"
-msgid_plural "%(num)d days"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/integrity.html
 #, python-format
@@ -18575,10 +18945,6 @@ msgstr ""
 msgid "…and the one above, %(name)s (%(num)s)"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/integrity.html storageweb/web/views/admin/audit.py
-msgid "What happened"
-msgstr ""
-
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "Size · when"
 msgstr ""
@@ -18622,6 +18988,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "When it runs: in Maintenance → Schedule («Verify integrity»)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+msgid "Schedule"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity.html
@@ -21375,6 +21746,56 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash.html
 msgid "The trash is empty."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+#, python-format
+msgid "%(num)s library with vulnerabilities"
+msgid_plural "%(num)s libraries with vulnerabilities"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid ""
+"A newer one published more recently goes to «Waiting», with the day it will be ready, and the "
+"newest one that already meets it is the one to update to: a malicious release is usually found "
+"and withdrawn in its first days. 0 = any. It applies from the next check."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid ""
+"What the Status tab draws: for each check, its figures and which libraries were installed in "
+"which version, ready, waiting or with vulnerabilities (a few KB). 0 = no history (the one there "
+"is is deleted)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "It is a maintenance task: it is scheduled there, with the others."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Warnings"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "A new vulnerability shows in the Overview and in the Security status."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "Choose who gets a notification…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid "What goes out to the internet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities.html
+msgid ""
+"Asks the public databases about every installed library (Python and JavaScript): the "
+"vulnerability database OSV.dev (CVE, GitHub advisories) and PyPI and npm for the newest version. "
+"It goes out to the internet (pypi.org, registry.npmjs.org, api.osv.dev, through the system proxy "
+"if there is one), so it is only done when you press the button; nothing about this server is sent"
+" except the names and versions of the libraries."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html

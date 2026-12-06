@@ -1,0 +1,69 @@
+{# Vulnerabilidades: la banda con el estado de la última comprobación y «Comprobar ahora», fija encima de las pestañas
+   (vulnerabilities.html). Necesita «advisories» (el último resultado) y «advisories_job» (la comprobación en marcha) #}
+  {% set job = advisories_job %}
+  {% set adv = advisories %}
+  {% if adv %}
+  {% set newer = adv.rows|selectattr('state', 'equalto', 'behind')|list|length %}
+  {% set ready = adv.rows|selectattr('ripe', 'equalto', 'ready')|list|length %}
+  {% set wait = adv.rows|selectattr('ripe', 'equalto', 'wait')|list|length %}
+  {% set min_days = adv.min_days or 0 %}
+  {% set unknown = adv.rows|rejectattr('vulns')|selectattr('state', 'equalto', 'unknown')|list|length %}
+  {% set vulnerable = adv.rows|selectattr('vulns')|list|length %}
+  {% endif %}
+  {# Diseño A: una banda con el estado (verde: nada que temer; roja: vulnerabilidades o la base no respondió; gris:
+     sin comprobar o comprobando), cuándo se comprobó y «Comprobar ahora» dentro (admin/advisories.js: su barra de
+     progreso en un modal, «Ver el progreso» mientras sigue) #}
+  {# El color de la banda: verde, todo en orden; naranja, sin vulnerabilidades pero con algo por actualizar (listo o
+     esperando); rojo cálido, vulnerabilidades sin ninguna alta ni crítica (o la base de vulnerabilidades no respondió);
+     rojo puro, alguna alta o crítica; gris, sin comprobar o comprobando #}
+  {% set state = 'running' if job.running else ('idle' if not adv
+       else ('severe' if adv.vuln_total and adv.worst in ('high', 'critical')
+       else ('bad' if (not adv.vulns_ok or adv.vuln_total)
+       else ('updates' if (ready or wait) else 'ok')))) %}
+  {# Como la barra de la tarea de Integridad: una línea con el estado (el icono y la franja de la izquierda, de su
+     color), cuándo se comprobó y cada cuánto se comprueba sola, «Programación» y «Comprobar ahora» #}
+  <form method="post" action="{{ url_for('settings.system_advisories') }}" class="adv-band is-{{ state }}" id="advisories-form"
+        data-status="{{ url_for('settings.system_advisories_status') }}"{% if job.running %} data-running{% endif %}>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <svg class="icon icon-sm adv-band-ic" aria-hidden="true"><use href="#i-{{ {'ok': 'check-circle', 'updates': 'trend', 'bad': 'alert', 'severe': 'alert', 'running': 'sync', 'idle': 'shield'}[state] }}"></use></svg>
+    <span class="adv-band-txt">
+      {% if job.running %}
+      <strong>{{ _("Checking in the background…") }}</strong>
+      <span class="muted">{{ _("It goes on even if you leave the page; the result appears here when it ends.") }}</span>
+      {% elif not adv %}
+      <strong>{{ _("Not checked yet") }}</strong>
+      <span class="muted">{{ _("Only the names and versions of the libraries are sent.") }}</span>
+      {% else %}
+      <strong>{% if not adv.vulns_ok %}{{ _("The vulnerability database did not answer") }}
+        {%- elif adv.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", adv.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", adv.vuln_packages) }}
+        {%- elif newer or unknown %}{{ _("No known vulnerability") }}
+        {%- else %}{{ _("Everything in order") }}{% endif %}
+        {%- if adv.vulns_ok and ready %} · {{ ngettext("%(num)s ready to update", "%(num)s ready to update", ready) }}{% endif %}
+        {%- if adv.vulns_ok and wait %} · {{ ngettext("%(num)s waiting", "%(num)s waiting", wait) }}{% endif %}
+        {%- if unknown %} · {{ ngettext("%(num)s without knowing its newest version", "%(num)s without knowing their newest version", unknown) }}{% endif %}</strong>
+      <span class="muted adv-band-when">
+        {{- _("Checked on %(date)s", date=adv.at|datetime) }}{% if advisories_ago %} ({{ _("%(time)s ago", time=advisories_ago) }}){% endif %}
+        · {{ ngettext("%(num)s library", "%(num)s libraries", adv.rows|length) }}
+        {%- if not adv.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=adv.vulns_error) }}{% endif %}</span>
+      {% endif %}
+    </span>
+    {# Botón partido (btn-split, como el de Integridad): «Comprobar ahora» y, en su flecha, cada cuánto se comprueba sola,
+       cuándo toca y la Programación #}
+    <span class="btn-split adv-split" id="advisories-split"{% if job.running %} hidden{% endif %}>
+      <button class="btn btn-primary btn-small" type="submit" id="advisories-start"{% if job.running %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Try again") if adv and not adv.vulns_ok else _("Check now") }}</button>
+      <details class="popover btn-split-menu adv-more">
+        <summary class="btn btn-primary btn-small btn-split-more adv-more-btn" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+        <div class="popover-body adv-menu">
+          {% if advisories_auto %}
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=advisories_auto) }}</span>
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=advisories_next) }}</span>
+          {% else %}
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Only with the button: it does not check by itself") }}</span>
+          {% endif %}
+          <a class="menu-item" data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+        </div>
+      </details>
+    </span>
+    <button class="btn btn-small" type="button" id="advisories-show"{% if not job.running %} hidden{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("See the progress") }}</button>
+    <span class="sr-only" id="advisories-running"{% if not job.running %} hidden{% endif %}>{{ _("Checking in the background…") }}</span>
+  </form>

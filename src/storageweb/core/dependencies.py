@@ -151,9 +151,13 @@ class Graph:
         return {r for r in (self.root_of(k) for k in (key, *self._up[key])) if r}
 
     def _tally(self, keys) -> dict:
+        """Cuántas hay en ``keys`` por estado; de las que tienen versión nueva, cuántas ya se pueden poner (``ready``)
+        y cuántas esperan al plazo (``wait``: ``ripe`` de ``advisories.ripeness``, si las filas lo traen)."""
+        keys = list(keys)
         states = [state_of(self.rows[k]) for k in keys]
+        ripe = [str(self.rows[k].get("ripe") or "") for k in keys]
         return {"count": len(states), "new": states.count("new"), "bad": states.count("bad"),
-                "unknown": states.count("unknown")}
+                "unknown": states.count("unknown"), "ready": ripe.count("ready"), "wait": ripe.count("wait")}
 
     def tree(self) -> list[dict]:
         """Las ramas de la vista Árbol: StorageWeb (lo que pide siempre, cada extra, lo de desarrollar), las incluidas
@@ -224,6 +228,10 @@ class Graph:
                       "paths": self.paths(key)["total"],
                       # Sus avisos: qué fallo, su gravedad (y la puntuación si es la calculada) y dónde leerlo
                       "release_url": str(row.get("url") or "") if row.get("state") == "behind" else "",
+                      # Si ya se puede poner (advisories.ripeness): la versión que se pondría y, si la más nueva
+                      # espera al plazo, cuál y qué día estará lista
+                      "ripe": str(row.get("ripe") or ""), "to": str(row.get("to") or ""),
+                      "later": str(row.get("later") or ""), "ready_day": str(row.get("ready_day") or ""),
                       "advisories": [{"id": str(v.get("id") or ""), "url": str(v.get("url") or ""),
                                       "cve": str(v.get("cve") or ""), "cve_url": str(v.get("cve_url") or ""),
                                       "severity": str(v.get("severity") or ""),

@@ -32,12 +32,12 @@ from pathlib import Path
 import functools
 from importlib import metadata
 
-from .. import __version__, versions
+from .. import __version__, changes, versions
 from ..db import connect
 from ..providers import npm, osv, pypi
 from ..providers.osv import RATINGS
 from . import audit
-from ..i18n import N_, _, ngettext, _l
+from ..i18n import N_, _, format_day, ngettext, _l
 from . import diagnostics, maintenance
 from .alerts import alert, source
 from .diagnostics import KINDS
@@ -151,15 +151,16 @@ def required_by() -> dict[str, list[str]]:
 
 
 def latest_version(pin: tuple[str, str], timeout: float = TIMEOUT,
-                   wanted: dict[str, list[tuple[str, str]]] | None = None) -> dict:
-    """La versión más nueva de ``(ecosistema, nombre)`` que se podría instalar aquí (``latest``) y, si la última
-    publicada no lo es, cuál es (``newest``) y por qué (``blocked``). La pregunta el proveedor de su ecosistema;
-    ``wanted``: :func:`constraints` (lo que piden los instalados; en npm no hay)."""
+                   wanted: dict[str, list[tuple[str, str]]] | None = None, min_days: int = 0) -> dict:
+    """La versión más nueva de ``(ecosistema, nombre)`` que se podría instalar aquí (``latest``, publicada en
+    ``latest_at``) y, si la última publicada no lo es, cuál es (``newest``) y por qué (``blocked``); con ``min_days``,
+    si la más nueva es más reciente, la más nueva que ya lleva ese tiempo publicada (``mature``). La pregunta el
+    proveedor de su ecosistema; ``wanted``: :func:`constraints` (lo que piden los instalados; en npm no hay)."""
     ecosystem, name = pin
     source = SOURCES.get(ecosystem)
     if source is None:
         return {"ok": False, "error": "bad_name"}
-    return source.newest(name, (wanted or {}).get(diagnostics.canonical(name), []), timeout)
+    return source.newest(name, (wanted or {}).get(diagnostics.canonical(name), []), timeout, min_days=min_days)
 
 
 # --------------------------------------------------------------------------- vulnerabilidades
@@ -208,18 +209,69 @@ def _grade(detail) -> dict:
             "published": bool(got.get("published")), "summary": str(got.get("summary") or "")}
 
 
-def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
+MAX_BARS = 14      # las rayas de la barra de madurez como mucho: con un plazo más largo, cada una son varios días
+
+
+def ripeness(row: dict, min_days: int, now=None) -> dict:
+    """Si la versión más nueva de una fila ya se puede poner, con el plazo ``min_days`` (el de la comprobación). Se
+    calcula al enseñarla: los días pasan aunque no se compruebe otra vez.
+
+    ``ripe``: ``ready`` (lista para actualizar: la más nueva ya cumple el plazo, o hay una madura más nueva que la
+    instalada, ``mature``), ``wait`` (la más nueva es más reciente y no hay otra) o «» (no hay versión más nueva).
+    ``to``/``to_url``/``days``: la versión que se pondría, su página y cuántos días lleva publicada. Si la más nueva
+    aún espera: ``later`` (cuál, si no es ``to``), ``ready_on`` (el día en que cumple el plazo, ISO; ``ready_day``,
+    para enseñarlo) y ``bars`` (``{"of", "full"}``: la barra de madurez)."""
+    out = {"ripe": "", "to": "", "to_url": "", "days": None, "later": "", "ready_on": "", "ready_day": "",
+           "bars": None}
+    if row.get("state") != "behind" or not row.get("latest"):
+        return out
+    latest, published = str(row["latest"]), str(row.get("latest_at") or "")
+    days = versions.days_since(published, now)
+    if not min_days or days is None or days >= min_days:
+        return {**out, "ripe": "ready", "to": latest, "to_url": str(row.get("url") or ""), "days": days}
+    ready_on = versions.settles_on(published, min_days)
+    of = min(int(min_days), MAX_BARS)
+    per = -(-int(min_days) // of)                                     # días por raya (hacia arriba)
+    waiting = {"ready_on": ready_on, "ready_day": format_day(ready_on) if ready_on else "",
+               "bars": {"of": of, "full": min(of, days // per)}}
+    if row.get("mature"):
+        return {**out, **waiting, "ripe": "ready", "to": str(row["mature"]), "to_url": str(row.get("mature_url") or ""),
+                "days": versions.days_since(str(row.get("mature_at") or ""), now), "later": latest}
+    return {**out, **waiting, "ripe": "wait", "to": latest, "to_url": str(row.get("url") or ""), "days": days}
+
+
+def with_ripeness(result: dict | None, now=None) -> dict | None:
+    """El resultado guardado con :func:`ripeness` en cada fila (con el plazo con el que se comprobó)."""
+    if not result:
+        return result
+    min_days = int(result.get("min_days") or 0)
+    return {**result, "rows": [{**row, **ripeness(row, min_days, now)} for row in result.get("rows") or []]}
+
+
+def _mature(row: dict, got: dict, installed: str) -> dict:
+    """La versión madura que se recomienda en vez de la más nueva (``mature``, ``mature_at``, ``mature_url``), solo si
+    es más nueva que la instalada; si no, vacía."""
+    mature = str(got.get("mature") or "") if got.get("ok") else ""
+    if not mature or (installed and compare(installed, mature) != "behind"):
+        return {"mature": "", "mature_at": "", "mature_url": ""}
+    return {"mature": mature, "mature_at": str(got.get("mature_at") or ""),
+            "mature_url": project_url(row["ecosystem"], row["name"], mature)}
+
+
+def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: int = 0) -> dict:
     """Las dos preguntas para cada fila ``{name, installed, ecosystem, group}``: la versión más nueva y los avisos,
     con su gravedad. Devuelve lo que se guarda y enseña (``at``, ``rows``, totales y si OSV contestó).
 
     ``progress(fase, hechos, total)`` dice por dónde va: ``versions`` (una petición por paquete), ``vulnerabilities``
-    (la consulta a OSV.dev, una) y ``details`` (una por aviso distinto, que solo se sabe cuántos son al final)."""
+    (la consulta a OSV.dev, una) y ``details`` (una por aviso distinto, que solo se sabe cuántos son al final).
+    ``min_days`` (``advisories.min_days``): una versión más reciente se enseña como tal y se recomienda la más nueva
+    que ya lleva ese tiempo publicada (``mature``), si es más nueva que la instalada."""
     report = progress or (lambda phase, done, total: None)
     rows = [r for r in rows if r.get("name") and r.get("ecosystem") in ECOSYSTEMS]
     pins = sorted({(r["ecosystem"], r["name"]) for r in rows})
     report("versions", 0, len(pins))
     wanted = constraints()            # lo que piden los instalados: «más nueva» = la más nueva que se puede instalar
-    latest = _pool(functools.partial(latest_version, wanted=wanted), pins, timeout,
+    latest = _pool(functools.partial(latest_version, wanted=wanted, min_days=min_days), pins, timeout,
                    on_each=lambda n: report("versions", n, len(pins)))
     report("vulnerabilities", 0, 1)
     vulns = vulnerabilities(rows, timeout)
@@ -256,13 +308,17 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None) -> dict:
                          "newest": str(got.get("newest") or "") if got.get("ok") else "",
                          "blocked": got.get("blocked") or [] if got.get("ok") else [],
                          "state": compare(installed, newest) if newest else "unknown",
+                         # Cuándo se publicó la más nueva y, si es más reciente que el plazo, la madura que se
+                         # recomienda (solo si es más nueva que la instalada)
+                         "latest_at": str(got.get("latest_at") or "") if got.get("ok") else "",
+                         **_mature(row, got, installed),
                          "url": project_url(row["ecosystem"], row["name"], newest) if newest else "",
                          "error": "" if got.get("ok") else str(got.get("error") or ""), "vulns": found,
                          # Para ordenar la columna: la peor gravedad pesa más que el número de avisos
                          "risk": worst_rank * 1000 + len(found)})
     # Los vulnerables primero; luego los atrasados; luego por nombre
     out_rows.sort(key=lambda r: (not r["vulns"], r["state"] != "behind", r["name"].lower()))
-    return {"at": now_iso(), "rows": out_rows,
+    return {"at": now_iso(), "rows": out_rows, "min_days": int(min_days or 0),
             "vulns_ok": bool(vulns.get("ok")), "vulns_error": "" if vulns.get("ok") else str(vulns.get("error") or ""),
             "vuln_asked": int(vulns.get("asked") or 0) if vulns.get("ok") else 0, **totals(out_rows)}
 
@@ -283,10 +339,28 @@ def totals(rows: list[dict]) -> dict:
 
 @source("advisories", order=45)
 def _vulnerable_packages(ctx):
-    """Si la última comprobación encontró vulnerabilidades, se dice en el Resumen hasta la siguiente."""
+    """Si la última comprobación encontró vulnerabilidades, se dice en el Resumen hasta la siguiente. Si no, y hay
+    bibliotecas por actualizar (listas, o con una versión nueva que aún espera al plazo), un aviso informativo con punto
+    (naranja) en el menú: algo pendiente en Vulnerabilidades, sin urgencia."""
     last = (ctx.maint_state or {}).get(STATE_KEY) or {}
     total = int(last.get("vuln_total") or 0)
     if not total:
+        rows = (with_ripeness(last) or {}).get("rows") or [] if last else []
+        ready = sum(1 for r in rows if r.get("ripe") == "ready")
+        waiting = [r for r in rows if r.get("ripe") == "wait"]
+        if ready:
+            return [alert("info", "ready_to_update",
+                          ngettext("%(num)s library ready to update", "%(num)s libraries ready to update", ready),
+                          _("Their newer version has been out for the waiting period: it can be updated."),
+                          "vulnerabilities", _("See the libraries"), "advisories", mark=True)]
+        if waiting:
+            soonest = min(waiting, key=lambda r: str(r.get("ready_on") or "9999"))   # la que antes estará lista
+            return [alert("info", "waiting_to_update",
+                          ngettext("%(num)s library with a newer version waiting", "%(num)s libraries with a newer version waiting",
+                                   len(waiting)),
+                          _("Its newer version is still too recent; the next one will be ready on %(day)s.",
+                            day=soonest.get("ready_day") or "—"),
+                          "vulnerabilities", _("See the libraries"), "advisories", mark=True)]
         return []
     when = str(last.get("at") or "")[:10]
     level = "danger" if last.get("worst") in ("high", "critical") else "warn"
@@ -366,10 +440,12 @@ def try_start(by: str, total: int = 0) -> bool:
         return True
 
 
-def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None) -> dict:
+def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None,
+            min_days: int = 0, history_days: int = 0) -> dict:
     """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
     pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
-    (``maintenance.Run``, la tarea de mantenimiento) va contando también."""
+    (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_days``: lo que se guarda del
+    historial (pestaña Estado, ``advisory_history``; 0 = nada)."""
     def progress(phase: str, done: int, total: int) -> None:
         with _JOB_LOCK:
             _JOB.update(phase=phase, done=done, total=total)
@@ -379,7 +455,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
 
     summary: dict = {}
     try:
-        result = check(rows, progress=progress)
+        result = check(rows, progress=progress, min_days=min_days)
         summary = {k: result.get(k, 0) for k in ("vuln_total", "vuln_packages", "behind", "unknown", "vulns_ok",
                                                  "vulns_error", "checked")}
         # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
@@ -388,6 +464,9 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
         conn = connect(database)
         try:
             maintenance.put_state(conn, STATE_KEY, result)
+            from . import advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
+            advisory_history.record(conn, result, history_days)
+            changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
             audit.log(conn, "dependencies_checked", username=username, ip=ip,
                       detail=f"packages={result['checked']} vulnerable={result['vuln_packages']} "
                              f"advisories={result['vuln_total']} behind={result['behind']}"
@@ -415,7 +494,9 @@ def _periodic_check(conn, cfg: dict, run) -> None:
     if not try_start(run.by, len(rows)):
         run.note(N_("A check was already running (from Security → Vulnerabilities): this one was skipped."))
         return
-    summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run)
+    summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run,
+                      min_days=int((cfg.get("advisories") or {}).get("min_days") or 0),
+                      history_days=int((cfg.get("advisories") or {}).get("history_days") or 0))
     if not summary.get("vulns_ok"):
         run.error = str(summary.get("vulns_error") or "failed")[:200]
         return

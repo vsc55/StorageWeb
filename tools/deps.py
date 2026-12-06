@@ -24,8 +24,10 @@ Uso (con el Python del .venv; las tareas de VS Code lo hacen):
     python tools/deps.py check        # los .txt cubren pyproject.toml y todo lleva hash (sin red)
 
 ``update`` y ``outdated`` preguntan a PyPI (solo nombres y versiones de paquetes públicos). ``update`` no acepta
-versiones publicadas hace menos de ``--min-days`` días (7 de serie): una versión maliciosa suele detectarse y
-retirarse en los primeros días.
+versiones publicadas hace menos de ``--min-days`` días (7 de serie, el mismo plazo que ``tools/vendor.py`` y la página
+Vulnerabilidades): una versión maliciosa suele detectarse y retirarse en los primeros días. ``review`` enseña la
+última aunque sea más reciente (marcada) y, entonces, recomienda la más nueva que ya cumple el plazo: es la que se
+fija al elegirla, salvo que se pida la última con ``+`` (``3+``).
 """
 from __future__ import annotations
 
@@ -469,27 +471,34 @@ def released_days(name: str, version: str) -> int | None:
     return (dt.datetime.now(dt.timezone.utc) - first).days
 
 
-def chosen(answer: str, rows: list[dict]) -> list[int] | None:
-    """Los números elegidos (desde 1): «r» las recomendadas, «t» todas, «n» ninguna o «1,3,5-7»; ``None`` si no se
-    entiende."""
+def chosen(answer: str, rows: list[dict]) -> list[tuple[int, bool]] | None:
+    """Los números elegidos (desde 1) con ``True`` si se pide la última aunque sea reciente («3+»): «r» las
+    recomendadas, «t» todas, «n» ninguna o «1,3+,5-7»; ``None`` si no se entiende. Sin «+», cada una en su versión
+    recomendada si la tiene (la más nueva que cumple el plazo), si no la última."""
     answer = answer.strip().lower()
     count = len(rows)
     if answer in ("r", "recomendadas"):
-        return [i for i, row in enumerate(rows, 1) if row["recommended"]]
+        return [(i, False) for i, row in enumerate(rows, 1) if row["recommended"]]
     if answer in ("t", "todas", "todos", "a", "all"):
-        return list(range(1, count + 1))
+        return [(i, False) for i in range(1, count + 1)]
     if answer in ("", "n", "ninguna", "ninguno", "none"):
         return []
-    picked: set[int] = set()
+    picked: dict[int, bool] = {}
     for part in answer.replace(" ", "").split(","):
-        if re.fullmatch(r"\d+", part):
-            picked.add(int(part))
-        elif re.fullmatch(r"\d+-\d+", part):
-            a, b = map(int, part.split("-"))
-            picked.update(range(min(a, b), max(a, b) + 1))
+        if m := re.fullmatch(r"(\d+)(\+?)", part):
+            picked[int(m[1])] = picked.get(int(m[1]), False) or bool(m[2])
+        elif m := re.fullmatch(r"(\d+)-(\d+)(\+?)", part):
+            a, b = int(m[1]), int(m[2])
+            for n in range(min(a, b), max(a, b) + 1):
+                picked[n] = picked.get(n, False) or bool(m[3])
         else:
             return None
-    return sorted(picked) if picked and all(1 <= n <= count for n in picked) else None
+    return sorted(picked.items()) if picked and all(1 <= n <= count for n in picked) else None
+
+
+def target_of(row: dict, newest: bool) -> str:
+    """La versión que se fija para una fila elegida: la recomendada (``mature``) salvo que se pida la última."""
+    return row["new"] if newest or not row.get("mature") else row["mature"]
 
 
 def ask(prompt: str, default: str = "") -> str:
@@ -500,29 +509,38 @@ def ask(prompt: str, default: str = "") -> str:
 
 
 def python_rows(proj: dict, current: dict[str, str], min_days: int) -> tuple[list[dict], list[str], dict]:
-    """Lo de Python que se puede actualizar (la versión más nueva compatible con todo lo demás, sin plazo: el plazo
-    solo dice si es recomendada) y lo que tiene una versión aún más nueva que no se puede usar, con el motivo."""
+    """Lo de Python que se puede actualizar: la versión más nueva compatible con todo lo demás (``new``, sin plazo) y,
+    si lleva menos de ``min_days`` días publicada, la que se recomienda (``mature``: la de lo que se resuelve con ese
+    plazo, si es más nueva que la fijada); y lo que tiene una versión aún más nueva que no se puede usar, con el
+    motivo; y ``{paquete: versión}`` de cada fila según lo recomendado (la que se fijaría sin «+»)."""
     direct = {canonicalize_name(Requirement(r).name) for r in targets(proj)["dev"]}
-    latest, _files = resolve_all(proj, 0)
+    newest, _files = resolve_all(proj, 0)
     rows = []
     for name in sorted(current):
-        new = latest.get(name, {}).get("version")
+        new = newest.get(name, {}).get("version")
         if new and Version(new) > Version(current[name]):
             days = released_days(name, new)
             rows.append({"kind": "python", "name": name, "current": current[name], "new": new, "days": days,
                          "recommended": days is not None and days >= min_days,
                          "note": "directa" if name in direct else "dependencia de otro paquete"})
+    if min_days and any(not r["recommended"] for r in rows):
+        settled, _files = resolve_all(proj, min_days)
+        for row in rows:
+            ok = settled.get(row["name"], {}).get("version")
+            if not row["recommended"] and ok and Version(row["current"]) < Version(ok) < Version(row["new"]):
+                row.update(mature=ok, mature_days=released_days(row["name"], ok), recommended=True)
     proposed = {r["name"]: r["new"] for r in rows}
-    blocked = [f"{name} {cur} → {newest}: " + ("; ".join(why) or "la impide otra versión fijada")
-               for name, cur, newest, _days, why in newer(proj, current) if proposed.get(name) != newest]
-    return rows, blocked, latest
+    blocked = [f"{name} {cur} → {last}: " + ("; ".join(why) or "la impide otra versión fijada")
+               for name, cur, last, _days, why in newer(proj, current) if proposed.get(name) != last]
+    return rows, blocked, {r["name"]: target_of(r, False) for r in rows}
 
 
 def js_rows(min_days: int) -> list[dict]:
-    """Las bibliotecas JavaScript copiadas (tools/vendor.py) con versión nueva o avisos de seguridad."""
+    """Las bibliotecas JavaScript copiadas (tools/vendor.py) con versión nueva o avisos de seguridad; si la última
+    lleva menos de ``min_days`` días, ``mature`` es la más nueva que ya los lleva."""
     import vendor  # noqa: PLC0415 (tools/vendor.py, junto a este)
     rows = []
-    for item in vendor.available():
+    for item in vendor.available(min_days=min_days):
         warn = "; ".join(f"aviso de seguridad ({a['severity']}) en la {item['current']}: {a['title']}"
                          for a in item["advisories"])
         if not item["latest"]:
@@ -530,10 +548,17 @@ def js_rows(min_days: int) -> list[dict]:
                 print(f"  ⚠ {item['name']} {item['current']}: {warn} (sin versión nueva todavía)")
             continue
         days = item["days"]
-        rows.append({"kind": "js", "name": item["name"], "current": item["current"], "new": item["latest"],
-                     "days": days, "recommended": bool(warn) or (days is not None and days >= min_days),
-                     "note": warn or "biblioteca JavaScript (static/vendor/)", "item": item})
+        row = {"kind": "js", "name": item["name"], "current": item["current"], "new": item["latest"],
+               "days": days, "recommended": bool(warn) or (days is not None and days >= min_days),
+               "note": warn or "biblioteca JavaScript (static/vendor/)", "item": item}
+        if item.get("mature"):
+            row.update(mature=item["mature"]["version"], mature_days=item["mature"]["days"], recommended=True)
+        rows.append(row)
     return rows
+
+
+def _age(days: int | None) -> str:
+    return "sin fecha" if days is None else ("hoy" if days == 0 else f"hace {days} día" + ("s" if days != 1 else ""))
 
 
 def cmd_review(args) -> int:
@@ -544,7 +569,8 @@ def cmd_review(args) -> int:
     proj = project()
     current = {n: v for n, (v, _m, _h) in read("dev").items()}
     print("Buscando versiones nuevas (PyPI y el registro de npm)…", flush=True)
-    py_rows, blocked, latest = python_rows(proj, current, args.min_days)
+    args.min_days = max(0, args.min_days)
+    py_rows, blocked, _targets = python_rows(proj, current, args.min_days)
     rows = py_rows + js_rows(args.min_days)
     if blocked:
         print("\nCon una versión más nueva que no se puede usar (no se puede elegir):")
@@ -560,13 +586,20 @@ def cmd_review(args) -> int:
             section = row["kind"]
             print("\nPython (requirements/*.txt):" if section == "python"
                   else "\nJavaScript (static/vendor/, tools/vendor.py):")
-        age = f"hace {row['days']} días" if row["days"] is not None else "sin fecha"
-        flag = "" if row["recommended"] else f"  ⚠ reciente (menos de {args.min_days} días)"
-        print(f"  {i:>3}. {row['name']:<{width}}  {row['current']} → {row['new']}  ({age}; {row['note']}){flag}")
+        recent = row["days"] is None or row["days"] < args.min_days
+        if row.get("mature"):
+            print(f"  {i:>3}. {row['name']:<{width}}  {row['current']} → {row['mature']}  "
+                  f"({_age(row['mature_days'])}; {row['note']})")
+            print(f"       {'':<{width}}  la última, {row['new']}, es de {_age(row['days'])}: "
+                  f"⚠ reciente (menos de {args.min_days} días; «{i}+» para elegirla)")
+        else:
+            flag = f"  ⚠ reciente (menos de {args.min_days} días)" if recent and args.min_days else ""
+            print(f"  {i:>3}. {row['name']:<{width}}  {row['current']} → {row['new']}  "
+                  f"({_age(row['days'])}; {row['note']}){flag}")
     answer = args.only
     while answer is None:
         raw = ask(f"\n¿Cuáles actualizar? r = las recomendadas (publicadas hace {args.min_days} días o más), "
-                  "t = todas, n = ninguna, o números (p. ej. 1,3,5-7): ", "n")
+                  "t = todas, n = ninguna, o números (p. ej. 1,3,5-7; «3+» = la última aunque sea reciente): ", "n")
         if chosen(raw, rows) is None:
             print("No lo entiendo: escribe r, t, n o números de la lista separados por comas.")
             continue
@@ -577,18 +610,30 @@ def cmd_review(args) -> int:
     if not picked:
         print("No se cambia nada.")
         return 0
-    py_names = {rows[i - 1]["name"] for i in picked if rows[i - 1]["kind"] == "python"}
-    js_items = [rows[i - 1]["item"] for i in picked if rows[i - 1]["kind"] == "js"]
+    py_rows_of = {r["name"]: r for r in rows if r["kind"] == "python"}
+    wanted = {n: target_of(r, False) for n, r in py_rows_of.items()}       # lo que se fijaría a cada una
+    py_names: set[str] = set()
+    js_picks = []
+    for i, last in picked:
+        row = rows[i - 1]
+        if row["kind"] == "python":
+            py_names.add(row["name"])
+            wanted[row["name"]] = target_of(row, last)
+        else:
+            js_picks.append((row, last))
     changed_python = False
     if py_names:
-        changed_python = update_python(proj, current, latest, py_names, rows, interactive=args.only is None)
+        changed_python = update_python(proj, current, wanted, py_names, rows, interactive=args.only is None)
         if changed_python is None:
             return 1
     if js_items:
         import vendor  # noqa: PLC0415
         print("\nBibliotecas JavaScript:")
-        for item in js_items:
-            for line in vendor.update(item["name"], item["latest"], item["tarball"], item["integrity"]):
+        for row, last in js_picks:
+            item = row["item"]
+            use = item if last or not item.get("mature") else item["mature"]
+            version = item["latest"] if use is item else use["version"]
+            for line in vendor.update(item["name"], version, use["tarball"], use["integrity"]):
                 print("  " + line)
     print("\nRevisa el CHANGELOG de lo actualizado, pasa los tests y haz commit de requirements/, "
           "static/vendor/ y tools/vendor.py.")
@@ -598,15 +643,15 @@ def cmd_review(args) -> int:
     return cmd_sync(args)
 
 
-def companions(current: dict[str, str], latest: dict, names: set[str]) -> set[str]:
-    """Lo que hay que actualizar también para fijar ``names`` en su versión nueva: lo que esas versiones piden y lo
+def companions(current: dict[str, str], wanted: dict[str, str], names: set[str]) -> set[str]:
+    """Lo que hay que actualizar también para fijar ``names`` en su versión elegida (``wanted``, la de cada fila): lo que esas versiones piden y lo
     fijado no cumple, y lo fijado que pide la versión vieja de alguna (p. ej. boto3 exige su botocore); en cadena."""
     extra: set[str] = set()
     frontier = set(names)
     while frontier:
         found: set[str] = set()
         for name in frontier:
-            for raw in requires_of(name, latest[name]["version"]):
+            for raw in requires_of(name, wanted[name]):
                 req = Requirement(raw)
                 dep = canonicalize_name(req.name)
                 if (dep in current and dep not in names | extra and applies(req)
@@ -618,27 +663,27 @@ def companions(current: dict[str, str], latest: dict, names: set[str]) -> set[st
                 for raw in requires_of(other, version):
                     req = Requirement(raw)
                     if (canonicalize_name(req.name) == name and applies(req)
-                            and not req.specifier.contains(latest[name]["version"], prereleases=True)):
+                            and not req.specifier.contains(wanted[name], prereleases=True)):
                         found.add(other)
-        found = {n for n in found if n in latest and latest[n]["version"] != current[n]}
+        found = {n for n in found if n in wanted and wanted[n] != current[n]}
         extra |= found
         frontier = found
     return extra
 
 
-def update_python(proj: dict, current: dict[str, str], latest: dict, names: set[str], rows: list[dict],
+def update_python(proj: dict, current: dict[str, str], wanted: dict[str, str], names: set[str], rows: list[dict],
                   interactive: bool) -> bool | None:
-    """Fija las versiones nuevas de ``names`` (lo demás, en la que tenía). Si alguna pide cambiar también otras,
+    """Fija ``names`` en su versión elegida (``wanted``; lo demás, en la que tenía). Si alguna pide cambiar también otras,
     se dice cuáles y (preguntando) se añaden. ``True`` si cambió algo, ``None`` si no se pudo."""
     def attempt(chosen_names: set[str]):
         keep = {n: v for n, v in current.items() if n not in chosen_names}
-        keep.update({n: latest[n]["version"] for n in chosen_names})
+        keep.update({n: wanted[n] for n in chosen_names})
         return resolve_all(proj, 0, keep)
 
     try:
         found, files = attempt(names)
     except SystemExit:
-        others = companions(current, latest, names)
+        others = companions(current, wanted, names)
         if not others:
             print("\nNo se puede fijar eso con lo demás (no se ha cambiado nada de Python).")
             return None
@@ -646,7 +691,7 @@ def update_python(proj: dict, current: dict[str, str], latest: dict, names: set[
         print("\nPara eso hay que actualizar también:")
         for n in sorted(others):
             where = f" (nº {numbers[n]})" if n in numbers else ""
-            print(f"  {n}: {current[n]} → {latest[n]['version']}{where}")
+            print(f"  {n}: {current[n]} → {wanted[n]}{where}")
         if not interactive or ask("¿Añadirlos? s/n: ").strip().lower() not in ("s", "si", "sí", "y", "yes"):
             print("No se ha cambiado nada de Python.")
             return None
@@ -708,8 +753,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--target", choices=("dev", "app", "build"), default="dev")
     p.set_defaults(fn=cmd_sync)
     p = sub.add_parser("review", help="lista lo nuevo, pregunta cuáles actualizar y fija solo esas")
-    p.add_argument("--min-days", type=int, default=7, help="no proponer versiones más recientes (días; 0 = todas)")
-    p.add_argument("--only", help="sin preguntar: t, n o números de la lista (1,3,5-7)")
+    p.add_argument("--min-days", type=int, default=7,
+                   help="las publicadas hace menos días se marcan y se recomienda la anterior que ya los lleva "
+                        "(de serie 7; 0 = sin plazo)")
+    p.add_argument("--only", help="sin preguntar: r, t, n o números de la lista (1,3+,5-7)")
     p.add_argument("--no-sync", action="store_true", help="solo rehacer los .txt")
     p.set_defaults(fn=cmd_review)
     p = sub.add_parser("update", help="lo último que permiten los rangos: rehace los .txt y sync")

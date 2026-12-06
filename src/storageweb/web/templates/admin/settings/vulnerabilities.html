@@ -1,7 +1,70 @@
 {% extends "admin/settings/_layout.html" %}
 {% block section %}
-{# Seguridad → Vulnerabilidades: la comprobación de las bibliotecas (botón, barra de progreso y resultado:
-   _advisories.html, admin/advisories.js). Cada cuánto se hace sola, bajo el botón (Sistema → Mantenimiento → Programación) #}
-{% include "admin/settings/_advisories.html" %}
+{# Seguridad → Vulnerabilidades: la banda con el estado y «Comprobar ahora», fija arriba (_advisories_band.html, con su
+   barra de progreso en admin/advisories.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
+   core/advisory_history), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% set adv = advisories %}
+{% set ready = (adv.rows|selectattr('ripe', 'equalto', 'ready')|list|length) if adv else 0 %}
+{% set waiting = (adv.rows|selectattr('ripe', 'equalto', 'wait')|list|length) if adv else 0 %}
+{% set vulnerable = (adv.rows|selectattr('vulns')|list|length) if adv else 0 %}
+{# El punto de la pestaña Bibliotecas, como en las demás páginas (sin texto: el texto, para el lector de pantalla y al
+   pasar el ratón): rojo con vulnerabilidades, naranja con algo por actualizar (listo o esperando al plazo) #}
+{% set lib_state = 'err' if vulnerable else ('warn' if ready or waiting else '') %}
+{% set lib_text = ngettext('%(num)s library with vulnerabilities', '%(num)s libraries with vulnerabilities', vulnerable) if vulnerable
+   else (ngettext('%(num)s ready to update', '%(num)s ready to update', ready) if ready
+   else (ngettext('%(num)s waiting', '%(num)s waiting', waiting) if waiting else '')) %}
+{% include "_live.html" %}{# un resultado nuevo (el botón o la tarea programada): la página se pone al día sola #}
+<div class="adv-head">{% include "admin/settings/_advisories_band.html" %}</div>
+<div class="js-tabs adv-tabs">
+  <fieldset class="tab-panel">
+    <legend>{{ _("Status") }}</legend>
+    {% include "admin/settings/_advisories_status.html" %}
+  </fieldset>
+  <fieldset class="tab-panel" data-tab-default{% if lib_state %} data-tab-state="{{ lib_state }}" data-tab-state-text="{{ lib_text }}"{% endif %}>
+    <legend>{{ _("Libraries") }}</legend>
+    {% include "admin/settings/_advisories.html" %}
+  </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Settings") }}</legend>
+    <div class="adv-settings">
+      {{ form_start() }}
+      <section class="card" aria-labelledby="adv-new-title">
+        <h3 class="card-title" id="adv-new-title">{{ _("New versions") }}</h3>
+        {# El plazo de las versiones recomendadas (advisories.min_days): el mismo que tools/deps.py y tools/vendor.py #}
+        <label class="{{ err_class('advisories.min_days') }}"><span class="label-row">{{ _("Recommend versions published at least (days)") }} {{ origin('advisories.min_days') }}</span>
+          <input{{ lock('advisories.min_days') }} type="number" name="advisories_min_days" value="{{ cfg.advisories.min_days }}" min="0" max="365">
+          <small class="muted">{{ _("A newer one published more recently goes to «Waiting», with the day it will be ready, and the newest one that already meets it is the one to update to: a malicious release is usually found and withdrawn in its first days. 0 = any. It applies from the next check.") }}</small>
+          {{ field_error('advisories.min_days') }}</label>
+      </section>
+      <section class="card section-gap" aria-labelledby="adv-history-title">
+        <h3 class="card-title" id="adv-history-title">{{ _("History") }}</h3>
+        <label class="{{ err_class('advisories.history_days') }}"><span class="label-row">{{ _("Keep the history of checks (days)") }} {{ origin('advisories.history_days') }}</span>
+          <input{{ lock('advisories.history_days') }} type="number" name="advisories_history_days" value="{{ cfg.advisories.history_days }}" min="0" max="3650">
+          <small class="muted">{{ _("What the Status tab draws: for each check, its figures and which libraries were installed in which version, ready, waiting or with vulnerabilities (a few KB). 0 = no history (the one there is is deleted).") }}</small>
+          {{ field_error('advisories.history_days') }}</label>
+      </section>
+      {{ save_bar() }}
+      </form>
+      <div class="adv-settings-side">
+        <section class="card" aria-labelledby="adv-auto-title">
+          <h3 class="card-title" id="adv-auto-title">{{ _("Automatic check") }}</h3>
+          <p>{% if advisories_auto %}{{ _("Checks by itself: %(when)s", when=advisories_auto) }} · {{ _("Next: %(when)s", when=advisories_next) }}{% else %}{{ _("Only with the button: it does not check by itself") }}{% endif %}</p>
+          <p class="muted small">{{ _("It is a maintenance task: it is scheduled there, with the others.") }}</p>
+          <a data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#f-schedule-dependency_check">{{ _("Change the schedule…") }}</a>
+        </section>
+        <section class="card section-gap" aria-labelledby="adv-notify-title">
+          <h3 class="card-title" id="adv-notify-title">{{ _("Warnings") }}</h3>
+          <p>{{ _("A new vulnerability shows in the Overview and in the Security status.") }}</p>
+          <a href="{{ url_for('settings.section', name='notifications') }}">{{ _("Choose who gets a notification…") }}</a>
+        </section>
+        <section class="card section-gap" aria-labelledby="adv-net-title">
+          <h3 class="card-title" id="adv-net-title">{{ _("What goes out to the internet") }}</h3>
+          <p class="muted small">{{ _("Asks the public databases about every installed library (Python and JavaScript): the vulnerability database OSV.dev (CVE, GitHub advisories) and PyPI and npm for the newest version. It goes out to the internet (pypi.org, registry.npmjs.org, api.osv.dev, through the system proxy if there is one), so it is only done when you press the button; nothing about this server is sent except the names and versions of the libraries.") }}</p>
+        </section>
+      </div>
+    </div>
+  </fieldset>
+</div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/advisories.js') }}"></script>{% endblock %}

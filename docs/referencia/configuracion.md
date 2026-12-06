@@ -140,6 +140,13 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `permissions.user.quarantine` | booleano | `false` | Sí | `STORAGEWEB_PERMISSIONS__USER__QUARANTINE` | Descargar lo que *Seguridad → Integridad* tiene **en cuarentena**, para analizarlo. Solo cuenta para administradores, y un administrador no lo tiene por serlo: se le da con un rol que lo lleve (el de serie *Analista de cuarentena*) en uno de sus grupos. En el rol `user` no sirve de nada. |
 | `permissions.default_role` | texto | `"none"` | Sí | `STORAGEWEB_PERMISSIONS__DEFAULT_ROLE` | El rol de las **cuentas nuevas**: las que se dan de alta desde la web o con `storageweb-admin user-add` sin `--role`, las importadas y las que crea un método de inicio de sesión al entrar si el suyo (Entra ID: *Rol de los usuarios nuevos*) está vacío. `user`, `admin` o la clave de un rol propio (*Acceso → Roles*). Las cuentas que ya existen no cambian. |
 
+## advisories
+
+| Clave | Tipo | Por defecto | Web | Variable | Descripción |
+|---|---|---|---|---|---|
+| `advisories.min_days` | entero | `7` | Sí | `STORAGEWEB_ADVISORIES__MIN_DAYS` | Cuántos días (de 0 a 365) tiene que llevar publicada una versión para recomendarla. En *Vulnerabilidades*, una versión nueva más reciente va a *Esperando*, con su barra de madurez y el día en que estará lista; si entre la instalada y ella hay otra que ya los cumple, va a *Listas para actualizar* con esa. Una versión maliciosa suele detectarse y retirarse en los primeros días. 0 = cualquiera. Se aplica desde la siguiente comprobación. Es el mismo plazo que usan `tools/deps.py` y `tools/vendor.py` (`--min-days`). |
+| `advisories.history_days` | entero | `365` | Sí | `STORAGEWEB_ADVISORIES__HISTORY_DAYS` | Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades (unos pocos KB). 0 = sin historial (se borra el que hubiera). |
+
 ## integrity
 
 | Clave | Tipo | Por defecto | Web | Variable | Descripción |

@@ -8,15 +8,19 @@ red (lo hacen los tests y la CI), así que un cambio a mano en ``static/vendor/`
     python tools/vendor.py              # descarga y extrae lo que falte o no coincida
     python tools/vendor.py --check      # solo comprueba (sin red)
     python tools/vendor.py --outdated   # ¿versión nueva o avisos de seguridad? (registro de npm; sale con 3 si hay)
+    python tools/vendor.py --outdated --min-days 14   # otro plazo (0 = cualquiera)
 
 ``--outdated`` lo ejecuta cada semana la CI (``.github/workflows/vendor.yml``), que abre o actualiza un aviso en
-GitHub: una versión estable más nueva con al menos :data:`MIN_AGE_DAYS` días (lo que se publica hoy espera, por si
-lo retiran o trae un fallo) y los avisos de seguridad que afectan a la versión fijada (de la API de avisos del
-registro de npm), que se señalan aunque no haya versión nueva. Imprime lo que hay que poner para actualizar.
+GitHub: la versión estable más nueva que ya lleva al menos ``--min-days`` días publicada (:data:`MIN_AGE_DAYS`, 7, el
+mismo plazo que ``tools/deps.py`` y la página Vulnerabilidades: una versión maliciosa suele descubrirse y retirarse en
+sus primeros días). Si la última es más reciente, se propone la anterior que ya cumple el plazo (y se menciona la
+última) y, si ninguna lo cumple, se espera. También los avisos de seguridad que afectan a la versión fijada (de la API
+de avisos del registro de npm), que se señalan aunque no haya versión nueva. Imprime lo que hay que poner para
+actualizar.
 
 Para actualizar una biblioteca: cambia ``version``, ``tarball`` e ``integrity`` (``https://registry.npmjs.org/
 <paquete>/<versión>`` → ``dist``), vacía ``sha256``, ejecútalo, copia las huellas que imprime y revisa el
-CHANGELOG de la biblioteca. Mejor una versión con al menos dos semanas.
+CHANGELOG de la biblioteca. Mejor una versión con al menos una semana publicada.
 """
 from __future__ import annotations
 
@@ -39,7 +43,7 @@ VENDOR = ROOT / "src" / "storageweb" / "web" / "static" / "vendor"
 # ajuste que lo usa y la huella de cada fichero. Lo escribe este programa y --check lo compara
 MANIFEST = VENDOR / "vendor.json"
 REGISTRY = "https://registry.npmjs.org"
-MIN_AGE_DAYS = 14
+MIN_AGE_DAYS = 7    # días que debe llevar publicada una versión para proponerla (el mismo plazo que deps.py)
 OUTDATED = 3       # código de salida de --outdated cuando hay algo que mirar
 
 PACKAGES = {
@@ -160,50 +164,90 @@ def _version_key(version: str) -> tuple:
     return tuple(int(part) if part.isdigit() else 0 for part in version.split("-")[0].split("."))
 
 
-def outdated(get_json: Callable = _http_json, now: datetime | None = None) -> list[dict]:
-    """Lo que hay que mirar de cada biblioteca: ``{name, current, latest, published, tarball, integrity,
-    advisories}`` si hay una versión estable más nueva con al menos MIN_AGE_DAYS días o avisos de seguridad que
-    afectan a la fijada."""
+def _when(published: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(published.replace("Z", "+00:00")) if published else None
+    except ValueError:
+        return None
+
+
+def _advisories(get_json: Callable, package: str, version: str) -> list[dict]:
+    report = get_json(f"{REGISTRY}/-/npm/v1/security/advisories/bulk", {package: [version]}) or {}
+    return [{"title": a.get("title", ""), "severity": a.get("severity", ""), "url": a.get("url", ""),
+             "vulnerable": a.get("vulnerable_versions", "")} for a in report.get(package, [])]
+
+
+def versions_of(doc: dict, current: str, now: datetime) -> tuple[dict, list[dict]]:
+    """Del documento del registro: la última (``dist-tags.latest``) y las estables más nuevas que ``current`` hasta
+    ella (sin previas ni desaconsejadas), de la más nueva a la más vieja; cada una ``{version, published, days,
+    tarball, integrity}``."""
+    every = doc.get("versions") or {}
+    times = doc.get("time") or {}
+    latest = (doc.get("dist-tags") or {}).get("latest", current)
+
+    def info(version: str) -> dict:
+        when = _when(str(times.get(version) or ""))
+        dist = (every.get(version) or {}).get("dist") or {}
+        return {"version": version, "published": str(times.get(version) or ""),
+                "days": (now - when).days if when else None,
+                "tarball": dist.get("tarball", ""), "integrity": dist.get("integrity", "")}
+
+    top, base = _version_key(latest), _version_key(current)
+    found = [info(v) for v, manifest in every.items()
+             if "-" not in v and base < _version_key(v) <= top
+             and not (isinstance(manifest, dict) and manifest.get("deprecated"))]
+    if _version_key(latest) > base and all(f["version"] != latest for f in found):
+        found.append(info(latest))
+    found.sort(key=lambda f: _version_key(f["version"]), reverse=True)
+    return info(latest), found
+
+
+def _settled(found: list[dict], min_days: int) -> dict | None:
+    """La más nueva de ``found`` que ya lleva ``min_days`` días publicada (sin fecha no cuenta, salvo con 0)."""
+    return next((f for f in found if not min_days or (f["days"] is not None and f["days"] >= min_days)), None)
+
+
+def outdated(get_json: Callable = _http_json, now: datetime | None = None,
+             min_days: int = MIN_AGE_DAYS) -> list[dict]:
+    """Lo que hay que mirar de cada biblioteca: ``{name, current, latest, published, tarball, integrity, newest,
+    newest_published, advisories}``. ``latest`` = la versión estable más nueva que la fijada con al menos ``min_days``
+    días publicada (vacía si no hay); ``newest`` = la última, si es otra (más reciente: aún espera). Solo las que
+    tienen una versión que proponer o avisos de seguridad que afectan a la fijada."""
     now = now or datetime.now(timezone.utc)
     found = []
     for name, pkg in PACKAGES.items():
         package = pkg.get("registry", name)       # el nombre en el registro (con ámbito: @x/y)
-        doc = get_json(f"{REGISTRY}/{package.replace('/', '%2F')}")
-        latest = doc.get("dist-tags", {}).get("latest", pkg["version"])
-        published = doc.get("time", {}).get(latest, "")
-        when = datetime.fromisoformat(published.replace("Z", "+00:00")) if published else now
-        newer = (_version_key(latest) > _version_key(pkg["version"])
-                 and now - when >= timedelta(days=MIN_AGE_DAYS))
-        report = get_json(f"{REGISTRY}/-/npm/v1/security/advisories/bulk", {package: [pkg["version"]]}) or {}
-        advisories = [{"title": a.get("title", ""), "severity": a.get("severity", ""), "url": a.get("url", ""),
-                       "vulnerable": a.get("vulnerable_versions", "")} for a in report.get(package, [])]
-        if newer or advisories:
-            dist = doc.get("versions", {}).get(latest, {}).get("dist", {}) if newer else {}
-            found.append({"name": name, "current": pkg["version"], "latest": latest if newer else "",
-                          "published": published if newer else "", "tarball": dist.get("tarball", ""),
-                          "integrity": dist.get("integrity", ""), "advisories": advisories})
+        last, candidates = versions_of(get_json(f"{REGISTRY}/{package.replace('/', '%2F')}"), pkg["version"], now)
+        pick = _settled(candidates, min_days)
+        advisories = _advisories(get_json, package, pkg["version"])
+        if pick or advisories:
+            pick = pick or {}
+            later = candidates and candidates[0]["version"] != pick.get("version")
+            found.append({"name": name, "current": pkg["version"], "latest": pick.get("version", ""),
+                          "published": pick.get("published", ""), "tarball": pick.get("tarball", ""),
+                          "integrity": pick.get("integrity", ""), "advisories": advisories,
+                          "newest": last["version"] if later else "",
+                          "newest_published": last["published"] if later else ""})
     return found
 
 
-def available(get_json: Callable = _http_json, now: datetime | None = None) -> list[dict]:
-    """Cada biblioteca con su última versión estable, sin plazo mínimo (lo decide quien actualiza):
-    ``{name, current, latest, days, tarball, integrity, advisories}``; ``latest`` vacío si no hay una más nueva."""
+def available(get_json: Callable = _http_json, now: datetime | None = None, min_days: int = MIN_AGE_DAYS) -> list[dict]:
+    """Cada biblioteca con su última versión estable, aunque sea reciente (lo decide quien actualiza):
+    ``{name, current, latest, days, tarball, integrity, advisories, mature}``; ``latest`` vacío si no hay una más
+    nueva. Si la última lleva menos de ``min_days`` días, ``mature`` es la más nueva que ya los lleva (``{version,
+    days, tarball, integrity}``, o ``None`` si ninguna)."""
     now = now or datetime.now(timezone.utc)
     found = []
     for name, pkg in PACKAGES.items():
         package = pkg.get("registry", name)
-        doc = get_json(f"{REGISTRY}/{package.replace('/', '%2F')}")
-        latest = doc.get("dist-tags", {}).get("latest", pkg["version"])
-        published = doc.get("time", {}).get(latest, "")
-        days = (now - datetime.fromisoformat(published.replace("Z", "+00:00"))).days if published else None
-        report = get_json(f"{REGISTRY}/-/npm/v1/security/advisories/bulk", {package: [pkg["version"]]}) or {}
-        advisories = [{"title": a.get("title", ""), "severity": a.get("severity", ""), "url": a.get("url", ""),
-                       "vulnerable": a.get("vulnerable_versions", "")} for a in report.get(package, [])]
-        newer = _version_key(latest) > _version_key(pkg["version"])
-        dist = doc.get("versions", {}).get(latest, {}).get("dist", {}) if newer else {}
-        found.append({"name": name, "current": pkg["version"], "latest": latest if newer else "", "days": days,
-                      "tarball": dist.get("tarball", ""), "integrity": dist.get("integrity", ""),
-                      "advisories": advisories})
+        last, candidates = versions_of(get_json(f"{REGISTRY}/{package.replace('/', '%2F')}"), pkg["version"], now)
+        newest = candidates[0] if candidates else {}
+        settled = _settled(candidates, min_days)
+        mature = settled if newest and settled and settled["version"] != newest["version"] else None
+        found.append({"name": name, "current": pkg["version"], "latest": newest.get("version", ""),
+                      "days": newest.get("days", last["days"]), "tarball": newest.get("tarball", ""),
+                      "integrity": newest.get("integrity", ""), "mature": mature,
+                      "advisories": _advisories(get_json, package, pkg["version"])})
     return found
 
 
@@ -275,6 +319,9 @@ def report(found: list[dict]) -> str:
         for adv in item["advisories"]:
             lines.append(f"- **Aviso de seguridad ({adv['severity']})**: [{adv['title']}]({adv['url']}) "
                          f"— afecta a `{adv['vulnerable']}`")
+        if item.get("newest"):
+            lines.append(f"- La última, **{item['newest']}** (publicada {item['newest_published'][:10]}), es aún "
+                         "demasiado reciente: se espera a que lleve unos días publicada.")
         if item["latest"]:
             lines.append(f"- Versión nueva: **{item['latest']}** (publicada {item['published'][:10]}). En "
                          "`tools/vendor.py`, pon:")
@@ -294,9 +341,12 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="solo comprobar las huellas, sin red")
     parser.add_argument("--outdated", action="store_true",
                         help="buscar versiones nuevas y avisos de seguridad en el registro de npm")
+    parser.add_argument("--min-days", type=int, default=MIN_AGE_DAYS,
+                        help=f"con --outdated: proponer solo versiones publicadas hace al menos estos días "
+                             f"(de serie {MIN_AGE_DAYS}; 0 = cualquiera)")
     args = parser.parse_args()
     if args.outdated:
-        found = outdated()
+        found = outdated(min_days=max(0, args.min_days))
         print(report(found))
         return OUTDATED if found else 0
     if not args.check:

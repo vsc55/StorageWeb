@@ -6,7 +6,7 @@ import time
 from flask import Flask, g, request
 from markupsafe import Markup
 
-from .. import __version__, audit_levels, i18n
+from .. import __version__, audit_levels, i18n, versions
 from ..i18n import _l
 from ..core import branding, diagnostics, people, permissions, roles, tokens, trash
 from ..core.permissions import ROLE_LABELS, is_admin
@@ -41,10 +41,13 @@ def _admin_nav(user) -> dict:
     """Zonas de la administración, página actual y avisos (solo para administradores)."""
     if not is_admin(user):
         return {"nav_zones": (), "nav_zone": None, "nav_page": None, "admin_alert_count": 0, "banner_alert": None}
-    found = [a for a in admin_alerts() if a["level"] != "info"]
+    every = admin_alerts()
+    found = [a for a in every if a["level"] != "info"]
     return {**nav.context(runtime().modified_paths(get_db(), settings()), runtime().locked(), runtime().defaults()),
             "admin_alert_count": len(found),
             "nav_alert_pages": {a["page"] for a in found},
+            # Informativos con punto (ámbar): algo que hacer en esa página, sin urgencia (alerts.alert ``mark``)
+            "nav_mark_pages": {a["page"] for a in every if a["level"] == "info" and a.get("mark")},
             # El secreto de Entra ID se avisa en todas las páginas (en el Resumen ya sale en la lista)
             "banner_alert": next((a for a in found if a["key"].startswith("secret_")), None)}
 
@@ -71,6 +74,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.filters["number"] = i18n.format_number      # 12.345 (los miles, según el idioma)
     app.jinja_env.filters["duration"] = i18n.format_duration
     app.jinja_env.filters["ago"] = i18n.duration_since      # cuánto hace de una fecha guardada: «2 horas»
+    app.jinja_env.filters["days_since"] = versions.days_since   # días enteros desde una fecha ISO (None si no se sabe)
     app.jinja_env.filters["datetime_input"] = i18n.datetime_input
     app.jinja_env.filters["ua_summary"] = ua_summary
     app.jinja_env.globals["env_name"] = env_name

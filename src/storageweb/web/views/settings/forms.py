@@ -201,6 +201,16 @@ def _files() -> dict:
     }}
 
 
+def _vulnerabilities() -> dict:
+    """Seguridad → Vulnerabilidades, pestaña Ajustes: desde cuántos días publicada se recomienda una versión y cuánto se
+    guarda el historial de comprobaciones."""
+    return {"advisories": {
+        "min_days": form_int("advisories_min_days", "advisories.min_days",
+                             _("Recommend versions published at least (days)")),
+        "history_days": form_int("advisories_history_days", "advisories.history_days",
+                                 _("Keep the history of checks (days)"))}}
+
+
 def _integrity() -> dict:
     """Seguridad → Integridad, pestaña Ajustes (I5)."""
     return {"integrity": {
@@ -352,7 +362,7 @@ def _monitoring() -> dict:
     }}
 
 
-PARSERS = {"integrity": _integrity, "general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
+PARSERS = {"vulnerabilities": _vulnerabilities, "integrity": _integrity, "general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
            "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,

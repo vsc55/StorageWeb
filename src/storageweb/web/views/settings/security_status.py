@@ -5,12 +5,13 @@ from __future__ import annotations
 
 
 from .... import __version__
-from ....core import advisories, dependencies, maintenance, posture
+from ....core import advisories, advisory_history, dependencies, maintenance, posture
 from ....core import audit
 from ....core import sessions
 from ....core import ipban
 from ....core import tokens
-from ... import forms, nav
+from ... import forms, live, nav
+from .... import changes
 from ...context import boot_config, get_db, maintenance_state, network_diagnosis, runtime
 from ....clock import iso_ago, now_iso
 
@@ -72,7 +73,8 @@ def vulnerabilities_context() -> dict:
 
     from ....clock import utcnow  # noqa: PLC0415
     from ....i18n import format_duration  # noqa: PLC0415
-    last = maintenance_state().get(advisories.STATE_KEY)
+    # Con lo de cada una: si su versión nueva ya se puede poner o espera al plazo (cambia con los días)
+    last = advisories.with_ripeness(maintenance_state().get(advisories.STATE_KEY))
     ago = ""
     if last and last.get("at"):
         try:
@@ -92,7 +94,14 @@ def vulnerabilities_context() -> dict:
             "advisories_auto": auto[:1].lower() + auto[1:], "advisories_next": nxt[:1].lower() + nxt[1:],
             "advisories_view": forms.remembered("view", "advisories_view", ADVISORY_VIEWS, "table"),
             "advisories_graph": graph,
-            "advisories_graph_data": {"version": __version__, "nodes": graph.data()} if graph else None}
+            "advisories_graph_data": {"version": __version__, "nodes": graph.data()} if graph else None,
+            # La pestaña Estado: las cifras, los gráficos de los días elegidos (recordados) y lo que ha pasado
+            # Se pone al día sola con un resultado nuevo, también de la tarea programada (static/js/live.js)
+            "live": live.config([changes.ADVISORIES]),
+            "advisories_status": advisory_history.status(
+                get_db(), last, int(forms.remembered("range", "advisories_range",
+                                                     tuple(str(r) for r in advisory_history.RANGES),
+                                                     str(advisory_history.DEFAULT_RANGE))))}
 
 
 ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama

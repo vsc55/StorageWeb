@@ -54,7 +54,7 @@ def failures(text: str) -> str:
     return "\n---\n".join(found)
 
 
-def _slow_check(rows, timeout=None, progress=None):
+def _slow_check(rows, timeout=None, progress=None, min_days=0):
     """La comprobación de vulnerabilidades sin salir a internet: avanza por sus fases despacio (para ver la barra y
     dejarla en segundo plano) y devuelve dos bibliotecas: zeta la pide StorageWeb y pide alfa (las dependencias)."""
     import time
@@ -188,14 +188,31 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
                "STORAGEWEB_TEST_LOCALHOST_URL": f"http://localhost:{port}",
                "STORAGEWEB_BROWSER": BROWSER}
         tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests" / "browser").glob("*.test.mjs"))
-        result = subprocess.run([NODE, "--test", "--test-concurrency=1", *tests], cwd=ROOT, env=env,
-                                capture_output=True, text=True, encoding="utf-8", timeout=600)
+        # Solo unos escenarios (al desarrollar): STORAGEWEB_BROWSER_ONLY=vulnerabilidades (una parte de su nombre); solo
+        # los ficheros que lo tienen (los demás abrirían el navegador para nada)
+        only = os.environ.get("STORAGEWEB_BROWSER_ONLY", "").strip()
+        pattern = [f"--test-name-pattern={only}"] if only else []
+        if only:
+            tests = [t for t in tests if only in (ROOT / t).read_text(encoding="utf-8")]
+            if not tests:            # sin ficheros, node buscaría pruebas por todo el proyecto
+                pytest.fail(f"Ningún escenario del navegador contiene «{only}» (STORAGEWEB_BROWSER_ONLY)")
+        try:
+            result = subprocess.run([NODE, "--test", "--test-concurrency=1", *pattern, *tests], cwd=ROOT, env=env,
+                                    capture_output=True, text=True, encoding="utf-8", timeout=600)
+        except subprocess.TimeoutExpired as exc:
+            # Lo que llegó a decir antes de cortarlo: dónde se quedó
+            said = (exc.stdout or b"") if isinstance(exc.stdout, bytes) else (exc.stdout or "").encode("utf-8")
+            pytest.fail("La prueba del navegador no acabó en 10 minutos. Lo último que dijo:\n"
+                        + said.decode("utf-8", "replace")[-6000:])
     output = result.stdout[-6000:] + result.stderr[-3000:]
     if result.returncode != 0:
         # Primero qué falló (con su error) y luego el final de la salida
         output = f"{failures(result.stdout) or '(sin «not ok» ni «✖» en la salida)'}\n=== final de la salida ===\n{output}"
         sys.stderr.write(output)
     assert result.returncode == 0, output
+    if only:                        # solo unos escenarios: lo demás se omite y lo que dejan los otros no está
+        assert "fail 0" in result.stdout, output
+        return
     assert "fail 0" in result.stdout and "skipped 0" in result.stdout, output   # nada se omite
     assert (home / "texto.txt").read_text(encoding="utf-8") == "primera línea\nañadida desde el navegador\n"
     assert (home / "subido.txt").read_text(encoding="utf-8") == "subido desde el navegador\n"   # files/upload.js

@@ -1,7 +1,28 @@
 /* Vulnerabilidades: la versión más nueva que la instalada. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
-/* Vulnerabilidades: la versión más nueva que la instalada, que se vea (admin/settings/_advisories.html) */
-.adv-newer { color: var(--warn-bar); }
+/* Vulnerabilidades: a qué versión actualizar (admin/settings/_advisories.html, advisories.ripeness). Lista: en verde;
+   esperando al plazo (advisories.min_days): en gris, con la barra de madurez y el día en que estará lista, en ámbar
+   (el ámbar, mezclado con el color del texto: solo no se lee sobre blanco) */
+.adv-ready { color: var(--ok-fg); }
+.adv-wait { color: var(--muted); font-weight: 600; }
+.adv-later { display: block; margin-top: 3px; color: var(--muted); }
+.adv-wait-box { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; vertical-align: middle; }
+/* En «Esperando», la versión y su enlace de ancho fijo (cifras del mismo ancho): las barras, alineadas entre filas */
+.adv-ver { display: inline-flex; align-items: center; min-width: 7.5em; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.adv-ver + .adv-wait-box { margin-left: 0; }
+.adv-later .adv-wait-box { margin-left: 4px; }
+.adv-wait-day { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); }
+.adv-bars { display: inline-flex; gap: 2px; }
+.adv-bars > span { width: 8px; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 30%, var(--line)); }
+.adv-bars > span.is-on { background: var(--warn-bar); }
+.adv-later .adv-bars > span { width: 5px; height: 4px; }
+/* En el árbol, en pequeño: una pastilla verde con la que se pondría; ámbar con reloj, la que espera */
+.adv-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px;
+  font-weight: 600; white-space: nowrap; border: 1px solid; }
+.adv-pill.is-ready { color: var(--ok-fg); background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 40%, transparent); }
+.adv-pill.is-wait { color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); border-style: dashed; }
+.adv-pill .icon { width: 12px; height: 12px; }
 .adv-blocked { display: block; white-space: normal; max-width: 280px; margin-top: 2px; }   /* la última, si no se puede instalar: por qué */
 .badge.badge-newer { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
 /* Qué se ve (admin/advisories.js): un control segmentado con el número de cada opción; las vulnerabilidades, en rojo */
@@ -9,48 +30,45 @@
 .adv-num { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--surface-head); color: var(--muted); font-weight: 600; }
 .segment.active .adv-num { background: var(--primary-soft); color: var(--primary-ink); }
 .adv-num.is-bad, .segment.active .adv-num.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-num.is-ready, .segment.active .adv-num.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
+.adv-num.is-wait, .segment.active .adv-num.is-wait { background: color-mix(in srgb, var(--warn-bar) 20%, var(--surface)); color: var(--fg); }
 .adv-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border: 1px dashed var(--line);
   border-radius: 10px; text-align: center; color: var(--muted); }
 .adv-none[hidden] { display: none; }
 .adv-none strong { color: var(--fg); }
 /* La banda de estado (diseño A): icono, qué pasa y cuándo se comprobó, y el botón dentro. Verde: nada que temer;
    roja: vulnerabilidades o la base no respondió; gris: sin comprobar o comprobando (el icono gira) */
-.adv-band { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 12px 0; border: 1px solid var(--line);
-  border-left-width: 4px; border-radius: 10px; background: var(--surface-head); }
-.adv-band-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--surface); color: var(--muted); }
-.adv-band-ic .icon { width: 20px; height: 20px; }
-.adv-band-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.adv-band-when .icon { vertical-align: -2px; margin-right: 2px; }
-.adv-band-actions { flex: none; display: flex; gap: 8px; }
-/* Botón partido: «Comprobar ahora» y una flecha con el menú (cada cuánto se comprueba sola, la siguiente) */
-.adv-split { display: inline-flex; }
-.adv-split[hidden] { display: none; }
-.adv-split > .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.adv-more-btn { height: 100%; padding: 0 9px; border-top-left-radius: 0; border-bottom-left-radius: 0;
-  border-left: 1px solid color-mix(in srgb, var(--primary-fg) 35%, transparent); list-style: none; }
+/* La banda: con la forma de la barra de la tarea de Integridad (.integrity-task), una línea; el estado, en su color
+   (abajo) */
+.adv-band { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 12px 0;
+  border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
+.adv-band-ic { flex: none; color: var(--primary); }
+.adv-band-txt { flex: 1; min-width: 240px; }
+.adv-band-txt strong { margin-right: 6px; }
+/* El menú de la flecha de «Comprobar ahora» y el «⋯» del diagrama */
 .adv-menu { padding: 6px; gap: 2px; width: min(320px, calc(100vw - 32px)); }
 .adv-menu .menu-label { padding: 6px 10px; }
 .adv-menu .menu-item { font-size: 13px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+/* El estado, en el fondo, el borde, la franja de la izquierda y el icono, con los colores de la aplicación: verde
+   (todo en orden), naranja (sin vulnerabilidades pero con algo por actualizar) y rojo (vulnerabilidades) */
 .adv-band.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); border-left-color: var(--ok-fg); background: var(--ok-bg); }
 .adv-band.is-ok .adv-band-ic { color: var(--ok-fg); }
-.adv-band.is-bad { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--err-bg); }
-.adv-band.is-bad .adv-band-ic { color: var(--danger); }
+.adv-band.is-updates { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); border-left-color: var(--warn-bar);
+  background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
+.adv-band.is-updates .adv-band-ic { color: var(--warn-bar); }
+.adv-band.is-bad, .adv-band.is-severe { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--err-bg); }
+.adv-band.is-bad .adv-band-ic, .adv-band.is-severe .adv-band-ic { color: var(--danger); }
 .adv-band.is-idle, .adv-band.is-running { border-left-color: var(--primary); }
 .adv-band.is-running .adv-band-ic { color: var(--primary); }
-.adv-band.is-running .adv-band-ic .icon { animation: sw-spin 1.6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .adv-band.is-running .adv-band-ic .icon { animation: none; } }
-@media (max-width: 640px) {                 /* el botón, debajo y a lo ancho */
-  .adv-band { flex-wrap: wrap; }
-  .adv-band-txt { flex-basis: calc(100% - 48px); }
-  .adv-band-actions, .adv-split { flex-basis: 100%; }
-  .adv-split > .btn { flex: 1; justify-content: center; }
-}
+.adv-band.is-running .adv-band-ic { animation: sw-spin 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .adv-band.is-running .adv-band-ic { animation: none; } }
 /* Una tabla, por estados: la fila de título de cada uno, con su color y su número */
 .adv-table tr.adv-sep td { padding: 6px 10px; background: var(--surface-head); font-weight: 600; font-size: 12px;
   text-transform: uppercase; letter-spacing: .03em; color: var(--muted); border-left: 3px solid var(--line); }
 .adv-table tr.adv-sep.is-vulns td { color: var(--danger); border-left-color: var(--danger); }
-.adv-table tr.adv-sep.is-newer td { color: var(--fg); border-left-color: var(--warn-bar); }
+.adv-table tr.adv-sep.is-ready td { color: var(--ok-fg); border-left-color: var(--ok-fg); }
+.adv-table tr.adv-sep.is-wait td { color: var(--fg); border-left-color: var(--warn-bar); }
+.adv-sep-note { margin-left: 8px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .adv-table tr.adv-sep.is-ok td { color: var(--ok-fg); border-left-color: var(--ok-fg); }
 .adv-table tr.adv-sep.is-unknown td { color: var(--muted); border-left-color: var(--muted); }
 .adv-sep-num { margin-left: 8px; padding: 0 6px; border-radius: 999px; background: var(--surface); font-size: 11px; }
@@ -108,7 +126,7 @@
 .adv-link[hidden] { display: none; }
 /* 2 · El árbol: cada nivel, con su raya de guía; las ramas (StorageWeb, siempre, cada extra…) con fondo */
 .adv-tree, .adv-tree ul { list-style: none; margin: 0; padding: 0; }
-.adv-tree-box { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; }
+.adv-tree-box { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; background: var(--surface); }
 .adv-tree-box[hidden] { display: none; }
 .adv-tree ul ul { margin-left: 15px; padding-left: 12px; border-left: 1px solid var(--line); }
 .adv-tree li[hidden] { display: none; }
@@ -134,7 +152,9 @@ div.adv-tn { padding-left: 27px; }
 .adv-cnt { font-size: 11px; color: var(--muted); background: var(--surface-head); border-radius: 999px; padding: 0 7px; }
 .adv-tn.is-group .adv-cnt { background: var(--surface); }
 .adv-agg { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; }
-.adv-agg.is-new { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-agg.is-new, .adv-agg.is-wait { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
+.adv-agg.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
+.adv-agg .icon { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
 .adv-agg.is-bad { background: var(--err-bg); color: var(--danger); }
 .adv-seen { font-size: 12px; color: var(--muted); }
 .adv-seen:hover { color: var(--primary); }
@@ -154,12 +174,14 @@ div.adv-tn { padding-left: 27px; }
 .adv-graph-scroll { overflow: auto; max-height: 64vh; }
 .adv-graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
 .adv-graph-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.adv-tree-legend .adv-agg + .adv-agg { margin-left: -2px; }
 .adv-graph-dev::before { content: ""; width: 18px; border-top: 1.6px dashed var(--muted); }
 .adv-graph-canvas { position: relative; }
 .adv-graph-lane { position: absolute; top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .adv-graph-edges { position: absolute; inset: 0; overflow: visible; }
 .adv-graph-edges path { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.6; }
-.adv-graph-edges path.is-new { stroke: var(--warn-bar); }
+.adv-graph-edges path.is-new, .adv-graph-edges path.is-wait { stroke: var(--warn-bar); }
+.adv-graph-edges path.is-ready { stroke: var(--ok-fg); }
 .adv-graph-edges path.is-bad { stroke: var(--danger); }
 .adv-graph-edges path.is-dev { stroke-dasharray: 5 4; }
 .adv-gnode { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1px;
@@ -175,7 +197,8 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode.is-root.is-dev { background: transparent; border-color: var(--line); }
 .adv-gnode.is-none { border-style: dashed; background: transparent; color: var(--muted); }
 .adv-gnode.is-me { border: 2px solid var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
-.adv-gnode.is-me.is-new { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
+.adv-gnode.is-me.is-new, .adv-gnode.is-me.is-wait { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
+.adv-gnode.is-me.is-ready { border-color: var(--ok-fg); box-shadow: 0 0 0 4px var(--ok-bg); }
 .adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--err-bg); }
 /* El modal mientras comprueba (diseño D: a quién pregunta, una barra partida en las tres fases, el tiempo) y al acabar
    (E: el resultado y qué hacer con él); admin/advisories.js */
@@ -232,17 +255,46 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-full-canvas .adv-gnode.is-found { box-shadow: 0 0 0 3px var(--primary); }
 /* Los dos diagramas: las cajas se distinguen del fondo (más oscuro en el tema oscuro), las flechas se ven, y todo se
    mueve: arrastrar una caja la cambia de sitio, arrastrar el fondo desplaza (admin/advisories.js, movable) */
-.adv-full-scroll, .adv-graph-scroll { background: var(--bg); }
+.adv-graph-scroll { background: var(--bg); }
+.adv-full-scroll { background: var(--surface); }      /* como la tabla y el árbol: no el fondo de la página */
+.adv-full-box.is-max > .adv-graph-legend { margin-top: 12px; }   /* ampliado, la leyenda vuelve debajo del dibujo */
 .adv-graph-scroll { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .adv-graph-canvas .adv-gnode { background: var(--surface-head); border-color: color-mix(in srgb, var(--muted) 35%, var(--line)); }
 .adv-graph-canvas .adv-gnode.is-root { background: var(--primary-soft); }
 .adv-graph-canvas .adv-gnode.is-root.is-dev, .adv-graph-canvas .adv-gnode.is-none { background: transparent; }
 .adv-graph-canvas { touch-action: none; user-select: none; cursor: grab; }
 .adv-graph-canvas.is-panning, .adv-graph-canvas.is-moving, .adv-graph-canvas.is-moving .adv-gnode { cursor: grabbing; }
+/* El sitio vacío de alrededor del diagrama completo: también se arrastra para moverlo (advisories.js) */
+.adv-full-scroll { cursor: grab; touch-action: none; }
+.adv-full-scroll.is-panning { cursor: grabbing; user-select: none; }
 .adv-graph-canvas.is-moving .adv-gnode { transition: none; }
 .adv-graph-canvas.is-moving .adv-graph-edges path { transition: none; }
 /* La línea de encima del diagrama completo: «Mostrar:» (fichas que se encienden), la orientación y plegar */
-.adv-full-opts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Los controles del diagrama completo flotan sobre el dibujo, en sus esquinas (como en un mapa): no le quitan alto ni
+   saltan de línea en una ventana estrecha. Ampliado, los filtros flotan arriba en medio (los de la página no se ven) */
+.adv-full-stage { position: relative; }
+.adv-float { position: absolute; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+.adv-float.is-tl { top: 10px; left: 10px; }
+.adv-float.is-tr { top: 10px; right: 10px; }
+.adv-float.is-br { bottom: 10px; right: 10px; }
+.adv-float.is-tc { top: 10px; left: 50%; transform: translateX(-50%); display: none; padding: 0; border: 0; background: none; }
+.adv-full-box.is-max .adv-float.is-tc { display: flex; }
+.adv-full-box.is-max .adv-float.is-tc .adv-filters { background: var(--surface); }
+.adv-float-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--fg); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; list-style: none; }
+.adv-float-btn::-webkit-details-marker { display: none; }
+.adv-float-btn:hover { background: var(--surface-head); }
+.adv-float-btn.is-icon { width: 30px; padding: 0; justify-content: center; }
+.adv-float-btn.active { background: var(--primary-soft); color: var(--primary-ink); }
+.adv-float-btn strong { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.adv-float-seg { display: inline-flex; gap: 2px; }
+.adv-float-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
+.adv-float details.popover { position: relative; }
+.adv-float.is-tl .popover-body { left: 0; right: auto; width: auto; min-width: 220px; display: flex; flex-direction: column;
+  align-items: flex-start; gap: 6px; padding: 8px; }
+.adv-more-menu .popover-body { width: auto; min-width: 180px; }
 .adv-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px dashed var(--line);
   border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
 .adv-chip .icon { display: none; }
@@ -265,6 +317,21 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-mark.is-bad { color: var(--danger); }
 .adv-mark.is-new { color: var(--warn-bar); }
 .adv-graph-canvas .adv-gnode.is-state-new { box-shadow: inset 3px 0 0 var(--warn-bar); }
+/* Con versión nueva: borde verde si ya se puede poner; discontinuo y ámbar si espera al plazo, con el día en que estará
+   lista en una insignia sobre la esquina (advisories.js, ``ready_day``) */
+.adv-mark.is-ready { color: var(--ok-fg); }
+.adv-mark.is-wait { color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); }
+.adv-graph-canvas .adv-gnode.is-state-new.is-ripe-ready { border-color: var(--ok-fg); box-shadow: inset 3px 0 0 var(--ok-fg); }
+.adv-graph-canvas .adv-gnode.is-state-new.is-ripe-wait { border: 1.5px dashed var(--warn-bar); box-shadow: none;
+  background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface-head)); }
+.adv-gnode.has-badge { overflow: visible; }
+/* El zoom del diagrama completo: el número, de ancho fijo (no baila al cambiar) */
+.adv-zoom .adv-zoom-level { min-width: 4.2em; justify-content: center; font-variant-numeric: tabular-nums; }
+.adv-gbadge { position: absolute; top: -9px; right: 10px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px;
+  border-radius: 999px; font-size: 10.5px; line-height: 16px; font-weight: 600; white-space: nowrap; pointer-events: none;
+  color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn-bar) 45%, transparent); }
+.adv-gbadge .icon { width: 10px; height: 10px; }
 .adv-graph-canvas .adv-gnode.is-state-unknown { border-style: dashed; }
 .adv-graph-canvas .adv-gnode.is-state-bad { border: 2px solid var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--surface-head));
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 22%, transparent); }
@@ -274,11 +341,15 @@ button.adv-gnode:hover { border-color: var(--primary); }
 /* Ampliado: toda la ventana, por encima de los menús (no la pantalla completa del navegador) */
 .adv-full-box.is-max { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 14px 18px; background: var(--bg); }
 html.adv-max-open, html.adv-max-open body { overflow: hidden; }
-/* Sin nada que dibujar: los controles se quedan; por «Mostrar», el aviso en su sitio */
-.adv-full-box.is-empty .adv-full-scroll, .adv-full-box.is-empty .adv-graph-legend { display: none; }
-.adv-full-empty { display: none; margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 10px; text-align: center;
+/* Sin nada que dibujar por los filtros: el aviso de la página ocupa el sitio del diagrama (la caja no se ve; ampliado,
+   el aviso va dentro). Por «Mostrar»: el dibujo vacío con su aviso en medio, y «Mostrar» a mano */
+.adv-full-box.is-empty:not(.is-empty-show):not(.is-max) { display: none; }
+.adv-full-box.is-empty .adv-graph-legend { display: none; }
+.adv-full-empty, .adv-full-none { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;
+  margin: 0; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); text-align: center;
   color: var(--muted); }
 .adv-full-box.is-empty-show .adv-full-empty { display: block; }
+.adv-full-none:not([hidden]) { display: block; }
 /* Encima del diagrama de una biblioteca: sus vulnerabilidades (qué aviso, su gravedad, lo que dice) */
 .adv-graph-vulns { padding: 10px 14px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--err-bg);
   display: flex; flex-direction: column; gap: 6px; }
@@ -293,3 +364,50 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 .adv-release:hover, .adv-release:focus-visible { color: var(--primary); }
 .adv-release .icon { width: 13px; height: 13px; }
 .adv-cve code { color: var(--danger); }
+/* La página en pestañas (vulnerabilities.html): la banda fija arriba y, debajo, Estado | Bibliotecas | Ajustes */
+.adv-head .adv-band { margin: 0; }
+/* Las pestañas son fieldsets: sin el margen de «fieldset details» (01-paginas.css), que separaba cada rama del árbol y
+   bajaba el «¿Por qué está instalada?» de la tabla y los menús del diagrama */
+.adv-tabs details { margin-top: 0; }                   /* la separación con lo de arriba y abajo, la de la página */
+.adv-tabs > .tab-panel > .card:first-child, .adv-tabs #advisories { margin-top: 0; }
+/* Estado: las cuatro cifras, los gráficos pequeños (uno por cifra) y lo que ha pasado al lado */
+.adv-status { display: flex; flex-direction: column; gap: 16px; }
+.adv-figures { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+/* «Con vulnerabilidades» con alguna: con fondo rojo, bien visible en los dos temas (el rojo de estado mezclado con el
+   de la tarjeta, no el fondo suave); sin ninguna, como las demás */
+.adv-figures .stat-tile.is-bad { background: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 70%, var(--line)); }
+.adv-status-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .adv-status-main { grid-template-columns: minmax(0, 1fr); } }
+.adv-charts { display: flex; flex-direction: column; gap: 12px; }
+.adv-charts-head { display: flex; align-items: center; gap: 10px; }
+.adv-chart { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  display: flex; flex-direction: column; gap: 8px; --adv-chart: var(--muted); }
+.adv-chart.is-bad { --adv-chart: var(--danger); }
+.adv-chart.is-ready { --adv-chart: var(--ok-fg); }
+.adv-chart.is-wait { --adv-chart: var(--warn-bar); }
+.adv-chart figcaption { display: flex; align-items: center; gap: 8px; }
+.adv-chart-key { width: 10px; height: 10px; border-radius: 3px; background: var(--adv-chart); }
+.adv-chart-now { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adv-chart-bars { display: flex; align-items: flex-end; gap: 2px; height: 70px; border-bottom: 1px solid var(--line); }
+.adv-chart-bar { flex: 1; min-width: 1px; height: 0; border-radius: 2px 2px 0 0; background: var(--adv-chart); }
+.adv-chart-bar.is-zero { height: 0; }
+.adv-chart-bar.is-gap { background: transparent; }
+.adv-chart-axis { display: flex; justify-content: space-between; }
+.adv-events { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.adv-events-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.adv-events-head h3 { margin: 0; font-size: 15px; }
+.adv-event-list { list-style: none; margin: 0; padding: 0; }
+.adv-event { display: grid; grid-template-columns: 92px 14px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0;
+  border-top: 1px solid var(--line); }
+.adv-event[hidden] { display: none; }
+.adv-event-dot { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--primary); }
+.adv-event.is-vuln_new .adv-event-dot { background: var(--danger); }
+.adv-event.is-vuln_fixed .adv-event-dot, .adv-event.is-ready .adv-event-dot { background: var(--ok-fg); }
+.adv-event.is-published .adv-event-dot { background: var(--warn-bar); }
+.adv-event.is-removed .adv-event-dot, .adv-event.is-first .adv-event-dot { background: var(--muted); }
+.adv-event-text { display: flex; flex-direction: column; gap: 2px; }
+.adv-event-text strong { font-weight: 600; }
+/* Ajustes: lo que se guarda a la izquierda; lo que vive en otra página, a la derecha */
+.adv-settings { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .adv-settings { grid-template-columns: minmax(0, 1fr); } }

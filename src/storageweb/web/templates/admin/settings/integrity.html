@@ -52,7 +52,7 @@
 </details>
 {%- endmacro %}
 
-<div id="integrity-body" data-jobs-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+<div id="integrity-body" data-jobs-swap="#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution">
 {#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js; a medias
     de algo (casos elegidos, la ventanita abierta), avisa con «Actualizar» #}
 {% include "_live.html" %}
@@ -89,14 +89,45 @@
 {% endfor %}
 </div>
 
+{# La tarea: cada cuánto, la última y la próxima; «Comprobar ahora» la lanza en segundo plano. Fija encima de las
+   pestañas (como la banda de Vulnerabilidades); se pone al día con lo demás al acabar la tarea (data-jobs-swap) #}
+{# Su color, el del estado (como la banda de Vulnerabilidades, con los colores de la aplicación): rojo con algo en
+   cuarentena, que no coincide con su huella o un cambio masivo; naranja con casos por revisar; verde si todo está en orden #}
+{% set w = ig.watch %}
+{% set task_state = '' if not ig.active or not w
+     else ('bad' if ig.mass or w.blocked != '0' or w.mismatch != '0' else ('warn' if w.pending != '0' else 'ok')) %}
+<div id="integrity-task">
+  <div class="integrity-task{% if task_state %} is-{{ task_state }}{% endif %}">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
+    <span>{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
+      {% if ig.task.last %}<span class="muted">{{ _("Last: %(when)s", when=ig.task.last) }}{% for fig in ig.task.figures %} · {{ fig.text }} {{ fig.label }}{% endfor %}</span>{% endif %}</span>
+    {# Botón partido (btn-split, como el de Vulnerabilidades): «Comprobar ahora» y, en su flecha, cada cuánto se hace sola,
+       la próxima y la Programación #}
+    <span class="btn-split">
+      {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-primary btn-small', icon='sync', disabled=not ig.active) }}
+      <details class="popover btn-split-menu">
+        <summary class="btn btn-primary btn-small btn-split-more" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+        <div class="popover-body">
+          {% if ig.task.often %}
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=ig.task.often) }}</span>
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=ig.task.next) }}</span>
+          {% endif %}
+          <a class="menu-item" data-no-soft href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+        </div>
+      </details>
+    </span>
+  </div>
+</div>
+
 <div class="js-tabs">
 {# ---- Vigilancia (la primera pestaña): las cifras, la tarea y la evolución (lo cambiado fuera y lo comprobado, por día) ---- #}
 {% set ev = ig.evolution %}
 <fieldset class="tab-panel">
   <legend>{{ _("Watch") }}</legend>
   <div id="integrity-evolution">
-  {# Las cifras y la tarea (con «Comprobar ahora»), encima de la gráfica; «Por revisar» se queda con lo que hay que
-     revisar. Dentro de #integrity-evolution: se ponen al día con lo demás al acabar la tarea o aceptar casos #}
+  {# Las cifras, encima de la gráfica (la tarea, con «Comprobar ahora», fuera de las pestañas: #integrity-task); «Por
+     revisar» se queda con lo que hay que revisar. Dentro de #integrity-evolution: se ponen al día con lo demás al acabar
+     la tarea o aceptar casos #}
   {# Diseño V1: arriba lo de ahora (lo que pide atención), debajo la cobertura (cuánto se vigila y se verifica) #}
   {% set w = ig.watch %}
   {% macro tile(label, icon, value, sub, tone='', link=None) -%}
@@ -120,14 +151,6 @@
   </div>
   {% endif %}
 
-  {# La tarea: cada cuánto, la última y la próxima; «Comprobar ahora» la lanza en segundo plano #}
-  <div class="integrity-task">
-    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-    <span>{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
-      {% if ig.task.last %}<span class="muted">{{ _("Last: %(when)s", when=ig.task.last) }}{% for fig in ig.task.figures %} · {{ fig.text }} {{ fig.label }}{% endfor %}</span>{% endif %}</span>
-    <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a>
-    {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-small', icon='sync', disabled=not ig.active) }}
-  </div>
 
   {% if w %}
   {# Lo hecho: lo liberado esta semana y los avisos de cambio masivo del mes #}
@@ -269,7 +292,7 @@
 
   {# Lo que significa estar por revisar (con el bloqueo): debajo de la lista; en Carpetas, encima (sus paneles se
      quedan arriba al bajar y miden la ventana: nada debajo que los empuje) #}
-  {% set quarantine_note %}{% if ig.settings.block %}<p class="muted small">{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, the network drive, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</p>{% endif %}{% endset %}
+  {% set quarantine_note %}{% if ig.settings.block %}<p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><span>{{ _("While they are to review, those files are in quarantine: nobody, administrators included, can open, download, edit, move, copy, rename or delete them, from the web, the network drive, the API, VS Code or a share link. «It is correct» releases them; for one that no longer matches, its fingerprint of now becomes the good one.") }}</span></p>{% endif %}{% endset %}
   {# Por páginas (Lista y Por tipo): el paginador común arriba y abajo; cambiar de página cambia solo esta parte #}
   {% set paged = ig.rows and not (ig.view == 'folders' and ig.folders) %}
   {% set pg = ig.pager %}

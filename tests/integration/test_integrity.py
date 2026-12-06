@@ -511,13 +511,15 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     assert right.index("doc14.txt") < right.index("doc136.txt")                         # orden natural
     assert "Aceptar esta carpeta (5)" in right and "Y 1 más en sus subcarpetas" in right
     assert "/admin/settings/integrity/review" in right and "Poner en revisión" in right             # O4: en su cabecera
-    task = folder[folder.index('class="integrity-task"'):folder.index("</div>", folder.index('class="integrity-task"'))]
+    task = folder[folder.index('class="integrity-task'):folder.index("</div>", folder.index('class="integrity-task'))]
     assert "integrity-folder-menu" not in task and "integrity-folder-menu" in folder                   # el menú, no en la tarea
-    # Las cifras y la tarea, en la pestaña Vigilancia (con la gráfica); en «Por revisar», lo que hay que revisar
+    # La tarea, fija encima de las pestañas (como la banda de Vulnerabilidades) y renovada al acabar; las cifras, en la
+    # pestaña Vigilancia (con la gráfica); en «Por revisar», lo que hay que revisar
     evolution = folder[folder.index('id="integrity-evolution"'):]
     review = folder[folder.index('id="integrity-review"'):folder.index('id="integrity-evolution"')]
-    assert 'class="integrity-task"' in evolution and "integrity-tiles" in evolution
-    assert 'class="integrity-task"' not in review and "integrity-tiles" not in review
+    assert folder.index('id="integrity-task"') < folder.index('class="js-tabs"') and "#integrity-task" in folder
+    assert "integrity-tiles" in evolution and 'class="integrity-task' not in evolution
+    assert 'class="integrity-task' not in review and "integrity-tiles" not in review
     # Ningún formulario dentro de otro (el navegador ignoraría los de dentro): el menú va fuera del de los filtros
     from html.parser import HTMLParser
 

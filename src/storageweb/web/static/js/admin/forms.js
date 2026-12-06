@@ -848,7 +848,9 @@
     var start = withError >= 0 ? withError : byHash();
     if (start < 0) {
       var kept = remembered();
-      start = kept >= 0 && kept < panels.length ? kept : 0;
+      // Sin nada recordado, la marcada como de serie (data-tab-default: Vulnerabilidades abre en «Bibliotecas») o la primera
+      var preset = panels.findIndex(function (p) { return p.hasAttribute("data-tab-default"); });
+      start = kept >= 0 && kept < panels.length ? kept : Math.max(0, preset);
     }
     show(start);
     // Una parte renovada sin recargar (data-quiet-swap, un trabajo que acaba) que dice cómo está su pestaña

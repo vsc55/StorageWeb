@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from storageweb import __version__
+from storageweb import __version__, clock
 from storageweb.core import diagnostics
 from storageweb.db.connection import available_migrations
-from tests.helpers import add_user, last_audit, login
+from tests.helpers import add_user, last_audit, login, stored_settings, visible
 
 
 def test_the_page_shows_each_block(app, admin):
@@ -128,12 +128,16 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert 'id="advisories"' in page and "Sin comprobar todavía" in page          # nada sale solo
     asked = {}
 
-    def fake_check(rows, timeout=advisories.TIMEOUT, progress=None):
-        asked["rows"] = rows
+    def fake_check(rows, timeout=advisories.TIMEOUT, progress=None, min_days=0):
+        asked.update(rows=rows, min_days=min_days)
+        today = clock.now_iso()
         return {"at": "2026-11-21T10:00:00+00:00", "checked": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
+                "min_days": min_days,
                 "vuln_asked": 2, "vuln_total": 1, "vuln_packages": 1, "worst": "critical",
                 "rows": [{"name": "flask", "ecosystem": "PyPI", "kind": "Python", "group": "required", "installed": "3.1.0",
                           "latest": "3.2.0", "state": "behind", "url": "https://pypi.org/project/flask/3.2.0/",
+                          "latest_at": today, "mature": "3.1.5", "mature_at": clock.iso_ago(days=30),
+                          "mature_url": "https://pypi.org/project/flask/3.1.5/",
                           "error": "", "vulns": [{"id": "GHSA-aaaa-1111", "url": "https://osv.dev/vulnerability/GHSA-aaaa-1111",
                                                   "aliases": [], "severity": "critical", "score": 9.8,
                                                   "published": False, "summary": "Algo grave"}]},
@@ -141,7 +145,21 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
                           "latest": "12.3.0", "state": "current", "url": "", "error": "", "vulns": []}]}
 
     monkeypatch.setattr(advisories, "check", fake_check)
+    # El plazo se guarda en la misma página (de serie 7; 0–365)
+    assert 'name="advisories_min_days"' in page and 'value="7"' in page
+    bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "400",
+                                                               "advisories_history_days": "365"})
+    assert stored_settings(app).get("advisories", {}).get("min_days") is None, bad.status_code
+    client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "10",
+                                                         "advisories_history_days": "30"})
+    assert stored_settings(app)["advisories"]["min_days"] == 10
+    assert stored_settings(app)["advisories"]["history_days"] == 30
     assert client.get("/admin/settings/system/advisories").status_code == 405        # solo POST (sale a internet)
+    # La página se pone al día sola con un resultado nuevo (static/js/live.js): lo que vigila cambia al comprobar
+    from storageweb import changes
+    assert 'id="live-config"' in page
+    watched = [changes.watch_id(changes.ADVISORIES)]
+    before = changes.version(watched)
     resp = client.post("/admin/settings/system/advisories", data={"_csrf": token})
     assert resp.status_code == 302 and resp.location.endswith("/admin/settings/vulnerabilities#advisories")
     # La lista la hace el servidor: lo instalado (sin StorageWeb) y el JavaScript copiado, con su nombre en OSV
@@ -149,7 +167,17 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert ("npm", "mermaid") in names and ("npm", "highlight.js") in names
     assert any(e == "PyPI" and n.lower() == "flask" for e, n in names)
     assert not any(n.lower() == "storageweb" for _e, n in names)
+    assert asked["min_days"] == 10
+    assert changes.version(watched) != before
+    # La comprobación queda en el historial (pestaña Estado: advisories.history_days, aquí 30)
+    from storageweb.core import advisory_history
+    with app.app_context():
+        from storageweb.web.context import get_db
+        assert len(advisory_history.checks(get_db(), 30)) == 1
     page = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+    # La más nueva salió hoy: espera al plazo; la de hace un mes, la que se pondría
+    assert '<strong class="adv-ready">3.1.5</strong>' in page and "la 3.2.0 espera" in visible(page)
+    assert "https://pypi.org/project/flask/3.1.5/" in page and "hace 30 días" in page
     assert "GHSA-aaaa-1111" in page and "crítica 9.8" in page and "Algo grave" in page and "1 vulnerabilidad" in page
     assert "https://osv.dev/vulnerability/GHSA-aaaa-1111" in page
     assert ">Tipo</th>" in page and "<td>JavaScript</td>" in page and "<td>Python</td>" in page

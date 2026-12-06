@@ -579,11 +579,12 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.evaluate("document.querySelector('.adv-more-btn').click()");
   assert.ok(await page.evaluate("document.querySelector('details.adv-more').open && !!document.querySelector('.adv-menu a[href*=schedule-dependency_check]')"));
   await page.evaluate("document.querySelector('.adv-more-btn').click()");
-  // De serie, «Con versión nueva» y «Con vulnerabilidades» encendidas a la vez (aquí, ninguna: el aviso de vacío);
-  // «Todas» enseña las dos y apaga las otras; volver a encender una la filtra
+  // De serie, «Listas para actualizar», «Esperando» y «Con vulnerabilidades» encendidas a la vez (aquí, ninguna: el
+  // aviso de vacío); «Todas» enseña las dos y apaga las otras; volver a encender una la filtra
   const rowsShown = "[...document.querySelectorAll('[data-adv-all] tbody tr.adv-row')].filter((r) => !r.hidden).length";
   const mode = (m) => `document.querySelector('[data-adv-filter="${m}"]')`;
-  assert.equal(await page.evaluate(`${mode("newer")}.getAttribute('aria-pressed')`), "true", "de serie");
+  assert.equal(await page.evaluate(`${mode("ready")}.getAttribute('aria-pressed')`), "true", "de serie");
+  assert.equal(await page.evaluate(`${mode("wait")}.getAttribute('aria-pressed')`), "true", "de serie");
   assert.equal(await page.evaluate(`${mode("vulns")}.getAttribute('aria-pressed')`), "true", "las dos");
   assert.equal(await page.evaluate(rowsShown), 0);
   assert.ok(await page.evaluate("!document.querySelector('[data-adv-none]').hidden"), "dice que ninguna");
@@ -593,7 +594,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("!document.querySelector('.adv-table-box').hidden"), "vuelve con filas");
   // Una sola tabla, con la fila de título de cada estado que tiene filas (aquí, solo «Al día»)
   assert.equal(await page.evaluate("[...document.querySelectorAll('tr.adv-sep')].filter((r) => !r.hidden).map((r) => r.dataset.advSep).join(',')"), "ok");
-  assert.equal(await page.evaluate(`${mode("newer")}.getAttribute('aria-pressed')`), "false");
+  assert.equal(await page.evaluate(`${mode("ready")}.getAttribute('aria-pressed')`), "false");
   assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.view')"), "all");
   // «Recargar» de la tabla cambia solo sus filas (la página no se vuelve a montar) y se filtran igual
   await page.evaluate(`(() => {
@@ -626,10 +627,11 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("[...document.querySelectorAll('.adv-graph-modal .adv-gnode')].some((b) => b.textContent.includes('StorageWeb'))"));
   await page.evaluate("document.querySelector('dialog.adv-graph-modal .adv-graph-close').click()");
   await page.waitFor("!document.querySelector('dialog.adv-graph-modal')");
-  // Cargada de una vez (no sin recargar) con un filtro puesto: sus piezas se preparan al cargar el script
+  // Cargada de una vez (no sin recargar) con un filtro puesto: sus piezas se preparan al cargar el script («newer», lo
+  // que se guardaba antes, vale por «ready,wait»)
   await page.evaluate("localStorage.setItem('sw.advisories.view', 'newer')");
   await page.go(`${BASE}/admin/settings/vulnerabilities?view=diagram`);
-  await page.waitFor("document.querySelector('[data-adv-full] .adv-graph-legend') && document.querySelector('[data-adv-full]').classList.contains('is-empty') && !document.querySelector('[data-adv-none]').hidden");
+  await page.waitFor("document.querySelector('[data-adv-full][data-adv-ready]') && document.querySelector('[data-adv-full]').classList.contains('is-empty') && !document.querySelector('[data-adv-none]').hidden");
   await page.evaluate("localStorage.setItem('sw.advisories.view', 'all')");
   // 2 · El árbol: StorageWeb → Siempre → zeta → alfa; el buscador deja lo que se llama así y lo que lleva a ello
   await page.evaluate("document.querySelector('.adv-views a[href*=\"view=tree\"]').click()");
@@ -669,17 +671,19 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.waitFor("!document.querySelector('.adv-gnode[data-name=alfa]')");
   await page.evaluate("document.querySelector('[data-adv-fold-all=expand]').click()");
   await page.waitFor("!!document.querySelector('.adv-gnode[data-name=alfa]')");
-  // De arriba abajo: zeta, debajo de StorageWeb (y no a su derecha); y de vuelta, de izquierda a derecha
+  // De arriba abajo: zeta, debajo de StorageWeb (y no a su derecha: cada fila, centrada); y de vuelta, de izquierda a
+  // derecha
   await page.evaluate("document.querySelector('[data-adv-dir=v]').click()");
   await page.waitFor(`(() => { const a = document.querySelector('.adv-gnode[data-key="@storageweb"]'), b = document.querySelector('.adv-gnode[data-name=zeta]');
-    return a && b && parseFloat(b.style.top) > parseFloat(a.style.top) && parseFloat(b.style.left) === 0; })()`);
+    return a && b && parseFloat(b.style.top) > parseFloat(a.style.top)
+      && parseFloat(b.style.left) < parseFloat(a.style.left) + parseFloat(a.style.width); })()`);
   await page.evaluate("document.querySelector('[data-adv-dir=h]').click()");
   await page.waitFor("parseFloat(document.querySelector('.adv-gnode[data-name=zeta]').style.left) > 0");
   // «Mostrar»: una ficha apagada se recuerda (aquí no hay de desarrollar: no cambia nada)
   await page.evaluate("document.querySelector('[data-adv-show=\"@tools\"]').click()");
   assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.diagram.hide')"), "@tools");
   await page.evaluate("document.querySelector('[data-adv-show=\"@storageweb\"]').click(); document.querySelector('[data-adv-show=\"@nobody\"]').click()");
-  await page.waitFor("document.querySelector('[data-adv-full]').classList.contains('is-empty-show') && document.querySelector('.adv-full-empty').offsetParent && document.querySelector('[data-adv-show]').offsetParent");
+  await page.waitFor("document.querySelector('[data-adv-full]').classList.contains('is-empty-show') && document.querySelector('.adv-full-empty').offsetParent && document.querySelector('.adv-show-menu summary').offsetParent");
   assert.ok(await page.evaluate("document.querySelector('[data-adv-none]').hidden"), "no es cosa de los filtros");
   await page.evaluate("document.querySelector('[data-adv-show=\"@storageweb\"]').click(); document.querySelector('[data-adv-show=\"@nobody\"]').click()");
   await page.waitFor("!document.querySelector('[data-adv-full]').classList.contains('is-empty')");
@@ -689,6 +693,17 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("(localStorage.getItem('sw.advisories.diagram.pos.h') || '').includes('zeta')"), "posición guardada");
   await page.evaluate("document.querySelector('[data-adv-reset-pos]').click()");
   assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.diagram.pos.h')"), null);
+  // Zoom: alejar lo pone por debajo de 100 % (y se recuerda); «Recolocar» no lo cambia (usa lo que se ve con él);
+  // el número lo devuelve al 100 %
+  await page.evaluate("document.querySelector('[data-adv-zoom=out]').click()");
+  await page.waitFor("parseFloat(document.querySelector('.adv-full-canvas').style.zoom) < 1");
+  const zoomed = await page.evaluate("document.querySelector('.adv-full-canvas').style.zoom");
+  await page.evaluate("document.querySelector('[data-adv-reset-pos]').click()");
+  assert.equal(await page.evaluate("document.querySelector('.adv-full-canvas').style.zoom"), zoomed, "Recolocar no cambia el zoom");
+  await page.waitFor("parseFloat(document.querySelector('.adv-full-canvas').style.zoom) < 1");
+  assert.ok(await page.evaluate("parseFloat(localStorage.getItem('sw.advisories.diagram.zoom')) < 1"), "zoom recordado");
+  await page.evaluate("document.querySelector('[data-adv-zoom=reset]').click()");
+  await page.waitFor("parseFloat(document.querySelector('.adv-full-canvas').style.zoom) === 1 && localStorage.getItem('sw.advisories.diagram.zoom') === null");
   await page.evaluate("document.querySelector('[data-adv-max]').click()");
   await page.waitFor("document.querySelector('[data-adv-full]').classList.contains('is-max') && getComputedStyle(document.querySelector('[data-adv-full]')).position === 'fixed'");
   await page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
@@ -696,7 +711,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'alf';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   // Con un filtro (no «Todas»), solo lo que lo tiene y su camino: aquí, nada (el aviso de vacío); «Todas», de nuevo todo
-  await page.evaluate(`${mode("newer")}.click()`);
+  await page.evaluate(`${mode("ready")}.click()`);
   await page.waitFor("document.querySelector('[data-adv-full]').classList.contains('is-empty') && !document.querySelector('[data-adv-none]').hidden");
   await page.evaluate(`${mode("all")}.click()`);
   await page.waitFor("!document.querySelector('[data-adv-full]').classList.contains('is-empty') && !!document.querySelector('.adv-gnode[data-name=alfa].is-found')");

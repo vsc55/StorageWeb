@@ -526,6 +526,24 @@ FIELDS: dict[str, Field] = {
         label=_l("Mass change: in minutes"),
         page="integrity",
         words="integridad masivo umbral minutos mass threshold minutes"),
+    "advisories.min_days": Field(
+        doc=("Cuántos días (de 0 a 365) tiene que llevar publicada una versión para recomendarla. En "
+             "*Vulnerabilidades*, una versión nueva más reciente va a *Esperando*, con su barra de madurez y el día en "
+             "que estará lista; si entre la instalada y ella hay otra que ya los cumple, va a *Listas para "
+             "actualizar* con esa. Una versión maliciosa suele detectarse y retirarse en los primeros días. 0 = "
+             "cualquiera. Se aplica desde la siguiente comprobación. Es el mismo plazo que usan `tools/deps.py` y "
+             "`tools/vendor.py` (`--min-days`)."),
+        label=_l("Recommend versions published at least (days)"),
+        page="vulnerabilities",
+        words="vulnerabilidades versión nueva reciente días publicada madura recomendada min days"),
+    "advisories.history_days": Field(
+        doc=("Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que "
+             "dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
+             "cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades "
+             "(unos pocos KB). 0 = sin historial (se borra el que hubiera)."),
+        label=_l("Keep the history of checks (days)"),
+        page="vulnerabilities",
+        words="vulnerabilidades historial evolución estado comprobaciones conservar días"),
     "integrity.cycle_days": Field(
         doc=("Cada cuántos días (de 1 a 3650) se vuelve a comprobar cada archivo: la tarea comprueba en cada ejecución "
              "los que hace más que no se comprueban, hasta dar la vuelta completa en este tiempo."),

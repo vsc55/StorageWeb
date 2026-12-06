@@ -6,6 +6,8 @@
 - :func:`marker_applies`: si un marcador de entorno aplica aquí (``python_version >= "3.10"``, ``sys_platform ==
   "win32"``…). Lo que no sabe leer (paréntesis, variables raras) cuenta como que aplica: mejor una restricción de
   más que recomendar algo que no se puede instalar.
+- :func:`days_since` y :func:`mature`: cuántos días lleva publicada una versión y, si la más nueva es demasiado
+  reciente, la más nueva que ya lleva publicada el mínimo (la que se recomienda; PyPI y npm usan la misma regla).
 
 Solo biblioteca estándar.
 """
@@ -15,6 +17,7 @@ import os
 import platform
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 
 _VERSION_RE = re.compile(
     r"^\s*v?(?:(?P<epoch>\d+)!)?(?P<release>\d+(?:\.\d+)*)"
@@ -165,3 +168,50 @@ def marker_applies(marker: str, env: dict[str, str] | None = None) -> bool:
         if all(verdicts):
             return True
     return False
+
+
+def days_since(published: str, now: datetime | None = None) -> int | None:
+    """Días enteros desde ``published`` (ISO 8601, como la dan PyPI y npm: ``2026-11-04T09:12:30.5Z``); ``None`` si
+    no se sabe leer."""
+    text = str(published or "").strip()
+    if not text:
+        return None
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0, ((now or datetime.now(timezone.utc)) - when).days)
+
+
+def settles_on(published: str, min_days: int) -> str:
+    """El día (ISO, «2026-12-11») en que una versión publicada en ``published`` cumple ``min_days`` días; «» si no se
+    sabe leer la fecha."""
+    text = str(published or "").strip()
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
+    except ValueError:
+        when = None
+    if when is None:
+        return ""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when + timedelta(days=max(0, int(min_days)))).date().isoformat()
+
+
+def mature(found: list[tuple[str, str]], min_days: int, now: datetime | None = None) -> dict:
+    """De ``found`` (``[(versión, publicada)]``, de la más nueva a la más vieja): si la más nueva lleva menos de
+    ``min_days`` días publicada, ``{"mature": la más nueva que ya los lleva, "mature_at": cuándo se publicó}``; si no
+    hace falta (``min_days`` 0, o la más nueva ya es madura) o no hay ninguna, ``{}``. Una fecha que no se sabe no
+    cuenta como madura."""
+    if not min_days or not found:
+        return {}
+    first = days_since(found[0][1], now)
+    if first is None or first >= min_days:
+        return {}
+    for version, published in found[1:]:
+        days = days_since(published, now)
+        if days is not None and days >= min_days:
+            return {"mature": version, "mature_at": published}
+    return {}

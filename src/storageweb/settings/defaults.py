@@ -58,7 +58,8 @@ PREVIEW_EXTENSIONS = tuple(sorted({
 PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
-                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications", "integrity")
+                    "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications", "integrity",
+                    "advisories")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
@@ -244,6 +245,13 @@ DEFAULTS: dict = {
         # El rol de las cuentas nuevas (alta, CLI, importar y las que crea un método al entrar si el suyo está vacío):
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
+    },
+    # Vulnerabilidades (Seguridad → Vulnerabilidades, core/advisories.py): una versión publicada hace menos de min_days
+    # días se enseña como «reciente», y se recomienda la más nueva que ya los cumple (una versión maliciosa suele
+    # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
+    "advisories": {
+        "min_days": 7,
+        "history_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = sin historial
     },
     # Integridad (Seguridad → Integridad, core/integrity.py, core/finder/integrity.py; necesita el índice de búsqueda):
     # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa

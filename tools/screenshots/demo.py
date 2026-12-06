@@ -844,12 +844,64 @@ FAKE_ADVISORY = {"id": "GHSA-demo-ejem-plo1", "aliases": ["CVE-2026-00000"],
                  "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N"}]}
 
 
+# Las que en la demo tienen versión nueva: los días que lleva publicada cada una por encima de la instalada (la
+# última, la de más a la derecha). Con el plazo de 7 días: markupsafe lista, idna y certifi esperando, jinja2 lista
+# con la intermedia (la última, de ayer)
+DEMO_NEWER = {"markupsafe": (30,), "idna": (2,), "certifi": (4,), "jinja2": (20, 1)}
+
+
+def _demo_history(conn, result: dict) -> None:
+    """El historial de la pestaña Estado de Vulnerabilidades: unas semanas de comprobaciones inventadas a partir de la de
+    hoy (las versiones nuevas aún no salidas entonces, una vulnerabilidad que se arregló, dos bibliotecas que se
+    actualizaron y la del ejemplo, vulnerable desde hace 12 días)."""
+    from datetime import timedelta
+
+    from storageweb import clock, versions
+    from storageweb.core import advisory_history
+
+    now = clock.utcnow()
+    for days in (56, 49, 45, 42, 35, 28, 21, 18, 14, 12, 10, 7, 4, 2):
+        when = now - timedelta(days=days)
+        rows = []
+        for row in result["rows"]:
+            row = dict(row)
+            name = versions.canonical(row["name"])
+            published = versions.days_since(row.get("latest_at") or "", now)
+            if row.get("state") == "behind" and published is not None and published < days:   # aún no había salido
+                mature = versions.days_since(row.get("mature_at") or "", now)
+                if row.get("mature") and mature is not None and mature >= days:
+                    row.update(latest=row["mature"], latest_at=row["mature_at"], mature="")
+                else:
+                    row.update(state="current", latest=row["installed"])
+            if row["name"] == FAKE_LIBRARY["name"] and days > 12:
+                row["vulns"] = []
+            if name in ("cryptography", "requests") and days > (20 if name == "requests" else 9):
+                row.update(installed=_bump(row["installed"], -1), state="behind", latest=row["installed"],
+                           latest_at=clock.iso_ago(days=(32 if name == "requests" else 22)))
+            if name == "pyspnego" and days in (49, 45):
+                row["vulns"] = [{"id": "GHSA-demo-0002", "severity": "moderate"}]
+            rows.append(row)
+        advisory_history.record(conn, {"at": when.isoformat(), "min_days": 7, "vulns_ok": True, "rows": rows}, 365,
+                                now=when)
+    advisory_history.record(conn, result, 365, now=now)
+
+
+def _bump(version: str, step: int) -> str:
+    """``version`` con su última parte numérica ``step`` más arriba: 3.1.6 → 3.1.7."""
+    parts = version.split(".")
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i].isdigit():
+            parts[i] = str(int(parts[i]) + step)
+            return ".".join(parts[:i + 1])
+    return version + f".{step}"
+
+
 def _fake_advisories(conn) -> None:
     """La comprobación de vulnerabilidades, hecha de verdad (core/advisories.check) pero contra respuestas
     inventadas: la demo no sale del equipo."""
     import urllib.parse
 
-    from storageweb import httpclient, versions
+    from storageweb import clock, httpclient, versions
     from storageweb.core import advisories, maintenance
     from storageweb.providers import osv
 
@@ -874,14 +926,35 @@ def _fake_advisories(conn) -> None:
                 for q in queries]}
         elif url.startswith(osv.VULN_API.split("{")[0]):
             payload = FAKE_ADVISORY
-        else:
-            name = urllib.parse.unquote(url.rstrip("/").split("/")[-2])      # …/<nombre>/json o …/<nombre>/latest
-            version = "2.6.0" if name == FAKE_LIBRARY["name"] else installed.get(versions.canonical(name), "")
-            payload = {"info": {"version": version}} if url.startswith("https://pypi.org/") else {"version": version}
+        elif url.startswith("https://pypi.org/"):                       # …/<nombre>/json
+            name = urllib.parse.unquote(url.rstrip("/").split("/")[-2])
+            if name == FAKE_LIBRARY["name"]:
+                # La última salió hace 2 días (reciente) y la 2.5.3 hace un mes: se recomienda esa
+                payload = {"info": {"version": "2.6.0"}, "releases": {
+                    v: [{"upload_time_iso_8601": clock.iso_ago(days=d)}]
+                    for v, d in (("2.4.1", 200), ("2.5.3", 31), ("2.6.0", 2))}}
+            elif versions.canonical(name) in DEMO_NEWER and installed.get(versions.canonical(name)):
+                # Unas pocas con versión nueva, para que se vean los dos grupos: lista, esperando y lista con la
+                # intermedia (la última aún espera)
+                base = installed[versions.canonical(name)]
+                ages = DEMO_NEWER[versions.canonical(name)]
+                releases = {base: [{"upload_time_iso_8601": clock.iso_ago(days=400)}]}
+                for step, days in enumerate(ages, 1):
+                    releases[_bump(base, step)] = [{"upload_time_iso_8601": clock.iso_ago(days=days)}]
+                payload = {"info": {"version": _bump(base, len(ages))}, "releases": releases}
+            else:
+                payload = {"info": {"version": installed.get(versions.canonical(name), "")}}
+        else:                                                            # registry.npmjs.org/<nombre>
+            name = urllib.parse.unquote(url.rstrip("/").split("/", 3)[-1])
+            version = installed.get(versions.canonical(name), "")
+            payload = {"dist-tags": {"latest": version}, "versions": {version: {}},
+                       "time": {version: clock.iso_ago(days=90)}}
         return httpclient.Response(200, json.dumps(payload).encode("utf-8"))
 
     httpclient.transport = answer
-    maintenance.put_state(conn, advisories.STATE_KEY, advisories.check(rows))
+    result = advisories.check(rows, min_days=7)
+    maintenance.put_state(conn, advisories.STATE_KEY, result)
+    _demo_history(conn, result)
     conn.commit()
 
 
@@ -1010,6 +1083,8 @@ def plan(uids: dict) -> list[dict]:
                " })()", "wait": 1400},
         {"file": "admin/estado-seguridad.webp", "path": "/admin/settings/security_status", "as": "ana.garcia"},
         {"file": "admin/vulnerabilidades.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia"},
+        {"file": "admin/vulnerabilidades-estado.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia", "height": 1100,
+         "js": "document.querySelectorAll('.adv-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/integridad.webp", "path": "/admin/settings/integrity", "as": "ana.garcia", "height": 1100,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},          # Por revisar
         {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?days=30", "as": "ana.garcia"},   # Vigilancia

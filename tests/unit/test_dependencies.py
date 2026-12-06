@@ -176,3 +176,20 @@ def test_the_same_name_in_python_and_javascript_is_two_libraries():
     assert data[py]["name"] == "mermaid · PyPI" and data[js]["name"] == "mermaid · npm"
     assert graph.paths(rows[1])["paths"][0]["steps"] == ["raiz · PyPI", "mermaid · PyPI"]
     assert dependencies.Graph([_row("flask")]).label(K("flask")) == "flask"        # sin repetir, el nombre solo
+
+
+def test_ready_and_waiting_are_counted_apart():
+    """El árbol cuenta aparte las listas para actualizar y las que esperan al plazo (``ripe``, de
+    advisories.ripeness); el diagrama recibe la versión que se pondría y el día en que estará lista."""
+    rows = [_row("top", "required"),
+            {**_row("a", by=["top"], state="behind"), "latest": "2.0", "ripe": "ready", "to": "2.0"},
+            {**_row("b", by=["top"], state="behind"), "latest": "3.0", "ripe": "wait", "to": "3.0",
+             "ready_day": "11 dic"},
+            {**_row("c", by=["top"], state="behind"), "latest": "5.0", "ripe": "ready", "to": "4.0", "later": "5.0",
+             "ready_day": "12 dic"}]
+    graph = dependencies.Graph(rows)
+    [own] = graph.tree()[0]["branches"]
+    assert own["ready"] == 2 and own["wait"] == 1 and own["new"] == 3
+    data = graph.data()
+    assert data[K("b")]["ripe"] == "wait" and data[K("b")]["ready_day"] == "11 dic"
+    assert data[K("c")]["to"] == "4.0" and data[K("c")]["later"] == "5.0"

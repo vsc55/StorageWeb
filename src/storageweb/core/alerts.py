@@ -47,11 +47,14 @@ def source(name: str, order: int = 50) -> Callable[[Source], Source]:
     return decorate
 
 
-def alert(level: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "") -> dict:
+def alert(level: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "",
+          mark: bool = False) -> dict:
+    """Un aviso. ``mark``: uno informativo que pone, aun así, un punto (ámbar) en su página del menú de la zona: hay
+    algo que hacer allí aunque no sea urgente (los de aviso o peligro lo ponen siempre, en rojo)."""
     if level not in LEVELS:
         raise ValueError(level)
     return {"level": level, "key": key, "title": title, "detail": detail, "page": page, "action": action,
-            "anchor": anchor}
+            "anchor": anchor, "mark": bool(mark)}
 
 
 def collect(cfg: dict, boot: dict, maint_state: dict, locked: dict | None = None,

@@ -58,4 +58,18 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .view-switch .segment-count { min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--pending); color: #1f1300;
                               font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .section-gap { margin-top: 16px; }
+/* Una nota al pie (lo que explica la página, una leyenda): icono y texto en una caja, algo más oscura que la página,
+   no texto suelto. Su separación con lo de arriba, la de siempre (.section-gap) */
+.foot-note { --note-bg: rgba(0, 0, 0, .035); display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--note-bg); color: var(--muted); font-size: 12.5px;
+  line-height: 1.5; }
+[data-theme="dark"] .foot-note { --note-bg: rgba(0, 0, 0, .22); }
+@media (prefers-color-scheme: dark) { [data-theme="system"] .foot-note { --note-bg: rgba(0, 0, 0, .22); } }
+.foot-note.section-gap { margin-top: 16px; }
+.foot-note > .icon { flex: none; margin-top: 2px; color: var(--muted); }
+.foot-note-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.foot-note-body p { margin: 0; }
+/* Lo de arriba de la nota (una leyenda), separado de lo demás por una raya; vacío, no se ve */
+.foot-note-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.foot-note-head:empty { display: none; }
 .mono { font-family: var(--font-mono); font-size: 13px; }

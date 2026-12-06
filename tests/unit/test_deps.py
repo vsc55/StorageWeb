@@ -42,11 +42,21 @@ def test_platform_only_packages_keep_their_marker():
 
 def test_review_answers():
     rows = [{"recommended": True}, {"recommended": False}, {"recommended": True}]
-    assert deps.chosen("r", rows) == [1, 3]                 # las recomendadas (publicadas hace bastante)
-    assert deps.chosen("T", rows) == [1, 2, 3]
+    assert deps.chosen("r", rows) == [(1, False), (3, False)]   # las recomendadas (publicadas hace bastante)
+    assert deps.chosen("T", rows) == [(1, False), (2, False), (3, False)]
     assert deps.chosen("", rows) == [] and deps.chosen("n", rows) == []
-    assert deps.chosen("1, 3", rows) == [1, 3] and deps.chosen("2-3", rows) == [2, 3]
+    assert deps.chosen("1, 3", rows) == [(1, False), (3, False)] and deps.chosen("2-3", rows) == [(2, False), (3, False)]
+    assert deps.chosen("1,3+", rows) == [(1, False), (3, True)]      # «+»: la última aunque sea reciente
+    assert deps.chosen("1-2+", rows) == [(1, True), (2, True)]
     assert deps.chosen("4", rows) is None and deps.chosen("x", rows) is None   # fuera de la lista o sin sentido
+    assert deps.chosen("3++", rows) is None
+
+
+def test_a_recent_newest_recommends_the_settled_one():
+    """La última es de hoy y hay otra de hace un mes entre la fijada y ella: se fija la de hace un mes salvo «+»."""
+    row = {"new": "3.3.0", "mature": "3.2.0"}
+    assert deps.target_of(row, False) == "3.2.0" and deps.target_of(row, True) == "3.3.0"
+    assert deps.target_of({"new": "3.3.0"}, False) == "3.3.0"
 
 
 def test_markers_are_built_from_where_a_package_is_needed():

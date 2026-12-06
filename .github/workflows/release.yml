@@ -377,11 +377,16 @@ jobs:
           python tools/deps.py sync
           sed -i "s/^site_name: StorageWeb$/site_name: StorageWeb $VERSION/" mkdocs.yml
           mkdocs build --strict --site-dir site
+      # Un nombre por intento: al relanzar solo este trabajo, el artefacto del intento anterior sigue en la ejecución
+      # y, con el mismo nombre, deploy-pages se niega («Multiple artifacts named "github-pages"»)
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
       - id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   release:
     name: Publicar release

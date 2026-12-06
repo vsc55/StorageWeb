@@ -79,7 +79,8 @@ def test_full_check(network):
     answers, asked = network
     answers[pypi.JSON_URL.format(name="flask")] = {"info": {"version": "3.2.0"}}
     answers[pypi.JSON_URL.format(name="waitress")] = {"info": {"version": "3.0.2"}}
-    answers[npm.LATEST_URL.format(name="mermaid")] = {"version": "12.3.0"}
+    answers[npm.DOC_URL.format(name="mermaid")] = {"dist-tags": {"latest": "12.3.0"},
+                                                    "versions": {"12.3.0": {}}, "time": {}}
     answers[osv.BATCH_URL] = {"results": [{"vulns": [{"id": "GHSA-aaaa-1111"}, {"id": "PYSEC-2026-1"}]},
                                               {}, {"vulns": [{"id": "<script>"}]}]}
     answers[osv.VULN_API.format(vid="GHSA-aaaa-1111")] = {
@@ -105,6 +106,41 @@ def test_full_check(network):
     assert {"package": {"name": "mermaid", "ecosystem": "npm"}, "version": "12.3.0"} in batch["queries"]
 
 
+def _ago(days: int) -> str:
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(days=days, hours=1)).isoformat().replace("+00:00", "Z")
+
+
+def test_a_brand_new_version_recommends_the_newest_mature_one(network):
+    """La más nueva salió hoy, pero entre la instalada y ella hay otra de hace un mes: con advisories.min_days se
+    enseña la de hoy (con su fecha) y se recomienda la de hace un mes; una madura que no es más nueva que la instalada
+    no se recomienda; y sin plazo, nada que recomendar."""
+    answers, _asked = network
+    answers[pypi.JSON_URL.format(name="flask")] = {"info": {"version": "3.3.0"}, "releases": {
+        "3.1.0": [{"upload_time_iso_8601": _ago(200)}],
+        "3.2.0": [{"upload_time_iso_8601": _ago(30)}],
+        "3.2.1": [{"upload_time_iso_8601": _ago(3), "yanked": True}],          # retirada: no cuenta
+        "3.3.0": [{"upload_time_iso_8601": _ago(0)}]}}
+    answers[pypi.JSON_URL.format(name="waitress")] = {"info": {"version": "3.0.3"}, "releases": {
+        "3.0.2": [{"upload_time_iso_8601": _ago(90)}], "3.0.3": [{"upload_time_iso_8601": _ago(1)}]}}
+    answers[npm.DOC_URL.format(name="mermaid")] = {
+        "dist-tags": {"latest": "12.4.1"},
+        "versions": {"12.3.0": {}, "12.4.0": {}, "12.4.1": {}, "12.5.0-beta.1": {}, "12.3.5": {"deprecated": "no"}},
+        "time": {"12.3.0": _ago(100), "12.3.5": _ago(40), "12.4.0": _ago(20), "12.4.1": _ago(1),
+                 "12.5.0-beta.1": _ago(30)}}
+    answers[osv.BATCH_URL] = {"results": [{}, {}, {}]}
+    rows = [{"name": "flask", "installed": "3.1.0", "ecosystem": "PyPI", "group": "required"},
+            {"name": "waitress", "installed": "3.0.2", "ecosystem": "PyPI", "group": "required"},
+            {"name": "mermaid", "installed": "12.3.0", "ecosystem": "npm", "group": "javascript"}]
+    by = {r["name"]: r for r in adv.check(rows, min_days=7)["rows"]}
+    assert by["flask"]["latest"] == "3.3.0" and by["flask"]["latest_at"]                 # la de hoy, con su fecha
+    assert by["flask"]["mature"] == "3.2.0" and by["flask"]["mature_url"].endswith("/flask/3.2.0/")
+    assert by["waitress"]["mature"] == ""                    # la madura (3.0.2) es la instalada: nada que recomendar
+    assert by["mermaid"]["mature"] == "12.4.0"               # ni la previa ni la desaconsejada
+    assert adv.check(rows, min_days=7)["min_days"] == 7
+    assert all(r["mature"] == "" for r in adv.check(rows)["rows"])                       # sin plazo: nada
+
+
 def test_osv_down_or_answering_the_wrong_length(network):
     answers, _asked = network
     rows = [{"name": "flask", "installed": "3.1.0", "ecosystem": "PyPI"}]
@@ -124,3 +160,53 @@ def test_the_overview_alert():
     moderate = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories": {"vuln_total": 1,
                                                                                      "worst": "moderate"}}))
     assert moderate[0]["level"] == "warn"
+
+
+def test_ripeness_ready_waiting_or_ready_with_the_settled_one():
+    """Si la versión nueva ya se puede poner, con el plazo con el que se comprobó: la de hoy espera (su barra y el día
+    en que estará lista); con una intermedia madura, lista con esa (y la de hoy, aparte); sin plazo, todo listo."""
+    from datetime import datetime, timezone
+
+    from storageweb import versions
+    now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+    row = {"state": "behind", "latest": "3.3.0", "latest_at": "2026-12-04T10:00:00Z", "url": "u-3.3.0"}
+    wait = adv.ripeness(row, 7, now)
+    assert wait["ripe"] == "wait" and wait["to"] == "3.3.0" and wait["to_url"] == "u-3.3.0" and wait["days"] == 2
+    assert wait["ready_on"] == "2026-12-11" and wait["bars"] == {"of": 7, "full": 2} and wait["later"] == ""
+    ready = adv.ripeness({**row, "mature": "3.2.0", "mature_at": "2026-11-06T10:00:00Z", "mature_url": "u-3.2.0"}, 7, now)
+    assert ready["ripe"] == "ready" and ready["to"] == "3.2.0" and ready["to_url"] == "u-3.2.0" and ready["days"] == 30
+    assert ready["later"] == "3.3.0" and ready["ready_on"] == "2026-12-11"
+    assert adv.ripeness(row, 0, now)["ripe"] == "ready" and adv.ripeness(row, 2, now)["ripe"] == "ready"
+    assert adv.ripeness({**row, "latest_at": ""}, 7, now)["ripe"] == "ready"        # sin fecha: no se espera
+    assert adv.ripeness({**row, "state": "current"}, 7, now)["ripe"] == ""
+    # Un plazo largo: como mucho MAX_BARS rayas, cada una de varios días
+    long = adv.ripeness({**row, "latest_at": "2026-11-16T10:00:00Z"}, 30, now)
+    assert long["bars"] == {"of": adv.MAX_BARS, "full": 20 // 3}
+    assert versions.settles_on("2026-12-04T23:30:00Z", 7) == "2026-12-11" and versions.settles_on("x", 7) == ""
+    # El resultado guardado, con el plazo con el que se comprobó
+    got = adv.with_ripeness({"min_days": 7, "rows": [row]}, now)
+    assert got["rows"][0]["ripe"] == "wait" and "ripe" not in row and adv.with_ripeness(None) is None
+
+
+def test_pending_libraries_mark_the_page_without_a_warning():
+    """Sin vulnerabilidades pero con bibliotecas por actualizar (listas o esperando al plazo): un aviso informativo (no
+    cuenta en el Resumen ni se notifica) con su punto en el menú de la zona (``mark``); con vulnerabilidades, el de
+    siempre."""
+    from types import SimpleNamespace
+
+    from storageweb import clock
+    ready = {"name": "flask", "ecosystem": "PyPI", "installed": "3.1.0", "state": "behind", "latest": "3.2.0",
+             "latest_at": clock.iso_ago(days=30), "url": "", "vulns": []}
+    waiting = {**ready, "name": "idna", "latest_at": clock.iso_ago(days=1)}
+    state = {adv.STATE_KEY: {"at": clock.now_iso(), "min_days": 7, "vuln_total": 0, "rows": [ready, waiting]}}
+    [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
+    assert found["level"] == "info" and found["mark"] and found["page"] == "vulnerabilities"
+    assert "1 biblioteca lista para actualizar" in found["title"]
+    state[adv.STATE_KEY]["rows"] = [waiting]                                   # solo esperando: también, con el día
+    [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
+    assert found["key"] == "waiting_to_update" and found["mark"] and "esperando" in found["title"]
+    state[adv.STATE_KEY]["rows"] = []                                          # nada por actualizar: nada
+    assert adv._vulnerable_packages(SimpleNamespace(maint_state=state)) == []
+    state[adv.STATE_KEY].update(vuln_total=2, worst="high")
+    [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
+    assert found["level"] == "danger" and not found["mark"]

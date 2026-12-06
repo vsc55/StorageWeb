@@ -874,7 +874,29 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .integrity-task { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--bg-soft); }
 .integrity-task > span { flex: 1; min-width: 240px; }
+#integrity-task > .integrity-task { margin-bottom: 16px; }   /* encima de las pestañas: la separación de la página */
+/* Botón partido: la acción y, en una flecha pegada, un menú (cada cuánto se hace sola, la próxima, la Programación):
+   «Comprobar ahora» de Vulnerabilidades y de Integridad */
+.btn-split { display: inline-flex; }
+.btn-split[hidden] { display: none; }
+.integrity-task > .btn-split, .adv-band > .btn-split { flex: none; min-width: 0; margin-left: auto; }   /* a la derecha, no a medias con el texto */
+.btn-split > .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.btn-split-menu { position: relative; }
+.btn-split-more { height: 100%; padding: 0 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none;
+  border-left: 1px solid color-mix(in srgb, var(--primary-fg) 35%, transparent); }
+.btn-split-more::-webkit-details-marker { display: none; }
+.btn-split-menu > .popover-body { padding: 6px; gap: 2px; width: min(320px, calc(100vw - 32px)); }
+.btn-split-menu .menu-label { padding: 6px 10px; }
+.btn-split-menu .menu-item { font-size: 13px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
 .integrity-task > .icon { color: var(--primary); }
+/* Con el color de su estado (integrity.html: task_state), los de la aplicación, como la banda de Vulnerabilidades */
+.integrity-task.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); box-shadow: inset 3px 0 0 var(--ok-fg); background: var(--ok-bg); }
+.integrity-task.is-ok > .icon { color: var(--ok-fg); }
+.integrity-task.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); box-shadow: inset 3px 0 0 var(--warn-bar);
+  background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
+.integrity-task.is-warn > .icon { color: var(--warn-bar); }
+.integrity-task.is-bad { border-color: var(--danger-line); box-shadow: inset 3px 0 0 var(--danger); background: var(--err-bg); }
+.integrity-task.is-bad > .icon { color: var(--danger); }
 .integrity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .integrity-filters select { width: auto; height: 34px; }
 /* Una sola rejilla para toda la lista (cada fila es una subrejilla): la cabecera y las filas comparten columnas */

@@ -35,6 +35,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "alert_snoozes": "core/alerts.py",
     "integrity": "core/integrity.py",
     "search_index": "core/finder/",               # el índice, sus huellas y los duplicados
+    "advisory_checks": "core/advisory_history.py",  # el historial de las comprobaciones de vulnerabilidades
 }
 BELOW_CORE = ("db/", "settings/")             # donde viven los repositorios y la capa de debajo de core
 

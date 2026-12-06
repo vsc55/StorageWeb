@@ -845,6 +845,12 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     cfg["notifications"] = _notifications(cfg["notifications"])
 
+    # --- vulnerabilidades
+    adv = cfg["advisories"]
+    adv["min_days"] = _int_range(adv.get("min_days", DEFAULTS["advisories"]["min_days"]), 0, 365, "advisories.min_days")
+    adv["history_days"] = _int_range(adv.get("history_days", DEFAULTS["advisories"]["history_days"]), 0, 3650,
+                                     "advisories.history_days")
+
     # --- integridad
     integ = cfg["integrity"]
     for key in ("watch_outside", "verify", "block", "mass_alert"):
