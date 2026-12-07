@@ -132,8 +132,10 @@ def authorize(client: str):
                                    target=connect.back_url(redirect_uri, error="access_denied", state=state))
         try:
             scope = request.form.get("scope", "write")
-            if scope not in tokens.scopes_for(settings()["security"]["api_token_max_scope"]):
-                scope = "read"                         # con la política de solo lectura, aunque pida escribir
+            # Solo los de una aplicación (lectura o escritura): otro (``admin``) no se pide desde aquí → 400
+            # (connect.issue). Con la política de solo lectura, el de escritura baja a lectura
+            if scope in tokens.APP_SCOPES and scope not in tokens.scopes_for(settings()["security"]["api_token_max_scope"]):
+                scope = "read"
             max_days = settings()["security"]["api_token_max_days"]
             days = tokens.clamp_days(int(request.form.get("days", "365")), max_days)
             code = connect.issue(g.user["id"], app, device, values["challenge"], scope=scope, days=days,

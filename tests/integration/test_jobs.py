@@ -319,7 +319,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     assert figures["adopted"]["label"] == "Huérfanos recuperados" and figures["checked"]["kind"] == "info"
     # Dónde verlo: la página del detalle y, la cifra con casos, la auditoría de esos casos (la de 0, sin enlace)
     assert result["details"]["label"] == "Papelera" and result["details"]["url"].endswith("/admin/settings/trash")
-    assert figures["adopted"]["url"].endswith("/admin/audit?action=trash_adopted") and "url" not in figures["missing"]
+    assert figures["adopted"]["url"].endswith("/admin/settings/audit?action=trash_adopted#audit-log") and "url" not in figures["missing"]
     assert "Huérfanos recuperados: 1" in job["summary"]
     row = last_audit(app, "maintenance_run")
     assert row["username"] == "root" and row["detail"].startswith("task=trash_check checked=")
@@ -330,7 +330,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
     assert result["by"] == "root" and not result["error"]
     html = client.get("/admin/settings/maintenance").get_data(as_text=True)
-    assert "Huérfanos recuperados: <a href=\"/admin/audit?action=trash_adopted\"><b>1</b></a>" in html
+    assert "Huérfanos recuperados: <a href=\"/admin/settings/audit?action=trash_adopted#audit-log\"><b>1</b></a>" in html
     assert "1 cambio hecho" in html and "por root" in html
 
 

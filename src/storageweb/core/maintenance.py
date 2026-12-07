@@ -661,7 +661,7 @@ def _close_idle_sessions(conn: Connection, cfg: dict, run: Run) -> None:
 
 
 @task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_retention_days"]),
-      page="audit_settings", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
+      page="audit", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
       details="audit",
       audit_links={"removed": "audit_purged"},
       label=_l("Audit retention"),
@@ -706,7 +706,7 @@ def _audit_forward_failing(ctx):
     if not status["active"] or not status["failing"]:
         return []
     return [alert("warn", "audit_forward_failing", _("The audit log is not reaching the SIEM"),
-                  status["last_error"], "audit_settings", _("See the settings"), "siem-title")]
+                  status["last_error"], "audit", _("See the settings"), "siem-title")]
 
 
 @source("offsite_backup", order=31)

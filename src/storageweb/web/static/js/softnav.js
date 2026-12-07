@@ -215,8 +215,12 @@
         });
         // Pone la página nueva; devuelve la promesa de que sus scripts ya la montaron
         function apply() {
+          // Mientras se monta una página que se queda donde estaba (recargar, ponerse al día, guardar), sus scripts lo
+          // saben (SW.nav.keepingScroll): no la llevan a su ancla (admin/forms.js, la pestaña de #audit-log)
+          window.SW.nav.keepingScroll = Boolean(opts.keepScroll);
           var node = swap(doc);
-          if (!node) { location.href = final; return null; }
+          if (!node) { window.SW.nav.keepingScroll = false; location.href = final; return null; }
+          node.swMounted.then(function () { setTimeout(function () { window.SW.nav.keepingScroll = false; }, 0); });
           Object.keys(scrolled).forEach(function (id) {
             var el = document.getElementById(id);
             if (el && el.hasAttribute("data-keep-scroll")) { el.scrollTop = scrolled[id][0]; el.scrollLeft = scrolled[id][1]; }
@@ -232,8 +236,9 @@
           else if (opts.replace) history.replaceState({ soft: true }, "", final);
           var target = null;
           try { target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { /* ancla rara */ }
-          if (target) {
-            // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña
+          if (target && !opts.keepScroll) {
+            // Los scripts de la página se ejecutaron antes de cambiar la dirección: ahora el ancla abre su pestaña.
+            // Recargar la misma página (keepScroll) no: se queda donde estaba aunque la dirección lleve ancla
             window.dispatchEvent(new HashChangeEvent("hashchange"));
             window.SW.reveal(target, true);
           }

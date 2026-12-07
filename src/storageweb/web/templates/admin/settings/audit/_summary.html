@@ -1,0 +1,89 @@
+{# Auditoría, pestaña Resumen: solo datos del periodo elegido (24 horas, 7 días, 30 días; recordado; cambiarlo renueva
+   solo esta parte). Las cifras, las entradas por tramo apiladas por nivel, «Lo importante» (aviso o más, en frases) y
+   lo más frecuente: acciones, personas y direcciones. Cada cosa lleva al registro con ese filtro (core/audit_page) #}
+{% set sm = summary %}
+{% set speriods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"),
+                    "all": _("The whole history")} %}
+{% set steps = {"hour": _("Per hour"), "day": _("Per day"), "week": _("Per week"), "month": _("Per month")} %}
+{% set kinds = {"info": _("Information"), "warning": _("Warning"), "error": _("Error or more")} %}
+{# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
+{% set log_period = sm.period if sm.period in ('24h', '7d', '30d') else '' %}
+<div class="stack" id="audit-summary">
+  <div class="blk-now-head">
+    <span class="muted small">{{ _("Period") }}</span>
+    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+      {%- for key, label in speriods.items() %}<a class="segment{% if sm.period == key %} active{% endif %}" href="{{ url_for('settings.section', name='audit', speriod=key) }}" data-soft-parts="#audit-summary"{% if sm.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+    </span>
+  </div>
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=speriods[sm.period]), href=log_url(period=log_period, level=''), icon='list') }}
+    {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, level='warning'),
+                      state='warn' if sm.totals.error else None, icon='alert') -%}
+      {{ ngettext("%(num)s error or more", "%(num)s errors or more", sm.totals.error) }}
+    {%- endcall %}
+    {% call stat_tile(_("People"), sm.people, icon='users') -%}
+      {%- if sm.top_people %}{{ _("the most: %(name)s (%(num)s)", name=sm.top_people[0].label, num=sm.top_people[0].n) }}{% else %}{{ _("nobody") }}{% endif %}
+    {%- endcall %}
+    {{ stat_tile(_("Addresses"), sm.ips, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned), href=url_for('settings.section', name='security'), icon='globe') }}
+  </div>
+
+  {# Una rejilla de tres columnas: el gráfico en dos y «Lo importante» en la tercera, alineada con «Desde dónde» #}
+  <div class="audit-grid">
+    {# Columnas apiladas por nivel: cada tramo su color (información, aviso, error); el desglose al pasar el ratón #}
+    <figure class="mini-chart blk-chart">
+      <figcaption><strong>{{ steps[sm.step] }}</strong><span class="mini-chart-now">{{ sm.total|number }}</span></figcaption>
+      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Audit entries per hour and level') if sm.step == 'hour' else _('Audit entries per day and level') }}">
+        {%- for c in sm.columns %}
+        <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-h="{{ c.h }}"
+              title="{{ c.start|datetime if sm.step == 'hour' else c.start|date }} · {{ ngettext('%(num)s entry', '%(num)s entries', c.total) }}
+                {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ kinds[k] }} {{ n }}{{ ')' if loop.last }}{% endfor %}">
+          {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ k }}" data-grow="{{ n }}"></span>{% endfor -%}
+        </span>
+        {%- endfor %}
+      </div>
+      <div class="mini-chart-axis muted small"><span>{{ sm.columns[0].start|datetime if sm.step == 'hour' else sm.columns[0].start|date }}</span><span>{{ _("now") }}</span></div>
+      <ul class="blk-legend">
+        {% for k, n in sm.totals.items() %}<li class="is-{{ k }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kinds[k] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+    <section class="card stack audit-important-card" aria-labelledby="audit-important-title">
+      <div class="apps-card-head">
+        <h3 class="card-title" id="audit-important-title">{{ _("The important things") }}</h3>
+        <a class="small" href="{{ log_url(period=log_period, level='warning') }}">{{ _("See them in the log") }} →</a>
+      </div>
+      {% if sm.important %}
+      <ul class="audit-important">
+        {% for e in sm.important %}
+        <li>
+          <span class="level level-{{ e.level }}">{{ level_label(e.level) }}</span>
+          <span class="audit-important-text" title="{{ e.text or (e.action ~ ' ' ~ (e.target or '')) }}">{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
+            {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}</span>
+          <time class="muted small" datetime="{{ e.ts }}" title="{{ e.ts|datetime }}{% if e.ip %} · {{ e.ip }}{% endif %}">{{ e.when }}</time>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">{{ _("No warning in this period.") }}</p>
+      {% endif %}
+    </section>
+    {% for title, rows, arg in [(_("Most frequent actions"), sm.top_actions, 'action'), (_("Who does the most"), sm.top_people, 'user'), (_("From where"), sm.top_ips, 'q')] %}
+    <section class="card stack">
+      <h3 class="card-title">{{ title }}</h3>
+      {% if rows %}
+      {% set most = rows[0].n or 1 %}
+      <ul class="apps-clients audit-top">
+        {% for r in rows %}
+        <li><a href="{{ log_url(period=log_period, **{arg: r.value}) }}">{% if arg == 'action' %}<code>{{ r.value }}</code>{% elif arg == 'user' %}{{ r.label }}{% else %}<code>{{ r.value }}</code>{% endif %}</a>
+          <span class="muted small">{{ r.n|number }}</span>
+          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ (r.n * 100 / most)|round|int }}"></span></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted small">{{ _("Nothing in this period.") }}</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+    <span>{{ _("Only data: the audit log of the period. Each figure, bar or row takes you to the log with that filter.") }}</span></p>
+</div>

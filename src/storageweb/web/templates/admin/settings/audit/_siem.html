@@ -1,0 +1,83 @@
+{# Auditoría, pestaña SIEM: cómo va el envío (enviados, en cola, perdidos, errores: siem.FORWARDER.status, desde que
+   arrancó el servicio) y, si no llega, por qué con una pista; «Enviar una prueba» sin recargar; adónde (syslog y
+   archivo, CA y facilidad, en dos columnas) y qué se envía (el nivel y el formato en botones, con un suceso de ejemplo
+   tal como saldrá: admin/audit-settings.js cambia el ejemplo con el formato elegido). Campos del formulario de la
+   página (form=) #}
+<section class="card stack" id="audit-siem-state" aria-labelledby="siem-title">
+  <div class="apps-card-head">
+    <h3 class="card-title" id="siem-title">{{ _("How sending is going") }}
+      {% if siem_on and fs.active %}<small class="muted">{{ _("Since the service started (kept in memory).") }}</small>{% endif %}</h3>
+    <button class="btn btn-small" type="submit" form="siem-test-form"{% if not siem_on %} disabled{% endif %} title="{{ _('With the saved settings: save first if you changed them.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
+  </div>
+  {% if siem_on and fs.active %}
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(_("Events sent"), fs.sent|number, _("last good: %(time)s ago", time=fs.last_ok_at|ago) if fs.last_ok_at else _("none sent yet"), icon='send') }}
+    {{ stat_tile(_("In the queue"), fs.queued|number, _("waiting for the collector"), state='warn' if fs.queued else None, icon='clock') }}
+    {{ stat_tile(_("Lost"), fs.dropped|number, _("the queue was full") if fs.dropped else _("the queue never filled up"), state='bad' if fs.dropped else None, icon='alert') }}
+    {{ stat_tile(_("Errors"), fs.errors|number, _("the last one, %(time)s ago", time=fs.last_error_at|ago) if fs.last_error_at else _("no errors"), state='bad' if fs.failing else None, icon='x') }}
+  </div>
+  {% if fs.failing %}
+  <p class="info-note is-bad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
+    {#- A qué iba: el archivo si el error es suyo (no se puede escribir), si no el syslog #}
+    {%- set to = au.file if au.file and (not au.syslog or fs.last_error_kind in ('PermissionError', 'FileNotFoundError', 'IsADirectoryError', 'NotADirectoryError')) else au.syslog %}
+    <span><strong>{{ _("Not arriving:") }}</strong> <span class="mono">{{ to }}</span> — {{ fs.last_error }}{% if forward_hint %}. {{ forward_hint }}{% endif %}</span></p>
+  {% endif %}
+  {% elif siem_on %}
+  <p class="muted small">{{ _("Saved but not applied yet: it starts with the next page you open.") }}</p>
+  {% else %}
+  <p class="muted small">{{ _("Nothing is sent: write a syslog address or a file below and save. It goes in the background: a slow or stopped collector never slows the service, and the audit log stays complete here.") }}</p>
+  {% endif %}
+</section>
+
+<div class="page-split siem-split section-gap">
+  <section class="card form-grid" aria-labelledby="siem-where-title">
+    <h3 class="card-title span2" id="siem-where-title">{{ _("Where to") }}</h3>
+    <label class="{{ err_class('audit.syslog') }}"><span class="label-row">Syslog {{ origin('audit.syslog') }}</span>
+      <input{{ lock('audit.syslog') }} form="audit-form" type="text" name="audit_syslog" value="{{ au.syslog }}" class="mono" placeholder="tls://siem.example.com:6514">
+      <small class="muted">{{ _("udp://, tcp:// or tls://. Empty = not sent.") }}</small>
+      {{ field_error('audit.syslog') }}</label>
+    <label class="{{ err_class('audit.file') }}"><span class="label-row">{{ _("Also to a JSON file") }} {{ origin('audit.file') }}</span>
+      <input{{ lock('audit.file') }} form="audit-form" type="text" name="audit_file" value="{{ au.file }}" class="mono" placeholder="/var/log/storageweb/audit.jsonl">
+      <small class="muted">{{ _("For Filebeat, Fluent Bit or the Wazuh agent.") }}</small>
+      {{ field_error('audit.file') }}</label>
+    <label class="{{ err_class('audit.syslog_ca') }}"><span class="label-row">{{ _("CA of the collector (PEM)") }} {{ origin('audit.syslog_ca') }}</span>
+      <input{{ lock('audit.syslog_ca') }} form="audit-form" type="text" name="audit_syslog_ca" value="{{ au.syslog_ca }}" class="mono" placeholder="/etc/storageweb/siem-ca.pem">
+      <small class="muted">{{ _("Only with tls:// and a CA that is not a system one.") }}</small>
+      {{ field_error('audit.syslog_ca') }}</label>
+    <label class="{{ err_class('audit.syslog_facility') }}"><span class="label-row">{{ _("Facility") }} {{ origin('audit.syslog_facility') }}</span>
+      <select{{ lock('audit.syslog_facility') }} form="audit-form" name="audit_syslog_facility">
+        {% for f in ('local0', 'local1', 'local2', 'local3', 'local4', 'local5', 'local6', 'local7', 'auth', 'authpriv', 'user') %}
+        <option value="{{ f }}" {% if au.syslog_facility == f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+      </select>{{ field_error('audit.syslog_facility') }}</label>
+    <label class="check span2"><input{{ lock('audit.tls_verify') }} form="audit-form" type="checkbox" name="audit_tls_verify" data-field="audit.tls_verify" {% if au.tls_verify %}checked{% endif %}>
+      <span>{{ _("Check the certificate of the collector") }} {{ origin('audit.tls_verify') }}</span></label>
+  </section>
+  <section class="card stack" aria-labelledby="siem-what-title">
+    <h3 class="card-title" id="siem-what-title">{{ _("What is sent") }}
+      <small class="muted">{{ _("From the chosen level and in the format of the SIEM; this is how an example event goes out.") }}</small></h3>
+    {#- El nivel y el formato, en botones (radios): un clic, sin abrir una lista #}
+    <div class="siem-what">
+      <span class="label-row {{ err_class('audit.forward_min_level') }}">{{ _("From") }} {{ origin('audit.forward_min_level') }}</span>
+      {%- set stored = audit_levels.index(au.min_level) if au.min_level in audit_levels else 0 %}
+      <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Send to the SIEM from level') }}" data-level-group="audit_forward_min_level">
+        {%- for lv in audit_levels %}<label class="segment{% if loop.index0 < stored %} is-unstored{% endif %}" data-unstored-title="{{ _('Not recorded: change «It is recorded» in Settings first') }}"><input{{ lock('audit.forward_min_level') }} form="audit-form" type="radio" name="audit_forward_min_level" value="{{ lv }}" data-field="audit.forward_min_level"{% if au.forward_min_level == lv %} checked{% endif %}>{{ level_label(lv) }}</label>{% endfor -%}
+      </span>
+      <span class="label-row {{ err_class('audit.syslog_format') }}">{{ _("Format") }} {{ origin('audit.syslog_format') }}</span>
+      <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('Message format') }}" data-siem-format>
+        {%- for key, label, hint in [('rfc5424', 'RFC 5424', _('structured data')), ('json', 'JSON', 'Graylog, Logstash, Wazuh'), ('cef', 'CEF', 'ArcSight, QRadar, Sentinel')] %}<label class="segment" title="{{ hint }}"><input{{ lock('audit.syslog_format') }} form="audit-form" type="radio" name="audit_syslog_format" value="{{ key }}" data-field="audit.syslog_format"{% if au.syslog_format == key %} checked{% endif %}>{{ label }}</label>{% endfor -%}
+      </span>
+    </div>
+    {{ field_error('audit.forward_min_level') }}{{ field_error('audit.syslog_format') }}
+    {#- El ejemplo en los tres formatos, cada parte con su color y su nombre al pasar el ratón (views/settings/audit.py
+        sample_tokens); se ve el del formato elegido (admin/audit-settings.js) #}
+    {%- set shown = au.syslog_format if au.syslog_format in siem_samples else 'rfc5424' %}
+    {%- for fmt, tokens in siem_samples.items() %}
+    <pre class="apps-snippet audit-sample" data-siem-sample="{{ fmt }}"{% if fmt != shown %} hidden{% endif %} aria-label="{{ _('The example: an address blocked for trying a trap name.') }}">
+      {{- '' -}}{%- for kind, text in tokens %}{% if kind %}<span class="sx-{{ kind }}" title="{{ siem_parts[kind] }}">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor -%}
+    </pre>
+    {%- endfor %}
+    <p class="siem-legend small" aria-hidden="true">
+      {%- for kind in ('pri', 'ts', 'host', 'msgid', 'key', 'val') %}<span class="sx-{{ kind }}">{{ siem_parts[kind] if kind != 'pri' else _('Priority') }}</span>{% endfor -%}
+    </p>
+  </section>
+</div>

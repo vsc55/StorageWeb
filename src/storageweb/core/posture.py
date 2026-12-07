@@ -283,10 +283,10 @@ def _audit(ctx: Context) -> dict:
     if forwarded:
         return result("audit", "ok", _("Audit log"),
                       _("It is also sent outside the server (SIEM or file): nobody can erase it from here."),
-                      "audit_settings")
+                      "audit")
     return result("audit", "info", _("Audit log"),
                   _("It is only in this server's database. Sending it to a SIEM keeps it out of reach of whoever "
-                    "gets into the server."), "audit_settings")
+                    "gets into the server."), "audit")
 
 
 @check(80)

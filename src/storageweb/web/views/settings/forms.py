@@ -31,7 +31,7 @@ SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vu
             "security",
             "clients",
             "sessions", "network",
-            "sharing", "server_folders", "files", "search", "trash", "preview", "audit_settings", "backups", "maintenance", "monitoring",
+            "sharing", "server_folders", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "system")
 SECTION_LABELS = {name: nav.PAGES[name].label for name in SECTIONS}
 SECTION_DESCRIPTIONS = {
@@ -51,8 +51,8 @@ SECTION_DESCRIPTIONS = {
                 "and keeping open pages up to date."),
     "search": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
                  "(much faster); its limits, what is read inside the files and the state of the index."),
-    "audit_settings": _l("How long the audit log is kept, from which level events are recorded and sending them to "
-                         "a SIEM or syslog."),
+    "audit": _l("Who did what and when: the log, a summary of what happens, how long it is kept and sending it to a "
+                "SIEM."),
     "monitoring": _l("Metrics for Prometheus: who can read them and how."),
     "notifications": _l("Notices by email, Microsoft Teams, Telegram or a webhook when something needs attention, "
                         "and the personal ones each person gets by email or Telegram about their own things."),
@@ -83,7 +83,8 @@ SECTION_DESCRIPTIONS = {
                  "the startup settings and where each value comes from: default, web, config.json or environment."),
 }
 # Antiguas direcciones de secciones que ahora están en otra página
-MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permissions"}   # Roles: roles.index
+# Las que ya no existen, a la suya: Roles (roles.index), Registro de auditoría (unida a Auditoría)
+MOVED = {"shares": "folders", "auto_backups": "backups", "permissions": "permissions", "audit_settings": "audit"}
 
 
 def _general() -> dict:
@@ -356,7 +357,7 @@ def _backups() -> dict:
     }}
 
 
-def _audit_settings() -> dict:
+def _audit() -> dict:
     return {"maintenance": {
         "audit_retention_days": form_int("audit_retention_days", "maintenance.audit_retention_days", _("Audit retention")),
     }, "audit": {
@@ -369,6 +370,7 @@ def _audit_settings() -> dict:
         "tls_verify": checked("audit_tls_verify"),
         "file": request.form.get("audit_file", "").strip(),
         "own_activity": checked("audit_own_activity"),
+        "own_activity_level": request.form.get("audit_own_activity_level", "debug"),
     }}
 
 
@@ -383,7 +385,7 @@ def _monitoring() -> dict:
 PARSERS = {"vulnerabilities": _vulnerabilities, "integrity": _integrity, "general": _general, "appearance": _appearance, "storage": _storage, "quotas": _quotas, "server_folders": _server_folders, "passwords": _passwords, "sharing": _sharing, "files": _files, "search": _search,
            "trash": _trash,
            "auth": auth_forms.parse, "security": _security, "clients": _clients, "network": _network, "preview": _preview,
-           "audit_settings": _audit_settings, "backups": _backups, "monitoring": _monitoring,
+           "audit": _audit, "backups": _backups, "monitoring": _monitoring,
            "maintenance": lambda: _maintenance_schedule(), "notifications": lambda: _notifications()}
 
 
@@ -550,8 +552,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "clients":
         from .apps import context as apps_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(apps_context(cfg))
-    if section == "audit_settings":
-        ctx.update(forward_status=siem.FORWARDER.status())
+    if section == "audit":
+        from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(audit_context(cfg))
     if section == "backups":
         boot = boot_config()
         ctx.update(backups=maintenance.list_backups(boot),

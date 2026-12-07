@@ -288,28 +288,40 @@ class _FormReader(HTMLParser):
 
     Como el navegador: sin controles desactivados (ni dentro de un ``<fieldset disabled>``), sin el
     contenido de ``<template>``, solo las casillas marcadas y, de cada ``<select>``, la opción elegida
-    (o la primera).
+    (o la primera); y también los controles de fuera que lo señalan con ``form="<su id>"`` (Auditoría: el
+    formulario va detrás de las pestañas).
     """
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.data: dict[str, list[str]] = {}
+        self.owned: dict[str, dict[str, list[str]]] = {}     # de quién es cada control: «» = el de ajustes
         self.in_form = False
+        self.form_id = None
         self.template = 0
         self.disabled_fieldsets = 0
         self.fieldsets: list[bool] = []
         self.select: dict | None = None
         self.textarea: dict | None = None
 
-    def _add(self, name, value):
-        self.data.setdefault(name, []).append(value)
+    @property
+    def data(self) -> dict[str, list[str]]:
+        found = {k: list(v) for k, v in self.owned.get("", {}).items()}
+        for name, values in self.owned.get(f"#{self.form_id}", {}).items() if self.form_id else ():
+            found.setdefault(name, []).extend(values)
+        return found
+
+    def _owner(self, a) -> str | None:
+        if a.get("form"):
+            return "#" + a["form"]
+        return "" if self.in_form else None
+
+    def _add(self, owner, name, value):
+        self.owned.setdefault(owner, {}).setdefault(name, []).append(value)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "form" and "settings-form" in (a.get("class") or "").split() and "data-watch" in a:
-            self.in_form = True
-            return
-        if not self.in_form:
+            self.in_form, self.form_id = True, a.get("id")
             return
         if tag == "template":
             self.template += 1
@@ -319,16 +331,19 @@ class _FormReader(HTMLParser):
             self.disabled_fieldsets += disabled
         if self.template or self.disabled_fieldsets:
             return
+        owner = self._owner(a)
+        if owner is None:
+            return
         off = "disabled" in a
         if tag == "input" and a.get("name") and not off:
             kind = a.get("type", "text")
             if kind in ("checkbox", "radio"):
                 if "checked" in a:
-                    self._add(a["name"], a.get("value", "on"))       # value="" se envía vacío, como el navegador
+                    self._add(owner, a["name"], a.get("value", "on"))    # value="" se envía vacío, como el navegador
             elif kind not in ("submit", "button", "file", "reset"):
-                self._add(a["name"], a.get("value") or "")
+                self._add(owner, a["name"], a.get("value") or "")
         elif tag == "select" and a.get("name") and not off:
-            self.select = {"name": a["name"], "first": None, "chosen": None}
+            self.select = {"owner": owner, "name": a["name"], "first": None, "chosen": None}
         elif tag == "option" and self.select is not None:
             value = a.get("value", "")
             if self.select["first"] is None:
@@ -336,27 +351,25 @@ class _FormReader(HTMLParser):
             if "selected" in a:
                 self.select["chosen"] = value
         elif tag == "textarea" and a.get("name") and not off:
-            self.textarea = {"name": a["name"], "text": ""}
+            self.textarea = {"owner": owner, "name": a["name"], "text": ""}
 
     def handle_data(self, data):
         if self.textarea is not None:
             self.textarea["text"] += data
 
     def handle_endtag(self, tag):
-        if not self.in_form:
-            return
-        if tag == "form":
+        if tag == "form" and self.in_form:
             self.in_form = False
-        elif tag == "template":
+        elif tag == "template" and self.template:
             self.template -= 1
         elif tag == "fieldset" and self.fieldsets:
             self.disabled_fieldsets -= self.fieldsets.pop()
         elif tag == "select" and self.select is not None:
             chosen = self.select["chosen"] if self.select["chosen"] is not None else self.select["first"]
-            self._add(self.select["name"], chosen or "")
+            self._add(self.select["owner"], self.select["name"], chosen or "")
             self.select = None
         elif tag == "textarea" and self.textarea is not None:
-            self._add(self.textarea["name"], self.textarea["text"])
+            self._add(self.textarea["owner"], self.textarea["name"], self.textarea["text"])
             self.textarea = None
 
 
@@ -398,3 +411,10 @@ def fake_http(monkeypatch, answer):
 
     monkeypatch.setattr(httpclient, "transport", transport)
     return asked
+
+
+def audit_log_part(html: str) -> str:
+    """De la página de *Seguridad → Auditoría*, solo la pestaña Registro (la tabla y sus filtros): el Resumen, en la
+    misma página, también nombra sucesos."""
+    start = html.index('id="audit-log"')
+    return html[start:html.index('id="audit-summary"', start)]

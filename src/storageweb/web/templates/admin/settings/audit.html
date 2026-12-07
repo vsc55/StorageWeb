@@ -1,0 +1,51 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, save_bar, lock with context %}
+{% from "_ui.html" import stat_tile, empty_state, export_menu, who with context %}
+{% from "_forms.html" import post_button, form_button with context %}
+{% block section %}
+{# Seguridad → Auditoría: el registro y sus ajustes en una página. La banda (cuánto se guarda, cuántas hay, los avisos
+   de hoy, el SIEM y «Limpiar ahora») y cuatro pestañas: Registro (filtros en una línea, frases, por páginas), Resumen
+   (solo datos), Ajustes (retención, niveles, Mi actividad) y SIEM. Los campos de Ajustes y SIEM son del formulario de
+   abajo (form="audit-form": el filtro del registro y los paginadores son formularios aparte, no pueden ir dentro);
+   las acciones (limpiar, probar el SIEM), sin recargar (web/views/settings/audit.py, admin/audit.py) #}
+{% set m = cfg.maintenance %}
+{% set au = cfg.audit %}
+{% set fs = forward_status %}
+{% set siem_on = au.syslog or au.file %}
+{% include "admin/settings/audit/_band.html" %}
+{#- Se pone al día sola con cada entrada (static/js/live.js); a medias de algo (escribiendo un filtro, una ventana
+    abierta, cambios sin guardar), avisa con «Actualizar» #}
+{% include "_live.html" %}
+<div class="js-tabs">
+<fieldset class="tab-panel">
+  <legend>{{ _("Log") }}</legend>
+  {% include "admin/settings/audit/_log.html" %}
+</fieldset>
+<fieldset class="tab-panel">
+  <legend>{{ _("Summary") }}</legend>
+  {%- if summary %}{% include "admin/settings/audit/_summary.html" %}
+  {%- else %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): calcularlo cuesta y casi siempre se abre el registro #}
+  <div class="stack" id="audit-summary" data-tab-load="{{ url_for('settings.section', name='audit', summary=1) }}" aria-busy="true">
+    <p class="muted small">{{ _("Loading…") }}</p></div>{% endif %}
+</fieldset>
+<fieldset class="tab-panel">
+  <legend>{{ _("Settings") }}</legend>
+  {% include "admin/settings/audit/_settings.html" %}
+</fieldset>
+<fieldset class="tab-panel"{% if siem_on and fs.active and fs.failing %} data-tab-state="warn" data-tab-state-text="{{ _('The audit log is not reaching the SIEM') }}"{% endif %}>
+  <legend>{{ _("SIEM") }}</legend>
+  {% include "admin/settings/audit/_siem.html" %}
+</fieldset>
+</div>
+{# Los ajustes de Ajustes y SIEM: sus campos llevan form="audit-form" (admin/forms.js los vigila igual) #}
+<form id="audit-form" method="post" action="{{ url_for('settings.section', name='audit') }}" class="settings-form" data-watch>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {{ save_bar() }}
+</form>
+<form id="siem-test-form" method="post" action="{{ url_for('settings.audit_forward_test') }}" hidden data-quiet data-quiet-swap="#audit-band, #audit-siem-state">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/audit.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/audit-settings.js') }}"></script>{% endblock %}

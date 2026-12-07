@@ -76,6 +76,9 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .info-note.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line));
   background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
 .info-note.is-warn > .icon { color: var(--warn-bar); }
+/* .is-bad: lo que falla (rojo), p. ej. el SIEM que no recibe */
+.info-note.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
+.info-note.is-bad > .icon { color: var(--danger); }
 /* Un gráfico pequeño de columnas (Vulnerabilidades → Estado, Bloqueos → Ahora): título con su color y la cifra de ahora,
    las columnas (la altura, data-h: common.js) y el eje; el color, --mini-chart (is-bad, is-ready, is-wait); una columna
    .is-bad, en rojo (una hora con un bloqueo) */
@@ -163,9 +166,17 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .mono { font-family: var(--font-mono); font-size: 13px; }
 /* El botón desplegable «Exportar» (_ui.export_menu: Mi actividad, Seguridad → Bloqueos): un formato por línea, su
    nombre y para qué sirve */
-/* Sin el margen de «fieldset details» (va en la línea de un paginador o de una barra, dentro de una pestaña) */
-.export-menu { margin-top: 0; }
+/* Sin el margen de «fieldset details» (va en la línea de un paginador o de una barra, dentro de una pestaña; también
+   Columnas, que tables.js pone en el hueco del paginador) */
+.export-menu, .table-columns { margin-top: 0; }
 .export-menu-body { padding: 6px; gap: 2px; }
 .export-menu-body a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; color: var(--fg); }
 .export-menu-body a:hover { background: var(--bg-hover); text-decoration: none; }
 .export-menu-body p { margin: 4px 10px 2px; }
+/* Botones que eligen una opción (radios en un .segmented: Bloqueos, Notificaciones, Auditoría → SIEM) */
+.segmented.is-radio { align-self: flex-start; width: max-content; }
+.segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
+.segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented.is-radio .segment:has(input:checked) { background: var(--bg); color: var(--fg); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }

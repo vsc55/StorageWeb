@@ -12,6 +12,8 @@ Reglas para añadir una migración:
 """
 from __future__ import annotations
 
+import functools
+import ipaddress
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -95,6 +97,22 @@ def write_lock(conn: sqlite3.Connection):
         conn.commit()
 
 
+@functools.lru_cache(maxsize=64)
+def _network(text: str):
+    return ipaddress.ip_network(text, strict=False)
+
+
+def in_network(ip: str | None, network: str | None) -> int:
+    """``sw_in_net(ip, red)`` en SQL: 1 si la dirección está en la red (``203.0.113.0/24``, ``2001:db8::/32``); 0 si
+    no, si una de las dos no vale o son de familias distintas."""
+    if not ip or not network:
+        return 0
+    try:
+        return int(ipaddress.ip_address(ip) in _network(network))
+    except ValueError:
+        return 0
+
+
 def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection) -> sqlite3.Connection:
     """La conexión a la base de datos. ``factory``: otra clase de conexión (en desarrollo, la que cronometra cada
     consulta: ``web/devtools.TimedConnection``)."""
@@ -103,6 +121,7 @@ def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection
     conn.row_factory = sqlite3.Row
     # Comparar sin tildes ni mayúsculas en SQL (text.fold), donde no hay una columna ya plegada (la auditoría)
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)
+    conn.create_function("sw_in_net", 2, in_network, deterministic=True)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn

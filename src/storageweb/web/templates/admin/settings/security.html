@@ -90,7 +90,7 @@
   {# Lo que vive en otras páginas y toca a esta #}
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("The expired blocks are removed by the maintenance task") }} <a href="{{ url_for('settings.section', name='maintenance') }}#task-ipban_prune">{{ _("Expired IP blocks") }}</a>.
-      {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', name='audit_settings') }}#f-maintenance-audit_retention_days">{{ _("how long the audit log is kept") }}</a>.
+      {{ _("How far back the history of Now and of each address goes depends on") }} <a href="{{ url_for('settings.section', name='audit') }}#f-maintenance-audit_retention_days">{{ _("how long the audit log is kept") }}</a>.
       {{ _("If everything comes from one address of your network, check") }} <a href="{{ url_for('settings.section', name='network') }}">{{ _("the trusted proxies") }}</a>.</span></p>
   {{ save_bar() }}
   </form>

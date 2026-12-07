@@ -1,6 +1,6 @@
 # La administración
 
-La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivos*, *Recientes* y *Papelera* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas). **Esta documentación sigue el mismo orden**, y las pantallas de la administración llevan un botón **Ayuda** arriba a la derecha que abre su página.
+La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivos*, *Recientes* y *Papelera* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas), con un icono por página; **‹** junto al nombre de la zona lo **pliega** a solo el icono y un nombre corto debajo (unos 90 px, para que la página tenga más sitio) y lo vuelve a desplegar. Se recuerda en tu cuenta, para todas las zonas. **Esta documentación sigue el mismo orden**, y las pantallas de la administración llevan un botón **Ayuda** arriba a la derecha que abre su página.
 
 El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
 
@@ -12,11 +12,13 @@ El **Resumen** es lo primero que ve un administrador. El número rojo de la barr
 
 Las ubicaciones remotas no se consultan al abrir el Resumen: lo hace una vez al día la tarea [*Espacio del almacenamiento*](sistema/mantenimiento.md), que también guarda la historia del espacio usado. Los discos del servidor sí se miran al momento.
 
+![El menú de la zona plegado: cada página con su icono y un nombre corto](../img/admin/menu-plegado.webp)
+
 | Zona | Páginas de la aplicación | Documentación |
 |---|---|---|
 | **Personas** | Usuarios · Grupos · Sesiones y tokens | [Usuarios](personas/usuarios.md) · [Grupos](personas/grupos.md) · [Roles y permisos](personas/roles.md) · [Sesiones y tokens](personas/sesiones.md) · [PAM](personas/pam.md) · [Microsoft Entra ID](personas/entra-id.md) |
 | **Acceso** | Carpetas compartidas · Matriz de accesos · Enlaces para compartir · Roles · Carpetas personales · Cuotas | [Carpetas compartidas](acceso/carpetas.md) · [Enlaces para compartir](acceso/enlaces.md) · [Cuotas](acceso/cuotas.md) |
-| **Seguridad** | Estado de la seguridad · Vulnerabilidades · Integridad · Inicio de sesión · Contraseñas · Bloqueos · Aplicaciones y API · Auditoría · Registro de auditoría | [Estado](seguridad/estado.md) · [Contraseñas](seguridad/contrasenas.md) · [Verificación en dos pasos](seguridad/verificacion.md) · [Intentos fallidos y bloqueo de IPs](seguridad/intentos.md) · [Secretos guardados](seguridad/secretos.md) · [Auditoría y SIEM](seguridad/auditoria.md) · [Vulnerabilidades](seguridad/vulnerabilidades.md) · [Integridad](seguridad/integridad.md) |
+| **Seguridad** | Estado de la seguridad · Vulnerabilidades · Integridad · Inicio de sesión · Contraseñas · Bloqueos · Aplicaciones y API · Auditoría | [Estado](seguridad/estado.md) · [Contraseñas](seguridad/contrasenas.md) · [Verificación en dos pasos](seguridad/verificacion.md) · [Intentos fallidos y bloqueo de IPs](seguridad/intentos.md) · [Secretos guardados](seguridad/secretos.md) · [Auditoría y SIEM](seguridad/auditoria.md) · [Vulnerabilidades](seguridad/vulnerabilidades.md) · [Integridad](seguridad/integridad.md) |
 | **Sistema** | General · Apariencia · Red y HTTPS · Ubicaciones · Carpetas del servidor · Archivos · Buscador · Papelera · Vista previa · Copias de seguridad · Mantenimiento · Monitorización · Información | [General](sistema/general.md) · [Apariencia](sistema/apariencia.md) · [Almacenamiento y ubicaciones](sistema/ubicaciones.md) · [Carpetas del servidor](sistema/carpetas-del-servidor.md) · [Archivos](sistema/archivos.md) · [Buscador](sistema/buscador.md) · [Papelera](sistema/papelera.md) · [Copias de seguridad](sistema/copias.md) · [Mantenimiento](sistema/mantenimiento.md) · [Monitorización](sistema/monitorizacion.md) |
 
 La instalación, `config.json` y HTTPS están en [Instalación](../instalacion/index.md); ponerlo en producción y resolver problemas, en [Operación](../operacion/produccion.md).

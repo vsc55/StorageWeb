@@ -50,15 +50,19 @@ SYSTEM_ACTORS = ("system",)        # lo hizo StorageWeb solo (el directorio): «
 RUN_MINUTES = 15                   # la línea de tiempo junta lo mismo seguido en la misma carpeta con menos de esto entre medias
 
 
-def mine(kind: str = "all") -> audit.Mine:
-    """Las acciones de cada vía (:class:`audit.Mine`) para el filtro ``kind``."""
+def mine(kind: str = "all", cfg: dict | None = None) -> audit.Mine:
+    """Las acciones de cada vía (:class:`audit.Mine`) para el filtro ``kind``; con ``cfg``, solo desde el nivel
+    ``audit.own_activity_level`` (lo que cada persona puede ver de lo suyo)."""
+    from .. import audit_levels  # noqa: PLC0415
+    lowest = ((cfg or {}).get("audit") or {}).get("own_activity_level") or "debug"
+    levels = tuple(audit_levels.levels_from(lowest)) if lowest != "debug" else ()
     if kind == "files":
-        return audit.Mine(own=FILES)
+        return audit.Mine(own=FILES, levels=levels)
     if kind == "links":
-        return audit.Mine(own=LINKS_OWN, links=LINKS_OTHERS)
+        return audit.Mine(own=LINKS_OWN, links=LINKS_OTHERS, levels=levels)
     if kind == "account":
-        return audit.Mine(own=ACCOUNT_OWN, about=ABOUT, member=MEMBER)
-    return audit.Mine(own=FILES + LINKS_OWN + ACCOUNT_OWN, about=ABOUT, member=MEMBER, links=LINKS_OTHERS)
+        return audit.Mine(own=ACCOUNT_OWN, about=ABOUT, member=MEMBER, levels=levels)
+    return audit.Mine(own=FILES + LINKS_OWN + ACCOUNT_OWN, about=ABOUT, member=MEMBER, links=LINKS_OTHERS, levels=levels)
 
 
 def kind_of(action: str) -> str:
@@ -303,7 +307,7 @@ def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = 
             limit: int = 25, offset: int = 0, sort: str = "ts", descending: bool = True) -> list[dict]:
     """Una página de lo de ``user``, lo más nuevo primero o por ``sort`` (:data:`SORTS`), sin lo oculto para todos."""
     uid = user["uid"]
-    rows = audit.mine(conn, uid, mine(kind), since_of(cfg, period), fold(query) if query else "", limit, offset,
+    rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", limit, offset,
                       sort if sort in SORTS else "ts", descending)
     places = Places.of(cfg)
     return [e for e in (entry(r, uid, places) for r in rows) if not hidden(e, cfg)]
@@ -311,7 +315,7 @@ def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = 
 
 def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "") -> int:
     """Cuántas hay con esos filtros (para las páginas y los números de cada tipo)."""
-    return audit.mine_count(conn, user["uid"], mine(kind), since_of(cfg, period), fold(query) if query else "")
+    return audit.mine_count(conn, user["uid"], mine(kind, cfg), since_of(cfg, period), fold(query) if query else "")
 
 
 # --------------------------------------------------------------------------- la línea de tiempo
@@ -385,7 +389,7 @@ def timeline(conn: Connection, cfg: dict, user, kind: str = "all", period: str =
     """Un trozo de la línea de tiempo desde ``offset``: las entradas juntadas (:func:`runs`) hasta sumar ``chunk``,
     sin partir un grupo (mira hasta :data:`RUN_REACH` más), y dónde empieza el siguiente (``None``: no hay más)."""
     uid, reach = user["uid"], chunk + RUN_REACH
-    rows = audit.mine(conn, uid, mine(kind), since_of(cfg, period), fold(query) if query else "", reach, offset)
+    rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", reach, offset)
     places = Places.of(cfg)
     items = []
     for pos, row in enumerate(rows, 1):          # pos: filas leídas hasta esta (lo oculto también cuenta para seguir)
@@ -415,7 +419,7 @@ def week(conn: Connection, cfg: dict, user_uid: str) -> tuple[dict[str, int], li
     """Los últimos 7 días (en la zona horaria de StorageWeb, hoy incluido): cuántas de cada acción y las barras del
     gráfico (``label``, ``count``, ``percent`` sobre el día con más)."""
     from .overview import local_days, tz_offset  # noqa: PLC0415
-    which = mine("all")
+    which = mine("all", cfg)
     labels = local_days(cfg, 7)
     first = datetime.fromisoformat(f"{labels[0]}T00:00:00").replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc)
     since = first.isoformat()

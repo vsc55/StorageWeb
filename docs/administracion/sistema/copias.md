@@ -24,7 +24,7 @@ sudo storageweb-admin backup-list
 
 *Sistema → Copias de seguridad* (pestaña *Copias*) lista las copias de `<data_dir>/backups`, crea una al momento, las descarga, las borra, **las restaura** y permite **subir** una copia (de este u otro servidor) para restaurarla. Compactar la base de datos y limpiar la auditoría antigua están en *Sistema → Mantenimiento*.
 
-La **copia automática** la hace el propio servicio con la tarea *Copia automática*, que se programa como las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, en minutos; de serie, *Nunca*). Es una alternativa al timer de systemd: no actives los dos. En esta página, la pestaña *Automáticas* dice cuántas se conservan (`backup_keep`) y *Fuera del servidor* configura la [copia fuera del servidor](#copia-fuera-del-servidor). La retención de la auditoría está en *Seguridad → Registro de auditoría*.
+La **copia automática** la hace el propio servicio con la tarea *Copia automática*, que se programa como las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, en minutos; de serie, *Nunca*). Es una alternativa al timer de systemd: no actives los dos. En esta página, la pestaña *Automáticas* dice cuántas se conservan (`backup_keep`) y *Fuera del servidor* configura la [copia fuera del servidor](#copia-fuera-del-servidor). La retención de la auditoría está en *Seguridad → Auditoría → Ajustes*.
 
 ![Sistema → Copias de seguridad](../../img/admin/copias.webp)
 

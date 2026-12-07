@@ -1,16 +1,25 @@
 {% extends "base.html" %}
 {# Páginas de la administración: submenú de la zona (web/nav.py) y el contenido #}
 {% block content %}
-<div class="{% if nav_zone %}zone-layout{% else %}zone-full{% endif %}">
+{#- El menú de la zona se pliega (admin/zone-nav.js): cada página con su icono y un nombre corto debajo, en ~90 px;
+    se guarda en la cuenta (nav_folded) #}
+<div class="{% if nav_zone %}zone-layout{% if nav_folded %} is-folded{% endif %}{% else %}zone-full{% endif %}">
   {% if nav_zone %}
   <nav class="zone-nav" aria-label="{{ nav_zone.label }}">
     <div class="zone-nav-body">
-      <p class="zone-title">{{ nav_zone.label }}</p>
+      <div class="zone-head">
+        <p class="zone-title">{{ nav_zone.label }}</p>
+        <button type="button" class="zone-fold" data-zone-fold="{{ url_for('admin.zone_nav') }}" aria-expanded="{{ 'false' if nav_folded else 'true' }}"
+                data-fold="{{ _('Fold the menu') }}" data-unfold="{{ _('Unfold the menu') }}"
+                title="{{ _('Unfold the menu') if nav_folded else _('Fold the menu') }}" aria-label="{{ _('Unfold the menu') if nav_folded else _('Fold the menu') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+      </div>
       <ul>
         {% for p in nav_zone.pages %}
         {% set here = nav_page and nav_page.key == p.key %}
-        <li><a class="zone-link{% if here %} active{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %}>
-          <span>{{ p.label }}</span>
+        <li><a class="zone-link{% if here %} active{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %} title="{{ p.label }}">
+          <svg class="icon icon-sm zone-icon" aria-hidden="true"><use href="#i-{{ p.icon_id }}"></use></svg>
+          <span class="zone-label">{{ p.label }}</span><span class="zone-short" aria-hidden="true">{{ p.short_label }}</span>
           <span class="zone-marks">
           {% if p.key in nav_alert_pages %}<span class="dot dot-danger" title="{{ _('Needs attention') }}"></span>
           {% elif p.key in nav_mark_pages %}<span class="dot dot-warn" title="{{ _('Something to do here') }}"></span>
@@ -30,6 +39,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/admin/forms.js') }}"></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin/zone-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/forms.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/field-info.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/device-flow.js') }}"></script>{% block page_scripts %}{% endblock %}{% endblock %}

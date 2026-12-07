@@ -32,6 +32,17 @@ class Page:
     def url(self, **extra) -> str:
         return url_for(self.endpoint, **self.args, **extra)
 
+    @property
+    def icon_id(self) -> str:
+        """Su icono (de _icons.html): en el menú de la zona y en la cabecera de la página."""
+        return PAGE_ICONS.get(self.key) or "settings"
+
+    @property
+    def short_label(self):
+        """Su nombre en el menú de la zona plegado (icono y nombre corto, :data:`SHORT_LABELS`); si no tiene, el de
+        siempre."""
+        return SHORT_LABELS.get(self.key) or self.label
+
     def matches(self, endpoint: str, view_args: dict) -> bool:
         if endpoint == self.endpoint and all(view_args.get(k) == v for k, v in self.args.items()):
             return True
@@ -107,10 +118,10 @@ ZONES: tuple[Zone, ...] = (
         _settings("clients", _l("Applications and API"),
                   hint=_l("API tokens, the network drive (WebDAV) and connected applications such as VS Code"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
-        Page("audit", _l("Audit"), "admin.audit_log", kind="info", hint=_l("Who did what and when"),
-             also=("admin.audit_export",), words="auditoría registro eventos log"),
-        _settings("audit_settings", _l("Audit log"), hint=_l("Retention, levels and sending it to a SIEM"),
-                  words="auditoría retención nivel debug siem syslog wazuh splunk sentinel graylog reenviar"),
+        _settings("audit", _l("Audit"), hint=_l("Who did what and when, how long it is kept and sending it to a SIEM"),
+                  also=("admin.audit_log", "admin.audit_export", "admin.audit_purge"),
+                  words="auditoría registro eventos log retención nivel debug siem syslog wazuh splunk sentinel "
+                        "graylog reenviar"),
     )),
     Zone("system", _l("System"), "settings", (
         _settings("general", _l("General"), hint=_l("Name, default language and time zone"),
@@ -175,7 +186,6 @@ HELP = {
     "security": "administracion/seguridad/intentos.md",
     "clients": "administracion/seguridad/aplicaciones.md",
     "audit": "administracion/seguridad/auditoria.md",
-    "audit_settings": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",
     "appearance": "administracion/sistema/apariencia.md",
     "network": "instalacion/https.md",
@@ -210,12 +220,22 @@ ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 KIND_LABELS = {"info": _l("Read only")}
 KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
-PAGE_ICONS = {"sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
+PAGE_ICONS = {"users": "user", "groups": "users", "folders": "share", "matrix": "grid", "permissions": "lock",
+              "locations": "nas",
+              "sessions": "clock", "sharing": "link", "storage": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key",
-              "security": "ban", "clients": "monitor", "audit_settings": "audit", "general": "settings",
+              "security": "ban", "clients": "monitor", "audit": "audit", "general": "settings",
               "appearance": "eye", "network": "globe", "server_folders": "server", "files": "folder", "search": "search", "trash": "delete",
               "preview": "file", "backups": "restore", "maintenance": "wrench", "monitoring": "trend",
               "notifications": "bell", "system": "info"}
+
+# El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
+SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": _l("Matrix"), "sharing": _l("Links"),
+                "storage": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
+                "auth": _l("Log-in"), "clients": _l("Apps & API"), "network": _l("Network"),
+                "locations": _l("Locations"), "server_folders": _l("On the server"), "preview": _l("Preview"),
+                "backups": _l("Copies"), "system": _l("Info")}
+
 
 def page_for_path(path: str) -> str:
     """Clave de la página que edita un campo (``auth.entra.client_id`` → ``auth``)."""
@@ -253,6 +273,10 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
         if key in PAGES:
             locked_fields.setdefault(key, []).append({"path": path, "label": fields.label(path), "origin": origin})
     icon = (PAGE_ICONS.get(page.key) if page else None) or (zone.icon if zone else "settings")
+    # El menú de la zona, plegado (icono y nombre corto) si la persona lo dejó así (users.ui «zone_nav»)
+    from flask import g  # noqa: PLC0415
+    from ..core import people  # noqa: PLC0415
+    folded = people.ui(getattr(g, "user", None), "zone_nav") == "short"
     return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page, "nav_overview": OVERVIEW,
             "nav_changed": per_page, "nav_locked": locked_fields, "KIND_LABELS": KIND_LABELS,
-            "KIND_CHIPS": KIND_CHIPS, "nav_page_icon": icon}
+            "KIND_CHIPS": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}

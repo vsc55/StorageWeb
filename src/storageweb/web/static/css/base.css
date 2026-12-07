@@ -204,6 +204,7 @@ body:has(.save-bar:not(.is-idle)) .toasts { bottom: 84px; }
            color: var(--muted); border-radius: 7px; padding: 5px 9px; min-height: 30px; font: inherit; font-size: 12px;
            cursor: pointer; }
 .segment:hover { color: var(--fg); }
+a.segment, a.segment:hover { text-decoration: none; }
 .segment.active { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 /* Elegir vista (Lista | Paneles, Lista | Explorador, Vista | Código): con su icono y la elegida rellena */
 .segmented.is-views .segment { font-size: 13px; padding: 4px 10px; gap: 6px; text-decoration: none; }
@@ -229,6 +230,14 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
   width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--danger); }
 /* is-warn: lo que no destruye nada pero conviene pensarlo (desbloquear una dirección): la raya, en naranja */
 .sw-modal.is-warn .sw-modal-message::before { background: var(--warn-bar); }
+/* Con icono (``icon``): el icono a la izquierda del texto, en su cuadro del color de la raya; la raya, encima de los dos */
+.sw-modal-message.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
+.sw-modal-message.has-icon::before { grid-column: 1 / -1; }
+.sw-modal-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--bg-hover); color: var(--muted); align-self: start; }
+.sw-modal-icon .icon { width: 18px; height: 18px; }
+.sw-modal.is-warn .sw-modal-icon { background: color-mix(in srgb, var(--warn-bar) 16%, transparent); color: var(--warn-bar); }
+.sw-modal.is-danger .sw-modal-icon { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 .sw-modal-input { width: 100%; }
 .sw-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }

@@ -21,8 +21,9 @@
 
   // Modal propio en lugar de confirm/prompt/alert del navegador. Devuelve una promesa:
   //   SW.confirm(texto, {ok, danger, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
-  //   SW.alert(texto) → cuando se cierra                                     SW.show(título, elemento) → al cerrar
-  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho.
+  //   SW.alert(texto, {warn, icon, ok}) → cuando se cierra                  SW.show(título, elemento) → al cerrar
+  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``icon``:
+  // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
   // Usa <dialog>: el foco queda dentro, Esc cancela y el fondo no se puede tocar.
   function modal(opts) {
     return new Promise(function (resolve) {
@@ -37,7 +38,17 @@
       var message = document.createElement("p");
       message.className = "sw-modal-message" + (opts.content ? " sw-modal-title" : "");
       message.id = "sw-modal-message";
-      message.textContent = opts.message;
+      if (opts.icon) {
+        message.classList.add("has-icon");
+        var badge = document.createElement("span");
+        badge.className = "sw-modal-icon";
+        badge.setAttribute("aria-hidden", "true");
+        badge.appendChild(window.SW.icon(opts.icon, "icon"));
+        var words = document.createElement("span");
+        words.textContent = opts.message;
+        message.appendChild(badge);
+        message.appendChild(words);
+      } else message.textContent = opts.message;
       dialog.setAttribute("aria-describedby", message.id);
       form.appendChild(message);
       if (opts.content) form.appendChild(opts.content);
@@ -106,12 +117,16 @@
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger, warn: opts && opts.warn,
-                     content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra });
+                     content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra,
+                     icon: opts && opts.icon });
     },
     prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
-    alert: function (message) { return modal({ message: message, cancel: false, ok: t("OK") }); },
+    alert: function (message, opts) {
+      return modal({ message: message, cancel: false, ok: (opts && opts.ok) || t("OK"), warn: opts && opts.warn,
+                     icon: opts && opts.icon });
+    },
     // Algo que no salió (error de red, no se pudo subir…): el mismo modal con la raya roja de los avisos de peligro
-    error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true }); },
+    error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true, icon: "alert" }); },
     // Un modal solo para mirar: ``title`` arriba, el elemento ``content`` debajo y un botón de cerrar (``opts.ok``:
     // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos). Para cerrarlo desde fuera:
     // ``content.closest("dialog").close()``
@@ -137,7 +152,9 @@
       signingOut = true;
       resp.json().catch(function () { return {}; }).then(function (data) {
         var target = (data.login || "/login") + "?next=" + encodeURIComponent(location.pathname + location.search);
-        window.SW.alert(data.error || t("Your session has ended. Sign in again.")).then(function () {
+        // Nuestro modal, como un aviso: la raya naranja, un candado y el botón dice lo que pasa al pulsarlo
+        window.SW.alert(data.error || t("Your session has ended. Sign in again."),
+                        { warn: true, icon: "lock", ok: t("Sign in") }).then(function () {
           location.href = target;
         });
       });

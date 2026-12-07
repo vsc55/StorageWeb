@@ -2,19 +2,19 @@ import pytest
 
 from storageweb.db.repositories import users
 
-from tests.helpers import PASSWORD, add_user, get_csrf, login, page_form, settings_form, visible, U, signed_in, get_user, audit_actions, update_settings
+from tests.helpers import PASSWORD, add_user, audit_log_part, get_csrf, login, page_form, settings_form, visible, U, signed_in, get_user, audit_actions, update_settings
 from storageweb.web.context import get_db
 
 
 # --------------------------------------------------------------------------- acceso
 
-@pytest.mark.parametrize("url", ["/admin/", "/admin/users", "/admin/users/new", "/admin/settings", "/admin/audit"])
+@pytest.mark.parametrize("url", ["/admin/", "/admin/users", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
 def test_admin_requires_login(client, url):
     resp = client.get(url)
     assert resp.status_code == 302 and "/login" in resp.location
 
 
-@pytest.mark.parametrize("url", ["/admin/users", "/admin/users/new", "/admin/settings", "/admin/audit"])
+@pytest.mark.parametrize("url", ["/admin/users", "/admin/users/new", "/admin/settings", "/admin/settings/audit"])
 def test_user_role_forbidden(logged, url):
     client, _ = logged
     assert client.get(url).status_code == 403
@@ -249,7 +249,7 @@ def test_settings_sections_render(admin):
                           ("security", "Minutos de bloqueo"), ("clients", "Permitir tokens de API personales"),
                           ("security", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
-                          ("files", "Ocultos para todos"), ("audit_settings", "Conservar la auditoría (días)"),
+                          ("files", "Ocultos para todos"), ("audit", "Conservar la auditoría (días)"),
                           ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
                           ("backups", "Hacer una copia ahora"), ("maintenance", "Comprobar la papelera"),
                           ("sessions", "Sesiones y tokens"), ("system", "Arranque")):
@@ -265,7 +265,7 @@ def test_settings_sections_render(admin):
 
 
 @pytest.mark.parametrize("section", ["general", "storage", "quotas", "files", "auth", "security",
-                                     "clients", "network", "preview", "audit_settings", "backups", "monitoring"])
+                                     "clients", "network", "preview", "audit", "backups", "monitoring"])
 def test_settings_roundtrip_unchanged(app, admin, section):
     from storageweb.settings import runtime_view
     from storageweb.web.context import runtime
@@ -418,7 +418,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     assert resp.location.endswith("/admin/settings/general")
     with app.test_request_context():
         assert settings()["app_name"] == "StorageWeb" and settings()["security"]["lockout_minutes"] == 30
-    assert "settings_field_reset" in client.get("/admin/audit").get_data(as_text=True)
+    assert "settings_field_reset" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
 def test_settings_reset(app, admin):
@@ -434,16 +434,16 @@ def test_settings_reset(app, admin):
 def test_settings_audited(app, admin):
     client, _ = admin
     client.post("/admin/settings/security", data=settings_form(client, "security"))
-    html = client.get("/admin/audit?action=settings_updated").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?action=settings_updated").get_data(as_text=True)
     assert "settings_updated" in html and "root" in html and "security" in html
 
 
 def test_audit_page_filters(app, admin):
     client, _ = admin
     login(app.test_client(), "nadie", "x")
-    html = client.get("/admin/audit?action=login_failed").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?action=login_failed").get_data(as_text=True)
     assert "nadie" in html
-    html = client.get("/admin/audit?user=root").get_data(as_text=True)
+    html = audit_log_part(client.get("/admin/settings/audit?user=root").get_data(as_text=True))
     assert "nadie" not in visible(html)            # (el catálogo de textos de JavaScript dice «Nadie coincide…»)
 
 
@@ -455,12 +455,12 @@ def test_audit_page_updates_itself(app, admin):
 
     from storageweb import changes
     client, _ = admin
-    html = client.get("/admin/audit").get_data(as_text=True)
+    html = client.get("/admin/settings/audit").get_data(as_text=True)
     cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
     assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
     ask = lambda: client.get(cfg["url"], query_string={"w": cfg["ids"]}).get_json()["v"]   # noqa: E731
     before = ask()
-    client.get("/admin/audit")                                   # mirarla no la cambia
+    client.get("/admin/settings/audit")                                   # mirarla no la cambia
     assert ask() == before
     login(app.test_client(), "nadie", "x")                       # un intento fallido: una entrada nueva
     assert ask() != before
@@ -474,24 +474,24 @@ def test_audit_pagination(app, admin):
         conn = get_db()
         for i in range(250):
             audit_repo.log(conn, "upload", f"home:/archivo-{i:03d}.txt", username="ana", ip="127.0.0.1")
-    html = client.get("/admin/audit?user=ana").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
     assert "archivo-249" in html and "archivo-150" in html and "archivo-149" not in html  # 100 por página
     assert "de 250" in html and "Página 1 de 3" in html
-    html = client.get("/admin/audit?user=ana&page=3").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?user=ana&page=3").get_data(as_text=True)
     assert "archivo-049" in html and "archivo-000" in html and "archivo-050" not in html
     assert "201–250 de 250" in html
     assert "user=ana" in html and "page=2" in html          # los enlaces conservan el filtro
-    assert "archivo-000" in client.get("/admin/audit?user=ana&page=99").get_data(as_text=True)  # la última
+    assert "archivo-000" in client.get("/admin/settings/audit?user=ana&page=99").get_data(as_text=True)  # la última
     assert html.count('aria-label="Páginas"') == 2, "encima y debajo de la tabla"
 
     # Registros por página: los elegidos, y se mantienen al pasar de página
-    html = client.get("/admin/audit?user=ana&per_page=25").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?user=ana&per_page=25").get_data(as_text=True)
     assert "Página 1 de 10" in html and "archivo-225" in html and "archivo-224" not in html
     assert 'value="25" selected' in html and "per_page=25" in html and "page=2" in html
     # Uno que no está en la lista: el último elegido (se recuerda en la sesión), aquí 25
-    assert "Página 1 de 10" in client.get("/admin/audit?user=ana&per_page=7").get_data(as_text=True)
-    assert "Página 1 de 10" in client.get("/admin/audit?user=ana").get_data(as_text=True)
-    assert "Página 1 de 1" not in client.get("/admin/audit?user=ana&per_page=500").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana&per_page=7").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
+    assert "Página 1 de 1" not in client.get("/admin/settings/audit?user=ana&per_page=500").get_data(as_text=True)
 
 
 def test_audit_shows_people_by_their_name_now(app, admin):
@@ -509,12 +509,12 @@ def test_audit_shows_people_by_their_name_now(app, admin):
         ana = users.get_by_username(conn, "ana@old.example")
         users.rename(conn, ana["id"], "ana@new.example")           # el UPN cambió
         audit_repo.log(conn, "upload", "home:/despues.txt", username="ana@new.example")
-    html = client.get("/admin/audit?action=upload").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?action=upload").get_data(as_text=True)
     assert '<span class="person-name" title="ana@new.example">Ana García</span>' in html
     assert "ana@old.example</td>" not in html
-    by_account = client.get(f"/admin/audit?u={ana['uid']}").get_data(as_text=True)
+    by_account = client.get(f"/admin/settings/audit?u={ana['uid']}").get_data(as_text=True)
     assert "antes.txt" in by_account and "despues.txt" in by_account and f"u={ana['uid']}" in by_account
-    by_name = client.get("/admin/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
+    by_name = client.get("/admin/settings/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
     assert "antes.txt" in by_name and "despues.txt" in by_name
     rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?u={ana['uid']}").get_data(as_text=True)
                                            .lstrip("﻿"))))

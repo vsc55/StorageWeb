@@ -80,7 +80,7 @@ Pulsa en cualquier entrada para ver su **detalle**: la fecha y hora exactas, la 
 
 ![El detalle de una entrada](../img/uso/mi-actividad-detalle.webp)
 
-**Exportar** descarga lo que ves, con los filtros que tengas puestos, en **CSV** (para Excel o una hoja de cálculo) o **JSON** (para programas). La actividad se guarda lo que el administrador tenga configurado para la auditoría; el pie de la página dice cuántos días. También puedes poner la pieza *Mi actividad* en tu [Inicio](inicio.md).
+**Exportar** descarga lo que ves, con los filtros que tengas puestos, en **CSV** (para Excel o una hoja de cálculo) o **JSON** (para programas). La actividad se guarda lo que el administrador tenga configurado para la auditoría; el pie de la página dice cuántos días. El administrador también elige desde qué nivel la ves: si no salen, por ejemplo, las carpetas que abriste o lo que buscaste, es que se enseña desde *Información* ([Auditoría → Ajustes → Niveles](../administracion/seguridad/auditoria.md#ajustes)). También puedes poner la pieza *Mi actividad* en tu [Inicio](inicio.md).
 
 El administrador puede quitar esta sección a todos en *Seguridad → Auditoría* (*Cada persona ve su propia actividad*, [`audit.own_activity`](../referencia/configuracion.md)); aunque la quite, la auditoría sigue guardándolo todo.
 

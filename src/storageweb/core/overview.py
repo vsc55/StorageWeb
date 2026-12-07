@@ -299,6 +299,10 @@ def _target_text(target: str | None) -> str:
     return rel if root == "home" else f"{root}/{rel}".rstrip("/")
 
 
+# Lo que se guarda con el nombre que se probó al entrar (no con quien lo hizo): ese nombre es su objeto
+WITH_TRIED_NAME = ("login_failed", "login_blocked")
+
+
 def sentence(row, who=None) -> dict:
     """Un suceso de la auditoría para el Resumen: quién (``who``: su ``people.Person``, con su nombre de ahora; si no
     se da, el nombre guardado), qué (en una frase si la acción es de las conocidas; si no, su nombre) y lo grave que
@@ -310,7 +314,10 @@ def sentence(row, who=None) -> dict:
         name = detail.split()[0][len("task="):]
         found = maintenance.find_task(name)
         target = f"«{found.label}»" if found is not None and found.label else name
-    if row["username"] in (None, "system"):                # lo del propio servicio: sin quién
+    if not target and row["action"] in WITH_TRIED_NAME and row["username"]:
+        # El nombre que se probó no es de nadie que lo hiciera: va en la frase, sin quién
+        target, who = row["username"], None
+    elif row["username"] in (None, "system"):              # lo del propio servicio: sin quién
         who = None
     elif who is None:
         who = row["username"]

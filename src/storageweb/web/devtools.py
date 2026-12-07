@@ -815,6 +815,19 @@ def outbox_clear():
     return jsonify(ok=True)
 
 
+@bp.post("/_dev/end-session")
+def end_session():
+    """Cierra la sesión de esta pestaña de verdad (su fila de ``sessions``, como al cerrarla un administrador): la
+    siguiente petición de la página recibe el 401 ``signed_out`` y sale el aviso «Tu sesión ha terminado» (para
+    probarlo; pestaña Sesión del panel)."""
+    from ..core import sessions  # noqa: PLC0415
+    from .context import get_db  # noqa: PLC0415
+    sid = session.get("sid")
+    if sid:
+        sessions.delete(get_db(), sid)
+    return jsonify(ok=bool(sid))
+
+
 @bp.post("/_dev/simulate")
 def simulate():
     """Las siguientes ``times`` peticiones: ``delay_ms`` más lentas y, con ``status``, ese error."""

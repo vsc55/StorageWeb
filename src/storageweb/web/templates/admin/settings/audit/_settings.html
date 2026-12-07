@@ -1,0 +1,78 @@
+{# Auditoría, pestaña Ajustes: cuánto se guarda (con lo que hay, desde cuándo y cuántas borraría el valor escrito, antes
+   de guardar: admin/audit-settings.js pregunta a settings.audit_would_remove), «Limpiar ahora», desde qué nivel se
+   guarda y desde cuál lo ve cada persona (Niveles: botones y una barra, con los ejemplos de cada nivel) y Mi
+   actividad. Campos del formulario de la página (form=) #}
+{% set rt = retention %}
+{% set examples = {"debug": _("listing folders, searching, opening a file in the viewer, favorites"),
+                   "info": _("signing in, uploading, downloading, sharing, changing settings"),
+                   "warning": _("failed sign-ins, access denied, blocks"),
+                   "error": _("a fingerprint that does not match, a backup that fails"),
+                   "critical": _("a possible ransomware, a blocked address, restoring a backup")} %}
+<div class="stack" id="audit-settings">
+  <section class="card stack" id="audit-retention" aria-labelledby="audit-retention-title">
+    <h3 class="card-title" id="audit-retention-title">{{ _("How long it is kept") }}</h3>
+    <label class="{{ err_class('maintenance.audit_retention_days') }}"><span class="label-row">{{ _("Keep the audit log (days)") }} {{ origin('maintenance.audit_retention_days') }}</span>
+      <span class="audit-days">
+        <input{{ lock('maintenance.audit_retention_days') }} form="audit-form" type="number" name="audit_retention_days" value="{{ m.audit_retention_days }}" min="0"
+               data-would-remove="{{ url_for('settings.audit_would_remove') }}">
+        <span class="segmented" role="group" aria-label="{{ _('Quick values') }}">
+          {%- for d, label in [(30, "30"), (90, "90"), (365, "365"), (0, _("Forever"))] %}<button type="button" class="segment{% if m.audit_retention_days == d %} active{% endif %}" data-audit-days="{{ d }}"{% if m.audit_retention_days == d %} aria-pressed="true"{% endif %}>{{ label }}</button>{% endfor -%}
+        </span>
+      </span>
+      <small class="muted">{{ _("0 = forever. Older entries are removed once a day.") }}</small>{{ field_error('maintenance.audit_retention_days') }}</label>
+    {# Lo que hay y lo que se borraría: el texto lo cambia audit-settings.js al escribir otro valor #}
+    <div class="audit-meter">
+      <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_remove) * 100 / (rt.total or 1))|round|int }}"></span></span>
+      <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} · {{ _("the oldest, from %(date)s", date=rt.oldest|date) }}{% endif %}</span>
+      <span class="small audit-would" data-would-text data-none="{{ _('Nothing would be removed: everything is newer.') }}"
+            data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would remove %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
+        {%- if not rt.days %}{{ _("Everything is kept.") }}{% elif rt.to_remove %}{{ _("The nightly cleanup would remove %(num)s (older than %(days)s days).", num=rt.to_remove|number, days=rt.days) }}{% else %}{{ _("Nothing would be removed: everything is newer.") }}{% endif %}</span>
+    </div>
+    <div class="audit-clean">
+      {{ post_button(url_for('admin.audit_purge'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not rt.days,
+                     confirm=_('Remove the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}
+      <span class="muted small">{% if last_purge %}{{ _("Last cleanup: %(date)s", date=last_purge|datetime) }} · {% endif %}{{ _("the task «Audit retention» does it every night") }}</span>
+    </div>
+  </section>
+</div>
+
+{#- Niveles (diseño C): las dos elecciones del registro guardado con los mismos botones que el SIEM, una debajo de otra,
+    y una barra que pinta qué niveles abarca cada una (lo de debajo de lo que se guarda, tachado: no se puede ver).
+    La leyenda, los ejemplos de cada nivel. admin/audit-settings.js repinta barras y tachados al cambiar «Se guarda»
+    (también los botones del SIEM, en su pestaña) #}
+{%- set stored = audit_levels.index(au.min_level) if au.min_level in audit_levels else 0 %}
+{%- macro level_row(path, name, chosen, stored, needs=None) -%}
+  <span class="segmented is-radio" role="radiogroup" data-level-group="{{ name }}">
+    {%- for lv in audit_levels %}<label class="segment{% if name != 'audit_min_level' and loop.index0 < stored %} is-unstored{% endif %}"{% if name != 'audit_min_level' %} data-unstored-title="{{ _('Not recorded: change «It is recorded» first') }}"{% endif %}><input{{ lock(path) }} form="audit-form" type="radio" name="{{ name }}" value="{{ lv }}" data-field="{{ path }}"{% if needs %} data-needs="{{ needs }}"{% endif %}{% if chosen == lv %} checked{% endif %}>{{ level_label(lv) }}</label>{% endfor -%}
+  </span>
+  {%- set first = [audit_levels.index(chosen) if chosen in audit_levels else 0, stored]|max %}
+  <span class="level-bar" aria-hidden="true" data-level-bar="{{ name }}">
+    {%- for lv in audit_levels %}<i{% if loop.index0 >= first %} class="on"{% endif %}></i>{% endfor -%}
+  </span>
+{%- endmacro %}
+<section class="card stack section-gap" id="audit-levels" aria-labelledby="audit-levels-title">
+  <h3 class="card-title" id="audit-levels-title">{{ _("Levels") }}
+    <small class="muted">{{ _("From the chosen level up. The struck-out ones cannot be chosen: that level is not recorded.") }}</small></h3>
+  <div class="level-rows">
+    <div class="level-row {{ err_class('audit.min_level') }}">
+      <span class="level-row-label"><span class="label-row"><strong>{{ _("It is recorded") }}</strong> {{ origin('audit.min_level') }}</span>
+        <small class="muted">{{ _("in the database; below it, dropped at once") }}</small></span>
+      {{ level_row('audit.min_level', 'audit_min_level', au.min_level, stored) }}
+    </div>
+    <div class="level-row {{ err_class('audit.own_activity_level') }}">
+      <span class="level-row-label"><span class="label-row"><strong>{{ _("Each person sees it") }}</strong> {{ origin('audit.own_activity_level') }}</span>
+        <small class="muted">{{ _("in My profile → My activity") }}</small></span>
+      {{ level_row('audit.own_activity_level', 'audit_own_activity_level', au.own_activity_level, stored, needs='audit_own_activity') }}
+    </div>
+    {{ field_error('audit.min_level') }}{{ field_error('audit.own_activity_level') }}
+    <dl class="level-legend">
+      {%- for lv in audit_levels %}<div><dt><span class="level level-{{ lv }}">{{ level_label(lv) }}</span></dt><dd class="muted small">{{ examples[lv] }}</dd></div>{% endfor -%}
+    </dl>
+  </div>
+</section>
+<section class="card section-gap" aria-labelledby="audit-mine-title">
+  <h3 class="sr-only" id="audit-mine-title">{{ _("My activity") }}</h3>
+  <label class="check"><input{{ lock('audit.own_activity') }} form="audit-form" type="checkbox" name="audit_own_activity" data-field="audit.own_activity" {% if au.own_activity %}checked{% endif %}>
+    <span>{{ _("Each person sees their own activity") }} {{ origin('audit.own_activity') }}
+      <small class="muted">{{ _("In My profile → My activity: what they did with files, links and their account, and what an administrator did on their account (without saying who). They can export it. Off: the row «Each person sees it» does not apply.") }}</small></span></label>
+</section>

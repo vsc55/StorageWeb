@@ -88,71 +88,19 @@
     }
     sizeTable();
 
-    scope.on(table, "pointerdown", function (e) {
-      var grip = e.target.closest(".col-resize");
-      if (!grip || e.button !== 0) return;
-      var th = grip.closest("th");
-      e.preventDefault();
-      th.draggable = false;
-      var startX = e.clientX, start = th.getBoundingClientRect().width;
-      table.classList.add("is-resizing");
-      grip.setPointerCapture(e.pointerId);
-      function move(ev) {
-        var w = Math.round(Math.min(MAX, Math.max(MIN, start + ev.clientX - startX)));
-        th.dataset.width = w;
-        var li = list.querySelector('li[data-col="' + th.dataset.col + '"]');
-        if (li) li.dataset.width = w;
-        sizeTable();
-      }
-      function up() {
-        grip.removeEventListener("pointermove", move);
-        grip.removeEventListener("pointerup", up);
-        grip.removeEventListener("pointercancel", up);
-        table.classList.remove("is-resizing");
-        th.draggable = true;
-        saveSoon();
-      }
-      grip.addEventListener("pointermove", move);
-      grip.addEventListener("pointerup", up);
-      grip.addEventListener("pointercancel", up);
-    });
-    // Un clic en el borde no ordena por esa columna
-    scope.on(table, "click", function (e) { if (e.target.closest(".col-resize")) e.preventDefault(); });
-
-    // Doble clic en el borde: el ancho justo para lo más largo de esa columna (cabecera y filas cargadas). Cada celda se
-    // mide con una copia de su contenido en una sonda invisible de ancho «lo que ocupe» dentro de la misma celda (con
-    // sus mismos estilos), más su relleno: el contenido de verdad está recortado al ancho de ahora
-    function needed(cell, inner) {
-      var probe = document.createElement("div");
-      probe.setAttribute("aria-hidden", "true");
-      probe.style.cssText = "position: absolute; left: 0; top: 0; visibility: hidden; width: max-content; white-space: nowrap";
-      Array.prototype.forEach.call((inner || cell).childNodes, function (node) {
-        if (!(node.classList && node.classList.contains("col-resize"))) probe.appendChild(node.cloneNode(true));
-      });
-      cell.appendChild(probe);
-      var width = probe.getBoundingClientRect().width;
-      probe.remove();
-      var css = getComputedStyle(cell);
-      return Math.ceil(width + (parseFloat(css.paddingLeft) || 0) + (parseFloat(css.paddingRight) || 0));
-    }
-    scope.on(table, "dblclick", function (e) {
-      var grip = e.target.closest(".col-resize");
-      if (!grip) return;
-      e.preventDefault();
-      var th = grip.closest("th");
-      var index = th.cellIndex;
-      // La cabecera: solo su título (el borde que se arrastra sobresale y contaría), con sitio para la flecha de orden
-      var widest = needed(th, th.querySelector(".sort-link")) + 12;
-      Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
-        var cell = row.cells[index];
-        if (cell && !row.hidden && row.cells.length === table.tHead.rows[0].cells.length) widest = Math.max(widest, needed(cell));
-      });
-      var w = Math.round(Math.min(MAX, Math.max(MIN, widest)));
+    // Arrastrar el borde (.col-resize) o doble clic en él (el ancho justo para lo más largo): SW.columnWidths, común
+    // con las tablas data-resize (tables.js); aquí cada ancho va a su cabecera, a la lista del menú y a la cuenta
+    function setWidth(th, w) {
       th.dataset.width = w;
       var li = list.querySelector('li[data-col="' + th.dataset.col + '"]');
       if (li) li.dataset.width = w;
       sizeTable();
-      saveSoon();
+    }
+    SW.columnWidths(table, {
+      on: scope.on, min: MIN, max: MAX,
+      start: function (th) { th.draggable = false; },
+      set: setWidth,
+      end: function (th) { th.draggable = true; saveSoon(); },
     });
 
     // ---------------------------------------------------------------- orden: arrastrar una cabecera

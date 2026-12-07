@@ -448,6 +448,8 @@ DEFAULTS: dict = {
         "file": "",
         # «Mi actividad» en Mi perfil: cada persona ve lo suyo de la auditoría (core/activity)
         "own_activity": True,
+        # …desde ese nivel (debug = todo lo que se guarda de lo suyo)
+        "own_activity_level": "debug",
     },
     # Avisos por correo, Microsoft Teams o un webhook (core/notify/): de lo que pasa en el servidor, a los
     # administradores; y a cada persona de lo suyo, por correo (enlaces, inicios de sesión, cuota…)

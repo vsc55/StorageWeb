@@ -101,7 +101,7 @@ def test_tcp_lines_and_test_button(make_app):
     t.start()
     app, client = _admin(make_app, {"syslog": f"tcp://127.0.0.1:{server.getsockname()[1]}"})
     page = client.post("/admin/settings/maintenance/audit-forward/test",
-                       data={"_csrf": get_csrf(client, "/admin/settings/audit_settings")}, follow_redirects=True)
+                       data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
     siem.FORWARDER.flush()
     t.join(5)
     assert "Evento de prueba enviado" in page.get_data(as_text=True)
@@ -121,13 +121,13 @@ def test_failure_is_shown_and_alerts(make_app):
     app, client = _admin(make_app, {"syslog": f"tcp://127.0.0.1:{port}"})
     siem.FORWARDER.flush(timeout=20)          # el login ya se intentó enviar (en Windows, rechazar tarda ~2 s)
     assert siem.FORWARDER.status()["failing"]
-    page = client.get("/admin/settings/audit_settings").get_data(as_text=True)
+    page = client.get("/admin/settings/audit").get_data(as_text=True)
     assert "No llega:" in page
     with app.app_context():
         found = alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
     assert any(a["key"] == "audit_forward_failing" for a in found)
     bad = client.post("/admin/settings/maintenance/audit-forward/test",
-                      data={"_csrf": get_csrf(client, "/admin/settings/audit_settings")}, follow_redirects=True)
+                      data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
     assert "No se ha podido enviar el evento de prueba" in bad.get_data(as_text=True)
 
 

@@ -67,7 +67,7 @@
       <dt>{{ _("Kept for") }}</dt><dd>{{ ngettext("%(num)s day", "%(num)s days", retention) if retention else _("ever") }}</dd>
       <dt>{{ _("Forwarded to") }}</dt><dd>{% if syslog %}syslog{% if audit_file %} · {{ _("a file") }}{% endif %}{% elif audit_file %}{{ _("a file") }}{% else %}{{ _("nowhere") }}{% endif %}</dd>
     </dl>
-    <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("Audit log") }} →</a>
+    <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log') }}">{{ _("Audit log") }} →</a>
   </section>
   <section class="ov-card" aria-labelledby="se-int">
     <h2 class="ov-h3" id="se-int">{{ _("Integrity") }}</h2>

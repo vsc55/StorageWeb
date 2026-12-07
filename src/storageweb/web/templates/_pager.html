@@ -7,13 +7,15 @@
    ``parts``: sus enlaces cambian solo esas partes de la página (data-soft-parts, softnav.js), no la página entera.
    ``arg``/``size_arg``: los nombres de la página y de «Por página» en la dirección (dos listas en la misma página,
    como Seguridad → Bloqueos; ``forms.page_of``/``per_page`` con los mismos). Con ``{% call %}``, lo de dentro (los
-   botones de la lista, p. ej. Exportar CSV) va en la misma línea, a la derecha del todo. #}
+   botones de la lista, p. ej. Exportar CSV) va en la misma línea, a la derecha del todo. ``of_all``: con filtros
+   puestos, cuántas hay en total («· 72.174 en total», detrás de «1–25 de N»). #}
 {% macro pager(where, endpoint, page, pages, total, size, sizes, keep={}, tools_id=None, route={}, parts=None,
-               arg='page', size_arg='per_page') %}
+               arg='page', size_arg='per_page', of_all=None) %}
 {% set args = dict(request.args.to_dict(), **route) %}
 {% set soft %}{% if parts %} data-soft-parts="{{ parts }}"{% endif %}{% endset %}
 <nav class="pager pager-{{ where }}" aria-label="{{ _('Pages') }}">
-  <span class="muted small" id="pager-{{ where }}-count" data-reload-part>{% if total %}{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * size + 1, last=[page * size, total]|min, total=total) }}{% endif %}</span>
+  <span class="muted small" id="pager-{{ where }}-count" data-reload-part>{% if total %}{{ _("%(first)s–%(last)s of %(total)s", first=(page - 1) * size + 1, last=[page * size, total]|min, total=total) }}{% endif %}
+    {%- if of_all is not none %} <span class="pager-of-all">· {{ _("%(num)s in total", num=of_all|number) }}</span>{% endif %}</span>
   <span class="inline">
     <form method="get" class="inline small" action="{{ url_for(endpoint, **route) }}"{{ soft }}>
       {% for name, value in keep.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}

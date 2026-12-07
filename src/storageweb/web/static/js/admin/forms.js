@@ -146,6 +146,14 @@
       reloaded = Boolean(nav && nav.type === "reload");
     } catch (e) { /* sin la API: como siempre */ }
   }
+  // Ir al ancla de la dirección (#f-…, #audit-log) es para quien llega por un enlace: al recargar (F5, la primera vez;
+  // o sin recargar la web, SW.nav.keepingScroll) la página se queda donde estaba
+  var revealAfterReload = !reloaded;
+  var staying = function () {
+    var stay = !revealAfterReload || Boolean(window.SW.nav && window.SW.nav.keepingScroll);
+    revealAfterReload = true;
+    return stay;
+  };
   var watched = [];         // {form, key, dirty, count, hasError}
   var globalBar = null;     // barra de las páginas sin formulario
 
@@ -373,7 +381,11 @@
   var valueOf = function (el) {
     return el.type === "checkbox" || el.type === "radio" ? String(el.checked) : el.value;
   };
-  var fieldOf = function (el) { return el.closest("label, .entry, td") || el; };
+  // Lo que se resalta de un control cambiado: su etiqueta (o su fila); en unos botones de opciones (.segmented), el
+  // grupo entero, una vez (en cada botón, la marca «sin guardar» taparía su texto)
+  var fieldOf = function (el) {
+    return (el.type === "radio" && el.closest(".segmented")) || el.closest("label, .entry, td") || el;
+  };
   function markSections(root) {
     (root || document).querySelectorAll(".js-tabs").forEach(function (box) {
       var panels = Array.prototype.filter.call(box.children, function (el) { return el.classList.contains("tab-panel"); });
@@ -395,14 +407,19 @@
       if (changed && el.type === "radio" && !el.checked) changed = false;
       if (changed) fields.add(fieldOf(el));
     });
-    form.querySelectorAll(".is-dirty").forEach(function (el) {
+    // Lo que se marcó antes y ya no está cambiado: lo de dentro y lo de fuera que es suyo (form="id": Auditoría, cuyo
+    // formulario va detrás de las pestañas; buscar solo dentro dejaba marcados los de fuera)
+    var before = new Set(Array.prototype.slice.call(form.querySelectorAll(".is-dirty")).concat(form.swMarked || []));
+    before.forEach(function (el) {
       if (!fields.has(el)) { el.classList.remove("is-dirty"); el.removeAttribute("data-dirty-label"); }
     });
     fields.forEach(function (el) {
       el.classList.add("is-dirty");
       el.setAttribute("data-dirty-label", t("unsaved"));
     });
-    markSections(form);
+    form.swMarked = Array.from(fields);
+    // Las pestañas y los <details> con algo cambiado: los de la página si el formulario tiene campos fuera
+    markSections(form.id && document.querySelector('[form="' + form.id + '"]') ? document : form);
     return fields.size;
   };
 
@@ -461,6 +478,11 @@
     };
     form.addEventListener("input", refresh);
     form.addEventListener("change", refresh);
+    // Los campos de fuera que son suyos (form="id": Auditoría, cuyo formulario va detrás de las pestañas): sus eventos
+    // no pasan por el formulario
+    var outside = function (e) { if (e.target.form === form && !form.contains(e.target)) refresh(); };
+    scope.on(document, "input", outside);
+    scope.on(document, "change", outside);
     // Una página cambió parte del formulario por otra traída del servidor (sin cambios pendientes; p. ej. otro diseño
     // en Mantenimiento → Programación): lo que hay ahora es lo de partida
     form.addEventListener("sw:rebase", function () {
@@ -796,8 +818,19 @@
     var remembered = function () {
       try { return parseInt(window.sessionStorage.getItem(memoryKey), 10); } catch (e) { return NaN; }
     };
+    // Lo que una pestaña trae al abrirla (data-tab-load="url" con su id: la parte con ese id de esa página, SW.swapParts):
+    // lo que cuesta calcular y casi nunca se mira (el Resumen de la Auditoría) no retrasa la página
+    var loadLazy = function (panel) {
+      if (!panel) return;
+      panel.querySelectorAll("[data-tab-load][id]").forEach(function (el) {
+        if (el.dataset.tabLoading) return;
+        el.dataset.tabLoading = "1";
+        window.SW.swapParts("#" + el.id, el.dataset.tabLoad).catch(function () { delete el.dataset.tabLoading; });
+      });
+    };
     var show = function (index) {
       panels.forEach(function (p, i) { p.hidden = i !== index; });
+      loadLazy(panels[index]);
       nav.querySelectorAll("button.tab").forEach(function (b, i) {
         b.classList.toggle("active", i === index);
         b.setAttribute("aria-selected", i === index ? "true" : "false");
@@ -882,7 +915,8 @@
     }
     show(start);
     // Al llegar con un ancla de una pestaña que estaba escondida, el navegador no pudo ir a ella: ahora sí
-    if (start === hashed && hashed >= 0) window.SW.reveal(document.getElementById(location.hash.slice(1)), true);
+    var stay = staying();
+    if (start === hashed && hashed >= 0 && !stay) window.SW.reveal(document.getElementById(location.hash.slice(1)), true);
     // Una parte renovada sin recargar (data-quiet-swap, un trabajo que acaba) que dice cómo está su pestaña
     // (data-tab-state-part, vacío = nada que señalar, + data-tab-state-text): el punto de la pestaña, al día
     scope.on(document, "sw:content", function (e) {

@@ -8,9 +8,31 @@
    la columna (su fondo, su raya y su ancho, que crece si un nombre no cabe) sigue llegando hasta abajo */
 .zone-nav-body { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
 .zone-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.zone-title { margin: 0 10px 12px; font-size: 20px; font-weight: 650; }
+.zone-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 2px 12px 10px; }
+.zone-title { margin: 0; font-size: 20px; font-weight: 650; min-width: 0; }
+.zone-fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  padding: 0; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.zone-fold:hover, .zone-fold:focus-visible { color: var(--fg); background: var(--bg-hover); }
+.zone-fold .icon { transition: transform .15s; }
 .zone-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
              border-radius: 8px; color: var(--fg); border: 1px solid transparent; }
+.zone-icon { flex: none; color: var(--muted); }
+.zone-link.active .zone-icon { color: var(--primary-ink); }
+.zone-label { flex: 1 1 auto; min-width: 0; }
+.zone-short { display: none; }
+/* Plegado: icono y nombre corto debajo, como la barra de la izquierda; las marcas (puntos, números), en la esquina */
+.zone-layout.is-folded > .zone-nav { flex-basis: 92px; padding: 16px 6px; }
+.is-folded .zone-head { flex-direction: column; margin: 0 0 10px; gap: 8px; }
+.is-folded .zone-title { font-size: 12px; text-align: center; }
+.is-folded .zone-fold .icon { transform: rotate(180deg); }
+.is-folded .zone-link { position: relative; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px;
+  font-size: 10.5px; line-height: 1.2; text-align: center; }
+.is-folded .zone-link .zone-icon { width: 18px; height: 18px; }
+.is-folded .zone-label { display: none; }
+.is-folded .zone-short { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.is-folded .zone-marks { position: absolute; top: 2px; right: 4px; }
+.is-folded .zone-marks .pill { font-size: 9px; padding: 0 4px; line-height: 14px; }
+.is-folded .zone-marks .pill-lock { display: none; }
 .zone-link:hover { text-decoration: none; background: var(--bg-hover); }
 .zone-link.active { background: var(--surface); border-color: var(--line); color: var(--primary-ink); font-weight: 600; }
 .zone-link .pill { margin-left: 0; }
@@ -29,6 +51,13 @@
   .zone-nav ul { flex-direction: row; overflow-x: auto; gap: 4px; }
   .zone-link { white-space: nowrap; }
   .zone-title { display: none; }
+  /* En una fila arriba (pantallas estrechas) no se pliega: sin el botón y con el nombre de siempre */
+  .zone-head, .zone-fold { display: none; }
+  .zone-layout.is-folded > .zone-nav { flex-basis: auto; padding: 8px 12px; }
+  .is-folded .zone-link { flex-direction: row; font-size: inherit; padding: 8px 10px; position: static; }
+  .is-folded .zone-label { display: inline; }
+  .is-folded .zone-short { display: none; }
+  .is-folded .zone-marks { position: static; }
 }
 
 /* el campo al que lleva el buscador (#f-auth-entra-client_id) */

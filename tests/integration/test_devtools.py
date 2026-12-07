@@ -460,3 +460,18 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
     assert devtools._with_fake_vulns(real)["vuln_total"] == 4
     devtools.uninstall()
     assert devtools._adv_sim == {"on": False, "saved": None}
+
+
+def test_end_session_shows_the_signed_out_notice(dev_app):
+    """Pestaña Sesión del panel: cierra la sesión de verdad y la siguiente petición de la página recibe el 401
+    «signed_out» (el aviso «Tu sesión ha terminado» de common.js)."""
+    from tests.helpers import get_csrf
+    add_user(dev_app, "root", role="admin")
+    client = dev_app.test_client()
+    login(client, "root")
+    token = get_csrf(client, "/home")
+    local = {"REMOTE_ADDR": "127.0.0.1"}
+    got = client.post("/_dev/end-session", headers={"X-CSRF-Token": token, "Accept": "application/json"}, environ_base=local)
+    assert got.status_code == 200 and got.get_json()["ok"] is True
+    answer = client.get("/jobs", headers={"Accept": "application/json"}, environ_base=local)
+    assert answer.status_code == 401 and answer.headers["X-StorageWeb-Reason"] == "signed_out"

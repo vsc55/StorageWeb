@@ -98,7 +98,7 @@
 
   <section aria-labelledby="recent-title">
     <div class="ov-section-head"><h2 class="section-label" id="recent-title">{{ _("Recent activity") }}</h2>
-      <a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("All the audit log") }} →</a></div>
+      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log') }}">{{ _("All the audit log") }} →</a></div>
     <ul class="ov-events">
       {% for e in recent %}{{ event_line(e) }}{% else %}
       <li class="list-empty">{{ empty_state('list', _("No activity yet"), None, compact=True) }}</li>

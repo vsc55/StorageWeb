@@ -1,0 +1,161 @@
+{# Auditoría, pestaña Registro (cabecera B). Los filtros a la vista, en dos líneas, y sin botón «Filtrar»: todo se
+   aplica al elegirlo (admin/audit.js). Arriba, buscar en todo (al escribir, con una pausa, o con Intro), «Quién» (un
+   buscador de personas: admin.audit_people con SW.combo), el periodo y «Fechas…» (de un día a otro); abajo, el nivel
+   (desde Información hasta Crítico), «Qué» (los temas, un desplegable con casillas que no crece aunque haya más; se
+   aplica al cerrarlo) y la IP o red. Lo puesto se ve en su control, resaltado y con ✕ para quitarlo; una acción
+   elegida desde la tabla, como un control más. Cuántas hay en total, en la paginación.
+   Exportar va en la barra de la tabla, junto a Columnas. La tabla: cada suceso en una frase en una línea (la acción y
+   la IP, en su title, en sus columnas ocultas de serie y en el modal), el detalle «clave=valor» en una línea (⌄ lo
+   despliega) y una raya del color del nivel desde Aviso. Quién, el nivel, la acción y la IP de una fila filtran al
+   pulsarlos; el resto de la fila abre sus datos (admin/audit.js). Fuera de la primera página (u otro orden), lo nuevo
+   no cambia las filas: avisa (data-live-hold, live.js) #}
+{% from "_pager.html" import pager as list_pager with context %}
+{% set lg = log %}
+{% set periods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days"), "all": _("All")} %}
+{% set levels = {"": _("All"), "info": _("Information +"), "warning": _("Warning +"), "error": _("Error +"), "critical": _("Critical")} %}
+{% set who_shown = person(None, uid=lg.uid).name if lg.uid and person(None, uid=lg.uid) else lg.user %}
+{% set dates_text = (lg['from']|date('medium') if lg['from'] else '…') ~ ' – ' ~ (lg.to|date('medium') if lg.to else '…') %}
+{% macro pager(where) %}{{ list_pager(where, 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes,
+                                      keep=lg.args, route={'name': 'audit'}) }}{% endmacro %}
+<div class="stack" id="audit-log"{% if lg.page > 1 or lg.sort != 'ts' or lg.order != 'desc' %} data-live-hold="{{ _('There are new entries.') }}"{% endif %}>
+  <form method="get" action="{{ url_for('settings.section', name='audit') }}" class="audit-filters" role="search" id="audit-filter-form" data-audit-filters data-soft-parts="#audit-log">
+    {#- Lo que no tiene campo en este formulario se conserva (las fechas van en su propio formulario, abajo) #}
+    {% for k in ('period', 'from', 'to', 'level', 'action', 'sort', 'order') %}{% if lg.args.get(k) or (k in ('sort', 'order') and request.args.get(k)) %}<input type="hidden" name="{{ k }}" value="{{ lg.args.get(k) or request.args.get(k) }}">{% endif %}{% endfor %}
+    <button type="submit" class="sr-only">{{ _("Filter") }}</button>
+    <div class="audit-filter-line">
+      {#- Cada control con algo puesto, resaltado (.is-on) y con su ✕ para quitarlo (sin fila de etiquetas aparte) #}
+      <span class="audit-search{% if lg.text %} is-on{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" name="q" value="{{ lg.text }}" placeholder="{{ _('Search everything: person, action, object, IP, detail…') }}" aria-label="{{ _('Search the audit log') }}" data-audit-autosubmit autocomplete="off">
+        {%- if lg.text %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', q='') }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
+      <span class="audit-who combo-holder{% if lg.user or lg.uid %} is-on{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>
+        <input type="text" name="user" value="{{ who_shown }}" placeholder="{{ _('Who') }}" aria-label="{{ _('Who') }}" autocomplete="off"
+               data-audit-who="{{ url_for('admin.audit_people') }}">
+        <input type="hidden" name="u" value="{{ lg.uid }}">
+        {%- if lg.user or lg.uid %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', user='', u='') }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
+      <nav class="segmented{% if lg.period not in ('all', 'custom') %} is-on{% endif %}" aria-label="{{ _('Period') }}">
+        {%- for key, label in periods.items() %}<a data-soft-parts="#audit-log" class="segment{% if lg.period == key %} active{% endif %}" href="{{ log_url('', period='' if key == 'all' else key, **{'from': '', 'to': ''}) }}"{% if lg.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      </nav>
+      <span class="audit-pick{% if lg.period == 'custom' %} is-on{% endif %}">
+      <details class="popover audit-dates">
+        <summary class="btn{% if lg.period == 'custom' %} is-on{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{% if lg.period == 'custom' %}{{ dates_text }}{% else %}{{ _("Dates…") }}{% endif %}</summary>
+        <div class="popover-body audit-dates-body">
+          <label>{{ _("From") }} <input type="date" name="from" form="audit-dates-form" value="{{ lg['from'] }}" max="{{ lg.today }}"></label>
+          <label>{{ _("To") }} <input type="date" name="to" form="audit-dates-form" value="{{ lg.to }}" max="{{ lg.today }}"></label>
+          <small class="muted">{{ _("Both days included. One empty: no limit on that side.") }}</small>
+          <button class="btn btn-small btn-primary" type="submit" form="audit-dates-form">{{ _("Apply") }}</button>
+        </div>
+      </details>
+      {%- if lg.period == 'custom' %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', period='', **{'from': '', 'to': ''}) }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
+    </div>
+    <div class="audit-filter-line">
+      <span class="audit-filter-label">{{ _("Level") }}</span>
+      <nav class="segmented{% if lg.level %} is-on{% endif %}" aria-label="{{ _('Level') }}">
+        {%- for key, label in levels.items() %}<a data-soft-parts="#audit-log" class="segment{% if lg.level == key %} active{% endif %}" href="{{ log_url('', level=key) }}"{% if lg.level == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      </nav>
+      <span class="audit-filter-label">{{ _("What") }}</span>
+      {#- «Qué»: los temas (core/audit_page.TOPICS), varios a la vez; el botón dice el primero y cuántos más #}
+      <span class="audit-pick{% if lg.topics %} is-on{% endif %}">
+      <details class="popover audit-topics" data-audit-topics>
+        <summary class="btn{% if lg.topics %} is-on{% endif %}">{% if lg.topics %}{{ topics[lg.topics[0]] }}{% if lg.topics|length > 1 %} <b class="audit-more-count">+{{ lg.topics|length - 1 }}</b>{% endif %}{% else %}{{ _("Everything") }}{% endif %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+        <div class="popover-body audit-topics-body">
+          {%- if topics|length > 8 %}<input type="search" class="audit-topic-find" placeholder="{{ _('Find a topic…') }}" aria-label="{{ _('Find a topic…') }}" data-topic-find>{% endif %}
+          {% for key, label in topics.items() %}<label class="check audit-topic"><input type="checkbox" name="t" value="{{ key }}"{% if key in lg.topics %} checked{% endif %}>
+            <span>{{ label }}<small class="muted">{{ topic_hints.get(key, '') }}</small></span></label>{% endfor %}
+          <small class="muted">{{ _("It applies when you close it. None ticked: everything.") }}</small>
+        </div>
+      </details>
+      {%- if lg.topics %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', t='') }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
+      <span class="audit-ip{% if lg.ip %} is-on{% endif %}"><span class="sr-only">{{ _("IP or network") }}</span>
+        <input type="text" name="ip" value="{{ lg.ip }}" class="mono" placeholder="{{ _('IP or network') }}" aria-label="{{ _('IP or network') }}" data-audit-autosubmit autocomplete="off" spellcheck="false"
+               title="{{ _('An address (203.0.113.7) or a network (203.0.113.0/24)') }}">
+        {%- if lg.ip %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', ip='') }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>
+      {%- if lg.action %}<a data-soft-parts="#audit-log" class="btn audit-action-on" href="{{ log_url('', action='') }}" title="{{ _('Remove this filter') }}">{{ _("Action:") }} <code>{{ lg.action }}</code><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
+      {%- if lg.args %}<a data-soft-parts="#audit-log" class="small audit-clear" href="{{ url_for('settings.section', name='audit') }}">{{ _("Remove filters") }}</a>{% endif %}
+    </div>
+  </form>
+  {#- Las fechas: su propio formulario, con todo lo demás que hay puesto (sus campos van arriba, con form=) #}
+  <form method="get" action="{{ url_for('settings.section', name='audit') }}" id="audit-dates-form" data-soft-parts="#audit-log" hidden>
+    {% for k, v in lg.args.items() if k not in ('period', 'from', 'to') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="period" value="custom">
+  </form>
+
+  {#- Arriba, el paginador con Recargar, Columnas (tables.js, en #audit-tools) y Exportar a la derecha del todo #}
+  {% call list_pager('top', 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes, keep=lg.args,
+                     tools_id='audit-tools', route={'name': 'audit'}, of_all=lg.all if lg.args else None) %}
+    {{- export_menu(export_options, _("With the filters you have on."), small=True) -}}
+  {% endcall %}
+  <div class="table-scroll audit-scroll">
+  <table class="files small audit-table" data-table="audit" data-resize data-tools="#audit-tools" data-sort-key="{{ lg.sort }}" data-sort-order="{{ lg.order }}">
+    <thead><tr><th data-sort-server="ts">{{ _("When") }}</th><th data-sort-server="level">{{ _("Level") }}</th><th data-sort-server="user">{{ _("Who") }}</th>
+      <th data-sort-server="action">{{ _("What happened") }}</th>
+      {#- La acción y la IP, también en columnas propias: ocultas de serie (Columnas las enseña; tables.js lo recuerda) #}
+      <th data-hidden>{{ _("Action") }}</th><th data-hidden>IP</th><th>{{ _("Detail") }}</th></tr></thead>
+    <tbody>
+      {# Quién hizo cada cosa y a quién le pasó, con su nombre de ahora (core/people): buscados de una vez #}
+      {{- people_for(lg.rows, uid='user_uid') }}{{ people_for(lg.rows, uid='target_uid') -}}
+      {% for it in lg.entries %}
+      {% set r = it.row %}{% set s = it.sentence %}
+      {% set actor = person(r['username'], uid=r['user_uid']) %}{% set affected = person(None, uid=r['target_uid']) %}
+      {# Pulsar la fila (o Enter) abre sus datos en un modal (admin/audit.js); los datos van en JSON en data-entry. El
+         filtro por persona va por su cuenta (?u=: también lo de antes de renombrarse) o, sin cuenta, por el nombre #}
+      {% set entry = {"id": r['id'], "ts": r['ts'], "when": r['ts']|datetime("medium"), "level": r['level'],
+                      "level_label": level_label(r['level']), "user": actor.name if actor else '',
+                      "account": actor.title if actor and actor.title != actor.name else '',
+                      "username": r['username'] or '', "user_uid": r['user_uid'] or '', "action": r['action'],
+                      "target": r['target'] or '', "target_uid": r['target_uid'] or '',
+                      "affects": affected.name if affected else '',
+                      "affects_url": log_url('', u=r['target_uid'], user='') if r['target_uid'] else '',
+                      "ip": r['ip'] or '', "detail": r['detail'] or '',
+                      "user_url": log_url('', u=r['user_uid'], user='') if r['user_uid']
+                                  else (log_url('', user=r['username'], u='') if r['username'] else ''),
+                      "action_url": log_url('', action=r['action'])} %}
+      <tr class="audit-row is-{{ r['level'] }}" tabindex="0" data-entry='{{ entry|tojson }}' aria-label="{{ _('Show the entry') }}">
+        <td class="nowrap" title="{{ r['ts'] }}">{{ r['ts']|datetime("medium") }}</td>
+        {#- Quién, el nivel, la acción y la IP filtran al pulsarlos (enlaces: la fila no abre el modal) #}
+        <td><a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ log_url('', level='' if r['level'] == 'debug' else r['level']) }}" title="{{ _('From this level') }}"><span class="level level-{{ r['level'] }}">{{ level_label(r['level']) }}</span></a></td>
+        <td>{% if entry.user_url %}<a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ entry.user_url }}" title="{{ _('Only this person') }}">{% endif -%}
+          {%- if s.who %}{% if s.who is string %}{{ s.who }}{% else %}{{ who(s.who) }}{% endif %}{% else %}<span class="muted">{{ _("StorageWeb") if r['username'] in (none, 'system') else '—' }}</span>{% endif -%}
+          {%- if entry.user_url %}</a>{% endif %}</td>
+        {#- Una línea: la frase; la acción y la IP, al pasar el ratón y en el modal de la entrada #}
+        {%- set code = r['action'] ~ (' · ' ~ r['ip'] if r['ip'] else '') %}
+        <td class="audit-what">{% if s.text %}<span title="{{ s.text }} — {{ code }}">{{ s.text }}</span>{% else %}<span title="{{ code }}{% if r['target'] %} — {{ r['target'] }}{% endif %}"><code>{{ r['action'] }}</code>{% if r['target'] %} <span class="audit-target">{{ r['target'] }}</span>{% endif %}</span>{% endif %}</td>
+        <td><a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ entry.action_url }}" title="{{ _('Only this action') }}"><code class="small">{{ r['action'] }}</code></a></td>
+        <td class="mono small">{% if r['ip'] %}<a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ log_url('', ip=r['ip']) }}" title="{{ _('Only this address') }}">{{ r['ip'] }}</a>{% endif %}</td>
+        {#- El detalle, en una línea; si no cabe, ⌄ lo despliega con formato (un «clave=valor» por línea) solo en esa fila
+            (admin/audit.js); entero también en el modal #}
+        <td class="audit-cell">{% if r['detail'] %}<div class="audit-detail-line">
+          {%- if it.pairs %}<span class="audit-kv">{% for k, v in it.pairs %}<code title="{{ k }}={{ v }}">{{ k }}={{ v }}</code> {% endfor %}</span>
+          {%- else %}<span class="audit-plain muted">{{ r['detail'] }}</span>{% endif -%}
+          <button type="button" class="audit-more" data-audit-more aria-expanded="false" title="{{ _('Show the whole detail') }}"
+                  aria-label="{{ _('Show the whole detail') }}" data-more="{{ _('Show the whole detail') }}" data-less="{{ _('Fold the detail') }}">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+        </div>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr class="row-empty"><td colspan="7">{{ empty_state('list', _("No entries"), _("Nothing matches these filters: widen the dates or remove a filter."), compact=True) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if lg.pages > 1 %}{{ pager('bottom') }}{% endif %}
+</div>
+
+{# Lo que enseña el modal de una entrada: los rótulos los traduce el servidor y audit.js pone los valores (data-f).
+   #audit-keys: el nombre de las claves conocidas de un detalle «clave=valor» (las demás, tal cual) #}
+<script type="application/json" id="audit-keys">{{ detail_names|tojson }}</script>
+<template id="audit-detail">
+  <div class="audit-detail">
+    <dl class="audit-fields">
+      <dt>{{ _("Date") }}</dt><dd><span data-f="when"></span> <span class="muted small mono" data-f="ts"></span></dd>
+      <dt>{{ _("Level") }}</dt><dd><span class="level" data-f="level_label"></span></dd>
+      <dt>{{ _("User") }}</dt><dd><span data-f="user"></span> <span class="muted small" data-f="account" data-optional></span> <a class="small" data-soft-parts="#audit-log" data-href="user_url">{{ _("Filter by this user") }}</a></dd>
+      <dt>{{ _("Action") }}</dt><dd><code data-f="action"></code> <a class="small" data-soft-parts="#audit-log" data-href="action_url">{{ _("Filter by this action") }}</a></dd>
+      <dt>{{ _("Object") }}</dt><dd class="audit-long" data-f="target"></dd>
+      <dt data-if="affects">{{ _("Account affected") }}</dt><dd data-if="affects"><span data-f="affects"></span> <a class="small" data-soft-parts="#audit-log" data-href="affects_url">{{ _("Filter by this user") }}</a></dd>
+      <dt>IP</dt><dd class="mono" data-f="ip"></dd>
+      <dt>{{ _("Detail") }}</dt><dd class="audit-long"><span data-f="detail"></span><dl class="audit-pairs" hidden></dl></dd>
+      <dt>{{ _("Entry") }}</dt><dd class="muted small mono" data-f="id"></dd>
+    </dl>
+    <button type="button" class="btn btn-small audit-copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy as JSON") }}</button>
+  </div>
+</template>

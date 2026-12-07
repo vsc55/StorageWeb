@@ -116,8 +116,36 @@ def for_user(conn: Connection, user_uid: str, limit: int = 10) -> list:
 
 
 def _filters(username: str | None, action: str | None, min_level: str | None = None,
-             user_uid: str | None = None) -> tuple[str, list]:
+             user_uid: str | None = None, since: str | None = None, actions: tuple[str, ...] | None = None,
+             text: str | None = None, until: str | None = None, ip: str | None = None) -> tuple[str, list]:
+    """La condición de los filtros de la auditoría. ``since``: desde esa fecha; ``actions``: alguna de esas acciones
+    (``x_*`` = las que empiezan así: los temas de la página); ``text``: contiene ese texto (ya sin tildes ni
+    mayúsculas, ``text.fold``) en el nombre, la acción, el objeto, la IP o el detalle; ``until``: antes de esa fecha;
+    ``ip``: esa dirección o, con «/», las de esa red (``sw_in_net``, db/connection)."""
     where, params = " WHERE 1=1", []
+    if since:
+        where += " AND ts >= ?"
+        params.append(since)
+    if until:
+        where += " AND ts < ?"
+        params.append(until)
+    if ip and "/" in ip:
+        where += " AND sw_in_net(ip, ?)"
+        params.append(ip)
+    elif ip:
+        where += " AND ip = ?"
+        params.append(ip)
+    if actions:
+        exact = [a for a in actions if not a.endswith("*")]
+        likes = [escape_like(a[:-1]) + "%" for a in actions if a.endswith("*")]
+        terms = [f"action IN ({', '.join('?' * len(exact))})"] if exact else []
+        terms += ["action LIKE ? ESCAPE '\\'"] * len(likes)
+        where += f" AND ({' OR '.join(terms)})"
+        params.extend([*exact, *likes])
+    if text:
+        where += (" AND (sw_fold(COALESCE(username, '') || ' ' || action || ' ' || COALESCE(target, '') || ' ' || "
+                  "COALESCE(ip, '') || ' ' || COALESCE(detail, '')) LIKE ? ESCAPE '\\')")
+        params.append(contains(text))
     if min_level and min_level != "debug":
         levels = audit_levels.levels_from(min_level)
         where += f" AND level IN ({', '.join('?' * len(levels))})"
@@ -146,19 +174,27 @@ SORTS = {"ts": "id", "user": "username COLLATE NOCASE", "action": "action", "tar
 
 def recent(conn: Connection, limit: int = 100, username: str | None = None,
            action: str | None = None, offset: int = 0, min_level: str | None = None, sort: str = "ts",
-           descending: bool = True, user_uid: str | None = None) -> list:
+           descending: bool = True, user_uid: str | None = None, since: str | None = None,
+           actions: tuple[str, ...] | None = None, text: str | None = None, until: str | None = None,
+           ip: str | None = None) -> list:
     """Las más recientes primero (o por ``sort``, una de :data:`SORTS`; lo vacío al final); ``offset`` para paginar;
-    ``min_level``: de ese nivel hacia arriba; ``user_uid`` (o ``username``, si no es una cuenta): de quién."""
-    where, params = _filters(username, action, min_level, user_uid)
+    ``min_level``: de ese nivel hacia arriba; ``user_uid`` (o ``username``, si no es una cuenta): de quién;
+    ``since``, ``actions``, ``text``: los de :func:`_filters`."""
+    where, params = _filters(username, action, min_level, user_uid, since, actions, text, until, ip)
     column = SORTS.get(sort, SORTS["ts"])
-    order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
+    way = "DESC" if descending else "ASC"
+    # Por fecha (nunca vacía), con el índice de ts (y el id, que es el rowid: va en él): sin ordenar toda la tabla
+    # (con «ts IS NULL» delante, 200 ms con 70 000 entradas). Lo demás, lo vacío al final
+    order = f"ts {way}, id {way}" if column == SORTS["ts"] else f"{column} IS NULL, {column} {way}, id DESC"
     return conn.execute(f"SELECT * FROM audit_log{where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608 (fija)
                         [*params, int(limit), max(int(offset), 0)]).fetchall()
 
 
 def count(conn: Connection, username: str | None = None, action: str | None = None,
-          min_level: str | None = None, user_uid: str | None = None) -> int:
-    where, params = _filters(username, action, min_level, user_uid)
+          min_level: str | None = None, user_uid: str | None = None, since: str | None = None,
+          actions: tuple[str, ...] | None = None, text: str | None = None, until: str | None = None,
+          ip: str | None = None) -> int:
+    where, params = _filters(username, action, min_level, user_uid, since, actions, text, until, ip)
     return conn.execute(f"SELECT COUNT(*) FROM audit_log{where}", params).fetchone()[0]
 
 
@@ -239,6 +275,58 @@ def failures_per_hour(conn: Connection, offset: str, since_iso: str) -> list:
         "SELECT strftime('%Y-%m-%dT%H', ts, ?) AS h, CASE WHEN action = 'login_failed' AND detail LIKE 'webdav:%' "
         f"THEN 'webdav' ELSE action END AS kind, COUNT(*) AS n FROM audit_log WHERE ts >= ? AND {_FAILED} "
         "GROUP BY h, kind", (offset, since_iso)).fetchall()
+
+
+# Las columnas por las que se cuenta lo más frecuente (Seguridad → Auditoría → Resumen): fijas, nunca de la petición
+TOP_COLUMNS = ("action", "username", "ip")
+
+
+def levels_between(conn: Connection, edges: list[str]) -> list[dict[str, int]]:
+    """Cuántas entradas de cada nivel hay en cada tramo ``[edges[i], edges[i+1])`` (fechas ISO en UTC): el gráfico del
+    resumen de la auditoría. Una consulta corta por tramo sobre el índice (ts, level): agrupar toda la tabla por un
+    ``strftime`` de la fecha la ordenaba entera (con 70 000 entradas, 190 ms frente a 60)."""
+    return [{r[0]: r[1] for r in conn.execute("SELECT level, COUNT(*) FROM audit_log WHERE ts >= ? AND ts < ? "
+                                              "GROUP BY level", (lo, hi)).fetchall()}
+            for lo, hi in zip(edges, edges[1:])]
+
+
+def top_of(conn: Connection, column: str, since_iso: str | None, limit: int = 5) -> list:
+    """Los valores de ``column`` (una de :data:`TOP_COLUMNS`) que más se repiten desde una fecha: ``value`` y ``n``."""
+    if column not in TOP_COLUMNS:
+        raise ValueError(column)
+    where = "WHERE ts >= ?" if since_iso else "WHERE 1=1"
+    return conn.execute(f"SELECT {column} AS value, COUNT(*) AS n FROM audit_log {where} AND {column} IS NOT NULL "  # noqa: S608 (fija)
+                        f"AND {column} <> '' GROUP BY {column} ORDER BY n DESC LIMIT ?",
+                        ((since_iso, limit) if since_iso else (limit,))).fetchall()
+
+
+def distinct_since(conn: Connection, column: str, since_iso: str | None) -> int:
+    """Cuántos valores distintos de ``column`` (una de :data:`TOP_COLUMNS`) hay desde una fecha."""
+    if column not in TOP_COLUMNS:
+        raise ValueError(column)
+    where = "WHERE ts >= ?" if since_iso else "WHERE 1=1"
+    return conn.execute(f"SELECT COUNT(DISTINCT {column}) FROM audit_log {where} AND {column} IS NOT NULL "  # noqa: S608
+                        f"AND {column} <> ''", (since_iso,) if since_iso else ()).fetchone()[0]
+
+
+def names_like(conn: Connection, text: str, limit: int = 20) -> list[str]:
+    """Los nombres distintos de quien hizo algo (``username``) que contienen ``text`` (ya sin tildes ni mayúsculas,
+    ``text.fold``; vacío = todos), por orden alfabético: el buscador de «Quién» del registro, para los que no son una
+    cuenta (un intento con un usuario que no existe, una cuenta borrada). Recorre el índice por nombre."""
+    return [r[0] for r in conn.execute(
+        "SELECT DISTINCT username FROM audit_log INDEXED BY idx_audit_user_ts WHERE username IS NOT NULL "
+        "AND username <> '' AND sw_fold(username) LIKE ? ESCAPE '\\' ORDER BY username LIMIT ?",
+        (contains(text) if text else "%", int(limit))).fetchall()]
+
+
+def oldest(conn: Connection) -> str | None:
+    """La fecha de la entrada más antigua (o ``None`` si no hay ninguna)."""
+    return conn.execute("SELECT MIN(ts) FROM audit_log").fetchone()[0]
+
+
+def count_before(conn: Connection, before_iso: str) -> int:
+    """Cuántas entradas son anteriores a una fecha: lo que borraría una retención (antes de guardarla)."""
+    return conn.execute("SELECT COUNT(*) FROM audit_log WHERE ts < ?", (before_iso,)).fetchone()[0]
 
 
 def via_per_day(conn: Connection, offset: str, since_iso: str) -> list:
@@ -447,6 +535,7 @@ class Mine:
     about: tuple = ()
     member: tuple = ()
     links: tuple = ()
+    levels: tuple = ()          # solo estos niveles (vacío = todos): audit.own_activity_level
 
 
 def _in(values) -> str:
@@ -466,6 +555,9 @@ def _mine_where(user_uid: str, mine: Mine, since: str | None, text: str) -> tupl
         branches.append(f"(target_uid = ? AND action IN ({_in(mine.links)}))")
         args += [user_uid, *mine.links]
     sql = "(" + (" OR ".join(branches) or "0") + ")"
+    if mine.levels:
+        sql += f" AND level IN ({_in(mine.levels)})"
+        args += list(mine.levels)
     if since:
         sql += " AND ts >= ?"
         args.append(since)

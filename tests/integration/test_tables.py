@@ -39,13 +39,14 @@ def test_the_audit_log_is_sorted_by_the_server(app):
     with app.app_context():
         for user, action in (("zoe", "download"), ("alba", "upload"), ("marta", "user_deleted")):
             audit.log(get_db(), action, "x", username=user)
-    html = client.get("/admin/audit?sort=user&order=asc").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?sort=user&order=asc").get_data(as_text=True)
     assert _order(html, ["alba", "marta", "zoe"]) == ["alba", "marta", "zoe"]
     assert 'data-sort-key="user"' in html and 'data-sort-order="asc"' in html
-    html = client.get("/admin/audit").get_data(as_text=True)                   # de serie: lo último primero
+    html = client.get("/admin/settings/audit").get_data(as_text=True)                   # de serie: lo último primero
     assert _order(html, ["alba", "marta", "zoe"]) == ["marta", "alba", "zoe"]
     # Por nivel, por gravedad (warning antes que info en descendente), no por orden alfabético
-    html = client.get("/admin/audit?sort=level&order=desc").get_data(as_text=True)
+    from tests.helpers import audit_log_part
+    html = audit_log_part(client.get("/admin/settings/audit?sort=level&order=desc").get_data(as_text=True))
     levels = re.findall(r'class="level level-(\w+)"', html)
     assert levels and levels == sorted(levels, key=lambda lv: ["debug", "info", "warning", "error", "critical"].index(lv),
                                        reverse=True)

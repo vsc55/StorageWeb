@@ -21,11 +21,10 @@
 
 /* Auditoría: filas que se pulsan y el modal con los datos de una (admin/audit.js) */
 .audit-row { cursor: pointer; }
-/* El detalle en la tabla: se parte donde haga falta (un texto largo sin espacios no ensancha la tabla) y, como mucho,
-   tres líneas; entero, en el modal de la fila */
+/* El detalle en la tabla: en una línea, lo que no cabe con puntos suspensivos y ⌄ (solo si no cabe: .has-more, que
+   pone admin/audit.js) lo despliega en esa fila con formato: un «clave=valor» por línea, el texto suelto partido donde
+   haga falta. Entero, también en el modal de la fila */
 .audit-cell { min-width: 16em; }
-.audit-cell > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-  overflow-wrap: anywhere; }
 .audit-row:hover td, .audit-row:focus-visible td { background: var(--bg-hover); }
 .audit-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .audit-detail { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -40,4 +39,163 @@
 /* Una clave conocida, con su nombre (#audit-keys); una huella, entera, en letra de código y partida donde quepa */
 .audit-pairs dt.is-named { font-family: inherit; color: var(--muted); }
 .audit-pairs dd.audit-hash { font-family: var(--font-code); font-size: 12px; word-break: break-all; }
-
+/* Seguridad → Auditoría (una página: Registro, Resumen, Ajustes, SIEM). El registro, cabecera B: dos líneas de
+   filtros a la vista (buscar, quién, periodo y fechas; nivel, qué e IP); lo puesto, en su control */
+.audit-filters { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.audit-filter-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.audit-filter-label { font-size: 12px; color: var(--muted); }
+.audit-filter-label:not(:first-child) { margin-left: 6px; }
+/* Los <details> (Fechas, Qué): sin el margen de «fieldset details», a la altura de los demás botones */
+.audit-filters details.popover { margin-top: 0; }
+.audit-more-count { font-weight: 600; }
+/* El hueco entre filtros, paginador y tabla ya lo da .stack: sin el margen propio de .pager (08-personas.css) */
+#audit-log > .pager { margin: 0; }
+/* El formulario de Ajustes y SIEM va detrás de las pestañas: sin cambios (barra de guardar escondida) no ocupa ni
+   suma el hueco de la página debajo del registro */
+.js #audit-form:has(> .save-bar.is-idle) { display: none; }
+.audit-search, .audit-who, .audit-ip, .audit-pick { position: relative; display: flex; flex-direction: row; align-items: center; margin: 0; }
+.audit-search { flex: 1 1 240px; }
+.audit-who { flex: 0 1 180px; }
+.audit-ip { flex: 0 1 190px; }
+.audit-search > .icon, .audit-who > .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none; }
+.audit-search > input, .audit-who > input, .audit-ip > input { width: 100%; }
+.audit-search > input, .audit-who > input { padding-left: 32px; }
+/* Con algo puesto: el control, resaltado, y su ✕ dentro, a la derecha (lo quita; los demás filtros se quedan) */
+.audit-filters .is-on > input, .audit-filters .is-on > details > summary.btn { border-color: var(--primary);
+  background: var(--primary-soft); }
+.audit-filters .is-on > input, .audit-filters .is-on > details > summary.btn { padding-right: 30px; }
+/* El periodo y el nivel, fuera de «Todos»: el grupo resaltado igual (sin ✕: «Todos» lo quita) */
+.audit-filters .segmented.is-on { border-color: var(--primary); background: var(--primary-soft); }
+.audit-filters .segmented.is-on .segment.active { color: var(--primary); }
+.audit-x { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: inline-flex; padding: 3px;
+  border-radius: 5px; color: var(--muted); }
+.audit-x:hover { color: var(--fg); background: var(--bg-hover); }
+/* Una acción elegida desde la tabla: un control más mientras está puesta (pulsarlo la quita) */
+.audit-action-on { border-color: var(--primary); background: var(--primary-soft); text-decoration: none; }
+.audit-action-on code { font-size: 12px; }
+.audit-action-on .icon { color: var(--muted); }
+.pager-of-all { color: var(--muted); }
+.audit-dates-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; width: 240px; }
+.audit-dates-body label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; color: var(--muted); }
+.audit-dates-body .btn { align-self: flex-start; }
+.audit-topics-body { padding: 8px; display: flex; flex-direction: column; gap: 2px; width: 300px; max-height: 360px; overflow-y: auto; }
+.audit-topics-body > small { padding: 6px 6px 2px; }
+.audit-topic { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 6px; border-radius: 7px; cursor: pointer; }
+.audit-topic:hover { background: var(--bg-hover); }
+.audit-topic:has(input:checked) { background: var(--primary-soft); }
+.audit-topic > span { display: flex; flex-direction: column; gap: 2px; }
+.audit-topic-find { margin-bottom: 4px; }
+.audit-clear { margin-left: auto; }
+/* En la tabla, lo que filtra al pulsarlo (quién, nivel, acción, IP): como el texto de siempre; al pasar, subrayado */
+.audit-filter-link, .audit-filter-link:hover { color: inherit; text-decoration: none; }
+.audit-filter-link:hover .person-name, .audit-filter-link:hover > code, a.audit-filter-link.mono:hover,
+td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.audit-filter-link:hover .level { box-shadow: 0 0 0 2px var(--primary-soft); }
+/* La tabla: la frase en una línea (la acción y la IP, en su title y en el modal); el detalle «clave=valor» en etiquetas; desde Aviso, una raya del
+   color del nivel a la izquierda de la fila */
+.audit-what code, .audit-kv code { font-size: 11.5px; }
+.audit-target { word-break: break-word; }
+.audit-kv code { padding: 1px 6px; border-radius: 5px; background: var(--bg-hover); }
+/* Lo de Detalle no pide ancho (width: 0) pero llena la celda (min-width: 100%): la columna se queda con lo que dejan
+   las demás y no ensancha la tabla por un valor largo */
+.audit-detail-line { width: 0; min-width: 100%; display: flex; align-items: flex-start; gap: 6px; }
+.audit-detail-line > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audit-more { flex: none; display: none; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.audit-more:hover, .audit-more:focus-visible { color: var(--fg); background: var(--bg-hover); }
+.audit-detail-line.has-more > .audit-more, .audit-cell.is-open .audit-more { display: inline-flex; }
+.audit-more .icon { transition: transform .15s; }
+.audit-cell.is-open .audit-more .icon { transform: rotate(180deg); }
+.audit-cell.is-open .audit-detail-line > :first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.audit-cell.is-open .audit-kv { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.audit-cell.is-open .audit-kv code { max-width: 100%; overflow-wrap: anywhere; }
+/* Cuándo, Nivel, Quién y Qué ha pasado, del ancho de lo más largo de cada una (lo que pasa, como mucho el 45 % de la
+   tabla — 45cqw: .audit-scroll es su contenedor —: el resto con puntos suspensivos, entero en su modal); Detalle, con
+   todo lo que sobra. Arrastrando un borde (tables.js, data-resize), anchos fijos: lo que se da o se quita sale de
+   Detalle */
+.audit-scroll { container-type: inline-size; }
+.audit-table { width: 100%; }
+.audit-table th:not(:last-child), .audit-table td:not(:last-child) { width: 1%; white-space: nowrap; }
+.audit-what > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audit-table:not(.is-sized) .audit-what > span { max-width: 45cqw; }
+.audit-table .audit-cell { min-width: 10em; }
+.audit-row.is-warning > td:first-child { box-shadow: inset 3px 0 0 var(--warn-bar); }
+.audit-row.is-error > td:first-child, .audit-row.is-critical > td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+/* El resumen: el gráfico (las columnas de Bloqueos) con un color por nivel; lo importante al lado; lo más frecuente */
+.blk-seg.is-info, .blk-legend .is-info .blk-key { background: var(--series-1); }
+.blk-seg.is-warning, .blk-legend .is-warning .blk-key { background: var(--warn-bar); }
+.blk-seg.is-error, .blk-legend .is-error .blk-key { background: var(--danger); }
+/* Tres columnas: el gráfico en dos (se estira a la altura de «Lo importante»: sus barras llenan lo que haya) y lo
+   importante en la tercera, alineado con la tercera lista de lo más frecuente */
+.audit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.audit-grid > .blk-chart { grid-column: span 2; }
+.audit-grid > .blk-chart .mini-chart-bars { flex: 1 1 auto; height: auto; min-height: 160px; }
+/* «Lo importante» no estira la fila (contain: size): toma la altura del gráfico y, si no cabe, se desplaza dentro */
+.audit-grid > .audit-important-card { contain: size; overflow-y: auto; }
+@media (max-width: 1000px) { .audit-grid > .audit-important-card { contain: none; max-height: 420px; } }
+@media (max-width: 1000px) { .audit-grid { grid-template-columns: 1fr; } .audit-grid > .blk-chart { grid-column: auto; } }
+/* Lo más frecuente: barras azules (las de la propuesta) */
+.audit-top .apps-meter > span { background: var(--series-1); }
+.audit-top a, .audit-top a:hover { color: var(--fg); text-decoration: none; }
+/* Ajustes: los días con sus atajos, lo que hay y lo que se borraría, y la escalera de niveles (el elegido y los de
+   encima se guardan: is-kept, admin/audit-settings.js) */
+.audit-days { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.audit-days > input { width: 110px; }
+.audit-meter { display: flex; flex-direction: column; gap: 6px; }
+.audit-meter-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); overflow: hidden; }
+.audit-meter-bar > span { display: block; height: 100%; width: 0; background: var(--series-1); }
+.audit-would { color: var(--fg); }
+.audit-clean { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* SIEM: el ejemplo de un suceso en su formato */
+.apps-snippet.audit-sample { white-space: pre-wrap; word-break: break-all; }
+/* «Lo importante»: el nivel y la frase, con cuándo y desde dónde debajo */
+.audit-important { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.audit-important li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px;
+  padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.audit-important li > .level { margin-top: 1px; }
+.audit-important li > time { white-space: nowrap; }
+.audit-important time { white-space: nowrap; }
+.audit-important li > .level { justify-self: start; }
+/* Cada suceso en una línea: lo que no cabe, con puntos suspensivos (entero en su title) */
+.audit-important-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* SIEM: Adónde y Qué se envía, mitad y mitad (los botones del nivel necesitan su ancho); Qué se envía: «Desde» y
+   «Formato», cada uno encima de sus botones */
+.siem-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.siem-what { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.siem-what > .label-row { margin: 0; font-size: 13px; color: var(--muted); }
+.siem-what > .label-row:not(:first-child) { margin-top: 6px; }
+.siem-what > .segmented { flex-wrap: wrap; width: auto; max-width: 100%; }
+/* SIEM: el ejemplo, cada parte con su color (los del código del visor, --hl-*: claros u oscuros según el tema) y la
+   leyenda debajo */
+.audit-sample .sx-pri, .audit-sample .sx-ver, .audit-sample .sx-proc { color: var(--hl-comment); }
+.sx-ts { color: var(--hl-builtin); }
+.sx-host, .sx-app { color: var(--hl-name); }
+.sx-msgid { color: var(--hl-keyword); font-weight: 600; }
+.sx-sdid, .sx-cef { color: var(--hl-comment); }
+.sx-key { color: var(--hl-title); }
+.sx-val { color: var(--hl-string); }
+.siem-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.siem-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.siem-legend > span::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: currentColor; }
+.siem-legend > .sx-pri { color: var(--hl-comment); }
+/* Ajustes → Niveles: cada fila, su nombre | los botones | la barra de lo que abarca; debajo, la leyenda con los ejemplos
+   alineada con los botones. Lo que no se guarda, tachado (no se elige con el ratón: con el teclado da igual, no se ve) */
+.level-rows { display: flex; flex-direction: column; }
+.level-row { display: grid; grid-template-columns: 220px auto minmax(120px, 1fr); align-items: center; gap: 10px 18px;
+  padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.level-row:first-child { border-top: 0; padding-top: 0; }
+.level-row-label { display: flex; flex-direction: column; gap: 2px; }
+.level-row-label .label-row { margin: 0; }
+.level-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.level-bar > i { height: 8px; border-radius: 3px; background: var(--line); }
+.level-bar > i.on { background: var(--series-1); }
+.segmented.is-radio .segment.is-unstored { text-decoration: line-through; color: var(--muted); opacity: .6; pointer-events: none; }
+.level-legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 12px 0 0 238px;
+  border-top: 1px solid var(--line-soft); }
+.level-legend dt { margin: 0 0 4px; }
+.level-legend dd { margin: 0; }
+@media (max-width: 1000px) {
+  .level-row { grid-template-columns: minmax(0, 1fr); }
+  .level-legend { padding-left: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

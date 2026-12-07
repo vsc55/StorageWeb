@@ -102,7 +102,7 @@ def test_vacuum_purge_and_csv(app, admin):
     text = resp.data.decode("utf-8-sig")
     assert resp.mimetype == "text/csv" and text.splitlines()[0] == "ts,level,username,user_uid,action,target,target_uid,ip,detail"
     # El desplegable Exportar de la auditoría: CSV y JSON, con los filtros puestos
-    page = client.get("/admin/audit?action=login").get_data(as_text=True)
+    page = client.get("/admin/settings/audit?action=login").get_data(as_text=True)
     assert "/admin/audit/export?format=csv&amp;action=login" in page and "/admin/audit/export?format=json&amp;action=login" in page
     rows = client.get("/admin/audit/export?format=json&action=login").get_json()
     assert rows and set(rows[0]) == {"ts", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail"}
@@ -235,7 +235,7 @@ def test_secret_expiry_banner_and_rotation(entra_admin, monkeypatch):
         en = settings()["auth"]["entra"]
     assert en["client_secret"] == "nuevo" and en["secret_expires"].startswith("2099")
     assert "Renovar el secreto" not in client.get("/f/home/").get_data(as_text=True)
-    assert "entra_secret_rotated" in client.get("/admin/audit").get_data(as_text=True)
+    assert "entra_secret_rotated" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
 def test_grant_groups_and_group_names(entra_admin, monkeypatch):
@@ -364,7 +364,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
         assert settings()["auth"]["entra"]["client_secret"] == "nuevo-secreto"
         from storageweb.core import accounts
         assert accounts.last_signin_scopes(get_db(), "entra")["source"] == "consent"
-    assert "entra_app_repaired" in client.get("/admin/audit").get_data(as_text=True)
+    assert "entra_app_repaired" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
 def test_cancel_a_repair_goes_back_to_the_entra_tab(entra_admin, monkeypatch):

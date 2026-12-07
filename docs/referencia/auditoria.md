@@ -30,7 +30,7 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `error` | Fallos del sistema | Una copia automática que no se hizo o no se pudo enviar fuera del servidor |
 | `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, purgar la auditoría |
 
-- **Qué se guarda:** *Seguridad → Registro de auditoría → Guardar en la auditoría desde el nivel* (`audit.min_level`). De serie, `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los eventos.
+- **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). De serie, `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los eventos.
 - **Qué se reenvía al SIEM:** `audit.forward_min_level` (de serie, `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
 - **Consultarlos:** en *Seguridad → Auditoría* cada evento lleva su nivel y se puede filtrar «desde un nivel» (por ejemplo, *Aviso y superiores*); la exportación CSV incluye la columna `level`.
 
@@ -144,7 +144,7 @@ ecurso`) |
 | `backup_restored` | `critical` | Copia restaurada desde la web (en la base de datos restaurada) | Versión del esquema, copia previa y sesiones cerradas |
 | `secrets_key_rotated` | `critical` | Clave de los secretos cambiada con `rotate-secrets-key` (*usuario* = `cli`) | Juegos de ajustes vueltos a cifrar |
 | `backup_failed` | `error` | Falló una copia automática | Error |
-| `audit_forward_test` | `info` (`warning` si falla) | Evento de prueba del reenvío al SIEM (*Seguridad → Registro de auditoría*) | `ok` o el error |
+| `audit_forward_test` | `info` (`warning` si falla) | Evento de prueba del reenvío al SIEM (*Seguridad → Auditoría → SIEM*) | `ok` o el error |
 | `notification_test` | `info` (`warning` si falla) | Notificación de prueba de un canal (*Sistema → Notificaciones*), o *Probar la conexión* de Microsoft 365; *objetivo* = `email`, `teams`, `telegram`, `webhook`, `email:m365-check`, `telegram:check` (*Probar conexión* de Telegram, sin enviar nada) o `profile` (*Enviar una prueba* en *Mi perfil → Notificaciones*, a quien la pide) | `ok` o `error: ` y el motivo; en `profile`, cada canal: `email=ok telegram=error: …` |
 | `mail_account_connected` | `info` | Alguien inició sesión con la cuenta de Microsoft 365 que envía el correo de las notificaciones (*Sistema → Notificaciones*; *objetivo* = la cuenta) | El cliente con que inició sesión |
 | `mail_account_disconnected` | `info` | Se desconectó esa cuenta: StorageWeb borra su token (*objetivo* = la cuenta) |  |

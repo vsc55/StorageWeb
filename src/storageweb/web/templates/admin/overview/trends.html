@@ -7,18 +7,18 @@
 </div>
 
 <div class="ov-kpis">
-  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='login') }}">
+  <a class="ov-card ov-kpi" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='login') }}">
     <span class="muted small">{{ _("Sign-ins") }}</span>
     <span class="ov-kpi-row"><strong>{{ t.logins.total }}</strong>{{ spark(t.logins.points, _("Sign-ins per day")) }}</span>
     <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", t.logins.people) }}
       {%- if t.logins.change is not none %} · {{ _("%(change)s%% than the previous period", change=('+' if t.logins.change > 0 else '') ~ t.logins.change) }}{% endif %}</span>
   </a>
-  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='upload') }}">
+  <a class="ov-card ov-kpi" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='upload') }}">
     <span class="muted small">{{ _("Uploaded") }}</span>
     <span class="ov-kpi-row"><strong>{{ t.uploads.bytes|filesize }}</strong>{{ spark(t.uploads.points, _("Uploaded per day")) }}</span>
     <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", t.uploads.total) }} · {{ ngettext("%(num)s download", "%(num)s downloads", t.downloads.total) }}</span>
   </a>
-  <a class="ov-card ov-kpi" href="{{ url_for('admin.audit_log', action='login_failed') }}">
+  <a class="ov-card ov-kpi" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='login_failed') }}">
     <span class="muted small">{{ _("Failed sign-ins") }}</span>
     <span class="ov-kpi-row"><strong>{{ t.failed.total }}</strong>{{ spark(t.failed.points, _("Failed sign-ins per day")) }}</span>
     <span class="muted small">{{ _("at most %(num)s in a day", num=t.failed.worst) }}</span>
@@ -47,7 +47,7 @@
     {% if t.top %}
     <ol class="ov-top">
       {% for row in t.top %}
-      <li><a href="{{ url_for('admin.audit_log', user=row.username) }}" title="{{ row.username }}">{{ row.username }}</a>
+      <li><a href="{{ url_for('settings.section', name='audit', _anchor='audit-log', user=row.username) }}" title="{{ row.username }}">{{ row.username }}</a>
         <span class="muted">{{ row.count }}</span>
         <div class="space-bar space-ok" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></div></li>
       {% endfor %}

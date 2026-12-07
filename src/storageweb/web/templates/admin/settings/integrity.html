@@ -81,7 +81,7 @@
         <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.label) }}</button>
       </form>
       {% endif %}
-      <a class="btn btn-small" href="{{ url_for('admin.audit_log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
+      <a class="btn btn-small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
       {{ accept_form(m.id, _("It is not a problem")) }}
     </div>
   </div>
@@ -161,7 +161,7 @@
   {# Lo último (diseño V6): lo que ha pasado, en frases, de la auditoría #}
   <section class="integrity-latest">
     <div class="integrity-latest-head"><b>{{ _("Latest") }}</b>
-      <a class="small" href="{{ url_for('admin.audit_log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
+      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
     {% for e in w.latest %}
     <div class="integrity-latest-row"><svg class="icon icon-sm is-{{ e.tone }}" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>
       <small class="muted">{{ e.when }}</small><span>{{ e.text }}</span></div>

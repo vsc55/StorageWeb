@@ -176,7 +176,7 @@
 {% else %}
 {{ empty_state('list', _("No activity yet"), None, compact=True) }}
 {% endif %}
-<a class="small" href="{{ url_for('admin.audit_log', u=user['uid']) }}">{{ _("See it in the audit log") }}</a>
+<a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', u=user['uid']) }}">{{ _("See it in the audit log") }}</a>
 {%- endmacro %}
 
 {# Los favoritos de una persona (core/favorites.for_admin): la ficha y la pestaña de los paneles. Las acciones vuelven

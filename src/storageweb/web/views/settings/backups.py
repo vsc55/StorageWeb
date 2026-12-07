@@ -19,7 +19,7 @@ from ...forms import uploaded
 from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
 from ... import search
 from . import bp
-from .common import to_section
+from .common import action_done, to_section
 
 
 @bp.route("/maintenance/backups", methods=["POST"])
@@ -50,15 +50,12 @@ def audit_forward_test():
     """Envía un evento de prueba al syslog o al fichero de ``audit.*`` (los ajustes guardados), sin la cola."""
     options = settings()["audit"]
     if not (options["syslog"] or options["file"]):
-        flash(_("Set a syslog address or a file first."), "error")
-    else:
-        error = siem.FORWARDER.test(options)
-        audit_event("audit_forward_test", options["syslog"] or options["file"], error or "ok")
-        if error:
-            flash(_("The test event could not be sent: %(error)s", error=error), "error")
-        else:
-            flash(_("Test event sent. Look for «audit_forward_test» in the SIEM or in the file."), "info")
-    return to_section("audit_settings", "siem-title")
+        return action_done("audit", "siem-title", _("Set a syslog address or a file first."), False)
+    error = siem.FORWARDER.test(options)
+    audit_event("audit_forward_test", options["syslog"] or options["file"], error or "ok")
+    if error:
+        return action_done("audit", "siem-title", _("The test event could not be sent: %(error)s", error=error), False)
+    return action_done("audit", "siem-title", _("Test event sent. Look for «audit_forward_test» in the SIEM or in the file."))
 
 
 @bp.route("/maintenance/backups/<name>/offsite", methods=["POST"])

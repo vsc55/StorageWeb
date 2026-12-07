@@ -835,7 +835,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
 
     # --- reenvío de la auditoría (SIEM)
     fwd = cfg["audit"]
-    for key, default in (("min_level", "debug"), ("forward_min_level", "info")):
+    for key, default in (("min_level", "debug"), ("forward_min_level", "info"), ("own_activity_level", "debug")):
         fwd[key] = str(fwd.get(key) or default).strip().lower()
         if fwd[key] not in AUDIT_LEVELS:
             raise ConfigError(_("audit.%(key)s must be one of: %(values)s", key=key, values=", ".join(AUDIT_LEVELS)),

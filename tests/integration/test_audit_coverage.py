@@ -64,7 +64,8 @@ def test_min_level_and_audit_page(make_app, home):
     with app.app_context():
         audit.log(get_db(), "backup_failed", None, username="system", detail="disco lleno")
         audit.log(get_db(), "login_blocked", "ana", ip="192.0.2.9")
-    page = client.get("/admin/audit?level=error").get_data(as_text=True)
+    from tests.helpers import audit_log_part
+    page = audit_log_part(client.get("/admin/settings/audit?level=error").get_data(as_text=True))
     assert "backup_failed" in page and "login_blocked" in page and "<code>login</code>" not in page
     assert 'class="level level-critical"' in page and "Crítico" in page
     csv_text = client.get("/admin/audit/export?level=critical").get_data(as_text=True)

@@ -530,6 +530,11 @@ def build(base: Path, port: int) -> Path:
             "telegram": {"enabled": True, "token": "7000000001:AAH-demo-token-inventado-0123456789", "chats": ["-1001234567890"]},
             "events": {"user_created": ["teams"], "admin_sign_in": ["email"]},
         },
+        # El SIEM: a un colector que no hay (en este equipo, nada escucha en ese puerto): Auditoría → SIEM enseña
+        # cómo va el envío y por qué no llega, sin salir del equipo
+        "audit": {"syslog": "tls://127.0.0.1:6514", "syslog_format": "cef", "forward_min_level": "info",
+                  # se guarda desde Información: Ajustes → Niveles enseña tachada la Depuración en lo que ve cada persona
+                  "min_level": "info", "own_activity_level": "info"},
         "maintenance": {"audit_retention_days": 365, "backup_keep": 7,
                         # el tenant es inventado: no se revisan las cuentas; la copia, cada día a las 03:00
                         "schedule": {"directory_sync": 0, "backup": 1440}, "schedule_at": {"backup": "03:00"}},
@@ -1141,7 +1146,6 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},
         {"file": "admin/red.webp", "path": "/admin/settings/network", "as": "ana.garcia"},
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},
-        {"file": "admin/registro-auditoria.webp", "path": "/admin/settings/audit_settings", "as": "ana.garcia"},
         {"file": "admin/notificaciones-correo.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
          "height": 1000,
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Correo')"
@@ -1205,8 +1209,23 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/aplicaciones.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1050},
         {"file": "admin/aplicaciones-equipos.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
-        {"file": "admin/auditoria.webp", "path": "/admin/audit?level=info", "as": "ana.garcia"},
+        # Seguridad → Auditoría: el registro y una captura por pestaña (Resumen, Ajustes, SIEM)
+        # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)
+        {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?level=warning&t=security&u=",
+         "as": "ana.garcia", "height": 1000},
+        {"file": "admin/auditoria-resumen.webp", "path": "/admin/settings/audit?speriod=30d", "as": "ana.garcia",
+         "height": 1050, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
+        {"file": "admin/auditoria-ajustes.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
+        # (con «Enviar una prueba» pulsada: el colector no está, así que dice por qué no llega)
+        {"file": "admin/auditoria-siem.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
+               " document.querySelector('button[form=siem-test-form]').click();"
+               " setTimeout(() => document.querySelectorAll('.toast').forEach((t) => t.remove()), 7000)", "wait": 8000},
         {"file": "admin/sistema.webp", "path": "/admin/settings/system", "as": "ana.garcia"},
+        # El menú de la zona plegado (solo la clase: sin guardarlo en la cuenta de Ana, que verían las siguientes)
+        {"file": "admin/menu-plegado.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 700,
+         "js": "document.querySelector('.zone-layout').classList.add('is-folded')", "wait": 400},
         # La última: deja el widget «Mi actividad» en el Inicio de Ana (las anteriores ven el Inicio de serie)
         {"file": "uso/inicio-actividad.webp", "path": "/home", "as": "ana.garcia",
          "js": "SW.fetch('/home/widgets', {method: 'POST', headers: {'Content-Type': 'application/json'},"

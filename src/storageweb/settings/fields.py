@@ -986,7 +986,7 @@ FIELDS: dict[str, Field] = {
     "maintenance.audit_retention_days": Field(
         doc="Días que se conserva la auditoría; `0` = siempre. La limpieza se hace una vez al día.",
         label=_l("Keep the audit log (days)"),
-        page="audit_settings",
+        page="audit",
         words="auditoría retención días borrar"),
     "maintenance.backup_keep": Field(
         doc="Copias que se conservan en `<data_dir>/backups`; las más antiguas se borran.",
@@ -1043,56 +1043,63 @@ FIELDS: dict[str, Field] = {
             "`warning` (intentos rechazados), `error` (fallos) o `critical` (incidentes de seguridad y cambios que no "
             "se deshacen). Ver los niveles de cada acción en la [referencia de la auditoría](auditoria.md).",
         label=_l("Record in the audit log from level"),
-        page="audit_settings",
+        page="audit",
         words="auditoría nivel debug info warning error critical registrar guardar"),
     "audit.forward_min_level": Field(
         doc="Desde qué nivel se reenvía cada evento al syslog o al fichero JSON (`audit.syslog`, `audit.file`); por "
             "defecto, desde `info`: lo de `debug` se guarda aquí pero no llena el SIEM.",
         label=_l("Send to the SIEM from level"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog nivel reenviar debug info warning"),
     "audit.syslog": Field(
         doc="Reenviar cada evento de la auditoría a un **syslog o SIEM**: `udp://host:514`, `tcp://host:514` o "
             "`tls://host:6514` (RFC 5425); vacío = no. Se envía desde una cola en segundo plano: un colector lento o "
             "caído nunca frena el servicio (la auditoría sigue completa en la base de datos).",
         label=_l("Send the audit log to syslog"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog auditoría reenviar rsyslog splunk sentinel wazuh graylog qradar elastic"),
     "audit.syslog_format": Field(
         doc="Formato del mensaje (siempre con cabecera RFC 5424): `rfc5424` (datos estructurados), `json` (el evento "
             "en JSON) o `cef` (Common Event Format: ArcSight, QRadar, Microsoft Sentinel).",
         label=_l("Message format"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog formato json cef rfc5424"),
     "audit.syslog_facility": Field(
         doc="Facilidad syslog: `local0` … `local7`, `auth`, `authpriv` o `user`.",
         label=_l("Syslog facility"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog facility facilidad"),
     "audit.syslog_ca": Field(
         doc="Con `tls://`: fichero PEM con la CA del colector, si no la firma una de las del sistema.",
         label=_l("CA of the collector (PEM)"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog tls certificado ca"),
     "audit.tls_verify": Field(
         doc="Con `tls://`: comprobar el certificado del colector. Desactivarlo solo para pruebas.",
         label=_l("Check the certificate of the collector"),
-        page="audit_settings",
+        page="audit",
         words="siem syslog tls certificado verificar"),
     "audit.own_activity": Field(
         doc="Cada persona ve lo suyo de la auditoría en *Mi perfil → Mi actividad*: lo que hizo con archivos, enlaces y "
             "su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta (sin decir "
             "quién), y puede exportarlo. Desactivado, la sección no sale; la auditoría lo sigue guardando todo.",
         label=_l("Each person sees their own activity"),
-        page="audit_settings",
+        page="audit",
         words="mi actividad historial registro perfil usuario exportar"),
+    "audit.own_activity_level": Field(
+        doc=("Desde qué nivel ve cada persona su actividad en *Mi perfil → Mi actividad* (`debug`, `info`, `warning`, "
+             "`error` o `critical`): con `info`, por ejemplo, no ve lo de depuración (listar carpetas, buscar, abrir en "
+             "el visor, favoritos). La auditoría lo sigue guardando según `audit.min_level`."),
+        label=_l("Each person sees from level"),
+        page="audit",
+        words="mi actividad nivel depuración información aviso perfil"),
     "audit.file": Field(
         doc="Escribir también cada evento en este fichero, uno en JSON por línea, para que lo lea un agente (Filebeat, "
             "Fluent Bit, Wazuh…); vacío = no. Se abre en cada escritura, así que se puede rotar con logrotate. Como el "
             "servidor añade líneas a ese fichero: fuera de la carpeta de datos (y nunca el config.json), dentro de "
             "`storage.allowed_folders` si las hay, y una ruta de red solo si está en ellas.",
         label=_l("Also write the audit log to a JSON file"),
-        page="audit_settings",
+        page="audit",
         words="siem auditoría fichero json filebeat fluent wazuh agente"),
     "notifications.language": Field(
         doc="Idioma de los avisos para la administración (`en` o `es`); vacío = el idioma por defecto "

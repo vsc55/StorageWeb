@@ -39,6 +39,6 @@ def test_the_web_shows_them_in_its_zone(make_app):
         get_db().commit()
     client = app.test_client()
     login(client, "jefa")
-    html = client.get("/admin/audit?action=hora_prueba").get_data(as_text=True)
+    html = client.get("/admin/settings/audit?action=hora_prueba").get_data(as_text=True)
     cell = html[html.index('title="2026-11-29T02:00:00+00:00"'):]
     assert cell[cell.index(">") + 1:cell.index("</td>")] == "29 nov 2026, 3:00:00"     # en la celda, la de Madrid

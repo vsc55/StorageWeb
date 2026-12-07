@@ -27,6 +27,14 @@
 //   scroll de la tabla se recortaría) y se cierra al desplazar. Con table[data-tools="#selector"], dentro de ese
 //   elemento (una barra que ya está ahí: la papelera, la paginación de la auditoría), con su texto.
 //
+// Anchos (table[data-resize])
+// * Sin tocar, cada columna con el ancho que le da el navegador (la plantilla puede ajustarlas a lo más largo y dejar
+//   el resto a la última, como la Auditoría). Arrastrar el borde derecho de una cabecera la ensancha o la estrecha: la
+//   tabla pasa a anchos fijos y la última columna se queda con lo que sobra (o lo da cuando falta; si ni así cabe, la
+//   tabla se desplaza). Doble clic en el borde: el ancho justo para lo más largo de esa columna. Se recuerda por tabla
+//   en este navegador (SW.store, la misma clave que las columnas con «:widths»). Lo de arrastrar y el doble clic es
+//   SW.columnWidths, el mismo del explorador de archivos (files/columns.js).
+//
 // No se tocan: table[data-plain] (el explorador de archivos, la matriz de accesos, formularios en tabla).
 (function () {
   "use strict";
@@ -247,6 +255,7 @@
         var hidden = columns.filter(function (c) { return !c.box.checked; }).map(function (c) { return c.label; });
         saveHidden(key, hidden, defaults);
         applyHidden(table, columns, hidden);
+        if (table.swRefit) table.swRefit();          // anchos fijos (data-resize): la que vuelve, con el suyo
       });
     });
     var reset = window.SW.el("button", "btn btn-small btn-ghost");
@@ -256,6 +265,7 @@
     reset.addEventListener("click", function () {
       saveHidden(key, [], defaults);
       applyHidden(table, columns, []);
+      if (table.swRefit) table.swRefit();
     });
     body.appendChild(reset);
     menu.appendChild(body);
@@ -340,6 +350,122 @@
     }
   }
 
+  // ------------------------------------------------------------------ anchos
+  // SW.columnWidths(table, opts): el borde de cada cabecera (.col-resize, css en files.css) se arrastra para cambiar su
+  // ancho y, con doble clic, se pone el justo para lo más largo de esa columna (cabecera y filas). Lo comparten las
+  // tablas data-resize (abajo) y el explorador de archivos (files/columns.js, que guarda los anchos en la cuenta).
+  // opts: set(th, ancho) lo aplica; start(th)/end(th) al empezar y al acabar (end también tras el doble clic); min y
+  // max en px; on(target, tipo, fn) para añadir los oyentes (el scope.on de un componente; si no, addEventListener)
+  function needed(cell, inner) {
+    // Una copia de su contenido en una sonda invisible de ancho «lo que ocupe» dentro de la misma celda (con sus mismos
+    // estilos), más su relleno: el contenido de verdad puede estar recortado al ancho de ahora
+    var probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position: absolute; left: 0; top: 0; visibility: hidden; width: max-content; white-space: nowrap";
+    Array.prototype.forEach.call((inner || cell).childNodes, function (node) {
+      if (!(node.classList && node.classList.contains("col-resize"))) probe.appendChild(node.cloneNode(true));
+    });
+    cell.appendChild(probe);
+    var width = probe.getBoundingClientRect().width;
+    probe.remove();
+    var css = getComputedStyle(cell);
+    return Math.ceil(width + (parseFloat(css.paddingLeft) || 0) + (parseFloat(css.paddingRight) || 0));
+  }
+
+  window.SW.columnWidths = function (table, opts) {
+    var min = opts.min || 48, max = opts.max || 1200;
+    var on = opts.on || function (target, type, fn, o) { target.addEventListener(type, fn, o); };
+    function clamp(w) { return Math.round(Math.min(max, Math.max(min, w))); }
+    on(table, "pointerdown", function (e) {
+      var grip = e.target.closest(".col-resize");
+      if (!grip || e.button !== 0) return;
+      var th = grip.closest("th");
+      e.preventDefault();
+      if (opts.start) opts.start(th);
+      var startX = e.clientX, start = th.getBoundingClientRect().width;
+      table.classList.add("is-resizing");
+      grip.setPointerCapture(e.pointerId);
+      function move(ev) { opts.set(th, clamp(start + ev.clientX - startX)); }
+      function up() {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", up);
+        grip.removeEventListener("pointercancel", up);
+        table.classList.remove("is-resizing");
+        if (opts.end) opts.end(th);
+      }
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", up);
+      grip.addEventListener("pointercancel", up);
+    });
+    // Un clic en el borde no ordena por esa columna
+    on(table, "click", function (e) {
+      if (e.target.closest(".col-resize")) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    on(table, "dblclick", function (e) {
+      var grip = e.target.closest(".col-resize");
+      if (!grip) return;
+      e.preventDefault();
+      var th = grip.closest("th");
+      var index = th.cellIndex;
+      // La cabecera: solo su título (el borde sobresale y contaría), con sitio para la flecha de orden
+      var widest = needed(th, th.querySelector(".sort-link, .sort-btn")) + 12;
+      Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
+        var cell = row.cells[index];
+        if (cell && !row.hidden && row.cells.length === table.tHead.rows[0].cells.length) widest = Math.max(widest, needed(cell));
+      });
+      opts.set(th, clamp(widest));
+      if (opts.end) opts.end(th);
+    });
+  };
+
+  // table[data-resize]: sin tocar, los anchos que le dé el navegador (y la plantilla); con alguno cambiado, todas fijas y
+  // la última con lo que sobra (o lo que da cuando falta). Recordado por tabla en este navegador
+  var LAST_MIN = 160;
+  function wireWidths(table) {
+    if (!table.hasAttribute("data-resize")) return;
+    var key = tableKey(table) + ":widths";
+    var heads = Array.prototype.slice.call(table.tHead.rows[0].cells);
+    var last = heads[heads.length - 1];
+    var widths = {};
+    try { widths = JSON.parse(window.SW.store(key) || "{}") || {}; } catch (e) { widths = {}; }
+    function some() { return Object.keys(widths).length > 0; }
+
+    // Anchos fijos: los guardados y, de las demás (menos la última), el que tienen ahora
+    function fix() {
+      var natural = heads.map(function (th) { return th.getBoundingClientRect().width; });
+      var total = 0;
+      heads.forEach(function (th, i) {
+        if (th === last) { th.style.width = ""; return; }
+        var w = widths[i] || Math.round(natural[i]);
+        th.style.width = natural[i] ? w + "px" : "";            // una columna oculta (Columnas) no cuenta
+        if (natural[i]) total += w;
+      });
+      table.classList.add("is-sized");
+      table.style.minWidth = total + LAST_MIN + "px";
+    }
+    function free() {
+      heads.forEach(function (th) { th.style.width = ""; });
+      table.classList.remove("is-sized");
+      table.style.minWidth = "";
+    }
+
+    heads.forEach(function (th) {
+      if (th === last) return;
+      var grip = window.SW.el("span", "col-resize");
+      grip.setAttribute("aria-hidden", "true");
+      grip.title = t("Drag to change the width; double click: fit to the longest");
+      th.appendChild(grip);
+    });
+    window.SW.columnWidths(table, {
+      start: function () { if (!table.classList.contains("is-sized")) fix(); },
+      set: function (th, w) { widths[th.cellIndex] = w; fix(); },
+      end: function () { window.SW.store(key, some() ? JSON.stringify(widths) : null); },
+    });
+    if (some()) fix();
+    // Filas nuevas (recargar, otra página): las columnas sin ancho guardado, otra vez a lo que pidan las de ahora
+    table.swRefit = function () { if (some()) { free(); fix(); } };
+  }
+
   // ------------------------------------------------------------------ todas
   function wire(table) {
     if (!table.tHead || !table.tHead.rows.length || !table.tBodies.length || table.dataset.tableReady === "1") return;
@@ -347,6 +473,7 @@
     table.dataset.tableReady = "1";
     wireSort(table);
     wireColumns(table);
+    wireWidths(table);
   }
 
   // Las listas de columnas abiertas en una cabecera se cierran al desplazar o cambiar el tamaño (van fijas)
@@ -371,6 +498,7 @@
     var body = e.detail;
     var table = body && body.tagName === "TBODY" ? body.parentElement : null;
     if (!table || table.dataset.tableReady !== "1" || !table.tHead) return;
+    if (table.swRefit) table.swRefit();
     var server = table.querySelector("th[data-sort-server]") !== null;
     Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
       if (server && th.dataset.sortServer) {

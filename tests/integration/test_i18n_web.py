@@ -100,7 +100,7 @@ def test_logout_keeps_language(logged):
 
 @pytest.mark.parametrize("url", ["/f/home/", "/admin/users", "/admin/users/new", "/admin/settings/auth",
                                  "/admin/settings/system", "/admin/settings/entra/setup?step=3",
-                                 "/admin/audit", "/f/no-existe/"])
+                                 "/admin/settings/audit", "/f/no-existe/"])
 def test_english_pages_have_no_spanish(admin, url):
     client, _ = admin
     html = client.get(url, headers=EN).get_data(as_text=True)

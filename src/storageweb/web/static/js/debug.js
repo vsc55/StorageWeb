@@ -2143,7 +2143,20 @@
     console: ["Consola SQL", consoleTab],
     profile: ["Perfil", profileTab],
     server: ["Servidor", serverTab],
-    session: ["Sesión", function () { return jsonView(server().session, "session"); }],
+    session: ["Sesión", function () {
+      var box = el("div");
+      // Probar lo que pasa cuando la sesión se cierra con la página abierta (cuenta desactivada, la cierra un
+      // administrador, caduca): la cierra de verdad y hace una petición de la página, que recibe el 401 «signed_out»
+      var end = button("Cerrar esta sesión (probar el aviso de «sesión terminada»)", function () {
+        end.disabled = true;
+        SW.fetch("/_dev/end-session", { method: "POST" }).then(function () { return SW.fetch("/jobs"); })
+          .catch(function () { end.disabled = false; });
+      });
+      box.appendChild(el("p", "sw-dev-note", "Cierra la sesión de esta pestaña de verdad (su fila en la base de datos) y hace una petición: sale el aviso de la aplicación y, al aceptarlo, la entrada (luego vuelve aquí)."));
+      box.appendChild(end);
+      box.appendChild(jsonView(server().session, "session"));
+      return box;
+    }],
     settings: ["Ajustes", settingsTab],
     requests: ["Peticiones", function () { return table(requests, true); }],
     nav: ["Navegación", function () { return table(navigations, true); }],
@@ -2430,7 +2443,7 @@
     texts: "traducir traducción idioma i18n", a11y: "accesibilidad alt etiqueta aria nombre contraste color wcag", data: "json datos bloque",
     sql: "consulta base de datos repetida lenta sqlite plan índice explain",
     console: "consola sql select base de datos tabla consultar", profile: "perfil profile lento tiempo función cprofile", server: "petición log auditoría notificación curl recientes",
-    session: "sesión cookie csrf", settings: "ajuste configuración origen bloqueado", background: "programador tarea trabajo mantenimiento ejecutar",
+    session: "sesión cookie csrf cerrar terminada caducada probar aviso", settings: "ajuste configuración origen bloqueado", background: "programador tarea trabajo mantenimiento ejecutar",
     caches: "caché vaciar memoria", requests: "fetch petición curl red", nav: "navegación softnav historial",
     errors: "error fallo csp promesa excepción",
     live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",

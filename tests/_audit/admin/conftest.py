@@ -8,7 +8,7 @@ import pytest
 from tests.helpers import add_user, api_token, signed_in
 
 ADMIN_BLUEPRINTS = {"admin", "access", "roles", "groups", "settings", "locations", "api_v1_admin"}
-VOLATILE = {"sessions": {"last_seen", "ip"}, "api_tokens": {"last_used_at", "last_ip"}}
+VOLATILE = {"sessions": {"last_seen", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_agent"}}   # al usarse (last_agent: migración 033)
 SKIP_TABLES = {"audit_log", "ip_offenses", "sqlite_sequence"}
 
 

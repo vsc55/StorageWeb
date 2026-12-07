@@ -584,7 +584,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
                headers={"Accept": "application/json"})
     page = re.sub(r"<[^>]+>", "", visible(admin.get("/admin/settings/integrity").get_data(as_text=True)))
     assert "jefa aceptó doc.txt" in page and "Liberados (7 días): 1" in page
-    audit_page = visible(admin.get("/admin/audit?action=integrity_*").get_data(as_text=True))
+    audit_page = visible(admin.get("/admin/settings/audit?action=integrity_*").get_data(as_text=True))
     assert "integrity_accepted" in audit_page and "integrity_blocked" in audit_page and "login" not in audit_page.split("integrity_accepted")[0][-300:]
 
 

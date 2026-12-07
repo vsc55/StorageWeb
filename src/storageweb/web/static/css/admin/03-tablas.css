@@ -2,6 +2,10 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* El hueco donde tables.js pone el botón Columnas (data-tools): en la línea, sin el margen de su línea propia */
 .table-tools-slot .table-tools { margin: 0; padding: 0; }
+/* Sus textos («Por página», «Página 1 de 16») nunca se parten: si no cabe, el grupo de la derecha (Por página, las
+   páginas, Recargar y Columnas, lo que se añada) pasa entero a la línea siguiente, pegado a la derecha */
+.pager label, .pager .small.muted { white-space: nowrap; }
+.pager > .inline { flex-wrap: wrap; justify-content: flex-end; }
 .pager select { width: auto; min-height: 28px; padding: 2px 6px; }
 .pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
 /* Con una sola página no hay botones: el hueco vacío no ocupa (si no, suma un espacio entre «Por página» y lo de su derecha) */
@@ -23,6 +27,12 @@
 th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; color: var(--fg); }
 th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color: var(--fg); }
 
+/* Anchos que se arrastran (tables.js, table[data-resize]; el borde es .col-resize de files.css): con alguno cambiado, fijos,
+   y la última columna con lo que sobra; lo que no cabe en una celda, con puntos suspensivos */
+table[data-resize].is-sized { table-layout: fixed; width: 100%; }
+/* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */
+.page table[data-resize] th { position: relative; }
+table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
 /* Tablas (tables.js): el botón Columnas encima y las columnas ocultas, por su posición */
 .table-tools { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 /* En la última cabecera (tables.js): el botón a la derecha, su lista fija sobre la página */

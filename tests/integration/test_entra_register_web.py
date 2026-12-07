@@ -70,7 +70,7 @@ def test_register_flow_end_to_end(admin_client, microsoft):
                                    "StorageWeb.None": "none"} and not en["enabled"]
     assert "redirect_uri" not in en            # no se guarda: se calcula de la dirección pública
     assert en["secret_months"] == 60           # la elegida (más de 24: por la API se puede), también para después
-    assert "entra_app_registered" in client.get("/admin/audit").get_data(as_text=True)
+    assert "entra_app_registered" in client.get("/admin/settings/audit").get_data(as_text=True)
 
     # Los avisos del registro y lo siguiente, en el modal (lo creado se ve en el estado de la tarjeta)
     assert "Aviso de prueba" in data["message"] and "marca Activado" in data["message"]

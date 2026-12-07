@@ -30,6 +30,9 @@
     if (SW.pageDirty && SW.pageDirty()) return "subiendo o con cambios sin guardar";
     if (main.querySelector("table.files tbody input[type=checkbox]:checked, tr.is-selected, input.bulk-check:checked")) return "elementos elegidos";
     if (main.querySelector("details.popover[open]")) return "un desplegable abierto";
+    // Una lista que no enseña lo último (otra página, otro orden: data-live-hold, p. ej. el registro de la auditoría):
+    // cambiarle las filas debajo movería lo que se está leyendo; mejor avisar, con su texto
+    if (main.querySelector("[data-live-hold]")) return "otra página de la lista";
     var active = document.activeElement;
     if (active && main.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return "escribiendo";
     var typed = Array.prototype.some.call(main.querySelectorAll("input[type=search], input[type=text]"), function (i) {
@@ -129,7 +132,8 @@
       notice = document.createElement("div");
       notice.className = "live-notice";
       notice.setAttribute("role", "status");
-      notice.appendChild(document.createTextNode(t("Something changed here.") + " "));
+      var hold = main && main.querySelector("[data-live-hold]");
+      notice.appendChild(document.createTextNode((hold && hold.getAttribute("data-live-hold") || t("Something changed here.")) + " "));
       var b = document.createElement("button");
       b.type = "button";
       b.className = "btn btn-sm btn-primary";

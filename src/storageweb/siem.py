@@ -186,6 +186,8 @@ class Forwarder:
         self._sender: _Sender | None = None
         self.sent = self.dropped = self.errors = 0
         self.last_error = ""
+        self.last_error_kind = ""          # la clase de la excepción (la pista de Auditoría → SIEM no lee el texto,
+                                           # que en Windows viene traducido)
         self.last_error_at = ""
         self.last_ok_at = ""
 
@@ -240,6 +242,7 @@ class Forwarder:
         if message != self.last_error:     # no llenar el registro con el mismo error en cada evento
             _log.warning("Could not forward the audit log: %s", message)
         self.last_error, self.last_error_at = message, now_iso()
+        self.last_error_kind = exc.__class__.__name__
 
     def flush(self, timeout: float = 3.0) -> None:
         """Espera (como mucho ``timeout`` segundos) a que salga lo que hay en la cola (al acabar la CLI)."""
@@ -261,6 +264,7 @@ class Forwarder:
     def status(self) -> dict:
         return {"active": self.active, "sent": self.sent, "dropped": self.dropped, "errors": self.errors,
                 "queued": self._queue.qsize(), "last_error": self.last_error, "last_error_at": self.last_error_at,
+                "last_error_kind": self.last_error_kind,
                 "last_ok_at": self.last_ok_at,
                 "failing": bool(self.last_error_at and self.last_error_at >= (self.last_ok_at or ""))}
 

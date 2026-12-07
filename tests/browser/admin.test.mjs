@@ -37,7 +37,7 @@ test("cambiar un ajuste marca el campo y despierta la barra de guardar", async (
 });
 
 test("auditoría: pulsar una línea abre un modal con sus datos", async () => {
-  await page.go(`${BASE}/admin/audit?action=login`);
+  await page.go(`${BASE}/admin/settings/audit?action=login`);
   const row = "document.querySelector('tr.audit-row')";
   const entry = JSON.parse(await page.evaluate(`${row}.dataset.entry`));
   assert.equal(entry.action, "login");
@@ -59,7 +59,7 @@ test("auditoría: pulsar una línea abre un modal con sus datos", async () => {
 });
 
 test("auditoría: recargar cambia solo las filas de la tabla (la página no se vuelve a montar)", async () => {
-  await page.go(`${BASE}/admin/audit`);
+  await page.go(`${BASE}/admin/settings/audit`);
   await page.waitFor("!!document.querySelector('#audit-tools [data-reload=rows]')");
   // Lo que no debe cambiar: la página (una marca en ella) y lo escrito en el filtro sin enviar
   await page.evaluate(`(() => {
@@ -76,6 +76,149 @@ test("auditoría: recargar cambia solo las filas de la tabla (la página no se v
   await page.evaluate("document.querySelector('tr.audit-row').click()");
   await page.waitFor("document.querySelector('dialog.sw-modal[open] .audit-fields')");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  noErrors(page);
+});
+
+test("auditoría: el borde de una cabecera se arrastra (lo que gana sale de Detalle) y el doble clic la ajusta", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.evaluate("SW.store('sw-cols:audit:widths', null)");
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('table[data-table=audit] th .col-resize')");
+  // Acción e IP, en columnas propias ocultas de serie (Columnas las enseña)
+  assert.deepEqual(await page.evaluate("[...document.querySelector('table[data-table=audit]').tHead.rows[0].cells].slice(4, 6).map((th) => getComputedStyle(th).display)"),
+                   ["none", "none"], "Acción e IP, ocultas de serie");
+  const widths = "[...document.querySelector('table[data-table=audit]').tHead.rows[0].cells].filter((th) => th.offsetWidth).map((th) => Math.round(th.getBoundingClientRect().width))";
+  const before = await page.evaluate(widths);
+  // A la vista (fuera de ella, el ratón no llega)
+  await page.evaluate("document.querySelector('table[data-table=audit] thead').scrollIntoView({ block: 'center', inline: 'start', behavior: 'instant' })");
+  await page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+  const grip = await page.evaluate(`(() => {
+    const r = document.querySelector('table[data-table=audit] th .col-resize').getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  })()`);
+  const url = await page.evaluate("location.href");
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: grip.x, y: grip.y });
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: grip.x, y: grip.y, button: "left", clickCount: 1 });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: grip.x + 60, y: grip.y, button: "left" });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: grip.x + 80, y: grip.y, button: "left" });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: grip.x + 80, y: grip.y, button: "left", clickCount: 1 });
+  const after = await page.evaluate(widths);
+  assert.ok(Math.abs(after[0] - before[0] - 80) <= 2, `Cuándo, 80 px más ancha: ${before} → ${after}`);
+  assert.ok(Math.abs(before.at(-1) - after.at(-1) - 80) <= 2, `Detalle, 80 px menos: ${before} → ${after}`);
+  for (const i of [1, 2, 3]) assert.ok(Math.abs(after[i] - before[i]) <= 1, `las de en medio, igual: ${before} → ${after}`);
+  assert.equal(await page.evaluate("location.href"), url, "el borde no ordena");
+  assert.ok(await page.evaluate("!!SW.store('sw-cols:audit:widths')"), "recordado");
+  // Doble clic: el ancho justo para lo más largo (sin nowrap que lo recorte: como al principio, a 1-2 px)
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: grip.x + 80, y: grip.y, button: "left", clickCount: 2 });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: grip.x + 80, y: grip.y, button: "left", clickCount: 2 });
+  await page.waitFor(`Math.abs(${widths}[0] - ${before[0]}) <= 3`);
+  await page.evaluate("SW.store('sw-cols:audit:widths', null)");
+  noErrors(page);
+});
+
+test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» al cerrarlo, «Quién» al elegir)", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('form[data-audit-filters]')");
+  // Buscar: al dejar de escribir; la página nueva deja el foco en el campo
+  await page.evaluate(`(() => { const q = document.querySelector('input[name=q]'); q.focus(); q.value = 'login';
+                                 q.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await page.waitFor("new URLSearchParams(location.search).get('q') === 'login' && document.activeElement && document.activeElement.name === 'q'");
+  // «Qué»: marcar no recarga; al cerrar el desplegable, sí
+  await page.evaluate("document.querySelector('[data-audit-topics]').open = true");
+  await page.evaluate("document.querySelector('[data-audit-topics] input[value=signin]').click()");
+  await page.evaluate("new Promise((r) => setTimeout(r, 300))");
+  assert.equal(await page.evaluate("new URLSearchParams(location.search).get('t')"), null, "marcar no aplica todavía");
+  await page.evaluate("document.querySelector('[data-audit-topics]').open = false");
+  await page.waitFor("new URLSearchParams(location.search).get('t') === 'signin'");
+  // «Quién»: escribir busca personas; elegir una aplica el filtro por su cuenta
+  await page.evaluate(`(() => { const w = document.querySelector('input[data-audit-who]'); w.focus(); w.value = 'st';
+                                 w.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await page.waitFor("!!document.querySelector('.combo-menu:not([hidden]) .combo-opt')");
+  await page.evaluate("document.querySelector('.combo-menu:not([hidden]) .combo-opt[id]').click()");
+  await page.waitFor("new URLSearchParams(location.search).get('user') === 'system'");
+  // Sin moverse: lo que filtra cambia solo el registro (data-soft-parts), la página sigue donde estaba
+  await page.evaluate("window.scrollTo(0, 120)");
+  const y = await page.evaluate("Math.round(window.scrollY)");
+  await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Aviso +').click()");
+  await page.waitFor("new URLSearchParams(location.search).get('level') === 'warning'");
+  assert.ok(Math.abs(await page.evaluate("Math.round(window.scrollY)") - y) <= 2, "la página no se mueve al filtrar");
+  await page.evaluate("sessionStorage.removeItem('sw-audit-focus')");
+  noErrors(page);
+});
+
+test("auditoría: recargar (o ponerse al día) con #audit-log en la dirección no mueve la página", async () => {
+  await page.go(`${BASE}/admin/settings/audit?level=#audit-log`);
+  await page.waitFor("!!document.querySelector('table[data-table=audit] tbody tr')");
+  // Al final de la página, como quien lee las últimas filas
+  await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+  const before = await page.evaluate("Math.round(window.scrollY)");
+  assert.ok(before > 0, "la página se desplaza");
+  await page.evaluate("window.__mark = 'antes'; SW.nav.reload()");
+  await page.waitFor("!document.documentElement.classList.contains('is-navigating') && !SW.nav.keepingScroll");
+  await page.evaluate("new Promise((r) => setTimeout(r, 300))");
+  const after = await page.evaluate("Math.round(window.scrollY)");
+  assert.ok(Math.abs(after - before) <= 2, `se queda donde estaba: ${before} → ${after}`);
+  noErrors(page);
+});
+
+test("auditoría: el detalle va en una línea y ⌄ lo despliega solo en esa fila, sin abrir el modal", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('.audit-detail-line')");
+  // Uno que no cabe: más largo, y la tabla con otro ancho para que se vuelva a medir (ResizeObserver)
+  await page.evaluate(`(() => {
+    const line = document.querySelector('.audit-detail-line');
+    line.firstElementChild.textContent = 'clave=' + 'muy-largo '.repeat(80);
+    line.closest('tr').id = 'long-row';
+    document.querySelector('table[data-table=audit]').style.width = '99%';
+  })()`);
+  await page.waitFor("document.querySelector('#long-row .audit-detail-line').classList.contains('has-more')");
+  assert.ok(await page.evaluate("document.querySelector('#long-row td.audit-cell').offsetHeight < 60"), "en una línea");
+  await page.evaluate("document.querySelector('#long-row .audit-more').click()");
+  await page.waitFor("document.querySelector('#long-row .audit-cell').classList.contains('is-open')");
+  assert.ok(await page.evaluate("document.querySelector('#long-row td.audit-cell').offsetHeight > 60"), "desplegado");
+  assert.equal(await page.evaluate("!!document.querySelector('dialog.sw-modal[open]')"), false, "sin abrir el modal");
+  assert.equal(await page.evaluate("document.querySelector('#long-row .audit-more').getAttribute('aria-expanded')"), "true");
+  await page.evaluate("document.querySelector('#long-row .audit-more').click()");
+  await page.waitFor("!document.querySelector('#long-row .audit-cell').classList.contains('is-open')");
+  noErrors(page);
+});
+
+test("auditoría: el Resumen se trae al abrir su pestaña y el formato del SIEM cambia el ejemplo", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('.js-tabs .tabs .tab')");
+  await page.evaluate("window.__same = true");
+  assert.ok(await page.evaluate("!!document.querySelector('#audit-summary[data-tab-load]')"), "sin abrirla, no se calcula");
+  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Resumen').click()");
+  await page.waitFor("!!document.querySelector('#audit-summary .audit-grid') && !document.querySelector('[data-tab-load]')");
+  assert.equal(await page.evaluate("window.__same"), true, "sin recargar la página");
+  // Ajustes → Niveles: subir «Se guarda» a Aviso tacha Información en «Lo ve cada persona» y en el «Desde» del SIEM
+  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Ajustes').click()");
+  const stored = await page.evaluate("document.querySelector('input[name=audit_min_level]:checked').value");
+  await page.evaluate("document.querySelector('input[name=audit_min_level][value=warning]').click()");
+  const struck = (name) => `document.querySelector('input[name=${name}][value=info]').closest('.segment').classList.contains('is-unstored')`;
+  await page.waitFor(`${struck("audit_own_activity_level")} && ${struck("audit_forward_min_level")}`);
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-level-bar=audit_min_level] i.on').length"), 3, "la barra, desde Aviso");
+  await page.evaluate(`document.querySelector('input[name=audit_min_level][value=${stored}]').click()`);
+  await page.waitFor(`!${struck("audit_own_activity_level")}`);
+  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'SIEM').click()");
+  const before = await page.evaluate("document.querySelector('input[name=audit_syslog_format]:checked').value");
+  await page.evaluate("document.querySelector('input[name=audit_syslog_format][value=json]').click()");
+  await page.waitFor("document.querySelector('[data-siem-sample]:not([hidden])').textContent.includes('\"action\"')");
+  await page.evaluate("document.querySelector('input[name=audit_syslog_format][value=cef]').click()");
+  await page.waitFor("document.querySelector('[data-siem-sample]:not([hidden])').textContent.includes('CEF:0')");
+  // Lo cambiado (fuera del formulario, con form=) despierta la barra de guardar; luego, lo de antes otra vez (sin
+  // Descartar: en la tanda entera hay borradores de otras páginas y pediría confirmar descartarlos todos; por lo
+  // mismo, la barra puede seguir fuera)
+  await page.waitFor("!document.querySelector('#audit-form .save-bar').classList.contains('is-idle')");
+  // Marcado «sin guardar» una vez, el grupo de botones (no cada botón, ni el elegido antes: JSON ya no)
+  assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.is-dirty')].map((el) => el.className)"),
+                   ["segmented is-radio is-dirty"], "una marca, en el grupo");
+  assert.ok(await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'SIEM').classList.contains('has-dirty')"),
+            "la pestaña lo señala");
+  await page.evaluate(`document.querySelector('input[name=audit_syslog_format][value=${before}]').click()`);
+  await page.waitFor("!document.querySelector('.is-dirty')");
+  await page.waitFor("!document.querySelector('[data-siem-sample]:not([hidden])').textContent.includes('CEF:0')");
+  await page.evaluate("sessionStorage.clear()");
   noErrors(page);
 });
 
@@ -96,8 +239,8 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   assert.match(await page.evaluate("document.getElementById('bulk-count').textContent"), /1/);
   await page.evaluate("document.querySelector('.bulk-check').click()");
   // Otra página y vuelta, sin recargar: los componentes de una página se van con ella (no se acumulan)
-  await page.evaluate("SW.nav.go('/admin/audit')");
-  await page.waitFor("location.pathname === '/admin/audit' && SW.component.list().includes('table[data-table=audit]')");
+  await page.evaluate("SW.nav.go('/admin/settings/audit')");
+  await page.waitFor("location.pathname === '/admin/settings/audit' && SW.component.list().includes('table[data-table=audit]')");
   assert.ok(await page.evaluate("!SW.component.list().includes('#bulk-form')"), "la barra de usuarios ya no está");
   await page.evaluate("SW.nav.go('/admin/users')");
   await page.waitFor("location.pathname === '/admin/users' && SW.component.list().includes('#bulk-form')");
@@ -1235,8 +1378,8 @@ test("ajustes y operaciones sin recargar la web entera: bloquear y desbloquear u
   assert.equal(await page.evaluate("window.__misma"), 1, "cambiar de página: sin recargar");
   assert.ok(await page.evaluate("!!document.querySelector('.zone-link.active[href=\"/admin/settings/passwords\"]')"), "el menú marca la nueva");
   // A Auditoría (la misma zona, otra plantilla), igual
-  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => a.getAttribute('href') === '/admin/audit').click()");
-  await page.waitFor("location.pathname === '/admin/audit' && !!document.querySelector('#audit-table, table.files')");
+  await page.evaluate("[...document.querySelectorAll('.zone-link')].find((a) => a.getAttribute('href') === '/admin/settings/audit').click()");
+  await page.waitFor("location.pathname === '/admin/settings/audit' && !!document.querySelector('#audit-table, table.files')");
   assert.equal(await page.evaluate("window.__misma"), 1, "a Auditoría: sin recargar");
   noErrors(page);
 });
@@ -1290,11 +1433,11 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
   await page.evaluate("document.querySelector('.table-columns-body .btn').click()");
   await page.waitFor(`!(${sourceHidden})`);
   // Auditoría: el botón Columnas va en la línea de la paginación de arriba, no en una línea aparte
-  await page.go(`${BASE}/admin/audit`);
+  await page.go(`${BASE}/admin/settings/audit`);
   assert.ok(await page.evaluate("!!document.querySelector('.pager-top #audit-tools .table-columns')"), "Columnas junto a la paginación");
   // Otra página de la tabla: solo cambian las filas y la paginación (la página es la misma); atrás, igual. De 10 en
   // 10 (lo más pequeño de «Por página»), para que haya más de una página
-  await page.go(`${BASE}/admin/audit?per_page=10`);
+  await page.go(`${BASE}/admin/settings/audit?per_page=10`);
   await page.evaluate(`(() => {
     document.querySelector('.app-main').swMark = 'auditoria';
     window.__first = document.querySelector('tr.audit-row').dataset.entry;

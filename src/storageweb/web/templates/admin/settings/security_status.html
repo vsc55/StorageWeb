@@ -42,7 +42,7 @@
                       else ('warn' if posture|selectattr('key', 'in', ['admins_mfa', 'users_mfa'])|selectattr('state', 'equalto', 'warn')|list else None)),
                icon='shield') }}
   {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
-               href=url_for('admin.audit_log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
+               href=url_for('settings.section', name='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
   {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
                href=url_for('settings.section', name='security') ~ '#ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admins),
@@ -83,7 +83,7 @@
   <section class="sec-events" aria-labelledby="events-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
-      <a class="small" href="{{ url_for('admin.audit_log', level='warning') }}">{{ _("See the audit log") }} →</a>
+      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', level='warning') }}">{{ _("See the audit log") }} →</a>
     </div>
     {% if events %}
     <ol class="sec-event-list">

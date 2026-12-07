@@ -68,12 +68,6 @@
 /* Un aviso bajo un campo (el remitente con una aplicación: limitar su buzón) */
 .notify-warn { font-size: 12px; color: var(--warn-bar); }
 /* El correo: SMTP o Microsoft 365 (y en ese caso, aplicación o cuenta). Se enseña solo lo de lo elegido */
-.segmented.is-radio { align-self: flex-start; width: max-content; }
-.segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
-.segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented.is-radio .segment:has(input:checked) { background: var(--bg); color: var(--fg); font-weight: 600;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
-.segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
 .notify-mail-tab:has(input[name=email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
 .notify-mail-tab:has(input[name=email_method][value=graph]:checked) .notify-only-smtp,
 .notify-mail-tab:has(input[name=email_graph_auth][value=app]:checked) .notify-only-graph-user,
