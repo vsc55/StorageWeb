@@ -112,6 +112,7 @@ nav:
           - Cuotas: administracion/acceso/cuotas.md
       - Seguridad:
           - Estado de la seguridad: administracion/seguridad/estado.md
+          - Inicio de sesión: administracion/seguridad/inicio-sesion.md
           - Contraseñas: administracion/seguridad/contrasenas.md
           - Verificación en dos pasos: administracion/seguridad/verificacion.md
           - Intentos fallidos y bloqueo de IPs: administracion/seguridad/intentos.md

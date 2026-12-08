@@ -1,41 +1,37 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "_ui.html" import stat_tile, empty_state, who with context %}
 {% block section %}
+{% include "admin/settings/auth/_band.html" %}
 {{ form_start() }}
   {{ field_error('auth') if error_field == 'auth' else '' }}
 
-  {# Una pestaña para la verificación en dos pasos y otra por cada método de inicio de sesión registrado
-     (providers/<método>/): su tarjeta está en auth/<método>.html o, si no tiene, auth/_generic.html la construye
-     con su configuración. El formulario y la barra de guardar, para todas (admin/forms.js) #}
+  {# Seguridad → Inicio de sesión: la banda (cómo está todo, en una línea) y las pestañas: Ahora (solo datos),
+     Verificación en dos pasos y, en el grupo «Formas de entrar» (data-tab-group, admin/forms.js), «Todas» (una fila por
+     método y la página de entrada) y una por cada método de inicio de sesión registrado (providers/<método>/: su
+     tarjeta está en auth/<método>.html o, si no tiene, auth/_generic.html la construye con su configuración), con
+     sangría debajo de «Todas» (data-tab-sub) y el punto de cómo está, y una por cada uno que llegará (providers.UPCOMING). Un método nuevo es una pestaña más en el
+     grupo. El formulario y la barra de guardar, para todas #}
+  {%- set ways_group = _("Ways to sign in") %}
+  {%- set dots = {"ok": "ok", "warn": "warn", "bad": "err"} %}
   <div class="js-tabs">
   <fieldset class="tab-panel">
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/auth/_now.html" %}
+  </fieldset>
+  <fieldset class="tab-panel"{% if two_step.owed %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s account owes two-step verification', '%(num)s accounts owe two-step verification', two_step.owed|length) }}"{% endif %}>
     <legend>{{ _("Two-step verification") }}</legend>
-  <div class="card form-grid">
-    <label class="{{ err_class('security.mfa_required') }}"><span class="label-row">{{ _("Two-step verification required for") }} {{ origin('security.mfa_required') }}</span>
-      <select{{ lock('security.mfa_required') }} name="mfa_required">
-        {% for code, label in mfa_policies %}<option value="{{ code }}" {% if cfg.security.mfa_required == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-      {{ field_error('security.mfa_required') }}</label>
-    <p class="muted small">{{ ngettext("%(num)s of %(total)s account with a password has it on.", "%(num)s of %(total)s accounts with a password have it on.", mfa_counts.total, num=mfa_counts.enrolled, total=mfa_counts.total) }}</p>
-    <p class="muted small span2">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, the network drive only accepts API tokens.") }}</p>
-    <label class="check span2"><input type="checkbox" name="passkeys"{{ lock('security.passkeys') }} {% if cfg.security.passkeys %}checked{% endif %}>
-      {{ _("Allow passkeys") }} {{ origin('security.passkeys') }}</label>
-    <p class="muted small span2">{% if passkey_rp %}{{ _("Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be moved to another address.", name=passkey_rp) }}
-      {% else %}<span class="text-danger">{{ _("Not available yet: passkeys need the public address of the server with a name (not an IP) and HTTPS.") }}</span>
-      <a href="{{ url_for('settings.section', name='network') }}">{{ _("Network and HTTPS") }}</a>{% endif %}</p>
-    <label class="check span2"><input type="checkbox" name="passkey_login"{{ lock('security.passkey_login') }} {% if cfg.security.passkey_login %}checked{% endif %}>
-      <span>{{ _("Sign in with a passkey only, without the password") }} {{ origin('security.passkey_login') }}
-        <small class="muted">{{ _("A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while this is on are kept on the device, which is what lets the browser offer them without typing the user name.") }}</small></span></label>
-  </div>
-
-  <p class="muted small">{{ _("The rules of the passwords of local accounts (length, kinds of characters, common and forbidden ones) are in") }}
-    <a href="{{ url_for('settings.section', name='passwords') }}">{{ _("Passwords") }}</a>.</p>
+    {% include "admin/settings/auth/_two_step.html" %}
+  </fieldset>
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-label="{{ _('All ways') }}">
+    <legend>{{ ways_group }}</legend>
+    {% include "admin/settings/auth/_ways.html" %}
   </fieldset>
   {# Un método que no puede funcionar en este servidor (AuthMethod.unavailable) y no está activado: solo lo dice
      (auth/_unavailable.html), sin nada que activar ni configurar; tampoco se lee al guardar (auth_forms.parse) #}
   {% for m in auth_methods %}
-  {% set why_not = m.unavailable() %}
-  <fieldset class="tab-panel"{% if why_not and not cfg.auth[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% endif %}>
+  {% set why_not = m.unavailable() %}{% set way = signin_way[m.key] %}
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not cfg.auth[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state }}"{% endif %}>
     <legend>{{ m.label }}</legend>
   {% if why_not and not cfg.auth[m.key].enabled %}
   {% include "admin/settings/auth/_unavailable.html" %}
@@ -44,6 +40,19 @@
   {% endif %}
   </fieldset>
   {% endfor %}
+  {#- Los que llegarán (providers.UPCOMING, docs/proyecto/hoja-de-ruta.md): todavía no, atenuados #}
+  {% for u in signin_upcoming %}
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub data-tab-soon="{{ _('Coming soon') }}">
+    <legend>{{ u.label }}</legend>
+    {{ empty_state('box', _("Coming soon"), u.description) }}
+  </fieldset>
+  {% endfor %}
+  {#- Probar una cuenta: común a los métodos que lo publican (AuthMethod.can_test). La última, separada de las formas
+      por una raya y con su icono (data-tab-separate, data-tab-icon): no es una forma más, y las nuevas crecen encima #}
+  <fieldset class="tab-panel" data-tab-separate data-tab-icon="key">
+    <legend>{{ _("Test an account") }}</legend>
+    {% include "admin/settings/auth/_test.html" %}
+  </fieldset>
   </div>
   {{ save_bar() }}
 </form>
@@ -53,4 +62,4 @@
 {% include "admin/settings/auth/" ~ m.key ~ "_forms.html" ignore missing %}
 {% endfor %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/entra.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script><script src="{{ url_for('static', filename='js/admin/signin.js') }}"></script><script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/entra.js') }}"></script>{% endblock %}

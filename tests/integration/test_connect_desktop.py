@@ -20,13 +20,13 @@ def app(entra_app, monkeypatch):
 
 
 def _redeem(http, tok, **extra):
-    return http.post(URL, json={"method": "entra", "client": "vscode", "access_token": tok, "device": "PC-JUAN",
+    return http.post(URL, json={"method": "entraid", "client": "vscode", "access_token": tok, "device": "PC-JUAN",
                                 **extra})
 
 
 def test_what_the_extension_has_to_ask(app, entra_app):
     found = app.test_client().get(URL).get_json()["methods"]
-    assert found == [{"key": "entra", "label": "Entra ID", "provider": "microsoft", "tenant": TENANT,
+    assert found == [{"key": "entraid", "label": "Entra ID", "provider": "microsoft", "tenant": TENANT,
                       "scopes": [f"api://{CLIENT_ID}/access_as_user"]}]
     off = entra_app()                                                   # sin activar: no se ofrece
     assert off.test_client().get(URL).get_json()["methods"] == []
@@ -41,13 +41,13 @@ def test_a_windows_account_gets_a_token(app):
     assert data["token"].startswith("sw_") and data["days"] == 90
     with app.app_context():
         user = users.get_by_username(get_db(), "juan@contoso.com")
-        assert user["source"] == "entra" and user["external_id"] == "oid-juan"     # alta automática, como al entrar
+        assert user["source"] == "entraid" and user["external_id"] == "oid-juan"     # alta automática, como al entrar
         assert [t["name"] for t in api_tokens.list_for_user(get_db(), user["id"])] == ["Visual Studio Code (PC-JUAN)"]
     # El token vale para la unidad de red
     dav = app.test_client().open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", data["token"]),
                                                                        "Depth": "1"})
     assert dav.status_code == 207
-    assert last_audit(app, "app_authorized")["detail"] == "entra:desktop"
+    assert last_audit(app, "app_authorized")["detail"] == "entraid:desktop"
     assert last_audit(app, "api_token_created")["detail"] == "connect-desktop"
 
 
@@ -59,7 +59,7 @@ def test_a_bad_microsoft_token_is_refused_and_counted(app, monkeypatch):
         resp = _redeem(app.test_client(), bad)
         assert resp.status_code == 401 and resp.get_json()["error"] == "invalid_token"
     assert offenses == ["bad_token"] * 3
-    assert last_audit(app, "login_failed")["detail"] == "entra:desktop:invalid_token"
+    assert last_audit(app, "login_failed")["detail"] == "entraid:desktop:invalid_token"
     # Un token auténtico pero caducado, de otra organización o pedido por otra aplicación no es un ataque: no cuenta
     # (la IP de una oficina entera)
     other = "99999999-2222-3333-4444-555555555555"
@@ -100,7 +100,7 @@ def test_a_client_that_is_not_text(app):
 def test_an_account_the_directory_disabled_is_not_enabled_again(app):
     """El token de Microsoft vale ~1 h: puede ser de antes de que el directorio desactivara la cuenta (la web sí la
     reactiva, su id_token es siempre nuevo)."""
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-juan")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-juan")
     with app.app_context():
         uid = users.get_by_username(get_db(), "juan@contoso.com")["id"]
         users.update(get_db(), uid, enabled=0, disabled_reason=users.DIRECTORY)
@@ -111,7 +111,7 @@ def test_an_account_the_directory_disabled_is_not_enabled_again(app):
 
 
 def test_the_email_is_kept_when_the_token_has_none(app):
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-juan")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-juan")
     with app.app_context():
         uid = users.get_by_username(get_db(), "juan@contoso.com")["id"]
         users.update(get_db(), uid, email="juan.perez@correo.contoso.com")
@@ -131,7 +131,7 @@ def test_without_the_user_name_claim_it_is_refused_not_renamed(entra_app, monkey
     (el email), que renombraría la cuenta y su carpeta."""
     fake_microsoft(monkeypatch)
     app = entra_app(desktop_sign_in=True, username_claim="upn")
-    add_user(app, "juan.upn@contoso.com", password=None, source="entra", external_id="oid-juan")
+    add_user(app, "juan.upn@contoso.com", password=None, source="entraid", external_id="oid-juan")
     resp = _redeem(app.test_client(), token(email="juan@contoso.com"))
     assert resp.status_code == 403 and "upn" in resp.get_json()["message"]
     with app.app_context():
@@ -149,7 +149,7 @@ def test_the_allowed_groups_apply(entra_app, monkeypatch):
 
 
 def test_a_disabled_account_cannot(app):
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-juan")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-juan")
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "juan@contoso.com")["id"], enabled=0)
     resp = _redeem(app.test_client(), token())

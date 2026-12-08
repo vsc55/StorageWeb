@@ -33,7 +33,7 @@ def api(make_app):
 def test_user_patch_ignores_unexpected_columns(api):
     ana = get_user(api.app, "ana")
     resp = api("PATCH", f"/users/{ana['uid']}", {
-        "display_name": "Ana", "source": "entra", "username": "root", "uid": "00000000-0000-4000-8000-000000000000",
+        "display_name": "Ana", "source": "entraid", "username": "root", "uid": "00000000-0000-4000-8000-000000000000",
         "id": 1, "password_hash": "pbkdf2:x", "external_id": "x", "external_groups": "admins", "groups_effective": "x",
         "disabled_reason": "directory", "created_at": "2000", "last_login": "2000", "mfa": False, "locale": "en",
         "theme": "dark", "home_widgets": "[]"})

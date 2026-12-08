@@ -808,6 +808,12 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
                           "security.api_token_max_days")
     sec["passkeys"] = bool(sec.get("passkeys", True))
     sec["passkey_login"] = bool(sec.get("passkey_login", False))
+    sec["login_order"] = list(dict.fromkeys(k.lower() for k in _lines(sec.get("login_order") or [], "security.login_order")))
+    for key in sec["login_order"]:
+        # Claves de método (también de uno que aún no está: se queda en su sitio para cuando llegue)
+        if not re.fullmatch(r"[a-z0-9_-]{1,40}", key):
+            raise ConfigError(_("security.login_order: «%(value)s» is not the key of a sign-in method", value=key),
+                              "security.login_order")
     password_settings(sec)
     sec["mfa_required"] = str(sec.get("mfa_required") or "off").strip().lower()
     if sec["mfa_required"] not in MFA_POLICIES:

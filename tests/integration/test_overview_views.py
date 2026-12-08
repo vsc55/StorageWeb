@@ -106,7 +106,7 @@ def test_security_view_uses_the_posture_checks(admin):
     client, _csrf = admin
     html = _page(client, "/admin/?view=security")
     assert "Estado de la seguridad" in html and "Verificación en dos pasos" in html
-    assert "API y unidad de red" in html and "Explorador de la API" in html
+    assert "Aplicaciones y API" in html and "Explorador de la API" in html
 
 
 def _index_app(make_app, tmp_path, **extra):

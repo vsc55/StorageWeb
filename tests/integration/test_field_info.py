@@ -30,8 +30,8 @@ def test_card_of_a_field_changed_on_the_web(app, admin):
 
 def test_secret_never_comes_back(app, admin):
     client, _csrf = admin
-    update_settings(app, auth={"entra": {"client_secret": "muy-secreto"}})
-    html = client.get("/admin/settings/field-info?path=auth.entra.client_secret").get_data(as_text=True)
+    update_settings(app, auth={"entraid": {"client_secret": "muy-secreto"}})
+    html = client.get("/admin/settings/field-info?path=auth.entraid.client_secret").get_data(as_text=True)
     assert "muy-secreto" not in html and "enc:v1:…" in html and "encrypt-secret" in html
 
 

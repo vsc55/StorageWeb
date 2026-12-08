@@ -6,7 +6,7 @@ from storageweb.providers.entra import check as entra_check, directory as entra_
 from tests.sso_helpers import make_jwt  # la comprobación no verifica la firma: solo mira qué permisos tiene
 
 ECFG = {"tenant_id": "t1", "client_id": "c1", "client_secret": "s", "timeout_seconds": 5}
-REDIRECT = "https://files.example.com/auth/entra/callback"
+REDIRECT = "https://files.example.com/auth/entraid/callback"
 
 
 def _msg(results, key):

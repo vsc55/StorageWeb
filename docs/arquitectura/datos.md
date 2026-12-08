@@ -52,7 +52,7 @@ erDiagram
     }
     settings_values {
         text profile PK "default"
-        text path PK "auth.entra.client_secret"
+        text path PK "auth.entraid.client_secret"
         text value "JSON"
         int secret
         text updated_at

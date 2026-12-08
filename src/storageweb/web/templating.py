@@ -70,6 +70,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True)
     app.jinja_env.filters["datetime"] = i18n.format_datetime
     app.jinja_env.filters["date"] = i18n.format_date
+    app.jinja_env.filters["time"] = i18n.format_time        # solo la hora («21:14»)
     app.jinja_env.filters["filesize"] = i18n.format_size
     app.jinja_env.filters["number"] = i18n.format_number      # 12.345 (los miles, según el idioma)
     app.jinja_env.filters["duration"] = i18n.format_duration

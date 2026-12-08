@@ -1,17 +1,79 @@
-{# Tarjeta del método «pam» en Inicio de sesión (la incluye auth.html con su contexto). #}
+{# Tarjeta del método «pam» en Inicio de sesión (la incluye auth.html con su contexto): el interruptor, sus cifras
+   (core/auth_page), la configuración, quién entra y con qué rol (la tabla común de grupos y roles,
+   admin/group-picker.js, como la de Entra ID: un grupo del sistema por fila con «Puede entrar» y «Rol») y el rol de
+   las cuentas nuevas. «Probar una cuenta» es la pestaña común
+   (auth/_test.html): la abre el enlace de su cabecera (provider_head) con PAM elegido. Si no puede funcionar en
+   este servidor (Windows, falta python-pam), auth.html enseña auth/_unavailable.html en su lugar. #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, provider_head with context %}
-{% set pam = cfg.auth.pam %}
+{% from "_ui.html" import stat_tile with context %}
+{% set pam = cfg.auth.pam %}{% set it = signin.methods.pam %}{% set acc = signin_accounts.get('pam', {}) %}
   {# --- PAM #}
   <section class="provider-card{% if pam.enabled %} is-on{% endif %}{{ err_class('auth.pam') }}" aria-labelledby="p-pam">
     {{ provider_head('pam', _("System users (PAM)"), 'monitor', _("Accounts of the Linux/macOS server"), icon_cls='provider-pam', badge=False) }}
     {{ field_error('auth.pam') }}
-    <details class="provider-body"{% if pam.enabled or err_class('auth.pam') %} open{% endif %}>
-      <summary>{{ _("Configure") }}</summary>
-      <div class="form-grid">
-        <label><span class="label-row">{{ _("PAM service") }} {{ origin('auth.pam.service') }}</span><input{{ lock('auth.pam.service') }} type="text" name="pam_service" value="{{ pam.service }}"></label>
-        <label><span class="label-row">{{ _("Allowed groups") }} {{ origin('auth.pam.allowed_groups') }}</span><input{{ lock('auth.pam.allowed_groups') }} type="text" name="pam_allowed_groups" value="{{ pam.allowed_groups | join(', ') }}" placeholder="{{ _('empty = everyone') }}"></label>
-        <label><span class="label-row">{{ _("Groups with the administrator role") }} {{ origin('auth.pam.admin_groups') }}</span><input{{ lock('auth.pam.admin_groups') }} type="text" name="pam_admin_groups" value="{{ pam.admin_groups | join(', ') }}"></label>
-        <label class="check"><input{{ lock('auth.pam.use_system_home') }} type="checkbox" name="pam_use_system_home" {% if pam.use_system_home %}checked{% endif %}> {{ _("Use the system home folder (/home/user)") }} {{ origin('auth.pam.use_system_home') }}</label>
+  </section>
+  <div class="stat-grid security-tiles section-gap" role="list">
+    {{ stat_tile(_("Accounts"), acc.get('total', 0), _("created on their first sign-in"), icon='users') }}
+    {{ stat_tile(_("Sign-ins"), it.entries, _("in 14 days"), icon='login') }}
+    {{ stat_tile(_("Administrators"), acc.get('admins', 0), _("by their group") if 'admin' in pam.role_mappings.values() else _("no group gives it"), icon='shield') }}
+    {{ stat_tile(_("Last sign-in"), (it.last['ts']|ago) if it.last else '—', person(it.last['username'], uid=it.last['user_uid']).name if it.last else _("nobody yet"), icon='clock') }}
+  </div>
+  {#- Configuración y Las cuentas nuevas y el rol, mitad y mitad (a la misma altura); debajo, a lo ancho, la tabla #}
+  <div class="page-split signin-split signin-pair section-gap">
+    <section class="card stack" aria-labelledby="pam-config-title">
+      <h3 class="card-title" id="pam-config-title">{{ _("Configuration") }}</h3>
+      <label><span class="label-row">{{ _("PAM service") }} {{ origin('auth.pam.service') }}</span><input{{ lock('auth.pam.service') }} type="text" name="pam_service" value="{{ pam.service }}" class="mono"></label>
+      <label class="check"><input{{ lock('auth.pam.use_system_home') }} type="checkbox" name="pam_use_system_home" data-field="auth.pam.use_system_home" {% if pam.use_system_home %}checked{% endif %}>
+        <span>{{ _("Use the system home folder (/home/user)") }} {{ origin('auth.pam.use_system_home') }}</span></label>
+    </section>
+    <section class="card stack" aria-labelledby="pam-roles-title">
+      <h3 class="card-title" id="pam-roles-title">{{ _("New accounts and the role") }}</h3>
+      <div class="field-stack{{ err_class('auth.pam.default_role') }}">
+        <label><span class="label-row">{{ _("Role of whoever is in no group with a role") }} {{ origin('auth.pam.default_role') }}</span>
+          <select{{ lock('auth.pam.default_role') }} name="pam_default_role">
+            <option value="" {% if not pam.default_role %}selected{% endif %}>{{ _("StorageWeb's general one (%(role)s)", role=role_label(default_role())) }}</option>
+            {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if pam.default_role == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
+          </select></label>
+        {{ field_error('auth.pam.default_role') }}
       </div>
-    </details>
+      <label class="check"><input{{ lock('auth.pam.sync_role_on_login') }} type="checkbox" name="pam_sync_role_on_login" data-field="auth.pam.sync_role_on_login" {% if pam.sync_role_on_login %}checked{% endif %}>
+        <span>{{ _("Recalculate the role on every sign-in") }} {{ origin('auth.pam.sync_role_on_login') }}</span></label>
+      <p class="small muted">{{ _("Off, the role is decided when the account is created, and then the one set by hand in People is kept.") }}</p>
+    </section>
+  </div>
+  {#- Quién entra y con qué rol: la tabla común (admin/group-picker.js, data-group-roles; como la de Entra ID) sobre sus
+      dos ajustes, que siguen en el formulario (.gp-raw): los grupos permitidos y el mapeo grupo → rol (cualquier rol) #}
+  {% set gr = signin_group_roles.get('pam') %}
+  <section class="card section-gap" aria-labelledby="pam-groups-title">
+    <h3 class="card-title" id="pam-groups-title">{{ _("Who signs in and with which role") }}</h3>
+    <p class="muted small">{{ _("One system group per row: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
+    <div class="group-roles" data-group-roles="pam-groups-config">
+    <div class="gp-fields">
+    <div class="field-stack{{ err_class('auth.pam.allowed_groups') }}">
+      <label><span class="label-row">{{ _("Groups that can sign in") }} {{ origin('auth.pam.allowed_groups') }}</span>
+        <input{{ lock('auth.pam.allowed_groups') }} type="text" name="pam_allowed_groups" value="{{ pam.allowed_groups | join(', ') }}" class="gp-raw" data-group-allowed placeholder="{{ _('Empty = every account of the server.') }}"></label>
+      {{ field_error('auth.pam.allowed_groups') }}
+    </div>
+    <div class="mapping{{ err_class('auth.pam.role_mappings') }}">
+      <span class="label-row">{{ _("System group → role") }} {{ origin('auth.pam.role_mappings') }}</span>
+      <table class="mapping-table gp-raw" id="pam-mapping-table" data-gp-map>
+        <tbody>
+          {% for k, v in pam.role_mappings.items() %}
+          <tr><td><input{{ lock('auth.pam.role_mappings') }} type="text" name="pam_mapping_group" value="{{ k }}" class="mono" autocomplete="off" aria-label="{{ _('Group') }}"></td>
+              <td><select{{ lock('auth.pam.role_mappings') }} name="pam_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}" {% if v == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}</select></td>
+              <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <template id="pam-mapping-row-template">
+        <tr><td><input{{ lock('auth.pam.role_mappings') }} type="text" name="pam_mapping_group" class="mono" autocomplete="off" aria-label="{{ _('Group') }}"></td>
+            <td><select{{ lock('auth.pam.role_mappings') }} name="pam_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>
+            <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+      </template>
+      <button type="button" class="btn btn-small btn-ghost gp-raw" data-add-row="pam-mapping-table" data-row-template="pam-mapping-row-template"{{ lock('auth.pam.role_mappings') }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
+      {{ field_error('auth.pam.role_mappings') }}
+    </div>
+    </div>
+    {% if gr %}<script type="application/json" id="pam-groups-config">{{ gr | tojson }}</script>{% endif %}
+    </div>
   </section>

@@ -6,8 +6,43 @@ import sys
 
 log = logging.getLogger(__name__)
 
+# Simulación para desarrollo: la enciende solo la píldora DEV de ``serve --dev`` (web/devtools.py, /_dev/pam), nunca
+# la aplicación. Encendida, PAM cuenta como disponible aunque el servidor sea Windows o falte python-pam, y estas
+# cuentas responden en vez del sistema: para ver y probar su pestaña, *Probar una cuenta* y la entrada
+SIMULATED_ACCOUNTS = {
+    "juan": {"password": "demo", "groups": ["users", "developers"]},
+    "admin": {"password": "demo", "groups": ["users", "wheel", "sudo"]},
+    "invitado": {"password": "demo", "groups": ["guests"]},
+}
+_simulated = False
+
+
+def simulate(on: bool) -> None:
+    """Enciende o apaga la simulación (solo web/devtools.py)."""
+    global _simulated
+    _simulated = bool(on)
+
+
+def simulated() -> bool:
+    return _simulated
+
+
+def _check_simulated(pcfg: dict, username: str, password: str) -> dict:
+    account = SIMULATED_ACCOUNTS.get(username)
+    if account is None:
+        return {"ok": False, "reason": "no_user", "groups": []}
+    if password != account["password"]:
+        return {"ok": False, "reason": "bad_password", "groups": []}
+    groups = sorted(account["groups"])
+    allowed = set(pcfg.get("allowed_groups") or [])
+    if allowed and not allowed.intersection(groups):
+        return {"ok": False, "reason": "not_allowed", "groups": groups}
+    return {"ok": True, "reason": "", "groups": groups}
+
 
 def available() -> bool:
+    if _simulated:
+        return True
     if sys.platform == "win32":
         return False
     try:
@@ -17,10 +52,15 @@ def available() -> bool:
     return True
 
 
-def authenticate(pcfg: dict, username: str, password: str) -> list[str] | None:
-    """Devuelve los grupos del SO (en minúsculas) si las credenciales son válidas."""
-    if not pcfg.get("enabled") or sys.platform == "win32":
-        return None
+def check(pcfg: dict, username: str, password: str) -> dict:
+    """Comprueba usuario y contraseña con PAM y si está en un grupo permitido, diciendo por qué no:
+    ``{"ok", "reason", "groups"}`` con ``reason`` ``unavailable`` (Windows, falta python-pam), ``no_user``,
+    ``bad_password`` o ``not_allowed`` (la contraseña vale pero no está en ``allowed_groups``). No mira si PAM está
+    encendido: *Probar una cuenta* sirve también antes de encenderlo."""
+    if _simulated:
+        return _check_simulated(pcfg, username, password)
+    if sys.platform == "win32":
+        return {"ok": False, "reason": "unavailable", "groups": []}
     try:
         import grp
         import pwd
@@ -28,24 +68,58 @@ def authenticate(pcfg: dict, username: str, password: str) -> list[str] | None:
         import pam
     except ImportError:
         log.error("auth.pam activado pero falta el paquete python-pam")
-        return None
+        return {"ok": False, "reason": "unavailable", "groups": []}
     try:
         pw = pwd.getpwnam(username)
     except KeyError:
-        return None
+        return {"ok": False, "reason": "no_user", "groups": []}
     if not pam.pam().authenticate(username, password, service=pcfg.get("service", "login")):
-        return None
+        return {"ok": False, "reason": "bad_password", "groups": []}
     groups = {grp.getgrgid(pw.pw_gid).gr_name}
     groups.update(gr.gr_name for gr in grp.getgrall() if username in gr.gr_mem)
     groups = sorted(g.lower() for g in groups)
     allowed = set(pcfg.get("allowed_groups") or [])
     if allowed and not allowed.intersection(groups):
-        log.warning("Usuario PAM %s no pertenece a allowed_groups", username)
+        return {"ok": False, "reason": "not_allowed", "groups": groups}
+    return {"ok": True, "reason": "", "groups": groups}
+
+
+def authenticate(pcfg: dict, username: str, password: str) -> list[str] | None:
+    """Devuelve los grupos del SO (en minúsculas) si las credenciales son válidas."""
+    if not pcfg.get("enabled"):
         return None
-    return groups
+    found = check(pcfg, username, password)
+    if found["reason"] == "not_allowed":
+        log.warning("Usuario PAM %s no pertenece a allowed_groups", username)
+    return found["groups"] if found["ok"] else None
+
+
+def system_groups() -> list[dict] | None:
+    """Los grupos del sistema: ``[{"id", "name", "kind", "count"}]`` (``count`` = cuántas cuentas: las que lo tienen de
+    grupo principal y sus miembros), por nombre; ``None`` si no se pueden leer (Windows sin simular)."""
+    if _simulated:
+        counts: dict[str, int] = {}
+        for account in SIMULATED_ACCOUNTS.values():
+            for group in account["groups"]:
+                counts[group] = counts.get(group, 0) + 1
+    else:
+        if sys.platform == "win32":
+            return None
+        import grp
+        import pwd
+
+        by_gid = {}
+        for pw in pwd.getpwall():
+            by_gid.setdefault(pw.pw_gid, set()).add(pw.pw_name)
+        counts = {}
+        for gr in grp.getgrall():
+            counts[gr.gr_name.lower()] = len(by_gid.get(gr.gr_gid, set()) | set(gr.gr_mem))
+    return [{"id": name, "name": name, "kind": "group", "count": n} for name, n in sorted(counts.items())]
 
 
 def system_home(username: str) -> str | None:
+    if _simulated:                       # (las cuentas de ejemplo no tienen carpeta: la de storage.home_template)
+        return None
     if sys.platform == "win32":
         return None
     import pwd

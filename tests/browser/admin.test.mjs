@@ -330,13 +330,13 @@ test("mapeo de roles de Entra ID: Restablecer y la × de una fila se deshacen co
   const idle = "document.querySelector('[data-save-bar]').classList.contains('is-idle')";
   const discard = "document.querySelector('[data-save-bar] button[type=reset]').click()";
   // Restablecer: las filas del valor predeterminado (las guardadas se van); Descartar devuelve las de antes
-  await page.evaluate("document.querySelector('.js-reset-field[value=\"auth.entra.role_mappings\"]').click()");
+  await page.evaluate("document.querySelector('.js-reset-field[value=\"auth.entraid.role_mappings\"]').click()");
   await page.waitFor(`!(${rows}).includes('lectores')`);
   await page.waitFor(`!${idle}`);
   await page.evaluate(discard);
   await page.waitFor(`(${rows}) === ${JSON.stringify(saved)}`);
   await page.waitFor(idle);
-  assert.ok(await page.evaluate("!document.querySelector('.js-reset-field[value=\"auth.entra.role_mappings\"]').hidden"));
+  assert.ok(await page.evaluate("!document.querySelector('.js-reset-field[value=\"auth.entraid.role_mappings\"]').hidden"));
   // La × de una fila, igual
   await page.evaluate("document.querySelector('#mapping-table .js-remove-row').click()");
   await page.waitFor(`!(${rows}).includes('storageweb.admin')`);
@@ -347,41 +347,99 @@ test("mapeo de roles de Entra ID: Restablecer y la × de una fila se deshacen co
   noErrors(page);
 });
 
+test("Formas de entrar: pestañas agrupadas y el interruptor de cada fila es el de su pestaña (Descartar lo devuelve)", async () => {
+  await page.go(`${BASE}/admin/settings/auth`);
+  await page.evaluate("localStorage.clear()");
+  await page.go(`${BASE}/admin/settings/auth`);
+  // El grupo «Formas de entrar» en las pestañas, con «Todas» y las de cada forma debajo
+  assert.ok(await page.evaluate("[...document.querySelectorAll('.js-tabs > .tabs > .tabs-group')].some((g) => g.textContent === 'Formas de entrar')"));
+  await page.evaluate("[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent === 'Todas').click()");
+  const mirror = "document.querySelector('.signin-methods input[data-mirror=\"local_enabled\"]')";
+  const real = "document.querySelector('input[name=\"local_enabled\"]')";
+  const idle = "document.querySelector('[data-save-bar]').classList.contains('is-idle')";
+  await page.waitFor(`${mirror} && ${mirror}.offsetParent !== null`);
+  assert.equal(await page.evaluate(`${mirror}.checked === ${real}.checked`), true);
+  const was = await page.evaluate(`${real}.checked`);
+  await page.evaluate(`${mirror}.click()`);
+  await page.waitFor(`${real}.checked === ${!was} && !${idle}`);
+  // Descartar: el de la pestaña vuelve, y el de la fila con él
+  await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
+  await page.waitFor(`${real}.checked === ${was} && ${mirror}.checked === ${was} && ${idle}`);
+  // El orden: Alt+↓ en el asa de «Local» la baja en su grupo y escribe el orden en el campo oculto; Descartar lo
+  // devuelve y las filas vuelven a su sitio
+  const order = "[...document.querySelectorAll('.signin-methods tbody tr[data-key]')].map((r) => r.dataset.key).join(',')";
+  const field = "document.querySelector('input[name=\"login_order\"]').value";
+  const before = await page.evaluate(order);
+  assert.equal(await page.evaluate(field), "");
+  await page.evaluate(`(() => { const g = document.querySelector('.signin-methods tr[data-key="local"] [data-grip]'); g.focus();
+    g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true })); })()`);
+  await page.waitFor(`(${order}) !== ${JSON.stringify(before)} && (${field}) === (${order}) && !${idle}`);
+  assert.equal(await page.evaluate("document.activeElement.closest('tr').dataset.key"), "local");   // el foco, con ella
+  await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
+  await page.waitFor(`(${order}) === ${JSON.stringify(before)} && (${field}) === '' && ${idle}`);
+  noErrors(page);
+});
+
+test("Probar una cuenta: el enlace de cada forma la abre con ella; el resultado, sin recargar, y el de antes debajo", async () => {
+  await page.go(`${BASE}/admin/settings/auth`);
+  // El enlace de la cabecera de Local (provider_head): abre la pestaña con «Local» elegido
+  await page.evaluate("[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.startsWith('Local')).click()");
+  await page.evaluate("document.querySelector('[data-test-method=\"local\"]').click()");
+  await page.waitFor("document.querySelector('.js-tabs > .tabs .tab.active')?.textContent === 'Probar una cuenta'"
+    + " && document.querySelector('[data-test-method-select]').value === 'local'");
+  const test = (user, password) => page.evaluate(`(() => {
+    document.querySelector('[data-test-user]').value = ${JSON.stringify(user)};
+    document.querySelector('[data-test-password]').value = ${JSON.stringify(password)};
+    document.querySelector('[data-test-run]').click(); })()`);
+  const url = await page.evaluate("location.pathname");
+  await test("root", PASSWORD);
+  await page.waitFor("document.querySelector('[data-test-now] .signin-test-result.is-ok')");
+  assert.ok(await page.evaluate("document.querySelector('[data-test-now]').textContent.includes('root entraría')"));
+  assert.equal(await page.evaluate("document.querySelector('[data-test-password]').value"), "");   // no se queda
+  // Otra: la nueva arriba, la de antes debajo con su título
+  await test("nadie-con-este-nombre", "x");
+  await page.waitFor("document.querySelector('[data-test-now] .signin-test-result.is-bad')"
+    + " && document.querySelector('[data-test-before] .signin-test-result.is-ok')"
+    + " && !document.querySelector('[data-test-before-title]').hidden");
+  assert.equal(await page.evaluate("location.pathname"), url);                               // sin recargar
+  noErrors(page);
+});
+
 test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «Rol», que rellena los dos ajustes", async () => {
   const SIS = "11111111-1111-1111-1111-111111111111";
   await page.go(`${BASE}/admin/settings/auth`);
   // La pestaña lateral «Entra ID» y, dentro, «Usuarios y roles» (el foco no llega a un campo oculto)
   await page.evaluate(`(() => {
     [...document.querySelectorAll('.tabs .tab')].find((b) => b.textContent.trim().startsWith('Entra ID')).click();
-    [...document.querySelectorAll('.provider-entra .tabs .tab')].find((b) => /Usuarios/.test(b.textContent)).click();
+    [...document.querySelectorAll('.entra-page .tabs .tab')].find((b) => /Usuarios/.test(b.textContent)).click();
   })()`);
-  const finder = ".gp-adder input";
+  const finder = "#entra-gp-fields .gp-adder input";
   const type = (text) => page.evaluate(`(() => { const i = document.querySelector('${finder}');
     i.focus(); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   const enter = () => page.evaluate(`document.querySelector('${finder}').dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`);
-  const menu = "[...document.querySelectorAll('.gp-adder .combo-menu:not([hidden]) .combo-opt')].map((o) => o.textContent).join('|')";
+  const menu = "[...document.querySelectorAll('#entra-gp-fields .gp-adder .combo-menu:not([hidden]) .combo-opt')].map((o) => o.textContent).join('|')";
   // Cada fila: nombre=puede entrar/rol (los campos de verdad: los grupos permitidos y el mapeo)
-  const rows = `[...document.querySelectorAll('.gp-table tbody tr[data-key]')].map((r) => r.querySelector('b').textContent + '='
+  const rows = `[...document.querySelectorAll('#entra-gp-fields .gp-table tbody tr[data-key]')].map((r) => r.querySelector('b').textContent + '='
                   + (r.querySelector('input[type=checkbox]').checked ? 'entra' : '-') + '/' + r.querySelector('select').value).join('|')`;
-  const source = "document.querySelector('input[name=entra_allowed_groups]').value";
+  const source = "document.querySelector('input[name=entraid_allowed_groups]').value";
   const mapping = `[...document.querySelectorAll('#mapping-table tr')].filter((r) => !r.hidden)
                      .map((r) => r.querySelector('input').value + '=' + r.querySelector('select').value).join('|')`;
   const idle = "document.querySelector('[data-save-bar]').classList.contains('is-idle')";
   const discard = "document.querySelector('[data-save-bar] button[type=reset]').click()";
   const set = (key, what, value) => page.evaluate(`(() => {
-    const el = document.querySelector('.gp-table tr[data-key="${key.toLowerCase()}"] ${what}');
+    const el = document.querySelector('#entra-gp-fields .gp-table tr[data-key="${key.toLowerCase()}"] ${what}');
     if (el.type === 'checkbox') el.checked = ${JSON.stringify(value)}; else el.value = ${JSON.stringify(value)};
     el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 
-  const modeOf = "document.querySelector('.gp-mode .segment.active').getAttribute('data-mode')";
-  const column = "getComputedStyle(document.querySelector('.gp-table thead th:nth-child(3)')).display !== 'none'";
-  const warned = "!document.querySelector('.gp-unfinished').hidden";
+  const modeOf = "document.querySelector('#entra-gp-fields .gp-mode .segment.active').getAttribute('data-mode')";
+  const column = "getComputedStyle(document.querySelector('#entra-gp-fields .gp-table thead th:nth-child(3)')).display !== 'none'";
+  const warned = "!document.querySelector('#entra-gp-fields .gp-unfinished').hidden";
   // Lo guardado: el mapeo, sin grupos permitidos: «Quién puede entrar» = cualquiera, y la columna no se ve
   await page.waitFor(`(${rows}) === 'storageweb.admin=-/admin|lectores=-/user'`);
   assert.equal(await page.evaluate(modeOf), "any");
   assert.equal(await page.evaluate(column), false);
-  assert.match(await page.evaluate("document.querySelector('.gp-note-line').textContent"), /Entra cualquier usuario/);
+  assert.match(await page.evaluate("document.querySelector('#entra-gp-fields .gp-note-line').textContent"), /Entra cualquier usuario/);
   // Sin escribir, los App Roles: los de StorageWeb y los que tiene la aplicación
   await type("");
   await page.waitFor(`(${menu}).includes('Auditores') && (${menu}).includes('StorageWeb.None')`);
@@ -391,11 +449,11 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   assert.ok((await page.evaluate(menu)).includes("Grupo de seguridad"));
   await enter();
   await page.waitFor(`(${rows}).endsWith('|Sistemas=-/')`);
-  assert.ok(await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"]').classList.contains('is-pending')`));
+  assert.ok(await page.evaluate(`document.querySelector('#entra-gp-fields .gp-table tr[data-key="${SIS}"]').classList.contains('is-pending')`));
   assert.equal(await page.evaluate(source), "");
   await page.evaluate(`document.querySelector('${finder}').blur()`);
   // «Solo los marcados» sin ninguno marcado: aparece la columna, avisa y no deja guardar (vacío sería «cualquiera»)
-  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=only]').click()");
+  await page.evaluate("document.querySelector('#entra-gp-fields .gp-mode .segment[data-mode=only]').click()");
   await page.waitFor(`${column} && ${warned}`);
   await page.evaluate("window.__stay = true; document.querySelector('[data-save-bar] button[type=submit]').click()");
   await page.waitFor("document.querySelector('.toast-error')");
@@ -404,11 +462,11 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   await set(SIS, "input[type=checkbox]", true);
   await page.waitFor(`${source} === '${SIS}' && !(${warned})`);
   await page.waitFor(`!${idle}`);
-  assert.match(await page.evaluate("document.querySelector('.gp-note-line').textContent"), /Solo entran/);
+  assert.match(await page.evaluate("document.querySelector('#entra-gp-fields .gp-note-line').textContent"), /Solo entran/);
   // Volver a «cualquiera» vacía la lista; y otra vez a «solo los marcados» recupera los que había
-  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=any]').click()");
+  await page.evaluate("document.querySelector('#entra-gp-fields .gp-mode .segment[data-mode=any]').click()");
   await page.waitFor(`${source} === '' && !(${column})`);
-  await page.evaluate("document.querySelector('.gp-mode .segment[data-mode=only]').click()");
+  await page.evaluate("document.querySelector('#entra-gp-fields .gp-mode .segment[data-mode=only]').click()");
   await page.waitFor(`${source} === '${SIS}'`);
   // «Rol»: una fila nueva en el mapeo; «sin rol propio» la quita
   await set(SIS, "select", "admin");
@@ -417,16 +475,16 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   await page.waitFor(`(${mapping}) === 'storageweb.admin=admin|${SIS}=admin'`);
   // La fila no salta de sitio al cambiarla, y las cambiadas se marcan
   assert.equal(await page.evaluate(rows), "storageweb.admin=-/admin|lectores=-/|Sistemas=entra/admin");
-  assert.equal(await page.evaluate("[...document.querySelectorAll('.gp-table tr.is-changed')].length"), 2);
+  assert.equal(await page.evaluate("[...document.querySelectorAll('#entra-gp-fields .gp-table tr.is-changed')].length"), 2);
   // Lo que ya está sale marcado en el buscador y no se elige otra vez (primero, que el desplegable tenga el grupo:
   // la búsqueda llega 250 ms después de escribir; si falla, el error dice qué había)
   await type("Sis");
-  const menuState = `JSON.stringify({ menu: ${menu}, hidden: document.querySelector('.gp-adder .combo-menu').hidden,
-    done: document.querySelectorAll('.gp-adder .combo-opt.is-done').length, value: document.querySelector('${finder}').value,
+  const menuState = `JSON.stringify({ menu: ${menu}, hidden: document.querySelector('#entra-gp-fields .gp-adder .combo-menu').hidden,
+    done: document.querySelectorAll('#entra-gp-fields .gp-adder .combo-opt.is-done').length, value: document.querySelector('${finder}').value,
     focus: document.activeElement === document.querySelector('${finder}') })`;
   try {
     await page.waitFor(`(${menu}).includes('Sistemas')`, 10000);
-    await page.waitFor("document.querySelector('.gp-adder .combo-menu:not([hidden]) .combo-opt.is-done')", 10000);
+    await page.waitFor("document.querySelector('#entra-gp-fields .gp-adder .combo-menu:not([hidden]) .combo-opt.is-done')", 10000);
   } catch (error) {
     throw new Error(`${error.message}\n  desplegable: ${await page.evaluate(menuState)}`);
   }
@@ -434,10 +492,10 @@ test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «R
   // cierra. Solo se cierra si el foco se va a otro sitio de la página (abajo, blur())
   await page.evaluate(`document.querySelector('${finder}').dispatchEvent(new FocusEvent('blur'))`);
   await new Promise((resolve) => setTimeout(resolve, 300));
-  assert.ok(await page.evaluate("!document.querySelector('.gp-adder .combo-menu').hidden"), "sigue abierto");
+  assert.ok(await page.evaluate("!document.querySelector('#entra-gp-fields .gp-adder .combo-menu').hidden"), "sigue abierto");
   await page.evaluate(`document.querySelector('${finder}').blur()`);
   // La × quita la fila de los dos ajustes
-  await page.evaluate(`document.querySelector('.gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);
+  await page.evaluate(`document.querySelector('#entra-gp-fields .gp-table tr[data-key="${SIS}"] [data-col=remove]').click()`);
   await page.waitFor(`${source} === '' && (${mapping}) === 'storageweb.admin=admin'`);
   // Descartar: todo como estaba
   await page.evaluate(discard);

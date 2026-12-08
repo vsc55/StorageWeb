@@ -1,7 +1,7 @@
 {# Las pestañas de Seguridad → Inicio de sesión, fijas (enlaces), para las páginas que cuelgan de una de ellas: el
    asistente de Entra ID y registrar, renovar o reparar la aplicación. Cada enlace lleva al ancla de su pestaña
    (admin/forms.js abre la que contiene el ancla). Uso:
-     <div class="js-tabs tabs-side">{{ auth_tabs('entra') }}<div class="tab-panel">…</div></div> #}
+     <div class="js-tabs tabs-side">{{ auth_tabs('entraid') }}<div class="tab-panel">…</div></div> #}
 {% macro auth_tabs(active) -%}
 {% set base = url_for('settings.section', name='auth') %}
 <nav class="tabs" aria-label="{{ _('Sign-in') }}">

@@ -150,7 +150,7 @@ docker run ... -v storageweb-data:/data -v /srv/archivos:/data/files ...
 | `STORAGEWEB_PROXY_HOPS` | Proxies encadenados delante del contenedor (por defecto `1`) |
 | `STORAGEWEB_MAX_UPLOAD_MB` | Máximo por petición (por defecto `2048`) |
 | `STORAGEWEB_APP_NAME` | Nombre visible |
-| `STORAGEWEB_<RUTA>` | Cualquier ajuste, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRA__CLIENT_ID`. Ver la [referencia](../referencia/configuracion.md) |
+| `STORAGEWEB_<RUTA>` | Cualquier ajuste, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRAID__CLIENT_ID`. Ver la [referencia](../referencia/configuracion.md) |
 | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web, para compartir base de datos entre instancias |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy de salida para Entra ID |
 

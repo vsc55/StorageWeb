@@ -28,13 +28,13 @@ def test_encrypt_decrypt_and_documents():
         secretbox.decrypt(None, sealed)
     with pytest.raises(secretbox.SecretError):
         secretbox.parse_key("corta")
-    doc = {"app_name": "X", "auth": {"entra": {"client_secret": "abc", "client_id": "c1"}},
+    doc = {"app_name": "X", "auth": {"entraid": {"client_secret": "abc", "client_id": "c1"}},
            "metrics": {"token": TOKEN},
            "storage": {"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "host": "nas", "share": "d", "username": "u",
                                       "password": "clave-smb"}]}}
     sealed_doc = secretbox.encrypt_doc(key, doc)
-    assert sealed_doc["auth"]["entra"]["client_id"] == "c1" and sealed_doc["app_name"] == "X"
-    for value in (sealed_doc["auth"]["entra"]["client_secret"], sealed_doc["metrics"]["token"],
+    assert sealed_doc["auth"]["entraid"]["client_id"] == "c1" and sealed_doc["app_name"] == "X"
+    for value in (sealed_doc["auth"]["entraid"]["client_secret"], sealed_doc["metrics"]["token"],
                   sealed_doc["storage"]["locations"][0]["password"]):
         assert value.startswith("enc:v1:")
     assert sealed_doc["storage"]["locations"][0]["username"] == "u"

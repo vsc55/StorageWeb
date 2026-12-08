@@ -7,7 +7,8 @@
 // de 4 caracteres o más, una por línea, en minúsculas y con espacios si los llevan: las palabras prohibidas. Las de una
 // por línea (pattern, url, word) solo se añaden con Intro. data-list="telegram-chat": chats de Telegram (un
 // número o @canal). data-list="network":
-// direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="email":
+// direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="group": nombres de grupo del sistema
+// (los de PAM, en minúsculas). data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
 // escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select
 // data-options-from="nombre de la lista"> tiene como opciones las de la lista, al día: si se quita la elegida, pasa
@@ -23,6 +24,7 @@
   var t = window.SW.t;
 
   var LIST_ITEM = /^[a-z0-9_+-]{1,16}$/;
+  var GROUP_ITEM = /^[a-z_][a-z0-9_.-]{0,63}$/;              // data-list="group": grupos del sistema (PAM)
   var NUMBER_ITEM = /^0*([1-9][0-9]{0,2}|1000)$/;     // data-list="number": de 1 a 1000
   var EMAIL_ITEM = /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/;   // data-list="email"
   var TELEGRAM_CHAT = /^(-?\d{1,20}|@[a-z][a-z0-9_]{3,31})$/;  // data-list="telegram-chat" (ya en minúsculas)
@@ -132,6 +134,7 @@
     var email = source.dataset.list === "email";
     var telegramChat = source.dataset.list === "telegram-chat";
     var network = source.dataset.list === "network";
+    var group = source.dataset.list === "group";
     var pattern = source.dataset.list === "pattern";
     var url = source.dataset.list === "url";
     var word = source.dataset.list === "word";
@@ -269,6 +272,7 @@
         if (numeric) return NUMBER_ITEM.test(x);
         if (email) return EMAIL_ITEM.test(x);
         if (network) return NETWORK_ITEM.test(x);
+        if (group) return GROUP_ITEM.test(x);
         if (pattern) return x.length <= 300;
         if (url) return URL_ITEM.test(x) && x.length <= 2000;
         if (word) return x.length >= 4 && x.length <= 200;
@@ -280,6 +284,7 @@
           : email ? t("%(value)s is not an email address", { value: bad[0] })
           : telegramChat ? t("%(value)s is not a chat (a number like -1001234567890 or @channel)", { value: bad[0] })
           : network ? t("%(value)s is not an IP address or network", { value: bad[0] })
+          : group ? t("%(value)s is not a group name", { value: bad[0] })
           : url ? t("%(value)s is not an https:// address", { value: bad[0] })
           : word ? t("«%(value)s» is too short: 4 characters at least", { value: bad[0] })
           : t("%(value)s is not a file extension", { value: bad[0] }));

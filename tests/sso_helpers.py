@@ -36,7 +36,7 @@ def entra_cfg(**extra) -> dict:
 
 
 def start_login(client, token_endpoint, next_url=""):
-    resp = client.get(f"/auth/entra/login?next={next_url}")
+    resp = client.get(f"/auth/entraid/login?next={next_url}")
     assert resp.status_code == 302
     url = urlparse(resp.location)
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -46,12 +46,12 @@ def start_login(client, token_endpoint, next_url=""):
 
 def finish_login(client, state, **params):
     query = "&".join(f"{k}={v}" for k, v in {"code": "codigo", "state": state, **params}.items())
-    return client.get(f"/auth/entra/callback?{query}")
+    return client.get(f"/auth/entraid/callback?{query}")
 
 
 def sso_login(client, token_endpoint, next_url="", **claims):
     """Inicio de sesión completo con Entra ID: el id_token lleva ``claims`` además de los de :func:`base_claims`
-    (sin ``claims``, solo esos). Devuelve la respuesta de la vuelta (``/auth/entra/callback``)."""
+    (sin ``claims``, solo esos). Devuelve la respuesta de la vuelta (``/auth/entraid/callback``)."""
     token_endpoint.claims_extra = claims
     _, q = start_login(client, token_endpoint, next_url)
     return finish_login(client, q["state"])

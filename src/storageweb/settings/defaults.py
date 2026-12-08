@@ -76,7 +76,7 @@ def is_secret(path: str) -> bool:
 
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
-# (Los de los métodos de inicio de sesión, como auth.entra.role_mappings, los añade su proveedor.)
+# (Los de los métodos de inicio de sesión, como auth.entraid.role_mappings, los añade su proveedor.)
 LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("storage", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
                                      ("notifications", "telegram", "topics")]
@@ -86,7 +86,7 @@ TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
 # Notificaciones (core/notify/): los canales, cómo se protege la conexión al servidor de correo y su puerto de serie
 NOTIFY_CHANNELS = ("email", "teams", "telegram", "webhook")
 SMTP_SECURITY = {"starttls": 587, "tls": 465, "none": 25}
-# Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entra: una
+# Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entraid: una
 # aplicación de Entra ID con su secreto (como un buzón) o la cuenta que inició sesión (como ella)
 MAIL_METHODS = ("smtp", "graph")
 GRAPH_AUTHS = ("app", "user")
@@ -100,7 +100,7 @@ PASSWORD_LIST_URLS = (
     "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/"
     "Language-Specific/Spanish_Pwdb_common-password-list-top-150.txt",
 )
-# Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (auth.entra.secret_months,
+# Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (auth.entraid.secret_months,
 # notifications.email.graph_secret_months y los asistentes de registro). El portal de Entra ofrece hasta 24, pero la
 # API de Microsoft Graph acepta más (si las directivas del tenant no lo impiden): solo un tope técnico, 100 años
 SECRET_MONTHS_MAX = 1200
@@ -368,6 +368,9 @@ DEFAULTS: dict = {
         # Entrar solo con una passkey, sin escribir la contraseña (cuentas que guardan aquí su contraseña: las locales).
         # La passkey tiene que verificar a la persona (PIN, huella o cara): vale por los dos pasos
         "passkey_login": False,
+        # El orden de las formas de entrar (claves de método) en la página de entrada y en Seguridad → Inicio de
+        # sesión; las que no están, detrás, en el suyo de serie (vacío = todas en el de serie)
+        "login_order": [],
         # Rechazar, al ponerlas, las contraseñas más comunes (una lista local, sin consultar nada fuera: la de serie o
         # la propia de <data_dir>/common_passwords.txt, core/passwords.py)
         "password_check": True,

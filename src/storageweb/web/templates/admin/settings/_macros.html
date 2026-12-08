@@ -7,7 +7,7 @@
    guardar); bloqueado por config.json o una variable de entorno = raya gris discontinua y el candado con de dónde
    sale; un secreto guardado en la web, solo la papelera (admin/forms.js pregunta antes: no se puede deshacer).
    Antes de todo eso, ⓘ: qué hace y cómo fijarlo fuera de la web (views/settings/field_info.py,
-   static/js/admin/field-info.js). Deja también un ancla (#f-auth-entra-client_id) para el buscador. CSS en
+   static/js/admin/field-info.js). Deja también un ancla (#f-auth-entraid-client_id) para el buscador. CSS en
    css/admin/06-ajustes.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
    quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
 {% macro origin(path, marks=True, info_url=None) -%}
@@ -19,9 +19,8 @@
 {%- elif o in ('env', 'file') %}
 <span class="mod-bar is-lock" aria-hidden="true"></span>
 {%- endif %}
-<span class="mod-actions"><button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ info_url or url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
-        title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
-{%- if o == 'web' and is_secret is defined and is_secret(path) %}
+{#- ⓘ, el último: a la derecha y en la misma columna en todos los campos; ↺, la papelera o el candado, delante #}
+<span class="mod-actions">{%- if o == 'web' and is_secret is defined and is_secret(path) %}
 <button class="mod-reset is-danger js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
         data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}" aria-label="{{ _('Delete the saved secret') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
 {%- elif o == 'web' %}
@@ -30,7 +29,17 @@
         title="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"
         aria-label="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
 {%- elif o in ('env', 'file') %} {{ origin_badge(o, path) }}
-{%- endif %}</span>
+{%- endif %}
+<button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ info_url or url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
+        title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
+{%- endmacro %}
+
+{# ⓘ de algo que no es un ajuste (un valor que se calcula: la Redirect URI de Entra ID…), igual que el de los ajustes
+   (origin) pero sin su ficha: abre un globo (details.popover, common.js lo coloca y lo cierra al pulsar fuera) con
+   ``text``. Para la explicación que, si no, iría en letra pequeña debajo del campo #}
+{% macro info_tip(title, text) -%}
+<details class="popover info-tip"><summary class="mod-reset is-info" title="{{ _('What it is') }}" aria-label="{{ _('What it is: %(name)s', name=title) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></summary>
+  <div class="popover-body info-tip-body" role="note"><strong>{{ title }}</strong><p>{{ text }}</p></div></details>
 {%- endmacro %}
 
 {# Atributos de los controles de un campo: a qué ajuste pertenecen (para Restablecer) y, si está bloqueado
@@ -103,11 +112,14 @@
 <div class="provider-head">
   <span class="provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
   <div class="provider-text">
-    {% if badge %}<span class="provider-title"><strong id="p-{{ key }}">{{ title }}</strong> {{ origin(path) }}</span>
-    {%- else %}<strong id="p-{{ key }}">{{ title }}</strong>{% endif %}
+    <strong id="p-{{ key }}">{{ title }}</strong>
     {% if caller %}{{ caller() }}{% else %}<span class="muted small">{{ description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
   </div>
   {{ extra }}
+  {#- Probar una cuenta (la pestaña común, auth/_test.html) con este método elegido, si lo publica (can_test) #}
+  {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test an account") }}</a>{% endif %}
+  {#- ⓘ ↺ del ajuste «activado» (badge): pegados a su interruptor, detrás de los botones (si no, parecían de ellos) #}
+  {% if badge %}<span class="provider-origin">{{ origin(path) }}</span>{% endif %}
   <label class="switch"><input{{ lock(path) }} type="checkbox" name="{{ key }}_enabled" {% if cfg.auth[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
 </div>
 {% if why_not %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ why_not }}</p>{% endif %}

@@ -461,7 +461,7 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     add_user(app, "lucia", email="lucia@example.com", display_name="Lucía Pérez")
 
     class Directory:
-        key, label = "entra", "Microsoft Entra ID"
+        key, label = "entraid", "Microsoft Entra ID"
 
         def section(self, cfg):
             return {}

@@ -56,7 +56,7 @@ def test_download_permission(make_app, home):
 @pytest.fixture
 def entra(make_app):
     def _make(**entra_overrides):
-        return make_app({"auth": {"entra": entra_cfg(**entra_overrides)}})
+        return make_app({"auth": {"entraid": entra_cfg(**entra_overrides)}})
     return _make
 
 
@@ -111,7 +111,7 @@ def test_no_auto_provision_links_precreated_user(entra, token_endpoint):
     """Una cuenta dada de alta a mano se vincula en su primer inicio de sesión. Su rol lo decide Entra ID (los App Roles
     mapeados de serie): con StorageWeb.Admin sigue siendo administradora."""
     app = entra(auto_provision=False)
-    add_user(app, "juan@contoso.com", password=None, source="entra", role="admin")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", role="admin")
     client = app.test_client()
     assert sso_login(client, token_endpoint, roles=["StorageWeb.Admin"]).location == "/"
     u = get_user(app, "juan@contoso.com")
@@ -126,11 +126,11 @@ def test_entra_decides_the_role_even_of_an_account_made_by_hand(entra, token_end
     dada de alta a mano que entra sin ningún App Role de StorageWeb queda con el rol por defecto; sin mapeos, su rol
     se conserva."""
     app = entra(auto_provision=False, default_role="none")
-    add_user(app, "juan@contoso.com", password=None, source="entra", role="admin")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", role="admin")
     sso_login(app.test_client(), token_endpoint)
     assert get_user(app, "juan@contoso.com")["role"] == "none"
     kept = entra(auto_provision=False, role_mappings={})
-    add_user(kept, "ana@contoso.com", password=None, source="entra", role="admin")
+    add_user(kept, "ana@contoso.com", password=None, source="entraid", role="admin")
     sso_login(kept.test_client(), token_endpoint, oid="oid-ana", preferred_username="ana@contoso.com")
     assert get_user(kept, "ana@contoso.com")["role"] == "admin"
 
@@ -149,11 +149,11 @@ def test_provisioning_settings_from_web(make_app, token_endpoint):
     """El admin cambia el alta automática y el rol por defecto desde la web."""
     from tests.helpers import settings_form
 
-    app = make_app({"auth": {"entra": entra_cfg()}})
+    app = make_app({"auth": {"entraid": entra_cfg()}})
     admin_client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     data = settings_form(admin_client, "auth")
-    data["entra_default_role"] = ["admin"]
-    data["entra_client_secret"] = [""]
+    data["entraid_default_role"] = ["admin"]
+    data["entraid_client_secret"] = [""]
     assert admin_client.post("/admin/settings/auth", data=data).status_code == 302
 
     client = app.test_client()
@@ -161,7 +161,7 @@ def test_provisioning_settings_from_web(make_app, token_endpoint):
     assert get_user(app, "juan@contoso.com")["role"] == "admin"
 
     data = settings_form(admin_client, "auth")
-    data.pop("entra_auto_provision", None)
+    data.pop("entraid_auto_provision", None)
     assert admin_client.post("/admin/settings/auth", data=data).status_code == 302
     token_endpoint.claims_extra = {"oid": "oid-otro", "preferred_username": "otro@contoso.com"}
     other = app.test_client()

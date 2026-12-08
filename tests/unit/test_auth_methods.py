@@ -109,10 +109,10 @@ def _cfg(tmp_path, auth):
 
 
 def test_builtin_methods_are_discovered():
-    assert [m.key for m in providers.methods()] == ["local", "pam", "entra"]
-    assert list(defaults.DEFAULTS["auth"]) == ["local", "pam", "entra"]
-    assert "auth.entra.client_secret" in defaults.SECRET_PATHS
-    assert ("auth", "entra", "role_mappings") in defaults.LEAF_PATHS
+    assert [m.key for m in providers.methods()] == ["local", "pam", "entraid"]
+    assert list(defaults.DEFAULTS["auth"]) == ["local", "pam", "entraid"]
+    assert "auth.entraid.client_secret" in defaults.SECRET_PATHS
+    assert ("auth", "entraid", "role_mappings") in defaults.LEAF_PATHS
     assert fields.FIELDS["auth.pam.service"].label
     assert providers.discover() == providers.methods()  # idempotente
 
@@ -170,8 +170,8 @@ def test_new_method_in_the_web(extra_methods, make_app):
         assert f'name="{name}"' in html
     assert 'type="password" name="llave_api_key"' in html
     token = get_csrf(admin, "/admin/settings/auth")
-    form = {"_csrf": token, "local_enabled": "on", "entra_provider": "oauth2", "entra_timeout_seconds": "15",
-            "entra_secret_months": "24", "entra_secret_warn_days": "30",
+    form = {"_csrf": token, "local_enabled": "on", "entraid_provider": "oauth2", "entraid_timeout_seconds": "15",
+            "entraid_secret_months": "24", "entraid_secret_warn_days": "30",
             "password_min_length": "10",
             "llave_enabled": "on", "llave_realm": "casa", "llave_groups": "a, b", "llave_timeout": "9",
             "llave_api_key": "NUEVA", "demo_enabled": "on"}

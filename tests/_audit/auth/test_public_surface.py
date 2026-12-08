@@ -102,7 +102,7 @@ def _b64(data) -> str:
 
 
 def _redeem(app, tok):
-    return app.test_client().post("/connect/desktop", json={"method": "entra", "client": "vscode",
+    return app.test_client().post("/connect/desktop", json={"method": "entraid", "client": "vscode",
                                                              "access_token": tok, "device": "PC"})
 
 

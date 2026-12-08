@@ -11,7 +11,7 @@ flowchart TD
     C -- entra --> F[Rechazar: solo SSO]
     C -- no existe o pam --> E{¿PAM activo?}
     E -- sí --> G[pam.authenticate<br/>grupos del SO]
-    G --> H[Crear o actualizar usuario pam<br/>rol según admin_groups]
+    G --> H[Crear o actualizar usuario pam<br/>rol según role_mappings]
     D --> OK[Sesión + login]
     H --> OK
     E -- no --> KO[login_failed<br/>tiempo constante]
@@ -27,12 +27,12 @@ sequenceDiagram
     participant N as Navegador
     participant S as StorageWeb
     participant E as Entra ID
-    N->>S: GET /auth/entra/login
+    N->>S: GET /auth/entraid/login
     S->>S: state, nonce, code_verifier (PKCE) → sesión
     S-->>N: 302 a /authorize?client_id…&code_challenge…
     N->>E: Usuario se autentica (MFA, etc.)
-    E-->>N: 302 a /auth/entra/callback?code&state
-    N->>S: GET /auth/entra/callback
+    E-->>N: 302 a /auth/entraid/callback?code&state
+    N->>S: GET /auth/entraid/callback
     S->>S: Comprobar state y antigüedad (≤ 10 min)
     S->>E: POST /token (code, code_verifier, client_secret)
     E-->>S: id_token

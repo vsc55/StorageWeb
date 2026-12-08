@@ -1,0 +1,48 @@
+{# Resultado de Probar una cuenta (settings.auth_test; t = accounts.try_password, method = el elegido o vacío): si
+   entraría y cómo (por dónde, si se crearía la cuenta, el rol y de dónde sale, los grupos, la verificación en dos
+   pasos) o por qué no, y cómo lo decidió paso a paso #}
+{%- set reasons = {
+  "no_user": _("there is no account with that name"),
+  "bad_password": _("the password is not right"),
+  "not_allowed": _("the password is right, but the account is in none of the allowed groups"),
+  "unavailable": _("it cannot be used on this server"),
+  "disabled": _("the password is right, but the account is disabled"),
+  "sso_only": _("it is an account of %(name)s: it only signs in with its own button", name=t.label),
+  "method_off": _("it is an account of %(name)s, which is off", name=t.label),
+  "nobody_creates": _("there is no account with that name and no way that is on creates accounts on sign-in"),
+  "not_testable": _("an account cannot be tested with that way"),
+} %}
+{%- set done = {
+  "ok": _("user name and password are right"),
+  "off": _("off: not tried"),
+  "no_provision": _("does not create accounts on sign-in: not tried"),
+} %}
+{%- set tone = 'ok' if t.ok else ('warn' if t.reason == 'sso_only' else 'bad') %}
+<section class="signin-test-result is-{{ tone }}">
+  <h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if t.ok else ('alert' if tone == 'warn' else 'x') }}"></use></svg>
+    {%- if t.ok %}{{ _("%(name)s would sign in", name=t.username) }}{% elif t.reason == 'sso_only' %}{{ _("%(name)s does not sign in with a password", name=t.username) }}{% else %}{{ _("%(name)s would not sign in", name=t.username) }}{% endif %}
+    <span class="muted small">· {{ _("as on the sign-in page") if not method else _("with %(name)s", name=t.label) }}</span></h4>
+  {% if not t.ok %}<p>{% if t.label and t.reason not in ('sso_only', 'method_off') %}{{ t.label }}: {% endif %}{{ reasons.get(t.reason, t.reason) }}{% if t.groups and t.reason == 'not_allowed' %} <span class="muted">({{ _("its groups: %(groups)s", groups=t.groups|join(', ')) }})</span>{% endif %}.</p>{% endif %}
+  {% if t.ok or t.reason == 'disabled' %}
+  <dl class="signin-test-kv">
+    <dt>{{ _("Way") }}</dt><dd>{{ t.label }}</dd>
+    <dt>{{ _("The account") }}</dt><dd>{% if t.exists %}{{ _("It exists") }}{% elif t.creates %}{{ _("It does not exist yet: it would be created on sign-in") }}{% else %}{{ _("It does not exist") }}{% endif %}</dd>
+    <dt>{{ _("Role") }}</dt><dd>{{ role_label(t.role) }} <span class="muted">({% if t.role_from == 'groups' %}{{ _("from its group %(group)s", group=t.role_group) }}{% elif t.role_from == 'method' %}{{ _("decided by %(name)s", name=t.label) }}{% elif t.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %})</span></dd>
+    <dt>{{ _("Groups") }}</dt><dd>{{ t.groups|join(' · ') or '—' }}</dd>
+    {% if t.two_step %}<dt>{{ _("Two-step verification") }}</dt><dd{% if t.two_step == 'enrol' %} class="is-warn"{% endif %}>{% if t.two_step == 'asks' %}{{ _("It would ask for it: the account has it") }}{% elif t.two_step == 'enrol' %}{{ _("It would make it set it up first: the policy asks it of this account") }}{% else %}{{ _("It would not ask for it: the policy does not ask it of this account") }}{% endif %}</dd>{% endif %}
+  </dl>
+  {% endif %}
+  {% if t.off %}<p class="small is-warn">{{ _("Right, but %(name)s is off: today it would not sign in this way.", name=t.label) }}</p>{% endif %}
+  {% if t.other %}<p class="small muted">{{ _("The account is of %(name)s: on the sign-in page it is checked with that one.", name=t.other) }}</p>{% endif %}
+  {% if t.steps %}
+  <details class="signin-test-steps"{% if not method %} open{% endif %}>
+    <summary>{{ _("How it was decided") }}</summary>
+    <ol>
+      {% if not method %}<li><span class="muted">1</span><span>{{ _("Does the account exist?") }}</span><span>{% if t.exists %}{{ _("Yes: it is checked with its own way") }}{% else %}{{ _("No: the ways that create accounts on sign-in are tried, in their order") }}{% endif %}</span></li>{% endif %}
+      {% for s in t.steps %}
+      <li class="is-{{ 'ok' if s.result == 'ok' else ('skip' if s.result in ('off', 'no_provision') else 'bad') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if s.result == 'ok' else ('minus' if s.result in ('off', 'no_provision') else 'x') }}"></use></svg><span>{{ s.label }}</span><span>{{ done.get(s.result) or reasons.get(s.result, s.result) }}</span></li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+</section>

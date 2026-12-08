@@ -30,11 +30,11 @@ def test_default_favicon_follows_the_main_color(make_app):
 
 
 def test_with_sso_the_local_account_is_folded(make_app):
-    app = make_app({"auth": {"entra": {"enabled": True, "tenant_id": "t", "client_id": "c", "client_secret": "s"}}})
+    app = make_app({"auth": {"entraid": {"enabled": True, "tenant_id": "t", "client_id": "c", "client_secret": "s"}}})
     add_user(app, "ana")
     client = app.test_client()
     html = client.get("/login?manual=1").get_data(as_text=True)
-    assert html.index("/auth/entra/login") < html.index('name="username"')   # Microsoft primero
+    assert html.index("/auth/entraid/login") < html.index('name="username"')   # Microsoft primero
     assert '<details class="login-local">' in html and "Usar una cuenta local" in html
     assert "autofocus" not in html                                            # el campo está plegado
     # Tras un intento fallido sale desplegado y con el usuario escrito
@@ -184,7 +184,7 @@ def test_disabling_user_kills_session(app, logged):
 
 
 def test_local_login_can_be_disabled(make_app):
-    app = make_app({"auth": {"local": {"enabled": False}, "entra": {
+    app = make_app({"auth": {"local": {"enabled": False}, "entraid": {
         "enabled": True, "tenant_id": "t", "client_id": "c", "client_secret": "s"}}})
     add_user(app, "ana")
     client = app.test_client()
@@ -196,7 +196,7 @@ def test_local_login_can_be_disabled(make_app):
 
 
 def test_entra_user_cannot_use_password_form(app, client):
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-1")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-1")
     assert "incorrectos" in login(client, "juan@contoso.com", "x").get_data(as_text=True)
 
 

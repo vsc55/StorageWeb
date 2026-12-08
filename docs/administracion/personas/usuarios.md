@@ -64,6 +64,6 @@ Desactivar funciona con **cualquier origen**: local, Entra ID o PAM. Una cuenta 
 Al eliminar un usuario, **sus archivos se conservan** en el disco, pero se pierde la cuenta.
 
 !!! warning "Usuarios de Entra ID con alta automática"
-    Si `auth.entra.auto_provision` está activo, **eliminar** a un usuario de Entra ID no le bloquea: en su siguiente inicio de sesión se crea otra vez con el rol por defecto. Para bloquearle, desactívalo.
+    Si `auth.entraid.auto_provision` está activo, **eliminar** a un usuario de Entra ID no le bloquea: en su siguiente inicio de sesión se crea otra vez con el rol por defecto. Para bloquearle, desactívalo.
 
 Las dos acciones quedan en la [auditoría](../../referencia/auditoria.md) como `user_disabled` y `user_enabled`. Un admin no puede desactivarse a sí mismo, ni desactivar al último admin activo.

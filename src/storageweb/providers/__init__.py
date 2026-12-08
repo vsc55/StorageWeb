@@ -32,11 +32,18 @@ Cada carpeta define una subclase de :class:`AuthMethod` (``base.py``) con su con
 from __future__ import annotations
 
 from .. import registry
+from ..i18n import _l
 from ..settings import auth_methods
 from .base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton, Notice,
-                   SSOError, SSOProvider)
+                   PasswordCheck, SSOError, SSOProvider, Upcoming)
 
 _METHODS: dict[str, AuthMethod] = {}
+
+# Los que llegarán (docs/proyecto/hoja-de-ruta.md): «Próximamente» hasta que haya una carpeta con su clave
+UPCOMING = (
+    Upcoming("ldap", "LDAP / Active Directory", _l("Accounts of an LDAP directory or Active Directory"), "users"),
+    Upcoming("saml", "SAML", _l("Okta, Google Workspace, AD FS and other SAML providers"), "shield", sso=True),
+)
 
 
 def register(cls: type[AuthMethod]) -> AuthMethod:
@@ -74,6 +81,23 @@ def origins() -> list[str]:
 
 def methods() -> list[AuthMethod]:
     return sorted(_METHODS.values(), key=lambda m: (m.order, m.key))
+
+
+def in_order(methods: list, order: list[str]) -> list:
+    """``methods`` en el orden elegido (``security.login_order``: claves); los que no están, detrás, en el suyo de
+    serie (``order`` de cada uno). Vale para métodos y para los que llegarán (cualquier cosa con ``key``)."""
+    where = {key: i for i, key in enumerate(order or [])}
+    return sorted(methods, key=lambda m: (where.get(m.key, len(where)), getattr(m, "order", 99)))
+
+
+def testable() -> list[AuthMethod]:
+    """Los métodos con los que se puede probar una cuenta (``AuthMethod.can_test``), en su orden de serie."""
+    return [m for m in methods() if m.can_test()]
+
+
+def upcoming() -> list[Upcoming]:
+    """Los métodos que llegarán y aún no están (los de :data:`UPCOMING` sin un método registrado con su clave)."""
+    return [u for u in UPCOMING if u.key not in _METHODS]
 
 
 def get(key: str) -> AuthMethod | None:

@@ -22,16 +22,19 @@
 
 /* El asistente de Entra ID y registrar o reparar la aplicación, dentro de su pestaña: a todo el ancho */
 .js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
-/* Grupos y App Roles de Entra ID en una sola tabla (admin/group-picker.js): con JS, los campos de los dos ajustes
-   (.gp-raw) se ocultan y quedan sus títulos (con «modificado» y Restablecer) en una línea encima de la tabla */
-.js .entra-groups.is-joined .gp-raw { display: none; }
+/* Grupos y App Roles de Entra ID en una sola tabla (admin/group-picker.js; también la de PAM, .is-plain: grupos por
+   nombre, sin la columna Tipo y con cuántas cuentas en letra normal): con JS, los campos de los dos ajustes (.gp-raw)
+   se ocultan y quedan sus títulos (con «modificado» y Restablecer) en una línea encima de la tabla */
+.group-roles.is-plain .gp-table :is(th, td):nth-child(2) { display: none; }
+.group-roles.is-plain .gp-sub { font-family: inherit; }
+.js .group-roles.is-joined .gp-raw { display: none; }
 /* El rol de quien no está en ninguna fila: el desplegable, de un ancho normal; la explicación, debajo a lo ancho */
 .entra-default-role select { max-width: 440px; }
-.entra-groups { min-width: 0; }
+.group-roles { min-width: 0; }
 /* Con la tabla, de los campos solo quedan sus errores (al guardar); sus títulos sobran y lo que llevaban
    («modificado», Restablecer) va en .gp-origin */
-.entra-groups.is-joined .gp-fields label, .entra-groups.is-joined .gp-fields .label-row { display: none; }
-.entra-groups.is-joined .gp-fields .field-stack, .entra-groups.is-joined .gp-fields .mapping { gap: 0; }
+.group-roles.is-joined .gp-fields label, .group-roles.is-joined .gp-fields .label-row { display: none; }
+.group-roles.is-joined .gp-fields .field-stack, .group-roles.is-joined .gp-fields .mapping { gap: 0; }
 .gp-origin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; white-space: nowrap; }
 .gp-origin.is-plain { display: none; }
 .gp-origin-title { color: var(--muted); }
@@ -60,6 +63,7 @@
 .gp-table td:nth-child(3) { text-align: center; }
 .gp-table th:nth-child(3) { text-align: center; white-space: nowrap; }
 .gp-table td:last-child { width: 1%; text-align: right; }
+.gp-table tr.row-empty td { width: auto; max-width: none; text-align: left; }   /* la única celda: su texto, a la izquierda */
 .gp-table select { min-width: 150px; }
 .gp-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .gp-who > .icon { color: var(--muted); flex: 0 0 auto; }

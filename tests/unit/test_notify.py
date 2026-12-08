@@ -84,7 +84,7 @@ def test_admin_sign_in_only_for_administrators(db_conn):
 
 def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
     """«Por: …» dice el nombre visible de quien lo hizo (no su UPN) y los datos del webhook llevan las cuentas."""
-    users.create(db_conn, username="root@corp.example", source="entra", role="admin", display_name="Rosa Ortiz")
+    users.create(db_conn, username="root@corp.example", source="entraid", role="admin", display_name="Rosa Ortiz")
     eva = users.get_by_id(db_conn, users.create(db_conn, username="eva", source="local"))
     notify.configure(_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
     audit.log(db_conn, "user_created", "eva", username="root@corp.example")

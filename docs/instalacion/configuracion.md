@@ -14,7 +14,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
 | **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
-| **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRA__CLIENT_ID` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
+| **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRAID__CLIENT_ID` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
 - **Arranque:** `server`, `data_dir`, `database`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
 - **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del fichero (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
@@ -45,8 +45,8 @@ El nombre es `STORAGEWEB_` más la ruta del campo en mayúsculas, con `__` entre
 
 ```bash
 STORAGEWEB_APP_NAME="Archivos Empresa"
-STORAGEWEB_AUTH__ENTRA__ENABLED=true
-STORAGEWEB_AUTH__ENTRA__CLIENT_ID=00000000-0000-0000-0000-000000000000
+STORAGEWEB_AUTH__ENTRAID__ENABLED=true
+STORAGEWEB_AUTH__ENTRAID__CLIENT_ID=00000000-0000-0000-0000-000000000000
 STORAGEWEB_AUTH__PAM__ALLOWED_GROUPS=storageweb-users,contabilidad
 STORAGEWEB_STORAGE__SHARES='[{"name": "comun", "path": "/srv/comun", "users": ["*"]}]'
 ```

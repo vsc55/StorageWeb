@@ -462,6 +462,59 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
     assert devtools._adv_sim == {"on": False, "saved": None}
 
 
+def test_pam_simulation(dev_app):
+    """PAM simulado (/_dev/pam): disponible también en Windows, con las cuentas de ejemplo (Probar una cuenta y la
+    entrada); se recuerda en data_dir para seguir tras reiniciar y, al apagarlo, PAM se apaga si estaba encendido."""
+    from pathlib import Path
+
+    from storageweb import providers
+    from storageweb.providers import pam
+    from storageweb.web.context import settings
+    from tests.helpers import update_settings
+
+    method = providers.get("pam")
+    mark = Path(dev_app.config["SW"]["data_dir"]) / devtools.PAM_MARK
+    client = dev_app.test_client()
+    answer = _post(client, "/_dev/pam", {"on": True}).get_json()
+    assert answer["on"] is True and {a["name"] for a in answer["accounts"]} == {"juan", "admin", "invitado"}
+    assert method.unavailable() is None and mark.exists()
+    assert pam.check({}, "juan", "demo") == {"ok": True, "reason": "", "groups": ["developers", "users"]}
+    assert pam.check({}, "juan", "mal")["reason"] == "bad_password"
+    assert pam.check({}, "nadie", "demo")["reason"] == "no_user"
+    assert pam.check({"allowed_groups": ["wheel"]}, "invitado", "demo")["reason"] == "not_allowed"
+    # Encendido desde la web (en Windows también: la validación lo deja mientras se simula), y en la página
+    update_settings(dev_app, auth={"pam": {"enabled": True}})
+    add_user(dev_app, "root", role="admin")
+    login(client, "root")
+    html = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "data-account-test" in html and 'data-mirror="pam_enabled"' in html
+    # Apagarlo: PAM se apaga antes (si no, en Windows los ajustes de la web dejarían de ser válidos) y se olvida
+    answer = _post(client, "/_dev/pam", {"on": False}).get_json()
+    assert answer["on"] is False and not mark.exists()
+    with dev_app.test_request_context():
+        assert settings()["auth"]["pam"]["enabled"] is False
+    devtools.uninstall()
+    assert pam.simulated() is False
+
+
+def test_pam_simulation_survives_a_restart(make_app, tmp_path):
+    """La marca en data_dir: una aplicación nueva (el recargador de serve --dev) arranca con PAM simulado."""
+    from pathlib import Path
+
+    from storageweb.providers import pam
+
+    app = make_app({"default_locale": "es"})
+    (Path(app.config["SW"]["data_dir"]) / devtools.PAM_MARK).write_text("on\n", encoding="utf-8")
+    app.debug = True
+    try:
+        devtools.init_devtools(app)
+        assert pam.simulated() is True
+    finally:
+        app.debug = False
+        devtools.uninstall()
+    assert pam.simulated() is False
+
+
 def test_end_session_shows_the_signed_out_notice(dev_app):
     """Pestaña Sesión del panel: cierra la sesión de verdad y la siguiente petición de la página recibe el 401
     «signed_out» (el aviso «Tu sesión ha terminado» de common.js)."""

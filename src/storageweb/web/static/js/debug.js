@@ -964,6 +964,23 @@
     box.appendChild(el("p", "sw-dev-note", (adv.on ? "Cada comprobación (el botón o la tarea) saldrá con ellas. " : "") +
       (adv.applied ? "El último resultado las lleva (el real se guarda para «Quitarlas»). " : "") +
       "Una crítica, dos altas, una moderada y una baja (con su CVE), y versiones nuevas en otras cuatro; en lo que pide StorageWeb, un extra, una dependencia de otra y una de JavaScript. Recarga Seguridad → Vulnerabilidades para verlas."));
+    // PAM simulado (/_dev/pam, providers/pam.simulate): disponible aunque el servidor sea Windows, con cuentas de
+    // ejemplo, para ver su pestaña, «Probar una cuenta» y entrar con ellas. Sigue al reiniciar; al apagarlo, PAM se apaga
+    var pamRow = el("div", "sw-dev-bar");
+    pamRow.appendChild(el("span", "sw-dev-note", "PAM (cuentas del sistema) en este servidor:"));
+    pamRow.appendChild(button(dev.pam ? "Simulado: apagar" : "Simular", function () {
+      devPost("/_dev/pam", { on: !dev.pam }).then(function (d) {
+        if (d.error) { console.warn("[dev] PAM: " + d.error); return; }
+        info.server.dev.pam = d.on; pill(); renderPanel();
+        // La página se pone al día sola (lo de PAM cambia en Inicio de sesión, la entrada, las alertas): recarga suave
+        // si la página la tiene (softnav), y si no, normal
+        if (SW.nav && SW.nav.reload && document.querySelector(".app-main[data-soft]")) SW.nav.reload(); else location.reload();
+      });
+    }, dev.pam ? "is-on" : null));
+    box.appendChild(pamRow);
+    box.appendChild(el("p", "sw-dev-note", (dev.pam ? "Simulado: PAM cuenta como disponible (también en Windows). " : "") +
+      "Cuentas de ejemplo, contraseña «demo»: juan (users, developers), admin (users, wheel, sudo) e invitado (guests). " +
+      "La página se recarga sola al cambiarlo. Sigue tras reiniciar el servidor; al apagarlo, si PAM estaba encendido se apaga."));
     return box;
   }
 
@@ -2447,7 +2464,7 @@
     caches: "caché vaciar memoria", requests: "fetch petición curl red", nav: "navegación softnav historial",
     errors: "error fallo csp promesa excepción",
     live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
-    view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar cve vulnerabilidad vulnerabilidades seguridad osv",
+    view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar cve vulnerabilidad vulnerabilidades seguridad osv pam sistema linux cuentas inicio sesión",
     proxy: "proxy inverso reverse nginx cdn balanceador traefik x-forwarded-for ip real saltos cabeceras behind_proxy",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
   };
@@ -2505,10 +2522,10 @@
                  sub: s.view_as ? "en vez de " + s.view_as.real : (info.locale + " · " + info.theme), tone: s.view_as ? "warn" : null };
       case "simulate":
         var advOn = dev.advisories && (dev.advisories.on || dev.advisories.applied);
-        var on = (dev.simulate && dev.simulate.times) || dev.clock_days || advOn;
+        var on = (dev.simulate && dev.simulate.times) || dev.clock_days || advOn || dev.pam;
         return { count: on ? "•" : null, value: on ? "Activo" : "Nada",
                  sub: (dev.simulate && dev.simulate.times ? dev.simulate.times + " peticiones · " : "") + (dev.clock_days ? "reloj +" + dev.clock_days + " d" : "hora real") +
-                      (advOn ? " · CVE simuladas" : ""),
+                      (advOn ? " · CVE simuladas" : "") + (dev.pam ? " · PAM simulado" : ""),
                  tone: on ? "warn" : null };
       case "proxy":
         var px = dev.proxy || {};

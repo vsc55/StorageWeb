@@ -57,9 +57,9 @@ def test_frontchannel_logout_only_that_provider_session(entra_app, token_endpoin
     anon = app.test_client()
     # sin sid, con sid vacío o con otro: nada
     for query in ("", "?sid=", "?sid=otro"):
-        anon.get(f"/auth/entra/frontchannel-logout{query}")
+        anon.get(f"/auth/entraid/frontchannel-logout{query}")
     assert _sessions(app) == 2
-    resp = anon.get("/auth/entra/frontchannel-logout?sid=sid-de-entra")
+    resp = anon.get("/auth/entraid/frontchannel-logout?sid=sid-de-entra")
     assert resp.status_code == 200 and _sessions(app) == 1
     assert local_client.get("/f/home/").status_code == 200
     assert "frame-ancestors https://login.microsoftonline.com" in resp.headers["Content-Security-Policy"]
@@ -75,7 +75,7 @@ def test_sso_never_links_local_account(entra_app, token_endpoint):
 def test_same_tenant_links_precreated_account(entra_app, token_endpoint):
     """Control: el alta a mano de una cuenta de Entra se vincula en su primer inicio de sesión (mismo tenant)."""
     app = entra_app(strip_domain=True)
-    add_user(app, "juan", password=None, source="entra")
+    add_user(app, "juan", password=None, source="entraid")
     resp = sso_login(app.test_client(), token_endpoint)
     assert resp.status_code == 302 and "/login" not in resp.location
     with app.app_context():
@@ -89,9 +89,9 @@ def test_foreign_tenant_cannot_claim_precreated_account(entra_app, token_endpoin
     from storageweb.settings import ConfigError, load_config
     from tests.helpers import config_file
     with pytest.raises(ConfigError):
-        load_config(config_file(tmp_path, {"auth": {"entra": {"tenant_id": "organizations", "strip_domain": True}}}))
+        load_config(config_file(tmp_path, {"auth": {"entraid": {"tenant_id": "organizations", "strip_domain": True}}}))
     app = entra_app(tenant_id="organizations")
-    add_user(app, "juan@contoso.com", password=None, source="entra", role="admin")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", role="admin")
     resp = sso_login(app.test_client(), token_endpoint, tid=FOREIGN_TENANT,
                      iss=f"https://login.microsoftonline.com/{FOREIGN_TENANT}/v2.0", oid="oid-atacante",
                      preferred_username="juan@contoso.com")

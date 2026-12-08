@@ -1,6 +1,6 @@
 """Ajustes fijados por variables de entorno: ``STORAGEWEB_`` + la ruta en mayúsculas con ``__`` entre niveles.
 
-``STORAGEWEB_AUTH__ENTRA__CLIENT_ID``; las listas y los objetos van en JSON. Se mantienen los nombres
+``STORAGEWEB_AUTH__ENTRAID__CLIENT_ID``; las listas y los objetos van en JSON. Se mantienen los nombres
 cortos de Docker (``ENV_ALIASES``).
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ _TRUE, _FALSE = ("1", "true", "yes", "on"), ("0", "false", "no", "off", "")
 
 
 def env_name(dotted: str) -> str:
-    """Variable de entorno de un campo: ``auth.entra.client_id`` → ``STORAGEWEB_AUTH__ENTRA__CLIENT_ID``."""
+    """Variable de entorno de un campo: ``auth.entraid.client_id`` → ``STORAGEWEB_AUTH__ENTRAID__CLIENT_ID``."""
     return ENV_PREFIX + dotted.upper().replace(".", "__")
 
 
@@ -64,7 +64,7 @@ def _env_value(dotted: str, name: str, raw: str):
 
 
 def env_config(environ=None) -> dict:
-    """Ajustes fijados por variables de entorno, como árbol (``{"auth": {"entra": {...}}}``).
+    """Ajustes fijados por variables de entorno, como árbol (``{"auth": {"entraid": {...}}}``).
 
     Solo cuentan las variables de campos conocidos; las demás ``STORAGEWEB_*`` (``STORAGEWEB_CONFIG``,
     ``STORAGEWEB_LANG``, las del admin de Docker…) se ignoran.

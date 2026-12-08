@@ -577,6 +577,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
                    max_hours=boot_config()["session"]["max_hours"])
     if section == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=people.count_by_source(get_db()))
+        from .signin import context as signin_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(signin_context(cfg, ctx))
     if section == "notifications":
         from .notifications import context as notifications_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(notifications_context(cfg))

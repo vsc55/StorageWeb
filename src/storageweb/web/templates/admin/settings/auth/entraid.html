@@ -1,0 +1,177 @@
+{# Tarjeta del método «entra» en Inicio de sesión (la incluye auth.html con su contexto). La cabecera, en su tarjeta
+   como la de las demás formas (el interruptor, con ⓘ ↺ junto a él), y pestañas de dentro: Estado (la aplicación —para
+   crearla a mano, sus campos—, la última prueba, el secreto y sus plazos y quién entra, con los botones: sus
+   formularios son los de auth/entraid_forms.html; #entra-state y #entra-check-dialog se renuevan sin recargar al probar,
+   ocultar la prueba, renovar o reparar), Usuarios y roles (la tabla de grupos y App Roles, admin/group-picker.js),
+   VS Code y Avanzado #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, info_tip with context %}
+{% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
+{% from "_forms.html" import copy_field with context %}
+{% set en = cfg.auth.entraid %}{% set it = signin.methods.entraid %}{% set acc = signin_accounts.get('entraid', {}) %}
+{#- Un campo: su etiqueta con las marcas del ajuste (cambiado, ↺, ⓘ, bloqueado) #}
+{% macro field(path, name, label, value='', type='text', cls='', placeholder='', extra='', help='') -%}
+<label class="{{ err_class(path) }}"><span class="label-row">{{ label }} {{ origin(path) }}</span>
+  <input{{ lock(path) }} type="{{ type }}" name="{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(path) }}</label>
+{%- endmacro %}
+{#- Un sí/no, dibujado como interruptor #}
+{% macro switch(path, name, label, on, help='') -%}
+<label class="check"><input{{ lock(path) }} type="checkbox" name="{{ name }}"{% if on %} checked{% endif %}>
+  <span>{{ label }} {{ origin(path) }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span></label>
+{%- endmacro %}
+{% macro names(refs) %}{% for g in refs %}<span class="chip">{{ group_names.get(g|lower) or g }}</span>{% else %}<span class="muted">{{ _("Any user of the tenant") }}</span>{% endfor %}{% endmacro %}
+<div class="stack entra-page">
+  <section class="provider-card provider-entra{% if en.enabled %} is-on{% endif %}{{ err_class('auth.entraid') }}" aria-labelledby="p-entraid">
+    <div class="provider-head">
+      <span class="provider-icon provider-entra-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ auth_method('entraid').icon }}"></use></svg></span>
+      <div class="provider-text">
+        <strong id="p-entraid">Microsoft Entra ID</strong>
+        <span class="muted small">{{ auth_method('entraid').description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get('entraid', 0)) }}</span>
+      </div>
+      <span class="provider-origin">{{ origin('auth.entraid.enabled') }}</span>
+      <label class="switch"><input{{ lock('auth.entraid.enabled') }} type="checkbox" name="entraid_enabled"{% if en.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+    </div>
+    {{ field_error('auth.entraid.enabled') }}
+  </section>
+  <div class="js-tabs" data-tabs-row>
+    <fieldset class="tab-panel">
+      <legend>{{ _("State") }}</legend>
+      <div class="page-split signin-split" id="entra-state">
+        <section class="card stack" aria-labelledby="entra-app-title">
+          <div class="apps-card-head"><h4 class="card-title" id="entra-app-title">{{ _("The application in Entra ID") }}</h4>
+            {% if entra_check_ok is true %}<span class="signin-state is-on">{{ _("works") }}</span>{% elif entra_check_ok is false %}<span class="signin-state is-bad">{{ _("something fails") }}</span>{% endif %}</div>
+          {{ field('auth.entraid.tenant_id', 'entraid_tenant_id', "Tenant ID", en.tenant_id, cls='mono', placeholder='00000000-0000-0000-0000-000000000000') }}
+          {{ field('auth.entraid.client_id', 'entraid_client_id', "Client ID", en.client_id, cls='mono') }}
+          {{ field('auth.entraid.client_secret', 'entraid_client_secret', "Client secret", type='password', extra=' autocomplete="new-password"',
+                   placeholder=_('•••••••• (configured, leave empty to keep it)') if secret_set else _('Not configured')) }}
+          <div class="field"><span class="label-row"><span class="label">Redirect URI</span>
+              <span class="mod-actions">{{ info_tip("Redirect URI", _("Worked out from the public address (Network and HTTPS) or, without it, from the address you used to get here; it is not saved, so it follows the public address if it changes. It must be registered in Entra ID → Authentication → Web (Repair the application adds it).")) }}</span></span>
+            {{ copy_field('entra-redirect-uri', redirect_default, 'Redirect URI') }}</div>
+          {% if entra_check and not entra_check.hidden %}
+          {{ check_summary(entra_check.results, entra_check_ok, 'entra-check-details', 'entra-check-hide-form', 'entra-repair-form', entra_repairable,
+                           _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if entra_repairable and entra_repairable.new_secret else ""),
+                           'entra-recheck' if entra_check_pending else '') }}
+          {% elif not entra_check and (en.tenant_id or en.issuer) %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
+          <div class="state-actions">
+            {% if not en.client_id %}<a class="btn btn-primary" href="{{ url_for('settings.entra_register_page') }}" data-device-setup="entra-register-setup"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
+            {% if en.tenant_id or en.issuer %}<button class="btn" type="submit" form="entra-test-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+            {% if en.client_id %}<button class="btn{% if entra_repairable %} btn-primary{% endif %}" type="submit" form="entra-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect URI, permissions and admin consent). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
+            {% if entra_portal %}<a class="btn" href="{{ entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
+            {% if en.client_id and not is_locked('auth.entraid.client_id') %}<button class="btn" type="submit" form="entra-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+          </div>
+        </section>
+        <section class="card stack{% if secret_days is not none and secret_days <= en.secret_warn_days %} is-warn{% endif %}" aria-labelledby="entra-secret-title">
+          <h4 class="card-title" id="entra-secret-title">{{ _("The secret") }}</h4>
+          {#- Cuándo caduca el secreto: lo guarda StorageWeb, de Entra ID; el ancla, para el buscador y el aviso #}
+          <span class="field-anchor" id="f-auth-entraid-secret_expires"></span>
+          {% if secret_days is not none %}{{ secret_meter(secret_days, en.secret_expires, en.secret_months, en.secret_warn_days) }}
+          {% elif secret_set and en.client_id %}<p class="small muted">{{ _("It is not known when this secret expires: «Repair the application» reads it from Entra ID.") }}</p>
+          {% elif not en.client_id %}<p class="small muted">{{ _("There is no application yet.") }}</p>{% endif %}
+          {% if en.client_id %}<div><button class="btn{% if secret_days is not none and secret_days <= en.secret_warn_days %} btn-primary{% endif %}" type="submit" form="entra-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button></div>{% endif %}
+          {{ field('auth.entraid.secret_warn_days', 'entraid_secret_warn_days', _("Warn before the secret expires (days)"), en.secret_warn_days, type='number', extra=' min="1" max="365"') }}
+          {{ field('auth.entraid.secret_months', 'entraid_secret_months', _("New secrets last (months)"), en.secret_months, type='number', extra=' min="1" max="1200"',
+                   help=_("For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.")) }}
+        </section>
+      </div>
+      <section class="card stack section-gap" aria-labelledby="entra-who-title">
+        <h4 class="card-title" id="entra-who-title">{{ _("Who signs in") }}</h4>
+        <dl class="signin-rows is-wide">
+          <dt>{{ _("Allowed groups / App Roles") }}</dt><dd class="signin-chips">{{ names(en.allowed_groups) }}</dd>
+          <dt>{{ _("New accounts") }}</dt><dd>{{ _("Created on their first sign-in, with the role %(role)s", role=role_label(en.default_role) if en.default_role else role_label(default_role_key)) if en.auto_provision else _("Only those an administrator registered beforehand") }}</dd>
+          <dt>{{ _("Accounts") }}</dt><dd>{{ acc.get('total', 0) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", it.entries) }}{% if it.last %} · {{ _("last: %(who)s, %(time)s ago", who=person(it.last['username'], uid=it.last['user_uid']).name, time=it.last['ts']|ago) }}{% endif %}</dd>
+        </dl>
+      </section>
+      <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }} {{ _("Registering, renewing and repairing ask you to sign in with an administrator account of Microsoft.") }}</p>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Users and roles") }}</legend>
+      <section class="card stack">
+        <div class="form-grid">
+          {{ switch('auth.entraid.auto_provision', 'entraid_auto_provision', _("Create the user automatically on first sign-in"), en.auto_provision,
+                    help="(" ~ _("if disabled, only Entra users registered beforehand by an administrator can sign in") ~ ")") }}
+        </div>
+        {#- Los dos ajustes de grupos (los que pueden entrar y el mapeo a roles). Sin JS, sus campos de siempre; con JS
+            (admin/group-picker.js) estos se ocultan (.gp-raw) y una sola tabla los reparte: una fila por grupo o App
+            Role, con «Puede entrar» y «Rol». Los borradores, Descartar y Restablecer (forms.js) siguen en los campos. #}
+        <div class="group-roles" data-group-roles="group-picker-config" id="entra-gp-fields">
+        <div class="gp-fields">
+        <div class="field-stack{{ err_class('auth.entraid.allowed_groups') }}">
+          <label><span class="label-row">{{ _("Allowed groups / App Roles") }} {{ origin('auth.entraid.allowed_groups') }}</span>
+            <input{{ lock('auth.entraid.allowed_groups') }} type="text" name="entraid_allowed_groups" value="{{ en.allowed_groups | join(', ') }}" class="gp-raw" data-group-allowed placeholder="{{ _('empty = any user of the tenant') }}"></label>
+          {% if en.allowed_groups and group_names %}<small class="muted gp-raw">{% for g in en.allowed_groups %}{{ group_names.get(g|lower) or g }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+          {{ field_error('auth.entraid.allowed_groups') }}
+        </div>
+        <div class="mapping{{ err_class('auth.entraid.role_mappings') }}">
+          <span class="label-row">{{ _("Group / App Role → role mapping") }} {{ origin('auth.entraid.role_mappings') }}</span>
+          <table class="mapping-table gp-raw" id="mapping-table" data-gp-map>
+            <tbody>
+              {% for k, v in en.role_mappings.items() %}
+              <tr><td><input{{ lock('auth.entraid.role_mappings') }} type="text" name="mapping_group" value="{{ k }}" class="mono" autocomplete="off" aria-label="{{ _('Group or App Role') }}"><small class="muted">{{ group_names.get(k|lower, '') }}</small></td>
+                  <td><select{{ lock('auth.entraid.role_mappings') }} name="mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}" {% if v == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}</select></td>
+                  <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <template id="mapping-row-template">
+            <tr><td><input{{ lock('auth.entraid.role_mappings') }} type="text" name="mapping_group" class="mono" autocomplete="off" aria-label="{{ _('Group or App Role') }}"></td>
+                <td><select{{ lock('auth.entraid.role_mappings') }} name="mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>
+                <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+          </template>
+          <small class="muted gp-raw">{{ _("A group's Object ID or an App Role of the application. Empty allowed groups = any user of the tenant.") }}</small>
+          <button type="button" class="btn btn-small btn-ghost gp-raw" id="add-mapping" data-add-row="mapping-table" data-row-template="mapping-row-template"{{ lock('auth.entraid.role_mappings') }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
+          {{ field_error('auth.entraid.role_mappings') }}
+        </div>
+        </div>
+        <script type="application/json" id="group-picker-config">{{ group_picker | tojson }}</script>
+        </div>
+        <label class="entra-default-role{{ err_class('auth.entraid.default_role') }}"><span class="label-row">{{ _("Role of whoever is in no row with a role") }} {{ origin('auth.entraid.default_role') }}</span>
+          <select{{ lock('auth.entraid.default_role') }} name="entraid_default_role">
+            <option value="" {% if not en.default_role %}selected{% endif %}>{{ _("StorageWeb's general one (%(role)s)", role=role_label(default_role())) }}</option>
+            {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if en.default_role == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
+          </select>
+          <small class="muted">{{ _("For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general one is changed in") }}
+            <a href="{{ url_for('roles.index') }}">{{ _("Access → Roles") }}</a>.</small></label>
+        <div class="form-grid">{{ switch('auth.entraid.sync_role_on_login', 'entraid_sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), en.sync_role_on_login) }}</div>
+        <p class="small muted">{{ _("Accounts that can get in without going through Microsoft (open session, API tokens, network drive, VS Code) are checked by the maintenance task") }}
+          <a href="{{ url_for('settings.section', name='maintenance', stask='directory_sync') }}#f-schedule-directory_sync">{{ _("Check the accounts") }}</a>{{ _(": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again when they come back), and their groups and role are refreshed. Needs the User.Read.All application permission.") }}</p>
+      </section>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>VS Code</legend>
+      <section class="card stack">
+        <div class="form-grid">{{ switch('auth.entraid.desktop_sign_in', 'entraid_desktop_sign_in', _("Sign in from VS Code with the Windows account"), en.desktop_sign_in,
+                                         help=_("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.")) }}</div>
+      </section>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Advanced") }}</legend>
+      <section class="card stack">
+        <div class="form-grid">
+          <label><span class="label-row">{{ _("Implementation") }} {{ origin('auth.entraid.provider') }}</span>
+            <select{{ lock('auth.entraid.provider') }} name="entraid_provider">
+              {% for p in providers %}<option value="{{ p }}" {% if en.provider == p %}selected{% endif %}>{{ _("OAuth2 / OIDC (no dependencies)") if p == 'oauth2' else _("MSAL (Microsoft library)") }}</option>{% endfor %}
+            </select></label>
+          {{ field('auth.entraid.button_label', 'entraid_button_label', _("Button text"), en.button_label, placeholder=_('Sign in with Microsoft')) }}
+          {{ switch('auth.entraid.auto_login', 'entraid_auto_login', _("Sign in directly with Microsoft (skip the sign-in page)"), en.auto_login,
+                    help=_("On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still shows the page, for local users and to get in if Microsoft fails.", url=url_for('auth.login', manual=1))) }}
+          {{ switch('auth.entraid.single_logout', 'entraid_single_logout', _("Also sign out of Microsoft when signing out"), en.single_logout) }}
+          {{ field('auth.entraid.username_claim', 'entraid_username_claim', _("User name claim"), en.username_claim) }}
+          {{ field('auth.entraid.timeout_seconds', 'entraid_timeout_seconds', _("Timeout (s)"), en.timeout_seconds, type='number', extra=' min="1" max="120"') }}
+          {{ switch('auth.entraid.strip_domain', 'entraid_strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), en.strip_domain) }}
+        </div>
+        <p class="muted small">{{ _("Only for another OIDC provider or custom endpoints. Empty = Microsoft's for the tenant.") }}</p>
+        <div class="form-grid">
+          {{ field('auth.entraid.scopes', 'entraid_scopes', _("Additional scopes"), en.scopes|join(' ')) }}
+          {{ field('auth.entraid.authorize_url', 'entraid_authorize_url', "Authorize URL", en.authorize_url, type='url') }}
+          {{ field('auth.entraid.token_url', 'entraid_token_url', "Token URL", en.token_url, type='url') }}
+          {{ field('auth.entraid.issuer', 'entraid_issuer', "Issuer", en.issuer) }}
+          {{ field('auth.entraid.logout_url', 'entraid_logout_url', "Logout URL", en.logout_url, type='url') }}
+        </div>
+      </section>
+    </fieldset>
+  </div>
+  {#- El detalle de la última prueba («Ver detalles» del estado); se renueva con él #}
+  <div id="entra-check-dialog">
+  {% if entra_check and not entra_check.hidden %}{{ check_dialog('entra-check-details', entra_check.results, entra_check.at, 'entra-repair-form', entra_repairable) }}{% endif %}
+  </div>
+</div>

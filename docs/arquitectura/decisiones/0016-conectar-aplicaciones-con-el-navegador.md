@@ -5,7 +5,7 @@
 
 ## Contexto
 
-La extensión de VS Code (y en el futuro otros clientes) entra por WebDAV con un **token de API**. Crearlo en *Mi perfil* y pegarlo en el editor funciona, pero es incómodo y no aprovecha el inicio de sesión de la web, que con Entra ID (y `auth.entra.auto_login`) no pide nada en un equipo unido. El cliente no debe ver nunca la contraseña, y la extensión no debe saber nada de Entra ID ni de los demás métodos de inicio de sesión.
+La extensión de VS Code (y en el futuro otros clientes) entra por WebDAV con un **token de API**. Crearlo en *Mi perfil* y pegarlo en el editor funciona, pero es incómodo y no aprovecha el inicio de sesión de la web, que con Entra ID (y `auth.entraid.auto_login`) no pide nada en un equipo unido. El cliente no debe ver nunca la contraseña, y la extensión no debe saber nada de Entra ID ni de los demás métodos de inicio de sesión.
 
 ## Decisión
 

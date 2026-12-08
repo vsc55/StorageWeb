@@ -74,7 +74,7 @@ Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
       persona inicia sesión y vuelve con un token. Apagado, `/connect/vscode` da 404 y se conecta con un token hecho a
       mano.
     - **Entrar con la cuenta del equipo** (solo lectura aquí): sin navegador, con la cuenta de Microsoft de Windows. Se
-      enciende en *Inicio de sesión*, en la tarjeta de su método ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `auth.entra.desktop_sign_in`).
+      enciende en *Inicio de sesión*, en la tarjeta de su método ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `auth.entraid.desktop_sign_in`).
     - **Los equipos conectados:** cada uno con su persona, cómo se conectó (navegador o cuenta del equipo), cuándo se
       usó y cuándo caduca, y **Desconectar** (su token deja de valer y la extensión pide entrar otra vez; auditoría
       `api_token_revoked`).

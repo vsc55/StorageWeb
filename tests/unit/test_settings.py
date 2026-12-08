@@ -15,7 +15,7 @@ def test_defaults_without_file(tmp_path):
     assert cfg["default_locale"] == "es"
     assert cfg["server"]["port"] == 8080
     assert cfg["auth"]["local"]["enabled"] is True
-    assert cfg["auth"]["entra"]["provider"] == "oauth2"
+    assert cfg["auth"]["entraid"]["provider"] == "oauth2"
 
 
 def test_relative_paths_resolved_from_config_dir(tmp_path):
@@ -121,27 +121,27 @@ def test_invalid_json(tmp_path):
 
 def test_entra_requires_credentials(tmp_path):
     with pytest.raises(ConfigError, match="client_secret"):
-        load_config(_cfg(tmp_path, {"auth": {"entra": {"enabled": True, "tenant_id": "t",
+        load_config(_cfg(tmp_path, {"auth": {"entraid": {"enabled": True, "tenant_id": "t",
                                                        "client_id": "c"}}}))
 
 
 def test_entra_oauth2_custom_endpoints_without_tenant(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"auth": {"entra": {
+    cfg = load_config(_cfg(tmp_path, {"auth": {"entraid": {
         "enabled": True, "client_id": "c", "client_secret": "s",
         "authorize_url": "https://idp/auth", "token_url": "https://idp/token", "issuer": "https://idp"}}}))
-    assert cfg["auth"]["entra"]["enabled"]
+    assert cfg["auth"]["entraid"]["enabled"]
 
 
 def test_entra_msal_requires_tenant(tmp_path):
     with pytest.raises(ConfigError, match="tenant_id"):
-        load_config(_cfg(tmp_path, {"auth": {"entra": {
+        load_config(_cfg(tmp_path, {"auth": {"entraid": {
             "enabled": True, "provider": "msal", "client_id": "c", "client_secret": "s",
             "authorize_url": "https://idp/auth", "token_url": "https://idp/token", "issuer": "https://idp"}}}))
 
 
 def test_entra_invalid_provider(tmp_path):
     with pytest.raises(ConfigError, match="provider"):
-        load_config(_cfg(tmp_path, {"auth": {"entra": {"provider": "saml"}}}))
+        load_config(_cfg(tmp_path, {"auth": {"entraid": {"provider": "saml"}}}))
 
 
 def test_secret_key_generated_once(tmp_path):
@@ -160,13 +160,13 @@ def test_secret_key_from_config(tmp_path):
 
 def test_file_wins_over_web_settings(tmp_path):
     """config.json gana sobre los ajustes web campo a campo; lo que no fija lo deciden la web o los predeterminados."""
-    p = _cfg(tmp_path, {"app_name": "Fichero", "auth": {"entra": {"role_mappings": {"G1": "admin"}}}})
+    p = _cfg(tmp_path, {"app_name": "Fichero", "auth": {"entraid": {"role_mappings": {"G1": "admin"}}}})
     cfg = load_config(p, overrides={"app_name": "Web", "storage": {"shares": []}, "default_locale": "es",
-                                    "auth": {"entra": {"role_mappings": {}, "client_id": "web"}},
+                                    "auth": {"entraid": {"role_mappings": {}, "client_id": "web"}},
                                     "server": {"port": 1}})
     assert cfg["app_name"] == "Fichero"
-    assert cfg["auth"]["entra"]["role_mappings"] == {"G1": "admin"}
-    assert cfg["default_locale"] == "es" and cfg["auth"]["entra"]["client_id"] == "web"
+    assert cfg["auth"]["entraid"]["role_mappings"] == {"G1": "admin"}
+    assert cfg["default_locale"] == "es" and cfg["auth"]["entraid"]["client_id"] == "web"
     assert cfg["server"]["port"] == 8080                       # server no es editable desde la web
 
 
@@ -178,15 +178,15 @@ def test_file_wins_over_web_settings(tmp_path):
 ])
 def test_invalid_entra_roles(tmp_path, entra):
     with pytest.raises(ConfigError):
-        load_config(_cfg(tmp_path, {"auth": {"entra": entra}}))
+        load_config(_cfg(tmp_path, {"auth": {"entraid": entra}}))
 
 
 def test_role_mapping_keys_keep_their_case_and_lose_surrounding_spaces(tmp_path):
     """Se guardan como se escribieron (se comparan sin mayúsculas al entrar), sin espacios, tabuladores, espacios duros
     ni caracteres invisibles en los extremos (lo que se cuela al copiar de un portal)."""
     raw = {"  StorageWeb.Admin\t": "admin", "\u200bStorageWeb.User\u00a0 ": "user", "\ufeff11111111-aaaa": "none"}
-    cfg = load_config(_cfg(tmp_path, {"auth": {"entra": {"role_mappings": raw}}}))
-    assert cfg["auth"]["entra"]["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
+    cfg = load_config(_cfg(tmp_path, {"auth": {"entraid": {"role_mappings": raw}}}))
+    assert cfg["auth"]["entraid"]["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",
                                                      "11111111-aaaa": "none"}
 
 
@@ -196,8 +196,8 @@ def test_role_mapping_keys_keep_their_case_and_lose_surrounding_spaces(tmp_path)
 ])
 def test_role_mapping_keys_that_collide_or_are_empty_are_refused(tmp_path, mappings, message):
     with pytest.raises(ConfigError, match=message) as err:
-        load_config(_cfg(tmp_path, {"auth": {"entra": {"role_mappings": mappings}}}))
-    assert err.value.field == "auth.entra.role_mappings"
+        load_config(_cfg(tmp_path, {"auth": {"entraid": {"role_mappings": mappings}}}))
+    assert err.value.field == "auth.entraid.role_mappings"
 
 
 def test_at_least_one_login_method(tmp_path):
@@ -219,19 +219,19 @@ def test_default_user_permissions(tmp_path):
 
 
 def test_mask_secrets(tmp_path):
-    cfg = load_config(_cfg(tmp_path, {"auth": {"entra": {"client_secret": "s3cr3t"}}}))
-    assert mask_secrets(cfg)["auth"]["entra"]["client_secret"] == "********"
-    assert cfg["auth"]["entra"]["client_secret"] == "s3cr3t"
+    cfg = load_config(_cfg(tmp_path, {"auth": {"entraid": {"client_secret": "s3cr3t"}}}))
+    assert mask_secrets(cfg)["auth"]["entraid"]["client_secret"] == "********"
+    assert cfg["auth"]["entraid"]["client_secret"] == "s3cr3t"
 
 
 def test_environment_wins_over_everything(tmp_path):
     p = _cfg(tmp_path, {"app_name": "Fichero", "server": {"port": 9000}})
-    env = {"STORAGEWEB_APP_NAME": "Entorno", "STORAGEWEB_PORT": "7000", "STORAGEWEB_AUTH__ENTRA__SCOPES": "a, b",
+    env = {"STORAGEWEB_APP_NAME": "Entorno", "STORAGEWEB_PORT": "7000", "STORAGEWEB_AUTH__ENTRAID__SCOPES": "a, b",
            "STORAGEWEB_SECURITY__IPBAN_ENABLED": "false", "STORAGEWEB_STORAGE__SHARES": '[{"name": "x", "path": "/x"}]',
            "STORAGEWEB_LANG": "es", "STORAGEWEB_CONFIG": "no-cuenta"}
     cfg = load_config(p, overrides={"app_name": "Web"}, environ=env)
     assert cfg["app_name"] == "Entorno" and cfg["server"]["port"] == 7000
-    assert cfg["auth"]["entra"]["scopes"] == ["a", "b"] and cfg["security"]["ipban_enabled"] is False
+    assert cfg["auth"]["entraid"]["scopes"] == ["a", "b"] and cfg["security"]["ipban_enabled"] is False
     assert [s["name"] for s in cfg["storage"]["shares"]] == ["x"]
 
 
@@ -246,22 +246,22 @@ def test_invalid_environment_values(tmp_path, name, value):
 def test_env_names():
     from storageweb.settings import env_name, setting_paths
 
-    assert env_name("auth.entra.client_id") == "STORAGEWEB_AUTH__ENTRA__CLIENT_ID"
+    assert env_name("auth.entraid.client_id") == "STORAGEWEB_AUTH__ENTRAID__CLIENT_ID"
     assert env_name("app_name") == "STORAGEWEB_APP_NAME"
     paths = setting_paths()
-    assert "storage.shares" in paths and "auth.entra.role_mappings" in paths and "auth.entra" not in paths
+    assert "storage.shares" in paths and "auth.entraid.role_mappings" in paths and "auth.entraid" not in paths
 
 
 def test_diff_and_paths_helpers():
     from storageweb.settings import diff_overrides, drop_path, leaf_paths
 
-    base = {"app_name": "A", "auth": {"entra": {"tenant_id": "t", "role_mappings": {"g": "admin"}}}}
-    new = {"app_name": "A", "auth": {"entra": {"tenant_id": "x", "role_mappings": {}}}}
+    base = {"app_name": "A", "auth": {"entraid": {"tenant_id": "t", "role_mappings": {"g": "admin"}}}}
+    new = {"app_name": "A", "auth": {"entraid": {"tenant_id": "x", "role_mappings": {}}}}
     diff = diff_overrides(base, new)
-    assert diff == {"auth": {"entra": {"tenant_id": "x", "role_mappings": {}}}}
-    assert leaf_paths(diff) == {"auth.entra.tenant_id", "auth.entra.role_mappings"}
-    assert drop_path(diff, "auth.entra.tenant_id") == {"auth": {"entra": {"role_mappings": {}}}}
-    assert drop_path({"auth": {"entra": {"tenant_id": "x"}}}, "auth.entra.tenant_id") == {}
+    assert diff == {"auth": {"entraid": {"tenant_id": "x", "role_mappings": {}}}}
+    assert leaf_paths(diff) == {"auth.entraid.tenant_id", "auth.entraid.role_mappings"}
+    assert drop_path(diff, "auth.entraid.tenant_id") == {"auth": {"entraid": {"role_mappings": {}}}}
+    assert drop_path({"auth": {"entraid": {"tenant_id": "x"}}}, "auth.entraid.tenant_id") == {}
 
 
 def test_runtime_saves_only_differences_from_defaults(tmp_path, db_conn):
@@ -286,17 +286,17 @@ def test_runtime_locks_and_strict_save(tmp_path, db_conn):
     from storageweb.settings import RuntimeSettings, read_config_file, runtime_view
 
     p = _cfg(tmp_path, {"storage": {"shares": []}})
-    rt = RuntimeSettings(*read_config_file(p), env_cfg={"auth": {"entra": {"client_id": "env"}}})
+    rt = RuntimeSettings(*read_config_file(p), env_cfg={"auth": {"entraid": {"client_id": "env"}}})
     # Las carpetas de config.json no bloquean la lista: se bloquea cada una (su «origin»; ver test_entities)
-    assert rt.locked() == {"auth.entra.client_id": "env"}
-    assert rt.lock_of("storage.shares") is None and rt.lock_of("auth.entra.client_id") == "env"
-    assert rt.lock_of("auth.entra.tenant_id") is None
+    assert rt.locked() == {"auth.entraid.client_id": "env"}
+    assert rt.lock_of("storage.shares") is None and rt.lock_of("auth.entraid.client_id") == "env"
+    assert rt.lock_of("auth.entraid.tenant_id") is None
     view = runtime_view(rt.current(db_conn))
-    view["auth"]["entra"]["client_id"] = "otro"
-    with pytest.raises(ConfigError, match="STORAGEWEB_AUTH__ENTRA__CLIENT_ID"):
+    view["auth"]["entraid"]["client_id"] = "otro"
+    with pytest.raises(ConfigError, match="STORAGEWEB_AUTH__ENTRAID__CLIENT_ID"):
         rt.save(db_conn, view, "root", strict=True)
     rt.save(db_conn, view, "root")                     # sin strict, el campo bloqueado se ignora
-    assert rt.current(db_conn)["auth"]["entra"]["client_id"] == "env" and rt.overrides(db_conn) == {}
+    assert rt.current(db_conn)["auth"]["entraid"]["client_id"] == "env" and rt.overrides(db_conn) == {}
 
 
 @pytest.mark.parametrize("key", ["corta", "x" * 31])
@@ -328,10 +328,10 @@ def test_session_durations_are_checked(tmp_path, session, ok):
 def test_strip_domain_needs_a_single_tenant(tmp_path, tenant):
     """Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»."""
     with pytest.raises(ConfigError) as err:
-        load_config(_cfg(tmp_path, {"auth": {"entra": {"tenant_id": tenant, "strip_domain": True}}}))
-    assert err.value.field == "auth.entra.strip_domain"
-    assert load_config(_cfg(tmp_path, {"auth": {"entra": {"tenant_id": "contoso.onmicrosoft.com",
-                                                          "strip_domain": True}}}))["auth"]["entra"]["strip_domain"]
+        load_config(_cfg(tmp_path, {"auth": {"entraid": {"tenant_id": tenant, "strip_domain": True}}}))
+    assert err.value.field == "auth.entraid.strip_domain"
+    assert load_config(_cfg(tmp_path, {"auth": {"entraid": {"tenant_id": "contoso.onmicrosoft.com",
+                                                          "strip_domain": True}}}))["auth"]["entraid"]["strip_domain"]
 
 
 @pytest.mark.parametrize("storage, field", [

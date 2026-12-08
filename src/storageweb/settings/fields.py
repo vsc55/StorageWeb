@@ -75,7 +75,7 @@ FIELDS: dict[str, Field] = {
     "network.public_url": Field(
         doc=("Nombre público (FQDN) por el que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
          " falta (`files.empresa.es/archivos`). Se asume HTTPS; escribe `http://` delante solo para pruebas en "
-         "local. Se usa para las URLs externas: la de vuelta de Entra ID (`/auth/entra/callback`, que nunca se "
+         "local. Se usa para las URLs externas: la de vuelta de Entra ID (`/auth/entraid/callback`, que nunca se "
          "guarda: se calcula siempre de aquí) y la de salida. Vacío = la dirección con la que entra el navegador "
          "(su host y puerto). Se puede cambiar desde la web."),
         label=_l("Name users type in the browser"),
@@ -789,7 +789,7 @@ FIELDS: dict[str, Field] = {
         doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
              "esta web, la persona inicia sesión y vuelve con un token de lectura y escritura). Apagado, la página da "
              "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
-             "(`auth.entra.desktop_sign_in`)."),
+             "(`auth.entraid.desktop_sign_in`)."),
         label=_l("Connect from the browser"),
         page="clients",
         words="conectar aplicación navegador vscode visual studio code connect"),
@@ -839,6 +839,15 @@ FIELDS: dict[str, Field] = {
         label=_l("Sign in with a passkey only, without the password"),
         page="auth",
         words="passkey sin contraseña passwordless entrar login usernameless residente"),
+    "security.login_order": Field(
+        doc=("El **orden de las formas de entrar**: una lista de claves de método (`entra`, `local`, `pam`…). Ordena los "
+             "botones de los proveedores (SSO) en la página de inicio de sesión y las filas de *Seguridad → Inicio de "
+             "sesión → Formas de entrar*, donde se cambia arrastrándolas. Las que no están van detrás, en su orden de "
+             "serie; vacía, todas en el de serie. Puede nombrar un método que aún no existe: ocupa su sitio cuando "
+             "llegue."),
+        label=_l("Order of the ways to sign in"),
+        page="auth",
+        words="orden botones página entrada login proveedores sso arrastrar order buttons"),
     "security.password_check": Field(
         doc=("Al poner una contraseña (crear una cuenta, cambiarla en *Mi perfil* o un administrador a otra persona), "
              "rechazar las **más comunes**: la lista de unas 19 000 que viaja con StorageWeb o, si se ha descargado o "
@@ -1127,7 +1136,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="correo método smtp microsoft 365 office graph exchange online"),
     "notifications.email.graph_auth": Field(
-        doc="Con Microsoft 365, con qué se entra: `app` (una aplicación de Entra ID con el permiso `Mail.Send` de "
+        doc="Con Microsoft 365, con qué se entraid: `app` (una aplicación de Entra ID con el permiso `Mail.Send` de "
             "aplicación y su secreto; envía como el buzón de `notifications.email.sender`) o `user` (alguien inicia "
             "sesión con la cuenta que envía, desde la página; StorageWeb guarda su token cifrado y envía como ella).",
         label=_l("Microsoft 365: sign in with"),
@@ -1135,7 +1144,7 @@ FIELDS: dict[str, Field] = {
         words="microsoft 365 graph aplicación cuenta iniciar sesión delegado mail.send"),
     "notifications.email.graph_secret_warn_days": Field(
         doc="Con Microsoft 365 y `app`: cuántos días antes de que caduque el secreto empieza el aviso del Resumen (y "
-            "la barra del secreto se pone en ámbar), de 1 a 365. Como `auth.entra.secret_warn_days` del inicio de "
+            "la barra del secreto se pone en ámbar), de 1 a 365. Como `auth.entraid.secret_warn_days` del inicio de "
             "sesión.",
         label=_l("Warn before the secret expires (days)"),
         page="notifications",

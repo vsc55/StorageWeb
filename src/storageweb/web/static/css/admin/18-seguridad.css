@@ -250,3 +250,160 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .apps-needs li > .icon { flex: none; }
 .apps-needs li.is-ok > .icon { color: var(--ok-fg); }
 .apps-needs li.is-warn > .icon { color: var(--warn-bar); }
+
+/* --- Seguridad → Inicio de sesión (admin/settings/auth/): Ahora, Formas de entrar, Verificación en dos pasos y las
+   pestañas de usuarios locales y PAM. Cada forma de entrar, un color (is-m1…: su orden en providers), las fallidas
+   en naranja */
+.blk-seg.is-m1, .blk-legend .is-m1 .blk-key, .signin-meter > .is-m1 { background: var(--series-1); }
+.blk-seg.is-m2, .blk-legend .is-m2 .blk-key, .signin-meter > .is-m2 { background: var(--series-2); }
+.blk-seg.is-m3, .blk-legend .is-m3 .blk-key, .signin-meter > .is-m3 { background: var(--series-3); }
+.blk-seg.is-m4, .blk-legend .is-m4 .blk-key, .signin-meter > .is-m4 { background: var(--series-4); }
+.blk-seg.is-failed, .blk-legend .is-failed .blk-key { background: var(--warn-bar); }
+/* El gráfico y «Cómo entra la gente», de la misma altura */
+.signin-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.signin-grid > .card { height: 100%; box-sizing: border-box; }
+/* El gráfico, alto (como el Resumen de la auditoría): las columnas llenan lo que tenga la tarjeta, 180 px como poco;
+   la de la derecha crece con él y deja sitio para más formas de entrar */
+.signin-grid > .blk-chart { display: flex; flex-direction: column; }
+.signin-grid > .blk-chart .mini-chart-bars { flex: 1 1 auto; height: auto; min-height: 180px; }
+@media (max-width: 1000px) { .signin-grid { grid-template-columns: minmax(0, 1fr); } }
+.signin-grid figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Cómo entra la gente: una línea por forma (nombre | barra | cuántas), con raya entre filas */
+/* Una rejilla para toda la lista (cada fila, subgrid): las barras empiezan y acaban en el mismo sitio */
+.signin-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content;
+  column-gap: 12px; }
+.signin-ways > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+  padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.signin-ways > li:first-child { border-top: 0; padding-top: 2px; }
+.signin-ways-num { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
+.signin-ways-note { margin-top: auto; }
+.signin-meter > .is-passkey { background: var(--series-4); }
+.signin-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.signin-meter > span { display: block; height: 100%; width: 0; }
+/* Últimas entradas: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
+   la frase y, debajo, cómo acabó. El color del icono dice qué fue: entrar, passkey, fallo, bloqueo */
+.signin-group { display: flex; flex-direction: column; }
+.signin-day { margin: 4px 0 2px; padding-left: 116px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--muted); }
+.signin-timeline { list-style: none; margin: 0; padding: 0; }
+.signin-timeline > li { position: relative; display: grid; grid-template-columns: 100px 30px minmax(0, 1fr); gap: 12px;
+  align-items: start; padding: 6px 0; }
+.signin-timeline > li:not(:last-child)::after { content: ""; position: absolute; left: 126px; top: 38px; bottom: -6px; width: 2px;
+  background: var(--line); }
+.signin-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.signin-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ok-bg); color: var(--ok-fg); }
+.signin-timeline .is-passkey .signin-dot { background: var(--primary-soft); color: var(--primary-ink); }
+.signin-timeline .is-failed .signin-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.signin-timeline .is-banned .signin-dot { background: var(--err-bg); color: var(--danger); }
+.signin-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
+.signin-what > .muted { font-size: 13px; }
+.signin-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
+.signin-sub .is-ok { color: var(--ok-fg); }
+.signin-sub .is-warn { color: var(--warn-bar); }
+.signin-sub .is-bad { color: var(--danger); }
+.signin-latest { list-style: none; margin: 0; padding: 0; }
+.signin-latest > li { display: grid; grid-template-columns: 110px minmax(120px, 200px) minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.signin-latest > li:first-child { border-top: 0; }
+.signin-result, .signin-state { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
+  font-weight: 600; white-space: nowrap; }
+.signin-result.is-ok, .signin-state.is-on, .signin-state.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.signin-result.is-bad, .signin-state.is-bad { background: var(--err-bg); color: var(--danger); }
+.signin-state.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.signin-state.is-off { background: var(--bg-hover); color: var(--muted); }
+/* Formas de entrar (auth/_ways.html): una fila por método con las mismas columnas, en grupos (proveedores, contraseña)
+   con su nombre en una fila; los que llegarán y los que no funcionan aquí, atenuados */
+.signin-methods-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+.signin-methods-head .card-title { margin: 0; }
+/* El nombre se lleva lo que sobra (y se corta con «…»); las demás columnas, lo que miden. En pantallas no muy anchas
+   (el menú de zona y las pestañas le quitan sitio), «Última» se va: ya está en Ahora. Con una consulta de ancho de
+   pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 20-notificaciones.css) */
+.signin-methods-box { width: 100%; overflow-x: auto; }
+.signin-methods { width: 100%; border-collapse: collapse; font-size: 13px; }
+.signin-methods th, .signin-methods td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap; }
+.signin-methods thead th { padding-top: 0; font-size: 12px; font-weight: 500; color: var(--muted); border-bottom-color: var(--line); }
+.signin-methods .num { text-align: right; font-variant-numeric: tabular-nums; }
+.signin-methods :is(th, td):first-child { padding-left: 0; }
+.signin-methods .signin-methods-group > th { padding: 16px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--muted); border-bottom: 0; }
+.signin-methods tbody:first-of-type .signin-methods-group > th { padding-top: 8px; }
+.signin-methods-name { width: 100%; max-width: 0; }
+.signin-methods-name { display: table-cell; }
+.signin-methods-name > .provider-icon { float: left; margin-right: 10px; }
+.signin-methods-text { display: block; overflow: hidden; }
+.signin-methods-text > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.signin-methods-last { color: var(--muted); }
+.signin-methods .actions { text-align: right; padding-right: 0; }
+@media (max-width: 1500px) { .signin-methods .signin-methods-last { display: none; } }
+.signin-methods tr.is-idle > td:not(.actions) { opacity: .55; }
+/* El orden: el asa de cada fila (se arrastra por ella; con el foco, Alt+↑/↓) y la raya de dónde caerá */
+.signin-methods .signin-methods-grip { width: 1%; padding-right: 2px; }
+.signin-methods button.browse-grip { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0;
+  border-radius: 5px; background: none; color: var(--muted); cursor: grab; }
+.signin-methods button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
+.signin-methods button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.signin-methods tr.is-dragging { opacity: .45; }
+.signin-methods tr.is-drop-before > td { box-shadow: inset 0 2px 0 var(--primary); }
+.signin-methods tr.is-drop-after > td { box-shadow: inset 0 -2px 0 var(--primary); }
+.signin-methods-order { display: inline-flex; align-items: center; gap: 6px; position: relative; }
+/* El interruptor de cada fila, dibujado como los de los ajustes (06-ajustes.css, label.check [data-switch]) */
+.signin-methods .switch input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
+  cursor: pointer; transition: background-color .15s; background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
+.signin-methods .switch input:checked { background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
+.signin-methods .switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.signin-methods .switch input:disabled { cursor: not-allowed; opacity: .5; }
+/* Probar una cuenta (auth/_test.html): el formulario a la izquierda; el resultado a la derecha (verde si entraría, rojo
+   si no, ámbar si solo entra con su proveedor), con lo que haría y cómo lo decidió; los de antes, debajo */
+.signin-test { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1400px) { .signin-test { grid-template-columns: minmax(0, 1fr); } }
+.signin-test select { width: 100%; }
+.signin-test-note { border-top: 1px dashed var(--line); padding-top: 10px; margin: 0; }
+.signin-test-results { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.signin-test-before { display: flex; flex-direction: column; gap: 10px; }
+.signin-test-result { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line);
+  font-size: 13px; }
+.signin-test-result.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 35%, transparent); }
+.signin-test-result.is-bad { background: var(--err-bg); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.signin-test-result.is-warn { background: color-mix(in srgb, var(--warn-bar) 12%, transparent); border-color: color-mix(in srgb, var(--warn-bar) 40%, transparent); }
+.signin-test-result h4 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.signin-test-result.is-ok h4 > .icon { color: var(--ok-fg); }
+.signin-test-result.is-bad h4 > .icon { color: var(--danger); }
+.signin-test-result.is-warn h4 > .icon { color: var(--warn-bar); }
+.signin-test-result p { margin: 0; }
+.signin-test-result .is-warn { color: var(--warn-bar); }
+.signin-test-kv { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 12.5px; }
+.signin-test-kv dt { color: var(--muted); }
+.signin-test-kv dd { margin: 0; }
+.signin-test-steps summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.signin-test-steps ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.signin-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 170px) minmax(0, 1fr); gap: 8px; align-items: start; }
+.signin-test-steps li.is-ok > .icon { color: var(--ok-fg); }
+.signin-test-steps li.is-bad > .icon { color: var(--danger); }
+.signin-test-steps li.is-skip { color: var(--muted); }
+/* La página de entrada, en una franja: lo que se ve, en fila */
+.signin-preview-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+.signin-preview-card > .stack { flex: 1 1 260px; gap: 4px; }
+.signin-preview-card .card-title { margin: 0; }
+.signin-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.signin-preview .btn { gap: 6px; }
+.signin-preview-field { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; }
+.signin-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+/* Dos tarjetas de ajustes en una fila, a la misma altura (PAM: Configuración y Las cuentas nuevas y el rol) */
+.signin-split.signin-pair { align-items: stretch; }
+.signin-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 0; font-size: 13px; }
+.signin-rows dt { color: var(--muted); }
+.signin-rows dd { margin: 0; text-align: right; }
+/* Valores largos (direcciones, identificadores): el nombre en su columna y el valor, a la izquierda y partido si no cabe */
+.signin-rows.is-wide { grid-template-columns: auto minmax(0, 1fr); }   /* el título, lo que mida el más largo (en cualquier idioma); solo se parte si no cabe */
+.signin-rows.is-wide dd { text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.signin-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.signin-rows:not(.is-wide) .signin-chips { justify-content: flex-end; }
+.entra-page .signin-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.entra-page .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.entra-page .state-actions > .btn { width: auto; }
+.entra-page .card.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
+.info-note.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--line)); background: var(--ok-bg); color: var(--ok-fg); }
+

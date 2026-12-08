@@ -21,7 +21,7 @@ def test_defaults_keep_the_old_values():
     assert (st["search_max_results"], st["search_seconds"], st["search_max_folders"]) == (200, 8, 20000)
     assert st["upload_stale_hours"] == 24 and st["quota_warn_percent"] == 90
     assert sec["password_min_length"] == 10 and sec["api_token_unused_days"] == 90
-    assert DEFAULTS["auth"]["entra"]["secret_months"] == 24 and DEFAULTS["auth"]["entra"]["secret_warn_days"] == 30
+    assert DEFAULTS["auth"]["entraid"]["secret_months"] == 24 and DEFAULTS["auth"]["entraid"]["secret_warn_days"] == 30
 
 
 @pytest.mark.parametrize("overrides, field", [
@@ -32,9 +32,9 @@ def test_defaults_keep_the_old_values():
     ({"storage": {"search_max_results": "muchos"}}, "storage.search_max_results"),
     ({"storage": {"upload_stale_hours": 721}}, "storage.upload_stale_hours"),
     ({"security": {"api_token_unused_days": -1}}, "security.api_token_unused_days"),
-    ({"auth": {"entra": {"secret_months": 1201}}}, "auth.entra.secret_months"),     # más de 24 sí (por la API)
+    ({"auth": {"entraid": {"secret_months": 1201}}}, "auth.entraid.secret_months"),     # más de 24 sí (por la API)
     ({"notifications": {"email": {"graph_secret_months": 1201}}}, "notifications.email.graph_secret_months"),
-    ({"auth": {"entra": {"secret_warn_days": 0}}}, "auth.entra.secret_warn_days"),
+    ({"auth": {"entraid": {"secret_warn_days": 0}}}, "auth.entraid.secret_warn_days"),
 ])
 def test_out_of_range_is_refused(write_config, overrides, field):
     from storageweb.settings import load_config
@@ -77,7 +77,7 @@ def test_entra_secret_lifetime_and_warning(monkeypatch):
     assert 178 <= days <= 180                                                  # 6 meses, no 24
     soon = (datetime.now(timezone.utc) + timedelta(days=45)).isoformat(timespec="seconds")
     method = EntraMethod()
-    section = {**DEFAULTS["auth"]["entra"], "client_id": "c1", "secret_expires": soon}
+    section = {**DEFAULTS["auth"]["entraid"], "client_id": "c1", "secret_expires": soon}
     assert method.notices({**section, "secret_warn_days": 30}) == []
     assert [n.key for n in method.notices({**section, "secret_warn_days": 60})] == ["secret_expiring"]
 
@@ -164,5 +164,5 @@ def test_settings_pages_save_them(app, admin):
     assert stored["storage"]["search_max_results"] == 500 and stored["storage"]["quota_warn_percent"] == 80
     assert stored["security"]["api_token_unused_days"] == 0
     page = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert 'name="password_min_length"' not in page and 'name="entra_secret_months"' in page
+    assert 'name="password_min_length"' not in page and 'name="entraid_secret_months"' in page
     assert 'name="password_min_length"' in client.get("/admin/settings/passwords").get_data(as_text=True)

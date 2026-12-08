@@ -15,7 +15,7 @@ Cambiar una carpeta reescribía la lista entera; no se sabía quién cambió cu�
 
 ## Decisión
 
-Tablas propias: `shares` + `share_access` (quién entra: todos, un usuario o un grupo, con lectura o escritura, una fila por acceso), `locations` + `location_options` (las opciones dependen del tipo: una fila por opción, los secretos cifrados) y la columna `groups.home_quota_mb`. Carpetas y ubicaciones son por perfil, como los ajustes; la cuota es del grupo, que es común a todos.
+Tablas propias: `shares` + `share_access` (quién entraid: todos, un usuario o un grupo, con lectura o escritura, una fila por acceso), `locations` + `location_options` (las opciones dependen del tipo: una fila por opción, los secretos cifrados) y la columna `groups.home_quota_mb`. Carpetas y ubicaciones son por perfil, como los ajustes; la cuota es del grupo, que es común a todos.
 
 - **config.json y el entorno siguen valiendo, de solo lectura:** sus carpetas y ubicaciones se ven junto a las de la web, marcadas con su origen (`origin` = `file`/`env`), y no se pueden cambiar ni borrar desde la web; las de la web (`origin` = `web`) sí. Si un nombre está en los dos sitios, manda `config.json`. Lo mismo con la cuota de cada grupo.
 - **Validación conjunta:** una carpeta de la web puede usar una ubicación de `config.json` y al revés; se validan juntas, como antes.

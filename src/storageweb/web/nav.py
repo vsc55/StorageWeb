@@ -181,7 +181,7 @@ HELP = {
     "security_status": "administracion/seguridad/estado.md",
     "vulnerabilities": "administracion/seguridad/vulnerabilidades.md",
     "integrity": "administracion/seguridad/integridad.md",
-    "auth": "administracion/seguridad/verificacion.md",
+    "auth": "administracion/seguridad/inicio-sesion.md",
     "passwords": "administracion/seguridad/contrasenas.md",
     "security": "administracion/seguridad/intentos.md",
     "clients": "administracion/seguridad/aplicaciones.md",
@@ -238,7 +238,7 @@ SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": 
 
 
 def page_for_path(path: str) -> str:
-    """Clave de la página que edita un campo (``auth.entra.client_id`` → ``auth``)."""
+    """Clave de la página que edita un campo (``auth.entraid.client_id`` → ``auth``)."""
     return fields.page_of(path)
 
 

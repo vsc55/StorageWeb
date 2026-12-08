@@ -17,7 +17,7 @@ def test_profile_post_ignores_privileged_fields(world):
     before = _row(w.app, "ana")
     resp = w.ana.post("/profile", data={
         "_csrf": w.ana_csrf, "display_name": "Ana", "email": "ana@example.org", "locale": "es", "theme": "dark",
-        "role": "admin", "source": "entra", "quota_mb": "999999", "home_path": "C:\\", "groups": "admins,equipo",
+        "role": "admin", "source": "entraid", "quota_mb": "999999", "home_path": "C:\\", "groups": "admins,equipo",
         "enabled": "1", "password_hash": "x", "uid": "x", "username": "root", "external_groups": "admins",
         "home_widgets": "[]", "disabled_reason": "", "external_id": "x"})
     assert resp.status_code == 302

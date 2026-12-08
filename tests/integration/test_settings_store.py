@@ -8,10 +8,10 @@ from tests.helpers import add_user, get_csrf, login
 
 
 def test_flatten_keeps_lists_and_leaf_dicts_whole():
-    doc = {"app_name": "X", "auth": {"entra": {"tenant_id": "t", "role_mappings": {"g1": "admin"}}},
+    doc = {"app_name": "X", "auth": {"entraid": {"tenant_id": "t", "role_mappings": {"g1": "admin"}}},
            "storage": {"shares": [{"name": "a"}], "group_quotas": {}}, "network": {}}
     flat = store.flatten(doc)
-    assert flat == {"app_name": "X", "auth.entra.tenant_id": "t", "auth.entra.role_mappings": {"g1": "admin"},
+    assert flat == {"app_name": "X", "auth.entraid.tenant_id": "t", "auth.entraid.role_mappings": {"g1": "admin"},
                     "storage.shares": [{"name": "a"}], "storage.group_quotas": {}}
     assert store.unflatten(flat) == {k: v for k, v in doc.items() if k != "network"}
 

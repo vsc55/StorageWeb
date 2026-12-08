@@ -180,3 +180,10 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .segmented.is-radio .segment:has(input:checked) { background: var(--bg); color: var(--fg); font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 .segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* ⓘ de algo que no es un ajuste (macro info_tip de admin/settings/_macros.html): el botón como el de los ajustes y un
+   globo con la explicación */
+.info-tip { display: inline-flex; }
+.info-tip > summary { list-style: none; }
+.info-tip-body { width: min(360px, calc(100vw - 32px)); padding: 12px 14px; gap: 6px; font-size: 13px; font-weight: 400;
+  color: var(--fg); text-transform: none; letter-spacing: 0; white-space: normal; }
+.info-tip-body p { margin: 0; color: var(--muted); line-height: 1.5; }

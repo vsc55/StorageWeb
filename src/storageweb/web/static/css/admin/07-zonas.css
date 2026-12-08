@@ -60,7 +60,7 @@
   .is-folded .zone-marks { position: static; }
 }
 
-/* el campo al que lleva el buscador (#f-auth-entra-client_id) */
+/* el campo al que lleva el buscador (#f-auth-entraid-client_id) */
 .field-anchor { scroll-margin-top: 80px; }
 label:has(.field-anchor:target), .check:has(.field-anchor:target) {
   outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }

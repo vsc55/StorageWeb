@@ -26,6 +26,16 @@
 .js-tabs.tabs-side > .tabs .tab[data-label]::after { content: attr(data-label); display: block; height: 0;
   overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
 .js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
+/* Pestañas agrupadas (data-tab-group, forms.js): el nombre del grupo, pequeño y en mayúsculas, a la altura de las
+   pestañas; las de un nivel más (data-tab-sub: cada forma de entrar, debajo de «Todas»), con sangría. En fila
+   (pantallas estrechas) el nombre ocupa su propia línea y no hay sangría */
+.js-tabs > .tabs > .tabs-group { padding: 14px 14px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--muted); }
+.js-tabs.tabs-side > .tabs .tab.is-sub { padding-left: 30px; }
+/* Una raya antes de una pestaña que no es de lo de encima (data-tab-separate) y, en las laterales, su icono delante
+   (data-tab-icon) */
+.js-tabs > .tabs > .tabs-sep { height: 1px; margin: 10px 8px; background: var(--line); }
+.js-tabs.tabs-side > .tabs .tab.has-icon > .icon { width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; }
 /* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
 .tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
   padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
@@ -49,6 +59,9 @@
 @media (max-width: 760px) {
   .js-tabs.tabs-side { grid-template-columns: minmax(0, 1fr); }
   .js-tabs.tabs-side > .tabs { flex-direction: row; flex-wrap: wrap; position: static; }
+  .js-tabs.tabs-side > .tabs > .tabs-group { flex-basis: 100%; padding: 8px 4px 0; }
+  .js-tabs.tabs-side > .tabs .tab.is-sub { padding-left: 14px; }
+  .js-tabs.tabs-side > .tabs > .tabs-sep { flex-basis: 100%; margin: 4px 0; }
   .tabs .tab .tab-note { display: none; }       /* arriba, en fila: solo el nombre y el punto */
   .js-tabs.tabs-side > .tab-panel, .js-tabs.tabs-side > .save-bar,
   .js-tabs.tabs-side:has(> .tabs-head) > .tab-panel, .js-tabs.tabs-side:has(> .tabs-head) > .save-bar,

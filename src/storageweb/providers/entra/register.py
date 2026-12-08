@@ -49,7 +49,7 @@ SIGN_IN_SCOPES = {
     "User.Read": "e1fe6dd8-ba31-4d61-89e7-88639da4683d",
 }
 # Los App Roles de la aplicación: (valor, nombre en Entra, rol de StorageWeb). Asignando uno a una persona (o a un
-# grupo) en la aplicación empresarial se decide su rol al entrar (auth.entra.role_mappings)
+# grupo) en la aplicación empresarial se decide su rol al entrar (auth.entraid.role_mappings)
 APP_ROLES = ((ADMIN_ROLE, "StorageWeb Admin", "admin"), (USER_ROLE, "StorageWeb User", "user"),
              (NONE_ROLE, "StorageWeb No permissions", "none"))
 ROLE_MAPPINGS = APP_ROLE_MAPPINGS      # como se llaman en Entra (se compara sin mayúsculas)
@@ -90,7 +90,7 @@ VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"
 
 
 def expose_desktop_api(access_token: str, app: dict) -> list[str]:
-    """Que VS Code pueda pedir con la cuenta de Windows un token para StorageWeb (``auth.entra.desktop_sign_in``):
+    """Que VS Code pueda pedir con la cuenta de Windows un token para StorageWeb (``auth.entraid.desktop_sign_in``):
     la aplicación expone la API ``api://<client_id>`` con el permiso ``access_as_user`` (tokens v2) y da por
     autorizada a la aplicación de VS Code, así nadie tiene que consentir nada. No toca lo que ya esté. Devuelve lo
     que ha cambiado."""
@@ -135,7 +135,7 @@ def _optional_claims(current: dict | None, groups: bool = False) -> dict | None:
         return None
     id_token += [{"name": name, "essential": False} for name in missing]
     return claims
-SECRET_MONTHS = 24       # sin auth.entra.secret_months (el de serie)
+SECRET_MONTHS = 24       # sin auth.entraid.secret_months (el de serie)
 TIMEOUT = 20
 
 
@@ -264,7 +264,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
 
 
 def _secret_end(months: int) -> datetime:
-    """Cuándo caduca un secreto nuevo (``auth.entra.secret_months``; las directivas del tenant pueden pedir menos)."""
+    """Cuándo caduca un secreto nuevo (``auth.entraid.secret_months``; las directivas del tenant pueden pedir menos)."""
     return (datetime.now(timezone.utc) + timedelta(days=30 * int(months or SECRET_MONTHS))).replace(microsecond=0)
 
 
@@ -385,7 +385,7 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
     _note(steps, _("Application created in Entra ID"))
     secret = _add_secret(access_token, object_id, name, secret_months)
     _note(steps, _("Client secret created"))
-    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: auth.entra.desktop_sign_in)
+    try:   # la API para entrar desde VS Code con la cuenta de Windows (se activa aparte: auth.entraid.desktop_sign_in)
         expose_desktop_api(access_token, {"id": object_id, "appId": client_id})
         _note(steps, _("Sign in from VS Code with the Windows account"))
     except RegisterError as exc:

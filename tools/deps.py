@@ -79,7 +79,7 @@ PURPOSE = {
                      "tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256).", ""),
     "tzdata": ("La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una "
                "hora: Windows y las imágenes *slim* no la traen.", ""),
-    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entra.provider = msal`). "
+    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entraid.provider = msal`). "
              "La implementación de serie (OAuth2) no la necesita.", ""),
     "python-pam": ("Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS.",
                    "El método *Sistema (PAM)* sale como no disponible."),

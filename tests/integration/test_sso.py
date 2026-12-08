@@ -25,7 +25,7 @@ def test_authorize_request(entra_app, token_endpoint):
     assert url.netloc == "login.microsoftonline.com"
     assert url.path == f"/{TENANT}/oauth2/v2.0/authorize"
     assert q["client_id"] == CLIENT_ID and q["response_type"] == "code"
-    assert q["redirect_uri"] == "https://files.ejemplo.com/auth/entra/callback"
+    assert q["redirect_uri"] == "https://files.ejemplo.com/auth/entraid/callback"
     assert q["code_challenge_method"] == "S256"
     assert set(q["scope"].split()) >= {"openid", "profile", "email", "User.Read"}
     assert q["state"] and q["nonce"] and q["state"] != q["nonce"]
@@ -51,7 +51,19 @@ def test_full_login_provisions_user(entra_app, token_endpoint, tmp_path):
     assert (tmp_path / "data" / "homes" / "juan@contoso.com").is_dir()
     with app.app_context():
         user = users.get_by_username(get_db(), "juan@contoso.com")
-        assert user["source"] == "entra" and user["external_id"] == "oid-juan"
+        assert user["source"] == "entraid" and user["external_id"] == "oid-juan"
+
+
+@pytest.mark.parametrize("amr, detail", [(["pwd", "mfa"], "entraid+mfa"), (["pwd"], "entraid+no-mfa"), (None, "entraid")])
+def test_login_records_two_step_from_amr(entra_app, token_endpoint, amr, detail):
+    """El claim «amr» dice si Microsoft pidió el segundo paso: queda en el detalle de ``login``; sin él, nada."""
+    app = entra_app()
+    client = app.test_client()
+    extra = {"amr": amr} if amr is not None else {}
+    assert sso_login(client, token_endpoint, **extra).status_code == 302
+    with app.app_context():
+        row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'login' ORDER BY id DESC").fetchone()
+    assert row["detail"] == detail
 
 
 def test_second_login_reuses_user_by_oid(entra_app, token_endpoint):
@@ -108,7 +120,7 @@ def test_callback_without_flow(entra_app, token_endpoint):
 def test_provider_error_param(entra_app, token_endpoint):
     client = entra_app().test_client()
     _, q = start_login(client, token_endpoint)
-    resp = client.get(f"/auth/entra/callback?state={q['state']}&error=access_denied")
+    resp = client.get(f"/auth/entraid/callback?state={q['state']}&error=access_denied")
     assert "/login" in resp.location
     assert token_endpoint.calls == []
 
@@ -121,7 +133,7 @@ def test_token_endpoint_error(entra_app, token_endpoint):
 
 def test_network_error(entra_app, monkeypatch):
     client = entra_app(token_url="http://127.0.0.1:9/token", timeout_seconds=1).test_client()
-    resp = client.get("/auth/entra/login")
+    resp = client.get("/auth/entraid/login")
     state = parse_qs(urlparse(resp.location).query)["state"][0]
     resp = finish_login(client, state)
     assert "/login" in resp.location
@@ -150,7 +162,7 @@ def test_allowed_groups_and_roles(entra_app, token_endpoint):
 
 def test_group_based_share(make_app, token_endpoint, tmp_path):
     (tmp_path / "fin").mkdir()
-    app = make_app({"auth": {"entra": entra_cfg()}, "storage": {"shares": [
+    app = make_app({"auth": {"entraid": entra_cfg()}, "storage": {"shares": [
         {"name": "finanzas", "path": str(tmp_path / "fin"), "users": [], "groups": ["grp-fin"]}]}})
     client = app.test_client()
     sso_login(client, token_endpoint, groups=["GRP-FIN"])
@@ -172,7 +184,7 @@ def test_no_takeover_of_local_account(entra_app, token_endpoint):
 
 def test_disabled_entra_user(entra_app, token_endpoint):
     app = entra_app()
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-juan")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-juan")
     with app.app_context():
         conn = get_db()
         conn.execute("UPDATE users SET enabled = 0")
@@ -189,15 +201,15 @@ def test_single_logout(entra_app, token_endpoint):
 
 
 def test_entra_disabled_routes(client):
-    assert "/login" in client.get("/auth/entra/login").location
-    assert "/login" in client.get("/auth/entra/callback").location
+    assert "/login" in client.get("/auth/entraid/login").location
+    assert "/login" in client.get("/auth/entraid/callback").location
 
 
 # --------------------------------------------------------------------------- endpoints propios
 
 
 def test_custom_endpoints_generic_oidc(make_app, token_endpoint):
-    app = make_app({"auth": {"entra": {
+    app = make_app({"auth": {"entraid": {
         "enabled": True, "client_id": CLIENT_ID, "client_secret": "s",
         "authorize_url": "https://idp.local/authorize", "token_url": "https://idp.local/token",
         "issuer": "https://idp.local"}}})
@@ -210,7 +222,7 @@ def test_custom_endpoints_generic_oidc(make_app, token_endpoint):
 
 
 def test_multitenant_issuer_uses_tid(make_app, token_endpoint):
-    app = make_app({"auth": {"entra": entra_cfg(tenant_id="organizations")}})
+    app = make_app({"auth": {"entraid": entra_cfg(tenant_id="organizations")}})
     client = app.test_client()
     assert sso_login(client, token_endpoint, tid="t-9", iss="https://login.microsoftonline.com/t-9/v2.0").location == "/"
 
@@ -237,11 +249,11 @@ def test_msal_provider(entra_app, monkeypatch):
     fake.claims = {"tid": TENANT, "oid": "o-msal", "preferred_username": "m@contoso.com"}
     monkeypatch.setattr(msal, "_msal_app", lambda ecfg: fake)
     client = entra_app(provider="msal", scopes=["openid", "User.Read"]).test_client()
-    resp = client.get("/auth/entra/login")
+    resp = client.get("/auth/entraid/login")
     assert resp.location.startswith("https://login.microsoftonline.com/")
-    assert client.get("/auth/entra/callback?code=x&state=zzz").location.endswith("/login?manual=1")
-    client.get("/auth/entra/login")
-    assert client.get("/auth/entra/callback?code=x&state=abc").location == "/"
+    assert client.get("/auth/entraid/callback?code=x&state=zzz").location.endswith("/login?manual=1")
+    client.get("/auth/entraid/login")
+    assert client.get("/auth/entraid/callback?code=x&state=abc").location == "/"
 
 
 def test_msal_unreachable(entra_app, monkeypatch):
@@ -249,7 +261,7 @@ def test_msal_unreachable(entra_app, monkeypatch):
         raise ConnectionError("sin internet")
     monkeypatch.setattr(msal, "_msal_app", boom)
     client = entra_app(provider="msal").test_client()
-    resp = client.get("/auth/entra/login")
+    resp = client.get("/auth/entraid/login")
     assert "/login" in resp.location
 
 
@@ -260,7 +272,7 @@ def test_auto_login(entra_app, token_endpoint):
     client = app.test_client()
     # /login (y cualquier página protegida) van directamente a Microsoft, conservando «next»
     resp = client.get("/login?next=/f/home/")
-    assert resp.status_code == 302 and resp.location.startswith("/auth/entra/login") and "next=/f/home/" in resp.location
+    assert resp.status_code == 302 and resp.location.startswith("/auth/entraid/login") and "next=/f/home/" in resp.location
     assert client.get("/f/home/").location.startswith("/login")
     # ?manual=1 muestra la página (usuarios locales, rescate)
     page = client.get("/login?manual=1").get_data(as_text=True)
@@ -273,7 +285,7 @@ def test_auto_login(entra_app, token_endpoint):
     assert resp.location.endswith("/login?manual=1")
     # Un error del proveedor tampoco entra en bucle
     _url, q = start_login(client, token_endpoint)
-    resp = client.get(f"/auth/entra/callback?state={q['state']}&error=access_denied")
+    resp = client.get(f"/auth/entraid/callback?state={q['state']}&error=access_denied")
     assert "manual=1" in resp.location
     # Con la opción desactivada, /login muestra la página
     assert entra_app().test_client().get("/login").status_code == 200
@@ -283,7 +295,7 @@ def test_auto_login_setting_in_the_admin(entra_app):
     from tests.helpers import login
     app = entra_app()
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    assert 'name="entra_auto_login"' in client.get("/admin/settings/auth").get_data(as_text=True)
+    assert 'name="entraid_auto_login"' in client.get("/admin/settings/auth").get_data(as_text=True)
 
 
 def test_login_records_granted_scopes(entra_app, token_endpoint):
@@ -295,13 +307,13 @@ def test_login_records_granted_scopes(entra_app, token_endpoint):
     app = entra_app()
     client = app.test_client()
     with app.app_context():
-        assert accounts.last_signin_scopes(get_db(), "entra") is None
+        assert accounts.last_signin_scopes(get_db(), "entraid") is None
     _, q = start_login(client, token_endpoint)
     token_endpoint.response = {"id_token": make_jwt(base_claims(token_endpoint.nonce)), "access_token": "at",
                                "scope": "openid profile email https://graph.microsoft.com/User.Read"}
     assert finish_login(client, q["state"]).status_code == 302
     with app.app_context():
-        last = accounts.last_signin_scopes(get_db(), "entra")
+        last = accounts.last_signin_scopes(get_db(), "entraid")
     assert last["scopes"] == ["User.Read", "email", "openid", "profile"] and last["at"]
 
 
@@ -313,7 +325,7 @@ def test_entra_name_and_email_come_from_entra(entra_app, token_endpoint):
     sso_login(client, token_endpoint, email="juan@contoso.com")
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
     with app.app_context():
-        juan = users.get_by_external(get_db(), "entra", "oid-juan")
+        juan = users.get_by_external(get_db(), "entraid", "oid-juan")
     token = get_csrf(admin, f"/admin/users/{U(juan['id'])}")
     html = admin.get(f"/admin/users/{U(juan['id'])}").get_data(as_text=True)
     assert 'name="display_name" value="Juan Pérez" maxlength="200" readonly' in html

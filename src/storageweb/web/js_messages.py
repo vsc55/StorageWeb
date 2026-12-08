@@ -29,6 +29,12 @@ JS_MESSAGES = [
     N_("App Roles of the application"),
     N_("Can sign in"),
     N_("Directory groups"),
+    # La tabla de grupos y roles en modo «por nombre» (PAM: admin/group-picker.js); sus textos propios llegan de la página
+    N_("Group"),
+    N_("Not on this server"),
+    N_("A group that is not on this server (yet)"),
+    N_("1 account"),
+    N_("%(num)s accounts"),
     N_("Group"),
     N_("Group or App Role"),
     N_("Microsoft 365"),
@@ -345,6 +351,7 @@ JS_MESSAGES = [
     N_("One less"),
     N_("One more"),
     N_("%(value)s is not an IP address or network"),
+    N_("%(value)s is not a group name"),
     N_("%(value)s is not an https:// address"),
     N_("Copy the address"),
     # admin/blocking.js: la escalera de Seguridad → Bloqueos → Reglas

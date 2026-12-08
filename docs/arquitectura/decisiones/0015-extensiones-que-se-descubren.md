@@ -45,4 +45,4 @@ Además:
 
 - Añadir un método de inicio de sesión, un tipo de almacenamiento, un aviso, una tarea, un comando o un resultado del buscador no toca código general ([Extender StorageWeb](../../desarrollo/extender.md)). Los tests `test_auth_methods.py`, `test_location_types.py` y `test_extensions.py` lo comprueban con extensiones definidas en el propio test.
 - Importar `storageweb` carga `core` y `providers` (sin Flask). Es lo que ya hacían la aplicación y la CLI.
-- Las rutas `auth.entra_login` y `auth.entra_callback` pasan a ser `auth.sso_login` y `auth.sso_callback` con `method="entra"`; las direcciones no cambian.
+- Las rutas `auth.entra_login` y `auth.entra_callback` pasan a ser `auth.sso_login` y `auth.sso_callback` con `method="entraid"`; las direcciones no cambian.

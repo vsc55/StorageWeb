@@ -34,7 +34,7 @@ def graph(monkeypatch):
 def test_register_full(graph):
     calls, _answers = graph
     result = er.register_app(make_jwt(tid="tenant-1", oid="admin-oid"), name="Archivos",
-                             redirect_uri="https://files.example.com/auth/entra/callback",
+                             redirect_uri="https://files.example.com/auth/entraid/callback",
                              group_claims=True, require_assignment=True)
     assert result["tenant_id"] == "tenant-1" and result["client_id"] == "client-1"
     assert result["signin_consent"] == ["openid", "profile", "email", "User.Read"]
@@ -42,7 +42,7 @@ def test_register_full(graph):
 
     app = calls[0][2]
     assert calls[0][:2] == ("POST", "/applications")
-    assert app["web"]["redirectUris"] == ["https://files.example.com/auth/entra/callback"]
+    assert app["web"]["redirectUris"] == ["https://files.example.com/auth/entraid/callback"]
     assert app["signInAudience"] == "AzureADMyOrg" and app["groupMembershipClaims"] == "SecurityGroup"
     assert {r["value"] for r in app["appRoles"]} == {"StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"}
     assert result["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none"}
@@ -130,7 +130,7 @@ def test_failure_after_creating_the_app_names_it(graph, monkeypatch):
 
     monkeypatch.setattr(er, "_graph", failing)
     with pytest.raises(er.RegisterError) as exc:
-        er.register_app(make_jwt(tid="t", oid="o"), name="StorageWeb", redirect_uri="https://x/auth/entra/callback")
+        er.register_app(make_jwt(tid="t", oid="o"), name="StorageWeb", redirect_uri="https://x/auth/entraid/callback")
     assert "boom" in str(exc.value) and "Entra" in str(exc.value)
 
 
@@ -150,16 +150,16 @@ def test_repair_fixes_only_what_is_missing(graph):
     answers[("GET", "/oauth2PermissionGrants?")] = (200, {"value": []})
     answers[("POST", "/servicePrincipals/sp-1/appRoleAssignments")] = (201, {})
     answers[("POST", "/applications/obj-1/addPassword")] = (200, {"secretText": "nuevo", "endDateTime": "2028-01-01"})
-    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/auth/entra/callback", new_secret=True,
-                           logout_url="https://files/auth/entra/frontchannel-logout")
+    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/auth/entraid/callback", new_secret=True,
+                           logout_url="https://files/auth/entraid/frontchannel-logout")
     assert result["warnings"] == []
     assert result["client_secret"]  # el secreto nuevo (el Graph simulado responde con uno fijo)
     patches = [b for m, p, b in calls if m == "PATCH" and p == "/applications/obj-1"]
-    assert {"web": {"redirectUris": ["https://old/cb", "https://files/auth/entra/callback"]}} in patches
+    assert {"web": {"redirectUris": ["https://old/cb", "https://files/auth/entraid/callback"]}} in patches
     access = next(b for b in patches if "requiredResourceAccess" in b)["requiredResourceAccess"][0]["resourceAccess"]
     assert {(a["id"], a["type"]) for a in access} >= {(i, "Scope") for i in er.SIGN_IN_SCOPES.values()} | {
         (er.GROUP_READ_ALL, "Role"), (er.USER_READ_ALL, "Role")}
-    assert {"web": {"logoutUrl": "https://files/auth/entra/frontchannel-logout"}} in patches
+    assert {"web": {"logoutUrl": "https://files/auth/entraid/frontchannel-logout"}} in patches
     claims = next(b for b in patches if "optionalClaims" in b)["optionalClaims"]["idToken"]
     assert {c["name"] for c in claims} == {"email", "sid"}
     grant = next(b for m, p, b in calls if m == "POST" and p == "/oauth2PermissionGrants")

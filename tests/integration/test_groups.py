@@ -89,10 +89,10 @@ def test_create_edit_delete_group(app, admin):
 
 def test_members_manual_and_sync(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas", source="entra", external_id="oid-it")
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    gid = _group(app, "it", label="Sistemas", source="entraid", external_id="oid-it")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     with app.app_context():
-        gc.sync_external(get_db(), eva, "entra", ["oid-it"])
+        gc.sync_external(get_db(), eva, "entraid", ["oid-it"])
     ana = add_user(app, "ana")
 
     client.post(f"/admin/groups/{G(gid)}/members", data={"_csrf": token, "username": "ana"})
@@ -141,17 +141,17 @@ def test_add_members_by_searching_without_reloading(app, admin):
 
 def test_detected_groups_can_be_registered(app, admin):
     client, _ = admin
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     with app.app_context():
-        gc.sync_external(get_db(), eva, "entra", [G_SALES])                     # un grupo: su Object ID
+        gc.sync_external(get_db(), eva, "entraid", [G_SALES])                     # un grupo: su Object ID
     # Lista y Paneles dicen cuántos hay en la vista «Sin dar de alta», que es donde se ven
     html = client.get("/admin/groups/list").get_data(as_text=True)
     assert 'href="/admin/groups/pending"' in html and '<span class="segment-count">1</span>' in html
     assert G_SALES not in html
     html = client.get("/admin/groups/pending").get_data(as_text=True)
     assert 'aria-current="page"' in html and G_SALES in html and 'href="#i-microsoft"' in html
-    html = client.get(f"/admin/groups/new?source=entra&external_id={G_SALES}").get_data(as_text=True)
-    assert f'name="external_id" value="{G_SALES}"' in html and 'name="source" value="entra"' in html
+    html = client.get(f"/admin/groups/new?source=entraid&external_id={G_SALES}").get_data(as_text=True)
+    assert f'name="external_id" value="{G_SALES}"' in html and 'name="source" value="entraid"' in html
 
 
 # --------------------------------------------------------------------------- B: paneles
@@ -247,13 +247,13 @@ def test_user_form_groups_tab(app, admin):
     su proveedor dice que tiene pero no existen en StorageWeb, con «Dar de alta»; y, aparte, los roles de la aplicación
     (App Roles: no son grupos), con el rol de StorageWeb que dan por el mapeo de roles."""
     client, token = admin
-    update_settings(app, auth={"entra": {"role_mappings": {"StorageWeb.Admin": "admin"}}})
+    update_settings(app, auth={"entraid": {"role_mappings": {"StorageWeb.Admin": "admin"}}})
     gid = _group(app, "fin", label="Finanzas")
-    entra = _group(app, "it", label="Sistemas", source="entra", external_id="oid-it")
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    entra = _group(app, "it", label="Sistemas", source="entraid", external_id="oid-it")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     raro = "0b5c6a2e-0000-4000-8000-00000000abcd"                                   # un grupo: su Object ID
     with app.app_context():
-        gc.sync_external(get_db(), eva, "entra", ["oid-it", raro, "storageweb.admin"])
+        gc.sync_external(get_db(), eva, "entraid", ["oid-it", raro, "storageweb.admin"])
     html = visible(client.get(f"/admin/users/{U(eva)}").get_data(as_text=True))
     assert 'id="user-groups"' in html and "Pertenece a (1)" in html and "Sincronizado desde Entra ID" in html
     assert "Sistemas" in html and "En Entra ID, sin dar de alta (1)" in html and raro in html
@@ -322,7 +322,7 @@ def test_builtin_admins_group_pages(app, admin):
     with app.app_context():
         assert repo.get_builtin(get_db())["label"] == ""              # migración 024
     client.post(f"/admin/groups/{G(admins['id'])}", data={"_csrf": token, "label": "Equipo de TI", "description": "Los de IT",
-                                                         "source": "entra", "external_id": "x", "role": "user"})
+                                                         "source": "entraid", "external_id": "x", "role": "user"})
     with app.app_context():
         row = repo.get_builtin(get_db())
     assert (row["label"], row["description"], row["source"], row["external_id"]) == ("Equipo de TI", "Los de IT", "local", None)
@@ -364,21 +364,21 @@ def directory(monkeypatch):
 
 def test_register_form_is_filled_from_the_directory(app, admin, directory):
     client, token = admin
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     with app.app_context():
-        gc.sync_external(get_db(), eva, "entra", [G_SALES])
+        gc.sync_external(get_db(), eva, "entraid", [G_SALES])
     html = client.get("/admin/groups/pending").get_data(as_text=True)
-    assert f"/admin/groups/new?source=entra&amp;external_id={G_SALES}" in html and "<strong>Ventas España</strong>" in html
-    html = client.get(f"/admin/groups/new?source=entra&external_id={G_SALES}").get_data(as_text=True)
+    assert f"/admin/groups/new?source=entraid&amp;external_id={G_SALES}" in html and "<strong>Ventas España</strong>" in html
+    html = client.get(f"/admin/groups/new?source=entraid&external_id={G_SALES}").get_data(as_text=True)
     assert 'name="name"' not in html and 'value="Ventas España"' in html
     assert '>Equipo comercial</textarea>' in html                                  # la descripción, en varias líneas
     # El vínculo no se elige en el formulario: llega de «Dar de alta» y se ve, con su identificador
     assert "Vinculado con un grupo de Entra ID" in html and f'name="external_id" value="{G_SALES}"' in html
     # Sin nombre en el envío se toma el del directorio
     client.post("/admin/groups/new", data={"_csrf": token, "label": "", "description": "",
-                                           "source": "entra", "external_id": G_SALES})
+                                           "source": "entraid", "external_id": G_SALES})
     with app.app_context():
-        group = repo.get_by_external(get_db(), "entra", G_SALES)
+        group = repo.get_by_external(get_db(), "entraid", G_SALES)
     assert group["label"] == "Ventas España" and group["description"] == ""   # vaciada a propósito: se respeta
 
 
@@ -387,7 +387,7 @@ def test_new_group_with_its_members(app, admin):
     de cualquier origen, se añaden a mano al crearlo."""
     client, token = admin
     ana = add_user(app, "ana")
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva", display_name="Eva Ruiz")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva", display_name="Eva Ruiz")
     html = client.get("/admin/groups/new").get_data(as_text=True)
     assert "data-member-pick" in html and "Añadir miembro" in html and 'name="source" value="local"' in html
     # El buscador del alta (sin grupo todavía): personas de cualquier origen, ninguna marcada
@@ -416,19 +416,19 @@ def test_new_group_with_its_members(app, admin):
 
 def test_register_all_detected(app, admin, directory):
     client, token = admin
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     with app.app_context():
         gc.create_group(get_db(), label="Permitir Instalación")    # otro con el mismo nombre visible: no estorba
-        gc.sync_external(get_db(), eva, "entra", [G_SALES, G_IT, "storageweb.admin"])
+        gc.sync_external(get_db(), eva, "entraid", [G_SALES, G_IT, "storageweb.admin"])
     html = client.get("/admin/groups/pending").get_data(as_text=True)
     assert "Dar de alta todos (2)" in html                              # los grupos: el App Role va aparte
     assert "1 rol de la aplicación" in html and "Dar de alta como grupo" in html
     resp = client.post("/admin/groups/register-detected", data={"_csrf": token, "next": "/admin/groups/pending"})
     assert resp.status_code == 302 and resp.headers["Location"].endswith("/admin/groups/pending")
     with app.app_context():
-        sales = repo.get_by_external(get_db(), "entra", G_SALES)
-        it = repo.get_by_external(get_db(), "entra", G_IT)
-        role = repo.get_by_external(get_db(), "entra", "storageweb.admin")
+        sales = repo.get_by_external(get_db(), "entraid", G_SALES)
+        it = repo.get_by_external(get_db(), "entraid", G_IT)
+        role = repo.get_by_external(get_db(), "entraid", "storageweb.admin")
         groups_of_eva = users.get_by_id(get_db(), eva)["groups"]
     assert (sales["label"], sales["description"]) == ("Ventas España", "Equipo comercial")
     assert it["label"] == "Permitir Instalación"
@@ -495,11 +495,11 @@ def test_a_disabled_group_gives_nothing_until_enabled(app, admin):
 
 
 def test_the_provider_cannot_bring_back_a_disabled_group(app):
-    gid = _group(app, "it", label="Sistemas", source="entra", external_id="oid-it")
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    gid = _group(app, "it", label="Sistemas", source="entraid", external_id="oid-it")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     with app.app_context():
         gc.set_enabled(get_db(), _get(app, gid), False)
-        gc.sync_external(get_db(), eva, "entra", ["oid-it", "oid-otro"])
+        gc.sync_external(get_db(), eva, "entraid", ["oid-it", "oid-otro"])
         assert users.groups_of(users.get_by_id(get_db(), eva)) == {"oid-otro"}   # ni el uid ni el Object ID
         gc.set_enabled(get_db(), _get(app, gid), True)
         assert users.groups_of(users.get_by_id(get_db(), eva)) == {"oid-it", "oid-otro", G(gid)}
@@ -507,11 +507,11 @@ def test_the_provider_cannot_bring_back_a_disabled_group(app):
 
 def test_clone_with_members_role_and_access(app, admin):
     client, token = admin
-    gid = _group(app, "it", label="Sistemas", source="entra", external_id="oid-it", description="Soporte")
-    eva = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    gid = _group(app, "it", label="Sistemas", source="entraid", external_id="oid-it", description="Soporte")
+    eva = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     ana = add_user(app, "ana")
     with app.app_context():
-        gc.sync_external(get_db(), eva, "entra", ["oid-it"])            # sincronizada
+        gc.sync_external(get_db(), eva, "entraid", ["oid-it"])            # sincronizada
         gc.add_member(get_db(), _get(app, gid), users.get_by_id(get_db(), ana))
     role = _editors_role(app, gid)
     _with_access(client, token, gid, level="read")
@@ -521,7 +521,7 @@ def test_clone_with_members_role_and_access(app, admin):
     assert 'name="source" value="local"' in page and 'name="external_id" value=""' in page
     resp = client.post("/admin/groups/new", data={
         "_csrf": token, "copy": G(gid), "label": "Sistemas (copia)", "description": "Soporte",
-        "source": "entra", "role": role, "home_quota_mb": "", "copy_members": "1", "copy_access": "1"})
+        "source": "entraid", "role": role, "home_quota_mb": "", "copy_members": "1", "copy_access": "1"})
     assert resp.status_code == 302
     with app.app_context():
         clone = gc.find(get_db(), "Sistemas (copia)")
@@ -580,28 +580,28 @@ def groups_directory(monkeypatch):
 def test_import_groups_from_entra(entra_app, groups_directory):
     app = entra_app()
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/groups/list")
-    assert "/admin/groups/import?source=entra" in client.get("/admin/groups/list").get_data(as_text=True)
+    assert "/admin/groups/import?source=entraid" in client.get("/admin/groups/list").get_data(as_text=True)
     def find(text, **extra):         # lo buscado, por POST: nunca en la URL
-        return client.post("/admin/groups/import", data={"_csrf": token, "source": "entra", "q": text, "search": "1",
+        return client.post("/admin/groups/import", data={"_csrf": token, "source": "entraid", "q": text, "search": "1",
                                                          **extra}).get_data(as_text=True)
     page = find("ven")
     assert "Ventas España" in page and "Permitir Instalación" not in page and "directory-import.js" in page
     assert "Permitir" in find("per", partial="1")
     # Todos, por páginas (uno por página aquí): la siguiente se pide sola con ?rows=1
-    page = client.get("/admin/groups/import?source=entra&all=1").get_data(as_text=True)
+    page = client.get("/admin/groups/import?source=entraid&all=1").get_data(as_text=True)
     assert "Permitir Instalación" in page and 'id="import-more"' in page
-    rows = client.get("/admin/groups/import?source=entra&all=1&cursor=1&rows=1")
+    rows = client.get("/admin/groups/import?source=entraid&all=1&cursor=1&rows=1")
     assert "Ventas España" in rows.get_data(as_text=True) and rows.headers["X-Next"] == ""
     # Uno, y luego varios (el ya importado no se duplica)
-    client.post("/admin/groups/import", data={"_csrf": token, "source": "entra", "external_id": G_SALES})
+    client.post("/admin/groups/import", data={"_csrf": token, "source": "entraid", "external_id": G_SALES})
     with app.app_context():
-        sales = repo.get_by_external(get_db(), "entra", G_SALES)
+        sales = repo.get_by_external(get_db(), "entraid", G_SALES)
     assert (sales["label"], sales["description"]) == ("Ventas España", "Equipo comercial")
     assert "ya dado de alta" in find("ven")
-    client.post("/admin/groups/import", data={"_csrf": token, "source": "entra", "ids": [G_SALES, G_IT, "no-existe"]})
+    client.post("/admin/groups/import", data={"_csrf": token, "source": "entraid", "ids": [G_SALES, G_IT, "no-existe"]})
     with app.app_context():
-        assert repo.get_by_external(get_db(), "entra", G_IT)["label"] == "Permitir Instalación"
-        assert len([g for g in repo.list_all(get_db()) if g["source"] == "entra"]) == 2
+        assert repo.get_by_external(get_db(), "entraid", G_IT)["label"] == "Permitir Instalación"
+        assert len([g for g in repo.list_all(get_db()) if g["source"] == "entraid"]) == 2
     assert last_audit(app, "group_created")["detail"].endswith(" import")
 
 

@@ -62,7 +62,7 @@ def test_replace_and_remove():
 
 
 def _cfg(tmp_path, **entra):
-    return {"auth": {"entra": {"client_id": "", "secret_expires": "", **entra}},
+    return {"auth": {"entraid": {"client_id": "", "secret_expires": "", **entra}},
             "storage": {"create_shares": False, "shares": [_share(name="sw", label="Software", path=str(tmp_path / "no"))]},
             "maintenance": {}}
 

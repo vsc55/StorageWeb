@@ -9,7 +9,7 @@
 # La configuración generada solo lleva lo propio del contenedor (escucha en 0.0.0.0 y rutas del
 # volumen /data). El resto se cambia desde la web o con variables de entorno, que se leen en cada
 # arranque y bloquean el campo en la web: STORAGEWEB_<RUTA> con __ entre niveles
-# (STORAGEWEB_AUTH__ENTRA__CLIENT_ID) y los nombres cortos STORAGEWEB_PORT, STORAGEWEB_BEHIND_PROXY,
+# (STORAGEWEB_AUTH__ENTRAID__CLIENT_ID) y los nombres cortos STORAGEWEB_PORT, STORAGEWEB_BEHIND_PROXY,
 # STORAGEWEB_COOKIE_SECURE, STORAGEWEB_MAX_UPLOAD_MB, STORAGEWEB_PROXY_HOPS y STORAGEWEB_PUBLIC_URL.
 set -e
 

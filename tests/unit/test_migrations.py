@@ -80,10 +80,10 @@ def test_025_names_groups_by_uid(tmp_path, monkeypatch):
     assert schema_version(conn) == 24
     g = "INSERT INTO groups (uid, name, label, source, external_id, created_at, enabled) VALUES (?, ?, ?, ?, ?, 'x', ?)"
     conn.execute(g, ("11111111-1111-4111-8111-111111111111", "rrhh", "RR. HH.", "local", None, 1))
-    conn.execute(g, ("22222222-2222-4222-8222-222222222222", "it", "IT", "entra", "oid-it", 1))
-    conn.execute(g, ("33333333-3333-4333-8333-333333333333", "viejo", "Viejo", "entra", "oid-viejo", 0))
+    conn.execute(g, ("22222222-2222-4222-8222-222222222222", "it", "IT", "entraid", "oid-it", 1))
+    conn.execute(g, ("33333333-3333-4333-8333-333333333333", "viejo", "Viejo", "entraid", "oid-viejo", 0))
     u = "INSERT INTO users (uid, username, source, external_groups, groups, created_at) VALUES (?, ?, ?, ?, ?, 'x')"
-    conn.execute(u, ("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "ana", "entra", "oid-it,oid-viejo,OID-Suelto",
+    conn.execute(u, ("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "ana", "entraid", "oid-it,oid-viejo,OID-Suelto",
                      "oid-it,it,rrhh,oid-suelto"))
     conn.execute(u, ("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "beto", "local", "", "viejo"))
     ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM groups")}

@@ -75,6 +75,9 @@ a:hover { text-decoration: underline; }
 .account summary::-webkit-details-marker, .profile-more > summary::-webkit-details-marker,
 .login-local > summary::-webkit-details-marker, .passkey-edit > summary::-webkit-details-marker,
 .popover summary::-webkit-details-marker { display: none; }
+/* Un globo recién abierto, oculto hasta que common.js lo coloca (el evento «toggle» llega después de dibujarlo: se
+   veía un instante hacia un lado y saltaba al otro). Sin JS, se ve siempre */
+.js details.popover[open]:not(.is-placed) > .popover-body { visibility: hidden; }
 
 /* Barras de desplazamiento del tema: finas, en píldora y sobre fondo transparente; discretas en reposo, más visibles
    al pasar por la zona que se desplaza y del color principal al cogerlas. Chrome, Edge y Safari con

@@ -1,0 +1,55 @@
+{# Inicio de sesión, pestaña Verificación en dos pasos: las cifras (core/auth_page.two_step), quién debe usarla (la
+   política en botones: nadie, administradores, todos; y quién la debe y aún no la tiene), las llaves de acceso y una
+   fila por persona con contraseña (cuentas locales y PAM). Campos del formulario de la página #}
+{% set ts = two_step %}
+<div class="stack">
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(_("With verification"), _("%(num)s of %(total)s", num=ts.enrolled, total=ts.total), _("accounts with a password"), icon='shield') }}
+    {{ stat_tile(_("Owe it"), ts.owed|length, _("they set it up on their next sign-in") if ts.owed else _("nobody"), state='warn' if ts.owed else None, icon='alert') }}
+    {{ stat_tile(_("Authenticator app"), ts.totp, ngettext("person", "people", ts.totp), icon='key') }}
+    {{ stat_tile(_("Passkeys"), ts.passkeys, ngettext("of %(num)s person", "of %(num)s people", ts.passkey_people), icon='fingerprint') }}
+  </div>
+  <div class="page-split signin-split">
+    <section class="card stack" aria-labelledby="mfa-who-title">
+      <h3 class="card-title" id="mfa-who-title">{{ _("Who must use it") }} {{ origin('security.mfa_required') }}</h3>
+      <span class="segmented is-radio {{ err_class('security.mfa_required') }}" role="radiogroup" aria-label="{{ _('Two-step verification required for') }}">
+        {%- set short = {"off": _("Nobody"), "admins": _("Administrators"), "all": _("Everyone")} %}
+        {%- for code, label in mfa_policies %}<label class="segment" title="{{ label }}"><input{{ lock('security.mfa_required') }} type="radio" name="mfa_required" value="{{ code }}" data-field="security.mfa_required"{% if cfg.security.mfa_required == code %} checked{% endif %}>{{ short.get(code, label) }}</label>{% endfor -%}
+      </span>
+      {{ field_error('security.mfa_required') }}
+      <p class="muted small">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, the network drive only accepts API tokens.") }}</p>
+      {% if ts.owed %}<p class="small"><strong>{{ _("They owe it:") }}</strong> {% for u in ts.owed %}<a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    </section>
+    <section class="card stack" aria-labelledby="mfa-keys-title">
+      <h3 class="card-title" id="mfa-keys-title">{{ _("Passkeys") }}</h3>
+      <label class="check"><input type="checkbox" name="passkeys" data-field="security.passkeys"{{ lock('security.passkeys') }} {% if cfg.security.passkeys %}checked{% endif %}>
+        <span>{{ _("Allow passkeys") }} {{ origin('security.passkeys') }}
+          <small class="muted">{% if passkey_rp %}{{ _("Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be moved to another address.", name=passkey_rp) }}
+          {%- else %}<span class="text-danger">{{ _("Not available yet: passkeys need the public address of the server with a name (not an IP) and HTTPS.") }}</span>
+          <a href="{{ url_for('settings.section', name='network') }}">{{ _("Network and HTTPS") }}</a>{% endif %}</small></span></label>
+      <label class="check"><input type="checkbox" name="passkey_login" data-field="security.passkey_login" data-needs="passkeys"{{ lock('security.passkey_login') }} {% if cfg.security.passkey_login %}checked{% endif %}>
+        <span>{{ _("Sign in with a passkey only, without the password") }} {{ origin('security.passkey_login') }}
+          <small class="muted">{{ _("A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while this is on are kept on the device, which is what lets the browser offer them without typing the user name.") }}</small></span></label>
+    </section>
+  </div>
+  <section class="card stack" aria-labelledby="mfa-people-title">
+    <h3 class="card-title" id="mfa-people-title">{{ _("Person by person") }}</h3>
+    {% if ts.rows %}
+    <div class="table-scroll"><table class="files small" data-table="mfa-people">
+      <thead><tr><th>{{ _("Person") }}</th><th>{{ _("Authenticator app") }}</th><th>{{ _("Passkeys") }}</th><th>{{ _("Recovery codes") }}</th><th>{{ _("State") }}</th></tr></thead>
+      <tbody>
+        {% for r in ts.rows %}{% set st = r.status %}
+        <tr><td><a href="{{ url_for('admin.user_edit', user_uid=r.user['uid']) }}">{{ r.user|shown_name }}</a> <span class="muted small">{{ r.user['username'] }}</span></td>
+          <td>{{ _("yes") if st.totp else '—' }}</td>
+          <td>{{ st.passkeys|length or '—' }}</td>
+          <td>{{ st.recovery_left if st.enrolled else '—' }}</td>
+          <td>{% if st.enrolled %}<span class="signin-state is-on">{{ _("On") }}</span>{% elif r.must %}<span class="signin-state is-warn">{{ _("must set it up") }}</span>{% else %}<span class="signin-state is-off">{{ _("without it") }}</span>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% if ts.more %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", ts.more) }}</p>{% endif %}
+    {% else %}{{ empty_state('users', _("No accounts with a password"), _("Two-step verification is for local and system (PAM) accounts."), compact=True) }}{% endif %}
+  </section>
+  <p class="muted small">{{ _("The rules of the passwords of local accounts (length, kinds of characters, common and forbidden ones) are in") }}
+    <a href="{{ url_for('settings.section', name='passwords') }}">{{ _("Passwords") }}</a>.</p>
+</div>

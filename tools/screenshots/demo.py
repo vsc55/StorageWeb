@@ -396,9 +396,9 @@ SHARES = {
 USERS = [
     ("ana.garcia", "Ana García", "ana.garcia@ejemplo.com", "local", "admin", {"quota_mb": 2048}),
     ("luis.martin", "Luis Martín", "luis.martin@ejemplo.com", "local", "user", {}),
-    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", "entra", "user",
+    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", "entraid", "user",
      {"external_id": "a41f7c02-9d3e-4b8a-8c51-2e6f0b9d7a14"}),
-    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", "entra", "admin",
+    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", "entraid", "admin",
      {"external_id": "c7d2e9a1-5b4f-4c3e-9f08-7a1b6d2e4c95"}),
     ("pedro.sanz", "Pedro Sanz", None, "pam", "user", {}),
     ("elena.navarro", "Elena Navarro", "elena.navarro@ejemplo.com", "local", "user", {"quota_mb": 1024}),
@@ -409,9 +409,9 @@ GROUPS = [
     # (identificador, nombre, descripción, origen, id externo, miembros)
     ("diseno", "Diseño", "Equipo de diseño gráfico y web", "local", None, ["luis.martin", "elena.navarro"]),
     ("comerciales", "Comerciales", "Equipo comercial", "local", None, ["carlos.diaz", "elena.navarro", "sofia.ruiz"]),
-    ("contabilidad", "Contabilidad", "Administración y contabilidad", "entra", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
+    ("contabilidad", "Contabilidad", "Administración y contabilidad", "entraid", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
      ["marta.lopez@ejemplo.com"]),
-    ("direccion", "Dirección", "Comité de dirección", "entra", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
+    ("direccion", "Dirección", "Comité de dirección", "entraid", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
      ["javier.moreno@ejemplo.com"]),
 ]
 AUDIT = [
@@ -421,7 +421,7 @@ AUDIT = [
     (26, "ana.garcia", "download", "home:/Documentos/Informes/Informe ventas octubre.pdf", "192.0.2.15", None),
     (70, "ana.garcia", "download", "proyectos:/Web corporativa/Briefing web.pdf", "192.0.2.15", None),
     (4, "ana.garcia", "upload", "home:/Presupuesto 2026.xlsx", "192.0.2.15", None),
-    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", "entra"),
+    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", "entraid+mfa"),
     (12, "marta.lopez@ejemplo.com", "download", "contabilidad:/Cierre trimestral T3.xlsx", "198.51.100.23", None),
     (35, "luis.martin", "upload", "proyectos:/Web corporativa/Maquetas/Inicio v3.png", "192.0.2.41", None),
     (58, "ana.garcia", "share_updated", "proyectos", "192.0.2.15", None),
@@ -430,7 +430,7 @@ AUDIT = [
     (140, "ana.garcia", "api_token_created", "Visual Studio Code (PORTATIL-ANA)", "192.0.2.15", "connect"),
     (2000, "javier.moreno@ejemplo.com", "api_token_created", "Visual Studio Code (MAC-JAVIER)", "198.51.100.40",
      "connect-desktop"),
-    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", "entra"),
+    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", "entraid"),
     (420, "ana.garcia", "user_created", "elena.navarro", "192.0.2.15", None),
     (600, "elena.navarro", "mkdir", "marketing:/Redes sociales", "192.0.2.88", None),
     (1500, None, "ip_banned", "203.0.113.50", None, "automatic"),
@@ -494,11 +494,11 @@ def build(base: Path, port: int) -> Path:
     doc = {
         "app_name": "StorageWeb", "default_locale": "es",
         "network": {"public_url": "https://archivos.ejemplo.com"},
-        "auth": {"entra": {
+        "auth": {"entraid": {
             "enabled": True, "tenant_id": TENANT, "client_id": CLIENT, "client_secret": "demo-secreto",
             "secret_expires": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
             "role_mappings": {"9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83": "admin"},
-        }},
+        }, "pam": {"enabled": True, "allowed_groups": ["users"], "role_mappings": {"wheel": "admin", "developers": "user"}}},
         "storage": {
             "home_template": f"{shown}/homes/{{username}}", "home_quota_mb": 5120,
             "hidden": ["Thumbs.db", "*.tmp"],
@@ -1122,7 +1122,25 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/matriz.webp", "path": "/admin/groups/matrix", "as": "ana.garcia"},
         {"file": "admin/carpetas.webp", "path": "/admin/access/folders", "as": "ana.garcia"},
         {"file": "admin/carpeta.webp", "path": "/admin/access/folders/contabilidad", "as": "ana.garcia"},
-        {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia"},
+        # Seguridad → Inicio de sesión: una por pestaña (Ahora, Formas de entrar, Verificación en dos pasos, Local, Entra ID)
+        {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},
+        {"file": "admin/inicio-sesion-formas.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 500},
+        {"file": "admin/inicio-sesion-verificacion.webp", "path": "/admin/settings/auth", "as": "ana.garcia",
+         "height": 1000, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 500},
+        # Probar una cuenta: una cuenta del sistema (PAM simulado) que aún no existe, como en la página de entrada
+        {"file": "admin/inicio-sesion-probar.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent === 'Probar una cuenta').click();"
+               "document.querySelector('[data-test-user]').value='juan';"
+               "document.querySelector('[data-test-password]').value='demo';"
+               "document.querySelector('[data-test-run]').click()", "wait": 1200},
+        {"file": "admin/inicio-sesion-local.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[3].click()", "wait": 500},
+        {"file": "admin/inicio-sesion-pam.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[4].click()", "wait": 500},
+        {"file": "admin/inicio-sesion-entra.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[5].click()", "wait": 500},
         {"file": "admin/contrasenas-rechazadas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
         {"file": "admin/contrasenas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
@@ -1274,6 +1292,10 @@ def main() -> int:
         sock.bind(("127.0.0.1", args.port))
         port = sock.getsockname()[1]
         sock.close()
+        # PAM, como en el servidor Linux de la documentación: la simulación del panel de desarrollo (sus cuentas de
+        # ejemplo) también aquí, que puede ser Windows (antes de build: config.json lo enciende)
+        from storageweb.providers import pam
+        pam.simulate(True)
         config = build(base, port)
 
         from storageweb import create_app

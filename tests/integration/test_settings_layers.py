@@ -14,7 +14,7 @@ def locked_app(monkeypatch, tmp_path):
 
     from storageweb import create_app
 
-    monkeypatch.setenv("STORAGEWEB_AUTH__ENTRA__CLIENT_ID", "id-del-entorno")
+    monkeypatch.setenv("STORAGEWEB_AUTH__ENTRAID__CLIENT_ID", "id-del-entorno")
     path = tmp_path / "config.json"
     path.write_text(json.dumps({
         "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
@@ -37,11 +37,11 @@ def test_locked_fields_are_shown_disabled(locked_app):
     html = client.get("/admin/settings/general").get_data(as_text=True)
     assert '<input data-field="app_name" disabled type="text" name="app_name"' in html and "config.json</span>" in html
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert '<input data-field="auth.entra.client_id" disabled type="text" name="entra_client_id"' in html
-    assert "STORAGEWEB_AUTH__ENTRA__CLIENT_ID" in html            # el título dice qué variable lo fija
-    assert '<input data-field="auth.entra.tenant_id" type="text" name="entra_tenant_id"' in html  # lo demás, editable
+    assert '<input data-field="auth.entraid.client_id" disabled type="text" name="entraid_client_id"' in html
+    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_ID" in html            # el título dice qué variable lo fija
+    assert '<input data-field="auth.entraid.tenant_id" type="text" name="entraid_tenant_id"' in html  # lo demás, editable
     html = client.get("/admin/settings/system").get_data(as_text=True)
-    assert "<code>STORAGEWEB_AUTH__ENTRA__CLIENT_ID</code>" in html
+    assert "<code>STORAGEWEB_AUTH__ENTRAID__CLIENT_ID</code>" in html
     assert "Carpetas compartidas</a>" not in html          # las carpetas no son ajustes: se bloquea cada una
     html = client.get("/admin/?view=pending").get_data(as_text=True)      # un aviso informativo: en Pendientes
     assert "2 ajustes están bloqueados" in html
@@ -58,7 +58,7 @@ def test_saving_a_section_ignores_locked_fields(locked_app):
         assert settings()["app_name"] == "Del fichero" and settings()["branding"]["primary_color"] == "#112233"
         assert "app_name" not in runtime().overrides(get_db())
     with locked_app.app_context():
-        assert runtime().origins(get_db()) == {"app_name": "file", "auth.entra.client_id": "env",
+        assert runtime().origins(get_db()) == {"app_name": "file", "auth.entraid.client_id": "env",
                                                "branding.primary_color": "web"}
 
 
@@ -95,10 +95,10 @@ def test_entra_flows_refuse_locked_fields(locked_app):
     client, token = _admin(locked_app)
     html = client.post("/admin/settings/entra/rotate", data={"_csrf": token},
                        follow_redirects=True).get_data(as_text=True)
-    assert "STORAGEWEB_AUTH__ENTRA__CLIENT_SECRET" not in html  # el secreto no está bloqueado…
+    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_SECRET" not in html  # el secreto no está bloqueado…
     html = client.post("/admin/settings/entra/register", data={"_csrf": token},
                        follow_redirects=True).get_data(as_text=True)
-    assert "STORAGEWEB_AUTH__ENTRA__CLIENT_ID" in html          # …pero el registro escribiría el Client ID
+    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_ID" in html          # …pero el registro escribiría el Client ID
 
 
 def test_profiles_share_a_database(write_config, tmp_path):

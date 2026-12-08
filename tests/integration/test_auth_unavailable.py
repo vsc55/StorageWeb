@@ -26,7 +26,7 @@ def test_pam_says_why_it_is_unavailable(monkeypatch):
         assert "python-pam" in pam.unavailable()
         monkeypatch.setattr(pam_method, "available", lambda: True)
         assert pam.unavailable() is None
-    assert providers.get("local").unavailable() is None and providers.get("entra").unavailable() is None
+    assert providers.get("local").unavailable() is None and providers.get("entraid").unavailable() is None
 
 
 def test_an_unavailable_method_is_only_explained(make_app, monkeypatch):

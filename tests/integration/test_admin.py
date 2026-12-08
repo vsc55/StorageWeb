@@ -83,9 +83,9 @@ def test_create_user_validation(app, admin):
 def test_precreate_entra_user(app, admin):
     client, token = admin
     client.post("/admin/users/new", data={"_csrf": token, "username": "Juan@Contoso.com",
-                                          "source": "entra", "role": "admin", "enabled": "on"})
+                                          "source": "entraid", "role": "admin", "enabled": "on"})
     u = get_user(app, "juan@contoso.com")
-    assert u["source"] == "entra" and u["password_hash"] is None and u["external_id"] is None
+    assert u["source"] == "entraid" and u["password_hash"] is None and u["external_id"] is None
     assert u["role"] == "admin"
 
 
@@ -142,7 +142,7 @@ def test_reset_password_not_for_self_or_sso(app, admin):
     assert client.get(f"/admin/users/{U(me['id'])}/password").location.endswith("/profile/security#password")
     assert client.post(f"/admin/users/{U(me['id'])}/password", data=new).status_code == 403
     assert login(app.test_client(), "root").status_code == 302                  # la suya no cambió
-    uid = add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-1")
+    uid = add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-1")
     page = client.get("/admin/users").get_data(as_text=True)
     assert f"/admin/users/{U(uid)}/password" not in page and "disabled" in page   # el botón está, desactivado
     assert client.post(f"/admin/users/{U(uid)}/password", data=new).status_code == 403
@@ -332,15 +332,15 @@ def test_settings_role_mappings(app, admin):
 
     client, _ = admin
     data = settings_form(client, "auth")
-    data["entra_role_mappings"] = ["GrupoX = superadmin"]
+    data["entraid_role_mappings"] = ["GrupoX = superadmin"]
     assert client.post("/admin/settings/auth", data=data).status_code == 400
-    data["entra_role_mappings"] = ["sin igual"]
+    data["entraid_role_mappings"] = ["sin igual"]
     assert client.post("/admin/settings/auth", data=data).status_code == 400
     data = settings_form(client, "auth")
     data.update({"mapping_group": ["  StorageWeb.Admin ", "lectores", ""], "mapping_role": ["admin", "user", "user"]})
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.test_request_context():   # como se escribió, sin los espacios de los extremos
-        assert settings()["auth"]["entra"]["role_mappings"] == {"StorageWeb.Admin": "admin", "lectores": "user"}
+        assert settings()["auth"]["entraid"]["role_mappings"] == {"StorageWeb.Admin": "admin", "lectores": "user"}
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'name="mapping_group" value="StorageWeb.Admin"' in html
     # Dos que solo se distinguen por las mayúsculas son el mismo App Role: no se guarda
@@ -354,18 +354,18 @@ def test_secret_kept_when_blank_and_never_shown(app, admin):
 
     client, _ = admin
     data = settings_form(client, "auth")
-    data.update({"entra_enabled": ["on"], "entra_tenant_id": ["t1"], "entra_client_id": ["c1"],
-                 "entra_client_secret": ["muy-secreto"]})
+    data.update({"entraid_enabled": ["on"], "entraid_tenant_id": ["t1"], "entraid_client_id": ["c1"],
+                 "entraid_client_secret": ["muy-secreto"]})
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "muy-secreto" not in html and "configurado" in html
 
     data = settings_form(client, "auth")
-    assert data["entra_client_secret"] == [""]
-    data["entra_button_label"] = ["Entrar con Microsoft"]
+    assert data["entraid_client_secret"] == [""]
+    data["entraid_button_label"] = ["Entrar con Microsoft"]
     assert client.post("/admin/settings/auth", data=data).status_code == 302
     with app.test_request_context():
-        assert settings()["auth"]["entra"]["client_secret"] == "muy-secreto"
+        assert settings()["auth"]["entraid"]["client_secret"] == "muy-secreto"
     assert "Entrar con Microsoft" in app.test_client().get("/login").get_data(as_text=True)
 
 
@@ -528,11 +528,11 @@ def _toggle(client, token, uid, enabled, **extra):
     return client.post(f"/admin/users/{U(uid)}/status", data={"_csrf": token, "enabled": "1" if enabled else "0", **extra})
 
 
-@pytest.mark.parametrize("source", ["local", "entra", "pam"])
+@pytest.mark.parametrize("source", ["local", "entraid", "pam"])
 def test_disable_any_source(app, admin, source):
     client, token = admin
     uid = add_user(app, "persona", password=None if source != "local" else PASSWORD, source=source,
-                   external_id="oid-x" if source == "entra" else None)
+                   external_id="oid-x" if source == "entraid" else None)
     resp = _toggle(client, token, uid, False)
     assert resp.status_code == 302 and resp.location.endswith(f"/admin/users/{U(uid)}")
     assert not get_user(app, "persona")["enabled"]
@@ -546,7 +546,7 @@ def test_disabled_sso_user_cannot_sign_in(entra_app, token_endpoint):
 
     app = entra_app()
     admin_client, token = signed_in(app, "root", role="admin")
-    uid = add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-juan")
+    uid = add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-juan")
     _toggle(admin_client, token, uid, False)
 
     other = app.test_client()
@@ -613,7 +613,7 @@ def test_user_cannot_toggle(app, logged):
 
 def test_entra_delete_warning(app, admin):
     client, _ = admin
-    uid = add_user(app, "juan@contoso.com", password=None, source="entra", external_id="o9")
+    uid = add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="o9")
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert "se vuelve a crear" in html and f'/admin/users/{U(uid)}/status"' in html     # desactivar, en la cabecera
 

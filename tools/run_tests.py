@@ -83,6 +83,10 @@ def follow() -> int:
 
 
 def main() -> int:
+    # Una consola que no sabe escribir un carácter de la salida (cp1252 en Windows, o la salida a un fichero): lo
+    # cambia por «→» en vez de cortar la tanda a medias (el registro .dev/logs/pytest.log siempre va en UTF-8)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     if sys.argv[1:2] == ["--follow"]:
         return follow()
     return run(sys.argv[1:])

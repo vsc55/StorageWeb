@@ -43,7 +43,7 @@ def _actions(app, n=20):
 
 def _user(app, oid="oid-juan"):
     with app.app_context():
-        return users.get_by_external(get_db(), "entra", oid)
+        return users.get_by_external(get_db(), "entraid", oid)
 
 
 def _sync(app):
@@ -60,33 +60,33 @@ def test_accounts_with_access_are_checked_and_disabled(entra_app, token_endpoint
     juan = _user(app)
     with app.app_context():
         plain, _id = tokens.create(get_db(), juan, name="vscode", scope="write", days=0)
-    idle = add_user(app, "ana@contoso.com", password=None, source="entra", external_id="oid-ana")  # sin acceso
+    idle = add_user(app, "ana@contoso.com", password=None, source="entraid", external_id="oid-ana")  # sin acceso
 
     # Sigue en Entra ID: cambian sus grupos (y con ellos el rol)
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}
-    summary = _sync(app)["entra"]
+    summary = _sync(app)["entraid"]
     assert directory.asked == ["oid-juan"]                      # la cuenta sin sesión ni token no se consulta
     assert summary["checked"] == 1 and summary["updated"] == 1
     juan = _user(app)
     assert gc.split(juan["external_groups"]) == {G_IT} and juan["role"] == "admin"
-    assert ("role_changed", "none->admin (entra:directory)") in _actions(app)
+    assert ("role_changed", "none->admin (entraid:directory)") in _actions(app)
 
     # La desactivan en Entra ID: fuera sesiones y tokens
     directory.states["oid-juan"] = {"exists": True, "enabled": False}
-    assert _sync(app)["entra"]["disabled"] == 1
+    assert _sync(app)["entraid"]["disabled"] == 1
     juan = _user(app)
     assert not juan["enabled"] and juan["disabled_reason"] == "directory"
     with app.app_context():
         assert sessions.count_for_user(get_db(), juan["id"]) == 0
         assert tokens.authenticate(get_db(), plain) is None
     assert browser.get("/f/home/").status_code == 302
-    assert any(a == "user_disabled" and d.startswith("entra:disabled") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith("entraid:disabled") for a, d in _actions(app))
     html = _admin_page(app, f"/admin/users/{U(juan['id'])}")
     assert "Desactivada automáticamente" in html
 
     # La vuelven a activar: se reactiva sola y el token vuelve a valer
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}
-    assert _sync(app)["entra"]["enabled"] == 1
+    assert _sync(app)["entraid"]["enabled"] == 1
     with app.app_context():
         assert tokens.authenticate(get_db(), plain) is not None
     assert idle and _user(app, "oid-ana")["enabled"]
@@ -110,11 +110,11 @@ def test_deleted_or_not_allowed_accounts_and_unknown_state(entra_app, token_endp
     app = entra_app(allowed_groups=[G_SALES])
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])
     directory.states["oid-juan"] = None                          # Graph no responde: no se toca nada
-    assert _sync(app)["entra"]["unknown"] == 1 and _user(app)["enabled"]
+    assert _sync(app)["entraid"]["unknown"] == 1 and _user(app)["enabled"]
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}   # fuera del grupo permitido
     _sync(app)
     assert not _user(app)["enabled"]
-    assert any(a == "user_disabled" and d.startswith("entra:not_allowed") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith("entraid:not_allowed") for a, d in _actions(app))
     directory.states["oid-juan"] = {"exists": False}             # borrada en Entra ID
     _sync(app)
     assert not _user(app)["enabled"] and _user(app)["disabled_reason"] == "directory"
@@ -145,7 +145,7 @@ def test_sync_is_a_maintenance_task_like_the_others(entra_app, make_app):
     app = entra_app()
     with app.test_request_context():
         assert task.hours(settings()) == 1
-    app = make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": {"entra": entra_cfg()},
+    app = make_app({"network": {"public_url": "https://files.ejemplo.com"}, "auth": {"entraid": entra_cfg()},
                     "maintenance": {"schedule": {"directory_sync": 30}}})
     with app.test_request_context():
         assert task.hours(settings()) == 0.5
@@ -173,7 +173,7 @@ def test_groups_overage_with_allowed_groups_and_no_graph_is_denied(entra_app, to
     directory.groups = None
     sso_login(client, token_endpoint, hasgroups=True)
     assert _user(app) is None
-    assert ("login_denied", "entra:groups_unknown") in _actions(app)
+    assert ("login_denied", "entraid:groups_unknown") in _actions(app)
     assert "No se pudieron leer tus grupos" in client.get("/login?manual=1").get_data(as_text=True)
     directory.groups = [G_SALES]
     sso_login(client, token_endpoint, hasgroups=True)
@@ -191,13 +191,13 @@ def test_frontchannel_logout_closes_the_sessions_of_that_microsoft_session(entra
     with app.app_context():
         assert {r["provider_sid"] for r in sessions.list_all(get_db())} == {"ms-session-1", "ms-session-2"}
     entra = app.test_client()                                    # el marco de Microsoft: sin la cookie
-    resp = entra.get("/auth/entra/frontchannel-logout?sid=ms-session-1&iss=x")
+    resp = entra.get("/auth/entraid/frontchannel-logout?sid=ms-session-1&iss=x")
     assert resp.status_code == 200 and "X-Frame-Options" not in resp.headers
     assert "frame-ancestors https://login.microsoftonline.com" in resp.headers["Content-Security-Policy"]
     assert browser.get("/f/home/").status_code == 302           # cerrada
     assert other.get("/f/home/").status_code == 200             # la otra sesión de Microsoft sigue
-    assert ("logout", "entra:frontchannel") in _actions(app)
-    assert entra.get("/auth/entra/frontchannel-logout").status_code == 200           # sin sid: nada
+    assert ("logout", "entraid:frontchannel") in _actions(app)
+    assert entra.get("/auth/entraid/frontchannel-logout").status_code == 200           # sin sid: nada
     assert entra.get("/auth/local/frontchannel-logout?sid=x").status_code == 404     # no es SSO
     assert app.test_client().get("/login").headers["X-Frame-Options"] == "DENY"     # el resto, como siempre
 
@@ -208,7 +208,7 @@ def test_signin_records_whether_the_token_has_sid(entra_app, token_endpoint):
     token_endpoint.response = None
     sso_login(app.test_client(), token_endpoint)
     with app.app_context():
-        last = accounts.last_signin_scopes(get_db(), "entra")
+        last = accounts.last_signin_scopes(get_db(), "entraid")
     # El token del endpoint simulado no trae «scope»: no se apunta nada; con él, sí
     assert last is None or last.get("claims") == []
     last = {"at": "2026-11-15T10:00:00+00:00", "scopes": ["openid"], "source": "signin", "claims": []}
@@ -223,7 +223,7 @@ def test_signin_records_whether_the_token_has_sid(entra_app, token_endpoint):
 def test_registered_groups_follow_the_directory(entra_app, token_endpoint, directory, make_app):
     app = entra_app()
     with app.app_context():
-        gid = gc.create_group(get_db(), label="Ventas", description="", source="entra", external_id=G_SALES)
+        gid = gc.create_group(get_db(), label="Ventas", description="", source="entraid", external_id=G_SALES)
     directory.details[G_SALES] = {"name": "Ventas España", "description": "Equipo comercial"}
     sso_login(app.test_client(), token_endpoint, groups=[G_SALES])         # al entrar
     with app.app_context():
@@ -235,7 +235,7 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_SALES]}
     with app.app_context():
         tokens.create(get_db(), _user(app), name="t", scope="read", days=30)
-    assert _sync(app)["entra"]["groups"] == 1                             # en la revisión periódica
+    assert _sync(app)["entraid"]["groups"] == 1                             # en la revisión periódica
 
     directory.details[G_SALES] = {"name": "Ventas Iberia", "description": "Comercial"}
     html = _admin_page(app, f"/admin/groups/{G(gid)}")                        # y al abrir su ficha, de solo lectura
@@ -246,7 +246,7 @@ def test_registered_groups_follow_the_directory(entra_app, token_endpoint, direc
 # --------------------------------------------------------------------------- cambio de UPN (6)
 
 def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endpoint, tmp_path):
-    app = make_app({"auth": {"entra": entra_cfg()},
+    app = make_app({"auth": {"entraid": entra_cfg()},
                     "storage": {"create_shares": True, "shares": [
                         {"name": "obra", "label": "Obra", "path": str(tmp_path / "obra"),
                          "users": ["juan@contoso.com"], "read_only_users": ["juan@contoso.com"], "groups": []}]}})
@@ -286,7 +286,7 @@ def test_upn_change_keeps_an_existing_home_and_skips_a_taken_name(entra_app, tok
     juan = _user(app)
     assert juan["username"] == "jp@contoso.com" and juan["home_path"] == str(old_home)
 
-    add_user(app, "otro@contoso.com", password=None, source="entra", external_id="oid-otro")
+    add_user(app, "otro@contoso.com", password=None, source="entraid", external_id="oid-otro")
     sso_login(app.test_client(), token_endpoint, preferred_username="otro@contoso.com")
     assert _user(app)["username"] == "jp@contoso.com"           # el nombre ya es de otra cuenta: no se cambia
     assert any(a == "user_rename_failed" for a, _d in _actions(app))

@@ -30,6 +30,8 @@ def test_a_page_with_tag_lists_loads_their_script():
         if "data-list" in text and "js/admin/tag-list.js" not in text:
             name = path.relative_to(TEMPLATES).as_posix()
             parents = [t for t in templates.values() if f'include "{name}"' in t]
+            if name.startswith("admin/settings/auth/"):     # la tarjeta de cada método: auth.html la incluye por su clave
+                parents += [t for t in templates.values() if 'include ["admin/settings/auth/" ~ m.key' in t]
             assert parents and all("js/admin/tag-list.js" in t for t in parents), (
                 f"{path.name} usa data-list sin admin/tag-list.js")
 

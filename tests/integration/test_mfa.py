@@ -183,7 +183,7 @@ def test_seeds_follow_a_new_secrets_key(app, client):
 
 def test_only_password_accounts(app):
     add_user(app, "ana")
-    add_user(app, "juan@contoso.com", password=None, source="entra", external_id="oid-1")
+    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-1")
     with app.app_context():
         assert mfa.applies(users.get_by_username(get_db(), "ana"))
         assert not mfa.applies(users.get_by_username(get_db(), "juan@contoso.com"))   # usa el MFA de Microsoft

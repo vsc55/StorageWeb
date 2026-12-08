@@ -15,7 +15,7 @@
           <p class="muted small">{{ _("First how it will be; then you sign in with Microsoft and StorageWeb creates it.") }}</p>
         </div>
       </header>
-      {{ register_fields(redirect_default, entra_register_https_ok, app_name, cfg.auth.entra.secret_months) }}
+      {{ register_fields(redirect_default, entra_register_https_ok, app_name, cfg.auth.entraid.secret_months) }}
       <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that token.") }}</p>
     </div>
     <div class="sw-modal-actions device-modal-actions">

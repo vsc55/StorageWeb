@@ -1,4 +1,11 @@
-// Grupos y App Roles de Entra ID en una sola tabla (Seguridad → Inicio de sesión → Entra ID → Usuarios y roles).
+// Grupos (y App Roles de Entra ID) en una sola tabla, con «Puede entrar» y «Rol»: la de cada forma de entrar que trae
+// grupos (Seguridad → Inicio de sesión → Entra ID → Usuarios y roles; PAM, con los grupos del sistema). Una por
+// [data-group-roles="<id de su configuración>"], con sus campos dentro: el de los grupos permitidos
+// (input[data-group-allowed]), la tabla del mapeo ([data-gp-map], filas con «…mapping_group» y «…mapping_role») y su
+// «Añadir» ([data-add-row], admin/forms.js). Su configuración (<script type="application/json" id=…>): ``search``
+// (groups.directory_search del método), ``plain`` (grupos por nombre, sin App Roles ni Object IDs: PAM), ``known``
+// (lo que se sabe de los grupos ya puestos: name, kind y, si se sabe, count = cuántas cuentas) y ``text`` (los textos
+// propios del método; sin ellos, los de Entra ID).
 //
 // Los ajustes siguen siendo dos y sus campos siguen en el formulario (ocultos con .gp-raw): el texto de los grupos
 // permitidos (input[data-group-allowed], separado por comas) y las filas del mapeo (#mapping-table). Esta tabla solo
@@ -17,11 +24,15 @@
 // fuera de él (document, window) se va con él.
 (function () {
   "use strict";
-  window.SW.component("[data-entra-groups]", function (box, scope) {
-  var config = document.getElementById("group-picker-config");
+  window.SW.component("[data-group-roles]", function (box, scope) {
+  var config = document.getElementById(box.getAttribute("data-group-roles") || "group-picker-config");
   if (!config) return;
   var cfg = JSON.parse(config.textContent);
   var t = window.SW.t;
+  var plain = Boolean(cfg.plain);       // grupos por nombre (PAM): sin App Roles ni Object IDs
+  // Los textos propios del método (cfg.text, ya traducidos por la página); si no, los de Entra ID
+  function tx(key, fallback) { return (cfg.text && cfg.text[key]) || fallback; }
+  function accounts(n) { return n === 1 ? t("1 account") : t("%(num)s accounts", { num: n }); }
   var el = window.SW.el;
   var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var KINDS = { security: t("Security group"), m365: t("Microsoft 365"), group: t("Group") };
@@ -49,7 +60,9 @@
       searches[key] = window.SW.getJSON(cfg.search, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: text.trim() })
       }).then(function (data) {
-        (data.groups || []).forEach(function (g) { known[low(g.id)] = { name: g.name, kind: g.kind || "group" }; });
+        (data.groups || []).forEach(function (g) {
+          known[low(g.id)] = { name: g.name, kind: g.kind || "group", count: g.count };
+        });
         return { groups: data.groups || [], readable: data.readable !== false };
       }).catch(function () { return { groups: [], readable: false }; });
     }
@@ -60,6 +73,12 @@
   function describe(value) {
     var v = String(value || "").trim();
     var info = known[low(v)];
+    if (plain) {
+      // Por nombre: el que no esté en el sistema se avisa (si se pudo leer)
+      if (info) return { title: v, sub: info.count != null ? accounts(info.count) : "", kind: "group", type: tx("type", t("Group")) };
+      return cfg.directory ? { title: v, sub: tx("missing", t("Not on this server")), kind: "unknown", type: tx("type", t("Group")) }
+        : { title: v, sub: "", kind: "group", type: tx("type", t("Group")) };
+    }
     if (info) return { title: info.name, sub: v, kind: "group", type: KINDS[info.kind] || KINDS.group };
     if (!GUID.test(v)) {
       var role = roles.filter(function (r) { return low(r.value) === low(v); })[0];
@@ -89,6 +108,22 @@
       offered.push(low(value));
       ui.option(value, title, sub, iconOf(kind), mark);
     };
+    if (plain) {
+      if (searchable(query)) {
+        ui.section(tx("groups", t("Directory groups")));
+        if (!found) ui.note(t("Searching…"));
+        else if (!found.readable) ui.note(tx("unreadable", t("The directory cannot be read: type the Object ID.")));
+        else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
+        else found.groups.forEach(function (g) {
+          option(g.id, g.name, g.count != null ? accounts(g.count) : "", "group", q);
+        });
+      }
+      if (q && offered.indexOf(low(q)) < 0) {
+        ui.section(t("Other"));
+        option(q, t("Use «%(text)s» as it is", { text: q }), tx("useAs", t("A group that is not on this server (yet)")), "unknown", "");
+      }
+      return;
+    }
     var matching = roles.filter(function (r) {
       return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.name).indexOf(low(q)) >= 0;
     });
@@ -118,15 +153,16 @@
   }
   function searchable(query) {
     var q = query.trim();
+    if (plain) return Boolean(cfg.search);           // los del sistema son pocos: también sin escribir nada
     return Boolean(cfg.search) && q.length >= 2 && !GUID.test(q);
   }
 
   // --------------------------------------------------------------------- la tabla
 
   var allowed = box.querySelector("input[data-group-allowed]");
-  var mapTable = document.getElementById("mapping-table");
-  var addMapping = document.getElementById("add-mapping");
-  var template = document.getElementById("mapping-row-template");
+  var mapTable = box.querySelector("[data-gp-map]");
+  var addMapping = box.querySelector("[data-add-row]");
+  var template = addMapping && document.getElementById(addMapping.getAttribute("data-row-template"));
   if (!allowed || !mapTable || !addMapping || !template) return;
   var allowLocked = allowed.disabled;
   var mapLocked = addMapping.disabled;
@@ -147,8 +183,8 @@
   function mappings() {
     return Array.prototype.filter.call(mapTable.querySelectorAll("tbody tr"), function (row) { return !row.hidden; })
       .map(function (row) {
-        return { row: row, input: row.querySelector("input[name=mapping_group]"),
-                 select: row.querySelector("select[name=mapping_role]") };
+        return { row: row, input: row.querySelector("input[name$=mapping_group]"),
+                 select: row.querySelector("select[name$=mapping_role]") };
       }).filter(function (m) { return m.input && m.select && m.input.value.trim(); });
   }
   // Las filas: las del mapeo, en su orden; luego las de los grupos permitidos que no tengan rol; luego las pendientes
@@ -196,10 +232,10 @@
         addMapping.click();                                                          // forms.js: una fila nueva
         var rows = mapTable.querySelectorAll("tbody tr");
         var added = rows[rows.length - 1];
-        added.querySelector("input[name=mapping_group]").value = row.key;
-        added.querySelector("select[name=mapping_role]").value = role;
-        changed(added.querySelector("input[name=mapping_group]"));
-        changed(added.querySelector("select[name=mapping_role]"));
+        added.querySelector("input[name$=mapping_group]").value = row.key;
+        added.querySelector("select[name$=mapping_role]").value = role;
+        changed(added.querySelector("input[name$=mapping_group]"));
+        changed(added.querySelector("select[name$=mapping_role]"));
       }
       if (!role && !row.allowed && pending.indexOf(row.key) < 0) pending.push(row.key);
     });
@@ -241,7 +277,7 @@
   table.setAttribute("data-no-columns", "");
   var head = el("thead");
   var headRow = el("tr");
-  [t("Group or App Role"), t("Type"), t("Can sign in"), t("Role"), ""].forEach(function (title) {
+  [tx("column", t("Group or App Role")), t("Type"), t("Can sign in"), t("Role"), ""].forEach(function (title) {
     headRow.appendChild(el("th", null, title));
   });
   head.appendChild(headRow);
@@ -252,8 +288,8 @@
   var finder = el("input");
   finder.type = "text";
   finder.autocomplete = "off";
-  finder.placeholder = t("Add a group or App Role…");
-  finder.setAttribute("aria-label", t("Add a group or App Role"));
+  finder.placeholder = tx("add", t("Add a group or App Role…"));
+  finder.setAttribute("aria-label", tx("add", t("Add a group or App Role")));
   adder.appendChild(window.SW.icon("search", "icon-sm"));
   adder.appendChild(finder);
   var note = el("p", "small muted gp-note-line");
@@ -264,7 +300,7 @@
   var modes = el("div", "segmented");
   modes.setAttribute("role", "group");
   modes.setAttribute("aria-labelledby", whoLabel.id);
-  var modeButtons = [["any", t("Any user of the tenant")], ["only", t("Only the checked ones")]]
+  var modeButtons = [["any", tx("any", t("Any user of the tenant"))], ["only", t("Only the checked ones")]]
     .map(function (m) {
       var b = el("button", "segment", m[1]);
       b.type = "button";
@@ -276,7 +312,7 @@
     });
   who.appendChild(modes);
   var warning = el("p", "field-error gp-unfinished",
-                   t("Tick «Can sign in» in at least one row: with none, any user of the tenant would get in."));
+                   tx("unfinished", t("Tick «Can sign in» in at least one row: with none, any user of the tenant would get in.")));
   warning.setAttribute("role", "alert");
   var fields = box.querySelector(".gp-fields");
   fields.after(who);
@@ -288,6 +324,7 @@
   foot.appendChild(adder);
   foot.after(note);
   box.classList.add("is-joined");
+  if (plain) box.classList.add("is-plain");            // por nombre: sin la columna Tipo (css/admin/12-entra.css)
   // Los títulos de los dos campos sobran (los dicen «Quién puede entrar» y las columnas), pero no lo que llevan: el
   // ancla del buscador (#f-…), «modificado» o el candado de config.json, y su Restablecer (forms.js busca la etiqueta
   // justo antes del botón: van juntos, en su orden). Los de los grupos permitidos, junto a «Quién puede entrar»; los
@@ -340,8 +377,8 @@
     if (!rows.length) {
       var empty = el("tr", "row-empty");
       var cell = el("td", null, mode === "any"
-        ? t("No groups or App Roles: any user of the tenant gets in, with the default role.")
-        : t("Add the groups or App Roles whose users can sign in."));
+        ? tx("emptyAny", t("No groups or App Roles: any user of the tenant gets in, with the default role."))
+        : tx("emptyOnly", t("Add the groups or App Roles whose users can sign in.")));
       cell.colSpan = 5;
       empty.appendChild(cell);
       body.appendChild(empty);
@@ -410,7 +447,7 @@
     });
     note.textContent = mode === "only"
       ? t("Only users in the rows with «Can sign in» get in.")
-      : t("Any user of the tenant gets in.");
+      : tx("noteAny", t("Any user of the tenant gets in."));
     if (keep) {
       var again = body.querySelector("tr[data-key='" + CSS.escape(keep[0]) + "'] [data-col='" + keep[1] + "']");
       if (again) again.focus();

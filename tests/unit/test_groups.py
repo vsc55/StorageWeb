@@ -12,12 +12,12 @@ from storageweb.settings import load_config
 
 
 def _ecfg():
-    return {**load_config(None)["auth"]["entra"], "tenant_id": "t1"}
+    return {**load_config(None)["auth"]["entraid"], "tenant_id": "t1"}
 
 
 def _login(conn, groups, oid="o1", name="eva@x.com"):
     claims = {"tid": "t1", "oid": oid, "preferred_username": name, "groups": groups}
-    return accounts.login_sso(conn, {"auth": {"entra": _ecfg()}}, "entra", identity_from_claims(_ecfg(), claims))
+    return accounts.login_sso(conn, {"auth": {"entraid": _ecfg()}}, "entraid", identity_from_claims(_ecfg(), claims))
 
 
 def _eff(conn, uid):
@@ -28,7 +28,7 @@ def test_create_validates(db_conn):
     with pytest.raises(gc.GroupError, match="nombre visible es obligatorio"):
         gc.create_group(db_conn, label="  ")
     with pytest.raises(gc.GroupError, match="identificador del grupo externo"):
-        gc.create_group(db_conn, label="IT", source="entra")
+        gc.create_group(db_conn, label="IT", source="entraid")
     gid = gc.create_group(db_conn, label="Recursos Humanos")
     group = repo.get_by_id(db_conn, gid)
     assert group["label"] == "Recursos Humanos" and group["source"] == "local" and group["external_id"] is None
@@ -36,9 +36,9 @@ def test_create_validates(db_conn):
     assert not uids.is_reserved(group["uid"])
     other = gc.create_group(db_conn, label="Recursos Humanos")  # el nombre visible se puede repetir: otro uid
     assert repo.get_by_id(db_conn, other)["uid"] != group["uid"]
-    gc.create_group(db_conn, label="IT", source="entra", external_id="OID-1")
+    gc.create_group(db_conn, label="IT", source="entraid", external_id="OID-1")
     with pytest.raises(gc.GroupError, match="ya está vinculado"):
-        gc.create_group(db_conn, label="IT 2", source="entra", external_id="oid-1")
+        gc.create_group(db_conn, label="IT 2", source="entraid", external_id="oid-1")
 
 
 def test_find_by_uid_or_label(db_conn):
@@ -51,7 +51,7 @@ def test_find_by_uid_or_label(db_conn):
 
 
 def test_sso_login_syncs_and_keeps_manual(db_conn):
-    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entra", external_id="oid-it"))
+    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entraid", external_id="oid-it"))
     fin = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Finanzas"))
     user = _login(db_conn, ["OID-IT", "otro"])
     assert _eff(db_conn, user["id"]) == {"oid-it", "otro", it["uid"]}
@@ -64,7 +64,7 @@ def test_sso_login_syncs_and_keeps_manual(db_conn):
 
 
 def test_manual_membership_wins_and_sync_cannot_be_removed(db_conn):
-    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entra", external_id="oid-it"))
+    it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source="entraid", external_id="oid-it"))
     user = _login(db_conn, ["oid-it"])
     with pytest.raises(gc.GroupError, match="se cambia allí"):
         gc.remove_member(db_conn, it, user)
@@ -78,12 +78,12 @@ def test_manual_membership_wins_and_sync_cannot_be_removed(db_conn):
 
 def test_registering_group_syncs_existing_users(db_conn):
     user = _login(db_conn, ["oid-nuevo"])
-    gid = gc.create_group(db_conn, label="Nuevo", source="entra", external_id="oid-nuevo")
+    gid = gc.create_group(db_conn, label="Nuevo", source="entraid", external_id="oid-nuevo")
     group = repo.get_by_id(db_conn, gid)
     assert group["uid"] in _eff(db_conn, user["id"])
-    gc.update_group(db_conn, group, label="Nuevo", description="", source="entra", external_id="otro-oid")
+    gc.update_group(db_conn, group, label="Nuevo", description="", source="entraid", external_id="otro-oid")
     assert group["uid"] not in _eff(db_conn, user["id"])
-    gc.update_group(db_conn, repo.get_by_id(db_conn, gid), label="Nuevo", description="", source="entra",
+    gc.update_group(db_conn, repo.get_by_id(db_conn, gid), label="Nuevo", description="", source="entraid",
                     external_id="oid-nuevo")
     gc.delete_group(db_conn, repo.get_by_id(db_conn, gid))
     assert _eff(db_conn, user["id"]) == {"oid-nuevo"}
@@ -104,11 +104,11 @@ def test_set_manual_groups_creates_local_groups(db_conn):
 def test_detected_groups(db_conn):
     _login(db_conn, ["oid-a", "oid-b"])
     _login(db_conn, ["oid-a"], oid="o2", name="luis@x.com")
-    b = repo.get_by_id(db_conn, gc.create_group(db_conn, label="B", source="entra", external_id="oid-b"))
+    b = repo.get_by_id(db_conn, gc.create_group(db_conn, label="B", source="entraid", external_id="oid-b"))
     shares = [{"name": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
     found = {d["id"]: d for d in gc.detected(db_conn, shares)}
     assert set(found) == {"oid-a", "fantasma"}
-    assert found["oid-a"]["users"] == 2 and found["oid-a"]["source"] == "entra"
+    assert found["oid-a"]["users"] == 2 and found["oid-a"]["source"] == "entraid"
     assert found["fantasma"]["source"] is None and found["fantasma"]["shares"] == ["S"]
 
 
@@ -147,8 +147,8 @@ def test_builtin_admins_group(db_conn):
     admins = repo.get_builtin(db_conn)
     assert admins is not None and gc.label(admins) == "Administradores"
     assert admins["uid"] == gc.ADMINS_GROUP == uids.GROUP_ADMINS     # el uid fijo, igual en todas las instalaciones
-    a = users.get_by_id(db_conn, accounts.create_account(db_conn, username="a", source="entra", role="admin"))
-    b = users.get_by_id(db_conn, accounts.create_account(db_conn, username="b", source="entra"))
+    a = users.get_by_id(db_conn, accounts.create_account(db_conn, username="a", source="entraid", role="admin"))
+    b = users.get_by_id(db_conn, accounts.create_account(db_conn, username="b", source="entraid"))
     assert [m["username"] for m in gc.members(db_conn, admins)] == ["a"]
     assert repo.list_all(db_conn)[0]["members"] == 1 and repo.list_all(db_conn)[0]["builtin"] == 1
 

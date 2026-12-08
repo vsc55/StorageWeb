@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 21:53+0100\n"
+"POT-Creation-Date: 2026-12-08 02:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -309,7 +309,8 @@ msgstr ""
 msgid "blocked"
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/cli/security.py storageweb/web/templates/admin/settings/auth/local.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "allowed"
@@ -346,7 +347,9 @@ msgid "%(network)s added to the allow list."
 msgstr ""
 
 #: storageweb/cli/security.py storageweb/cli/users.py
-#: storageweb/web/templates/admin/_user_import_results.html storageweb/web/templates/login.html
+#: storageweb/web/templates/admin/_user_import_results.html
+#: storageweb/web/templates/admin/settings/auth/_test.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html storageweb/web/templates/login.html
 msgid "User name"
 msgstr ""
 
@@ -405,6 +408,7 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/auth/_test.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "off"
 msgstr ""
@@ -753,6 +757,7 @@ msgid "HOME"
 msgstr ""
 
 #: storageweb/cli/users.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "yes"
 msgstr ""
 
@@ -773,7 +778,7 @@ msgstr ""
 msgid "Your account is not registered in the application. Contact the administrator."
 msgstr ""
 
-#: storageweb/core/accounts.py storageweb/core/groups.py storageweb/web/views/settings/entra.py
+#: storageweb/core/accounts.py storageweb/core/groups.py storageweb/web/views/settings/auth_forms.py
 #, python-format
 msgid "Invalid role: %(role)s"
 msgstr ""
@@ -855,7 +860,7 @@ msgid "Account and security"
 msgstr ""
 
 #: storageweb/core/activity.py storageweb/core/recent.py storageweb/web/templates/_date_filter.html
-#: storageweb/web/views/finder.py
+#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/views/finder.py
 msgid "Today"
 msgstr ""
 
@@ -1251,6 +1256,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/core/activity.py storageweb/core/recent.py
+#: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Yesterday"
 msgstr ""
 
@@ -1274,6 +1280,9 @@ msgid "Links created"
 msgstr ""
 
 #: storageweb/core/activity.py storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/local.html
+#: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "Sign-ins"
 msgstr ""
 
@@ -1522,6 +1531,33 @@ msgstr ""
 msgid "people, groups, roles, settings, backups"
 msgstr ""
 
+#: storageweb/core/auth_page.py
+msgid "With a provider (SSO)"
+msgstr ""
+
+#: storageweb/core/auth_page.py
+msgid "With a user name and password"
+msgstr ""
+
+#: storageweb/core/auth_page.py storageweb/web/templates/admin/settings/auth.html
+msgid "Coming soon"
+msgstr ""
+
+#: storageweb/core/auth_page.py
+msgid "Not available here"
+msgstr ""
+
+#: storageweb/core/auth_page.py storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
+msgid "Off"
+msgstr ""
+
+#: storageweb/core/auth_page.py storageweb/web/templates/admin/overview/_macros.html
+msgid "In order"
+msgstr ""
+
 #: storageweb/core/backup.py
 msgid "The database copy fails PRAGMA integrity_check"
 msgstr ""
@@ -1758,7 +1794,7 @@ msgstr ""
 msgid "There is already an account called «%(name)s»."
 msgstr ""
 
-#: storageweb/core/directory.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/core/directory.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Check the accounts"
 msgstr ""
 
@@ -1940,7 +1976,8 @@ msgstr ""
 msgid "Local"
 msgstr ""
 
-#: storageweb/core/groups.py storageweb/web/views/settings/auth_forms.py
+#: storageweb/core/groups.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/views/settings/auth_forms.py
 msgid "Administrators"
 msgstr ""
 
@@ -2188,6 +2225,7 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/_auth_tabs.html
 #: storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/login_mfa.html storageweb/web/templates/profile.html
@@ -2202,8 +2240,8 @@ msgstr ""
 msgid "with a code from your phone or a passkey, a stolen password is not enough to sign in."
 msgstr ""
 
-#: storageweb/core/home.py storageweb/web/templates/mfa_codes.html
-#: storageweb/web/templates/profile.html
+#: storageweb/core/home.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/mfa_codes.html storageweb/web/templates/profile.html
 msgid "Recovery codes"
 msgstr ""
 
@@ -3449,6 +3487,7 @@ msgid "Outside the allowed server folders: only what is inside them is listed."
 msgstr ""
 
 #: storageweb/core/people.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "disabled account"
 msgstr ""
 
@@ -4394,7 +4433,8 @@ msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
-#: storageweb/web/templates/_links_macros.html
+#: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/auth/_test.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -5003,8 +5043,10 @@ msgstr ""
 msgid "Webhook"
 msgstr ""
 
-#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/views/admin/audit.py
+#: storageweb/core/notify/events.py storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#: storageweb/web/templates/admin/settings/auth/pam.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html storageweb/web/views/admin/audit.py
 msgid "Accounts"
 msgstr ""
 
@@ -5799,6 +5841,14 @@ msgstr ""
 msgid "«%(name)s» is a file now: the item cannot go back inside it."
 msgstr ""
 
+#: storageweb/providers/__init__.py
+msgid "Accounts of an LDAP directory or Active Directory"
+msgstr ""
+
+#: storageweb/providers/__init__.py
+msgid "Okta, Google Workspace, AD FS and other SAML providers"
+msgstr ""
+
 #: storageweb/providers/base.py
 msgid "This sign-in method does not support desktop applications."
 msgstr ""
@@ -6000,60 +6050,60 @@ msgstr ""
 msgid "Entra ID is enabled but these are missing: %(fields)s"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Implementation"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Additional scopes"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Button text"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "User name claim"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Remove the domain from the user name (juan@contoso.com → juan)"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Allowed groups / App Roles"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Create the user automatically on first sign-in"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Role of whoever is in no row with a role"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Group / App Role → role mapping"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Recalculate the role on every sign-in according to the mapping"
 msgstr ""
 
 #: storageweb/providers/entra/method.py storageweb/providers/entra/register.py
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Sign in from VS Code with the Windows account"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Sign in directly with Microsoft (skip the sign-in page)"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Also sign out of Microsoft when signing out"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Timeout (s)"
 msgstr ""
 
@@ -6061,13 +6111,13 @@ msgstr ""
 msgid "The secret expires on"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/views/settings/entra.py
 msgid "New secrets last (months)"
 msgstr ""
 
 #: storageweb/providers/entra/method.py storageweb/settings/fields.py
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/settings/entra.py
 #: storageweb/web/views/settings/notifications.py
 msgid "Warn before the secret expires (days)"
@@ -6097,7 +6147,7 @@ msgstr ""
 msgid "Microsoft accounts of your organization (SSO)"
 msgstr ""
 
-#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/providers/entra/method.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Sign in with Microsoft"
 msgstr ""
 
@@ -6121,6 +6171,17 @@ msgstr[1] ""
 #, python-format
 msgid "On %(date)s; after that nobody can sign in with Microsoft."
 msgstr ""
+
+#: storageweb/providers/entra/method.py
+msgid "secret expired"
+msgstr ""
+
+#: storageweb/providers/entra/method.py
+#, python-format
+msgid "secret: %(num)s day"
+msgid_plural "secret: %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/providers/entra/method.py
 msgid ""
@@ -6508,12 +6569,20 @@ msgstr ""
 msgid "PAM service"
 msgstr ""
 
-#: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
+#: storageweb/providers/pam/method.py
 msgid "Allowed groups"
 msgstr ""
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
-msgid "Groups with the administrator role"
+msgid "System group → role"
+msgstr ""
+
+#: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Role of whoever is in no group with a role"
+msgstr ""
+
+#: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Recalculate the role on every sign-in"
 msgstr ""
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
@@ -6529,8 +6598,11 @@ msgid "The python-pam package is missing on the server (pip install python-pam).
 msgstr ""
 
 #: storageweb/providers/telegram/__init__.py
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "person"
-msgstr ""
+msgid_plural "people"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/providers/telegram/__init__.py
 msgid "channel"
@@ -7086,16 +7158,20 @@ msgstr ""
 msgid "Also accept the account password in WebDAV"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "Two-step verification required for"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "Allow passkeys"
 msgstr ""
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth.html
+#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "Sign in with a passkey only, without the password"
+msgstr ""
+
+#: storageweb/settings/fields.py
+msgid "Order of the ways to sign in"
 msgstr ""
 
 #: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
@@ -7827,6 +7903,11 @@ msgstr ""
 
 #: storageweb/settings/loader.py
 #, python-format
+msgid "security.login_order: «%(value)s» is not the key of a sign-in method"
+msgstr ""
+
+#: storageweb/settings/loader.py
+#, python-format
 msgid "security.mfa_required must be one of: %(values)s"
 msgstr ""
 
@@ -8052,7 +8133,7 @@ msgstr ""
 msgid "Forbidden"
 msgstr ""
 
-#: storageweb/web/api/__init__.py storageweb/web/errors.py
+#: storageweb/web/api/__init__.py storageweb/web/errors.py storageweb/web/views/settings/signin.py
 msgid "Not found"
 msgstr ""
 
@@ -8293,12 +8374,31 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/groups/matrix.html
+#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/search.html
+#: storageweb/web/views/settings/signin.py
 msgid "Group"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/js_messages.py
+msgid "Not on this server"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "A group that is not on this server (yet)"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "1 account"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s accounts"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Group or App Role"
 msgstr ""
 
@@ -8323,7 +8423,7 @@ msgstr ""
 msgid "Who can sign in"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Any user of the tenant"
 msgstr ""
 
@@ -8366,9 +8466,11 @@ msgstr ""
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
 #: storageweb/web/templates/admin/roles/list.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/templates/admin/user_form.html
+#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/users/panel.html
 msgid "Role"
 msgstr ""
 
@@ -8419,8 +8521,9 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/form.html
 #: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/panel.html
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/roles/list.html
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/user_form.html storageweb/web/templates/admin/users.html
-#: storageweb/web/views/groups.py
+#: storageweb/web/views/groups.py storageweb/web/views/settings/signin.py
 msgid "Groups"
 msgstr ""
 
@@ -8572,8 +8675,8 @@ msgstr ""
 msgid "Network error."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/error.html
-#: storageweb/web/templates/login.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/error.html storageweb/web/templates/login.html
 msgid "Sign in"
 msgstr ""
 
@@ -9604,6 +9707,11 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 #, python-format
+msgid "%(value)s is not a group name"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
 msgid "%(value)s is not an https:// address"
 msgstr ""
 
@@ -9698,7 +9806,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/_device_flow.html
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/backup_restore.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/browse.html
 #: storageweb/web/templates/connect.html storageweb/web/templates/edit.html
@@ -9870,6 +9978,8 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #, python-format
 msgid "%(num)s of %(total)s"
@@ -10081,7 +10191,7 @@ msgstr ""
 msgid "Local users, PAM and Microsoft Entra ID"
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "Passwords"
 msgstr ""
 
@@ -10089,7 +10199,8 @@ msgstr ""
 msgid "Length, kinds of characters and rejected passwords"
 msgstr ""
 
-#: storageweb/web/nav.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/local.html
 msgid "Blocking"
 msgstr ""
 
@@ -10132,7 +10243,7 @@ msgstr ""
 msgid "Theme, logo and color, tables and lists, and the default file browser"
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Network and HTTPS"
 msgstr ""
@@ -10270,6 +10381,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/_maintenance_views.html
 #: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
@@ -10911,7 +11023,9 @@ msgid ""
 "deleted too."
 msgstr ""
 
-#: storageweb/web/templates/_link_filter.html storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/_link_filter.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/sharing.html
 msgid "Person"
 msgstr ""
 
@@ -11017,6 +11131,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_advisories_band.html
 #: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
@@ -11054,6 +11170,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_advisories.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "today"
 msgstr ""
@@ -11252,7 +11369,8 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/_pager.html storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Last"
 msgstr ""
 
@@ -11323,6 +11441,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/audit/_log.html
 #: storageweb/web/templates/admin/settings/audit/_summary.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -11725,7 +11844,8 @@ msgstr ""
 msgid "See what is inside"
 msgstr ""
 
-#: storageweb/web/templates/_trash_list_rows.html storageweb/web/views/settings/integrity.py
+#: storageweb/web/templates/_trash_list_rows.html
+#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/views/settings/integrity.py
 msgid "network drive"
 msgstr ""
 
@@ -12803,7 +12923,7 @@ msgstr ""
 msgid "or"
 msgstr ""
 
-#: storageweb/web/templates/login.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html storageweb/web/templates/login.html
 msgid "Sign in with a passkey"
 msgstr ""
 
@@ -12954,18 +13074,12 @@ msgid "Current password"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/templates/admin/users.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
 msgid "On"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/_maintenance_views.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
-msgid "Off"
 msgstr ""
 
 #: storageweb/web/templates/profile.html
@@ -13029,7 +13143,7 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html storageweb/web/templates/profile.html
 msgid "Authenticator app"
 msgstr ""
 
@@ -13045,7 +13159,8 @@ msgstr ""
 msgid "Set up"
 msgstr ""
 
-#: storageweb/web/templates/profile.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html storageweb/web/templates/profile.html
 msgid "Passkeys"
 msgstr ""
 
@@ -14362,7 +14477,9 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/settings/_field_info.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "State"
@@ -14626,7 +14743,8 @@ msgstr ""
 msgid "Group…"
 msgstr ""
 
-#: storageweb/web/templates/admin/users.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html
 msgid "Last sign-in"
 msgstr ""
 
@@ -14676,6 +14794,8 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/roles/_macros.html storageweb/web/templates/admin/roles/panel.html
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/local.html
 #, python-format
 msgid "%(num)s person"
 msgid_plural "%(num)s people"
@@ -14685,6 +14805,7 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/audit/_summary.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 msgid "nobody"
 msgstr ""
@@ -15372,6 +15493,7 @@ msgid "The folder is open to all users: groups do not change anything."
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/matrix.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "Everyone"
 msgstr ""
 
@@ -15634,6 +15756,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
 #: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/auth/_test.html
 msgid "Test"
 msgstr ""
 
@@ -16067,10 +16190,6 @@ msgid "Needs the optional package storageweb[%(extra)s]."
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/_macros.html
-msgid "In order"
-msgstr ""
-
-#: storageweb/web/templates/admin/overview/_macros.html
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "To review"
 msgstr ""
@@ -16139,6 +16258,7 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html storageweb/web/views/links.py
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
@@ -16161,6 +16281,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/auth.html
 #: storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/settings/security.html
@@ -16471,6 +16592,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Sign-ins per day"
 msgstr ""
 
@@ -16484,6 +16606,7 @@ msgid "Uploaded per day"
 msgstr ""
 
 #: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -17309,7 +17432,7 @@ msgid "It goes on even if you leave the page; the result appears here when it en
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_advisories_band.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Not checked yet"
 msgstr ""
 
@@ -17577,10 +17700,12 @@ msgid "Different from the default"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Drag to move it (or Alt+↑/↓)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_browse.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 #, python-format
 msgid "Move «%(column)s»: Alt+↑ or Alt+↓"
 msgstr ""
@@ -17681,6 +17806,7 @@ msgid "Written"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/_macros.html
 msgid "What it is"
 msgstr ""
 
@@ -17813,6 +17939,11 @@ msgid "Back to the default value: %(value)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
+#, python-format
+msgid "What it is: %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
 msgid "Save to apply the changes."
 msgstr ""
 
@@ -17828,7 +17959,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #, python-format
 msgid "%(num)s user"
@@ -17837,7 +17968,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid "Test an account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Enabled"
 msgstr ""
@@ -18656,45 +18793,19 @@ msgid "SIEM"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Ways to sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth.html
 #, python-format
-msgid "%(num)s of %(total)s account with a password has it on."
-msgid_plural "%(num)s of %(total)s accounts with a password have it on."
+msgid "%(num)s account owes two-step verification"
+msgid_plural "%(num)s accounts owe two-step verification"
 msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/auth.html
-msgid ""
-"A code from an authenticator app (TOTP) or a passkey besides the password, for local and system "
-"(PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it "
-"always; whoever must have it and does not sets it up on their next sign-in, so turning this on "
-"never locks anyone out. With it, the network drive only accepts API tokens."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth.html
-#, python-format
-msgid ""
-"Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be "
-"moved to another address."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth.html
-msgid ""
-"Not available yet: passkeys need the public address of the server with a name (not an IP) and "
-"HTTPS."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth.html
-msgid ""
-"A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must "
-"verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while "
-"this is on are kept on the device, which is what lets the browser offer them without typing the "
-"user name."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth.html
-msgid ""
-"The rules of the passwords of local accounts (length, kinds of characters, common and forbidden "
-"ones) are in"
+msgid "All ways"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backup_restore.html storageweb/web/views/settings/backups.py
@@ -18917,7 +19028,7 @@ msgstr[1] ""
 msgid "Applications"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid "Register in Entra ID"
 msgstr ""
@@ -18926,7 +19037,7 @@ msgstr ""
 msgid "Sign-in settings"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/entra_register.html storageweb/web/views/settings/entra.py
 msgid "Register StorageWeb in Entra ID"
 msgstr ""
@@ -18941,13 +19052,13 @@ msgstr ""
 msgid "Do it by hand instead"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/entra_register.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Sign in with Microsoft and register"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/entra_register.html
 msgid ""
 "The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» "
@@ -19588,14 +19699,14 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/monitoring.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "•••••••• (configured, leave empty to keep it)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/monitoring.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Not configured"
@@ -20022,7 +20133,6 @@ msgid ""
 "\"127.0.0.1:%(port)s:%(port)s\")"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "State and actions"
 msgstr ""
@@ -20052,7 +20162,7 @@ msgstr ""
 msgid "Fill it in and save to send a test notification."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "The buttons use what is saved: save first if you changed something."
 msgstr ""
@@ -20095,7 +20205,7 @@ msgstr ""
 msgid "Application of Entra ID"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid ""
 "For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, "
@@ -20167,12 +20277,12 @@ msgid ""
 "consent%(secret)s)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid ", a new secret"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "It is not known when this secret expires: «Repair the application» reads it from Entra ID."
 msgstr ""
@@ -20190,12 +20300,12 @@ msgstr ""
 msgid "Register the application in Entra ID"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Test connection"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Renew secret"
 msgstr ""
@@ -20207,22 +20317,22 @@ msgid ""
 "already right is not touched."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Repair the application"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "The application in the Entra admin center (opens in a new tab)"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Open in Entra ID"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Unlink the application"
 msgstr ""
@@ -20240,7 +20350,7 @@ msgstr ""
 msgid "Disconnect"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Registering, renewing and repairing ask you to sign in with an administrator account of Microsoft."
 msgstr ""
@@ -20262,6 +20372,7 @@ msgid ""
 "with an Exchange application access policy (see the guide)."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Nobody has signed in yet"
 msgstr ""
@@ -20532,7 +20643,7 @@ msgstr ""
 msgid "Register the email application in Entra ID"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "First how it will be; then you sign in with Microsoft and StorageWeb creates it."
 msgstr ""
@@ -20564,12 +20675,12 @@ msgid ""
 "«Sign in with the account»."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Unlink the application?"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "The tenant, the client and the secret are deleted."
 msgstr ""
@@ -20578,7 +20689,7 @@ msgstr ""
 msgid "If email is on with it, it is turned off: it could not send."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "The application stays in Entra ID: delete it there if you no longer need it."
 msgstr ""
@@ -20620,10 +20731,13 @@ msgstr ""
 msgid "Telegram not linked"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #, python-format
 msgid "And %(num)s more."
-msgstr ""
+msgid_plural "And %(num)s more."
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Disconnect the account?"
@@ -22685,6 +22799,7 @@ msgid "All of them in People → Sessions and tokens"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_test.html
 msgid "With"
 msgstr ""
 
@@ -23222,6 +23337,45 @@ msgid ""
 "filter."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_band.html
+#, python-format
+msgid "One way to sign in"
+msgid_plural "%(num)s ways to sign in"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+msgid "No way to sign in is on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+#, python-format
+msgid "%(num)s sign-in in 24 h"
+msgid_plural "%(num)s sign-ins in 24 h"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+#, python-format
+msgid "%(num)s failed"
+msgid_plural "%(num)s failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+#, python-format
+msgid "two-step verification: %(num)s of %(total)s accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+#, python-format
+msgid "the Microsoft Entra ID secret expires in %(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_band.html
+msgid "the Microsoft Entra ID secret has expired"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/auth/_entra_register_fields.html
 msgid "Entra ID only accepts HTTPS return addresses (or localhost)."
 msgstr ""
@@ -23275,128 +23429,794 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_generic.html
-#: storageweb/web/templates/admin/settings/auth/pam.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "Configure"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "in 24 h · %(num)s in 14 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Failed ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "With two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "accounts with a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#, python-format
+msgid "of %(num)s person"
+msgid_plural "of %(num)s people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Sign-ins per day and way to sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "%(num)s sign-in"
+msgid_plural "%(num)s sign-ins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "failed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "How people sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Passkey"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "%(num)s (without a password)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Who signed in during the last 30 days (audit log)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Latest sign-ins"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "See them in the audit log"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "wrong password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "from a network that is not allowed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "account password not allowed (API tokens only)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "with two-step verification only API tokens work"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "wrong code"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "%(name)s failed once"
+msgid_plural "%(name)s failed %(num)s times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "Failed attempt as %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#, python-format
+msgid "from %(ip)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "the address ended up blocked at %(time)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "the account was slowed down"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "and then signed in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "%(who)s signed in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "with a passkey, without a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "with two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "without two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#, python-format
+msgid "two-step verification is up to %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Sign-ins appear here as they happen."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid "As on the sign-in page"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid ""
+"«As on the sign-in page» takes the same path as signing in: the way of the account or, if it does"
+" not exist yet, the ones that create accounts on sign-in, in their order. The ones with a "
+"provider (SSO) are not here: their password is asked by the provider."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid ""
+"Nothing is signed in or created. It counts as an attempt in the sign-in brake and is recorded in "
+"the audit log (never the password)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid "Write a user name and its password to see what would happen if that person signed in now."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid "Before, on this page"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "there is no account with that name"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "the password is not right"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "the password is right, but the account is in none of the allowed groups"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "it cannot be used on this server"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "the password is right, but the account is disabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "it is an account of %(name)s: it only signs in with its own button"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "it is an account of %(name)s, which is off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "there is no account with that name and no way that is on creates accounts on sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "an account cannot be tested with that way"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "user name and password are right"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "off: not tried"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "does not create accounts on sign-in: not tried"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "%(name)s would sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "%(name)s does not sign in with a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "%(name)s would not sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "as on the sign-in page"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "with %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "its groups: %(groups)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Way"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "The account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It exists"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It does not exist yet: it would be created on sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It does not exist"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "from its group %(group)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "decided by %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "the role of new accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "the role of the account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It would ask for it: the account has it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It would make it set it up first: the policy asks it of this account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "It would not ask for it: the policy does not ask it of this account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "Right, but %(name)s is off: today it would not sign in this way."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#, python-format
+msgid "The account is of %(name)s: on the sign-in page it is checked with that one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "How it was decided"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "Does the account exist?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "Yes: it is checked with its own way"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+msgid "No: the ways that create accounts on sign-in are tried, in their order"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "With verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Owe it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "they set it up on their next sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Who must use it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Nobody"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid ""
+"A code from an authenticator app (TOTP) or a passkey besides the password, for local and system "
+"(PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it "
+"always; whoever must have it and does not sets it up on their next sign-in, so turning this on "
+"never locks anyone out. With it, the network drive only accepts API tokens."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "They owe it:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#, python-format
+msgid ""
+"Windows Hello, Touch ID, a phone or a security key. They are bound to %(name)s and cannot be "
+"moved to another address."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid ""
+"Not available yet: passkeys need the public address of the server with a name (not an IP) and "
+"HTTPS."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid ""
+"A «Sign in with a passkey» button on the sign-in page, for local accounts. The passkey must "
+"verify the person (PIN, fingerprint or face), so it counts for both steps. Passkeys added while "
+"this is on are kept on the device, which is what lets the browser offer them without typing the "
+"user name."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Person by person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "must set it up"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "without it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "No accounts with a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Two-step verification is for local and system (PAM) accounts."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid ""
+"The rules of the passwords of local accounts (length, kinds of characters, common and forbidden "
+"ones) are in"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_unavailable.html
 msgid "Not available on this server"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "Connection"
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "The order is set in config.json or the environment."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "OAuth2 / OIDC (no dependencies)"
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Drag a row to change the order of the sign-in page."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid "MSAL (Microsoft library)"
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Order"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Sign-ins 14 d"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#, python-format
+msgid "%(name)s on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Why"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "The sign-in page"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "The buttons of what is on, in the order of the list; «Sign in with a passkey» when it is allowed."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#, python-format
+msgid "On the sign-in page: «%(label)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "Sign in with SSO"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+msgid "No way to sign in is on: nobody can get in."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "The application in Entra ID"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "works"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "something fails"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 "Worked out from the public address (Network and HTTPS) or, without it, from the address you used "
 "to get here; it is not saved, so it follows the public address if it changes. It must be "
 "registered in Entra ID → Authentication → Web (Repair the application adds it)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
-#, python-format
-msgid ""
-"On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still "
-"shows the page, for local users and to get in if Microsoft fails."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
-msgid ""
-"The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra "
-"ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic"
-" registration does it, and «Repair the application» adds it to an existing one."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 #, python-format
 msgid ""
 "You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, "
 "permissions and consent%(secret)s)."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 "Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (redirect "
 "URI, permissions and admin consent). What is already right is not touched."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "The secret"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "There is no application yet."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "Who signs in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "New accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#, python-format
+msgid "Created on their first sign-in, with the role %(role)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "Only those an administrator registered beforehand"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#, python-format
+msgid "%(num)s sign-in in 14 days"
+msgid_plural "%(num)s sign-ins in 14 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#, python-format
+msgid "last: %(who)s, %(time)s ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Users and roles"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "if disabled, only Entra users registered beforehand by an administrator can sign in"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "empty = any user of the tenant"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "Remove mapping"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 "A group's Object ID or an App Role of the application. Empty allowed groups = any user of the "
 "tenant."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "Add mapping"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#: storageweb/web/templates/admin/settings/auth/pam.html
 #, python-format
 msgid "StorageWeb's general one (%(role)s)"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 "For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general"
 " one is changed in"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Access → Roles"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 "Accounts that can get in without going through Microsoft (open session, API tokens, network "
 "drive, VS Code) are checked by the maintenance task"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid ""
 ": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
 "when they come back), and their groups and role are refreshed. Needs the User.Read.All "
 "application permission."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid ""
+"The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra "
+"ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic"
+" registration does it, and «Repair the application» adds it to an existing one."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Advanced"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra.html
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "OAuth2 / OIDC (no dependencies)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+msgid "MSAL (Microsoft library)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
+#, python-format
+msgid ""
+"On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still "
+"shows the page, for local users and to get in if Microsoft fails."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/entraid.html
 msgid "Only for another OIDC provider or custom endpoints. Empty = Microsoft's for the tenant."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/auth/entra_forms.html
+#: storageweb/web/templates/admin/settings/auth/entraid_forms.html
 msgid "Sign-in with Entra ID is turned off; groups, roles and the other settings stay."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Local accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "%(num)s administrator"
+msgid_plural "%(num)s administrators"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "%(num)s disabled"
+msgid_plural "%(num)s disabled"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
-msgid "empty = everyone"
+msgid "in 14 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "in 14 days, any way with a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Without two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "of %(num)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Their passwords"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Change in Passwords"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Length"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "%(num)s characters at least"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Common ones"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "rejected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Leaked ones (HIBP)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "not checked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Only to read here: the rules have their own page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "How they sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "With user name and password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "With a passkey, without a password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "Slowing down whoever gets it wrong"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "Turning it off leaves out the %(num)s local account"
+msgid_plural "Turning it off leaves out the %(num)s local accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "%(num)s of the %(all)s administrators among them"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "The accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "See in People"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "never signed in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "two-step verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "must set up verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/local.html
+msgid "without verification"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "created on their first sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "by their group"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "no group gives it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "nobody yet"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Configuration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "New accounts and the role"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid ""
+"Off, the role is decided when the account is created, and then the one set by hand in People is "
+"kept."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Who signs in and with which role"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid ""
+"One system group per row: whether its members can sign in and which role it gives them. With "
+"several, administrator wins, then a role of its own, then user."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Groups that can sign in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/pam.html
+msgid "Empty = every account of the server."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
@@ -24141,11 +24961,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #, python-format
 msgid "Sign-in blocked: %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_warnings.html
-#, python-format
-msgid "from %(ip)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
@@ -26668,6 +27483,46 @@ msgstr ""
 
 #: storageweb/web/views/settings/sessions.py
 msgid "Close all sessions"
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Add a group…"
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Any account"
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "The groups cannot be read."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "A group that is not there (yet)"
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Any account gets in."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "No groups: any account gets in, with the role of whoever is in no group with a role."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Add the groups whose members can sign in."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Tick «Can sign in» in at least one row: with none, any account would get in."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Write a user name and its password."
+msgstr ""
+
+#: storageweb/web/views/settings/signin.py
+msgid "Too many failed attempts: wait a moment and try again."
 msgstr ""
 
 #: storageweb/web/views/settings/system.py

@@ -241,8 +241,11 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
     return _babel_format_datetime(_local(value), fmt, locale=get_locale())
 
 
-def format_time(value: datetime, fmt: str = "short") -> str:
-    """Solo la hora («21:14», «9:14 PM»), en el formato del idioma activo y en la zona en la que se enseñan."""
+def format_time(value: datetime | str, fmt: str = "short") -> str:
+    """Solo la hora («21:14», «9:14 PM»), en el formato del idioma activo y en la zona en la que se enseñan. Acepta
+    ISO 8601 (las fechas guardadas)."""
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
     return _babel_format_time(_local(value), fmt, locale=get_locale())
 
 

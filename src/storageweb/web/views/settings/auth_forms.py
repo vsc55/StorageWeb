@@ -18,7 +18,8 @@ from flask import request
 from .... import providers
 from ....core.mfa import webauthn
 from ....core import mfa, people
-from ....i18n import _l
+from ....i18n import _, _l
+from ....settings.errors import ConfigError
 from ....providers import AuthMethod
 from ....settings.defaults import MFA_POLICIES
 from ...context import get_db, settings
@@ -44,12 +45,37 @@ def page_context(key: str):
     return decorate
 
 
+def existing_role(role: str, field: str) -> str:
+    """Desde la web, solo roles que existen (los de serie o uno propio de Acceso → Roles). En config.json basta la
+    forma de una clave: allí no se pueden mirar (si no existe, al entrar cuenta como Usuario)."""
+    from ....core import roles  # noqa: PLC0415
+    if not roles.exists(get_db(), role):
+        raise ConfigError(_("Invalid role: %(role)s", role=role), field)
+    return role
+
+
+def role_mappings_from_form(key: str, path: str) -> dict:
+    """``{grupo: rol}`` de las filas del mapeo de un método (``<key>_mapping_group`` / ``<key>_mapping_role``; Entra
+    ID, por compatibilidad, ``mapping_group``/``mapping_role``), solo con roles que existen."""
+    prefix = "" if key == "entraid" else f"{key}_"
+    f = request.form
+    return {grp.strip(): existing_role(role, path)
+            for grp, role in zip(f.getlist(f"{prefix}mapping_group"), f.getlist(f"{prefix}mapping_role")) if grp.strip()}
+
+
 def generic_parser(method: AuthMethod) -> dict:
-    """Lee los campos de primer nivel del método a partir del tipo de su valor por defecto."""
+    """Lee los campos de primer nivel del método a partir del tipo de su valor por defecto. El mapeo de grupos a roles
+    (``role_mappings``, como en Entra ID) sale de sus filas; ``default_role``, solo un rol que exista."""
     secrets = set(method.config.secrets)
     out = {}
     for name, default in method.config.defaults.items():
         field = f"{method.key}_{name}"
+        if name == "role_mappings" and isinstance(default, dict):
+            out[name] = role_mappings_from_form(method.key, f"auth.{method.key}.role_mappings")
+            continue
+        if name == "default_role" and request.form.get(field, "").strip():
+            out[name] = existing_role(request.form.get(field, "").strip(), f"auth.{method.key}.default_role")
+            continue
         if isinstance(default, bool):
             out[name] = checked(field)
         elif isinstance(default, list):
@@ -75,7 +101,9 @@ def parse() -> dict:
     return {"auth": {m.key: _PARSERS.get(m.key, generic_parser)(m) for m in providers.methods() if _shown(m, cfg)},
             # La política de la verificación en dos pasos va en esta página (es del inicio de sesión)
             "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys": checked("passkeys"),
-                         "passkey_login": checked("passkey_login")}}
+                         "passkey_login": checked("passkey_login"),
+                         # Formas de entrar: el orden, arrastrando las filas (admin/signin.js); vacío = el de serie
+                         "login_order": split_list(request.form.get("login_order", ""))}}
 
 
 MFA_POLICY_LABELS = dict(zip(MFA_POLICIES, (_l("Nobody: optional for everyone"), _l("Administrators"),

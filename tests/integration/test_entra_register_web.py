@@ -45,7 +45,7 @@ def test_register_flow_end_to_end(admin_client, microsoft):
 
     app, client, token = admin_client
     html = client.get("/admin/settings/entra/register").get_data(as_text=True)
-    assert "https://files.example.com/auth/entra/callback" in html and "Iniciar sesión con Microsoft y registrar" in html
+    assert "https://files.example.com/auth/entraid/callback" in html and "Iniciar sesión con Microsoft y registrar" in html
 
     assert 'name="secret_months" value="24"' in html             # cuánto dura el secreto: del asistente
     client.post("/admin/settings/entra/register", data={"_csrf": token, "app_name": "Archivos", "app_roles": "on",
@@ -58,12 +58,12 @@ def test_register_flow_end_to_end(admin_client, microsoft):
     resp = client.post("/admin/settings/entra/register/poll", headers={**JSON, "X-CSRF-Token": token})
     data = resp.get_json()
     assert data["status"] == "complete" and data["redirect"].endswith("/admin/settings/auth")
-    assert microsoft["registered"]["redirect_uri"] == "https://files.example.com/auth/entra/callback"
+    assert microsoft["registered"]["redirect_uri"] == "https://files.example.com/auth/entraid/callback"
     assert microsoft["registered"]["name"] == "Archivos" and microsoft["registered"]["group_claims"]
     assert microsoft["registered"]["secret_months"] == 60 and "keep_months" not in microsoft["registered"]
 
     with app.test_request_context():
-        en = settings()["auth"]["entra"]
+        en = settings()["auth"]["entraid"]
     assert (en["tenant_id"], en["client_id"], en["client_secret"]) == ("tenant-1", "client-1", "s3cr3t")
     # Los tres App Roles que crea, asociados a su rol
     assert en["role_mappings"] == {"StorageWeb.Admin": "admin", "StorageWeb.User": "user",

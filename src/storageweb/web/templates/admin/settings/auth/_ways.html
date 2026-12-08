@@ -1,0 +1,71 @@
+{# Inicio de sesión, pestaña Formas de entrar (core/auth_page.ways): una fila por método, con las mismas columnas para
+   todos (encendido, cuentas, entradas de 14 días, la última, cómo está y «Configurar», que abre su pestaña #p-<método>),
+   en dos grupos en el orden de la página de entrada (primero los proveedores, luego usuario y contraseña). Al final de
+   cada grupo los que llegarán (providers.UPCOMING), atenuados, y los que no funcionan en este servidor, también.
+   Un método nuevo es una fila más: nada de aquí lo nombra. El interruptor de cada fila es el de su pestaña
+   (data-mirror, admin/signin.js): no lleva nombre, se guarda con el de allí. Las filas se ordenan arrastrando su asa
+   (o Alt+↑/↓) dentro de su grupo: es el orden de la página de entrada, en security.login_order (el campo oculto
+   login_order, vacío = el de serie). Debajo, cómo se ve la página de entrada #}
+{% from "admin/settings/_macros.html" import origin, lock with context %}
+{% set sec = cfg.security %}
+{% set order_locked = is_locked('security.login_order') %}
+<section class="card stack" aria-labelledby="ways-title">
+  <div class="signin-methods-head">
+    <h3 class="card-title" id="ways-title">{{ _("Ways to sign in") }}</h3>
+    <span class="muted small signin-methods-order">{% if order_locked %}{{ _("The order is set in config.json or the environment.") }}{% else %}{{ _("Drag a row to change the order of the sign-in page.") }}{% endif %}
+      {{ origin('security.login_order') }}</span>
+    <input type="hidden" name="login_order" value="{{ sec.login_order|join(',') }}"{{ lock('security.login_order') }}>
+  </div>
+  <div class="signin-methods-box">
+  <table class="signin-methods{% if not order_locked %} is-sortable{% endif %}" data-default-order="{{ signin_default_order|join(',') }}">
+    <thead><tr>
+      <th scope="col" class="signin-methods-grip"><span class="sr-only">{{ _("Order") }}</span></th>
+      <th scope="col">{{ _("Way") }}</th>
+      <th scope="col">{{ _("On") }}</th>
+      <th scope="col" class="num">{{ _("Accounts") }}</th>
+      <th scope="col" class="num">{{ _("Sign-ins 14 d") }}</th>
+      <th scope="col" class="signin-methods-last">{{ _("Last") }}</th>
+      <th scope="col">{{ _("State") }}</th>
+      <th scope="col"><span class="sr-only">{{ _("Actions") }}</span></th>
+    </tr></thead>
+    {% for g in signin_ways %}
+    <tbody>
+      <tr class="signin-methods-group"><th scope="colgroup" colspan="8">{{ g.label }}</th></tr>
+      {% for r in g.rows %}
+      {% set idle = r.soon or (r.unavailable and not r.on) %}
+      <tr data-key="{{ r.key }}"{% if idle %} class="is-idle"{% endif %}>
+        <td class="signin-methods-grip">{% if not order_locked %}<button type="button" class="browse-grip" data-grip title="{{ _('Drag to move it (or Alt+↑/↓)') }}" aria-label="{{ _('Move «%(column)s»: Alt+↑ or Alt+↓', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grip"></use></svg></button>{% endif %}</td>
+        <td class="signin-methods-name"><span class="provider-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ r.icon }}"></use></svg></span>
+          <span class="signin-methods-text"><strong>{{ r.label }}</strong>{% if r.description %}<span class="muted small" title="{{ r.description }}">{{ r.description }}</span>{% endif %}</span></td>
+        <td>{% if idle %}<label class="switch"><input type="checkbox" disabled aria-label="{{ r.label }}"><span class="sr-only">{{ r.state }}</span></label>
+          {%- else %}<label class="switch"><input type="checkbox" data-mirror="{{ r.key }}_enabled" aria-label="{{ _('%(name)s on', name=r.label) }}"{% if r.on %} checked{% endif %}><span class="sr-only">{{ _("On") }}</span></label>{% endif %}</td>
+        <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.accounts }}{% endif %}</td>
+        <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.entries }}{% endif %}</td>
+        <td class="signin-methods-last">{% if r.last %}<span title="{{ person(r['last']['username'], uid=r['last']['user_uid']).name }} · {{ r['last']['ts']|datetime }}">{{ _("%(time)s ago", time=r['last']['ts']|ago) }}</span>{% elif not r.soon %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="signin-state is-{{ r.tone }}"{% if r.unavailable %} title="{{ r.unavailable }}"{% endif %}>{{ r.state }}</span></td>
+        <td class="actions">{% if r.soon %}{% elif r.unavailable and not r.on %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Why") }} →</a>
+          {%- else %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Configure") }} →</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{# La página de entrada, como la ve la gente: los métodos encendidos que pueden funcionar aquí, en una franja #}
+{% set sso = [] %}{% set by_password = [] %}
+{% for m in auth_methods if cfg.auth[m.key].enabled and not m.unavailable() %}{% if m.sso %}{% set _x = sso.append(m) %}{% elif m.password %}{% set _x = by_password.append(m) %}{% endif %}{% endfor %}
+<section class="card signin-preview-card" aria-labelledby="signin-preview-title">
+  <div class="stack">
+    <h3 class="card-title" id="signin-preview-title">{{ _("The sign-in page") }}</h3>
+    <p class="muted small">{{ _("The buttons of what is on, in the order of the list; «Sign in with a passkey» when it is allowed.") }}</p>
+  </div>
+  <div class="signin-preview" aria-hidden="true">
+    {#- Los proveedores, genéricos («Iniciar sesión con SSO», con su nombre si hay más de uno); el texto de su botón de
+        verdad (login_button), al pasar el ratón #}
+    {% for m in sso %}<span class="btn btn-primary" title="{{ _('On the sign-in page: «%(label)s»', label=m.login_button(cfg.auth[m.key]).label) }}">{{ _("Sign in with SSO") }}{% if sso|length > 1 %} · {{ m.label }}{% endif %}</span>{% endfor %}
+    {% if by_password %}<span class="signin-preview-field">{{ _("User name") }} · {{ _("Password") }} · {{ _("Sign in") }}</span>{% endif %}
+    {% if sec.passkey_login %}<span class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Sign in with a passkey") }}</span>{% endif %}
+    {% if not sso and not by_password %}<span class="muted small">{{ _("No way to sign in is on: nobody can get in.") }}</span>{% endif %}
+  </div>
+</section>

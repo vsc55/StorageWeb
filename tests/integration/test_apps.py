@@ -31,8 +31,8 @@ def test_the_page(admin, app):
     assert 'name="webdav_networks" data-list="network"' in html and 'name="admin_token_networks" data-list="network"' in html
     assert "js/admin/tag-list.js" in html
     # «Cambiar» de entrar con la cuenta del equipo lleva al campo de su método en Inicio de sesión (se abre su pestaña)
-    assert "/admin/settings/auth#f-auth-entra-desktop_sign_in" in html
-    assert 'id="f-auth-entra-desktop_sign_in"' in client.get("/admin/settings/auth").get_data(as_text=True)
+    assert "/admin/settings/auth#f-auth-entraid-desktop_sign_in" in html
+    assert 'id="f-auth-entraid-desktop_sign_in"' in client.get("/admin/settings/auth").get_data(as_text=True)
     trash = client.get("/admin/settings/trash").get_data(as_text=True)
     assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/clients#f-trash-replaced_folders" in trash
 

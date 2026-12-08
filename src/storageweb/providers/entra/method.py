@@ -24,24 +24,24 @@ _log = logging.getLogger(__name__)
 
 
 def _validate(section: dict, cfg: dict) -> None:
-    checks.one_of(section["provider"], list(SSO_PROVIDERS), "auth.entra.provider")
-    section["scopes"] = checks.str_list(section["scopes"], "auth.entra.scopes")
-    section["allowed_groups"] = checks.str_list(section["allowed_groups"], "auth.entra.allowed_groups")
+    checks.one_of(section["provider"], list(SSO_PROVIDERS), "auth.entraid.provider")
+    section["scopes"] = checks.str_list(section["scopes"], "auth.entraid.scopes")
+    section["allowed_groups"] = checks.str_list(section["allowed_groups"], "auth.entraid.allowed_groups")
     if section["default_role"] and not checks.role_key(section["default_role"]):   # vacío: el de las cuentas nuevas
-        checks.one_of(section["default_role"], ROLES, "auth.entra.default_role")
-    section["role_mappings"] = checks.role_mappings(section["role_mappings"], "auth.entra.role_mappings")
-    section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], "auth.entra.timeout_seconds")
-    section["secret_expires"] = checks.iso_datetime(section.get("secret_expires"), "auth.entra.secret_expires")
+        checks.one_of(section["default_role"], ROLES, "auth.entraid.default_role")
+    section["role_mappings"] = checks.role_mappings(section["role_mappings"], "auth.entraid.role_mappings")
+    section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], "auth.entraid.timeout_seconds")
+    section["secret_expires"] = checks.iso_datetime(section.get("secret_expires"), "auth.entraid.secret_expires")
     section["secret_months"] = checks.int_range(section.get("secret_months"), 1, SECRET_MONTHS_MAX,
-                                                "auth.entra.secret_months")
-    section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, "auth.entra.secret_warn_days")
+                                                "auth.entraid.secret_months")
+    section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, "auth.entraid.secret_warn_days")
     section["auto_login"] = bool(section.get("auto_login"))
     section["desktop_sign_in"] = bool(section.get("desktop_sign_in"))
     if section.get("strip_domain") and (section.get("tenant_id") or "").lower() in MULTI_TENANT:
         # Con varias organizaciones, «juan@otra.com» y «juan@contoso.com» serían la misma cuenta «juan»
         raise ConfigError(_("«Remove the domain» cannot be used with a multi-organization tenant (%(tenant)s): people "
                             "of different organizations would share a user name.", tenant=section["tenant_id"]),
-                          "auth.entra.strip_domain")
+                          "auth.entraid.strip_domain")
     if section["enabled"]:
         required = ["client_id", "client_secret"]
         custom_endpoints = all(section.get(k) for k in ("authorize_url", "token_url", "issuer"))
@@ -50,11 +50,11 @@ def _validate(section: dict, cfg: dict) -> None:
         missing = [k for k in required if not section.get(k)]
         if missing:
             raise ConfigError(_("Entra ID is enabled but these are missing: %(fields)s", fields=", ".join(missing)),
-                              f"auth.entra.{missing[0]}")
+                              f"auth.entraid.{missing[0]}")
 
 
 CONFIG = AuthConfig(
-    key="entra",
+    key="entraid",
     defaults={
         "enabled": False,
         # "oauth2": OAuth2/OIDC propio (librería estándar, sin descubrimiento previo)
@@ -254,7 +254,7 @@ def groups_overage(claims: dict) -> bool:
     return bool((isinstance(names, dict) and "groups" in names) or claims.get("hasgroups"))
 
 
-# El claim del token que da el nombre de usuario (auth.entra.username_claim) → el campo de Graph que lleva lo mismo
+# El claim del token que da el nombre de usuario (auth.entraid.username_claim) → el campo de Graph que lleva lo mismo
 _CLAIM_FIELDS = {"preferred_username": "userPrincipalName", "upn": "userPrincipalName", "unique_name": "userPrincipalName",
                  "email": "mail"}
 
@@ -294,6 +294,18 @@ def _with_assignment(section: dict, people: list[DirectoryPerson]) -> list[Direc
             for p in people]
 
 
+MFA_AMR = frozenset({"mfa", "multipleauthn"})   # los valores de «amr» que Microsoft solo pone tras el segundo paso
+
+
+def two_step_of(claims: dict) -> bool | None:
+    """Si Microsoft pidió la verificación en dos pasos, por el claim «amr» (cómo se autenticó: ``["pwd", "mfa"]``).
+    ``None`` sin él: Entra ID lo incluye en los tokens v2.0 desde junio de 2026, en los de antes podía faltar."""
+    amr = claims.get("amr")
+    if not isinstance(amr, list) or not amr:
+        return None
+    return bool(MFA_AMR & {str(x).lower() for x in amr})
+
+
 def identity_from_claims(section: dict, claims: dict) -> Identity:
     """Claims del id_token ya validados → :class:`Identity`. :class:`AuthDenied` si no puede entrar.
 
@@ -325,11 +337,11 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
                     email=claims.get("email") or raw_username, groups=groups,
                     granted_scopes=granted_scopes(claims.get(GRANTED_KEY)),
                     session_id=str(claims["sid"]) if claims.get("sid") else None,
-                    links_by_name=tenant not in MULTI_TENANT)
+                    links_by_name=tenant not in MULTI_TENANT, two_step=two_step_of(claims))
 
 
 class EntraMethod(AuthMethod):
-    key = "entra"
+    key = "entraid"
     label = "Entra ID"
     origins = (MS_LOGIN,)          # el inicio y el cierre de sesión de Microsoft
     description = _l("Microsoft accounts of your organization (SSO)")
@@ -364,12 +376,20 @@ class EntraMethod(AuthMethod):
         if days < 0:
             return [Notice("danger", "secret_expired", _("The Entra ID client secret has expired"),
                            _("Since %(date)s nobody can sign in with Microsoft.", date=date), _("Renew the secret"),
-                           "f-auth-entra-secret_expires")]
+                           "f-auth-entraid-secret_expires")]
         return [Notice("danger" if days <= 7 else "warn", "secret_expiring",
                        ngettext("The Entra ID client secret expires in %(num)s day",
                                 "The Entra ID client secret expires in %(num)s days", days),
                        _("On %(date)s; after that nobody can sign in with Microsoft.", date=date),
-                       _("Renew the secret"), "f-auth-entra-secret_expires")]
+                       _("Renew the secret"), "f-auth-entraid-secret_expires")]
+
+    def status(self, section: dict) -> tuple[str, str] | None:
+        days = secret_days(section)
+        if days is None or days > int(section.get("secret_warn_days") or 30):
+            return None
+        if days < 0:
+            return "bad", _("secret expired")
+        return ("bad" if days <= 7 else "warn"), ngettext("secret: %(num)s day", "secret: %(num)s days", days)
 
     def network_notes(self, section: dict, public_url: str) -> list[tuple[str, str]]:
         if public_url:

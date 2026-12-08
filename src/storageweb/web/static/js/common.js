@@ -401,14 +401,30 @@
   // ni crear barras de desplazamiento) y se cierran al pulsar fuera o con Esc
   document.addEventListener("toggle", function (e) {
     var d = e.target;
-    if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("popover") || !d.open) return;
+    if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("popover")) return;
+    if (!d.open) { d.classList.remove("is-placed"); return; }
     var body = d.querySelector(".popover-body");
     if (!body) return;
+    var width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
+    body.classList.remove("is-fixed");
+    body.style.left = body.style.top = "";
     body.classList.add("popover-start");                  // primero, hacia la derecha desde el botón
-    if (body.getBoundingClientRect().right > document.documentElement.clientWidth - 8) {
+    if (body.getBoundingClientRect().right > width - 8) {
       body.classList.remove("popover-start");             // no cabe: hacia la izquierda
       if (body.getBoundingClientRect().left < 8) body.classList.add("popover-start");
     }
+    // Si no cabe hacia ningún lado (ventana estrecha, botón en medio) o se sale por abajo: fijo dentro de la pantalla,
+    // debajo del botón o, si ahí no cabe, encima (por CSSOM, no style= en el HTML: la CSP lo permite)
+    var box = body.getBoundingClientRect();
+    if (box.left < 8 || box.right > width - 8 || box.bottom > height - 8) {
+      var at = (d.querySelector("summary") || d).getBoundingClientRect();
+      body.classList.add("is-fixed");
+      body.classList.remove("popover-start");
+      var w = body.offsetWidth, h = body.offsetHeight;
+      body.style.left = Math.max(8, Math.min(at.left, width - w - 8)) + "px";
+      body.style.top = (at.bottom + 6 + h > height - 8 && at.top - 6 - h >= 8 ? at.top - 6 - h : at.bottom + 6) + "px";
+    }
+    d.classList.add("is-placed");                         // ya en su sitio: se ve (antes, oculto: base.css)
   }, true);                                                // «toggle» no sube: se escucha en la captura
   // (También el menú de la cuenta, abajo en la barra lateral: details.account)
   var MENUS = "details.popover[open], details.account[open]";

@@ -9,7 +9,7 @@ MS_LOGIN = "https://login.microsoftonline.com"
 MULTI_TENANT = {"common", "organizations", "consumers"}
 
 # Los App Roles que crean el registro y «Reparar la aplicación» (register.APP_ROLES), uno por rol de serie, y su mapeo,
-# que es también el de serie de auth.entra.role_mappings (lo que deja «Restablecer»)
+# que es también el de serie de auth.entraid.role_mappings (lo que deja «Restablecer»)
 ADMIN_ROLE, USER_ROLE, NONE_ROLE = "StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"
 APP_ROLE_MAPPINGS = {ADMIN_ROLE: "admin", USER_ROLE: "user", NONE_ROLE: "none"}
 

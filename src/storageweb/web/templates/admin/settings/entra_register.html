@@ -8,7 +8,7 @@
 {# Dentro de la pestaña Entra ID de Inicio de sesión: las pestañas, a la izquierda, llevan a las demás #}
 <section class="settings-main">
 <div class="js-tabs tabs-side">
-  {{ auth_tabs('entra') }}
+  {{ auth_tabs('entraid') }}
   <div class="tab-panel">
 <div class="wizard">
   <div class="title-row">{{ back_link(url_for('settings.section', name='auth'), _("Sign-in settings")) }}<h1>{{ _("Register StorageWeb in Entra ID") }}</h1></div>
@@ -17,7 +17,7 @@
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {{ register_fields(redirect_uri, https_ok, app_name, secret_months) }}
     <div class="span2 form-actions">
-      <a class="btn" href="{{ url_for('settings.section', name='auth') }}#p-entra"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
+      <a class="btn" href="{{ url_for('settings.section', name='auth') }}#p-entraid"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
       <button class="btn btn-primary" type="submit" {% if not https_ok %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
   </form>

@@ -210,7 +210,7 @@ def test_svg_logo_is_sandboxed_and_bad_files_refused(app, admin):
 
 @pytest.fixture
 def entra_admin(make_app, monkeypatch):
-    app = make_app({"auth": {"entra": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
+    app = make_app({"auth": {"entraid": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
                                        "secret_expires": "2000-01-01"}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {
@@ -232,7 +232,7 @@ def test_secret_expiry_banner_and_rotation(entra_admin, monkeypatch):
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token})
     assert resp.location.endswith("/admin/settings/auth")
     with app.test_request_context():
-        en = settings()["auth"]["entra"]
+        en = settings()["auth"]["entraid"]
     assert en["client_secret"] == "nuevo" and en["secret_expires"].startswith("2099")
     assert "Renovar el secreto" not in client.get("/f/home/").get_data(as_text=True)
     assert "entra_secret_rotated" in client.get("/admin/settings/audit").get_data(as_text=True)
@@ -249,13 +249,13 @@ def test_grant_groups_and_group_names(entra_admin, monkeypatch):
     gid = "11111111-1111-1111-1111-111111111111"
     monkeypatch.setattr(entra_directory, "names_for", lambda ecfg, ids: {gid: "Sistemas"} if gid in ids else {})
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: [{"id": gid, "name": "Sistemas"}])
-    uid = add_user(app, "eva@x.com", password=None, source="entra", external_id="o-eva")
+    uid = add_user(app, "eva@x.com", password=None, source="entraid", external_id="o-eva")
     from storageweb.core import groups as gc
     with app.app_context():
-        gc.sync_external(get_db(), uid, "entra", [gid])
+        gc.sync_external(get_db(), uid, "entraid", [gid])
     html = client.get("/admin/groups/pending").get_data(as_text=True)       # la vista «Sin dar de alta»
     assert "<strong>Sistemas</strong>" in html and f"external_id={gid}" in html
-    assert client.post("/admin/groups/directory/entra/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["name"] == "Sistemas"
+    assert client.post("/admin/groups/directory/entraid/search", json={"q": "Sis"}, headers={"X-CSRF-Token": token}).get_json()["groups"][0]["name"] == "Sistemas"
     html = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert "<strong>Sistemas</strong>" in html
 
@@ -266,18 +266,18 @@ def test_group_picker_endpoints(entra_admin, monkeypatch):
     app, client, token = entra_admin
     roles = [{"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}]
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: roles)
-    assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": roles, "readable": True}
+    assert client.get("/admin/groups/directory/entraid/roles").get_json() == {"roles": roles, "readable": True}
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: None)          # sin Application.Read.All
-    assert client.get("/admin/groups/directory/entra/roles").get_json() == {"roles": [], "readable": False}
+    assert client.get("/admin/groups/directory/entraid/roles").get_json() == {"roles": [], "readable": False}
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, q, limit=20: None)
-    found = client.post("/admin/groups/directory/entra/search", json={"q": "Sis"},
+    found = client.post("/admin/groups/directory/entraid/search", json={"q": "Sis"},
                         headers={"X-CSRF-Token": token}).get_json()
     assert found["groups"] == [] and found["readable"] is False
-    assert client.get("/admin/groups/directory/entra/search?q=Sis").status_code == 405    # nunca en la URL
+    assert client.get("/admin/groups/directory/entraid/search?q=Sis").status_code == 405    # nunca en la URL
     assert client.get("/admin/groups/directory/nada/roles").status_code == 404
     other, _ = signed_in(app, "pepe", csrf_url=None, role="user")
-    assert other.get("/admin/groups/directory/entra/roles").status_code in (302, 403)
-    assert other.post("/admin/groups/directory/entra/search", json={"q": "Sis"}).status_code in (302, 400, 403)
+    assert other.get("/admin/groups/directory/entraid/roles").status_code in (302, 403)
+    assert other.post("/admin/groups/directory/entraid/search", json={"q": "Sis"}).status_code in (302, 400, 403)
 
 
 def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
@@ -295,7 +295,7 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     """Ajustes de Entra ID: junto a cada Object ID de las asociaciones y de los grupos permitidos se ve el nombre
     del grupo (sin JS, debajo; con JS, la tabla de admin/group-picker.js con los datos de #group-picker-config)."""
     gid, other = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
-    app = make_app({"auth": {"entra": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
+    app = make_app({"auth": {"entraid": {"tenant_id": "t1", "client_id": "c1", "client_secret": "s",
                                        "role_mappings": {gid: "admin", "StorageWeb.User": "user"},
                                        "allowed_groups": [gid, other]}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
@@ -308,18 +308,18 @@ def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert '<small class="muted">Sistemas</small>' in html                 # mapeo: el nombre bajo el Object ID
     assert "Sistemas · " + other in html                   # grupos permitidos: nombre o, si no se sabe, el id
-    assert "data-entra-groups" in html and 'name="entra_allowed_groups"' in html and "data-group-allowed" in html
+    assert 'data-group-roles="group-picker-config"' in html and 'name="entraid_allowed_groups"' in html and "data-group-allowed" in html
     assert "js/admin/group-picker.js" in html and "js/admin/directory.js" not in html
     assert asked and asked[-1] == sorted([gid, other])      # solo los Object IDs, no los App Roles
     picker = json.loads(re.search(r'id="group-picker-config">(.*?)</script>', html, re.S).group(1))
-    assert picker["search"] == "/admin/groups/directory/entra/search"
-    assert picker["roles"] == "/admin/groups/directory/entra/roles" and picker["directory"] is True
+    assert picker["search"] == "/admin/groups/directory/entraid/search"
+    assert picker["roles"] == "/admin/groups/directory/entraid/roles" and picker["directory"] is True
     assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
     assert picker["known"] == {gid: {"name": "Sistemas", "kind": "security"}}
 
 
 def test_entra_settings_without_directory_keep_plain_ids(make_app):
-    app = make_app({"auth": {"entra": {"tenant_id": "", "client_id": "", "client_secret": "",  # sin directorio
+    app = make_app({"auth": {"entraid": {"tenant_id": "", "client_id": "", "client_secret": "",  # sin directorio
                                        "role_mappings": {"StorageWeb.Admin": "admin"}}}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     html = client.get("/admin/settings/auth").get_data(as_text=True)
@@ -351,19 +351,19 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
     monkeypatch.setattr(entra_register, "repair_app", repair)
     resp = client.post("/admin/settings/entra/repair", data={"_csrf": token})
     # El código, en el modal común sobre la pestaña de Entra ID (no en otra página)
-    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entra")
+    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entraid")
     page = client.get(resp.location).get_data(as_text=True)
     assert 'id="device-flow"' in page and "Reparar la aplicación en Entra ID" in page
     resp = client.post("/admin/settings/entra/register/poll", data={"_csrf": token},
                        headers={"Accept": "application/json"})
     data = resp.get_json()
     assert data["status"] == "complete" and "Reparado" in data["message"]
-    assert calls == [("c1", "http://localhost/auth/entra/callback", True,
-                      "http://localhost/auth/entra/frontchannel-logout")]
+    assert calls == [("c1", "http://localhost/auth/entraid/callback", True,
+                      "http://localhost/auth/entraid/frontchannel-logout")]
     with app.app_context():
-        assert settings()["auth"]["entra"]["client_secret"] == "nuevo-secreto"
+        assert settings()["auth"]["entraid"]["client_secret"] == "nuevo-secreto"
         from storageweb.core import accounts
-        assert accounts.last_signin_scopes(get_db(), "entra")["source"] == "consent"
+        assert accounts.last_signin_scopes(get_db(), "entraid")["source"] == "consent"
     assert "entra_app_repaired" in client.get("/admin/settings/audit").get_data(as_text=True)
 
 
@@ -374,11 +374,11 @@ def test_cancel_a_repair_goes_back_to_the_entra_tab(entra_admin, monkeypatch):
     results = [{"key": "redirect", "ok": False, "message": "no registrada", "fixable": True}]
     monkeypatch.setattr(entra_check, "check", lambda ecfg, uri, secret_is_new=False, **_kw: results)
     client.post("/admin/settings/entra/test", data={"_csrf": token})
-    assert client.post("/admin/settings/entra/repair", data={"_csrf": token}).location.endswith("#p-entra")
+    assert client.post("/admin/settings/entra/repair", data={"_csrf": token}).location.endswith("#p-entraid")
     back = client.post("/admin/settings/entra/register/cancel", data={"_csrf": token})
-    assert back.location.endswith("/admin/settings/auth#p-entra")
+    assert back.location.endswith("/admin/settings/auth#p-entraid")
     client.post("/admin/settings/entra/rotate", data={"_csrf": token})
-    assert client.post("/admin/settings/entra/register/cancel", data={"_csrf": token}).location.endswith("#p-entra")
+    assert client.post("/admin/settings/entra/register/cancel", data={"_csrf": token}).location.endswith("#p-entraid")
 
 
 def test_the_details_of_the_test_can_be_hidden(entra_admin, monkeypatch):
@@ -389,7 +389,7 @@ def test_the_details_of_the_test_can_be_hidden(entra_admin, monkeypatch):
     client.post("/admin/settings/entra/test", data={"_csrf": token})
     assert "El tenant existe y responde" in client.get("/admin/settings/auth").get_data(as_text=True)
     back = client.post("/admin/settings/entra/test/hide", data={"_csrf": token})
-    assert back.location.endswith("/admin/settings/auth#p-entra")
+    assert back.location.endswith("/admin/settings/auth#p-entraid")
     page = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "El tenant existe y responde" not in page and "data-check-result" not in page
     client.post("/admin/settings/entra/test", data={"_csrf": token})

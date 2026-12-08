@@ -2,7 +2,7 @@
 
 Nada aquí depende de un proveedor concreto: ``/auth/<método>/login`` y ``/auth/<método>/callback``
 sirven para cualquier método SSO registrado (``providers.AuthMethod``). Para Entra ID la dirección
-de vuelta es ``/auth/entra/callback``.
+de vuelta es ``/auth/entraid/callback``.
 """
 from __future__ import annotations
 
@@ -28,7 +28,9 @@ bp = Blueprint("auth", __name__)
 
 
 def _enabled(cfg: dict, *, sso: bool) -> list:
-    return [m for m in providers.methods() if m.enabled(cfg) and (m.sso if sso else m.password)]
+    """Los métodos encendidos de un tipo, en el orden elegido (``security.login_order``)."""
+    found = [m for m in providers.methods() if m.enabled(cfg) and (m.sso if sso else m.password)]
+    return providers.in_order(found, cfg["security"].get("login_order") or [])
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -169,7 +171,7 @@ def sso_callback(method: str):
         return to_login()
 
     start_session(user, identity.session_id)
-    audit.log(get_db(), "login", username=user["username"], ip=ip, detail=m.key)
+    audit.log(get_db(), "login", username=user["username"], ip=ip, detail=accounts.login_detail(m.key, identity))
     return redirect(safe_next(pending.get("next", "")))
 
 

@@ -14,7 +14,7 @@ Siempre se instalan.
 | [Flask](https://pypi.org/project/Flask/) | El servidor web: rutas, plantillas (Jinja2), sesiones firmadas y respuestas. | `>=3.0,<4` | 3.1.3 |
 | [Werkzeug](https://pypi.org/project/Werkzeug/) | La base HTTP de Flask. StorageWeb usa además sus utilidades: rangos de descarga, el hash de las contraseñas de las cuentas locales y de los enlaces, y las cabeceras de un proxy. | `>=3.0,<4` | 3.1.9 |
 | [waitress](https://pypi.org/project/waitress/) | El servidor HTTP de producción (también el del servicio de Windows). | `>=3.0,<4` | 3.0.2 |
-| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entra.provider = msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.39.0 |
+| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entraid.provider = msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.39.0 |
 | [cryptography](https://pypi.org/project/cryptography/) | Cifrar los secretos guardados (AES-256-GCM) y verificar firmas: las passkeys (WebAuthn) y los tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256). | `>=42` | 50.0.2 |
 | [tzdata](https://pypi.org/project/tzdata/) | La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una hora: Windows y las imágenes *slim* no la traen. | `>=2024.1` | 2026.6 |
 | [python-pam](https://pypi.org/project/python-pam/) | Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS. **Sin ella:** el método *Sistema (PAM)* sale como no disponible. | `>=2.0,<3` | 2.1.1 |

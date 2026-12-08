@@ -76,6 +76,31 @@ class Identity:
     # externo) se vincula a esta persona en su primer inicio de sesión. No, si puede venir de otra organización
     # (Entra ID multi-tenant: el nombre lo pone cada organización) y quedarse con la cuenta de otro.
     links_by_name: bool = True
+    # Si el proveedor pidió la verificación en dos pasos en esta entrada (Entra ID: el claim «amr» con «mfa»); None si
+    # no lo dice. Solo para la auditoría (``login`` con ``+mfa``/``+no-mfa``): StorageWeb no la exige a las de SSO.
+    two_step: bool | None = None
+
+
+@dataclass(frozen=True)
+class PasswordCheck:
+    """Lo que dice un método de un usuario y su contraseña, sin efectos (*Probar una cuenta*): ``ok`` y, si no,
+    ``reason`` (``no_user``, ``bad_password``, ``not_allowed`` —la contraseña vale pero no está en un grupo
+    permitido—, ``unavailable``); ``identity`` si vale; ``groups``, los que se sepan (también si no está permitido)."""
+    ok: bool
+    reason: str = ""
+    identity: Identity | None = None
+    groups: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Upcoming:
+    """Un método de inicio de sesión que llegará (docs/proyecto/hoja-de-ruta.md): sale como «Próximamente» en
+    *Seguridad → Inicio de sesión* hasta que exista el de verdad con la misma clave."""
+    key: str
+    label: str
+    description: object
+    icon: str
+    sso: bool = False
 
 
 @dataclass(frozen=True)
@@ -218,6 +243,26 @@ class AuthMethod:
     def notices(self, section: dict) -> list[Notice]:
         """Avisos para el Resumen (secretos que caducan…)."""
         return []
+
+    def can_test(self) -> bool:
+        """Si se puede probar una cuenta con él (*Seguridad → Inicio de sesión → Probar una cuenta*): los de contraseña
+        que funcionan en este servidor. La pestaña ofrece los que lo publican, sin nombrar ninguno."""
+        return self.password and not self.unavailable()
+
+    def check_password(self, section: dict, user, username: str, password: str) -> PasswordCheck:
+        """Como :meth:`verify` pero diciendo por qué no, y **sin efectos** (no crea, no cambia nada): *Probar una
+        cuenta*. ``user``: la cuenta si existe y es de este método. De serie, con ``verify`` (que no distingue: un
+        fallo es ``bad_password``); un método que sabe más (PAM: no existe, fuera de los grupos) lo cambia."""
+        identity = self.verify(section, user, username, password)
+        if identity is None:
+            return PasswordCheck(False, "bad_password")
+        return PasswordCheck(True, identity=identity, groups=list(identity.groups or []))
+
+    def status(self, section: dict) -> tuple[str, str] | None:
+        """Cómo está, si tiene algo que decir, en una etiqueta corta para *Seguridad → Inicio de sesión → Formas de
+        entrar*: ``(tono, texto)`` con tono ``ok``, ``warn`` o ``bad`` (Entra ID: el secreto a punto de caducar).
+        ``None``: «En orden» si está encendido."""
+        return None
 
     def network_notes(self, section: dict, public_url: str) -> list[tuple[str, str]]:
         """Avisos del diagnóstico de red (direcciones de vuelta que no usan la pública…)."""

@@ -37,13 +37,18 @@ label:has(.mod-bar) { position: relative; }
   background: repeating-linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 9px) 4px 0 / 3px 100% no-repeat; }
 label:has(.js-reset-field[data-sw-reset-pending]) .mod-bar { display: none; }
 .label-row:has(.mod-actions) { display: flex; flex-wrap: nowrap; }   /* un título largo se parte; ⓘ ↺ no bajan */
+/* Un título (de tarjeta, de zona) con las marcas de su ajuste dentro: en fila, y ⓘ ↺ a la derecha del todo, como en
+   los campos */
+:is(h2, h3, h4, legend):has(> .mod-actions) { display: flex; align-items: center; gap: 8px; }
 .mod-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
 label.check > span:has(.mod-actions) { flex: 1; }
 label.check .mod-actions { float: right; margin-left: 8px; }
 .mod-reset { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-height: 0;
   padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .6; }
-.mod-reset:hover, .mod-reset:focus-visible, label:hover .mod-reset, tr:hover .mod-reset { opacity: 1; color: var(--primary);
-  background: var(--primary-soft); }
+/* Al pasar por el campo (su label o su fila) sus botones se encienden; el color y el fondo, solo el que está debajo del
+   ratón (si no, ⓘ y ↺ se resaltaban los dos a la vez) */
+label:hover .mod-reset, tr:hover .mod-reset { opacity: 1; }
+.mod-reset:hover, .mod-reset:focus-visible { opacity: 1; color: var(--primary); background: var(--primary-soft); }
 .mod-reset.is-danger, label:hover .mod-reset.is-danger { color: var(--danger); background: transparent; }
 .mod-reset.is-danger:hover, .mod-reset.is-danger:focus-visible { background: var(--err-bg); }
 @media (hover: none) { .mod-reset { opacity: 1; } }
@@ -62,13 +67,15 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .provider-unavailable { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
 .provider-unavailable .icon { color: var(--warn-bar); flex: 0 0 auto; }
 .provider-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* ⓘ ↺ de «Activado» (provider_head), en la línea de la cabecera junto al interruptor */
+.provider-origin { display: inline-flex; align-items: center; flex: none; margin-right: -6px; }
+.provider-origin .mod-actions { margin-left: 0; }
 .provider-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
                  background: var(--bg-hover); color: var(--fg); flex: 0 0 auto; }
 .provider-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .provider-entra-icon { background: var(--surface-head); border: 1px solid var(--line); }   /* el logotipo lleva sus colores */
 .provider-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 /* Nombre del método con su origen (modificado, config.json…) y Restablecer en la misma línea, sin estirarse */
-.provider-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .switch { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--fg); cursor: pointer; }
 .switch input { width: 18px; height: 18px; }
 .provider-body > summary { color: var(--primary); font-size: 13px; }
@@ -118,7 +125,6 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
   border-radius: 12px; background: var(--surface); }
 .brand-zone-head { display: flex; flex-direction: column; gap: 2px; }
 .brand-zone-head h3 { margin: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
-.brand-zone-head h3 .mod-actions { margin-left: 0; }          /* ⓘ ↺ junto al título */
 .brand-zones-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: stretch; }
 @media (max-width: 1100px) { .brand-zones-row { grid-template-columns: minmax(0, 1fr); } }
 .brand-zone-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -421,10 +427,13 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 /* Ajustes sí/no (un label.check con su casilla del ajuste, input[data-field]; o data-switch, una casilla que no es un ajuste): una fila a todo el ancho con el texto
    y su ayuda a la izquierda y ⓘ ↺ y un interruptor a la derecha (la casilla de siempre, dibujada como interruptor:
    el formulario, el teclado y los lectores de pantalla la ven igual). Las filas seguidas de una rejilla forman una
-   lista. La raya de cambiado o bloqueado, dentro del borde izquierdo de la fila */
+   lista. La raya de cambiado o bloqueado, dentro del borde izquierdo de la fila. Su fondo, más oscuro que la tarjeta
+   en la que está (--switch-row): en el tema claro, --bg-soft; en el oscuro, el de la página (--bg, como los campos) */
 label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) { grid-column: 1 / -1; display: flex; flex-direction: row;
   align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--surface); color: var(--fg); font-size: 14px; position: relative; cursor: pointer; }
+  background: var(--switch-row, var(--bg-soft)); color: var(--fg); font-size: 14px; position: relative; cursor: pointer; }
+[data-theme="dark"] { --switch-row: var(--bg); }
+@media (prefers-color-scheme: dark) { [data-theme="system"] { --switch-row: var(--bg); } }
 label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > span:not(.mod-actions, .mod-bar, .sr-only, .field-anchor) {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) > span > :is(small, .muted, .small) { display: block; }
@@ -818,7 +827,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .search-tile small { font-size: 11.5px; }
 /* Huellas y duplicados (H5): tres cifras, lo que da cada carpeta a la izquierda y los ajustes de las huellas a la derecha */
 .search-fp-zone { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
-.search-fp-zone .brand-zone-head h3 { display: inline-flex; align-items: center; gap: 8px; }
+.search-fp-zone .brand-zone-head h3 { display: flex; align-items: center; gap: 8px; }
 .search-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .search-tile.is-warn .search-tile-label .icon { color: var(--warn-bar); }
 .search-tile.is-ok .search-tile-label .icon { color: var(--ok-dot); }

@@ -758,7 +758,8 @@ def page_info() -> dict:
     data["dev"] = {"capture": _state["capture"], "simulate": dict(_state), "clock_days": clock.offset().days,
                    "proxy": {"on": _proxy_sim["on"], "count": len(_proxy_sim["proxies"]), "behind": _proxy_sim["behind"]},
                    "outbox": len(_outbox), "unmasked_until": _unmasked_until(),
-                   "advisories": {"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None}}
+                   "advisories": {"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None},
+                   "pam": _pam_status()["on"]}
     return data
 
 
@@ -837,6 +838,45 @@ def simulate():
         _state["status"] = int(body.get("status") or 0) if int(body.get("status") or 0) in (400, 403, 404, 409, 500, 502, 503) else 0
         _state["times"] = max(0, min(int(body.get("times") or 0), 20))
     return jsonify(simulate=dict(_state))
+
+
+PAM_MARK = "dev-pam-simulated"     # en data_dir: la simulación de PAM sigue tras reiniciar (el recargador de --dev)
+
+
+def _pam_mark(app: Flask) -> Path:
+    return Path(app.config["SW"]["data_dir"]) / PAM_MARK
+
+
+def _pam_status() -> dict:
+    from ..providers import pam  # noqa: PLC0415
+    return {"on": pam.simulated(), "accounts": [{"name": name, "password": a["password"], "groups": a["groups"]}
+                                                for name, a in pam.SIMULATED_ACCOUNTS.items()]}
+
+
+@bp.route("/_dev/pam", methods=["GET", "POST"])
+def pam_sim():
+    """PAM simulado (``providers.pam.simulate``): ``{"on": bool}``. Encendido, PAM cuenta como disponible en este
+    servidor (también en Windows) y responden las cuentas de ejemplo; se recuerda en ``data_dir`` para que siga tras
+    reiniciar. Al apagarlo, si PAM estaba encendido desde la web se apaga antes: en Windows ya no sería válido y los
+    ajustes de la web dejarían de leerse."""
+    from ..providers import pam  # noqa: PLC0415
+    from .context import runtime, settings  # noqa: PLC0415
+    from .views.settings.common import save_partial  # noqa: PLC0415
+    if request.method == "POST":
+        on = bool((request.get_json(silent=True) or {}).get("on"))
+        mark = _pam_mark(current_app)
+        if not on and pam.simulated() and settings()["auth"].get("pam", {}).get("enabled"):
+            _draft, error = save_partial(lambda: {"auth": {"pam": {"enabled": False}}}, actor="system")
+            if error is not None:
+                return jsonify(error=error.message, **_pam_status())
+        pam.simulate(on)
+        if on:
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.write_text("on\n", encoding="utf-8")
+        else:
+            mark.unlink(missing_ok=True)
+        runtime().forget()
+    return jsonify(_pam_status())
 
 
 @bp.post("/_dev/advisories")
@@ -1303,6 +1343,10 @@ def init_devtools(app: Flask) -> None:
     _installed.update(handler=handler)
     _install_outbox()
     _install_advisories_sim()
+    if _pam_mark(app).exists():                 # la simulación de PAM estaba encendida antes de reiniciar
+        from ..providers import pam  # noqa: PLC0415
+        pam.simulate(True)
+        app.extensions["storageweb.runtime"].forget()
     app.register_blueprint(bp)
     # El simulador de proxies, el primero de todos (antes que el filtro de cabeceras de verdad, si lo hay)
     sim = _ProxySim(app.wsgi_app, bool(app.config["SW"]["server"]["behind_proxy"]))
@@ -1345,6 +1389,8 @@ def uninstall() -> None:
     clock.set_offset(timedelta(0))
     _state.update(capture=True, delay_ms=0, status=0, times=0)
     _adv_sim.update(on=False, saved=None)
+    from ..providers import pam  # noqa: PLC0415
+    pam.simulate(False)
     _proxy_sim.clear()
     _proxy_sim.update(_PROXY_DEFAULT, proxies=[dict(p) for p in _PROXY_DEFAULT["proxies"]])
     _unlock.update(code="", fails=0, until=0.0)

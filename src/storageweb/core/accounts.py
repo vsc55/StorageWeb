@@ -17,6 +17,7 @@ from sqlite3 import Connection
 from .. import providers
 from ..db.connection import now_iso, write_lock
 from . import audit
+from . import mfa
 from . import sessions
 from . import people
 from . import state
@@ -117,14 +118,130 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
     if user is None:
         check_folder(conn, username, code="conflict")
         user = people.get_by_id(conn, people.create(conn, username=username, source=used.key,
-                                                  role=identity.role or default_role(cfg), home_path=identity.home))
+                                                  role=password_role(cfg, used, identity, None)[0],
+                                                  home_path=identity.home))
     if not user["enabled"]:
         # La contraseña es buena: quien la escribe es esa persona, así que se le dice por qué no entra
         raise AccountError(_("Your account is disabled."), "disabled")
-    people.touch_login(conn, user["id"], **({"role": identity.role} if identity.role else {}))
+    role = password_role(cfg, used, identity, user)[0]
+    if role != user["role"]:
+        audit.log(conn, "role_changed", username=user["username"], detail=f"{user['role']}->{role} ({used.key})")
+    people.touch_login(conn, user["id"], **({"role": role} if role != user["role"] else {}))
     if used.external_groups:
         group_core.sync_external(conn, user["id"], used.key, identity.groups)
     return people.get_by_id(conn, user["id"])
+
+
+def password_role(cfg: dict, method: AuthMethod, identity: Identity, user) -> tuple[str, str, str]:
+    """El rol con el que entra alguien con contraseña: ``(rol, de dónde, grupo)``. De dónde: ``method`` (lo dice el
+    método), ``groups`` (su grupo ``grupo`` en ``role_mappings`` del método: PAM, como Entra ID), ``default`` (el de las
+    cuentas nuevas o el ``default_role`` del método) o ``account`` (el que ya tenía: sin mapeo, o sin
+    ``sync_role_on_login``)."""
+    if identity.role:
+        return identity.role, "method", ""
+    section = method.section(cfg)
+    if "role_mappings" not in section:
+        return (user["role"], "account", "") if user is not None else (default_role(cfg), "default", "")
+    groups = identity.groups or []
+    role = resolve_role(section, groups, user["role"] if user is not None else None, fallback=default_role(cfg))
+    mappings = {str(k).strip().lower(): v for k, v in (section.get("role_mappings") or {}).items()}
+    source = next((g for g in groups if mappings.get(str(g).lower()) == role), "")
+    if source:
+        return role, "groups", source
+    if user is not None and role == user["role"] and not (section.get("sync_role_on_login", True) and mappings):
+        return role, "account", ""
+    return role, "default", ""
+
+
+def try_password(conn: Connection, cfg: dict, username: str, password: str, method: str = "") -> dict:
+    """*Probar una cuenta* (Seguridad → Inicio de sesión): el mismo camino que :func:`authenticate_password` —el
+    método de la cuenta si existe; si no, en su orden, los encendidos que crean cuentas al entrar— o, con ``method``,
+    solo ese (aunque esté apagado: se puede probar antes de encenderlo). **Sin efectos**: no crea la cuenta, no apunta
+    la entrada, no toca sus grupos ni su rol, no abre sesión.
+
+    Devuelve ``ok`` (entraría), ``reason`` si no (el de ``AuthMethod.check_password`` o ``disabled``, ``sso_only``,
+    ``method_off``, ``nobody_creates``, ``not_testable``), ``method``/``label`` (con cuál), ``steps`` (cómo lo decidió:
+    ``{"method", "label", "result"}`` con ``ok``, el motivo, ``off`` o ``no_provision``), ``exists``, ``creates``,
+    ``role`` y de dónde (``role_from``: ``groups`` —por ``role_group``—, ``default``, ``account``, ``method``; ver
+    :func:`password_role`), ``groups``, ``two_step`` (``asks``: la
+    tiene; ``enrol``: se la haría poner; ``none``: no se la pediría), ``off`` (con ``method``: vale pero está
+    apagado) y ``other`` (la cuenta es de otro método)."""
+    user = people.get_by_username(conn, username)
+    out = {"username": username, "exists": user is not None, "ok": False, "reason": "", "method": "", "label": "",
+           "steps": [], "creates": False, "role": None, "role_from": "", "role_group": "", "groups": [],
+           "two_step": None,
+           "off": False, "other": ""}
+
+    def step(m: AuthMethod, result: str) -> None:
+        out["steps"].append({"method": m.key, "label": str(m.label), "result": result})
+
+    def attempt(m: AuthMethod):
+        found = m.check_password(m.section(cfg), user if user is not None and user["source"] == m.key else None,
+                                 username, password)
+        step(m, "ok" if found.ok else found.reason)
+        out["groups"] = found.groups
+        return found
+
+    found, used = None, None
+    if method:
+        used = providers.get(method)
+        if used is None or not used.can_test():
+            out["reason"] = "not_testable"
+            return out
+        if user is not None and user["source"] != used.key:
+            other = providers.get(user["source"])
+            out["other"] = str(other.label) if other else user["source"]
+        found = attempt(used)
+        out["off"] = found.ok and not used.enabled(cfg)
+    elif user is not None:
+        used = providers.get(user["source"])
+        out["label"] = str(used.label) if used else user["source"]
+        if used is None or not used.password:
+            out["reason"] = "sso_only"
+            return out
+        if not used.enabled(cfg):
+            step(used, "off")
+            out["reason"] = "method_off"
+            return out
+        found = attempt(used)
+    else:
+        for candidate in providers.methods():
+            if not candidate.password:
+                continue
+            if not candidate.enabled(cfg) or candidate.unavailable():
+                step(candidate, "off")
+            elif not candidate.provisions:
+                step(candidate, "no_provision")
+            else:
+                found, used = attempt(candidate), candidate
+                if found.ok:
+                    break
+        if found is None:
+            out["reason"] = "nobody_creates"
+            return out
+    out["method"], out["label"] = used.key, str(used.label)
+    if not found.ok:
+        out["reason"] = found.reason
+        return out
+    owner = user if user is not None and user["source"] == used.key else None
+    out["role"], out["role_from"], out["role_group"] = password_role(cfg, used, found.identity, owner)
+    if user is None:
+        out["creates"] = used.provisions
+    else:
+        if not user["enabled"]:
+            out["reason"] = "disabled"            # la contraseña vale, pero no entraría
+            return out
+    out["ok"] = True
+    # La verificación en dos pasos, como la pediría la entrada (mfa.required mira el método y el rol)
+    probe = {"source": used.key, "role": out["role"]}
+    owner = user is not None and user["source"] == used.key
+    if owner and mfa.status(conn, user)["enrolled"]:
+        out["two_step"] = "asks"
+    elif mfa.required(cfg, probe):
+        out["two_step"] = "enrol"
+    elif mfa.applies(probe):
+        out["two_step"] = "none"
+    return out
 
 
 # --------------------------------------------------------------------------- SSO
@@ -290,9 +407,15 @@ def refresh_group_details(conn: Connection, cfg: dict, key: str, refs) -> list[s
     return group_core.refresh_details(conn, key, details)
 
 
+def login_detail(method: str, identity: Identity) -> str:
+    """El detalle de ``login`` de una entrada por SSO: el método y, si el proveedor dice si pidió la verificación en
+    dos pasos, ``+mfa`` o ``+no-mfa`` (``entraid+mfa``). Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
+    return method + {True: "+mfa", False: "+no-mfa"}.get(identity.two_step, "")
+
+
 def complete_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict, ip: str | None = None,
                  on_rename: Renamed | None = None) -> tuple:
-    """Valida la vuelta del proveedor y entra: (usuario, identidad). :class:`AccountError` si no puede entrar."""
+    """Valida la vuelta del proveedor y entraid: (usuario, identidad). :class:`AccountError` si no puede entrar."""
     m = providers.get(key)
     try:
         identity = m.complete(m.section(cfg), flow, args)

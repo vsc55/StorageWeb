@@ -40,18 +40,18 @@ def test_manual_setup_in_the_card(app, admin_client, check_ok):
 
     client, _token = admin_client
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert "http://localhost/auth/entra/callback" in html and "/admin/settings/entra/setup" not in html
-    resp = _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="secreto",
-                      entra_auto_provision=None, mapping_group=["StorageWeb.Admin", ""], mapping_role=["admin", "user"])
+    assert "http://localhost/auth/entraid/callback" in html and "/admin/settings/entra/setup" not in html
+    resp = _save_card(client, entraid_tenant_id="t1", entraid_client_id="c1", entraid_client_secret="secreto",
+                      entraid_auto_provision=None, mapping_group=["StorageWeb.Admin", ""], mapping_role=["admin", "user"])
     assert resp.status_code == 302
     resp = client.post("/admin/settings/entra/test", data={"_csrf": _token, "next": "/admin/settings/auth"})
     assert resp.location.endswith("/admin/settings/auth")
-    assert check_ok == [("t1", "http://localhost/auth/entra/callback")]
+    assert check_ok == [("t1", "http://localhost/auth/entraid/callback")]
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "La Redirect URI no está registrada." in html
-    assert _save_card(client, entra_enabled="on").status_code == 302
+    assert _save_card(client, entraid_enabled="on").status_code == 302
     with app.test_request_context():
-        en = settings()["auth"]["entra"]
+        en = settings()["auth"]["entraid"]
     assert en["enabled"] and not en["auto_provision"] and en["client_secret"] == "secreto"
     assert en["role_mappings"] == {"StorageWeb.Admin": "admin"}
     assert "Iniciar sesión con Microsoft" in app.test_client().get("/login").get_data(as_text=True)
@@ -59,8 +59,8 @@ def test_manual_setup_in_the_card(app, admin_client, check_ok):
 
 def test_enabling_without_the_secret_is_refused(app, admin_client):
     client, _token = admin_client
-    assert _save_card(client, entra_tenant_id="t1", entra_client_id="c1").status_code == 302   # sin activar, vale
-    resp = _save_card(client, entra_enabled="on")
+    assert _save_card(client, entraid_tenant_id="t1", entraid_client_id="c1").status_code == 302   # sin activar, vale
+    resp = _save_card(client, entraid_enabled="on")
     assert resp.status_code == 400 and "client_secret" in resp.get_data(as_text=True)
 
 
@@ -74,7 +74,7 @@ def test_test_connection_button(app, admin_client, check_ok):
     client, token = admin_client
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'form="entra-test-form"' not in html                 # sin tenant, nada que probar: primero registrar
-    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="x")
+    _save_card(client, entraid_tenant_id="t1", entraid_client_id="c1", entraid_client_secret="x")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert "Sin comprobar todavía" in html and 'form="entra-test-form"' in html   # en el panel de estado
     resp = client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
@@ -104,14 +104,14 @@ def test_new_secret_is_rechecked_automatically(app, admin_client, monkeypatch):
     client, token = admin_client
     with client.session_transaction() as sess:      # lo que hacen Registrar y Renovar secreto (mark_new_secret)
         import time
-        sess["new_secret:entra"] = time.time()
-    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="secreto-nuevo")
+        sess["new_secret:entraid"] = time.time()
+    _save_card(client, entraid_tenant_id="t1", entraid_client_id="c1", entraid_client_secret="secreto-nuevo")
     client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert seen[-1] is True
     assert 'id="entra-recheck"' in html and "js/admin/entra.js" in html and 'class="pending"' in html
     with client.session_transaction() as sess:      # pasado el margen, ya no se considera nuevo
-        sess["new_secret:entra"] = 0
+        sess["new_secret:entraid"] = 0
     client.post("/admin/settings/entra/test", data={"_csrf": token, "next": "/admin/settings/auth"})
     assert seen[-1] is False
 
@@ -123,12 +123,12 @@ def test_unlink_the_application(app, admin_client, check_ok):
     client, token = admin_client
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'data-device-setup="entra-register-setup"' in html and 'form="entra-unlink-form"' not in html
-    _save_card(client, entra_tenant_id="t1", entra_client_id="c1", entra_client_secret="x")
+    _save_card(client, entraid_tenant_id="t1", entraid_client_id="c1", entraid_client_secret="x")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     assert 'data-device-setup="entra-register-setup"' not in html and 'form="entra-unlink-form"' in html
     resp = client.post("/admin/settings/entra/unlink", data={"_csrf": token})
-    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entra")
-    en = stored_settings(app).get("auth", {}).get("entra", {})
+    assert resp.status_code == 302 and resp.location.endswith("/admin/settings/auth#p-entraid")
+    en = stored_settings(app).get("auth", {}).get("entraid", {})
     assert not en.get("tenant_id") and not en.get("client_id") and not en.get("client_secret") and not en.get("enabled")
     assert last_audit(app, "entra_app_unlinked")["target"] == "c1"
     assert 'data-device-setup="entra-register-setup"' in client.get("/admin/settings/auth").get_data(as_text=True)

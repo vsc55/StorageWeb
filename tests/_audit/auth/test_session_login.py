@@ -113,7 +113,7 @@ def test_same_message_for_unknown_user_and_wrong_password(app, monkeypatch):
     real = local.check_password_hash
     monkeypatch.setattr(local, "check_password_hash", lambda h, p: calls.append(1) or real(h, p))
     add_user(app, "ana")
-    add_user(app, "sso-user", password=None, source="entra")
+    add_user(app, "sso-user", password=None, source="entraid")
     pages = {}
     for name in ("ana", "nadie", "sso-user"):
         client = app.test_client()

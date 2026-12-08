@@ -1,6 +1,6 @@
 """Comprobaciones de valores de configuración, para el cargador y para las que declaran los proveedores.
 
-Cada función recibe el valor y la ruta del campo (``auth.entra.scopes``) y devuelve el valor
+Cada función recibe el valor y la ruta del campo (``auth.entraid.scopes``) y devuelve el valor
 normalizado o lanza :class:`ConfigError` con esa ruta, para que la web muestre el error en su campo.
 """
 from __future__ import annotations

@@ -1,0 +1,26 @@
+{# Inicio de sesión, pestaña Probar una cuenta: común a los métodos que lo publican (AuthMethod.can_test). «Con»: como
+   en la página de entrada (el mismo camino que ella: el método de la cuenta o, si no existe, los que crean cuentas al
+   entrar) o uno de ellos. admin/signin.js lo envía a settings.auth_test y pinta el resultado (auth/_test_result.html)
+   a la derecha; los de antes de esta visita, debajo. Sus campos no tienen nombre: no son del formulario de ajustes, e
+   Intro en ellos prueba, no guarda. Los enlaces [data-test-method] de cada método (provider_head) abren esta pestaña
+   con el suyo elegido #}
+<div class="signin-test" data-account-test="{{ url_for('settings.auth_test') }}">
+  <section class="card stack" aria-labelledby="p-test-account">
+    <h3 class="card-title" id="p-test-account">{{ _("Test an account") }}</h3>
+    <label>{{ _("With") }}
+      <select data-test-method-select>
+        <option value="">{{ _("As on the sign-in page") }}</option>
+        {% for m in signin_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not cfg.auth[m.key].enabled %} · {{ _("off") }}{% endif %}</option>{% endfor %}
+      </select></label>
+    <label>{{ _("User name") }}<input type="text" data-test-user autocomplete="off" spellcheck="false"></label>
+    <label>{{ _("Password") }}<input type="password" data-test-password autocomplete="new-password"></label>
+    <div><button type="button" class="btn btn-primary btn-small" data-test-run><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Test") }}</button></div>
+    <p class="muted small signin-test-note">{{ _("«As on the sign-in page» takes the same path as signing in: the way of the account or, if it does not exist yet, the ones that create accounts on sign-in, in their order. The ones with a provider (SSO) are not here: their password is asked by the provider.") }}</p>
+    <p class="muted small">{{ _("Nothing is signed in or created. It counts as an attempt in the sign-in brake and is recorded in the audit log (never the password).") }}</p>
+  </section>
+  <div class="signin-test-results" aria-live="polite">
+    <div data-test-now>{{ empty_state('key', _("Test an account"), _("Write a user name and its password to see what would happen if that person signed in now."), compact=True) }}</div>
+    <p class="signin-day" data-test-before-title hidden>{{ _("Before, on this page") }}</p>
+    <div class="signin-test-before" data-test-before></div>
+  </div>
+</div>

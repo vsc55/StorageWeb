@@ -75,7 +75,7 @@ def world(make_app, tmp_path):
         guid = conn.execute("SELECT uid FROM groups WHERE id=?", (gid,)).fetchone()[0]
     ctx = {"root": "home", "sub": "x.txt", "user_uid": luis_uid, "group_uid": guid, "key": "user",
            "name": "comun", "token": "abc", "uid": "00000000-0000-4000-8000-000000000000", "upload_id": "u1",
-           "job_id": "j1", "method": "entra", "client": "vscode", "sid": "s1", "filename": "app.js",
+           "job_id": "j1", "method": "entraid", "client": "vscode", "sid": "s1", "filename": "app.js",
            "path": "x", "task": "link_cleanup", "location": "x", "alert": "x", "ip": "1.2.3.4"}
     return app, ctx
 

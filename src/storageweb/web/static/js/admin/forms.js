@@ -103,11 +103,13 @@
     refresh();
   });
 
-  // «Añadir» del mapeo de roles: un componente (también si la tarjeta llega después sin recargar)
-  window.SW.component("#add-mapping", function (addBtn) {
+  // «Añadir» de una tabla de filas (el mapeo de grupos a roles de Entra ID, de PAM…): button[data-add-row="<id de la
+  // tabla>"][data-row-template="<id de su plantilla>"]. Un componente (también si la tarjeta llega después sin recargar)
+  function rowTemplate(btn) { return btn && document.getElementById(btn.getAttribute("data-row-template")); }
+  window.SW.component("[data-add-row]", function (addBtn) {
     addBtn.addEventListener("click", function () {
-      var table = document.getElementById("mapping-table");
-      var tpl = document.getElementById("mapping-row-template");
+      var table = document.getElementById(addBtn.getAttribute("data-add-row"));
+      var tpl = rowTemplate(addBtn);
       if (!table || !tpl) return;
       var row = newRow(tpl);
       table.querySelector("tbody").appendChild(row);
@@ -209,8 +211,12 @@
         return fieldsOf(form).filter(function (el) { return el.name === name && !el.disabled; });
       };
       var els = find();
-      var adder = form.querySelector("#add-mapping");  // filas del mapeo de roles que falten
-      while (els.length < wanted[name].length && adder && name.indexOf("mapping_") === 0) {
+      // Filas que falten (las del mapeo de roles): el «Añadir» cuya plantilla tiene un campo con ese nombre
+      var adder = Array.prototype.filter.call(form.querySelectorAll("[data-add-row]"), function (b) {
+        var tpl = rowTemplate(b);
+        return tpl && tpl.content.querySelector('[name="' + name + '"]');
+      })[0];
+      while (els.length < wanted[name].length && adder) {
         adder.click();
         els = find();
       }
@@ -565,7 +571,7 @@
     // Un sí/no (fila con interruptor, css/admin/06-ajustes.css): las plantillas lo escriben con el texto suelto o en un
     // <span> con la ayuda dentro; se deja siempre igual —el texto y la ayuda en un bloque y ⓘ ↺ en su hueco, antes del
     // interruptor— para que no queden a media fila ni bajen de línea
-    if (label.matches("label.check") && label.querySelector(":scope > input[type=checkbox][data-field]")) {
+    if (label.matches("label.check") && label.querySelector(":scope > input[type=checkbox]:is([data-field], [data-mirror])")) {
       var text = label.querySelector(":scope > span:not(.mod-actions):not(.mod-bar):not(.sr-only):not(.field-anchor)");
       if (!text) {
         text = window.SW.el("span");
@@ -696,7 +702,10 @@
         .filter(function (row, i, all) { return all.indexOf(row) === i && !row.hidden; });
       var tbody = rows.length ? rows[0].parentNode : null;
       rows.forEach(removeRow);
-      var tpl = form && form.querySelector("template");
+      // Su plantilla: la del «Añadir» de su tabla (en la página puede haber más de una tabla así)
+      var table = tbody && tbody.closest("table");
+      var btn = table && table.id && form && form.querySelector('[data-add-row="' + table.id + '"]');
+      var tpl = rowTemplate(btn) || (form && form.querySelector("template"));
       if (tbody && tpl) {
         var pairs = Object.keys(value).map(function (k) { return [k, value[k]]; });
         pairs.forEach(function (pair) {
@@ -837,13 +846,34 @@
       });
       try { window.sessionStorage.setItem(memoryKey, String(index)); } catch (e) { /* sin almacenamiento: no pasa nada */ }
     };
+    var lastGroup = "";
     panels.forEach(function (panel, i) {
       var legend = panel.querySelector("legend");
+      // Pestañas agrupadas (data-tab-group: el nombre del grupo, encima de la primera; con data-tab-sub, con sangría):
+      // las formas de entrar de Seguridad → Inicio de sesión, que crecen con cada método
+      var group = panel.getAttribute("data-tab-group") || "";
+      // data-tab-separate: una raya antes (la pestaña no es de lo de encima: Probar una cuenta, tras las formas)
+      if (panel.hasAttribute("data-tab-separate")) {
+        var rule = document.createElement("span");
+        rule.className = "tabs-sep";
+        rule.setAttribute("role", "presentation");
+        nav.appendChild(rule);
+      }
+      if (group && group !== lastGroup) {
+        var head = document.createElement("span");
+        head.className = "tabs-group";
+        head.setAttribute("role", "presentation");
+        head.textContent = group;
+        nav.appendChild(head);
+      }
+      lastGroup = group;
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "tab";
+      // data-tab-sub: un nivel más dentro del grupo (las de cada forma de entrar, debajo de «Todas»)
+      b.className = "tab" + (group ? " is-grouped" : "") + (panel.hasAttribute("data-tab-sub") ? " is-sub" : "");
       b.setAttribute("role", "tab");
-      b.textContent = legend ? legend.textContent : String(i + 1);
+      // data-tab-label: un nombre más corto en la pestaña que el de su leyenda («Todas», bajo su grupo)
+      b.textContent = panel.getAttribute("data-tab-label") || (legend ? legend.textContent : String(i + 1));
       // Su texto, también aparte: la CSS reserva con él el ancho que tiene en negrita (la activa), para que la columna de
       // las pestañas no cambie de ancho al elegir una
       b.dataset.label = b.textContent;
@@ -866,6 +896,12 @@
       }
       // Lo que no se puede usar en este servidor (un método de inicio de sesión: data-tab-unavailable, con el
       // porqué): un icono pequeño de prohibido y el porqué al pasar el ratón
+      // Lo que llegará (data-tab-soon, con el texto de «Próximamente»): atenuada, sin icono
+      var soon = panel.getAttribute("data-tab-soon");
+      if (soon) {
+        b.classList.add("is-unavailable");
+        b.title = soon;
+      }
       var unavailable = panel.getAttribute("data-tab-unavailable");
       if (unavailable) {
         b.classList.add("is-unavailable");
