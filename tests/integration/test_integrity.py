@@ -4,13 +4,13 @@ StorageWeb no; las exclusiones; la tarea *Verificar integridad* encuentra lo que
 tamaño y la fecha sí; el aviso de cambio masivo y su «solo lectura»; la página con sus pestañas."""
 from __future__ import annotations
 
-import re
-
 import os
+import re
 
 import pytest
 
 from tests.helpers import api_token, basic_auth, last_audit, signed_in, visible
+
 
 DOC = b"informe original\n" * 20
 
@@ -754,3 +754,19 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
     assert len(counted) <= 1, counted
     by_kind = [q for q in queries if "GROUP BY kind" in q]
     assert len(by_kind) <= 2, by_kind      # la página una vez; la otra, el aviso del Resumen (el número del menú, aparte)
+
+
+
+def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_does():
+    """Integridad: descargar lo que está en cuarentena no viene con ser administrador (BY_ROLE_ONLY); lo da un rol que
+    lo lleve en uno de sus grupos, y a quien no es administrador no le sirve (integrity.can_analyse)."""
+    from storageweb.core import integrity
+    from storageweb.core.permissions import permissions_for
+    cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["quarantine"]}},
+           "group_roles": {"g-analistas": "quarantine"}, "permissions": {"user": {}}}
+    admin = {"role": "admin", "groups": "", "username": "root"}
+    analyst = {"role": "admin", "groups": "g-analistas", "username": "ana"}
+    user = {"role": "user", "groups": "g-analistas", "username": "pepe"}
+    assert "quarantine" not in permissions_for(admin, cfg) and not integrity.can_analyse(cfg, admin)
+    assert "quarantine" in permissions_for(analyst, cfg) and integrity.can_analyse(cfg, analyst)
+    assert not integrity.can_analyse(cfg, user)

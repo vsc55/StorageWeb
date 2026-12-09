@@ -3,15 +3,15 @@ la autenticación básica de SMTP. Dos formas (``notifications.email.graph_auth`
 
 - ``app``: una aplicación de Entra ID con ``Mail.Send`` **de aplicación** y su secreto envía como el buzón
   ``notifications.email.sender`` (``/users/<buzón>/sendMail``). El token es el de la aplicación que usa también el
-  directorio del inicio de sesión (``providers/entra/directory.app_token``, con su caché). La crea *Registrar la
-  aplicación en Entra ID* (``providers/entra/register.register_mail_app``) o se escribe a mano.
+  directorio del inicio de sesión (``providers/entraid/directory.app_token``, con su caché). La crea *Registrar la
+  aplicación en Entra ID* (``providers/entraid/register.register_mail_app``) o se escribe a mano.
 - ``user``: alguien **inicia sesión con la cuenta** que envía (código de dispositivo, ``Mail.Send`` delegado y
   ``offline_access``) y StorageWeb guarda su *refresh token* cifrado (``settings`` → :data:`ACCOUNT_KEY`) y envía
   como ella (``/me/sendMail``). Con el cliente de la aplicación configurada o, sin ella, el cliente público de
   Microsoft Graph (el mismo del registro en un clic).
 
 Lo de hablar con Microsoft (enviar, renovar el token, el cliente del código de dispositivo, la comprobación de la
-aplicación) es del proveedor de Entra ID (``providers/entra/mail``). Aquí, lo de las notificaciones: la cuenta
+aplicación) es del proveedor de Entra ID (``providers/entraid/mail``). Aquí, lo de las notificaciones: la cuenta
 conectada (guardada y cifrada), la caché de sus tokens, lo que dicen los ajustes y los errores como
 :class:`~storageweb.core.notify.channels.NotifyError`.
 """
@@ -19,15 +19,14 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timezone
 from sqlite3 import Connection
 
-from ...clock import now_iso
+from ...clock import days_until, now_iso
 from .. import state
 from .. import people
 from ...i18n import _, format_datetime
-from ...providers.entra import mail as graph_mail
-from ...providers.entra.check import _result
+from ...providers.entraid import mail as graph_mail
+from ...providers.entraid.check import _result
 from ...settings import secretbox
 from ...settings.secretbox import MAIL_ACCOUNT_KEY as ACCOUNT_KEY
 from .channels import NotifyError
@@ -141,13 +140,7 @@ def send(conn: Connection, key: bytes | None, cfg: dict, to: list[str], subject:
 
 def secret_days(mail: dict) -> int | None:
     """Días que le quedan al secreto de la aplicación (negativos: caducó), o ``None`` si no se sabe."""
-    if not mail.get("graph_secret_expires"):
-        return None
-    try:
-        end = datetime.fromisoformat(mail["graph_secret_expires"])
-    except ValueError:
-        return None
-    return (end - datetime.now(timezone.utc)).days
+    return days_until(mail.get("graph_secret_expires"))
 
 
 def check(conn: Connection, key: bytes | None, cfg: dict, secret_is_new: bool = False) -> list[dict]:

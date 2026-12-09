@@ -1,0 +1,63 @@
+{# Las tarjetas de la pestaña «Estado» que comparten los proveedores de una lista (OIDC, Entra ID —con OIDC o SAML— y
+   SAML): «Quién entra» (el camino de una cuenta del proveedor hasta la suya en StorageWeb, con las cifras de hoy) y la
+   de lo que caduca (el secreto de una aplicación OIDC, el certificado de firma de una SAML); y la pestaña «VS Code» de
+   los de Entra ID (con OIDC o SAML). Importar «with context» #}
+{% from "admin/settings/_state.html" import secret_meter with context %}
+
+{#- «Quién entra». ``icon``: el logotipo del proveedor (de _icons.html); ``account``: «una cuenta de…»; ``where``: el
+    dato que dice cuál (su tenant, su emisor, su Entity ID); ``names``: los grupos permitidos como se enseñan;
+    ``new_role``: el rol de una cuenta nueva; ``acc``/``it``: sus cuentas y sus entradas (signin_accounts, signin) #}
+{% macro who_signs_in(k, s, icon, account, where, names, new_role, acc, it) -%}
+<section class="card stack section-gap" aria-labelledby="{{ k }}-who-title">
+  <div class="apps-card-head"><h4 class="card-title" id="{{ k }}-who-title">{{ _("Who signs in") }}</h4>
+    <a class="small" href="#f-{{ k }}-allowed_groups">{{ _("Change in Users and roles") }} →</a></div>
+  <ol class="entra-path">
+    <li><span class="entra-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+      <strong>{{ account }}</strong>
+      <span class="muted small mono">{{ where or '—' }}</span></li>
+    <li><span class="entra-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"></use></svg></span>
+      <strong>{{ _("Can it sign in?") }}</strong>
+      <span class="muted small">{% if s.allowed_groups %}{{ ngettext("Only if it is in the allowed group: %(names)s", "Only if it is in one of the %(num)s allowed groups: %(names)s", s.allowed_groups|length, names=names|join(', ')) }}{% else %}{{ _("Yes, anyone: there are no allowed groups") }}{% endif %}</span></li>
+    <li><span class="entra-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-user"></use></svg></span>
+      <strong>{{ _("Its account in StorageWeb") }}</strong>
+      <span class="muted small">{% if s.auto_provision %}{{ _("Created on sign-in, with the role %(role)s", role=new_role) }}{% if s.role_mappings %} {{ _("or the one of its group") }}{% endif %}{% else %}{{ _("Only if an administrator registered it beforehand") }}{% endif %}</span></li>
+    <li class="is-now"><span class="entra-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"></use></svg></span>
+      <strong>{{ _("Today") }}</strong>
+      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", acc.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", it.get('entries', 0)) }}{% if it.get('last') %} · {{ _("the last one, %(who)s", who=person(it.last['username'], uid=it.last['user_uid']).name) }}{% endif %}</span></li>
+  </ol>
+</section>
+{%- endmacro %}
+
+{#- Lo que caduca: su título, en ámbar si ``warn``; lo que tiene el cuerpo (``caller``: la barra o las barras, o por
+    qué no hay), el botón de renovarlo (``renew_form``, con el logotipo de Microsoft: lo hace allí) con su nota, y sus
+    dos campos: cuántos días antes avisa (``warn_field``) y cuánto dura uno nuevo (``months_field``, si lo crea
+    StorageWeb), dos tuplas (nombre, etiqueta, valor, máximo[, ayuda]) que pinta ``field``, el de la pestaña #}
+{% macro expiry_card(k, title, anchor, warn, field, warn_field, months_field=none, renew_form='', renew_label='', renew_note='') -%}
+<section class="card stack{% if warn %} is-warn{% endif %}" aria-labelledby="{{ k }}-expiry-title">
+  <h4 class="card-title" id="{{ k }}-expiry-title">{{ title }}</h4>
+  {#- El ancla del aviso (el Resumen, la fila de Formas de entrar) #}
+  <span class="field-anchor" id="f-{{ k }}-{{ anchor }}"></span>
+  {{ caller() }}
+  {% if renew_form %}<div><button class="btn{% if warn %} btn-primary{% endif %}" type="submit" form="{{ renew_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ renew_label }}</button></div>
+  {% if renew_note %}<p class="small muted">{{ renew_note }}</p>{% endif %}{% endif %}
+  {{ field(warn_field[0], warn_field[1], warn_field[2], type='number', extra=' min="1" max="' ~ warn_field[3] ~ '"') }}
+  {% if months_field %}{{ field(months_field[0], months_field[1], months_field[2], type='number', extra=' min="1" max="' ~ months_field[3] ~ '"', help=months_field[4] if months_field|length > 4 else '') }}{% endif %}
+</section>
+{%- endmacro %}
+
+
+{#- La pestaña «VS Code» de un Entra ID (con OIDC o SAML): entrar con la cuenta de Windows (un token de la API de su
+    aplicación). ``switch``: el sí/no de la pestaña (sus marcas, su candado, su ⓘ); ``note``: lo propio de su
+    protocolo (SAML: la cuenta se reconoce por su NameID, así que el nombre de usuario tiene que salir de él) #}
+{% macro vscode_tab(k, s, switch, note='') -%}
+<fieldset class="tab-panel">
+  <legend>VS Code</legend>
+  <section class="card stack">
+    {#- El ancla de «Cambiar» de Aplicaciones y API (entrar con la cuenta del equipo): abre esta pestaña #}
+    <span class="field-anchor" id="f-{{ k }}-desktop_sign_in"></span>
+    <div class="form-grid">{{ switch('desktop_sign_in', _("Sign in from VS Code with the Windows account"), s.desktop_sign_in,
+                                     help=_("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.")) }}</div>
+    {% if note %}<p class="small muted">{{ note }}</p>{% endif %}
+  </section>
+</fieldset>
+{%- endmacro %}

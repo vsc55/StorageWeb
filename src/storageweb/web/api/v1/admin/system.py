@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from flask import abort, g
 
-from .....core import jobs, maintenance
+from .....core import backups, jobs, maintenance
 from .....core.backup import BackupError
 from .....i18n import _
 from .....settings.defaults import is_secret
@@ -83,24 +83,24 @@ def maintenance_vacuum():
 
 @admin_bp.route("/backups")
 def backups_list():
-    return {"backups": maintenance.list_backups(boot_config())}
+    return {"backups": backups.list_backups(boot_config())}
 
 
 @admin_bp.route("/backups", methods=["POST"])
 def backups_create():
     """Una copia ahora (y fuera del servidor, si está configurado: ``offsite_error`` si falló el envío)."""
     try:
-        path = maintenance.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        path = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
     except (BackupError, OSError) as exc:
         abort(502, description=str(exc))
-    offsite_error = maintenance.backup_made(get_db(), settings(), path, g.user["username"], "api", ip=client_ip())
+    offsite_error = backups.backup_made(get_db(), settings(), path, g.user["username"], "api", ip=client_ip())
     return {"name": path.name, "size": path.stat().st_size,
             "offsite_error": str(offsite_error) if offsite_error else None}, 201
 
 
 @admin_bp.route("/backups/<name>", methods=["DELETE"])
 def backups_delete(name: str):
-    path = maintenance.backup_path(boot_config(), name)
+    path = backups.backup_path(boot_config(), name)
     if path is None:
         abort(404)
     path.unlink()

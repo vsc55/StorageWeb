@@ -96,8 +96,7 @@ def init_templating(app: Flask) -> None:
     # descargas, ZIP, JSON, la API, la entrada, /s/ (público) y lo que no es una página
     app.jinja_env.globals["soft_pages"] = SOFT_PAGES
     # Cuándo deja de valer un token: su fecha o, con la política security.api_token_max_days, antes
-    app.jinja_env.globals["token_expiry"] = lambda t: tokens.effective_expiry(
-        t, settings()["security"]["api_token_max_days"])
+    app.jinja_env.globals["token_expiry"] = lambda t: tokens.expiry(t, settings()["security"]["api_token_max_days"])
     # Dónde empieza el selector de rutas (admin/path-picker.js) en el disco del servidor, y dónde viven las carpetas
     # personales: {"home": base de las carpetas personales, "home_location": su ubicación o "", "data": data_dir}
     app.jinja_env.globals["pick_start"] = lambda: {

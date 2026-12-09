@@ -56,7 +56,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ_DIR = ROOT / "requirements"
 PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
-DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search")
+DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search", "saml", "ldap")
 # Dónde tienen que valer: Windows (desarrollo), Linux (CI, Docker) y macOS (CI), con las versiones de Python que se
 # usan (CI y .venv 3.14, la imagen Docker 3.13, los trabajos de documentación, extensión y Release 3.12)
 PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"),
@@ -79,7 +79,7 @@ PURPOSE = {
                      "tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256).", ""),
     "tzdata": ("La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una "
                "hora: Windows y las imágenes *slim* no la traen.", ""),
-    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entraid.provider = msal`). "
+    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). "
              "La implementación de serie (OAuth2) no la necesita.", ""),
     "python-pam": ("Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS.",
                    "El método *Sistema (PAM)* sale como no disponible."),
@@ -95,6 +95,11 @@ PURPOSE = {
                "No hay miniaturas: se ve el icono del tipo de archivo."),
     "pypdf": ("Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban).",
               "Los PDF se buscan solo por el nombre, el tamaño y la fecha."),
+    "signxml": ("Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. "
+                "Usa lxml.", "Los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual."),
+    "ldap3": ("Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, "
+              "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
+              "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
     "pytest": ("Los tests.", ""),
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
     "mkdocs": ("Construir esta documentación.", ""),

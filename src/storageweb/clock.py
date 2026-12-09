@@ -66,6 +66,18 @@ def zone_of(cfg: dict):
     return datetime.now().astimezone().tzinfo
 
 
+def days_until(when: str | None) -> int | None:
+    """Días enteros que faltan hasta ``when`` (ISO; negativos si ya pasó), o ``None`` si no hay fecha o no se
+    entiende: lo que le queda a un secreto o a un certificado."""
+    if not when:
+        return None
+    try:
+        end = datetime.fromisoformat(when)
+    except (TypeError, ValueError):
+        return None
+    return (end - utcnow()).days
+
+
 def local_today(cfg: dict) -> date:
     """Hoy en la zona horaria de StorageWeb."""
     return utcnow().astimezone(zone_of(cfg)).date()
@@ -75,6 +87,19 @@ def day_start(cfg: dict, day: date) -> str:
     """El primer instante de ``day`` (un día en la zona horaria de StorageWeb), en UTC y en ISO: el límite de las
     consultas por fechas, que comparan lo guardado (UTC) como texto."""
     return iso(datetime.combine(day, time(0), zone_of(cfg)).astimezone(timezone.utc))
+
+
+def tz_offset(cfg: dict) -> str:
+    """El desfase de la zona horaria de StorageWeb ahora, para ``date(ts, ?)`` de SQLite (``+60 minutes``)."""
+    delta = utcnow().astimezone(zone_of(cfg)).utcoffset() or timedelta(0)
+    return f"{int(delta.total_seconds() // 60):+d} minutes"
+
+
+def local_days(cfg: dict, days: int) -> list[str]:
+    """Los últimos ``days`` días (el último, hoy) en la zona horaria de StorageWeb, en ISO: las columnas de los
+    gráficos por días."""
+    today = local_today(cfg)
+    return [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
 
 
 DATE_FILTERS = ("today", "7", "30", "custom")    # el filtro de fechas: hoy, 7 días, 30 días, entre dos fechas

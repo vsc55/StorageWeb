@@ -4,8 +4,10 @@ import re
 import pytest
 
 from storageweb.settings import ConfigError, load_config
+from storageweb.web.proxy import TrustedProxyFix
 from tests.helpers import PASSWORD, add_user, config_file, get_csrf, settings_form, signed_in
-from tests.sso_helpers import entra_cfg, start_login
+from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg, start_login
+
 
 PROXY = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https", "X-Forwarded-Host": "files.example.com"}
 
@@ -40,19 +42,19 @@ def test_public_url_invalid(tmp_path, value):
 
 
 @pytest.mark.parametrize("public, expected", [
-    ("https://files.example.com", "https://files.example.com/auth/entraid/callback"),
-    ("https://www.example.com/archivos", "https://www.example.com/archivos/auth/entraid/callback"),
+    ("https://files.example.com", f"https://files.example.com/auth/{ENTRA_KEY}/callback"),
+    ("https://www.example.com/archivos", f"https://www.example.com/archivos/auth/{ENTRA_KEY}/callback"),
 ])
 def test_entra_redirect_uses_public_url(make_app, token_endpoint, public, expected):
-    app = make_app({"network": {"public_url": public}, "auth": {"entraid": entra_cfg()}})
+    app = make_app({"network": {"public_url": public}, "auth": entra_auth(**entra_cfg())})
     _, q = start_login(app.test_client(), token_endpoint)
     assert q["redirect_uri"] == expected
 
 
 def test_without_public_url_uses_request_host(make_app, token_endpoint):
-    app = make_app({"auth": {"entraid": entra_cfg()}})
+    app = make_app({"auth": entra_auth(**entra_cfg())})
     _, q = start_login(app.test_client(), token_endpoint)
-    assert q["redirect_uri"] == "http://localhost/auth/entraid/callback"
+    assert q["redirect_uri"] == f"http://localhost/auth/{ENTRA_KEY}/callback"
 
 
 def test_proxy_headers_prefix_and_hops(make_app):
@@ -254,3 +256,38 @@ def test_the_recipe_with_a_proxy_is_only_the_proxy_file(make_app):
     html = _admin(app).get("/admin/settings/network").get_data(as_text=True)
     assert "net-settings" in html and "La configuración del proxy, con estos valores" in html
     assert "Actívalo en StorageWeb" not in html and 'id="ex-nginx"' in html and 'id="ex-traefik"' in html
+
+
+
+def _forwarded_app():
+    seen = {}
+
+    def app(environ, start_response):
+        seen.update(addr=environ.get("REMOTE_ADDR"), proto=environ.get("wsgi.url_scheme"),
+                    xff=environ.get("HTTP_X_FORWARDED_FOR"))
+        start_response("200 OK", [])
+        return [b""]
+    return app, seen
+
+
+@pytest.mark.parametrize("peer, trusted", [("127.0.0.1", True), ("10.1.2.3", True), ("::ffff:192.168.1.5", True),
+                                           ("::1", True), ("203.0.113.5", False), ("2001:db8::1", False)])
+def test_forwarded_headers_only_from_trusted_proxies(peer, trusted):
+    inner, seen = _forwarded_app()
+    app = TrustedProxyFix(inner, 1, ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+                                     "fc00::/7"])
+    environ = {"REMOTE_ADDR": peer, "REQUEST_METHOD": "GET", "PATH_INFO": "/", "SERVER_NAME": "x", "SERVER_PORT": "80",
+               "wsgi.url_scheme": "http", "HTTP_X_FORWARDED_FOR": "127.0.0.1", "HTTP_X_FORWARDED_PROTO": "https"}
+    app(environ, lambda *a: None)
+    if trusted:
+        assert seen["addr"] == "127.0.0.1" and seen["proto"] == "https"
+    else:   # quien llega directo no puede decir que es el propio servidor
+        assert seen["addr"] == peer and seen["proto"] == "http" and seen["xff"] is None
+
+
+def test_trusted_proxies_are_validated(tmp_path):
+    from storageweb.settings.errors import ConfigError
+    from storageweb.settings.loader import normalize
+    with pytest.raises(ConfigError) as err:
+        normalize({"network": {"trusted_proxies": ["no-es-una-red"]}}, tmp_path / "config.json")
+    assert err.value.field == "network.trusted_proxies"

@@ -1,0 +1,73 @@
+"""El bloqueo de IPs (core/ipban.py, sin Flask): las redes, el bloqueo automático tras los fallos, las direcciones que
+nunca se bloquean, el bloqueo a mano y los que caducan."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from storageweb.core import ipban
+from storageweb.db.repositories import audit, ip_rules
+from storageweb.settings import load_config
+from tests.helpers import config_file
+
+
+@pytest.fixture
+def cfg(tmp_path):
+    return load_config(config_file(tmp_path, {"data_dir": str(tmp_path / "data"), "security": {
+        "ipban_threshold": 3, "ipban_window_minutes": 10, "ipban_minutes": 60}}))
+
+
+pytestmark = pytest.mark.usefixtures("fresh_ipban")
+
+
+@pytest.mark.parametrize("text, expected", [("203.0.113.7", "203.0.113.7"), ("10.1.2.3/8", "10.0.0.0/8"),
+                                            ("2001:db8::1", "2001:db8::1"), (" 192.168.1.0/24 ", "192.168.1.0/24")])
+def test_normalize_network(text, expected):
+    assert ipban.normalize_network(text) == expected
+
+
+def test_normalize_network_invalid():
+    with pytest.raises(ipban.IPBanError):
+        ipban.normalize_network("no-es-ip")
+
+
+def test_automatic_ban_after_threshold(db_conn, cfg):
+    ip = "203.0.113.7"
+    assert not ipban.offense(db_conn, cfg, ip, "login_failed")
+    assert not ipban.offense(db_conn, cfg, ip, "csrf")
+    assert ipban.offense(db_conn, cfg, ip, "login_failed")         # tercera: bloqueada
+    rule = ipban.banned(db_conn, ip)
+    assert rule and rule["automatic"] and rule["expires_at"]
+    assert ipban.banned(db_conn, "203.0.113.8") is None
+    assert [r["action"] for r in audit.recent(db_conn, 5)] == ["ip_banned"]
+
+
+def test_loopback_allowlist_and_disabled_never_banned(db_conn, cfg):
+    for _ in range(5):
+        ipban.offense(db_conn, cfg, "127.0.0.1", "login_failed")
+    assert ipban.banned(db_conn, "127.0.0.1") is None
+    ipban.allow(db_conn, "198.51.100.0/24", by="root")
+    for _ in range(5):
+        ipban.offense(db_conn, cfg, "198.51.100.20", "login_failed")
+    assert ipban.banned(db_conn, "198.51.100.20") is None
+    off = {**cfg, "security": {**cfg["security"], "ipban_enabled": False}}
+    for _ in range(5):
+        ipban.offense(db_conn, off, "192.0.2.1", "login_failed")
+    assert ipban.banned(db_conn, "192.0.2.1") is None
+
+
+def test_manual_ban_network_and_self_protection(db_conn):
+    with pytest.raises(ipban.IPBanError, match="usando"):
+        ipban.ban(db_conn, "192.0.2.0/24", by="root", current_ip="192.0.2.50")
+    net = ipban.ban(db_conn, "192.0.2.0/24", by="root", reason="pruebas", current_ip="198.51.100.1")
+    assert ipban.banned(db_conn, "192.0.2.77")["network"] == net
+    ipban.allow(db_conn, "192.0.2.77", by="root")
+    assert ipban.banned(db_conn, "192.0.2.77") is None            # la lista blanca gana
+
+
+def test_expired_ban_ignored_and_pruned(db_conn, cfg):
+    past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(timespec="seconds")
+    ip_rules.add(db_conn, "ban", "203.0.113.9", expires_at=past)
+    ipban.invalidate()
+    assert ipban.banned(db_conn, "203.0.113.9") is None
+    ipban.prune(db_conn, cfg)
+    assert ip_rules.list_rules(db_conn) == []

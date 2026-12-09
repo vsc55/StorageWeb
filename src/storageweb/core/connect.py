@@ -58,6 +58,17 @@ CLIENTS = {
 }
 
 
+def device_of(name: str, client: str = "vscode") -> str | None:
+    """El equipo de un token de la aplicación ``client`` por su nombre («Visual Studio Code (PC-ANA)» → «PC-ANA»; sin
+    equipo, «»), o ``None`` si no es de esa aplicación (los nombres los pone :func:`_token_for`)."""
+    label = CLIENTS[client].label
+    if name == label:
+        return ""
+    if name.startswith(label + " ("):
+        return name[len(label) + 2:-1] if name.endswith(")") else ""
+    return None
+
+
 @dataclass(frozen=True)
 class Grant:
     user_id: int

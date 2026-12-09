@@ -8,7 +8,7 @@
 {% set event_notes = {"ip_banned": _("When an address is blocked, by hand or on its own"),
                       "account_locked": _("When an account or an address reaches the limit of attempts")} %}
 {% set f = notify_figures %}
-{# Qué fue: el título y por qué (el detalle del bloqueo, core/ipban.ban_detail) #}
+{# Qué fue: el título y por qué (el detalle del bloqueo, core/ipban_page.ban_detail) #}
 {% macro what(item) -%}
   {%- set ev = item.payload.get('event') or {} -%}
   {%- if item.event == 'ip_banned' -%}

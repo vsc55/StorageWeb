@@ -39,6 +39,15 @@ PASSWORD = "demo-1234"
 NOW = datetime.now(timezone.utc).replace(microsecond=0)
 TENANT = "8f2a6c1e-4b7d-4e19-9a3c-5d0e7f1b2c48"   # inventados
 CLIENT = "3c9e1f7a-2d4b-4a8e-b6f0-91c2d5e8a7b3"
+# Los uid de los proveedores de inicio de sesión de la demo (fijos: las cuentas y los grupos los nombran por su clave,
+# oidc-<uid> o saml-<uid>)
+ENTRA_UID = "3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41"
+KEYCLOAK_UID = "7b2e9d4a-1c6f-4a3b-8e5d-0f9c2a7b6e13"
+GOOGLE_UID = "c4d8a2f1-6e3b-4f9a-b7c2-1e5d8a3f0b62"
+FABRIKAM_UID = "e9a1b5c3-2d7f-4c8e-a6b4-3f1d9e5c7a28"
+ADFS_UID = "5a3c7e1b-9d2f-4b6a-8c4e-2f7a1d9b3e56"
+ENTRA_SAML_UID = "1d8f4b2a-7c3e-4a9d-b5f1-6e2c8a4d0b97"
+LDAP_UID = "6e4e836f-340e-4c66-b29f-c55f007bcc41"
 
 
 # El uid de la ubicación de la demo (las ubicaciones se identifican por un UUID): fijo, para que las capturas salgan
@@ -396,22 +405,28 @@ SHARES = {
 USERS = [
     ("ana.garcia", "Ana García", "ana.garcia@ejemplo.com", "local", "admin", {"quota_mb": 2048}),
     ("luis.martin", "Luis Martín", "luis.martin@ejemplo.com", "local", "user", {}),
-    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", "entraid", "user",
+    ("marta.lopez@ejemplo.com", "Marta López", "marta.lopez@ejemplo.com", f"oidc-{ENTRA_UID}", "user",
      {"external_id": "a41f7c02-9d3e-4b8a-8c51-2e6f0b9d7a14"}),
-    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", "entraid", "admin",
+    ("javier.moreno@ejemplo.com", "Javier Moreno", "javier.moreno@ejemplo.com", f"oidc-{ENTRA_UID}", "admin",
      {"external_id": "c7d2e9a1-5b4f-4c3e-9f08-7a1b6d2e4c95"}),
     ("pedro.sanz", "Pedro Sanz", None, "pam", "user", {}),
     ("elena.navarro", "Elena Navarro", "elena.navarro@ejemplo.com", "local", "user", {"quota_mb": 1024}),
     ("carlos.diaz", "Carlos Díaz", "carlos.diaz@ejemplo.com", "local", "user", {}),
     ("sofia.ruiz", "Sofía Ruiz", "sofia.ruiz@ejemplo.com", "local", "user", {"enabled": False}),
+    ("raul.gil", "Raúl Gil", "raul.gil@ejemplo.com", f"oidc-{KEYCLOAK_UID}", "user",
+     {"external_id": "f3a28c41-6d0e-4b7a-9e15-2c8d4a7b0f63"}),
+    ("irene.vidal", "Irene Vidal", "irene.vidal@ejemplo.com", f"saml-{ADFS_UID}", "user",
+     {"external_id": r"FABRICA\irene.vidal"}),
+    ("tomas.vega", "Tomás Vega", "tomas.vega@ejemplo.com", f"ldap-{LDAP_UID}", "user",
+     {"external_id": "2b7d4f1a-8c3e-4d6b-9a05-6e1f3c8b2d47"}),
 ]
 GROUPS = [
     # (identificador, nombre, descripción, origen, id externo, miembros)
     ("diseno", "Diseño", "Equipo de diseño gráfico y web", "local", None, ["luis.martin", "elena.navarro"]),
     ("comerciales", "Comerciales", "Equipo comercial", "local", None, ["carlos.diaz", "elena.navarro", "sofia.ruiz"]),
-    ("contabilidad", "Contabilidad", "Administración y contabilidad", "entraid", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
+    ("contabilidad", "Contabilidad", "Administración y contabilidad", f"oidc-{ENTRA_UID}", "5e8b1d3c-7a2f-4c6e-b9d0-3f1a8e2c6b47",
      ["marta.lopez@ejemplo.com"]),
-    ("direccion", "Dirección", "Comité de dirección", "entraid", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
+    ("direccion", "Dirección", "Comité de dirección", f"oidc-{ENTRA_UID}", "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83",
      ["javier.moreno@ejemplo.com"]),
 ]
 AUDIT = [
@@ -421,7 +436,7 @@ AUDIT = [
     (26, "ana.garcia", "download", "home:/Documentos/Informes/Informe ventas octubre.pdf", "192.0.2.15", None),
     (70, "ana.garcia", "download", "proyectos:/Web corporativa/Briefing web.pdf", "192.0.2.15", None),
     (4, "ana.garcia", "upload", "home:/Presupuesto 2026.xlsx", "192.0.2.15", None),
-    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", "entraid+mfa"),
+    (11, "marta.lopez@ejemplo.com", "login", None, "198.51.100.23", f"oidc-{ENTRA_UID}+mfa"),
     (12, "marta.lopez@ejemplo.com", "download", "contabilidad:/Cierre trimestral T3.xlsx", "198.51.100.23", None),
     (35, "luis.martin", "upload", "proyectos:/Web corporativa/Maquetas/Inicio v3.png", "192.0.2.41", None),
     (58, "ana.garcia", "share_updated", "proyectos", "192.0.2.15", None),
@@ -430,7 +445,9 @@ AUDIT = [
     (140, "ana.garcia", "api_token_created", "Visual Studio Code (PORTATIL-ANA)", "192.0.2.15", "connect"),
     (2000, "javier.moreno@ejemplo.com", "api_token_created", "Visual Studio Code (MAC-JAVIER)", "198.51.100.40",
      "connect-desktop"),
-    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", "entraid"),
+    (300, "javier.moreno@ejemplo.com", "login", None, "198.51.100.40", f"oidc-{ENTRA_UID}"),
+    (180, "raul.gil", "login", None, "192.0.2.60", f"oidc-{KEYCLOAK_UID}+mfa"),
+    (95, "irene.vidal", "login", None, "192.0.2.75", f"saml-{ADFS_UID}+mfa"),
     (420, "ana.garcia", "user_created", "elena.navarro", "192.0.2.15", None),
     (600, "elena.navarro", "mkdir", "marketing:/Redes sociales", "192.0.2.88", None),
     (1500, None, "ip_banned", "203.0.113.50", None, "automatic"),
@@ -494,11 +511,39 @@ def build(base: Path, port: int) -> Path:
     doc = {
         "app_name": "StorageWeb", "default_locale": "es",
         "network": {"public_url": "https://archivos.ejemplo.com"},
-        "auth": {"entraid": {
-            "enabled": True, "tenant_id": TENANT, "client_id": CLIENT, "client_secret": "demo-secreto",
-            "secret_expires": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
-            "role_mappings": {"9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83": "admin"},
-        }, "pam": {"enabled": True, "allowed_groups": ["users"], "role_mappings": {"wheel": "admin", "developers": "user"}}},
+        "auth": {"pam": {"enabled": True, "allowed_groups": ["users"], "role_mappings": {"wheel": "admin", "developers": "user"}},
+            # Los proveedores OAuth2 / OIDC: el Entra ID de la empresa (con sus App Roles de serie y el grupo de
+            # Dirección como administradores), el Keycloak de la empresa (encendido, con su descubrimiento ya probado:
+            # _fake_oidc), Google (recién añadido y apagado) y otro Entra ID, el de una empresa del grupo
+            "oidc": {"providers": [
+                {"uid": ENTRA_UID, "label": "Entra ID", "preset": "entraid", "enabled": True, "tenant_id": TENANT,
+                 "client_id": CLIENT, "client_secret": "demo-secreto",
+                 "secret_expires": (NOW + timedelta(days=210)).isoformat(timespec="seconds"),
+                 "role_mappings": {"StorageWeb.Admin": "admin", "StorageWeb.User": "user", "StorageWeb.None": "none",
+                                   "9b4c2e7f-1d8a-4f3b-a6e5-0c7d9f2b1e83": "admin"}},
+                {"uid": KEYCLOAK_UID, "label": "Keycloak", "preset": "keycloak", "enabled": True, "issuer": OIDC_ISSUER,
+                 "client_id": "storageweb", "client_secret": "demo-secreto", "groups_claim": "groups",
+                 "allowed_groups": ["/empleados"], "role_mappings": {"/empleados": "user", "/sistemas": "admin"}},
+                {"uid": GOOGLE_UID, "label": "Google", "preset": "google", "issuer": "https://accounts.google.com",
+                 "username_claim": "email", "groups_claim": "",
+                 "client_id": "123456789012-demo.apps.googleusercontent.com"},
+                {"uid": FABRIKAM_UID, "label": "Fabrikam", "preset": "entraid", "enabled": True,
+                 "tenant_id": "4c2f8e1a-9b3d-4e7f-a1c5-6d8b2e0f9a37", "client_id": "8e1b5d2c-3f4a-4b6e-9c7d-1a2b3c4d5e6f",
+                 "client_secret": "demo-secreto",
+                 "secret_expires": (NOW + timedelta(days=400)).isoformat(timespec="seconds")}]},
+            # Y por SAML 2.0, el AD FS de la fábrica (sus metadatos y certificados, hechos al montar la demo)
+            # y un Entra ID por SAML recién dado de alta, sin su aplicación todavía (su asistente la registra)
+            "saml": {"providers": [_demo_saml(), {
+                "uid": ENTRA_SAML_UID, "label": "Entra ID (SAML)", "preset": "entraid",
+                "email_attribute": SAML_EMAIL, "groups_attribute": f"{SAML_ROLE_BASE}/groups",
+                "name_attribute": "http://schemas.microsoft.com/identity/claims/displayname",
+                "roles_attribute": f"{SAML_ROLE_BASE}/role"}]},
+            # Y el Active Directory de la oficina, por LDAP (usuario y contraseña; abrir su pestaña no conecta)
+            "ldap": {"providers": [{
+                "uid": LDAP_UID, "label": "Active Directory de la oficina", "preset": "ad", "enabled": True,
+                "server": "dc1.oficina.local dc2.oficina.local", "security": "ldaps", "base_dn": "DC=oficina,DC=local",
+                "bind_dn": "CN=storageweb,OU=Servicios,DC=oficina,DC=local", "bind_password": "demo-secreto",
+                "allowed_groups": ["storageweb"], "role_mappings": {"storageweb": "user", "domain admins": "admin"}}]}},
         "storage": {
             "home_template": f"{shown}/homes/{{username}}", "home_quota_mb": 5120,
             "hidden": ["Thumbs.db", "*.tmp"],
@@ -546,6 +591,12 @@ def build(base: Path, port: int) -> Path:
         # Carpetas, ubicaciones y cuotas van a sus tablas, al final (las cuotas de grupo necesitan los grupos)
         entities = {k: doc["storage"].pop(k) for k in ("shares", "locations", "group_quotas")}
         store.put_doc(conn, "default", doc, "demo")
+        # Los proveedores de la lista (Entra ID…) son formas de entrar desde que se leen los ajustes: sus grupos, abajo,
+        # necesitan que existan (la web lo hace antes de cada petición)
+        from storageweb import providers
+        from storageweb.web.context import invalidate_settings, settings
+        invalidate_settings()
+        providers.sync(settings())
 
         ids = {}
         for username, name, email, source, role, extra in USERS:
@@ -617,13 +668,14 @@ def build(base: Path, port: int) -> Path:
             audit.log(conn, action, target, username=username, ip=ip, detail=detail)
             conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(minutes=minutes),))
+        _demo_saml_seen(conn)
         conn.commit()
         _demo_recent(conn)
         _demo_search_history(conn)
 
-        from storageweb.core import maintenance
+        from storageweb.core import backups, maintenance
         runtime = app.extensions["storageweb.runtime"]
-        maintenance.create_backup(runtime.current(conn), prune=False)
+        backups.create_backup(runtime.current(conn), prune=False)
         _fake_advisories(conn)
         _demo_links(app, conn, runtime, ids)
         _demo_trash(conn, runtime, ids, homes, shares)
@@ -641,7 +693,7 @@ def build(base: Path, port: int) -> Path:
 def _demo_notifications(conn, ids) -> None:
     """El historial de *Sistema → Notificaciones*: unos envíos ya hechos (la demo no puede enviar nada)."""
     from storageweb.core.notify.delivery import HEALTH_KEY
-    from storageweb.core import maintenance
+    from storageweb.core import backups, maintenance
     from storageweb.core import notify
     from storageweb.db.repositories import notifications as repo
     from storageweb.db.repositories import users
@@ -708,7 +760,7 @@ def _demo_maintenance(conn, runtime) -> None:
     """Las tareas de mantenimiento, ya hechas: la última vez, lo que encontraron y un historial de unas cuantas
     vueltas. Así el programador (que la demo sí arranca) no tiene ninguna pendiente mientras se hacen las capturas."""
     from storageweb.clock import now_iso
-    from storageweb.core import maintenance
+    from storageweb.core import backups, maintenance
     cfg = runtime.current(conn)
     for round_ in range(3):
         for task in maintenance.tasks():
@@ -950,7 +1002,7 @@ def _fake_advisories(conn) -> None:
     import urllib.parse
 
     from storageweb import clock, httpclient, versions
-    from storageweb.core import advisories, maintenance
+    from storageweb.core import advisories, backups, maintenance
     from storageweb.providers import osv
 
     # También para la comprobación automática del servidor (dependency_check), que la repite al arrancar
@@ -1023,10 +1075,66 @@ DIRECTORY = [
 ]
 
 
+OIDC_ISSUER = "https://sso.ejemplo.com/realms/empresa"
+SAML_IDP = "http://adfs.fabrica.ejemplo.com/adfs/services/trust"
+SAML_GROUPS = "http://schemas.xmlsoap.org/claims/Group"
+SAML_EMAIL = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"
+SAML_NAME = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
+SAML_ROLE_BASE = "http://schemas.microsoft.com/ws/2008/06/identity/claims"
+
+
+def _demo_saml() -> dict:
+    """El AD FS de la demo: sus metadatos (con un certificado de firma hecho ahora, que vence en diez años) y la
+    clave y el certificado de StorageWeb para él, como al darlo de alta."""
+    from storageweb.providers.saml import metadata, protocol
+    _key, idp_cert = protocol.new_sp_keypair("adfs.fabrica.ejemplo.com")
+    sp_key, sp_cert = protocol.new_sp_keypair("adfs")
+    der = "".join(line for line in idp_cert.splitlines() if "CERTIFICATE" not in line)
+    sso = "https://adfs.fabrica.ejemplo.com/adfs/ls/"
+    xml = (f'<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="{SAML_IDP}">'
+           '<md:IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">'
+           '<md:KeyDescriptor use="signing"><ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:X509Data>'
+           f'<ds:X509Certificate>{der}</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>'
+           f'<md:SingleLogoutService Binding="{metadata.REDIRECT}" Location="{sso}"/>'
+           f'<md:SingleSignOnService Binding="{metadata.REDIRECT}" Location="{sso}"/>'
+           f'<md:SingleSignOnService Binding="{metadata.POST}" Location="{sso}"/>'
+           "</md:IDPSSODescriptor></md:EntityDescriptor>")
+    return {"uid": ADFS_UID, "label": "AD FS de la fábrica", "preset": "adfs", "enabled": True,
+            "metadata_url": "https://adfs.fabrica.ejemplo.com/FederationMetadata/2007-06/FederationMetadata.xml",
+            "metadata_xml": xml, "metadata_at": (NOW - timedelta(days=12)).isoformat(timespec="seconds"),
+            "email_attribute": SAML_EMAIL, "name_attribute": SAML_NAME, "groups_attribute": SAML_GROUPS,
+            "strip_domain": True, "allowed_groups": ["Fabrica-Oficina"], "diagnostics": True,
+            "role_mappings": {"Fabrica-Oficina": "user", "Fabrica-Sistemas": "admin"},
+            "sp_key": sp_key, "sp_cert": sp_cert}
+
+
+def _demo_saml_seen(conn) -> None:
+    """Lo que mandó el AD FS en la última entrada (Usuarios y roles: «Lo que manda el proveedor»)."""
+    from storageweb.core import state
+    state.put(conn, f"state:signin_attributes:saml-{ADFS_UID}", {
+        "at": _ago(minutes=95), "username": "irene.vidal",
+        "values": {"NameID (urn:oasis:names:tc:SAML:1.1:nameid-format:WindowsDomainQualifiedName)":
+                   [r"FABRICA\irene.vidal"], SAML_EMAIL: ["irene.vidal@ejemplo.com"],
+                   SAML_NAME: ["Irene Vidal"], SAML_GROUPS: ["Fabrica-Oficina", "Fabrica-Calidad"]}})
+
+
+def _fake_oidc() -> None:
+    """Lo que dijo el descubrimiento del Keycloak de la demo (como si se hubiera probado la conexión): la página nunca
+    conecta al abrirse, enseña lo último que se supo."""
+    from storageweb.providers.oidc import client
+    base = f"{OIDC_ISSUER}/protocol/openid-connect"
+    client._note(OIDC_ISSUER, ok=True, document=client.summary({
+        "issuer": OIDC_ISSUER, "authorization_endpoint": f"{base}/auth", "token_endpoint": f"{base}/token",
+        "userinfo_endpoint": f"{base}/userinfo", "end_session_endpoint": f"{base}/logout",
+        "jwks_uri": f"{base}/certs", "id_token_signing_alg_values_supported": ["RS256", "ES256"],
+        "claims_supported": ["sub", "preferred_username", "email", "name", "groups"],
+        "scopes_supported": ["openid", "profile", "email"]}))
+
+
 def _fake_directory() -> None:
     """El directorio de Entra ID, inventado: la búsqueda y la lista de Personas → Importar, y quién tiene la
     aplicación asignada (Manuel no: sale el aviso)."""
-    from storageweb.providers.entra import directory
+    from storageweb.providers.entraid import directory
 
     people = {p["id"]: p for p in DIRECTORY}
     # Marta ya existe en la demo con su propio identificador: el del directorio es el suyo
@@ -1131,16 +1239,80 @@ def plan(uids: dict) -> list[dict]:
          "height": 1000, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 500},
         # Probar una cuenta: una cuenta del sistema (PAM simulado) que aún no existe, como en la página de entrada
         {"file": "admin/inicio-sesion-probar.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent === 'Probar una cuenta').click();"
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
                "document.querySelector('[data-test-user]').value='juan';"
                "document.querySelector('[data-test-password]').value='demo';"
                "document.querySelector('[data-test-run]').click()", "wait": 1200},
+        # Probar → SSO: el proveedor elegido (el AD FS de la fábrica), antes de ir a él
+        {"file": "admin/inicio-sesion-probar-sso.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 800,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
+               "document.querySelectorAll('.signin-tests > .tabs .tab')[1].click();"
+               f"document.querySelector('[data-test-sso-select]').value = 'saml-{ADFS_UID}'", "wait": 600},
         {"file": "admin/inicio-sesion-local.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[3].click()", "wait": 500},
         {"file": "admin/inicio-sesion-pam.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[4].click()", "wait": 500},
         {"file": "admin/inicio-sesion-entra.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[5].click()", "wait": 500},
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Entra ID').click()",
+         "wait": 500},
+        # Un proveedor OAuth2 / OIDC (el Keycloak de la demo) y la pestaña de dar de alta otro, con su plantilla elegida
+        {"file": "admin/inicio-sesion-oidc.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Keycloak').click()",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-oidc-entra.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Fabrikam').click()",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-oidc-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
+               "document.querySelector('input[name=preset][value=authentik]').click();"
+               "const l = document.querySelector('[data-oidc-label]'); l.value = 'authentik de la oficina';"
+               "l.dispatchEvent(new Event('input', {bubbles: true}));"
+               "document.querySelector('[data-oidc-add] [data-oidc-issuer]').value = 'https://auth.ejemplo.com/application/o/storageweb/'",
+         "wait": 500},
+        # El alta de un Entra ID: «Regístrala por mí» (solo el nombre y lo que va a pasar)
+        {"file": "admin/inicio-sesion-entra-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
+               "document.querySelector('input[name=preset][value=entraid]').click();"
+               "const l = document.querySelector('[data-oidc-label]'); l.value = 'Entra ID de la filial';"
+               "l.dispatchEvent(new Event('input', {bubbles: true}));"
+               "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
+         "wait": 500},
+        # Un proveedor SAML 2.0 (el AD FS de la demo)
+        {"file": "admin/inicio-sesion-saml.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'AD FS de la fábrica').click()",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-ldap.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Active Directory de la oficina').click()",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-ldap-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'LDAP / AD').click();"
+               "document.querySelector('input[name=preset][value=ad]').click();"
+               "document.querySelector('[data-ldap-label]').value = 'Active Directory de la fábrica';"
+               "document.querySelector('[data-ldap-server]').value = 'dc1.fabrica.local';"
+               "document.querySelector('[data-ldap-base]').value = 'DC=fabrica,DC=local';"
+               "document.querySelector('[data-ldap-bind]').value = 'CN=storageweb,OU=Servicios,DC=fabrica,DC=local';"
+               "document.querySelector('[data-ldap-add]').scrollIntoView({block: 'start'})",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-saml-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
+               "document.querySelector('input[name=preset][value=adfs]').click();"
+               "const l = document.querySelector('[data-oidc-label]'); l.value = 'AD FS de la oficina';"
+               "l.dispatchEvent(new Event('input', {bubbles: true}));"
+               "document.querySelector('[data-saml-metadata]').value = "
+               "'https://adfs.oficina.ejemplo.com/FederationMetadata/2007-06/FederationMetadata.xml';"
+               "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
+         "wait": 500},
+        # Entra ID por SAML: el alta con «Regístrala por mí» y el asistente que crea su aplicación
+        {"file": "admin/inicio-sesion-saml-entra-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
+         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
+               "document.querySelector('input[name=preset][value=entraid]').click();"
+               "document.querySelector('input[name=protocol][value=saml]').click();"
+               "const l = document.querySelector('[data-oidc-label]'); l.value = 'Entra ID de la filial';"
+               "l.dispatchEvent(new Event('input', {bubbles: true}));"
+               "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
+         "wait": 500},
+        {"file": "admin/inicio-sesion-saml-entra.webp", "path": f"/admin/settings/auth/saml/{ENTRA_SAML_UID}/entra",
+         "as": "ana.garcia", "height": 900},
         {"file": "admin/contrasenas-rechazadas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
         {"file": "admin/contrasenas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
@@ -1301,6 +1473,7 @@ def main() -> int:
         from storageweb import create_app
         from storageweb.db import connect
         _fake_directory()
+        _fake_oidc()
         app = create_app(str(config))
         from storageweb.web.background import start_scheduler
         start_scheduler(app)                    # como «serve»: En segundo plano lo enseña en marcha

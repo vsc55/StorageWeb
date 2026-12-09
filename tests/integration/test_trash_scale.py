@@ -294,9 +294,9 @@ def test_recent_asks_the_trash_once_per_folder(app, logged, home, monkeypatch):
 
 
 def test_recent_comes_in_chunks(app, logged, home, monkeypatch):
-    """«Recientes» sin páginas: trae un trozo (files.RECENT_CHUNK) y lo siguiente al bajar."""
-    from storageweb.web.views import files as files_view
-    monkeypatch.setattr(files_view, "RECENT_CHUNK", 5)
+    """«Recientes» sin páginas: trae un trozo (recent.RECENT_CHUNK de web/views) y lo siguiente al bajar."""
+    from storageweb.web.views import recent as recent_view
+    monkeypatch.setattr(recent_view, "RECENT_CHUNK", 5)
     client, _token = logged
     for i in range(8):
         (home / f"s{i}.txt").write_text("s")

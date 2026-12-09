@@ -108,7 +108,7 @@ ZONES: tuple[Zone, ...] = (
                   _l("What changed outside StorageWeb, what no longer matches its fingerprint and mass changes"),
                   also=("settings.integrity_*",),
                   words="integridad cambiado fuera ransomware cifrado huella verificar bloquear corrupción integrity"),
-        _settings("auth", _l("Sign-in"), hint=_l("Local users, PAM and Microsoft Entra ID"),
+        _settings("auth", _l("Sign-in"), hint=_l("Local users, PAM, Microsoft Entra ID and OAuth2 / OIDC"),
                   also=("settings.entra_*",), words="inicio sesión login entra microsoft pam sso secreto secret"),
         _settings("passwords", _l("Passwords"), hint=_l("Length, kinds of characters and rejected passwords"),
                   words="contraseñas reglas longitud mayúsculas comunes prohibidas filtradas pwned lista password policy"),
@@ -238,7 +238,7 @@ SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "matrix": 
 
 
 def page_for_path(path: str) -> str:
-    """Clave de la página que edita un campo (``auth.entraid.client_id`` → ``auth``)."""
+    """Clave de la página que edita un campo (``auth.pam.service`` → ``auth``)."""
     return fields.page_of(path)
 
 

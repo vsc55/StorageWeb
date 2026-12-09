@@ -109,16 +109,34 @@ def _cfg(tmp_path, auth):
 
 
 def test_builtin_methods_are_discovered():
-    assert [m.key for m in providers.methods()] == ["local", "pam", "entraid"]
-    assert list(defaults.DEFAULTS["auth"]) == ["local", "pam", "entraid"]
-    assert "auth.entraid.client_secret" in defaults.SECRET_PATHS
-    assert ("auth", "entraid", "role_mappings") in defaults.LEAF_PATHS
+    assert [m.key for m in providers.methods()] == ["local", "pam"]
+    # Y la familia OAuth2 / OIDC: su apartado (la lista de proveedores), sin métodos hasta que haya alguno. Entra ID ya
+    # no es un método fijo: es un proveedor de esa lista (plantilla «entraid»), con el secreto dentro de la lista
+    assert list(defaults.DEFAULTS["auth"]) == ["local", "pam", "ldap", "oidc", "saml"]
+    # y SAML 2.0, otra familia; y LDAP, la de los directorios (usuario y contraseña)
+    assert [f.config.key for f in providers.families()] == ["ldap", "oidc", "saml"]
+    assert not any(p.startswith("auth.entraid") for p in defaults.SECRET_PATHS)
+    assert not any(p[:2] == ("auth", "entraid") for p in defaults.LEAF_PATHS)
     assert fields.FIELDS["auth.pam.service"].label
     assert providers.discover() == providers.methods()  # idempotente
 
 
+def test_an_entra_id_of_the_list_is_a_method():
+    """Un Entra ID de ``auth.oidc.providers`` es una forma de entrar más, con su clave ``oidc-<uid>``, mientras esté en
+    los ajustes (``providers.sync``)."""
+    from tests.sso_helpers import ENTRA_KEY, entra_item
+
+    providers.sync({"auth": {"oidc": {"providers": [entra_item()]}}})
+    try:
+        assert [m.key for m in providers.methods()] == ["local", "pam", ENTRA_KEY]
+        assert providers.get(ENTRA_KEY).sso and ENTRA_KEY in accounts.sources()
+    finally:
+        providers.sync({"auth": {"oidc": {"providers": []}}})
+    assert providers.get(ENTRA_KEY) is None
+
+
 def test_new_method_in_config_and_accounts(extra_methods, tmp_path, db_conn):
-    assert list(defaults.DEFAULTS["auth"])[-2:] == ["llave", "demo"]
+    assert [k for k in defaults.DEFAULTS["auth"] if k not in ("oidc", "saml")][-2:] == ["llave", "demo"]
     with pytest.raises(ConfigError, match="realm"):
         _cfg(tmp_path, {"llave": {"realm": "malo"}})
     cfg = _cfg(tmp_path, {"llave": {"enabled": True, "api_key": "K", "groups": ["equipo"]}})
@@ -170,9 +188,7 @@ def test_new_method_in_the_web(extra_methods, make_app):
         assert f'name="{name}"' in html
     assert 'type="password" name="llave_api_key"' in html
     token = get_csrf(admin, "/admin/settings/auth")
-    form = {"_csrf": token, "local_enabled": "on", "entraid_provider": "oauth2", "entraid_timeout_seconds": "15",
-            "entraid_secret_months": "24", "entraid_secret_warn_days": "30",
-            "password_min_length": "10",
+    form = {"_csrf": token, "local_enabled": "on", "password_min_length": "10",
             "llave_enabled": "on", "llave_realm": "casa", "llave_groups": "a, b", "llave_timeout": "9",
             "llave_api_key": "NUEVA", "demo_enabled": "on"}
     admin.post("/admin/settings/auth", data=form)

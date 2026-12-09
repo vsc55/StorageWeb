@@ -67,6 +67,8 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .provider-unavailable { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
 .provider-unavailable .icon { color: var(--warn-bar); flex: 0 0 auto; }
 .provider-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* La ⓘ (y el candado) de «Activado» de un proveedor de una lista: junto a su interruptor, fuera de su etiqueta */
+.provider-head .provider-head-info { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 -6px; float: none; }
 /* ⓘ ↺ de «Activado» (provider_head), en la línea de la cabecera junto al interruptor */
 .provider-origin { display: inline-flex; align-items: center; flex: none; margin-right: -6px; }
 .provider-origin .mod-actions { margin-left: 0; }

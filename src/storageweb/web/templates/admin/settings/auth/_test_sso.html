@@ -1,0 +1,29 @@
+{# Inicio de sesión → Probar → Un proveedor (SSO): una entrada de prueba con un proveedor, también apagado. Lleva al
+   proveedor (su formulario, sso-test-form, va fuera del de ajustes: auth.html) y, a la vuelta, enseña lo que pasaría
+   aquí sin abrir sesión ni crear nada (accounts.try_sso, auth/_test_sso_result.html): sso_tests = {now: la que acaba
+   de volver, before: las de antes de este administrador}. Los botones [data-test-sso] de la cabecera de cada
+   proveedor abren esta pestaña con el suyo elegido. admin/signin.js lo hace en una ventana aparte (si el proveedor
+   falla, la página sigue) y, al volver, pone el resultado aquí sin recargar; sin ella, en esta pestaña #}
+{% from "_ui.html" import empty_state with context %}
+<div class="signin-test" data-sso-test>
+  <span class="field-anchor" id="p-test-sso"></span>
+  {% if sso_testable %}
+  <div class="signin-test-row">
+    <label>{{ _("Provider") }}
+      <select name="method" form="sso-test-form" data-test-sso-select>
+        {% for m in sso_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ _("off") }}{% endif %}</option>{% endfor %}
+      </select></label>
+    <label class="check" title="{{ _('Without it, the provider may use the session already open there (yours): to test another person, leave it on and sign in as them.') }}"><input type="checkbox" name="fresh" value="1" form="sso-test-form" checked> {{ _("Ask for the account again") }}</label>
+    <button type="submit" class="btn btn-primary" form="sso-test-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Sign in with the provider") }} ↗</button>
+  </div>
+  <p class="muted small">{{ _("It takes you to the provider and back here, as a sign-in would, but nobody signs in and nothing is created or changed: it shows what would happen and what the provider sent. It works with a provider that is off too, to test it before turning it on. The return address must be registered in the provider.") }} {{ _("It is recorded in the audit log.") }}</p>
+  {% else %}
+  {{ empty_state('key', _("No provider"), _("Add a provider (OpenID Connect, Entra ID or SAML) to test it here."), compact=True) }}
+  {% endif %}
+  <div class="signin-test-results" aria-live="polite">
+    <div data-sso-now>{% if sso_tests.now %}{% with t = sso_tests.now %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}
+      {% else %}{{ empty_state('key', _("Test SSO"), _("Sign in with a provider to see what would happen if that person signed in now, and what the provider sends."), compact=True) }}{% endif %}</div>
+    <p class="signin-test-before-title" data-sso-before-title{% if not sso_tests.before %} hidden{% endif %}>{{ _("Before") }}</p>
+    <div class="signin-test-before" data-sso-before>{% for t in sso_tests.before %}{% with folded = true %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}{% endfor %}</div>
+  </div>
+</div>

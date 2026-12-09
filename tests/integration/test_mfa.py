@@ -7,6 +7,7 @@ from storageweb.settings import secretbox
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, settings_form, api_token, basic_auth
 from tests.mfa_helpers import code, enrol, secrets_key, submit
+from tests.sso_helpers import ENTRA_KEY
 
 
 def test_password_alone_is_not_a_session(app, client):
@@ -182,9 +183,16 @@ def test_seeds_follow_a_new_secrets_key(app, client):
 
 
 def test_only_password_accounts(app):
+    from tests.helpers import update_settings
+    from tests.sso_helpers import entra_auth
+    update_settings(app, auth=entra_auth())          # un Entra ID dado de alta: el origen de juan es un método SSO
     add_user(app, "ana")
-    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-1")
-    with app.app_context():
+    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
+    with app.test_request_context():
+        from storageweb import providers
+        from storageweb.web.context import settings
+        providers.sync(settings())                   # lo que hace la web antes de cada petición
+        assert providers.get(ENTRA_KEY).sso
         assert mfa.applies(users.get_by_username(get_db(), "ana"))
         assert not mfa.applies(users.get_by_username(get_db(), "juan@contoso.com"))   # usa el MFA de Microsoft
 

@@ -1,0 +1,34 @@
+{# Los formularios de un Entra ID de la lista de proveedores OAuth2 / OIDC, fuera del formulario principal (como
+   entraid_forms.html, los del de siempre): registrar (su primer paso, en un modal), renovar el secreto, desvincular,
+   reparar, conceder la lectura de grupos, ocultar la prueba y probar. Cada uno lleva su ``provider`` (su id: así
+   web/views/settings/entraid.py sabe a cuál va) y sus id terminan en -<clave>, para no chocar con los de otro.
+   La incluye oidc_forms.html con ``m`` (su forma de entrar), ``s`` (sus ajustes) y ``e`` (lo de su tarjeta) #}
+{% from "admin/settings/auth/_entraid_register_fields.html" import register_fields with context %}
+{% set k = m.key %}
+{% macro provider() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="provider" value="{{ s.uid }}">{% endmacro %}
+<dialog class="sw-modal is-wide device-modal" id="entra-register-setup-{{ k }}" aria-labelledby="entra-setup-title-{{ k }}">
+  <form id="entra-register-setup-form-{{ k }}" method="post" action="{{ url_for('settings.entra_register_page') }}" class="device-setup" data-device-flow>
+    {{ provider() }}
+    <div class="device-modal-body">
+      <header class="device-modal-head">
+        <span class="device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
+        <div>
+          <p class="sw-modal-title" id="entra-setup-title-{{ k }}">{{ _("Register StorageWeb in Entra ID") }} · {{ s.label }}</p>
+          <p class="muted small">{{ _("First how it will be; then you sign in with Microsoft and StorageWeb creates it.") }}</p>
+        </div>
+      </header>
+      {{ register_fields(app_name, e.entra_register_https_ok, ids='entraid-register-' ~ k, redirect_uri=e.redirect_default, secret_months=s.secret_months) }}
+      <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that token.") }}</p>
+    </div>
+    <div class="sw-modal-actions device-modal-actions">
+      <button class="btn btn-danger" type="button" data-close-dialog><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" type="submit"{% if not e.entra_register_https_ok %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
+    </div>
+  </form>
+</dialog>
+<form id="entra-rotate-form-{{ k }}" method="post" action="{{ url_for('settings.entra_rotate') }}" hidden data-device-flow>{{ provider() }}</form>
+<form id="entra-repair-form-{{ k }}" method="post" action="{{ url_for('settings.entra_repair') }}" hidden data-device-flow>{{ provider() }}</form>
+<form id="entra-groups-form-{{ k }}" method="post" action="{{ url_for('settings.entra_grant_groups') }}" hidden data-device-flow>{{ provider() }}</form>
+<form id="entra-check-hide-form-{{ k }}" method="post" action="{{ url_for('settings.entra_test_hide') }}" hidden data-quiet data-quiet-swap="#entra-state-{{ k }}, #entra-check-dialog-{{ k }}">{{ provider() }}</form>
+<form id="entra-test-form-{{ k }}" method="post" action="{{ url_for('settings.entra_test') }}" hidden data-quiet data-quiet-swap="#entra-state-{{ k }}, #entra-check-dialog-{{ k }}">{{ provider() }}
+  <input type="hidden" name="next" value="{{ request.path }}"></form>

@@ -21,6 +21,7 @@ from . import groups as group_core
 from . import integrity
 from .finder import duplicates as finder_dups
 from .finder import index as finder_index
+from . import connect
 from . import tokens as token_core
 from .permissions import is_admin, permissions_for
 
@@ -138,7 +139,6 @@ def instances(chosen: list[str], available: list[str]) -> list[dict]:
 
 # Las de serie: «Novedades» solo si entra en alguna compartida (si no, «Recientes»)
 DEFAULT = ("account", "dev", "space", "shares", "links", "news", "fav")
-VSCODE = "Visual Studio Code"       # core/connect.CLIENTS: los tokens de la extensión se llaman así («… (equipo)»)
 NEWS_ACTIONS = ("upload", "copy", "edit", "mkdir", "rename", "move", "delete")
 NEWS_DAYS = 7
 SOON_DAYS = 3                       # un enlace que caduca antes avisa
@@ -237,8 +237,7 @@ def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> di
     if cfg["security"]["api_tokens"] and days:
         cutoff, now, max_days = iso_ago(days=days), now_iso(), cfg["security"]["api_token_max_days"]
         forgotten = [t for t in (tokens_of(conn, user) if tokens is None else tokens)
-                     if (t["last_used_at"] or t["created_at"]) < cutoff
-                     and not ((exp := token_core.effective_expiry(t, max_days)) and exp <= now)]
+                     if (t["last_used_at"] or t["created_at"]) < cutoff and token_core.valid(t, max_days, now)]
         checks.append({"key": "tokens", "ok": not forgotten, "label": _l("API tokens in use"),
                        "fix": _l("revoke the tokens you no longer use"), "count": len(forgotten),
                        "why": _l("one that leaks keeps working until it expires.")})
@@ -344,12 +343,9 @@ def vscode(conn: Connection, cfg: dict, user, tokens: list | None = None) -> dic
     now = now_iso()
     mine = tokens_of(conn, user) if tokens is None else tokens
     max_days = cfg["security"]["api_token_max_days"]
-    valid = [t for t in mine if not ((exp := token_core.effective_expiry(t, max_days)) and exp <= now)]
-    connected = []
-    for t in valid:
-        if t["name"] == VSCODE or t["name"].startswith(VSCODE + " ("):
-            device = t["name"][len(VSCODE) + 2:-1] if t["name"].endswith(")") else ""
-            connected.append({"device": device, "last_used_at": t["last_used_at"]})
+    valid = [t for t in mine if token_core.valid(t, max_days, now)]
+    connected = [{"device": device, "last_used_at": t["last_used_at"]} for t in valid
+                 if (device := connect.device_of(t["name"])) is not None]
     return {"connected": connected, "tokens": len(valid)}
 
 

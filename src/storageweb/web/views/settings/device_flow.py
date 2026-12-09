@@ -20,8 +20,8 @@ import time
 
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
-from ....providers.entra import register as entra_register
-from ...guards import wants_json
+from ....providers.entraid import register as entra_register
+from ...guards import audit_event, wants_json
 
 SESSION_KEY = "ms_device_flow"
 SLOW_DOWN_STEP, MAX_INTERVAL = 5, 30
@@ -64,7 +64,7 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
           authority: str = entra_register.DEVICE_AUTHORITY) -> dict:
     """Pide un código a Microsoft y lo aparca (sustituye al que hubiera). ``title`` y ``who`` (``_l``): el título del
     modal y con qué cuenta hay que iniciar sesión; ``poll`` y ``cancel``: los endpoints de la página. Lanza
-    :class:`~storageweb.providers.entra.register.RegisterError` si Microsoft no da el código."""
+    :class:`~storageweb.providers.entraid.register.RegisterError` si Microsoft no da el código."""
     code = entra_register.device_start(scopes, client_id, authority)
     old, _flow = current()
     drop(old)
@@ -80,6 +80,22 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
     session[SESSION_KEY] = key
     session[SESSION_KEY + ":until"] = flow["expires_at"]     # para saber si se perdió antes de caducar
     return flow
+
+
+def begin(owner: str, kind: str, options: dict, back: str, *, where: str = "", target=None, **asked):
+    """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: título, cuenta, endpoints, cliente) y
+    contesta: el modal (:func:`opened`) o, si Microsoft no da el código, el motivo (:func:`refused`). Lo audita
+    (``entra_flow_started`` / ``entra_app_register_failed``, ``where`` delante del tipo: ``saml-``…); ``target``: el
+    *target* de la auditoría, o una función del flujo que lo da."""
+    from ....i18n import _  # noqa: PLC0415
+    try:
+        flow = start(owner, kind, options, **asked)
+    except entra_register.RegisterError as exc:
+        audit_event("entra_app_register_failed", None if callable(target) else target,
+                    f"{where}{kind}:start:{exc}"[:200])
+        return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
+    audit_event("entra_flow_started", target(flow) if callable(target) else target, f"{where}{kind}")
+    return opened(back)
 
 
 def opened(back: str):
@@ -122,6 +138,20 @@ def poll(key: str, flow: dict) -> dict:
     return {"state": "done", "body": body}
 
 
+
+def unfinished(got: dict, flow: dict, as_json: bool, answer, where: str = ""):
+    """La respuesta mientras lo que dijo :func:`poll` (``got``) aún no es el token: ``pending`` (se sigue preguntando)
+    o el rechazo de Microsoft (auditado, ``where`` delante del motivo: ``saml-register:``…). ``None`` si ya está
+    (``got["body"]``). ``answer(status, message, interval=)``: la de la vista."""
+    from ....i18n import _  # noqa: PLC0415
+    if got["state"] == "pending":
+        return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
+                                                                              "yet.")), interval=flow["interval"])
+    if got["state"] == "error":
+        audit_event("entra_app_register_failed", None, f"{where}{got['error']}"[:200])
+        return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
+    return None
+
 def answer(as_json: bool, status: str, message: str = "", target: str | None = None, interval: int | None = None,
            steps: list[dict] | None = None, checks: list[dict] | None = None, swap: str | None = None,
            recheck: str | None = None):
@@ -146,42 +176,50 @@ def answer(as_json: bool, status: str, message: str = "", target: str | None = N
 SECRET_SETTLE_SECONDS = 600
 
 
-def save_secret(app: str, secret_path: str, expires_path: str, result: dict):
-    """Guarda el secreto que acaba de crear Entra ID (``client_secret`` y ``secret_expires`` de ``result``) en los
-    ajustes ``secret_path`` y ``expires_path`` y lo apunta como recién creado para ``app`` (``entra`` o
-    ``notifications``). El error si no se pudo guardar (un campo fijado), o ``None``."""
+def saver(paths: dict):
+    """Cómo guardar lo que crea Entra ID (:func:`save_secret`, :func:`save_expiry`) en ajustes sueltos: ``paths`` da
+    el ajuste de cada campo (``{"client_secret": "notifications.email.graph_client_secret", …}``). Un proveedor de
+    una lista pasa el suyo (``Target.save``). ``save(fields)`` → el error (un campo fijado) o ``None``."""
+    from ....settings.layers import set_path  # noqa: PLC0415
     from .common import save_partial  # noqa: PLC0415 (common importa el paquete)
 
-    def partial() -> dict:
-        out: dict = {}
-        for path, value in ((secret_path, result["client_secret"]), (expires_path, result["secret_expires"])):
-            node = out
-            *parents, leaf = path.split(".")
-            for part in parents:
-                node = node.setdefault(part, {})
-            node[leaf] = value
-        return out
-    _draft, error = save_partial(partial, strict=True)
+    def save(fields: dict):
+        partial: dict = {}
+        for name, value in fields.items():
+            set_path(partial, paths[name], value)
+        return save_partial(lambda: partial, strict=True)[1]
+    return save
+
+
+def save_secret(app: str, save, result: dict):
+    """Guarda el secreto que acaba de crear Entra ID (``client_secret`` y ``secret_expires`` de ``result``) con
+    ``save`` (:func:`saver`) y lo apunta como recién creado para ``app``. El error si no se pudo guardar, o ``None``."""
+    error = save({"client_secret": result["client_secret"], "secret_expires": result["secret_expires"]})
     if error is None:
         mark_new_secret(app)
     return error
 
 
-def secret_months(path: str) -> tuple[int, bool]:
+def form_months(current: int, locked: bool) -> tuple[int, bool]:
     """Los meses que vale el secreto que va a crear un registro, del primer paso del asistente (``secret_months``,
-    de 1 a ``SECRET_MONTHS_MAX``: la API acepta más de los 24 del portal), y si se guardan en ``path`` (el ajuste «meses que vale un secreto nuevo») para los que se creen
-    después; si ese ajuste está fijado en config.json o el entorno, vale el suyo y no se guarda."""
-    from ...context import runtime, settings  # noqa: PLC0415
-    from ....settings import get_path  # noqa: PLC0415
-    current = int(get_path(settings(), path) or 24)
-    if runtime().lock_of(path):
+    de 1 a ``SECRET_MONTHS_MAX``: la API acepta más de los 24 del portal), y si se guardan como los de los secretos
+    de después; si ese ajuste está fijado en config.json o el entorno (``locked``), vale el suyo (``current``) y no
+    se guarda."""
+    from ....settings.defaults import SECRET_MONTHS_MAX  # noqa: PLC0415
+    if locked:
         return current, False
     try:
         months = int(request.form.get("secret_months", ""))
     except ValueError:
         return current, False
-    from ....settings.defaults import SECRET_MONTHS_MAX  # noqa: PLC0415
     return max(1, min(SECRET_MONTHS_MAX, months)), True
+
+
+def secret_months(path: str) -> tuple[int, bool]:
+    """:func:`form_months` de un ajuste suelto (``path``: «meses que vale un secreto nuevo»)."""
+    from ...context import runtime, settings  # noqa: PLC0415
+    from ....settings import get_path  # noqa: PLC0415
+    return form_months(int(get_path(settings(), path) or 24), bool(runtime().lock_of(path)))
 
 
 def saved_step() -> dict:
@@ -190,20 +228,11 @@ def saved_step() -> dict:
     return {"key": "saved", "ok": True, "message": _("Saved in the settings")}
 
 
-def save_expiry(path: str, expires: str) -> list[dict]:
-    """Guarda la caducidad del secreto leída de Entra ID al reparar (``path``: el ajuste). El paso para la lista."""
+def save_expiry(save, expires: str) -> list[dict]:
+    """Guarda con ``save`` (:func:`saver`) la caducidad del secreto leída de Entra ID al reparar. El paso para la
+    lista."""
     from ....i18n import _, format_datetime  # noqa: PLC0415
-    from .common import save_partial  # noqa: PLC0415
-
-    def partial() -> dict:
-        out: dict = {}
-        node = out
-        *parents, leaf = path.split(".")
-        for part in parents:
-            node = node.setdefault(part, {})
-        node[leaf] = expires
-        return out
-    _draft, error = save_partial(partial, strict=True)
+    error = save({"secret_expires": expires})
     if error:
         return [{"key": "expiry", "ok": False, "message": str(error)}]
     return [{"key": "expiry", "ok": True, "message": _("Expiry of the client secret saved: %(date)s",

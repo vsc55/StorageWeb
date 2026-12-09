@@ -1,0 +1,24 @@
+{# El final de Probar SSO en su ventana (settings.auth_test_sso_done): si salió bien (t = accounts.try_sso, None si ya no
+   está), y js/admin/sso-test-done.js avisa a la página que la abrió (pone el detalle en su pestaña) y la cierra a los
+   pocos segundos; si no hay quien la abrió, va a la pestaña con el resultado (data-full) #}
+<!doctype html>
+<html lang="{{ current_locale }}" data-theme="{{ current_theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _("Test SSO") }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/18-seguridad.css') }}">
+</head>
+<body>
+  {% include "_icons.html" %}
+  <main id="sso-test-done" data-id="{{ tid }}" data-full="{{ full }}" class="sso-test-done is-{{ 'ok' if t and t.ok else 'bad' }}">
+    <svg class="icon sso-test-done-icon" aria-hidden="true"><use href="#i-{{ 'check' if t and t.ok else 'x' }}"></use></svg>
+    <h1>{% if t and t.ok %}{{ _("Test passed") }}{% else %}{{ _("Test failed") }}{% endif %}</h1>
+    {% if t %}<p>{% if t.ok %}{{ _("%(name)s would sign in with %(way)s.", name=t.username, way=t.label) }}{% elif t.username %}{{ _("%(name)s would not sign in with %(way)s.", name=t.username, way=t.label) }}{% else %}{{ _("It would not sign in with %(way)s.", way=t.label) }}{% endif %}</p>{% endif %}
+    <p class="muted">{{ _("The details are on the page of StorageWeb that started the test.") }} <span data-closing hidden>{{ _("This window closes by itself.") }}</span></p>
+    <p><button type="button" class="btn" data-close hidden>{{ _("Close") }}</button> <a class="btn" href="{{ full }}" data-see>{{ _("See the result") }}</a></p>
+  </main>
+  <script src="{{ url_for('static', filename='js/admin/sso-test-done.js') }}"></script>
+</body>
+</html>

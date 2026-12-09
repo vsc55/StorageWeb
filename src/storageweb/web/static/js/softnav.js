@@ -413,7 +413,10 @@
     if (method === "dialog") return;
     var action = actionOf(f, e.submitter);
     if (action.origin !== location.origin) return;
-    if (f.querySelector('input[type="file"]')) return;            // subir: lo hace upload.js (o sin JavaScript)
+    // Subir: lo hace upload.js (o sin JavaScript). Solo los campos del formulario (form.elements): uno de dentro que es de
+    // otro (form="…", «Subir los metadatos» de SAML dentro de los ajustes de Inicio de sesión) no cuenta, y uno de
+    // fuera con form= sí
+    if (Array.prototype.some.call(f.elements, function (el) { return el.type === "file"; })) return;
     e.preventDefault();
     submit(f, e.submitter);
   });

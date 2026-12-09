@@ -6,12 +6,14 @@
 * ``ips``      — Seguridad → Bloqueos: lo de Ahora, bloquear, permitir y quitar direcciones
 * ``sessions`` — cerrar sesiones y revocar tokens de API (de cualquier usuario)
 * ``backups``  — copias de seguridad, compactar la base de datos y limpiar la auditoría
-* ``entra``    — Entra ID: probar la conexión, asistente y registro con código de dispositivo
+* ``entraid``  — Entra ID: probar la conexión, asistente y registro con código de dispositivo
+* ``entraid_saml`` — un SAML de Entra ID: registrar, renovar, reparar y probar su aplicación
 * ``device_flow`` — los inicios de sesión con Microsoft por código de dispositivo (Entra ID y el correo), en un modal
 * ``security_status`` — Estado de la seguridad: tablero, lista de comprobación y vulnerabilidades
 * ``passwords`` — la lista de contraseñas comunes: descargarla, subir una o volver a la de serie
 * ``notifications`` — Notificaciones: probar un canal (la página y su formulario, en ``forms``)
 * ``system``   — Información: versión, proceso, máquina, base de datos, carpetas, componentes y su informe
+* ``vulnerabilities`` — Vulnerabilidades: el último resultado, sus vistas y la comprobación en segundo plano
 * ``common``   — guardar un cambio parcial, leer el formulario, diagnóstico de red de la petición
 
 Cada sección guarda solo sus campos: se combinan sobre los ajustes efectivos y ``RuntimeSettings.save``
@@ -25,7 +27,7 @@ from flask import Blueprint
 
 bp = Blueprint("settings", __name__, url_prefix="/admin/settings")
 
-from . import apps, audit, backups, signin, branding, browse, entra, field_info, forms, integrity, ips, maintenance, notifications, passwords, search, security_status, sessions, system  # noqa: E402,F401,E501  (registran sus rutas)
+from . import apps, audit, backups, signin, branding, browse, entraid, entraid_saml, field_info, forms, integrity, ips, maintenance, notifications, ldap, oidc, passwords, saml, search, security_status, sessions, system, vulnerabilities  # noqa: E402,F401,E501  (registran sus rutas)
 from .common import save_partial  # noqa: E402,F401
 
 

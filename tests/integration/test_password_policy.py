@@ -9,13 +9,13 @@ import io
 import pytest
 
 from storageweb.core import passwords
+from storageweb.httpclient import HTTPFailure
 from storageweb.providers import local
 from storageweb.settings import ConfigError
 from storageweb.settings.loader import normalize
 from storageweb.web.context import boot_config
-from storageweb.httpclient import HTTPFailure
-from tests.helpers import (PASSWORD, fake_http, get_csrf, last_audit, run_cli, settings_form, signed_in, stored_settings,
-                           visible)
+from tests.helpers import (PASSWORD, fake_http, get_csrf, last_audit, run_cli, settings_form, signed_in,
+    stored_settings, visible)
 
 
 def _hibp(monkeypatch, text):
@@ -309,3 +309,21 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
     page["password_blocklist"] = ["abc"]                                                 # demasiado corta
     got = client.post("/admin/settings/passwords/test", data=page, headers=h).get_json()
     assert not got["ok"] and "demasiado corta" in got["summary"]
+
+
+
+def test_password_min_length(make_app):
+    with pytest.raises(ValueError, match="al menos 14"):
+        local.validate_password("caballo-grapa", **local.rules({"security": {"password_min_length": 14,
+                                                                            "password_check": True}}))
+    with pytest.raises(ValueError, match="al menos 10"):
+        local.validate_password("corta-ya", min_length=4)                    # por debajo de 10, nunca
+    app = make_app({"security": {"password_min_length": 20}})
+    client, _ = signed_in(app, "ana", csrf_url=None)
+    page = client.get("/profile/security").get_data(as_text=True)
+    assert 'minlength="20"' in page and 'minlength="10"' not in page
+    token = get_csrf(client, "/profile/security")
+    resp = client.post("/profile/password", data={"_csrf": token, "current_password": PASSWORD,
+                                                  "new_password": "caballo-grapa-1", "repeat_password": "caballo-grapa-1"},
+                       follow_redirects=True)
+    assert "al menos 20" in resp.get_data(as_text=True)

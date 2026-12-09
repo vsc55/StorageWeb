@@ -231,6 +231,11 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .apps-os .copy-row input { flex: 1 1 auto; min-width: 0; }
 .apps-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .apps-card-head > .card-title, .apps-card-head > span { flex: 1 1 260px; }
+/* is-tight: un título corto con su estado y un botón a la derecha («Abrir en Entra ID»): en la misma línea mientras
+   quepan, sin reservar 260 px al título */
+.apps-card-head.is-tight { align-items: center; }
+.apps-card-head.is-tight > .card-title { flex: 1 1 auto; }
+.apps-card-head.is-tight > span, .apps-card-head.is-tight > .btn { flex: none; }
 .apps-card-head small, .card-title small { display: block; font-weight: 400; margin-top: 2px; }
 .apps-clients { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .apps-clients li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
@@ -356,29 +361,70 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .signin-methods .switch input:disabled { cursor: not-allowed; opacity: .5; }
 /* Probar una cuenta (auth/_test.html): el formulario a la izquierda; el resultado a la derecha (verde si entraría, rojo
    si no, ámbar si solo entra con su proveedor), con lo que haría y cómo lo decidió; los de antes, debajo */
-.signin-test { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 1400px) { .signin-test { grid-template-columns: minmax(0, 1fr); } }
-.signin-test select { width: 100%; }
-.signin-test-note { border-top: 1px dashed var(--line); padding-top: 10px; margin: 0; }
-.signin-test-results { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.signin-test-before { display: flex; flex-direction: column; gap: 10px; }
-.signin-test-result { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line);
-  font-size: 13px; }
-.signin-test-result.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 35%, transparent); }
-.signin-test-result.is-bad { background: var(--err-bg); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
-.signin-test-result.is-warn { background: color-mix(in srgb, var(--warn-bar) 12%, transparent); border-color: color-mix(in srgb, var(--warn-bar) 40%, transparent); }
-.signin-test-result h4 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.signin-test-result.is-ok h4 > .icon { color: var(--ok-fg); }
-.signin-test-result.is-bad h4 > .icon { color: var(--danger); }
-.signin-test-result.is-warn h4 > .icon { color: var(--warn-bar); }
-.signin-test-result p { margin: 0; }
+/* Probar: una tarjeta con «¿Qué quieres probar?» encima de sus dos tarjetas de elección (las pestañas data-tabs-row=
+   "cards", aquí con la pregunta arriba y el icono en su cuadro), el formulario en una fila y los resultados debajo */
+.signin-tests-card { padding: 22px; }
+.signin-tests[data-tabs-row="cards"] { grid-template-columns: minmax(0, 1fr); }
+.signin-tests[data-tabs-row="cards"][data-choice-label]::before { grid-column: 1; grid-row: 1; margin-bottom: 12px;
+  font-size: 16px; font-weight: 600; color: var(--fg); }
+.signin-tests[data-tabs-row="cards"] > .tabs { grid-column: 1; grid-row: 2; gap: 12px; }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon { padding: 14px 16px; column-gap: 14px; }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.active { padding: 13px 15px; }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { width: 38px; height: 38px; padding: 9px;
+  box-sizing: border-box; border-radius: 9px; background: var(--bg-hover); }
+.signin-tests[data-tabs-row="cards"] > .tabs .tab.active > .icon { background: var(--primary); color: #fff; }
+.signin-tests[data-tabs-row="cards"] > .tab-panel { margin-top: 16px; }
+.signin-test { display: flex; flex-direction: column; gap: 12px; }
+.signin-test > p { margin: 0; }
+.signin-test-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.signin-test-row > label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px; min-width: 0; }
+.signin-test-row > label.check { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; min-height: 40px; }
+.signin-test-row select, .signin-test-row input:not([type=checkbox]) { width: 100%; }
+.signin-test-results { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-top: 6px; padding-top: 16px;
+  border-top: 1px solid var(--line); }
+.signin-test-before { display: flex; flex-direction: column; gap: 8px; }
+.signin-test-before-title { margin: 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--muted); }
+/* Un resultado: la franja del veredicto (un botón que lo pliega) y sus pestañas, Resumen y las demás */
+.signin-test-result { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.signin-test-result.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, transparent); }
+.signin-test-result.is-bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.signin-test-result.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
+.test-result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%;
+  padding: 12px 16px; border: 0; font: inherit; text-align: left; cursor: pointer; background: var(--bg-hover); color: var(--fg); }
+.signin-test-result.is-ok .test-result-head { background: var(--ok-bg); }
+.signin-test-result.is-bad .test-result-head { background: var(--err-bg); }
+.signin-test-result.is-warn .test-result-head { background: color-mix(in srgb, var(--warn-bar) 14%, transparent); }
+.test-result-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.signin-test-result.is-ok .test-result-title { color: var(--ok-fg); }
+.signin-test-result.is-bad .test-result-title { color: var(--danger); }
+.signin-test-result.is-warn .test-result-title { color: var(--warn-bar); }
+.test-result-side { font-size: 13px; color: var(--muted); }
+.test-result-tabs { display: flex; gap: 4px; padding: 10px 16px 0; background: var(--bg-soft); }
+.test-result-tabs button { padding: 7px 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13.5px; cursor: pointer; }
+.test-result-tabs button[aria-selected="true"] { background: var(--bg-hover); color: var(--fg); font-weight: 600; }
+.test-result-panel { padding: 16px; background: var(--bg-hover); }
+.test-result-panel > p { margin: 0 0 8px; }
+.test-result-panel > p:last-child { margin-bottom: 0; }
+.signin-test-result.is-folded .test-result-tabs, .signin-test-result.is-folded .test-result-panel { display: none; }
+.test-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
+@media (max-width: 760px) { .test-result-grid { grid-template-columns: minmax(0, 1fr); } }
+.test-result-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.test-result-fact.is-wide { grid-column: 1 / -1; }
+.test-result-fact dt { font-size: 12px; color: var(--muted); }
+.test-result-fact dd { margin: 0; overflow-wrap: anywhere; }
+.test-result-changes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.test-result-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.test-result-groups li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0;
+  border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.test-result-groups li:last-child { border-bottom: 0; }
+.test-result-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.test-result-tags .chip { min-height: 0; padding: 2px 9px; font-size: 12px; }
+.test-result-tags .chip.is-role { background: var(--primary-soft); color: var(--primary-ink); }
 .signin-test-result .is-warn { color: var(--warn-bar); }
-.signin-test-kv { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 12.5px; }
-.signin-test-kv dt { color: var(--muted); }
-.signin-test-kv dd { margin: 0; }
-.signin-test-steps summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
-.signin-test-steps ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
-.signin-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 170px) minmax(0, 1fr); gap: 8px; align-items: start; }
+.signin-test-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.signin-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 200px) minmax(0, 1fr); gap: 8px; align-items: start; }
 .signin-test-steps li.is-ok > .icon { color: var(--ok-fg); }
 .signin-test-steps li.is-bad > .icon { color: var(--danger); }
 .signin-test-steps li.is-skip { color: var(--muted); }
@@ -402,8 +448,104 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .signin-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .signin-rows:not(.is-wide) .signin-chips { justify-content: flex-end; }
 .entra-page .signin-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-.entra-page .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
-.entra-page .state-actions > .btn { width: auto; }
+/* Un directorio LDAP: el servidor y la cuenta de servicio, a partes iguales */
+.entra-page .signin-split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .entra-page .signin-split.is-even { grid-template-columns: minmax(0, 1fr); } }
+.entra-page .state-actions, .oidc-add .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.entra-page .state-actions > .btn, .oidc-add .state-actions > .btn { width: auto; }
+/* Entra ID → Estado, «Quién entra»: el camino de quien entra con Microsoft, en pasos con una flecha entre ellos; en
+   pantallas estrechas, uno debajo de otro */
+.entra-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.entra-path > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow-wrap: anywhere; }
+.entra-path > li + li::before { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 18px; }
+.entra-path-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary-soft); color: var(--primary-ink); }
+.entra-path > li.is-now .entra-path-icon { background: var(--ok-bg); color: var(--ok-fg); }
+@media (max-width: 1100px) {
+  .entra-path { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .entra-path > li + li::before { content: "↓"; left: 50%; top: -19px; transform: translateX(-50%); }
+}
 .entra-page .card.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
 .info-note.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--line)); background: var(--ok-bg); color: var(--ok-fg); }
 
+/* Proveedores OAuth2 / OIDC (auth/oidc.html, auth/oidc_add.html): el logotipo de cada uno, las plantillas para dar de
+   alta uno, lo que dice su descubrimiento y la fila de «Añadir SSO» en Formas de entrar */
+/* Su logotipo (el de su plantilla, del sprite: lleva sus colores), sobre un fondo neutro como el de Microsoft */
+.provider-brand { background: var(--surface-head); border: 1px solid var(--line); }
+.oidc-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.oidc-preset { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); cursor: pointer; }
+.oidc-preset .provider-icon { width: 30px; height: 30px; border-radius: 8px; font-size: 12px; }
+.oidc-preset input { position: absolute; opacity: 0; pointer-events: none; }
+/* «Beta», en la esquina de la tarjeta de la plantilla */
+.oidc-preset-beta { position: absolute; top: 12px; right: 12px; margin: 0; }
+.oidc-preset:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.oidc-preset:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.oidc-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.oidc-check > .icon { flex: none; margin-top: 2px; }
+.oidc-check > .stack-tight { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.oidc-check.is-ok .icon { color: var(--ok-fg); }
+.oidc-check.is-bad .icon, .oidc-check.is-bad strong { color: var(--danger); }
+.oidc-check.is-warn .icon { color: var(--warn-bar); }
+.oidc-check-when { margin: -4px 0 0; }
+/* Cada dato encima de su valor: la tarjeta es estrecha y las direcciones, largas */
+.oidc-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; }
+.oidc-facts dt { color: var(--muted); margin-top: 6px; }
+.oidc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.signin-methods-adds .signin-methods-add > td { border-bottom: 0; padding-top: 10px; }
+.signin-methods-add .btn { margin-right: 10px; }
+/* «Añadir SSO» con OIDC y SAML: los protocolos de cada plantilla (etiquetas), la elección de cómo se conecta y,
+   en la pestaña de un proveedor SAML, sus certificados y lo que mandó en la última entrada */
+.oidc-protocols { display: flex; gap: 4px; margin-top: 2px; }
+.oidc-protocols .chip { font-size: 10.5px; padding: 1px 7px; }
+.oidc-protocols .chip.is-oidc { background: var(--primary-soft); color: var(--primary-ink); }
+.oidc-protocols .chip.is-saml { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--fg); }
+.oidc-protocol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.oidc-protocol > .label { font-size: 13px; font-weight: 600; }
+/* Entra ID, «Regístrala por mí»: lo que va a pasar, en pasos */
+.oidc-steps { margin: 0; padding: 10px 12px 10px 30px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft);
+  display: flex; flex-direction: column; gap: 4px; }
+/* SAML: el fichero de sus metadatos, una franja a todo el ancho; con fichero, su nombre en el color del texto */
+.oidc-add .oidc-file { grid-column: 1 / -1; }
+.oidc-file.has-file > small { color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+.saml-cert { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.saml-cert + .saml-cert { border-top: 1px solid var(--line); padding-top: 10px; }
+/* Los demás certificados de su aplicación de Entra ID (los que no firman), plegados */
+.saml-cert-others ul { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.saml-cert-others summary { cursor: pointer; }
+/* Diagnóstico de un proveedor (auth/_diagnostics.html): lo que mandó en la última entrada. El nombre y su uso, sin
+   partir; cada valor en su línea; lo que no se usa, debajo y atenuado */
+.diag-seen td { vertical-align: top; }
+.diag-seen th { white-space: nowrap; }
+.diag-seen .diag-name { width: 34%; overflow-wrap: anywhere; }      /* los de SAML son URIs largas */
+.diag-seen td:nth-child(2) { white-space: nowrap; width: 1%; }
+.diag-seen td:last-child { overflow-wrap: anywhere; }
+.diag-use { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: var(--primary-soft); color: var(--primary-ink); white-space: nowrap; }
+.diag-values { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.diag-seen tr.is-unused td { color: var(--muted); }
+.diag-seen tr.diag-split th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--muted); padding-top: 14px; }
+/* El final de Probar SSO en su ventana (sso_test_done.html): si salió bien, en grande */
+.sso-test-done { max-width: 440px; margin: 56px auto; padding: 0 24px; font-size: 15px; line-height: 1.5; text-align: center; }
+.sso-test-done h1 { font-size: 22px; margin: 12px 0 6px; }
+.sso-test-done-icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--ok-bg); color: var(--ok-fg); }
+.sso-test-done.is-bad .sso-test-done-icon { background: var(--err-bg); color: var(--danger); }
+/* Probar conexión de un directorio LDAP (auth/_ldap_check.html): una caja verde o roja con el veredicto y cada paso;
+   lo que dijo el directorio, debajo del que falla */
+.ldap-check { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--ok-bg); }
+.ldap-check.is-bad { background: var(--err-bg); }
+.ldap-check-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
+.ldap-check.is-ok .ldap-check-title { color: var(--ok-fg); }
+.ldap-check.is-bad .ldap-check-title { color: var(--danger); }
+.ldap-check-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ldap-check-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 6px; align-items: start; }
+.ldap-check-steps li > .mono { grid-column: 2; overflow-wrap: anywhere; }
+.ldap-check-steps li.is-ok > .icon { color: var(--ok-fg); }
+.ldap-check-steps li.is-bad > .icon { color: var(--danger); }
+/* El lápiz junto al nombre de un proveedor (su cabecera): lleva a Avanzado → Nombre, listo para escribir */
+.provider-rename { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  margin-left: 4px; border-radius: 6px; color: var(--muted); vertical-align: -6px; }
+.provider-rename:hover, .provider-rename:focus-visible { background: var(--bg-hover); color: var(--fg); }

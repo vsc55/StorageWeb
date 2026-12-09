@@ -187,3 +187,12 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .info-tip-body { width: min(360px, calc(100vw - 32px)); padding: 12px 14px; gap: 6px; font-size: 13px; font-weight: 400;
   color: var(--fg); text-transform: none; letter-spacing: 0; white-space: normal; }
 .info-tip-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+/* «Beta»: algo que aún se está probando (las plantillas de proveedores de inicio de sesión menos Entra ID) */
+.tag-beta { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; vertical-align: 2px;
+  color: var(--warn-bar); background: color-mix(in srgb, var(--warn-bar) 16%, transparent); }
+/* Un asistente a pantalla (registrar una aplicación en Entra ID —con OIDC o SAML—, restaurar una copia de seguridad): una columna centrada; dentro de una pestaña, a todo el ancho */
+.wizard { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.wizard h1 { margin: 4px 0 0; font-size: 22px; }
+.wizard > p { margin: 0; }
+.js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }

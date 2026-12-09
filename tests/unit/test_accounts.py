@@ -1,12 +1,15 @@
 """Lógica de cuentas y roles con una conexión SQLite directa, sin Flask."""
 import pytest
 
+from storageweb import providers
 from storageweb.core import accounts
 from storageweb.core.accounts import AccountError, resolve_role
 from storageweb.db.repositories import audit, users
 from storageweb.providers import AuthDenied
-from storageweb.providers.entra.method import identity_from_claims
+from storageweb.providers.entraid.method import identity_from_claims
+from storageweb.providers.oidc import method as oidc
 from storageweb.settings import load_config
+from tests.sso_helpers import ENTRA_KEY, entra_item
 
 ECFG = {"role_mappings": {"grp-admins": "admin", "storageweb.user": "user"},
         "default_role": "user", "sync_role_on_login": True}
@@ -56,6 +59,27 @@ def test_resolve_role_default_admin():
 
 # --------------------------------------------------------------------------- con base de datos
 
+def _entra(**extra) -> dict:
+    """Los ajustes de un Entra ID de la lista OAuth2 / OIDC, validados (con sus valores de serie) y con ``extra``."""
+    section = {"providers": [entra_item(**extra)]}
+    oidc._validate(section, {})
+    return section["providers"][0]
+
+
+def _with(section: dict) -> dict:
+    """Unos ajustes efectivos con solo ese Entra ID."""
+    return {"auth": {"oidc": {"providers": [section]}}}
+
+
+@pytest.fixture(autouse=True)
+def entra_method():
+    """Las cuentas de Entra ID (origen ``oidc-<uid>``) necesitan su forma de entrar registrada: la registra la lista
+    de proveedores de los ajustes (``providers.sync``)."""
+    providers.sync(_with(_entra()))
+    yield
+    providers.sync({"auth": {"oidc": {"providers": []}}})
+
+
 @pytest.fixture
 def cfg(tmp_path):
     return load_config(tmp_path / "no-existe.json")
@@ -73,7 +97,7 @@ def test_create_and_authenticate(db_conn, cfg):
     ({"username": "../x", "source": "local", "password": "contraseña-larga"}, "no válido"),
     ({"username": "x", "source": "local", "password": "corta"}, "al menos"),
     ({"username": "x", "source": "ldap"}, "Origen"),
-    ({"username": "x", "source": "entraid", "role": "root"}, "Rol"),
+    ({"username": "x", "source": ENTRA_KEY, "role": "root"}, "Rol"),
 ])
 def test_create_validation(db_conn, kwargs, message):
     with pytest.raises(AccountError, match=message):
@@ -81,15 +105,15 @@ def test_create_validation(db_conn, kwargs, message):
 
 
 def test_entra_username_lowercased(db_conn):
-    uid = accounts.create_account(db_conn, username="Juan@Contoso.com", source="entraid")
+    uid = accounts.create_account(db_conn, username="Juan@Contoso.com", source=ENTRA_KEY)
     assert users.get_by_id(db_conn, uid)["username"] == "juan@contoso.com"
 
 
 def test_last_admin_guard(db_conn):
     a = users.get_by_id(db_conn, accounts.create_account(
-        db_conn, username="a", source="entraid", role="admin"))
+        db_conn, username="a", source=ENTRA_KEY, role="admin"))
     b = users.get_by_id(db_conn, accounts.create_account(
-        db_conn, username="b", source="entraid", role="admin"))
+        db_conn, username="b", source=ENTRA_KEY, role="admin"))
     fields = dict(enabled=True, display_name=None, email=None, groups=[], home_path=None)
     accounts.update_account(db_conn, a, b, role="user", **fields)         # b degrada a a
     with pytest.raises(AccountError, match="al menos un administrador"):
@@ -99,12 +123,10 @@ def test_last_admin_guard(db_conn):
 
 
 def test_login_sso_provisions(db_conn):
-    ecfg = {**load_config(None)["auth"]["entraid"], "tenant_id": "t1",
-            "role_mappings": {"admins": "admin"}}
+    ecfg = _entra(tenant_id="t1", role_mappings={"admins": "admin"})
     claims = {"tid": "t1", "oid": "o1", "preferred_username": "Eva@X.com", "groups": ["ADMINS"]}
-    user = accounts.login_sso(db_conn, {"auth": {"entraid": ecfg}}, "entraid", identity_from_claims(ecfg, claims),
-                              ip="1.2.3.4")
-    assert user["username"] == "eva@x.com" and user["role"] == "admin" and user["source"] == "entraid"
+    user = accounts.login_sso(db_conn, _with(ecfg), ENTRA_KEY, identity_from_claims(ecfg, claims), ip="1.2.3.4")
+    assert user["username"] == "eva@x.com" and user["role"] == "admin" and user["source"] == ENTRA_KEY
     assert [r["action"] for r in audit.recent(db_conn, 5)] == ["user_provisioned"]
     with pytest.raises(AuthDenied) as exc:
         identity_from_claims(ecfg, {**claims, "tid": "otro"})
@@ -134,17 +156,17 @@ def test_two_accounts_never_share_a_personal_folder(db_conn, first, second):
 def test_sso_never_provisions_into_another_accounts_folder(db_conn):
     """El alta automática del SSO (el nombre lo pone el proveedor) tampoco crea una cuenta con la carpeta de otra."""
     accounts.create_account(db_conn, username="a_b@x.com", source="local", password="contraseña-larga")
-    ecfg = {**load_config(None)["auth"]["entraid"], "tenant_id": "t1"}
+    ecfg = _entra(tenant_id="t1")
     claims = {"tid": "t1", "oid": "o9", "preferred_username": "a+b@x.com"}
     with pytest.raises(AccountError) as exc:
-        accounts.login_sso(db_conn, {"auth": {"entraid": ecfg}}, "entraid", identity_from_claims(ecfg, claims))
+        accounts.login_sso(db_conn, _with(ecfg), ENTRA_KEY, identity_from_claims(ecfg, claims))
     assert exc.value.code == "conflict" and users.get_by_username(db_conn, "a+b@x.com") is None
 
 
 def test_rename_never_moves_into_another_accounts_folder(db_conn, cfg):
     """Un cambio de nombre en el proveedor (UPN) que daría la carpeta de otra cuenta no se aplica."""
     accounts.create_account(db_conn, username="a_b@x.com", source="local", password="contraseña-larga")
-    uid = accounts.create_account(db_conn, username="eva@x.com", source="entraid")
+    uid = accounts.create_account(db_conn, username="eva@x.com", source=ENTRA_KEY)
     user = accounts.rename_account(db_conn, cfg, users.get_by_id(db_conn, uid), "a+b@x.com")
     assert user["username"] == "eva@x.com"
     assert audit.recent(db_conn, 1)[0]["action"] == "user_rename_failed"
@@ -154,15 +176,15 @@ def test_a_multi_tenant_sign_in_never_takes_over_an_account_made_by_hand(db_conn
     """Con Entra ID de varias organizaciones (``organizations``/``common``), el nombre lo pone cada organización:
     alguien de otra con el mismo nombre no se queda con la cuenta dada de alta a mano (sin identificador). Con un solo
     tenant sí se vincula (el nombre es de esa organización)."""
-    accounts.create_account(db_conn, username="juan@contoso.com", source="entraid", role="admin")
-    multi = {**load_config(None)["auth"]["entraid"], "tenant_id": "organizations"}
+    accounts.create_account(db_conn, username="juan@contoso.com", source=ENTRA_KEY, role="admin")
+    multi = _entra(tenant_id="organizations")
     claims = {"tid": "otro-tenant", "oid": "oid-atacante", "preferred_username": "juan@contoso.com"}
     with pytest.raises(AccountError) as exc:
-        accounts.login_sso(db_conn, {"auth": {"entraid": multi}}, "entraid", identity_from_claims(multi, claims))
+        accounts.login_sso(db_conn, _with(multi), ENTRA_KEY, identity_from_claims(multi, claims))
     assert exc.value.code == "conflict"
     assert users.get_by_username(db_conn, "juan@contoso.com")["external_id"] is None
     single = {**multi, "tenant_id": "t1"}
-    user = accounts.login_sso(db_conn, {"auth": {"entraid": single}}, "entraid",   # su App Role: sigue siendo admin
+    user = accounts.login_sso(db_conn, _with(single), ENTRA_KEY,   # su App Role: sigue siendo admin
                               identity_from_claims(single, {**claims, "tid": "t1", "oid": "oid-juan",
                                                             "roles": ["StorageWeb.Admin"]}))
     assert user["external_id"] == "oid-juan" and user["role"] == "admin"
@@ -181,8 +203,8 @@ def test_two_admins_demoting_each_other_at_once_leave_one(tmp_path, monkeypatch)
     path = str(tmp_path / "carrera.db")
     setup = connect(path)
     migrate(setup)
-    a1 = accounts.create_account(setup, username="a1", source="entraid", role="admin")
-    a2 = accounts.create_account(setup, username="a2", source="entraid", role="admin")
+    a1 = accounts.create_account(setup, username="a1", source=ENTRA_KEY, role="admin")
+    a2 = accounts.create_account(setup, username="a2", source=ENTRA_KEY, role="admin")
     setup.close()
     real = group_core.is_last_admin
 

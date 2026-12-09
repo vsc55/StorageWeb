@@ -20,7 +20,7 @@
   }
 
   // Modal propio en lugar de confirm/prompt/alert del navegador. Devuelve una promesa:
-  //   SW.confirm(texto, {ok, danger, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
+  //   SW.confirm(texto, {ok, icon, danger, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
   //   SW.alert(texto, {warn, icon, ok}) → cuando se cierra                  SW.show(título, elemento) → al cerrar
   // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``icon``:
   // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
@@ -306,6 +306,9 @@
       if (!own && !f.dataset.confirm && submitter && submitter.hasAttribute("formaction")) return;   // nada que preguntar
       e.preventDefault();
       var label = f.dataset.confirmOk || (submitter && submitter.textContent.trim());   // data-confirm-ok: su texto
+      // Y su icono (el del botón pulsado, o data-confirm-icon), a la izquierda de la pregunta: «¿Borrar…?» con su papelera
+      var use = submitter && submitter.querySelector("svg use");
+      var icon = f.dataset.confirmIcon || (use && (use.getAttribute("href") || "").replace(/^#i-/, "")) || undefined;
       if (!label || label.length < 3) label = undefined;  // botones de icono («×»): «Aceptar»
       var forever = f.dataset.confirmForever;   // borrar: también «Eliminar para siempre», sin pasar por la papelera
       var points = null;
@@ -315,7 +318,7 @@
           if (line.trim()) points.appendChild(window.SW.el("li", null, line.trim()));
         });
       }
-      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, danger: true, content: points,
+      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, icon: icon, danger: true, content: points,
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);

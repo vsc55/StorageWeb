@@ -1,13 +1,18 @@
 """Seguridad → Bloqueos: la página que junta las reglas de bloqueo y las IPs bloqueadas. La banda, las cuatro pestañas
-(Ahora, Bloqueadas, Permitidas, Reglas), los datos de Ahora (``core/ipban.activity``: intentos por hora, direcciones con
+(Ahora, Bloqueadas, Permitidas, Reglas), los datos de Ahora (``core/ipban_page.activity``: intentos por hora, direcciones con
 más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.waiting``) y
 las acciones sin recargar."""
 from __future__ import annotations
 
-from storageweb.core import audit, ipban
-from storageweb.core.security import LoginThrottle
+import re
+
+import pytest
+
+from storageweb.core import audit, ipban, ipban_page
+from storageweb.core.throttle import LoginThrottle
+from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db, settings
-from tests.helpers import update_settings, visible
+from tests.helpers import add_user, get_csrf, update_settings, visible
 
 
 def test_the_page(admin, app):
@@ -45,8 +50,8 @@ def test_now_counts_the_failed_sign_ins(admin, app):
         audit.log(conn, "login", None, username="ana", ip="198.51.100.4")                                     # no cuenta
         ipban.ban(conn, "203.0.113.9", by="admin", reason="pruebas")
         ipban.allow(conn, "198.51.100.4", by="admin")
-        got = ipban.activity(conn, settings())
-        week = ipban.activity(conn, settings(), "7d")
+        got = ipban_page.activity(conn, settings())
+        week = ipban_page.activity(conn, settings(), "7d")
     assert got["failed"] == got["failed_day"] == 6 and got["addresses"] == 3 and len(got["columns"]) == 24
     assert got["kinds"] == {"password": 3, "webdav": 1, "code": 1, "link": 0, "csrf": 1}
     assert got["columns"][-1]["total"] == 6 and got["columns"][-1]["h"] == 100
@@ -135,7 +140,7 @@ def test_automatic_blocks_to_review(admin, app):
         for _ in range(2):
             ipban.offense(conn, cfg, "203.0.113.200", "login_failed")
         rule = next(r for r in ipban.list_rules(conn, "ban") if r["network"] == "203.0.113.200")
-        assert ipban.pending_review(rule) and ipban.activity(conn, settings())["pending"] == 1
+        assert ipban.pending_review(rule) and ipban_page.activity(conn, settings())["pending"] == 1
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert 'data-tab-state-text="1 bloqueo automático por revisar"' in html and "por revisar" in visible(html)
     h = {"Accept": "application/json", "X-CSRF-Token": token}
@@ -149,7 +154,7 @@ def test_automatic_blocks_to_review(admin, app):
         assert ipban.review(conn, rule["id"], by="admin") is None             # ya estaba vista
         for _ in range(2):                                                    # otra vez: vuelve a estar por revisar
             ipban.offense(conn, cfg, "203.0.113.200", "login_failed")
-        assert ipban.activity(conn, settings())["pending"] == 1
+        assert ipban_page.activity(conn, settings())["pending"] == 1
     from tests.helpers import last_audit
     assert last_audit(app, "ip_ban_reviewed")["target"] == "203.0.113.200"
 
@@ -166,8 +171,8 @@ def test_stats_of_an_address_or_network(admin, app):
         audit.log(conn, "login_failed", None, username="otro", ip="198.51.100.1")        # de fuera de la red
         ipban.ban(conn, "203.0.113.9", by="admin")
         audit.log(conn, "ip_banned", "203.0.113.9", username="admin", ip="127.0.0.1", detail="manual:")
-        one = ipban.stats(conn, settings(), "203.0.113.9")
-        net = ipban.stats(conn, settings(), "203.0.113.0/24")
+        one = ipban_page.stats(conn, settings(), "203.0.113.9")
+        net = ipban_page.stats(conn, settings(), "203.0.113.0/24")
     assert one["single"] and one["failed"] == 2 and one["logins"] == 0 and one["kinds"]["password"] == 2
     assert [r["kind"] for r in one["rules"]] == ["ban"] and one["history"][0]["action"] == "ip_banned"
     assert one["history"][0]["state"] == "now" and one["columns"][-1]["blocked"] == "now" and one["blocked_days"] == 1
@@ -192,8 +197,8 @@ def test_many_different_accounts(admin, app):
         for n in range(2000):
             audit.log(conn, "login_failed", None, username=f"nombre{n:04d}", ip="203.0.113.44")
         start = time.monotonic()
-        now = ipban.activity(conn, settings())
-        one = ipban.stats(conn, settings(), "203.0.113.44")
+        now = ipban_page.activity(conn, settings())
+        one = ipban_page.stats(conn, settings(), "203.0.113.44")
         took = time.monotonic() - start
     assert now["names"] == 2000 and len(now["accounts"]) == 8 and now["failed"] == 2000
     assert one["names"] == 2000 and len(one["accounts"]) == 10 and one["failed"] == 2000
@@ -223,7 +228,7 @@ def test_stats_history_tells_each_block(admin, app):
         at(1, "ip_banned", detail="auto:csrf:20")
         conn.commit()
         ipban.ban(conn, "203.0.113.70", by="admin")
-        got = ipban.stats(conn, settings(), "203.0.113.70")
+        got = ipban_page.stats(conn, settings(), "203.0.113.70")
     now, unban, old = got["history"]
     assert now["state"] == "now" and now["auto"] and now["offense"] == "csrf"
     assert unban["action"] == "ip_unbanned"
@@ -248,7 +253,7 @@ def test_stats_periods(admin, app):
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
             conn.execute("UPDATE audit_log SET ts = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
         conn.commit()
-        month, half, year, every = (ipban.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
+        month, half, year, every = (ipban_page.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
     assert (month["step"], len(month["columns"]), month["failed"]) == (1, 30, 1)
     assert (half["step"], len(half["columns"]), half["failed"]) == (7, 26, 2)
     assert (year["step"], len(year["columns"]), year["failed"]) == (7, 53, 2)                 # el de hace 400 días, fuera
@@ -299,7 +304,7 @@ def test_bans_over_an_allowed_address(admin, app):
         conn = get_db()
         ipban.ban(conn, "192.168.0.0/24", by="admin")
         ipban.allow(conn, "192.168.0.1", by="admin")
-        assert ipban.bans_over(conn, "192.168.0.1") == ["192.168.0.0/24"] and ipban.bans_over(conn, "10.0.0.1") == []
+        assert ipban_page.bans_over(conn, "192.168.0.1") == ["192.168.0.0/24"] and ipban_page.bans_over(conn, "10.0.0.1") == []
     html = client.get("/admin/settings/security").get_data(as_text=True)
     assert "192.168.0.0/24" in html and 'id="unallow-template"' in html and "data-confirm-remove" in html
 
@@ -322,8 +327,8 @@ def test_account_stats(admin, app):
         audit.log(conn, "user_disabled", "ana", username="admin", ip="127.0.0.1")
         audit.log(conn, "login_failed", None, username="nadie", ip="203.0.113.9")
         ipban.ban(conn, "203.0.113.9", by="admin")
-        got = ipban.account_stats(conn, settings(), "ana", waiting={"username": "ana", "seconds": 600, "blocked": True})
-        nobody = ipban.account_stats(conn, settings(), "nadie")
+        got = ipban_page.account_stats(conn, settings(), "ana", waiting={"username": "ana", "seconds": 600, "blocked": True})
+        nobody = ipban_page.account_stats(conn, settings(), "nadie")
     assert got["exists"] and got["failed"] == 3 and got["logins"] == 1 and got["kinds"]["password"] == 3
     assert [(a["ip"], a["failed"], a["logins"], a["state"]) for a in got["addresses"]] == [
         ("203.0.113.9", 2, 0, "blocked"), ("198.51.100.4", 1, 1, "")]
@@ -468,7 +473,7 @@ def test_proxy_warning_shared_tag_and_warnings_card(admin, app):
         for person in ("ana", "luis", "eva"):
             audit.log(conn, "login", None, username=person, ip="203.0.113.70")
         _failed(conn, "ana", "203.0.113.70")
-        got = ipban.activity(conn, settings())
+        got = ipban_page.activity(conn, settings())
     assert got["suspect_proxy"] == "10.0.0.2"
     page = visible(client.get("/admin/settings/security").get_data(as_text=True))
     assert "Casi todo viene de 10.0.0.2" in page and "Revisar los proxies de confianza" in page
@@ -538,3 +543,86 @@ def test_the_page_updates_itself(admin, app):
         ipban.ban(conn, "198.51.100.10", by="admin", reason="x")
         audit.log(conn, "ip_banned", "198.51.100.10", username="admin", detail="manual:x")
         assert changes.version(ids) != middle
+
+
+# --------------------------------------------------------------------------- bloquear y desbloquear
+
+OTHER_IP = {"REMOTE_ADDR": "203.0.113.50"}
+
+
+pytestmark = pytest.mark.usefixtures("fresh_ipban")
+
+
+def test_blocked_ip_gets_403(app, admin):
+    client, token = admin
+    resp = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "ban", "network": "203.0.113.0/24",
+                                                            "minutes": "0", "reason": "pruebas"})
+    assert resp.status_code == 302 and resp.headers["Location"].endswith("/admin/settings/security#ip-rules")
+    blocked = app.test_client()
+    resp = blocked.get("/login", environ_base=OTHER_IP)
+    assert resp.status_code == 403 and "bloqueada" in resp.get_data(as_text=True)
+    html = client.get("/admin/settings/security").get_data(as_text=True)
+    assert "203.0.113.0/24" in html and "pruebas" in html
+    with app.app_context():
+        rule = ip_rules.list_rules(get_db(), "ban")[0]
+    client.post(f"/admin/settings/security/ip/{rule['id']}/delete", data={"_csrf": token})
+    assert blocked.get("/login", environ_base=OTHER_IP).status_code == 200
+
+
+def test_cannot_block_own_address(app, admin):
+    client, token = admin
+    html = client.post("/admin/settings/security/ip", data={"_csrf": token, "kind": "ban", "network": "127.0.0.1"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "No puedes bloquear la dirección que estás usando" in html
+
+
+def test_automatic_ban_from_failed_logins(make_app):
+    app = make_app({"security": {"ipban_threshold": 3, "max_login_failures": 50}})
+    add_user(app, "ana")
+    client = app.test_client()
+    for _ in range(3):
+        token = get_csrf(client, "/login") if False else None
+        page = client.get("/login", environ_base=OTHER_IP).get_data(as_text=True)
+        import re
+        csrf = re.search(r'name="_csrf" value="([^"]+)"', page).group(1)
+        client.post("/login", data={"_csrf": csrf, "username": "ana", "password": "mala"}, environ_base=OTHER_IP)
+    assert client.get("/login", environ_base=OTHER_IP).status_code == 403
+    assert app.test_client().get("/login").status_code == 200          # 127.0.0.1 nunca se bloquea
+    assert token is None
+
+
+def test_cli_ip_unban(app, make_app):
+    from storageweb import cli
+
+    with app.app_context():
+        ipban.ban(get_db(), "198.51.100.7", by="root")
+    cfg_path = app.config["SW"]["_config_path"]
+    assert cli.main(["--config", cfg_path, "ip-unban", "--all"]) == 0
+    with app.app_context():
+        assert ip_rules.list_rules(get_db(), "ban") == []
+    assert cli.main(["--config", cfg_path, "ip-allow", "10.0.0.0/8"]) == 0
+    assert cli.main(["--config", cfg_path, "ip-list"]) == 0
+
+
+def test_an_ipv4_seen_as_ipv6_is_the_same_address(make_app):
+    """Con un servidor que escucha en «::» con doble pila, una IPv4 llega como «::ffff:a.b.c.d»: es la misma dirección
+    para los bloqueos, las listas blancas y el contador de intentos fallidos (y así se apunta en la auditoría)."""
+    app = make_app({"security": {"ipban_threshold": 2, "max_login_failures": 50}})
+    add_user(app, "ana")
+    mapped = {"REMOTE_ADDR": "::ffff:203.0.113.60"}
+    plain = {"REMOTE_ADDR": "203.0.113.60"}
+    client = app.test_client()
+    for env in (plain, mapped):                       # un fallo con cada forma: dos de la misma IP
+        token = get_csrf(client)
+        client.post("/login", data={"username": "ana", "password": "mala", "_csrf": token}, environ_base=env)
+    assert client.get("/login", environ_base=mapped).status_code == 403
+    assert client.get("/login", environ_base=plain).status_code == 403
+    with app.app_context():
+        assert {r["ip"] for r in get_db().execute("SELECT ip FROM audit_log WHERE action = 'login_failed'")} == \
+            {"203.0.113.60"}
+    with app.app_context():
+        ipban.ban(get_db(), "198.51.100.8", by="root")
+    ipban.invalidate()
+    assert app.test_client().get("/login", environ_base={"REMOTE_ADDR": "::ffff:198.51.100.8"}).status_code == 403
+    assert ipban.canonical_ip("::ffff:10.0.0.1") == "10.0.0.1" and ipban.canonical_ip("2001:db8:0::1") == "2001:db8::1"
+    assert ipban.canonical_ip("no-es-una-ip") == "no-es-una-ip"

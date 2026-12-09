@@ -1,10 +1,15 @@
 """Rutas de inicio/cierre de sesión: el formulario (métodos con contraseña) y el SSO de cada método.
 
 Nada aquí depende de un proveedor concreto: ``/auth/<método>/login`` y ``/auth/<método>/callback``
-sirven para cualquier método SSO registrado (``providers.AuthMethod``). Para Entra ID la dirección
-de vuelta es ``/auth/entraid/callback``.
+sirven para cualquier método SSO registrado (``providers.AuthMethod``). La de un proveedor OAuth2 / OIDC
+(también Entra ID) es ``/auth/oidc-<uid>/callback``.
 """
 from __future__ import annotations
+
+import hashlib
+import hmac
+import threading
+import time
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request, session,
                    url_for)
@@ -135,30 +140,106 @@ def sso_login(method: str):
     cfg = settings()
     if not m.enabled(cfg):
         return to_login()
-    section = m.section(cfg)
     try:
-        auth_url, flow = m.begin(section, redirect_uri(m.key))
+        return start_sso(m, m.section(cfg), {"next": request.args.get("next", "")})
     except Exception:  # p. ej. MSAL sin conexión al descubrir la autoridad
         current_app.logger.exception("Could not start the SSO login")
         flash(_("Could not contact the identity provider."), "error")
         return to_login()
-    session["sso"] = {"method": m.key, "flow": flow, "next": request.args.get("next", "")}
-    return redirect(auth_url)
 
 
-@bp.route("/auth/<method>/callback")
+def start_sso(m, section: dict, extra: dict):
+    """Lleva al proveedor ``m`` (con sus ajustes ``section``): la entrada de verdad (``sso_login``) o una de prueba
+    (*Probar SSO*: ``extra`` con ``test`` = el uid del administrador que la empieza). Lo que se espera a la
+    vuelta queda en la sesión y, si vuelve con un POST de otro sitio, en el servidor. Puede lanzar si no se puede
+    contactar con el proveedor."""
+    auth_url, flow = m.begin(section, redirect_uri(m.key))
+    pending = {"method": m.key, "flow": flow, "next": "", **extra}
+    if extra.get("test"):
+        # Una prueba, en el servidor y no en la cookie de la sesión: la página de detrás sigue haciendo peticiones
+        # mientras tanto (ponerse al día) y sus respuestas devolvían la cookie sin ella
+        _remember_test(pending)
+        return redirect(auth_url)
+    session["sso"] = pending
+    response = redirect(auth_url)
+    if m.post_callback:
+        # Vuelve con un POST de otro sitio, sin la cookie de la sesión (SameSite=Lax): lo que se espera se guarda en el
+        # servidor, y una cookie propia (SameSite=None, solo con HTTPS) ata la vuelta a este navegador: si no, alguien
+        # podría hacer que otro entrara con su cuenta mandándole su respuesta (login CSRF)
+        m.remember(pending)
+        if request.is_secure and flow.get("relay"):
+            response.set_cookie(SSO_BROWSER_COOKIE, _browser_mark(flow["relay"]), max_age=600, secure=True,
+                                httponly=True, samesite="None", path=f"/auth/{m.key}/callback")
+    return response
+
+
+SSO_BROWSER_COOKIE = "sw_sso_browser"
+
+# Las entradas de prueba (Probar SSO) esperando su vuelta, por el state (OIDC) o el RelayState (SAML) que devuelve el
+# proveedor: ``{id: (hasta cuándo, lo que se espera)}``
+_TESTS: dict[str, tuple[float, dict]] = {}
+_TESTS_LOCK = threading.Lock()
+TEST_SECONDS = 900
+
+
+def _flow_id(flow: dict) -> str:
+    return str(flow.get("state") or flow.get("relay") or "")
+
+
+def _remember_test(pending: dict) -> None:
+    key = _flow_id(pending.get("flow") or {})
+    if not key:
+        raise RuntimeError("the sign-in flow has no state")
+    now = time.time()
+    with _TESTS_LOCK:
+        for old in [k for k, (until, _p) in _TESTS.items() if until < now]:
+            _TESTS.pop(old, None)
+        _TESTS[key] = (now + TEST_SECONDS, pending)
+
+
+def _recall_test(args) -> dict:
+    """La prueba que vuelve (su state o su RelayState), una sola vez; ``{}`` si no hay."""
+    key = str(args.get("state") or args.get("RelayState") or "")
+    with _TESTS_LOCK:
+        found = _TESTS.pop(key, None) if key else None
+    return found[1] if found and found[0] >= time.time() else {}
+
+
+
+def _browser_mark(relay: str) -> str:
+    return hashlib.sha256(f"{current_app.secret_key}|{relay}".encode()).hexdigest()
+
+
+@bp.route("/auth/<method>/callback", methods=["GET", "POST"])
 def sso_callback(method: str):
     m = _sso_method(method)
     cfg = settings()
+    ip = client_ip()
+    if request.method == "POST" and not m.post_callback:
+        abort(405)
+    pending = session.pop("sso", None) or {}
+    if m.post_callback and request.method == "POST":
+        # Lo guardado en el servidor (la cookie de la sesión no llega con un POST de otro sitio)
+        pending = m.recall(request.form.to_dict()) or pending
+        relay = (pending.get("flow") or {}).get("relay") or ""
+        if request.is_secure and not hmac.compare_digest(request.cookies.get(SSO_BROWSER_COOKIE, ""),
+                                                         _browser_mark(relay) if relay else "x"):
+            pending = {}
+    if not pending.get("flow"):
+        pending = _recall_test(request.values)               # una prueba (Probar SSO)
+    if pending.get("test") and pending.get("flow") and pending.get("method") == m.key:
+        # De quien la empezó: con la cookie de la sesión (OIDC), la misma cuenta; sin ella (SAML), solo el resultado
+        if g.get("user") is not None and g.user["uid"] != pending["test"]:
+            flash(_("The sign-in session expired. Try again."), "error")
+            return to_login()
+        return _sso_test_done(m, cfg, pending, ip)
     if not m.enabled(cfg):
         return to_login()
-    ip = client_ip()
-    pending = session.pop("sso", None) or {}
     if not pending.get("flow") or pending.get("method") != m.key:
         flash(_("The sign-in session expired. Try again."), "error")
         return to_login()
     try:
-        user, identity = accounts.complete_sso(get_db(), cfg, m.key, pending["flow"], request.args.to_dict(), ip=ip,
+        user, identity = accounts.complete_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict(), ip=ip,
                                                on_rename=rename_in_shares)
     except SSOError as exc:
         current_app.logger.warning("SSO error: %s", exc)
@@ -172,7 +253,38 @@ def sso_callback(method: str):
 
     start_session(user, identity.session_id)
     audit.log(get_db(), "login", username=user["username"], ip=ip, detail=accounts.login_detail(m.key, identity))
-    return redirect(safe_next(pending.get("next", "")))
+    response = redirect(safe_next(pending.get("next", "")))
+    if m.post_callback:
+        response.delete_cookie(SSO_BROWSER_COOKIE, path=f"/auth/{m.key}/callback")
+    return response
+
+
+def _sso_test_done(m, cfg: dict, pending: dict, ip: str):
+    """La vuelta de *Probar SSO*: lo que pasaría (``accounts.try_sso``, sin efectos: nunca abre sesión ni
+    crea la cuenta), guardado para el administrador que la empezó y de vuelta a su pestaña. Con SAML la vuelta es un
+    POST de otro sitio sin la cookie de la sesión: no se toca la sesión (se perdería la suya); el resultado va en el
+    servidor y se pide por su id (settings.auth_test_sso_done: la ventana de la prueba avisa a la página y se cierra)."""
+    from .settings import signin  # noqa: PLC0415 (la pestaña de la prueba)
+    found = accounts.try_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict())
+    admin = people.get_by_uid(get_db(), pending["test"])
+    audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"] if admin else None,
+              ip=ip, detail=f"{m.key}:sso:{'ok' if found['ok'] else found['reason']}"[:200])
+    tid = signin.remember_sso_test(pending["test"], found)
+    response = redirect(url_for("settings.auth_test_sso_done", tid=tid))
+    if m.post_callback:
+        response.delete_cookie(SSO_BROWSER_COOKIE, path=f"/auth/{m.key}/callback")
+    return response
+
+
+@bp.route("/auth/<method>/metadata")
+def sso_metadata(method: str):
+    """Los metadatos de StorageWeb para un proveedor que los usa (SAML): su Entity ID (esta misma dirección) y su
+    dirección de vuelta. Públicos (los importa el proveedor); 404 si el método no tiene."""
+    m = _sso_method(method)
+    xml = m.sp_metadata(m.section(settings()), external_url("auth.sso_metadata", method=m.key), redirect_uri(m.key))
+    if xml is None:
+        abort(404)
+    return current_app.response_class(xml, mimetype="application/samlmetadata+xml")
 
 
 def rename_in_shares(old: str, new: str) -> None:

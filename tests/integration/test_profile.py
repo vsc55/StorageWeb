@@ -3,6 +3,7 @@ import pytest
 
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, add_user, get_csrf, login, signed_in, get_user, audit_actions
+from tests.sso_helpers import ENTRA_KEY
 
 
 # --------------------------------------------------------------------------- tema
@@ -117,14 +118,14 @@ def test_profile_browser_language_clears_preference(app, logged):
 
 
 def test_profile_entra_user_cannot_change_name(app, client):
-    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="o1", display_name="Juan")
+    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="o1", display_name="Juan")
     from storageweb.db.repositories import sessions
     from storageweb.web.context import get_db
     juan = get_user(app, "juan@contoso.com")
     with app.app_context():                             # como un inicio de sesión con Microsoft: sesión registrada
         sessions.create(get_db(), "sesion-juan", juan["id"], "127.0.0.1", "pruebas")
     with client.session_transaction() as sess:
-        sess["uid"], sess["sid"], sess["src"] = juan["id"], "sesion-juan", "entraid"
+        sess["uid"], sess["sid"], sess["src"] = juan["id"], "sesion-juan", ENTRA_KEY
     html = client.get("/profile").get_data(as_text=True)
     assert "readonly" in html and 'id="password"' not in html
     token = get_csrf(client, "/profile")

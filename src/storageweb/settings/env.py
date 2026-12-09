@@ -27,11 +27,15 @@ ENV_ALIASES = {
     "STORAGEWEB_COOKIE_SECURE": "session.cookie_secure",
 }
 _TRUE, _FALSE = ("1", "true", "yes", "on"), ("0", "false", "no", "off", "")
+_MISSING = object()
 
 
 def env_name(dotted: str) -> str:
-    """Variable de entorno de un campo: ``auth.entraid.client_id`` → ``STORAGEWEB_AUTH__ENTRAID__CLIENT_ID``."""
-    return ENV_PREFIX + dotted.upper().replace(".", "__")
+    """Variable de entorno de un campo: ``auth.pam.service`` → ``STORAGEWEB_AUTH__PAM__SERVICE``; el de un proveedor
+    de una lista, con su uid (los guiones, «_»: las variables no los llevan):
+    ``auth.oidc.providers.3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41.tenant_id`` →
+    ``STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__TENANT_ID``."""
+    return ENV_PREFIX + dotted.upper().replace(".", "__").replace("-", "_")
 
 
 def setting_paths() -> list[str]:
@@ -39,8 +43,9 @@ def setting_paths() -> list[str]:
     return sorted(leaf_paths(DEFAULTS))
 
 
-def _env_value(dotted: str, name: str, raw: str):
-    default = get_path(DEFAULTS, dotted)
+def _env_value(dotted: str, name: str, raw: str, default=_MISSING):
+    if default is _MISSING:
+        default = get_path(DEFAULTS, dotted)
     text = raw.strip()
     if isinstance(default, bool):
         if text.lower() not in _TRUE + _FALSE:
@@ -64,7 +69,7 @@ def _env_value(dotted: str, name: str, raw: str):
 
 
 def env_config(environ=None) -> dict:
-    """Ajustes fijados por variables de entorno, como árbol (``{"auth": {"entraid": {...}}}``).
+    """Ajustes fijados por variables de entorno, como árbol (``{"auth": {"pam": {...}}}``).
 
     Solo cuentan las variables de campos conocidos; las demás ``STORAGEWEB_*`` (``STORAGEWEB_CONFIG``,
     ``STORAGEWEB_LANG``, las del admin de Docker…) se ignoran.
@@ -77,4 +82,19 @@ def env_config(environ=None) -> dict:
         dotted = known.get(name.upper())
         if dotted:
             _set(out, tuple(dotted.split(".")), _env_value(dotted, name.upper(), raw))
+    # Los campos de cada proveedor de una lista, por su id (settings/items.py): sobre la lista entera, si la hay
+    from . import items  # noqa: PLC0415 (auth_methods registra antes las familias)
+    for path, found in items.env_items(environ, env_name,
+                                       lambda default, name, raw, dotted: _env_value(dotted, name, raw, default)).items():
+        keys = tuple(path.split("."))
+        _set(out, keys, items.combine(get_path(out, path) if _has(out, keys) else None, found))
     return out
+
+
+def _has(tree: dict, keys: tuple) -> bool:
+    node = tree
+    for key in keys:
+        if not isinstance(node, dict) or key not in node:
+            return False
+        node = node[key]
+    return True

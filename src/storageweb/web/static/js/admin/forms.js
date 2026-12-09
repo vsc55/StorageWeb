@@ -780,7 +780,9 @@
       var form = button.closest("form");
       var field = form && form.elements[button.dataset.setField];
       if (!field || field.disabled) return;
-      field.value = button.dataset.setValue;
+      // Una casilla (un sí/no de un proveedor: su ↺ al de serie): «true»/«false»
+      if (field.type === "checkbox") field.checked = button.dataset.setValue === "true";
+      else field.value = button.dataset.setValue;
       field.dispatchEvent(new Event("input", { bubbles: true }));
       field.dispatchEvent(new Event("change", { bubbles: true }));
       button.disabled = true;

@@ -26,16 +26,21 @@
 .js-tabs.tabs-side > .tabs .tab[data-label]::after { content: attr(data-label); display: block; height: 0;
   overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
 .js-tabs.tabs-side > .tab-panel { grid-column: 2; grid-row: 1; }
-/* Pestañas agrupadas (data-tab-group, forms.js): el nombre del grupo, pequeño y en mayúsculas, a la altura de las
-   pestañas; las de un nivel más (data-tab-sub: cada forma de entrar, debajo de «Todas»), con sangría. En fila
+/* Pestañas agrupadas (data-tab-group, forms.js): el nombre del grupo es un encabezado, no una pestaña: una raya
+   encima que lo separa de lo de antes, más aire arriba que abajo (va con lo que agrupa), pequeño, en mayúsculas y
+   apagado; las de un nivel más (data-tab-sub: cada forma de entrar, debajo de «Todas»), con sangría. En fila
    (pantallas estrechas) el nombre ocupa su propia línea y no hay sangría */
-.js-tabs > .tabs > .tabs-group { padding: 14px 14px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
-  text-transform: uppercase; color: var(--muted); }
+.js-tabs > .tabs > .tabs-group { margin: 12px 8px 2px; padding: 12px 6px 4px; border-top: 1px solid var(--line);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--muted) 80%, transparent); cursor: default; user-select: none; }
+.js-tabs > .tabs > .tabs-sep + .tabs-group { margin-top: 0; border-top: 0; }
 .js-tabs.tabs-side > .tabs .tab.is-sub { padding-left: 30px; }
 /* Una raya antes de una pestaña que no es de lo de encima (data-tab-separate) y, en las laterales, su icono delante
    (data-tab-icon) */
 .js-tabs > .tabs > .tabs-sep { height: 1px; margin: 10px 8px; background: var(--line); }
 .js-tabs.tabs-side > .tabs .tab.has-icon > .icon { width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; }
+/* Y en las de fila (Inicio de sesión → Probar: Cuenta | SSO), separado del nombre */
+.js-tabs:not(.tabs-side):not([data-tabs-row="cards"]) > .tabs .tab.has-icon > .icon { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; }
 /* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
 .tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
   padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }

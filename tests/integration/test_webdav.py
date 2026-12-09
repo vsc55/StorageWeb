@@ -367,9 +367,9 @@ def test_a_cached_password_stops_working_when_its_sign_in_method_is_turned_off(m
     """La caché de contraseñas de la unidad de red (``DAV_CACHE_SECONDS``) no alarga la vida de un método apagado:
     con *Usuario y contraseña* desactivado, la contraseña deja de valer en la siguiente petición."""
     from tests.helpers import PASSWORD, add_user, basic_auth, update_settings
-    from tests.sso_helpers import entra_cfg
+    from tests.sso_helpers import entra_auth, entra_cfg
     app = make_app({"security": {"webdav_passwords": True}, "network": {"public_url": "https://files.ejemplo.com"},
-                    "auth": {"entraid": entra_cfg()}})       # con otro método: apagar el local es una configuración válida
+                    "auth": entra_auth(**entra_cfg())})       # con otro método: apagar el local es una configuración válida
     add_user(app, "ana")
     client = app.test_client()
     auth = {**basic_auth("ana", PASSWORD), "Depth": "0"}

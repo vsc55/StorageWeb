@@ -24,7 +24,7 @@ def _backup_args(p):
 
 @command("backup", _l("Back up the database, config.json and secret_key"), _backup_args, order=140)
 def cmd_backup(cfg, conn, args):
-    from ..core import backup, maintenance
+    from ..core import backup, backups, maintenance
 
     try:
         path = backup.create(cfg, _backup_dir(cfg, args), keep=args.keep)
@@ -32,7 +32,7 @@ def cmd_backup(cfg, conn, args):
         _fail(_("Error: %(error)s", error=exc))
     print(path)
     # La ubicación puede estar elegida desde la web: con los ajustes efectivos, no solo config.json
-    error = maintenance.backup_made(conn, effective(cfg, conn, args), path, "cli", "cli", send=not args.no_offsite)
+    error = backups.backup_made(conn, effective(cfg, conn, args), path, "cli", "cli", send=not args.no_offsite)
     if error:
         _fail(_("The backup was made, but it could not be sent outside the server: %(error)s", error=error))
 

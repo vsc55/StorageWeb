@@ -9,17 +9,16 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import date, datetime, time as day_time, timezone
+from datetime import date
 from sqlite3 import Connection
 from urllib.parse import urlsplit
 
 from .. import httpclient, providers
-from ..clock import iso, iso_ago, iso_in, now_iso, zone_of
+from ..clock import day_start, iso_ago, iso_in, local_days, now_iso, tz_offset
 from ..i18n import _, _l
 from .. import changes
-from . import audit, maintenance, tokens
+from . import audit, connect, maintenance, tokens
 
-VSCODE = "Visual Studio Code"          # core/connect.CLIENTS: sus tokens se llaman «Visual Studio Code (equipo)»
 CHECK_KEY = "webdav_check"             # maintenance_state: la última «Probar la conexión»
 DAYS = 30                              # el gráfico de uso
 SOON_DAYS = 30                         # «caducan pronto»
@@ -72,24 +71,18 @@ def program_of(token) -> str:
 
 
 def is_vscode(name: str) -> bool:
-    return name == VSCODE or name.startswith(VSCODE + " (")
+    """Si un token es de la extensión de VS Code (por su nombre, :func:`connect.device_of`)."""
+    return connect.device_of(name) is not None
 
 
 def _valid(rows, max_days: int, now: str) -> list:
-    """Los que siguen valiendo (por su fecha o por la política), de cuentas activas."""
-    found = []
-    for t in rows:
-        expires = tokens.effective_expiry(t, tokens.max_days_of(t, max_days))
-        if expires and expires <= now:
-            continue
-        found.append({**dict(t), "expires": expires})
-    return found
+    """Los que siguen valiendo (por su fecha o por la política), con cuándo dejan de valer."""
+    return [{**dict(t), "expires": tokens.expiry(t, max_days)} for t in rows if tokens.valid(t, max_days, now)]
 
 
 def overview(conn: Connection, cfg: dict) -> dict:
     """Lo de la pestaña *Ahora* y la banda: cifras de los tokens, el uso por día y vía (:data:`DAYS` días, de la
     auditoría), los tokens usados últimamente y con qué programas se conectan (:data:`CLIENT_DAYS` días)."""
-    from .overview import local_days, tz_offset  # noqa: PLC0415 (overview importa medio core)
     sec = cfg["security"]
     now = now_iso()
     valid = _valid(tokens.list_all(conn), sec["api_token_max_days"], now)
@@ -132,19 +125,14 @@ _PAST: dict[tuple, dict[str, dict]] = {}
 _PAST_LOCK = threading.Lock()
 
 
-def _start_of(day: str, zone) -> str:
-    """El primer instante de ``day`` (en la zona ``zone``), en UTC: el límite de la consulta."""
-    return iso(datetime.combine(date.fromisoformat(day), day_time(0), zone).astimezone(timezone.utc))
-
-
 def _usage(conn: Connection, cfg: dict, labels: list[str], offset: str) -> dict[str, dict]:
     """Por cada día de ``labels`` (el último, hoy), cuánto se hizo por cada vía (:data:`VIA_LABELS`). Los días ya
     pasados salen de :data:`_PAST` si ya se contaron; se pregunta a la auditoría desde el primero que falte."""
-    key, today, zone = (cfg.get("database"), offset), labels[-1], zone_of(cfg)
+    key, today = (cfg.get("database"), offset), labels[-1]
     with _PAST_LOCK:
         known = dict(_PAST.get(key, {}))
     missing = [d for d in labels[:-1] if d not in known]
-    since = _start_of(missing[0] if missing else today, zone)
+    since = day_start(cfg, date.fromisoformat(missing[0] if missing else today))
     found = {d: {"api": 0, "webdav": 0, "vscode": 0} for d in labels if d >= (missing[0] if missing else today)}
     for row in audit.via_per_day(conn, offset, since):
         if row["d"] in found:
@@ -172,7 +160,7 @@ def devices(conn: Connection, cfg: dict) -> list[dict]:
              if is_vscode(t["name"])]
     how = audit.app_tokens_created(conn, sorted({t["name"] for t in valid}))
     for t in valid:
-        t["device"] = t["name"][len(VSCODE) + 2:-1] if t["name"].endswith(")") else ""
+        t["device"] = connect.device_of(t["name"])
         t["how"] = how.get(t["name"], "")
     return sorted(valid, key=lambda t: t["last_used_at"] or "", reverse=True)
 

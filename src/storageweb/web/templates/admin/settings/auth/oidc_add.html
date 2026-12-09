@@ -1,0 +1,112 @@
+{# La pestaña «Añadir SSO» (la incluye auth.html, al final de las formas de entrar): una sola para OAuth2 / OIDC
+   y SAML 2.0. 1 · una plantilla (presets.PRESETS: lo que se sabe de cada uno; cada tarjeta dice sus protocolos) y,
+   si admite los dos, 2 · cómo se conecta (OpenID Connect, recomendado, o SAML) y 3 · sus datos: con OIDC su emisor, su
+   cliente y su secreto (Entra ID: su tenant; GitHub, nada más: sus direcciones son fijas); con SAML sus metadatos (por
+   dirección o subidos) y lo que hay que registrar de StorageWeb (su Entity ID y su dirección de vuelta). Los campos son
+   del formulario #oidc-add-form (auth/oidc_forms.html, fuera del de la página: form=; multipart por el fichero), así
+   que ni se guardan con «Guardar» ni cuentan como cambios. admin/oidc.js enseña lo de cada plantilla y protocolo y las
+   direcciones siguen al nombre. Se añade apagado: se enciende en su pestaña después de probarlo.
+   Entra ID (con OIDC o SAML): antes de sus campos, 3 · su aplicación: «Regístrala por mí» (el asistente la crea: solo
+   pide el nombre) o «Ya la tengo» (OIDC: tenant, cliente, secreto; SAML: sus metadatos). data-way dice con cuál sale cada parte: register, own, u other
+   (cualquier otra plantilla o protocolo); sin JavaScript se ve todo #}
+{% from "_forms.html" import copy_field with context %}
+<section class="card stack oidc-add" aria-labelledby="p-oidc-new" data-oidc-add data-callback="{{ oidc_callback_pattern }}"
+         data-saml-acs="{{ saml_acs_pattern }}" data-saml-entity="{{ saml_entity_pattern }}"
+         data-taken="{{ auth_methods|map(attribute='key')|join(',') }}">
+  <h3 class="card-title" id="p-oidc-new">{{ _("Add an SSO provider") }}</h3>
+  {% if oidc_locked and saml_locked %}
+  <p class="muted">{{ _("The providers are set in config.json or the environment: they are added there (auth.oidc.providers, auth.saml.providers).") }}</p>
+  {% else %}
+  <p class="muted small">{{ _("1 · Which one? A template fills in what is known; each one says how it can connect.") }}</p>
+  <div class="oidc-presets" role="radiogroup" aria-label="{{ _('Template') }}">
+    {% for p in oidc_presets %}
+    <label class="oidc-preset">
+      <input type="radio" name="preset" value="{{ p.key }}" form="oidc-add-form"{% if loop.last %} checked{% endif %}
+             data-issuer="{{ p.issuer }}" data-hint="{{ p.issuer_hint }}" data-label="{{ p.label }}" data-kind="{{ p.kind }}"
+             data-protocols="{{ p.protocols|join(' ') }}" data-saml-hint="{{ p.saml.metadata_hint if p.saml else '' }}"{% if not p.openid %} data-oauth2{% endif %}>
+      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
+      {% if p.beta %}<span class="tag-beta oidc-preset-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}
+      <strong>{{ p.label }}</strong><span class="muted small">{{ p.description }}</span>
+      <span class="oidc-protocols">{% for proto in p.protocols %}<span class="chip is-{{ proto }}">{{ "OAuth2" if (proto == 'oidc' and not p.openid) else ("OIDC" if proto == 'oidc' else "SAML") }}</span>{% endfor %}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {#- 2 · cómo se conecta: solo con las plantillas que admiten los dos #}
+  <div class="oidc-protocol" data-protocol-choice hidden>
+    <span class="label">{{ _("2 · How it connects") }}</span>
+    <div class="segmented is-radio" role="radiogroup" aria-label="{{ _('Protocol') }}">
+      <label class="segment"><input type="radio" name="protocol" value="oidc" form="oidc-add-form" checked>{{ _("OpenID Connect (recommended)") }}</label>
+      <label class="segment"><input type="radio" name="protocol" value="saml" form="oidc-add-form">SAML 2.0</label>
+    </div>
+    <span class="small muted">{{ _("When a provider offers both, OpenID Connect is simpler: no certificates or metadata to keep up to date.") }}</span>
+  </div>
+  {% for p in oidc_presets %}<p class="small muted oidc-preset-help" data-preset-help="{{ p.key }}" data-protocol="oidc" data-way="own other"{% if not loop.last %} hidden{% endif %}>{{ p.help }}</p>
+  {% if p.saml and p.saml.help %}<p class="small muted oidc-preset-help" data-preset-help="{{ p.key }}" data-protocol="saml" data-way="own other" hidden>{{ p.saml.help }}</p>{% endif %}{% endfor %}
+  {#- Su número: 3, o 2 si la plantilla tiene un solo protocolo (oidc.js) #}
+  <p class="muted small" data-way="other"><span data-step-number>3</span> · {{ _("Its details, from the application you register in the provider with the addresses below.") }}</p>
+  {#- Entra ID: su aplicación, la registra StorageWeb (de serie) o ya la tienes; el servidor hace caso de esto (entra_way) #}
+  <div class="oidc-protocol" data-for-kind="entraid" hidden>
+    <span class="label">{{ _("3 · Its application in Entra ID") }}</span>
+    <div class="segmented is-radio" role="radiogroup" aria-label="{{ _('Its application in Entra ID') }}">
+      <label class="segment"><input type="radio" name="entra_way" value="register" form="oidc-add-form" checked>{{ _("Register it for me") }}</label>
+      <label class="segment"><input type="radio" name="entra_way" value="own" form="oidc-add-form">{{ _("I already have it") }}</label>
+    </div>
+  </div>
+  <div class="form-grid">
+    <label>{{ _("Name") }}<input type="text" name="label" form="oidc-add-form" maxlength="60" required data-oidc-label
+                                 placeholder="{{ _('The one of the button and the accounts') }}"></label>
+    {#- OIDC: el emisor (data-discovery: también probar su descubrimiento); Entra ID, su tenant; GitHub, nada #}
+    <label data-protocol="oidc" data-way="other" data-discovery>{{ _("Issuer") }}<input type="url" name="issuer" form="oidc-add-form" class="mono" data-oidc-issuer placeholder="https://idp.example.com"></label>
+    <label data-protocol="oidc" data-for-kind="entraid" data-way="own" hidden>Tenant ID<input type="text" name="tenant_id" form="oidc-add-form" class="mono" autocomplete="off"
+                                                    placeholder="00000000-0000-0000-0000-000000000000"></label>
+    <label data-protocol="oidc" data-way="own other">Client ID<input type="text" name="client_id" form="oidc-add-form" class="mono" autocomplete="off"></label>
+    <label data-protocol="oidc" data-way="own other">Client secret<input type="password" name="client_secret" form="oidc-add-form" autocomplete="new-password"
+                               placeholder="{{ _('Empty = a public client (PKCE only)') }}"></label>
+    {#- SAML: sus metadatos, por dirección o subidos #}
+    {#- Entra ID: su tenant y su aplicación (los metadatos salen de ahí); los demás, la dirección o el fichero #}
+    <label data-protocol="saml" data-for-kind="entraid" data-way="own" hidden>Tenant ID<input type="text" name="saml_tenant_id" form="oidc-add-form" class="mono" autocomplete="off"
+                                                    placeholder="00000000-0000-0000-0000-000000000000"></label>
+    <label data-protocol="saml" data-for-kind="entraid" data-way="own" hidden>{{ _("Application ID") }}<input type="text" name="saml_app_id" form="oidc-add-form" class="mono" autocomplete="off"
+                                                    placeholder="00000000-0000-0000-0000-000000000000"></label>
+    <label data-protocol="saml" data-way="other" hidden>{{ _("Address of its metadata") }}<input type="url" name="metadata_url" form="oidc-add-form" class="mono" data-saml-metadata
+                                                    placeholder="https://idp.example.com/metadata.xml"></label>
+    {#- o el fichero: elegido o soltado encima (oidc.js dice cuál); se envía con «Añadir», no al elegirlo #}
+    <label class="brand-drop is-strip oidc-file" data-protocol="saml" data-way="other" data-saml-file hidden>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+      <small class="muted" data-file-name>{{ _("Or upload them: the XML file of its metadata (drop it here)") }}</small>
+      <span class="btn btn-small">{{ _("Choose a file") }}</span>
+      <input type="file" class="sr-only" name="metadata_file" form="oidc-add-form" accept=".xml,application/xml,text/xml"
+             aria-label="{{ _('File with the metadata of the provider') }}">
+    </label>
+  </div>
+  {#- «Regístrala por mí»: lo que va a pasar (el asistente registra también la dirección de vuelta) #}
+  <ol class="small oidc-steps" data-protocol="oidc" data-for-kind="entraid" data-way="register" hidden>
+    <li>{{ _("You sign in with Microsoft (a code in its page).") }}</li>
+    <li>{{ _("StorageWeb creates the application: its return address, its permissions and a secret.") }}</li>
+    <li>{{ _("It fills in the tenant, the client and the secret, and adds it turned off.") }}</li>
+  </ol>
+  <ol class="small oidc-steps" data-protocol="saml" data-for-kind="entraid" data-way="register" hidden>
+    <li>{{ _("You sign in with Microsoft (a code in its page).") }}</li>
+    <li>{{ _("StorageWeb creates the SAML application: its Entity ID, its return address, its App Roles and a signing certificate.") }}</li>
+    <li>{{ _("It reads its metadata and adds it turned off.") }}</li>
+  </ol>
+  <p class="small muted" data-for-kind="entraid" data-way="register" hidden>{{ _("It needs an account that can register applications in that tenant.") }}</p>
+  <div class="field" data-protocol="oidc" data-way="own other"><span class="label-row"><span class="label">{{ _("Return address (register it in the provider)") }}</span></span>
+    {{ copy_field('oidc-new-redirect-uri', oidc_callback_pattern.replace('{id}', '…'), _('Return address')) }}</div>
+  <div class="form-grid" data-protocol="saml" data-way="own other" hidden>
+    <div class="field"><span class="label-row"><span class="label">{{ _("Identifier of StorageWeb (Entity ID)") }}</span></span>
+      {{ copy_field('saml-new-entity', saml_entity_pattern.replace('{id}', '…'), 'Entity ID') }}</div>
+    <div class="field"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span></span>
+      {{ copy_field('saml-new-acs', saml_acs_pattern.replace('{id}', '…'), 'ACS') }}</div>
+  </div>
+  <p class="small muted" data-protocol="saml" data-way="own other" hidden>{{ _("The metadata of StorageWeb (to import them in the provider) are at its Entity ID once it is added. The metadata of the provider are read when adding it: their certificate and addresses are checked.") }}</p>
+  <div data-oidc-result aria-live="polite"></div>
+  <div class="state-actions">
+    <button class="btn" type="button" data-protocol="oidc" data-way="other" data-discovery data-oidc-check="{{ url_for('settings.oidc_check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test the discovery") }}</button>
+    {#- Un solo botón primario cada vez: el que dice lo que va a pasar (los dos envían lo mismo: manda entra_way) #}
+    <button class="btn btn-primary" type="submit" form="oidc-add-form" data-for-kind="entraid" data-way="register" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Add and register in Entra ID") }}</button>
+    <button class="btn btn-primary" type="submit" form="oidc-add-form" data-way="own other"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
+  </div>
+  <p class="muted small">{{ _("It is added turned off: turn it on in its tab once it works. Its key (in the return address and the origin of its accounts) comes from the name and does not change.") }}</p>
+  {% endif %}
+</section>

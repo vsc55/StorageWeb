@@ -137,6 +137,19 @@ def max_days_of(token, max_days: int = 0) -> int:
     return admin_max_days(max_days) if token["scope"] == "admin" else max_days
 
 
+def expiry(token, max_days: int = 0) -> str | None:
+    """Cuándo deja de valer ``token`` de verdad, con la política que le toca (``max_days``, la general, o la de los
+    de administración): lo que enseñan las páginas y lo que miran :func:`check` y :func:`valid`."""
+    return effective_expiry(token, max_days_of(token, max_days))
+
+
+def valid(token, max_days: int = 0, now: str | None = None) -> bool:
+    """Si ``token`` sigue valiendo ahora (``now``: el mismo instante para una lista entera) por su fecha y su
+    política: los tokens «vigentes» de las páginas (Inicio, *Aplicaciones y API*)."""
+    expires = expiry(token, max_days)
+    return not (expires and expires <= (now or now_iso()))
+
+
 def original_days(token) -> int:
     """La caducidad con la que se creó (la más cercana de EXPIRY_DAYS); 0 = no caduca."""
     if not token["expires_at"]:
@@ -171,7 +184,7 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
     token = repo.get_by_hash(conn, hash_token(plain))
     if token is None:
         return None, "token_invalid"
-    expires = effective_expiry(token, max_days_of(token, max_days))
+    expires = expiry(token, max_days)
     if expires and expires < now_iso():
         return None, "token_expired"
     user = people.get_by_id(conn, token["user_id"])
@@ -195,7 +208,7 @@ def still_valid(conn: Connection, token_id: int, max_days: int = 0) -> bool:
     token = repo.get(conn, token_id)
     if token is None:
         return False
-    expires = effective_expiry(token, max_days_of(token, max_days))
+    expires = expiry(token, max_days)
     return not (expires and expires < now_iso())
 
 

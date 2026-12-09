@@ -27,12 +27,12 @@ sequenceDiagram
     participant N as Navegador
     participant S as StorageWeb
     participant E as Entra ID
-    N->>S: GET /auth/entraid/login
+    N->>S: GET /auth/oidc-contoso/login
     S->>S: state, nonce, code_verifier (PKCE) → sesión
     S-->>N: 302 a /authorize?client_id…&code_challenge…
     N->>E: Usuario se autentica (MFA, etc.)
-    E-->>N: 302 a /auth/entraid/callback?code&state
-    N->>S: GET /auth/entraid/callback
+    E-->>N: 302 a /auth/oidc-contoso/callback?code&state
+    N->>S: GET /auth/oidc-contoso/callback
     S->>S: Comprobar state y antigüedad (≤ 10 min)
     S->>E: POST /token (code, code_verifier, client_secret)
     E-->>S: id_token

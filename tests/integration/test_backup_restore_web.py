@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from storageweb.core import backup, maintenance
+from storageweb.core import backup, backups
 from storageweb.db.repositories import audit, users
 from storageweb.web.context import boot_config, get_db, settings
 from tests.helpers import add_user, get_csrf, login, update_settings, signed_in, backup_tar
@@ -22,7 +22,7 @@ def admin_app(make_app):
 def _create(app, client) -> str:
     client.post("/admin/settings/maintenance/backups", data={"_csrf": get_csrf(client, BACKUPS)})
     with app.app_context():
-        return maintenance.list_backups(boot_config())[0]["name"]
+        return backups.list_backups(boot_config())[0]["name"]
 
 
 def _restore(client, name, word="RESTAURAR"):
@@ -32,7 +32,7 @@ def _restore(client, name, word="RESTAURAR"):
 
 def _names(app):
     with app.app_context():
-        return [b["name"] for b in maintenance.list_backups(boot_config())]
+        return [b["name"] for b in backups.list_backups(boot_config())]
 
 
 def test_restore_brings_back_the_database_and_keeps_a_safety_copy(admin_app):
@@ -80,14 +80,14 @@ def test_restorer_not_in_the_backup_is_signed_out(make_app):
 
 def test_maintenance_answers_503_while_restoring(admin_app):
     app, client = admin_app
-    maintenance.RESTORING.set()
+    backups.RESTORING.set()
     try:
         resp = app.test_client().get("/login")
         assert resp.status_code == 503 and resp.headers["Retry-After"] == "30"
         assert "Se está restaurando una copia" in resp.get_data(as_text=True)
         assert app.test_client().get("/static/css/base.css").status_code == 200
     finally:
-        maintenance.RESTORING.clear()
+        backups.RESTORING.clear()
     assert app.test_client().get("/login").status_code == 200
 
 

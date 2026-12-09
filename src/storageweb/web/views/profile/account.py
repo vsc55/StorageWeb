@@ -1,0 +1,196 @@
+"""*Mi perfil*: los datos de la cuenta, el tema, la contraseña, las sesiones abiertas y los tokens de API."""
+from __future__ import annotations
+
+from flask import abort, flash, g, redirect, request, session, url_for
+
+from .. import mfa as mfa_views
+from ....core import mfa, people, sessions, tokens
+from ....core.accounts import stores_password
+from ....i18n import _, ngettext
+from ....i18n import normalize as normalize_locale
+from ....providers import local
+from ...context import get_db, settings
+from ...guards import audit_event, login_required, require_api_tokens, safe_next
+from ..mfa.profile import _proved as mfa_proved
+from .common import _audit, _render, bp, normalize_theme, section_url
+
+
+@bp.route("/theme", methods=["POST"])
+def change_theme():
+    """Cambio rápido de tema desde el menú (también antes de iniciar sesión)."""
+    theme = normalize_theme(request.form.get("theme"))
+    if theme:
+        session["theme"] = theme
+        if g.get("user") is not None:
+            people.update(get_db(), g.user["id"], theme=theme)
+        audit_event("preference_changed", None, f"theme={theme}")
+    return redirect(safe_next(request.form.get("next")))
+
+
+@bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    """Sección «Cuenta»: nombre, email, idioma y tema."""
+    user = g.user
+    if request.method == "POST":
+        fields = {}
+        raw_locale = request.form.get("locale")
+        locale = normalize_locale(raw_locale)
+        theme = normalize_theme(request.form.get("theme"))
+        if locale:
+            fields["locale"] = locale
+            session["locale"] = locale
+        elif raw_locale == "":  # «Idioma del navegador»: se olvida la preferencia
+            fields["locale"] = None
+            session.pop("locale", None)
+        if theme:
+            fields["theme"] = theme
+            session["theme"] = theme
+        if stores_password(user["source"]):  # en Entra/PAM los datos personales vienen del origen
+            fields["display_name"] = request.form.get("display_name", "").strip()[:200] or None
+            fields["email"] = request.form.get("email", "").strip()[:200] or None
+        people.update(get_db(), user["id"], **fields)
+        _audit("profile_updated", ", ".join(sorted(fields)))
+        flash(_("Profile saved."), "info")
+        return redirect(url_for("profile.profile"))
+    return _render("account")
+
+
+@bp.route("/profile/<any(security, tokens, drive, space, links, notifications):section>")
+@login_required
+def section(section: str):
+    return _render(section)
+
+
+@bp.route("/profile/password", methods=["POST"])
+@login_required
+def change_password():
+    user = g.user
+    if not stores_password(user["source"]):
+        abort(403, description=_("Only local users have a password that can be changed."))
+    current = request.form.get("current_password", "")
+    new = request.form.get("new_password", "")
+    if not local.verify(user["password_hash"], current):
+        _audit("password_change_failed")
+        flash(_("The current password is not correct."), "error")
+    elif new != request.form.get("repeat_password", ""):
+        flash(_("The new passwords do not match."), "error")
+    elif new == current:
+        flash(_("The new password must be different from the current one."), "error")
+    else:
+        try:
+            people.update(get_db(), user["id"], password_hash=local.hash_password(
+                new, username=user["username"], **local.rules(settings())))
+        except ValueError as exc:
+            flash(str(exc), "error")
+        else:
+            closed = sessions.delete_for_user(get_db(), user["id"], keep=g.get("session_id"))
+            _audit("password_changed", f"sessions_closed={closed}")
+            flash(_("Password changed. Your other sessions have been closed."), "info")
+    return redirect(section_url("security") + "#password")
+
+
+@bp.route("/profile/sessions/<sid>/close", methods=["POST"])
+@login_required
+def session_close(sid: str):
+    row = sessions.get(get_db(), sid)
+    if row is not None and row["user_id"] == g.user["id"] and sid != g.get("session_id"):
+        sessions.delete(get_db(), sid)
+        _audit("session_closed", row["ip"])
+        flash(_("Session closed."), "info")
+    return redirect(section_url("security") + "#sessions")
+
+
+@bp.route("/profile/sessions/close-others", methods=["POST"])
+@login_required
+def sessions_close_others():
+    closed = sessions.delete_for_user(get_db(), g.user["id"], keep=g.get("session_id"))
+    _audit("sessions_closed", str(closed))
+    flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
+    return redirect(section_url("security") + "#sessions")
+
+
+@bp.route("/profile/tokens", methods=["POST"])
+@login_required
+def token_create():
+    require_api_tokens()
+    # Desde el Inicio (la pieza «Para desarrolladores»): se vuelve allí y el token se enseña en ella
+    back = url_for("home.index") + "#w-dev" if request.form.get("back") == "home" else section_url("tokens")
+    days = request.form.get("days", 90, type=int)
+    if request.form.get("scope") == "admin":
+        if not _admin_token_allowed():
+            return redirect(back)
+        # el plazo que se elige en el formulario es el de los demás: este dura como mucho ADMIN_MAX_DAYS
+        days = tokens.clamp_days(days, tokens.admin_max_days(settings()["security"]["api_token_max_days"]))
+    elif settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
+        return redirect(back)
+    try:
+        plain, _token_id = tokens.create(get_db(), g.user, name=request.form.get("name", ""),
+                                         scope=request.form.get("scope", "read"), days=days,
+                                         **tokens.policy(settings()))
+    except tokens.TokenError as exc:
+        flash(str(exc), "error")
+    else:
+        session["new_token"] = plain  # se muestra una sola vez
+        _audit("api_token_created", request.form.get("name", "").strip())
+    return redirect(back)
+
+
+def _admin_token_allowed(code_in_form: bool = True) -> bool:
+    """Crear o rotar un token de administración (con él, un programa administra todo): solo si están permitidos, y
+    quien lo hace confirma antes su segundo paso, si lo tiene (una sesión abierta en un equipo ajeno no basta): con un
+    código en el formulario (al crearlo) o confirmado hace poco en *Seguridad*."""
+    if not settings()["security"]["admin_tokens"]:
+        flash(_("Administration tokens are turned off (Security → Applications and API)."), "error")
+        return False
+    return _token_proof_ok(code_in_form)
+
+
+def _token_proof_ok(code_in_form: bool = True) -> bool:
+    """Quien crea o rota un token y tiene la verificación en dos pasos la confirma antes: con un código en el
+    formulario o confirmada hace poco en *Seguridad* (los de administración siempre; los personales, con
+    ``security.api_token_mfa``)."""
+    if not mfa.enrolled(get_db(), g.user):
+        return True
+    if code_in_form:
+        return mfa_proved(g.user)
+    if not mfa_views.proof_ok(g.user):
+        flash(_("Confirm your two-step verification first (Security), then try again."), "error")
+        return False
+    return True
+
+
+@bp.route("/profile/tokens/<int:token_id>/rotate", methods=["POST"])
+@login_required
+def token_rotate(token_id: int):
+    """Rotar: un secreto nuevo para el mismo token (nombre, alcance y caducidad); el anterior deja de valer."""
+    require_api_tokens()
+    token = tokens.get(get_db(), token_id)
+    mine = token is not None and token["user_id"] == g.user["id"]
+    if mine and token["scope"] == "admin" and not _admin_token_allowed(code_in_form=False):
+        return redirect(section_url("tokens"))
+    if (mine and token["scope"] != "admin" and settings()["security"]["api_token_mfa"]
+            and not _token_proof_ok(code_in_form=False)):
+        return redirect(section_url("tokens"))
+    try:
+        plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get(get_db(), token_id),
+                                         settings()["security"]["api_token_max_days"])
+    except tokens.TokenError:
+        abort(404)
+    session["new_token"] = plain  # se muestra una sola vez
+    token = tokens.get(get_db(), _token_id)
+    _audit("api_token_rotated", token["name"])
+    flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["name"]), "info")
+    return redirect(section_url("tokens"))
+
+
+@bp.route("/profile/tokens/<int:token_id>/delete", methods=["POST"])
+@login_required
+def token_delete(token_id: int):
+    token = tokens.get(get_db(), token_id)
+    if token is None or token["user_id"] != g.user["id"]:
+        abort(404)
+    tokens.delete(get_db(), token_id)
+    _audit("api_token_revoked", token["name"])
+    flash(_("Token «%(name)s» revoked.", name=token["name"]), "info")
+    return redirect(section_url("tokens"))

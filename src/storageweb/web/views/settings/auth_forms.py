@@ -3,7 +3,7 @@
 Cada método se pinta con ``admin/settings/auth/<método>.html`` (o, si no tiene, con
 ``_generic.html``, que muestra los campos de su configuración) y su formulario se lee con:
 
-- el lector que registre su módulo web con :func:`form_parser` (Entra ID: ``entra.py``), o
+- el lector que registre su módulo web con :func:`form_parser` (Entra ID: ``entraid.py``), o
 - el genérico, que sale de sus valores por defecto: casillas para los booleanos, listas separadas por
   comas, números y textos (``<método>_<campo>`` en el formulario; un secreto vacío se conserva).
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from flask import request
+from flask import g, request
 
 from .... import providers
 from ....core.mfa import webauthn
@@ -26,6 +26,8 @@ from ...context import get_db, settings
 from .common import checked, form_int, split_list
 
 _PARSERS: dict[str, Callable[[AuthMethod], dict]] = {}
+_FAMILY_PARSERS: dict[str, Callable[[dict], dict]] = {}
+_ITEM_PARSERS: dict[str, Callable[[dict], dict]] = {}
 _CONTEXTS: dict[str, Callable[[dict], dict]] = {}
 
 
@@ -35,6 +37,28 @@ def form_parser(key: str):
         _PARSERS[key] = fn
         return fn
     return decorate
+
+
+def family_parser(key: str):
+    """Registra ``fn(cfg) -> dict`` como lector del apartado ``auth.<key>`` de una familia de métodos (OAuth2 / OIDC:
+    la lista entera de sus proveedores, cada uno con los campos de su pestaña)."""
+    def decorate(fn):
+        _FAMILY_PARSERS[key] = fn
+        return fn
+    return decorate
+
+
+def item_parser(template: str):
+    """Registra ``fn(elemento) -> elemento`` como lector de la pestaña de los proveedores de una familia que se pintan
+    con ``template`` (``oidc_entraid``: un Entra ID de la lista de proveedores OAuth2 / OIDC)."""
+    def decorate(fn):
+        _ITEM_PARSERS[template] = fn
+        return fn
+    return decorate
+
+
+def item_parser_for(template: str) -> Callable[[dict], dict] | None:
+    return _ITEM_PARSERS.get(template)
 
 
 def page_context(key: str):
@@ -54,13 +78,41 @@ def existing_role(role: str, field: str) -> str:
     return role
 
 
+def last_seen(key: str) -> dict | None:
+    """Lo que mandó el proveedor ``key`` en su última entrada (``signin_state.last_signin_attributes``). La primera vez en
+    la petición se leen los de todos los métodos con proveedor de una vez: la página tiene una pestaña por cada uno."""
+    from ....core import signin_state  # noqa: PLC0415
+    from ...context import get_db  # noqa: PLC0415
+    if "signin_seen" not in g:
+        g.signin_seen = signin_state.signin_attributes_of(get_db(), [m.key for m in providers.methods() if m.sso])
+    return g.signin_seen.get(key)
+
+
+def seen_context(key: str, uses: dict) -> dict:
+    """Para la pestaña *Diagnóstico* de un proveedor: lo que mandó en la última entrada (``seen``: ``{at, username,
+    values}``, :func:`last_seen`) y para qué se usa cada cosa (``uses``: ``{nombre: username | email | name | groups |
+    roles}``; ``uses`` dice de qué claim o atributo sale cada una)."""
+    seen = last_seen(key)
+    by_name = {name: use for use, name in uses.items() if name}
+    return {"seen": seen, "uses": {name: by_name.get(name, "") for name in ((seen or {}).get("values") or {})}}
+
+
+def item_defaults(base: dict, names, preset=None) -> dict:
+    """Los valores de serie de los campos ``names`` de un proveedor de una lista (los de su tipo y su plantilla:
+    ``base``), como los escribe su formulario (una lista, separada por espacios), para sus marcas de «cambiado»
+    (``auth/_item_marks.html``). Con su plantilla (``preset``), el de su nombre es el de ella."""
+    found = {n: " ".join(base[n]) if isinstance(base.get(n), list) else base.get(n) for n in names if n in base}
+    if preset is not None:
+        found["label"] = str(preset.label)
+    return found
+
+
 def role_mappings_from_form(key: str, path: str) -> dict:
-    """``{grupo: rol}`` de las filas del mapeo de un método (``<key>_mapping_group`` / ``<key>_mapping_role``; Entra
-    ID, por compatibilidad, ``mapping_group``/``mapping_role``), solo con roles que existen."""
-    prefix = "" if key == "entraid" else f"{key}_"
+    """``{grupo: rol}`` de las filas del mapeo de un método (``<key>_mapping_group`` / ``<key>_mapping_role``), solo con
+    roles que existen."""
     f = request.form
     return {grp.strip(): existing_role(role, path)
-            for grp, role in zip(f.getlist(f"{prefix}mapping_group"), f.getlist(f"{prefix}mapping_role")) if grp.strip()}
+            for grp, role in zip(f.getlist(f"{key}_mapping_group"), f.getlist(f"{key}_mapping_role")) if grp.strip()}
 
 
 def generic_parser(method: AuthMethod) -> dict:
@@ -93,12 +145,14 @@ def generic_parser(method: AuthMethod) -> dict:
 
 def _shown(method: AuthMethod, cfg: dict) -> bool:
     """Si su tarjeta tiene campos: no la de un método que no puede funcionar aquí y no está activado."""
-    return not (method.unavailable() and not cfg["auth"].get(method.key, {}).get("enabled"))
+    return not (method.unavailable() and not method.enabled(cfg))
 
 
 def parse() -> dict:
     cfg = settings()
-    return {"auth": {m.key: _PARSERS.get(m.key, generic_parser)(m) for m in providers.methods() if _shown(m, cfg)},
+    auth = {m.key: _PARSERS.get(m.key, generic_parser)(m) for m in providers.methods() if not m.family and _shown(m, cfg)}
+    auth.update({key: fn(cfg) for key, fn in _FAMILY_PARSERS.items()})
+    return {"auth": auth,
             # La política de la verificación en dos pasos va en esta página (es del inicio de sesión)
             "security": {"mfa_required": request.form.get("mfa_required", "off"), "passkeys": checked("passkeys"),
                          "passkey_login": checked("passkey_login"),
@@ -115,10 +169,13 @@ def context(cfg: dict) -> dict:
     with_password = [u for u in people.list_all(get_db(), status="active") if u["source"] in password_methods]
     enrolled = mfa.enrolled_ids(get_db())
     ctx: dict = {"auth_methods": providers.methods(), "mfa_policies": list(MFA_POLICY_LABELS.items()),
+                 # Los ajustes de cada método (los de un proveedor de una familia, su elemento de la lista) y las
+                 # familias, con su pestaña de dar de alta (auth/<familia>_add.html)
+                 "auth_sections": {m.key: m.section(cfg) for m in providers.methods()},
+                 "auth_families": providers.families(),
                  "passkey_rp": webauthn.scope_from(cfg["network"].get("public_url", ""))[0],
                  "mfa_counts": {"total": len(with_password),
                                 "enrolled": sum(1 for r in with_password if r["id"] in enrolled)}}
-    for method in providers.methods():
-        if method.key in _CONTEXTS:
-            ctx.update(_CONTEXTS[method.key](cfg))
+    for fn in _CONTEXTS.values():      # los de cada método y familia registrados
+        ctx.update(fn(cfg))
     return ctx

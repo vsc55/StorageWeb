@@ -1,13 +1,20 @@
 # Microsoft Entra ID (SSO)
 
+Un Microsoft Entra ID es uno de los proveedores [OAuth2 / OpenID Connect](oidc.md): se da de alta en *Seguridad → Inicio
+de sesión → Añadir SSO* con la plantilla **Microsoft Entra ID** (su *Tenant ID* y, si ya la tienes, su
+aplicación) y tiene su pestaña con todo lo de aquí. Puede haber **varios a la vez**, uno por tenant. Su clave es
+`oidc-<uid>` (un UUID que recibe al darlo de alta y que no cambia aunque cambies su nombre): es el origen de sus cuentas
+y está en su dirección de vuelta. En esta página, *su tarjeta* es su pestaña y `<campo>` un campo de su elemento de
+`auth.oidc.providers`.
+
 
 ## Registro automático (recomendado)
 
-*Seguridad → Inicio de sesión → **Registrar en Entra ID*** crea la aplicación por ti:
+Al darlo de alta (*Añadir SSO → Microsoft Entra ID*, con **Regístrala por mí**), **Añadir y registrar en Entra ID** lo da de alta y crea su aplicación; con uno ya dado de alta sin aplicación, **Registrar en Entra ID** en su pestaña. En los dos casos:
 
 1. Elige el nombre y las opciones: App Roles `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None`, claim de grupos y si solo pueden entrar los usuarios asignados.
 2. Pulsa *Iniciar sesión con Microsoft y registrar*. Abre `microsoft.com/devicelogin` en cualquier dispositivo, escribe el código e inicia sesión con una cuenta que pueda registrar aplicaciones (Administrador de aplicaciones o Administrador global).
-3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, Redirect URI, permisos `openid profile email User.Read`), un secreto de los meses que digas en el asistente (24 de serie, lo que ofrece el portal; por la API pueden ser más, y menos si las directivas de tu tenant lo piden; se guardan en `auth.entraid.secret_months` para los secretos de después), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y mapea cada uno a su rol: `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos (sin pisar un mapeo que ya tuvieras para ellos). Asignando uno de ellos a una persona o a un grupo en *Aplicaciones empresariales → la aplicación → Usuarios y grupos*, decides su rol al entrar; si trae varios, gana el de más permisos (Administrador, luego un rol propio, luego Usuario y, solo si no trae otro, Sin permisos).
+3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, Redirect URI, permisos `openid profile email User.Read`), un secreto de los meses que digas en el asistente (24 de serie, lo que ofrece el portal; por la API pueden ser más, y menos si las directivas de tu tenant lo piden; se guardan en su `secret_months` para los secretos de después), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y mapea cada uno a su rol: `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos (sin pisar un mapeo que ya tuvieras para ellos). Asignando uno de ellos a una persona o a un grupo en *Aplicaciones empresariales → la aplicación → Usuarios y grupos*, decides su rol al entrar; si trae varios, gana el de más permisos (Administrador, luego un rol propio, luego Usuario y, solo si no trae otro, Sin permisos).
 4. Guarda el tenant, el cliente y el secreto en los ajustes y te lleva a la tarjeta de Entra ID (*Seguridad → Inicio de sesión*) con la conexión ya probada. Un secreto recién creado tarda un minuto en valer en Microsoft: mientras, la prueba sale como «activándose» y se repite sola. Cuando esté bien, marca **Activado** y guarda.
 
 Requisitos y detalles:
@@ -21,7 +28,7 @@ Si prefieres hacerlo a mano, sigue los pasos de abajo.
 
 ## Caducidad y renovación del secreto
 
-El registro automático y *Renovar secreto* guardan la fecha de caducidad del secreto (`auth.entraid.secret_expires`); no se escribe a mano: si registraste la aplicación a mano o pegaste otro secreto, *Reparar la aplicación* la lee de Entra ID (reconoce el secreto por sus tres primeros caracteres). Desde 30 días antes (`auth.entraid.secret_warn_days`), los administradores ven un aviso en todas las páginas.
+El registro automático y *Renovar secreto* guardan la fecha de caducidad del secreto (su `secret_expires`); no se escribe a mano: si registraste la aplicación a mano o pegaste otro secreto, *Reparar la aplicación* la lee de Entra ID (reconoce el secreto por sus tres primeros caracteres). Desde 30 días antes (su `secret_warn_days`), los administradores ven un aviso en todas las páginas.
 
 *Renovar secreto* inicia sesión con Microsoft (el mismo código de dispositivo, en un modal sobre la tarjeta, sin salir de la página) y crea un secreto nuevo en la aplicación existente, que se guarda solo. El anterior sigue funcionando hasta su caducidad; puedes borrarlo después en el portal.
 
@@ -61,7 +68,7 @@ Si alguien está en tantos grupos que no caben en el token, Microsoft no los man
 
 ### Cerrar sesión en Microsoft
 
-Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/entraid/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `entraid:frontchannel`.
+Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/oidc-<uid>/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `oidc-<uid>:frontchannel`.
 
 ### Email y cambios de UPN
 
@@ -70,11 +77,11 @@ Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra I
 
 ## Dirección de vuelta (Redirect URI)
 
-Es `/auth/entraid/callback` en la **dirección pública** (`network.public_url`, *Sistema → Red y HTTPS*) o, si no está configurada, en la dirección con la que entra el navegador (su host y puerto). **No se guarda ni se configura**: se calcula en cada petición, así que si cambias la dirección pública, la sigue. La tarjeta de Entra ID la muestra para copiarla. Entra ID solo acepta las que tenga registradas: el registro automático registra la actual y *Reparar la aplicación* añade la nueva si cambia. Sin dirección pública, cada nombre con el que se entre al servidor tendría que estar registrado; por eso el diagnóstico de red avisa.
+Es `/auth/oidc-<uid>/callback` (su clave) en la **dirección pública** (`network.public_url`, *Sistema → Red y HTTPS*) o, si no está configurada, en la dirección con la que entra el navegador (su host y puerto). **No se guarda ni se configura**: se calcula en cada petición, así que si cambias la dirección pública, la sigue. La tarjeta de Entra ID la muestra para copiarla. Entra ID solo acepta las que tenga registradas: el registro automático registra la actual y *Reparar la aplicación* añade la nueva si cambia. Sin dirección pública, cada nombre con el que se entre al servidor tendría que estar registrado; por eso el diagnóstico de red avisa.
 
 ## Implementaciones
 
-| `auth.entraid.provider` | Descripción |
+| `provider` | Descripción |
 |---|---|
 | `oauth2` (por defecto) | Authorization Code + PKCE, implementado con la librería estándar de Python. No hace descubrimiento por red: las URLs se calculan a partir del tenant. Solo contacta con Microsoft al canjear el código durante el login. Con `authorize_url`, `token_url` e `issuer` sirve para cualquier proveedor OpenID Connect o nube soberana. |
 | `msal` | Librería oficial de Microsoft. Descubre la autoridad por red en cada login. |
@@ -86,7 +93,7 @@ Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisio
 1. En **Entra admin center → Identity → Applications → App registrations → New registration**:
    - nombre: `StorageWeb`;
    - tipo de cuenta: *Solo este directorio organizativo*;
-   - Redirect URI: plataforma **Web**, `https://files.midominio.com/auth/entraid/callback`.
+   - Redirect URI: plataforma **Web**, `https://files.midominio.com/auth/oidc-<uid>/callback` (la que enseña su pestaña).
 2. En **Certificates & secrets → New client secret**, copia el *Value*. Anota también su fecha de caducidad.
 3. En **API permissions**, deja `Microsoft Graph → User.Read`, que viene por defecto.
 4. Elige cómo restringir el acceso o asignar roles:
@@ -96,15 +103,15 @@ Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisio
 
 ## 2. Configurar StorageWeb
 
-Lo más rápido es **Registrar en Entra ID** (arriba), que crea la aplicación y lo rellena todo. Si la aplicación ya existe, en la tarjeta de Entra ID (*Seguridad → Inicio de sesión*): copia la Redirect URI que muestra, escribe el tenant, el cliente y el secreto (pestaña *Estado*), el alta de usuarios y los mapeos de roles (*Usuarios y roles*), guarda, pulsa **Probar conexión** y, cuando esté bien, marca **Activado** (en la cabecera) y guarda.
+Lo más rápido es **Registrar en Entra ID** (arriba), que crea la aplicación y lo rellena todo. Si la aplicación ya existe, dala de alta con sus datos (*Añadir SSO → Microsoft Entra ID*) o, en su pestaña: copia la Redirect URI que muestra, escribe el tenant, el cliente y el secreto (pestaña *Estado*), el alta de usuarios y los mapeos de roles (*Usuarios y roles*), guarda, pulsa **Probar conexión** y, cuando esté bien, marca **Activado** (en la cabecera) y guarda.
 
 ![Seguridad → Inicio de sesión: Microsoft Entra ID, pestaña Estado: la aplicación, la última prueba, el secreto y sus botones](../../img/admin/inicio-sesion-entra.webp)
 
 !!! tip "Probar conexión"
-    El botón *Probar conexión* comprueba la configuración guardada sin que nadie inicie sesión: que el tenant existe (metadatos OIDC), que la aplicación existe y la Redirect URI está registrada (petición a `/authorize` con `prompt=none`) y que el secreto es válido y no ha caducado (token de aplicación con `client_credentials`). Después revisa **los permisos de la API, uno a uno**: cada permiso de aplicación que usa StorageWeb (`Group.Read.All` y `User.Read.All`), si está concedido con consentimiento de administrador y si funciona de verdad; si la aplicación tiene **permisos de más** que StorageWeb no usa, lo avisa (mínimo privilegio); y los **permisos de inicio de sesión** (`openid`, `profile`, `email` y los de `auth.entraid.scopes`, como `User.Read`), según lo que Microsoft concedió en el último inicio de sesión, que StorageWeb apunta cada vez que alguien entra. Si la aplicación la registró o reparó StorageWeb, ya sabe que les dio el consentimiento y salen en verde desde el principio; si no, hasta el primer inicio de sesión salen como pendientes de comprobar. Necesita salida a `login.microsoftonline.com`. Con endpoints propios solo comprueba los metadatos del `issuer`.
+    El botón *Probar conexión* comprueba la configuración guardada sin que nadie inicie sesión: que el tenant existe (metadatos OIDC), que la aplicación existe y la Redirect URI está registrada (petición a `/authorize` con `prompt=none`) y que el secreto es válido y no ha caducado (token de aplicación con `client_credentials`). Después revisa **los permisos de la API, uno a uno**: cada permiso de aplicación que usa StorageWeb (`Group.Read.All` y `User.Read.All`), si está concedido con consentimiento de administrador y si funciona de verdad; si la aplicación tiene **permisos de más** que StorageWeb no usa, lo avisa (mínimo privilegio); y los **permisos de inicio de sesión** (`openid`, `profile`, `email` y los de su `scopes`, como `User.Read`), según lo que Microsoft concedió en el último inicio de sesión, que StorageWeb apunta cada vez que alguien entra. Si la aplicación la registró o reparó StorageWeb, ya sabe que les dio el consentimiento y salen en verde desde el principio; si no, hasta el primer inicio de sesión salen como pendientes de comprobar. Necesita salida a `login.microsoftonline.com`. Con endpoints propios solo comprueba los metadatos del `issuer`.
 
 !!! tip "Reparar automáticamente"
-    Si la prueba encuentra algo que StorageWeb puede arreglar (la Redirect URI no está registrada, el secreto no es válido o ha caducado, o la aplicación no puede leer los nombres de los grupos), aparece **Reparar automáticamente** en la tarjeta de Entra ID. Aunque todo parezca bien, el botón **Reparar la aplicación** de la pestaña *Estado* hace lo mismo cuando quieras (por ejemplo, para confirmar el consentimiento de una aplicación que no registró StorageWeb). **Abrir en Entra ID** lleva directamente a la aplicación en el Centro de administración de Entra. Y **Desvincular la aplicación** deja de usarla: borra el tenant, el cliente y el secreto y desactiva el inicio de sesión con Entra ID (los grupos, roles y demás ajustes se quedan); la aplicación sigue en Entra ID, bórrala allí si ya no la necesitas. *Registrar en Entra ID* solo sale cuando no hay aplicación configurada. Inicias sesión con Microsoft con una cuenta que pueda gestionar aplicaciones (el mismo código de dispositivo que al registrar) y StorageWeb revisa la aplicación y arregla lo que falte, sin tocar lo que ya está bien:
+    Si la prueba encuentra algo que StorageWeb puede arreglar (la Redirect URI no está registrada, el secreto no es válido o ha caducado, o la aplicación no puede leer los nombres de los grupos), aparece **Reparar automáticamente** en la tarjeta de Entra ID. Aunque todo parezca bien, el botón **Reparar la aplicación** de la pestaña *Estado* hace lo mismo cuando quieras (por ejemplo, para confirmar el consentimiento de una aplicación que no registró StorageWeb). **Abrir en Entra ID** lleva directamente a la aplicación en el Centro de administración de Entra. *Registrar en Entra ID* solo sale cuando no hay aplicación configurada; para usar otra, cambia su Tenant ID, su Client ID y su secreto. Inicias sesión con Microsoft con una cuenta que pueda gestionar aplicaciones (el mismo código de dispositivo que al registrar) y StorageWeb revisa la aplicación y arregla lo que falte, sin tocar lo que ya está bien:
 
     - añade la Redirect URI de StorageWeb y pone la URL de cierre de sesión de canal frontal;
     - añade los App Roles de StorageWeb que falten (`StorageWeb.Admin`, `StorageWeb.User`, `StorageWeb.None`), sin tocar los que ya tiene, y sus mapeos a los roles de StorageWeb si no estaban;
@@ -115,10 +122,15 @@ Lo más rápido es **Registrar en Entra ID** (arriba), que crea la aplicación y
 
     Al terminar, un aviso resume lo reparado y lo que no se pudo (cada arreglo es independiente), y la prueba se repite sola. Lo que no se puede reparar (un tenant que no existe, una aplicación que no está en el tenant) sigue como error: para eso, *Registrar en Entra ID*. Queda en la auditoría como `entra_app_repaired`.
 
-También se puede configurar a mano en **Seguridad → Inicio de sesión**, o fijarlo en `config.json` o con variables `STORAGEWEB_AUTH__ENTRAID__…`. Lo que fijes así queda bloqueado en la web, y el registro y la renovación del secreto no lo pueden cambiar:
+También se puede fijar en `config.json` o en el entorno, [campo a campo](../../instalacion/configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml) por su `uid`, como un elemento de la lista de
+proveedores con `"preset": "entraid"` (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET=…`, con los guiones del
+`uid` escritos `_`; la ⓘ de cada campo da el nombre exacto). Lo fijado queda
+bloqueado en su pestaña, y el registro y la renovación del secreto no lo pueden cambiar (un secreto fijado se renueva
+donde se fija); lo demás se sigue editando en la web:
 
 ```json
-"entraid": {
+"oidc": {"providers": [{
+  "uid": "3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41", "label": "Entra ID", "preset": "entraid",
   "enabled": true,
   "provider": "oauth2",
   "tenant_id": "<Directory (tenant) ID>",
@@ -129,8 +141,12 @@ También se puede configurar a mano en **Seguridad → Inicio de sesión**, o fi
   "default_role": "user",
   "role_mappings": {"StorageWeb.Admin": "admin"},
   "sync_role_on_login": true
-}
+}]}
 ```
+
+Su clave será `oidc-3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41` (y su dirección de vuelta
+`/auth/oidc-3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41/callback`). Lo que no pongas, de serie: los
+permisos `User.Read`, los App Roles de StorageWeb en `role_mappings`, `oauth2`…
 
 ## 3. Alta de usuarios y roles
 
@@ -220,7 +236,7 @@ El nombre de usuario es el UPN (`juan@contoso.com`) y su carpeta personal es `ho
 
 ## Entrar directamente con Microsoft
 
-Con *Entrar directamente con Microsoft* (`auth.entraid.auto_login`), la página de inicio de sesión no se muestra: `/login` va directamente a Microsoft. En los equipos unidos a Entra ID (Intune), Edge y Chrome ya tienen la sesión de Windows, así que el usuario entra **sin escribir nada** (con el MFA y el acceso condicional de la organización).
+Con *Entrar directamente con Microsoft* (su `auto_login`), la página de inicio de sesión no se muestra: `/login` va directamente a Microsoft. En los equipos unidos a Entra ID (Intune), Edge y Chrome ya tienen la sesión de Windows, así que el usuario entra **sin escribir nada** (con el MFA y el acceso condicional de la organización).
 
 - `/login?manual=1` sigue mostrando la página: para los usuarios locales y para entrar si Microsoft falla.
 - Tras **salir**, o si el inicio de sesión con Microsoft falla, se vuelve a la página (`?manual=1`) en lugar de volver a entrar solo.
@@ -228,7 +244,7 @@ Con *Entrar directamente con Microsoft* (`auth.entraid.auto_login`), la página 
 
 ## Entrar desde VS Code con la cuenta de Windows
 
-Con *Entrar desde VS Code con la cuenta de Windows* (`auth.entraid.desktop_sign_in`, en la tarjeta de Entra ID), la
+Con *Entrar desde VS Code con la cuenta de Windows* (su `desktop_sign_in`, en su pestaña *VS Code*), la
 extensión de StorageWeb para VS Code entra **sin navegador** con la cuenta de Windows de los equipos unidos a Entra ID
 (Intune): VS Code pide a Windows (el agente de cuentas, WAM) un token de Microsoft para StorageWeb y StorageWeb lo
 canjea por un token de API, como el que crea *Iniciar sesión en el navegador*. La primera vez Windows enseña
@@ -254,7 +270,7 @@ la caducidad (`exp`, `nbf`, con 5 minutos de margen), el permiso `access_as_user
 token que no firmó Microsoft cuenta para el bloqueo de IPs (uno auténtico caducado o de otra organización, no). Si
 Microsoft no contesta (o no da claves), se responde 503, sin apuntarlo en la auditoría, y no se vuelve a preguntar
 hasta pasado un minuto. Queda en la auditoría como
-`app_authorized` (`entraid:desktop`) y `api_token_created` (`connect-desktop`); el token se llama «Visual Studio Code
+`app_authorized` (`oidc-<uid>:desktop`) y `api_token_created` (`connect-desktop`); el token se llama «Visual Studio Code
 (<equipo>)», dura **90 días** (volver a entrar no pregunta nada) y se ve y se revoca en *Mi perfil → Tokens de API*.
 
 Solo con la nube pública de Microsoft (sin `authorize_url`/`token_url`/`issuer` propios), con cuentas de trabajo (no
@@ -289,7 +305,7 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 
 | Mensaje o código | Causa |
 |---|---|
-| `AADSTS50011` | La Redirect URI no coincide con la registrada. StorageWeb la calcula siempre (`/auth/entraid/callback` en `network.public_url` o, sin ella, en la dirección con la que se entró): configura la dirección pública y pulsa *Reparar la aplicación*, que la añade a la aplicación. |
+| `AADSTS50011` | La Redirect URI no coincide con la registrada. StorageWeb la calcula siempre (`/auth/oidc-<uid>/callback` en `network.public_url` o, sin ella, en la dirección con la que se entró): configura la dirección pública y pulsa *Reparar la aplicación*, que la añade a la aplicación. |
 | `AADSTS7000215` / `invalid_client` | `client_secret` incorrecto o caducado. |
 | `AADSTS50105` | *Assignment required* activo y el usuario no tiene asignada la aplicación. |
 | «Tu cuenta no tiene permiso…» | El usuario no está en `allowed_groups`. |
@@ -297,4 +313,4 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 | «Tu cuenta no está dada de alta…» | `auto_provision` desactivado y el usuario no fue creado antes. |
 | `invalid_issuer` en el log | Tenant distinto, o `issuer` mal configurado con endpoints propios. |
 
-En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con detalle `entraid:<código>`.
+En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con detalle `oidc-<uid>:<código>`.

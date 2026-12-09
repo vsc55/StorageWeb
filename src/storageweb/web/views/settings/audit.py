@@ -9,7 +9,6 @@ from flask import jsonify, request, url_for
 
 from .... import changes, siem
 from ....core import audit, audit_page, maintenance, people
-from ....core.overview import sentence
 from ....i18n import _, _l
 from ... import live, search
 from ...context import get_db
@@ -34,13 +33,15 @@ def context(cfg: dict) -> dict:
     # Va por páginas: ordena el servidor (?sort=&order=, las cabeceras de la tabla: tables.js)
     sort = choice("sort", tuple(audit.SORTS), "ts")
     order = choice("order", ("asc", "desc"), "desc" if sort == "ts" else "asc")
-    total = audit.count(conn, **found["query"])
+    # Todas las entradas, una sola vez (el «de N» del registro y la retención); con filtros, además las que pasan
+    everything = audit.count(conn)
+    total = audit.count(conn, **found["query"]) if any(v for v in found["query"].values()) else everything
     page, pages = page_of(total, size)
     rows = audit.recent(conn, limit=size, offset=(page - 1) * size, sort=sort, descending=order == "desc",
                         **found["query"])
     # Cada fila, en una frase (quién, con su nombre de ahora, y qué), y su detalle en pares «clave=valor» si lo es
     who = people.of_rows(conn, rows, uid="user_uid")
-    items = [{"row": r, "sentence": sentence(r, who.get(r["username"], uid=r["user_uid"])),
+    items = [{"row": r, "sentence": audit_page.sentence(r, who.get(r["username"], uid=r["user_uid"])),
               "pairs": pairs_of(r["detail"])} for r in rows]
     period = remembered("speriod", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
     # El Resumen (cientos de ms con decenas de miles de entradas) solo cuando se pide: al abrir su pestaña la trae
@@ -55,12 +56,12 @@ def context(cfg: dict) -> dict:
         merged = {k: v for k, v in {**args, **changes}.items() if v}
         return url_for("settings.section", name="audit", **merged) + (f"#{anchor}" if anchor else "")
 
-    return {"log": {"rows": rows, "entries": items, "total": total, "all": audit.count(conn), "page": page, "pages": pages,
+    return {"log": {"rows": rows, "entries": items, "total": total, "all": everything, "page": page, "pages": pages,
                     "size": size, "sizes": sizes, "sort": sort, "order": order, **found},
             "export_options": export_options(found["args"]), "detail_names": detail_names(),
             "topics": {k: v[0] for k, v in audit_page.TOPICS.items()}, "topic_hints": audit_page.TOPIC_HINTS,
             "summary": audit_page.summary(conn, cfg, period) if wanted else None,
-            "retention": audit_page.retention(conn, cfg),
+            "retention": audit_page.retention(conn, cfg, total=everything),
             "last_purge": maintenance.state(conn).get("audit_purge"),
             "warnings_day": audit.count(conn, min_level="warning", since=audit_page.since_of("24h")),
             "forward_status": status, "forward_hint": hint_of(status.get("last_error") or "", status.get("last_error_kind") or ""),

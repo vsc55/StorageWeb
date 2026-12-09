@@ -7,7 +7,7 @@ import time
 
 from flask import current_app, url_for
 
-from .. import audit_levels, i18n, siem
+from .. import audit_levels, i18n, providers, siem
 from ..clock import now_iso, zone_of
 from ..core import ipban, maintenance, notify, quota
 from ..core.notify import delivery
@@ -21,7 +21,8 @@ NOTIFY_BUSY = 5              # con algo esperando a juntarse o a su reintento
 
 def apply_process_settings() -> None:
     """Lo que vive en el proceso y no en cada petición toma los ajustes efectivos (barato si no cambiaron): el
-    reenvío de la auditoría al SIEM y cada cuánto se reconcilia el uso de las cuotas. Va antes de todo lo que pueda auditar (bloqueos de IP, inicios de sesión)."""
+    reenvío de la auditoría al SIEM, cada cuánto se reconcilia el uso de las cuotas y las formas de entrar de las familias
+    (los proveedores OAuth2 / OIDC). Va antes de todo lo que pueda auditar (bloqueos de IP, inicios de sesión)."""
     from .context import settings
     try:
         siem.configure(settings()["audit"])
@@ -29,6 +30,7 @@ def apply_process_settings() -> None:
         notify.configure(settings())
         ipban.configure(settings())     # reincidentes, probar nombres y nombres trampa (core/ipban)
         quota.configure(quota.refresh_minutes(settings()), settings()["storage"]["quota_warn_percent"])
+        providers.sync(settings())      # los proveedores OAuth2 / OIDC dados de alta: una forma de entrar cada uno
         # Los saltos y los proxies de confianza (Red y HTTPS): valen sin reiniciar, desde la petición siguiente
         fix = current_app.extensions.get("storageweb.proxy_fix")
         if fix is not None:
@@ -65,6 +67,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     cfg = runtime_settings.current(conn)
                     if every is None:
                         state["every"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
+                    providers.sync(cfg)                         # sus proveedores (OIDC, SAML), como cada petición
                     siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
                     notify.configure(cfg)                       # y a las notificaciones
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb

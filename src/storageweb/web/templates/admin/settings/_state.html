@@ -6,13 +6,13 @@
 {# La última prueba en una línea (bien, con problemas, esperando a Microsoft o comprobada en parte), con «Ver detalles»
    (el modal de check_dialog, ``details_id``) y «Ocultar» (``hide_form``). Si tiene arreglo, «Reparar automáticamente»
    (``repair_form``, ``repair_text``); un secreto o un permiso que se está activando se vuelve a probar solo
-   (``recheck_id``: el script de la página lo busca) #}
-{% macro check_summary(results, ok, details_id, hide_form, repair_form='', repairable=None, repair_text='', recheck_id='') -%}
+   (``recheck_form``: el formulario de la prueba, que admin/device-flow.js vuelve a enviar a los pocos segundos) #}
+{% macro check_summary(results, ok, details_id, hide_form, repair_form='', repairable=None, repair_text='', recheck_form='') -%}
 {% set problems = results|selectattr('ok', 'sameas', false)|list|length %}
 <div class="state-check{% if ok %} is-ok{% elif ok is sameas false %} is-fail{% endif %}" role="status" data-check-result>
   <div class="state-check-head">
     <span class="state-check-verdict small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if ok else ('alert' if ok is sameas false else 'clock') }}"></use></svg>
-      <strong>{% if ok %}{{ _("Connection OK") }}{% elif ok is sameas false %}{{ ngettext("%(num)s problem in the connection test", "%(num)s problems in the connection test", problems) }}{% elif recheck_id %}{{ _("Connection test: waiting for Microsoft") }}{% else %}{{ _("Connection test: partly checked") }}{% endif %}</strong></span>
+      <strong>{% if ok %}{{ _("Connection OK") }}{% elif ok is sameas false %}{{ ngettext("%(num)s problem in the connection test", "%(num)s problems in the connection test", problems) }}{% elif recheck_form %}{{ _("Connection test: waiting for Microsoft") }}{% else %}{{ _("Connection test: partly checked") }}{% endif %}</strong></span>
     <span class="state-check-links small">
       <button class="link-btn" type="button" data-open-dialog="{{ details_id }}">{{ _("Show details") }}</button>
       <button class="link-btn" type="submit" form="{{ hide_form }}">{{ _("Hide") }}</button></span></div>
@@ -22,7 +22,7 @@
     <span class="muted small">{{ repair_text }}</span>
   </div>
   {% endif %}
-  {% if recheck_id %}<p class="muted small" id="{{ recheck_id }}" data-recheck="8">{{ _("Checking again in a few seconds…") }}</p>{% endif %}
+  {% if recheck_form %}<p class="muted small" data-recheck="8" data-recheck-form="{{ recheck_form }}">{{ _("Checking again in a few seconds…") }}</p>{% endif %}
 </div>
 {%- endmacro %}
 
@@ -48,10 +48,11 @@
 
 {# Cuánto le queda al secreto de cliente (``days``; ``expires``, la fecha; ``months``, lo que dura uno nuevo: la barra
    llena), en ámbar desde ``warn_days`` antes. ``cls``: clases de más (lo que enseña u oculta la página) #}
-{% macro secret_meter(days, expires, months, warn_days, cls='') -%}
+{#- ``label``: lo que mide (de serie, «Secreto»; un certificado SAML, «Certificado») #}
+{% macro secret_meter(days, expires, months, warn_days, cls='', label='') -%}
 {% set total = (months or 24) * 30 %}
 <div class="state-secret{% if cls %} {{ cls }}{% endif %}{% if days <= warn_days %} is-soon{% endif %}">
-  <div class="state-secret-row small"><span>{{ _("Secret") }}</span>
+  <div class="state-secret-row small"><span>{{ label or _("Secret") }}</span>
     <span>{% if days < 0 %}{{ _("expired on %(date)s", date=expires|date) }}{% else %}{{ ngettext("%(num)s day left", "%(num)s days left", days) }}{% endif %}</span></div>
   <div class="state-meter"><span data-percent="{{ [[(days * 100 / total)|round|int, 0]|max, 100]|min }}"></span></div>
   <div class="small muted">{{ _("Until %(date)s.", date=expires|date) }}</div>

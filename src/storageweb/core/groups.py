@@ -50,7 +50,8 @@ def group_sources() -> list[str]:
 
 
 def group_source_labels() -> dict[str, str]:
-    return {LOCAL: str(_l("Local")), **{m.key: str(m.label) for m in providers.methods() if m.external_groups}}
+    from .accounts import Labels  # noqa: PLC0415 (accounts importa groups)
+    return Labels({LOCAL: str(_l("Local")), **{m.key: str(m.label) for m in providers.methods() if m.external_groups}})
 ACCESS_LEVELS = ("none", "read", "write")
 ADMINS_GROUP = uids.GROUP_ADMINS         # el uid fijo del grupo de serie (uids.py)
 

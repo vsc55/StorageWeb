@@ -1,20 +1,8 @@
-// Sistema → Notificaciones: la comprobación de Microsoft 365 que se repite sola con un secreto recién creado y Telegram
-// (añadir a «Chats» uno de los encontrados). El código de dispositivo va en el modal común (admin/device-flow.js).
+// Sistema → Notificaciones: el modo cuenta del correo por Microsoft 365 y Telegram (añadir a «Chats» uno de los
+// encontrados). La prueba que se repite sola con un secreto recién creado
+// y el código de dispositivo, en el común: admin/device-flow.js.
 (function () {
   "use strict";
-  // Un secreto recién creado que Microsoft aún no acepta: se vuelve a comprobar solo, como en la tarjeta de Entra ID
-  // (también cuando el resultado llega sin recargar: admin/forms.js renueva esa parte y avisa con «sw:content»)
-  // Un componente: el aviso de «se vuelve a comprobar» llega con el resultado (también renovado sin recargar) y su
-  // espera se va con él (otro resultado, otra página)
-  window.SW.component("#m365-recheck", function (recheck, scope) {
-    var again = setTimeout(function () {
-      var form = document.getElementById("m365-check-form");
-      if (!form || !recheck.isConnected) return;
-      if (form.requestSubmit) form.requestSubmit(); else form.submit();
-    }, (parseInt(recheck.dataset.recheck, 10) || 8) * 1000);
-    scope.later(function () { clearTimeout(again); });
-  });
-
   // Modo cuenta, paso 1: la tarjeta elegida es un ajuste (se guarda con el formulario); el botón de la aplicación
   // propia ([data-choice-action]: registrarla) se activa con ella elegida. También al llegar sin recargar
   function choice(card) {

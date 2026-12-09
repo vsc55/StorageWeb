@@ -1,0 +1,155 @@
+"""Las listas de proveedores de las familias de métodos (``auth.oidc.providers``, ``auth.saml.providers``): se combinan
+**elemento a elemento por su ``uid`` y campo a campo**, no como un único valor.
+
+Cada proveedor lleva un ``uid`` (un UUID, como las ubicaciones: la web le da uno al azar al añadirlo; su clave es
+``oidc-<uid>`` o ``saml-<uid>``). Cada capa (los ajustes web, config.json, el entorno) da proveedores, completos o
+solo algunos campos, cada uno con su ``uid``; de menos a más, web < config.json < entorno: un campo de una capa
+sustituye al de las anteriores en el proveedor con ese ``uid`` (uno que no estaba, se añade al final). Así, en Docker::
+
+    STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__CLIENT_SECRET=…
+    (los guiones del uid, «_»: las variables no los admiten; un uid nunca lleva «_»)
+
+fija solo ese campo de ese proveedor; lo demás se sigue editando en la web. Lo fijado (``locks``) queda bloqueado
+campo a campo: ``auth.oidc.providers.<uid>.client_secret`` (``RuntimeSettings.lock_of``; un proveedor con algún
+campo fijado no se puede quitar desde la web) y no se guarda con los ajustes web (un secreto del entorno nunca acaba
+en la base de datos).
+
+La plantilla de los campos de cada lista (``auth_methods.item_fields``: sus valores de serie, para saber el tipo de
+una variable de entorno) la registra cada familia; así esta capa no depende de ``providers``."""
+from __future__ import annotations
+
+import copy
+
+from .auth_methods import configs, item_fields
+
+
+def lists() -> list[str]:
+    """Las rutas de las listas de proveedores (``auth.oidc.providers``…)."""
+    return [f"auth.{c.key}.{c.items}" for c in configs() if c.items]
+
+
+def template(path: str) -> dict:
+    """Los campos de un proveedor de la lista ``path`` con su valor de serie (su tipo)."""
+    return item_fields(path.split(".")[1])
+
+
+def item_id(item) -> str:
+    return str((item or {}).get("uid") or "").strip().lower() if isinstance(item, dict) else ""
+
+
+def _get(tree: dict | None, path: str):
+    node = tree
+    for key in path.split("."):
+        if not isinstance(node, dict):
+            return None
+        node = node.get(key)
+    return node
+
+
+def split(tree: dict | None) -> tuple[dict | None, dict[str, list]]:
+    """``tree`` sin las listas de proveedores (copia) y esas listas aparte: ``{ruta: [proveedores]}`` (solo las que
+    trae)."""
+    if not tree:
+        return tree, {}
+    out = copy.deepcopy(tree)
+    found: dict[str, list] = {}
+    for path in lists():
+        *parents, leaf = path.split(".")
+        node = out
+        for key in parents:
+            node = node.get(key) if isinstance(node, dict) else None
+        if isinstance(node, dict) and leaf in node:
+            value = node.pop(leaf)
+            found[path] = value if isinstance(value, list) else value
+    return out, found
+
+
+def combine(*layers: list | None) -> list:
+    """Los proveedores de varias capas (de menos a más), campo a campo por su ``uid``. Un elemento sin ``uid`` (o que no
+    es un objeto) pasa tal cual: lo rechaza la validación de su familia."""
+    out: list = []
+    index: dict[str, dict] = {}
+    for layer in layers:
+        if layer is None:
+            continue
+        if not isinstance(layer, list):          # la validación dirá que no es una lista
+            return layer
+        for item in layer:
+            key = item_id(item)
+            if not key:
+                out.append(copy.deepcopy(item))
+                continue
+            if key in index:
+                index[key].update(copy.deepcopy({k: v for k, v in item.items() if k != "uid"}))
+            else:
+                index[key] = copy.deepcopy(item)
+                out.append(index[key])
+    return out
+
+
+def locks(file_cfg: dict | None, env_cfg: dict | None) -> dict[str, str]:
+    """Los campos de proveedores fijados en config.json o el entorno: ``{"auth.oidc.providers.<uid>.<campo>": "file"
+    | "env"}`` (el entorno gana). El ``uid`` no cuenta: solo dice cuál es."""
+    found: dict[str, str] = {}
+    for origin, tree in (("file", file_cfg), ("env", env_cfg)):
+        for path in lists():
+            value = _get(tree, path)
+            if not isinstance(value, list):
+                if value is not None:
+                    found[path] = origin       # algo que no es una lista: la lista entera, fijada (y no valdrá)
+                continue
+            for item in value:
+                key = item_id(item)
+                if key:
+                    found.update({f"{path}.{key}.{field}": origin for field in item if field != "uid"})
+    return found
+
+
+def get(tree: dict | None, dotted: str):
+    """El valor de ``dotted`` en ``tree``, también dentro de un proveedor (``auth.oidc.providers.<uid>.<campo>``)."""
+    for path in lists():
+        if dotted.startswith(path + "."):
+            key, _sep, field = dotted[len(path) + 1:].partition(".")
+            item = next((i for i in _get(tree, path) or [] if item_id(i) == key), None)
+            return (item or {}).get(field) if field else item
+    return _get(tree, dotted)
+
+
+def strip_locked(tree: dict, locked: dict[str, str]) -> dict:
+    """``tree`` (lo que se guarda desde la web) sin los campos de proveedores fijados fuera: esos los pone su capa."""
+    out = copy.deepcopy(tree)
+    for path in lists():
+        value = _get(out, path)
+        if not isinstance(value, list):
+            continue
+        for item in value:
+            key = item_id(item)
+            for field in [f for f in list(item) if f != "uid"] if key else []:
+                if f"{path}.{key}.{field}" in locked:
+                    item.pop(field)
+    return out
+
+
+def env_items(environ: dict, prefix_of, convert) -> dict[str, list]:
+    """Los campos de proveedores de las variables de entorno ``<prefijo de la lista>__<UID>__<CAMPO>``: ``{ruta:
+    [proveedores con solo esos campos]}``. ``prefix_of(ruta)``: el nombre de la variable de la lista;
+    ``convert(valor de serie, nombre, texto, ruta del campo)``: el valor con su tipo."""
+    out: dict[str, list] = {}
+    for path in lists():
+        prefix = prefix_of(path) + "__"
+        fields = template(path)
+        items: dict[str, dict] = {}
+        for name, raw in environ.items():
+            upper = name.upper()
+            if not upper.startswith(prefix):
+                continue
+            ident, sep, field = upper[len(prefix):].partition("__")
+            if not (ident and sep and field) or "__" in field:
+                continue
+            key, field = ident.lower().replace("_", "-"), field.lower()
+            dotted = f"{path}.{key}.{field}"
+            value = convert(fields[field], upper, raw, dotted) if field in fields else raw
+            items.setdefault(key, {"uid": key})[field] = value
+        if items:
+            out[path] = list(items.values())
+    return out

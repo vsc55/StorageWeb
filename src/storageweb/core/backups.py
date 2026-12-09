@@ -1,0 +1,190 @@
+"""Las copias de seguridad de StorageWeb: dónde se guardan, la lista, hacer una (a mano, la automática, la de la CLI) y
+lo que sigue (apuntarla y enviarla fuera del servidor, ``core/offsite``), subir una, restaurar con el servicio en marcha,
+la tarea de la copia automática y sus avisos del *Resumen*. El archivo en sí (qué lleva, crearlo, comprobarlo,
+restaurarlo) es ``core/backup.py``."""
+from __future__ import annotations
+
+import logging
+import os
+import shutil
+import threading
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from pathlib import Path
+from sqlite3 import Connection
+
+from . import audit, backup, maintenance, offsite, sessions
+from ..clock import file_stamp, iso_from_ts, now_iso, utcnow
+from ..i18n import N_, _, _l, format_datetime, format_size
+from .alerts import alert, source
+
+
+_log = logging.getLogger(__name__)
+
+
+def backup_dir(cfg: dict) -> Path:
+    """Carpeta de las copias (la misma que usa ``storageweb backup`` por defecto)."""
+    return Path(cfg["data_dir"]) / "backups"
+
+
+def list_backups(cfg: dict) -> list[dict]:
+    result = []
+    for path in reversed(backup.list_backups(backup_dir(cfg))):
+        stat = path.stat()
+        result.append({"name": path.name, "size": stat.st_size,
+                       "created": iso_from_ts(stat.st_mtime)})
+    return result
+
+
+def backup_path(cfg: dict, name: str) -> Path | None:
+    """Ruta de una copia por su nombre (solo nombres de copias existentes: nada de rutas)."""
+    if os.sep in name or "/" in name or name.startswith("."):
+        return None
+    path = backup_dir(cfg) / name
+    return path if path in backup.list_backups(backup_dir(cfg)) else None
+
+
+def create_backup(cfg: dict, prune: bool = True) -> Path:
+    keep = cfg["maintenance"]["backup_keep"] if prune else None
+    return backup.create(cfg, backup_dir(cfg), keep=keep or None)
+
+
+def backup_made(conn: Connection, cfg: dict, path: Path, actor: str, detail: str, *, ip: str | None = None,
+                send: bool = True) -> str | None:
+    """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup``): apuntarla
+    (``backup_created``; ``detail`` dice cuál: auto, web, cli) y, salvo ``send=False``, enviarla fuera del servidor
+    si está configurado. ``cfg`` son los ajustes efectivos. Devuelve el error del envío o ``None``."""
+    audit.log(conn, "backup_created", path.name, username=actor, ip=ip, detail=detail)
+    return send_offsite(conn, cfg, path, actor) if send else None
+
+
+def send_offsite(conn: Connection, cfg: dict, path: Path, actor: str) -> str | None:
+    """Envía la copia ``path`` fuera del servidor, si está configurado (``maintenance.offsite_location``), y
+    apunta el resultado (el aviso del *Resumen* y la página de copias lo leen). Devuelve el error o ``None``.
+    ``cfg`` son los ajustes efectivos (necesita las ubicaciones)."""
+    if not offsite.enabled(cfg):
+        return None
+    where = offsite.where(cfg)
+    try:
+        removed = offsite.send(cfg, path)
+    except backup.BackupError as exc:
+        _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
+        maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": False, "name": path.name,
+                                                "error": str(exc)[:300]})
+        audit.log(conn, "backup_offsite_failed", path.name, username=actor, detail=f"{where}: {exc}"[:300])
+        return str(exc)
+    maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
+    audit.log(conn, "backup_offsite", path.name, username=actor,
+              detail=where + (f" (-{len(removed)})" if removed else ""))
+    return None
+
+
+# --------------------------------------------------------------------------- restaurar con el servicio en marcha
+
+_restoring = threading.Lock()
+RESTORING = threading.Event()   # mientras está puesto, la web responde 503 «en mantenimiento»
+SAFETY_PREFIX = "antes-de-restaurar"
+
+
+def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
+    """Guarda una copia subida desde la web (de este u otro servidor) junto a las demás, si es válida."""
+    backup.check_restorable(upload)
+    stamp = file_stamp()
+    name = Path(filename or "").name
+    if not backup.is_backup_name(name) or "/" in name or "\\" in name:
+        name = f"{backup.PREFIX}subida-{stamp}{backup.SUFFIX}"
+    target = backup_dir(cfg) / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while target.exists():
+        target = backup_dir(cfg) / name.replace(backup.SUFFIX, f"-{n}{backup.SUFFIX}")
+        n += 1
+    shutil.copyfile(upload, target)
+    os.chmod(target, 0o600)  # contiene hashes de contraseñas y secretos
+    return target
+
+
+def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str, *, actor: str,
+                   ip: str | None = None) -> dict:
+    """Restaura la copia ``name`` con el servicio en marcha:
+
+    1. pone el servicio en mantenimiento (:data:`RESTORING`: el resto de peticiones reciben 503);
+    2. hace antes una copia de lo actual (no se borra en la rotación; queda en la lista para volver atrás);
+    3. sustituye la base de datos (``backup.restore_online``) y aplica las migraciones;
+    4. cierra todas las sesiones (las de la copia no deben revivir) y anota la restauración en la auditoría.
+
+    ``conn_factory`` abre una conexión nueva (la de la petición puede quedar vieja). Devuelve el manifiesto
+    con ``safety`` (el nombre de la copia previa). :class:`backup.BackupError` si no se puede.
+    """
+    path = backup_path(cfg, name)
+    if path is None:
+        raise backup.BackupError(_("The backup %(name)s does not exist.", name=name))
+    backup.check_restorable(path)
+    if not _restoring.acquire(blocking=False):
+        raise backup.BackupError(_("Another restore is already in progress."))
+    RESTORING.set()
+    try:
+        named = backup.create(cfg, backup_dir(cfg), keep=None, label=SAFETY_PREFIX)
+        manifest = backup.restore_online(cfg, path)
+        conn = conn_factory()
+        try:
+            closed = sessions.delete_all(conn)  # las de la copia no deben revivir
+            audit.log(conn, "backup_restored", name, username=actor, ip=ip,
+                      detail=f"schema {manifest.get('schema_version')}->{manifest.get('restored_schema_version')}; "
+                             f"safety {named.name}; sessions {closed}")
+        finally:
+            conn.close()
+        manifest["safety"] = named.name
+        return manifest
+    finally:
+        RESTORING.clear()
+        _restoring.release()
+
+
+# --------------------------------------------------------------------------- la copia automática y sus avisos
+
+# De serie, nunca: dónde y cuántas se guardan es de *Copias de seguridad*; el timer de systemd puede hacerlas en su lugar
+@maintenance.task("backup", minutes=0, order=30, icon="save", group="records", details="backups",
+                  label=_l("Automatic backup"),
+                  hint=_l("Makes a backup (and sends it outside the server if set up)."))
+def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+    run.current = _("Making the backup")
+    try:
+        path = create_backup(cfg)
+    except Exception as exc:  # noqa: BLE001 (se registra y se reintenta en el siguiente intervalo)
+        _log.exception("Automatic backup failed")
+        audit.log(conn, "backup_failed", None, username=run.by, ip=run.ip, detail=str(exc)[:200])
+        run.error = str(exc)[:200] or type(exc).__name__
+        return
+    if offsite.enabled(cfg):
+        run.current = _("Sending it outside the server")
+    error = backup_made(conn, cfg, path, run.by, "web" if run.by_hand else "auto", ip=run.ip)
+    size = path.stat().st_size if path.exists() else 0
+    run.note(N_("Backup %(name)s made (%(size)s)."), name=path.name, size=format_size(size))
+    if error:
+        run.figure("offsite_failed", 1, N_("Not sent outside the server: %(error)s"), "bad", error=error[:200])
+
+
+@source("backups", order=30)
+def _stale_backups(ctx):
+    hours = maintenance.scheduled_hours(ctx.cfg, "backup")
+    if not hours:
+        return []
+    backups = list_backups(ctx.boot)
+    newest = backups[0]["created"] if backups else None
+    limit = utcnow() - timedelta(hours=hours * 2 + 1)
+    tried = ctx.maint_state.get("backup")  # sin copias y sin intento aún: recién instalado, no es un aviso
+    if (newest is None and tried) or (newest is not None and datetime.fromisoformat(newest) < limit):
+        return [alert("warn", "backup_stale", _("Automatic backups are not being made"),
+                      _("The newest backup is from %(date)s.", date=format_datetime(newest)) if newest
+                      else _("There is no backup yet."), "backups", _("See the backups"))]
+    return []
+
+
+@source("offsite_backup", order=31)
+def _offsite_failed(ctx):
+    last = ctx.maint_state.get("offsite")
+    if not offsite.enabled(ctx.cfg) or not isinstance(last, dict) or last.get("ok", True):
+        return []
+    return [alert("danger", "offsite_failed", _("The last backup could not be sent outside the server"),
+                  last.get("error") or "", "backups", _("See the backups"))]

@@ -62,4 +62,6 @@ a.chip-detected:hover, .folder-row:hover, .quick-action:hover { text-decoration:
 .combo-opt > .combo-avatar { grid-row: span 2; width: 28px; height: 28px; font-size: 11px; }
 .combo-opt.has-avatar .combo-sub { font-family: inherit; font-size: 12px; }
 .combo-opt mark { background: transparent; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
-
+/* Un campo con su botón Copiar (la macro copy_field de _forms.html; los enlaces de compartir) */
+.copy-row { display: flex; gap: 8px; margin: 8px 0; }
+.copy-row input { flex: 1 1 auto; min-width: 0; }   /* sin min-width, un input no encoge en una columna estrecha */

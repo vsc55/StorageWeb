@@ -4,17 +4,23 @@ from __future__ import annotations
 import pytest
 
 from storageweb.web.context import get_db, runtime, settings
-from tests.helpers import L, page_form, signed_in
+from tests.helpers import L, page_form, signed_in, stored_settings
+from tests.sso_helpers import ENTRA_ID, ENTRA_KEY, entra_auth, entra_cfg, entra_item
+
+
+ENTRA_ENV = "STORAGEWEB_AUTH__OIDC__PROVIDERS"
+ENTRA_VAR = f"{ENTRA_ENV}__{ENTRA_ID.upper().replace('-', '_')}"   # el del Entra ID: su uid, «-» → «_»
 
 
 @pytest.fixture
 def locked_app(monkeypatch, tmp_path):
-    """App con app_name y las carpetas fijados en config.json y el Client ID en una variable de entorno."""
+    """App con app_name y las carpetas fijados en config.json y la lista de proveedores OAuth2 / OIDC (un Entra ID) en
+    una variable de entorno."""
     import json
 
     from storageweb import create_app
 
-    monkeypatch.setenv("STORAGEWEB_AUTH__ENTRAID__CLIENT_ID", "id-del-entorno")
+    monkeypatch.setenv(ENTRA_ENV, json.dumps([entra_item(tenant_id="t1", client_id="id-del-entorno")]))
     path = tmp_path / "config.json"
     path.write_text(json.dumps({
         "data_dir": "data", "session": {"cookie_secure": False}, "server": {"behind_proxy": False},
@@ -37,14 +43,16 @@ def test_locked_fields_are_shown_disabled(locked_app):
     html = client.get("/admin/settings/general").get_data(as_text=True)
     assert '<input data-field="app_name" disabled type="text" name="app_name"' in html and "config.json</span>" in html
     html = client.get("/admin/settings/auth").get_data(as_text=True)
-    assert '<input data-field="auth.entraid.client_id" disabled type="text" name="entraid_client_id"' in html
-    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_ID" in html            # el título dice qué variable lo fija
-    assert '<input data-field="auth.entraid.tenant_id" type="text" name="entraid_tenant_id"' in html  # lo demás, editable
+    # Los campos del Entra ID que da el entorno (la lista en JSON: cuenta campo a campo), desactivados; los demás, no
+    assert f'<input disabled type="text" name="{ENTRA_KEY}_client_id" value="id-del-entorno"' in html
+    assert f'<input disabled type="text" name="{ENTRA_KEY}_tenant_id" value="t1"' in html
+    assert f'<input type="number" name="{ENTRA_KEY}_secret_warn_days"' in html
+    assert f"<code>{ENTRA_VAR}__TENANT_ID</code>" in html       # arriba, qué variable fija cada uno
     html = client.get("/admin/settings/system").get_data(as_text=True)
-    assert "<code>STORAGEWEB_AUTH__ENTRAID__CLIENT_ID</code>" in html
+    assert f"<code>{ENTRA_VAR}__CLIENT_ID</code>" in html
     assert "Carpetas compartidas</a>" not in html          # las carpetas no son ajustes: se bloquea cada una
     html = client.get("/admin/?view=pending").get_data(as_text=True)      # un aviso informativo: en Pendientes
-    assert "2 ajustes están bloqueados" in html
+    assert "5 ajustes están bloqueados" in html          # app_name y cuatro campos del Entra ID
 
 
 def test_saving_a_section_ignores_locked_fields(locked_app):
@@ -58,8 +66,9 @@ def test_saving_a_section_ignores_locked_fields(locked_app):
         assert settings()["app_name"] == "Del fichero" and settings()["branding"]["primary_color"] == "#112233"
         assert "app_name" not in runtime().overrides(get_db())
     with locked_app.app_context():
-        assert runtime().origins(get_db()) == {"app_name": "file", "auth.entraid.client_id": "env",
-                                               "branding.primary_color": "web"}
+        assert runtime().origins(get_db()) == {
+            "app_name": "file", "branding.primary_color": "web",
+            **{f"auth.oidc.providers.{ENTRA_ID}.{name}": "env" for name in ("label", "preset", "tenant_id", "client_id")}}
 
 
 def test_locked_field_cannot_be_reset(locked_app):
@@ -92,13 +101,15 @@ def test_shares_from_config_are_read_only_and_others_can_be_added(locked_app, tm
 
 
 def test_entra_flows_refuse_locked_fields(locked_app):
+    """Con su tenant y su cliente fijados fuera de la web, registrar no empieza (no podría guardar lo que obtenga);
+    renovar el secreto, que no está fijado, no lo impide eso."""
     client, token = _admin(locked_app)
-    html = client.post("/admin/settings/entra/rotate", data={"_csrf": token},
+    html = client.post("/admin/settings/entra/register", data={"_csrf": token, "provider": ENTRA_ID},
                        follow_redirects=True).get_data(as_text=True)
-    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_SECRET" not in html  # el secreto no está bloqueado…
-    html = client.post("/admin/settings/entra/register", data={"_csrf": token},
+    assert f"lo fija la variable de entorno {ENTRA_VAR}__" in html and 'id="device-flow"' not in html
+    html = client.post("/admin/settings/entra/rotate", data={"_csrf": token, "provider": ENTRA_ID},
                        follow_redirects=True).get_data(as_text=True)
-    assert "STORAGEWEB_AUTH__ENTRAID__CLIENT_ID" in html          # …pero el registro escribiría el Client ID
+    assert "lo fija la variable de entorno" not in html
 
 
 def test_profiles_share_a_database(write_config, tmp_path):
@@ -188,3 +199,29 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
             assert cfg["storage"]["home_template"].endswith("{username}")      # la del disco, intacta
     finally:
         backends.clear_clients()
+
+
+
+def test_settings_pages_save_them(make_app):
+    app = make_app({"auth": entra_auth(**entra_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
+    client, token = signed_in(app, "root", role="admin")
+    assert 'name="upload_stale_hours"' in client.get("/admin/settings/files").get_data(as_text=True)
+    assert 'name="search_seconds"' in client.get("/admin/settings/search").get_data(as_text=True)
+    client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden": "",
+                                               "upload_stale_hours": "48", "live_seconds": "5",
+                                               "live_scan_seconds": "30"})
+    client.post("/admin/settings/search", data={"_csrf": token, "search_engine": "live", "search_max_results": "500",
+                                                "search_seconds": "20", "search_max_folders": "50000",
+                                                "search_content": "on", "search_content_max_mb": "10",
+                                                "search_hashes": "on", "search_hash_min_mb": "1"})
+    client.post("/admin/settings/quotas", data={"_csrf": token, "home_quota_mb": "0", "quota_enforce": "on",
+                                                "quota_refresh_minutes": "60", "quota_warn_percent": "80"})
+    client.post("/admin/settings/clients", data={"_csrf": token, "api_tokens": "on", "api_token_max_days": "0",
+                                                 "api_token_unused_days": "0", "webdav": "on"})
+    stored = stored_settings(app)
+    assert stored["storage"]["upload_stale_hours"] == 48 and stored["storage"]["search_seconds"] == 20
+    assert stored["storage"]["search_max_results"] == 500 and stored["storage"]["quota_warn_percent"] == 80
+    assert stored["security"]["api_token_unused_days"] == 0
+    page = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert 'name="password_min_length"' not in page and f'name="{ENTRA_KEY}_secret_months"' in page
+    assert 'name="password_min_length"' in client.get("/admin/settings/passwords").get_data(as_text=True)

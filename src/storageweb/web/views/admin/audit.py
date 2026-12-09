@@ -10,7 +10,7 @@ from ... import downloads
 from ...forms import query_arg
 
 from .... import audit_levels
-from ....core import audit, audit_page, maintenance, people
+from ....core import audit, audit_page, people
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
 from ...guards import admin_required, audit_event
@@ -150,7 +150,7 @@ def audit_purge():
     days = settings()["maintenance"]["audit_retention_days"]
     if not days:
         return action_done("audit", "", _("Set the audit retention first."), False)
-    removed = maintenance.purge_audit(get_db(), days)
+    removed = audit.purge_older(get_db(), days)
     audit_event("audit_purged", None, str(removed))
     return action_done("audit", "", ngettext("%(num)s audit entry removed.", "%(num)s audit entries removed.", removed))
 

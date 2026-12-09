@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from storageweb.core import accounts, groups as gc, maintenance
+from storageweb.core import accounts, backups, groups as gc, maintenance
 from storageweb.core import uploads as uploads_core
 from storageweb.db.repositories import uploads as uploads_repo, users
 from storageweb.web import downloads
@@ -124,12 +124,12 @@ def test_banned_ip_and_maintenance(app, monkeypatch):
         m.setattr(ipban, "banned", lambda conn, ip: {"network": ip})
         resp = client.get("/login")
         assert resp.status_code == 403 and resp.headers[REASON] == "ip_banned"
-    maintenance.RESTORING.set()
+    backups.RESTORING.set()
     try:
         resp = _dav(client, api_token(app))
         assert resp.status_code == 503 and resp.headers[REASON] == "maintenance"
     finally:
-        maintenance.RESTORING.clear()
+        backups.RESTORING.clear()
 
 
 def test_the_page_javascript_learns_the_session_ended(app):

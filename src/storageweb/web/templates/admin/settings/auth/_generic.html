@@ -1,7 +1,7 @@
 {# Tarjeta de un método sin plantilla propia: interruptor y sus campos de primer nivel, a partir de su
    configuración (providers.AuthMethod.config). El formulario lo lee settings/auth_forms.generic_parser. #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, provider_head with context %}
-{% set sec = cfg.auth[m.key] %}
+{% set sec = auth_sections[m.key] %}
 <section class="provider-card{% if sec.enabled %} is-on{% endif %}{{ err_class('auth.' ~ m.key) }}" aria-labelledby="p-{{ m.key }}">
   {{ provider_head(m.key, m.label, m.icon, m.description) }}
   {{ field_error('auth.' ~ m.key) }}

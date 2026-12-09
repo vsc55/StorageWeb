@@ -10,6 +10,8 @@ from __future__ import annotations
 from ..db.repositories import settings as repo
 
 get = repo.get                # el valor de una clave (None si no hay)
+get_many = repo.get_many      # los de varias claves en una consulta: {clave: valor}
 put = repo.put                # guardarlo entero (``username``: quién, para el historial)
 revision = repo.revision      # cuántas veces cambió (para saber si lo que hay en memoria sigue valiendo)
 info = repo.info              # la fila: valor, revisión, cuándo y quién
+delete = repo.delete          # borrarla (True si estaba)

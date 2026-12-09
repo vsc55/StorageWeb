@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from flask import abort, g, request
 
 from .....audit_levels import RANK
-from .....core import ipban, maintenance, people
+from .....core import audit, ipban, maintenance, people
 from .....core import audit
 from .....core import sessions
 from .....core import tokens
@@ -157,6 +157,6 @@ def audit_purge():
     days = int(settings()["maintenance"]["audit_retention_days"] or 0)
     if not days:
         abort(400, description=_("Set the audit retention first."))
-    removed = maintenance.purge_audit(get_db(), days)
+    removed = audit.purge_older(get_db(), days)
     audit_event("audit_purged", None, str(removed))
     return {"removed": removed}

@@ -92,7 +92,7 @@ storageweb user-add <username> [--source SOURCE] [--role ROLE] [--password PASSW
 | Argumento | Descripción |
 |---|---|
 | `username` | Nombre de usuario (para Entra ID, el UPN: juan@contoso.com) |
-| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (por defecto, el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: `local`, `pam`, `entraid`. |
+| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (por defecto, el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-google…). |
 | `--role` `ROLE` | Rol del usuario: admin, user o la clave de un rol (de serie, el de las cuentas nuevas) |
 | `--password` `PASSWORD` | Contraseña (evítalo: queda en el historial; mejor que la pregunte) |
 | `--password-stdin` | Lee la contraseña de la entrada estándar |

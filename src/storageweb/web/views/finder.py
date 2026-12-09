@@ -498,15 +498,15 @@ def _here() -> str:
 
 
 def _facts_of(groups: list[finder_dups.Group]) -> dict:
-    """Quién subió cada copia, sus enlaces y descargas (``files.facts``, por carpeta: cuatro consultas cada una)."""
-    from ...core import files as files_core  # noqa: PLC0415
+    """Quién subió cada copia, sus enlaces y descargas (``browse_core.facts``, por carpeta: cuatro consultas cada una)."""
+    from ...core import browse as browse_core  # noqa: PLC0415
     by_root: dict[str, tuple[dict, list[str]]] = {}
     for group in groups:
         for c in group.copies:
             by_root.setdefault(c.root["name"], (c.root, []))[1].append(c.rel)
     out = {}
     for name, (root, rels) in by_root.items():
-        for rel, f in files_core.facts(get_db(), g.user, root, rels).items():
+        for rel, f in browse_core.facts(get_db(), g.user, root, rels).items():
             out[(name, rel)] = f
     return out
 

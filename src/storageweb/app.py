@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from flask import Flask
 
-from .core.security import LoginThrottle
+from .core.throttle import LoginThrottle
 from .db import init_db
 from .settings import ensure_secret_key, fields
 from .settings.runtime import open_runtime
@@ -58,10 +58,14 @@ def create_app(config_path: str | None = None) -> Flask:
     conn = connect(cfg["database"])
     try:
         app.config["SW_SERVER_ID"] = identity.server_id(conn, cfg)
+        effective = runtime.current(conn)
         fix = app.extensions.get("storageweb.proxy_fix")
         if fix is not None:           # los saltos y los proxies de confianza, con lo guardado desde la web
-            effective = runtime.current(conn)["network"]
-            fix.configure(effective["proxy_hops"], effective["trusted_proxies"])
+            fix.configure(effective["network"]["proxy_hops"], effective["network"]["trusted_proxies"])
+        # Los proveedores de las listas (OIDC, Entra ID, SAML), ya desde el arranque: lo que se haga sin una petición
+        # (las tareas programadas, la CLI dentro de la aplicación) los ve; cada petición los pone al día
+        from . import providers
+        providers.sync(effective)
     finally:
         conn.close()
 

@@ -119,3 +119,204 @@ def test_025_names_groups_by_uid(tmp_path, monkeypatch):
     assert actors == {"system": uids.ACTOR_SYSTEM, "cli": uids.ACTOR_CLI, "ana": None}
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     assert conn.execute("SELECT count(*) FROM user_groups").fetchone()[0] == 3   # las pertenencias van por el id
+
+
+def _folder_upto(tmp_path, last: int):
+    """Una carpeta con las migraciones de verdad hasta ``last`` (incluida)."""
+    folder = tmp_path / f"hasta-{last:03d}"
+    if not folder.exists():
+        folder.mkdir()
+        for f in sorted(connection.MIGRATIONS_DIR.glob("*.sql")):
+            if int(f.name[:3]) <= last:
+                (folder / f.name).write_bytes(f.read_bytes())
+    return folder
+
+
+def _migrate_upto(conn, tmp_path, monkeypatch, last: int) -> list[int]:
+    """Aplica las migraciones que le faltan a ``conn`` hasta ``last``, sin las de después."""
+    real = connection.MIGRATIONS_DIR
+    monkeypatch.setattr(connection, "MIGRATIONS_DIR", _folder_upto(tmp_path, last))
+    try:
+        return migrate(conn)
+    finally:
+        monkeypatch.setattr(connection, "MIGRATIONS_DIR", real)
+
+
+def _upto(tmp_path, monkeypatch, last: int):
+    conn = connect(str(tmp_path / f"db-{last}.db"))
+    _migrate_upto(conn, tmp_path, monkeypatch, last)
+    return conn
+
+
+def _sv(conn, path, value, profile="default", secret=0):
+    import json
+    conn.execute("INSERT INTO settings_values (profile, path, value, secret, updated_at) VALUES (?, ?, ?, ?, 'x')",
+                 (profile, path, json.dumps(value), secret))
+
+
+def test_036_entraid_becomes_a_provider(tmp_path, monkeypatch):
+    """La 036: los ajustes de auth.entraid pasan a ser un proveedor de la lista (id «entraid»), con su secreto cifrado
+    tal cual, y las cuentas, los grupos, el orden de la página de entrada y los permisos concedidos, a oidc-entraid."""
+    import json
+    conn = _upto(tmp_path, monkeypatch, 35)
+    _sv(conn, "auth.entraid.tenant_id", "t1")
+    _sv(conn, "auth.entraid.client_id", "c1")
+    _sv(conn, "auth.entraid.client_secret", "enc:v1:abc", secret=1)
+    _sv(conn, "auth.entraid.enabled", True)
+    _sv(conn, "auth.entraid.role_mappings", {"G1": "admin"})
+    _sv(conn, "security.login_order", ["entraid", "local"])
+    u = "INSERT INTO users (uid, username, source, external_id, created_at) VALUES (?, ?, ?, ?, 'x')"
+    conn.execute(u, ("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "ana", "entraid", "oid-ana"))
+    conn.execute("INSERT INTO groups (uid, label, source, external_id, created_at) VALUES "
+                 "('22222222-2222-4222-8222-222222222222', 'IT', 'entraid', 'g-it', 'x')")
+    conn.execute("INSERT INTO settings (key, value, revision, updated_at) VALUES "
+                 "('state:signin_scopes:entraid', '{}', 1, 'x')")
+    conn.commit()
+    assert _migrate_upto(conn, tmp_path, monkeypatch, 36) == [36]
+    row = conn.execute("SELECT value, secret FROM settings_values WHERE path = 'auth.oidc.providers'").fetchone()
+    items = json.loads(row["value"])
+    assert row["secret"] == 1 and items == [{"id": "entraid", "label": "Entra ID", "preset": "entraid", "tenant_id": "t1",
+                                             "client_id": "c1", "client_secret": "enc:v1:abc", "enabled": True,
+                                             "role_mappings": {"G1": "admin"}}]
+    assert not conn.execute("SELECT 1 FROM settings_values WHERE path LIKE 'auth.entraid%'").fetchone()
+    assert conn.execute("SELECT source FROM users").fetchone()[0] == "oidc-entraid"
+    assert conn.execute("SELECT source FROM groups WHERE label = 'IT'").fetchone()[0] == "oidc-entraid"
+    order = conn.execute("SELECT value FROM settings_values WHERE path = 'security.login_order'").fetchone()[0]
+    assert json.loads(order) == ["oidc-entraid", "local"]
+    assert conn.execute("SELECT key FROM settings WHERE key LIKE 'state:signin_scopes:%'").fetchone()[0] == \
+        "state:signin_scopes:oidc-entraid"
+
+    # Y la 037 le da después su uid: el proveedor, sus cuentas, sus grupos, el orden y el estado van con él
+    assert 37 in migrate(conn)
+    row = conn.execute("SELECT value, secret FROM settings_values WHERE path = 'auth.oidc.providers'").fetchone()
+    [item] = json.loads(row["value"])
+    key = f"oidc-{item['uid']}"
+    assert row["secret"] == 1 and "id" not in item and _is_uuid4(item["uid"])
+    assert {k: v for k, v in item.items() if k != "uid"} == {
+        "label": "Entra ID", "preset": "entraid", "tenant_id": "t1", "client_id": "c1",
+        "client_secret": "enc:v1:abc", "enabled": True, "role_mappings": {"G1": "admin"}}
+    assert conn.execute("SELECT source FROM users").fetchone()[0] == key
+    assert conn.execute("SELECT source FROM groups WHERE label = 'IT'").fetchone()[0] == key
+    order = conn.execute("SELECT value FROM settings_values WHERE path = 'security.login_order'").fetchone()[0]
+    assert json.loads(order) == [key, "local"]
+    assert conn.execute("SELECT key FROM settings WHERE key LIKE 'state:signin_scopes:%'").fetchone()[0] == \
+        f"state:signin_scopes:{key}"
+
+
+def test_036_uses_the_provider_of_the_same_tenant(tmp_path, monkeypatch):
+    """Si ya hay en la lista un Entra ID del mismo tenant (dado de alta para probarlo), las cuentas van a él y los
+    ajustes de antes se quitan (los suyos mandan); una cuenta que ya estaba en los dos se queda donde estaba."""
+    import json
+    conn = _upto(tmp_path, monkeypatch, 35)
+    _sv(conn, "auth.entraid.tenant_id", "T1")
+    _sv(conn, "auth.entraid.client_id", "viejo")
+    mine = [{"id": "google", "preset": "google", "issuer": "https://accounts.google.com"},
+            {"id": "contoso", "preset": "entraid", "tenant_id": "t1", "client_id": "nuevo"}]
+    _sv(conn, "auth.oidc.providers", mine)
+    u = "INSERT INTO users (uid, username, source, external_id, created_at) VALUES (?, ?, ?, ?, 'x')"
+    conn.execute(u, ("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "ana", "entraid", "oid-ana"))
+    conn.execute(u, ("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "beto", "entraid", "oid-beto"))
+    conn.execute(u, ("cccccccc-cccc-4ccc-8ccc-cccccccccccc", "beto2", "oidc-contoso", "oid-beto"))
+    conn.commit()
+    assert _migrate_upto(conn, tmp_path, monkeypatch, 36) == [36]
+    assert json.loads(conn.execute("SELECT value FROM settings_values WHERE path = 'auth.oidc.providers'")
+                      .fetchone()[0]) == mine
+    sources = {r["username"]: r["source"] for r in conn.execute("SELECT username, source FROM users")}
+    assert sources == {"ana": "oidc-contoso", "beto": "entraid", "beto2": "oidc-contoso"}
+
+
+def _is_uuid4(text) -> bool:
+    import uuid
+    try:
+        value = uuid.UUID(text)
+    except (TypeError, ValueError):
+        return False
+    return str(value) == text and value.version == 4 and value.variant == uuid.RFC_4122
+
+
+def _providers(conn, path, profile="default"):
+    import json
+    row = conn.execute("SELECT value FROM settings_values WHERE profile = ? AND path = ?", (profile, path)).fetchone()
+    return json.loads(row[0])
+
+
+def test_037_providers_get_a_uid(tmp_path, monkeypatch):
+    """La 037: cada proveedor guardado de las listas OIDC y SAML cambia su ``id`` por un ``uid`` (un UUID al azar, uno
+    distinto cada uno), en el mismo orden y con sus demás campos tal cual; las cuentas, los grupos, el orden de la
+    página de entrada y lo último que se supo de cada uno pasan de ``oidc-<id>``/``saml-<id>`` a su clave nueva. Lo
+    que no es de ninguno guardado (otro origen, un proveedor que ya tiene uid) no se toca."""
+    import json
+    conn = _upto(tmp_path, monkeypatch, 36)
+    ready = "0b7a3e8e-7c55-4d0c-9a51-2f0f5e9d1c11"
+    oidc = [{"id": "google", "label": "Google", "preset": "google", "issuer": "https://accounts.google.com",
+             "enabled": True},
+            {"id": "contoso", "label": "Contoso", "preset": "entraid", "tenant_id": "t1", "client_id": "c1",
+             "client_secret": "enc:v1:abc", "role_mappings": {"G1": "admin"}},
+            {"uid": ready, "label": "Ya tenía uid", "preset": "keycloak"}]
+    saml = [{"id": "adfs", "label": "ADFS", "idp_entity_id": "https://adfs.example.com/adfs/services/trust",
+             "sp_key": "enc:v1:key"}]
+    _sv(conn, "auth.oidc.providers", oidc, secret=1)
+    _sv(conn, "auth.saml.providers", saml, secret=1)
+    _sv(conn, "security.login_order", ["oidc-contoso", "local", "saml-adfs", "oidc-google", "oidc-otro"])
+    u = "INSERT INTO users (uid, username, source, external_id, created_at) VALUES (?, ?, ?, ?, 'x')"
+    conn.execute(u, ("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "ana", "oidc-contoso", "oid-ana"))
+    conn.execute(u, ("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "beto", "saml-adfs", "beto@adfs"))
+    conn.execute(u, ("cccccccc-cccc-4ccc-8ccc-cccccccccccc", "carla", "oidc-google", "g-carla"))
+    conn.execute(u, ("dddddddd-dddd-4ddd-8ddd-dddddddddddd", "dani", "local", None))
+    conn.execute(u, ("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "eva", "oidc-otro", "o-eva"))
+    g = "INSERT INTO groups (uid, label, source, external_id, created_at) VALUES (?, ?, ?, ?, 'x')"
+    conn.execute(g, ("22222222-2222-4222-8222-222222222222", "IT", "oidc-contoso", "g-it"))
+    conn.execute(g, ("33333333-3333-4333-8333-333333333333", "Ventas", "saml-adfs", "ventas"))
+    conn.execute(g, ("44444444-4444-4444-8444-444444444444", "RR. HH.", "local", None))
+    st = "INSERT INTO settings (key, value, revision, updated_at) VALUES (?, '{}', 1, 'x')"
+    for key in ("state:signin_scopes:oidc-contoso", "state:signin_attributes:oidc-contoso",
+                "state:signin_attributes:saml-adfs", "state:signin_attributes:oidc-otro"):
+        conn.execute(st, (key,))
+    conn.commit()
+    assert migrate(conn)[0] == 37
+
+    new_oidc = _providers(conn, "auth.oidc.providers")
+    new_saml = _providers(conn, "auth.saml.providers")
+    # El mismo orden y los mismos campos; un uid en vez del id (el que ya tenía uid, igual que estaba)
+    assert [{k: v for k, v in i.items() if k != "uid"} for i in new_oidc] == \
+        [{k: v for k, v in i.items() if k not in ("id", "uid")} for i in oidc]
+    assert [{k: v for k, v in i.items() if k != "uid"} for i in new_saml] == \
+        [{k: v for k, v in i.items() if k != "id"} for i in saml]
+    assert new_oidc[2] == oidc[2]
+    google, contoso, adfs = new_oidc[0]["uid"], new_oidc[1]["uid"], new_saml[0]["uid"]
+    assert all(_is_uuid4(x) for x in (google, contoso, adfs)) and len({google, contoso, adfs, ready}) == 4
+    assert conn.execute("SELECT secret FROM settings_values WHERE path = 'auth.oidc.providers'").fetchone()[0] == 1
+
+    sources = {r["username"]: r["source"] for r in conn.execute("SELECT username, source FROM users")}
+    assert sources == {"ana": f"oidc-{contoso}", "beto": f"saml-{adfs}", "carla": f"oidc-{google}", "dani": "local",
+                       "eva": "oidc-otro"}
+    groups = {r["label"]: r["source"] for r in conn.execute("SELECT label, source FROM groups WHERE builtin = 0")}
+    assert groups == {"IT": f"oidc-{contoso}", "Ventas": f"saml-{adfs}", "RR. HH.": "local"}
+    order = conn.execute("SELECT value FROM settings_values WHERE path = 'security.login_order'").fetchone()[0]
+    assert json.loads(order) == [f"oidc-{contoso}", "local", f"saml-{adfs}", f"oidc-{google}", "oidc-otro"]
+    keys = {r[0] for r in conn.execute("SELECT key FROM settings WHERE key LIKE 'state:signin_%'")}
+    assert keys == {f"state:signin_scopes:oidc-{contoso}", f"state:signin_attributes:oidc-{contoso}",
+                    f"state:signin_attributes:saml-{adfs}", "state:signin_attributes:oidc-otro"}
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_037_same_id_in_two_profiles_gets_the_same_uid(tmp_path, monkeypatch):
+    """Las cuentas no son de un perfil: un mismo id en dos perfiles recibe el mismo uid (si no, sus cuentas serían de
+    uno solo). Un OIDC y un SAML que se llamaban igual son dos proveedores: cada uno el suyo."""
+    conn = _upto(tmp_path, monkeypatch, 36)
+    _sv(conn, "auth.oidc.providers", [{"id": "contoso", "preset": "entraid", "tenant_id": "t1"}])
+    _sv(conn, "auth.oidc.providers", [{"id": "solo-aqui", "preset": "google"},
+                                      {"id": "contoso", "preset": "entraid", "tenant_id": "t1", "client_id": "pruebas"}],
+        profile="pruebas")
+    _sv(conn, "auth.saml.providers", [{"id": "contoso", "label": "Contoso SAML"}])
+    conn.execute("INSERT INTO users (uid, username, source, external_id, created_at) VALUES "
+                 "('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ana', 'oidc-contoso', 'oid-ana', 'x')")
+    conn.commit()
+    assert 37 in migrate(conn)
+    [default] = _providers(conn, "auth.oidc.providers")
+    alone, other = _providers(conn, "auth.oidc.providers", profile="pruebas")
+    [saml] = _providers(conn, "auth.saml.providers")
+    assert default["uid"] == other["uid"] and other["client_id"] == "pruebas"
+    assert len({default["uid"], alone["uid"], saml["uid"]}) == 3
+    assert not any("id" in i for i in (default, alone, other, saml))
+    assert conn.execute("SELECT source FROM users").fetchone()[0] == f"oidc-{default['uid']}"

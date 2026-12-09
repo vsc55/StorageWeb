@@ -1,0 +1,25 @@
+{# Formularios de los proveedores OAuth2 / OIDC fuera del formulario principal de la página: dar de alta uno (sus
+   campos están en la pestaña «Añadir SSO» con form="oidc-add-form"), quitar cada uno (con confirmación; el
+   servidor lo rechaza si tiene cuentas o grupos) y, de cada Entra ID, sus asistentes y pruebas (registrar, renovar,
+   reparar…: oidc_entraid_forms.html, como los del de siempre; también con la lista fijada en config.json: los que
+   guardan algo se niegan solos) #}
+{% if not (oidc_locked and saml_locked) %}
+{#- Multipart: con SAML, sus metadatos pueden ir en un fichero #}
+<form id="oidc-add-form" method="post" action="{{ url_for('settings.oidc_add') }}" enctype="multipart/form-data" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% for m in auth_methods if m.family == 'oidc' %}{% set s = auth_sections[m.key] %}
+{#- Diagnóstico: borrar lo que mandó en su última entrada (sin recargar: renueva solo esos datos) #}
+<form id="diag-clear-{{ m.key }}" method="post" action="{{ url_for('settings.signin_diagnostics_clear', method=m.key) }}" hidden class="js-confirm" data-quiet data-quiet-swap="#diag-data-{{ m.key }}"
+      data-confirm="{{ _('Delete what %(name)s sent in its last sign-in?', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% if m.template == 'oidc_entraid' %}{% with e = entra_items[m.key] %}{% include "admin/settings/auth/oidc_entraid_forms.html" %}{% endwith %}{% endif %}
+{% if not oidc_locked %}
+<form id="oidc-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.oidc_remove', pid=s.uid) }}" class="js-confirm" hidden
+      data-confirm="{{ _('Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed while it has accounts or groups.', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% endfor %}

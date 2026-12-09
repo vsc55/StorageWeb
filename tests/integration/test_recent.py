@@ -72,8 +72,8 @@ def test_what_is_noted_and_what_is_not(app, logged, home):
 def test_search_chunks_remove_and_clear(app, logged, home, monkeypatch):
     """Sin páginas: la página trae el primer trozo y «Mostrar más» la dirección del siguiente (?part=1&offset=N), que
     trae solo sus grupos y, si queda algo, el suyo; buscar, quitar uno y limpiar."""
-    from storageweb.web.views import files as files_view
-    monkeypatch.setattr(files_view, "RECENT_CHUNK", 5)
+    from storageweb.web.views import recent as recent_view
+    monkeypatch.setattr(recent_view, "RECENT_CHUNK", 5)
     client, token = logged
     home.mkdir(parents=True, exist_ok=True)
     (home / "Informes").mkdir()

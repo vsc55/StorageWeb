@@ -170,10 +170,10 @@ def test_the_explorer_shows_copies_history_and_fingerprint(setup):
     about = visible(client.get("/search/about?root=home&path=informes/Presupuesto final.pdf").get_data(as_text=True))
     assert "Renombrado" in about and "Presupuesto.pdf" in about
     # La columna «Copias» (cuando la persona la tiene visible)
-    from storageweb.core import files as files_core, people
+    from storageweb.core import browse as browse_core, people
     from storageweb.web.context import get_db, settings
     with app.test_request_context():
-        files_core.save_browse_layout(get_db(), people.get_by_username(get_db(), "ana"),
+        browse_core.save_browse_layout(get_db(), people.get_by_username(get_db(), "ana"),
                                       {"shown": ["name", "size", "copies"]}, settings())
     rows = client.get("/f/home/copias").get_data(as_text=True)
     assert "copias idénticas en tus carpetas" in rows

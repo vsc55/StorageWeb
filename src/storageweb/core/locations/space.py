@@ -13,7 +13,7 @@ import time
 from datetime import date
 from sqlite3 import Connection
 
-from ...clock import now_iso, utcnow, zone_of
+from ...clock import local_today, now_iso
 from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
 from .. import alerts, backends
@@ -118,7 +118,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, locations)
     state = maintenance.state(conn).get(STATE_KEY) or {}
     known = dict(state.get("locations") or {})
-    today = utcnow().astimezone(zone_of(cfg)).date().isoformat()
+    today = local_today(cfg).isoformat()
     for name, got in found.items():
         old = known.get(name) or {}
         new = dict(got)

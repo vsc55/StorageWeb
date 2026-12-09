@@ -1,13 +1,18 @@
 """Acceso por carpeta: read_only_users, entradas «quién entra» y avisos del Resumen."""
 from __future__ import annotations
 
+import copy
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from storageweb import providers
 from storageweb.core import alerts
 from storageweb.core import shares as sc
 from storageweb.core.storage import share_access
+from storageweb.providers.oidc import method as oidc
+from storageweb.settings.defaults import DEFAULTS
+from tests.sso_helpers import ENTRA_KEY, entra_item
 
 
 def _share(**kw):
@@ -61,8 +66,25 @@ def test_replace_and_remove():
     assert shares[0]["name"] == "a"  # no se modifica la lista original
 
 
+def _entra(**extra) -> dict:
+    """Los ajustes del Entra ID de las pruebas (un proveedor de la lista OAuth2 / OIDC), validados."""
+    section = {"providers": [entra_item(**extra)]}
+    oidc._validate(section, {})
+    return section["providers"][0]
+
+
+@pytest.fixture(autouse=True)
+def entra_method():
+    """El aviso del secreto que caduca lo da el método del Entra ID de la lista: registrado mientras dura la prueba."""
+    providers.sync({"auth": {"oidc": {"providers": [_entra()]}}})
+    yield
+    providers.sync({"auth": {"oidc": {"providers": []}}})
+
+
 def _cfg(tmp_path, **entra):
-    return {"auth": {"entraid": {"client_id": "", "secret_expires": "", **entra}},
+    auth = copy.deepcopy(DEFAULTS["auth"])
+    auth["oidc"] = {"providers": [_entra(**{"client_id": "", "secret_expires": "", **entra})]}
+    return {"auth": auth,
             "storage": {"create_shares": False, "shares": [_share(name="sw", label="Software", path=str(tmp_path / "no"))]},
             "maintenance": {}}
 
@@ -70,7 +92,7 @@ def _cfg(tmp_path, **entra):
 def test_alerts(tmp_path):
     soon = (datetime.now(timezone.utc) + timedelta(days=5, hours=1)).isoformat(timespec="seconds")
     found = alerts.collect(_cfg(tmp_path, client_id="app", secret_expires=soon), {"data_dir": str(tmp_path)}, {})
-    assert [a["key"] for a in found] == ["secret_expiring", "share_missing"]
+    assert [a["key"] for a in found] == [f"secret_expiring:{ENTRA_KEY}", "share_missing"]   # uno por Entra ID
     assert found[0]["level"] == "danger" and found[0]["page"] == "auth" and "5" in found[0]["title"]
     assert found[1]["page"] == "folders" and found[1]["anchor"] == "share-sw"
     (tmp_path / "no").mkdir()

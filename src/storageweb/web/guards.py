@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from flask import Response, abort, g, jsonify, redirect, request, session, url_for
 
 from .. import changes, providers
-from ..core import accounts, ipban, maintenance, mfa, recent, storage, tokens
+from ..core import accounts, backups, ipban, mfa, recent, storage, tokens
 from ..core.permissions import effective_for_root, is_admin, permissions_for, without_admin
 from ..core import audit
 from ..core import sessions
@@ -127,6 +127,8 @@ def check_csrf():
         return  # sin cookies no hay CSRF posible: las credenciales van en la cabecera
     if request.endpoint in CONNECT_ENDPOINTS:
         return  # canje de un código de /connect: no usa la sesión, el secreto es el verifier (PKCE)
+    if request.endpoint in SSO_POST_ENDPOINTS:
+        return  # la vuelta de un proveedor SAML (POST de otro sitio): firmada, y tiene que responder a su petición
     if not csrf_ok(request.headers.get("X-CSRF-Token") or request.form.get("_csrf")):
         if g.get("session_ended"):
             # La página se abrió con una sesión que ya no existe (la cerró un admin, se desactivó la cuenta, caducó):
@@ -179,6 +181,8 @@ TOKEN_BLUEPRINTS = ("api_v1", "api_v1_admin", "files", "uploads", "health", DAV_
 # Canjes de las aplicaciones (sin cookies, no hay CSRF posible): el código del navegador con su verifier
 # (/connect/token) y el token de Microsoft de la cuenta de Windows (/connect/desktop)
 CONNECT_ENDPOINTS = frozenset({"connect.token", "connect.desktop"})
+# La vuelta de un proveedor que responde con un POST (SAML, HTTP-POST): sin el token CSRF (``AuthMethod.post_callback``)
+SSO_POST_ENDPOINTS = frozenset({"auth.sso_callback"})
 METRICS_ENDPOINT = "metrics.metrics_page"
 
 
@@ -464,10 +468,10 @@ FRAMED_BY_PROVIDER = {"auth.sso_frontchannel_logout"}
 
 
 def maintenance_gate():
-    """Mientras se restaura una copia (``maintenance.RESTORING``), el resto de peticiones esperan fuera: 503. Menos
+    """Mientras se restaura una copia (``backups.RESTORING``), el resto de peticiones esperan fuera: 503. Menos
     ``/healthz``, que dice «restaurando» con un 200: con un 503, Docker daría el contenedor por no sano y un
     orquestador (Kubernetes, Swarm, autoheal) podría reiniciarlo a mitad de la restauración."""
-    if not maintenance.RESTORING.is_set() or request.endpoint in ("static", "health.healthz"):
+    if not backups.RESTORING.is_set() or request.endpoint in ("static", "health.healthz"):
         return None
     message = _("A backup is being restored. Try again in a moment.")
     g.deny_reason = "maintenance"

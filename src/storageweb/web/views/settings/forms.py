@@ -6,8 +6,8 @@ import json
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import siem
-from ....core import branding, links, maintenance, offsite, passwords, server_folders, thumbnails, trash
-from ....core import files as files_core
+from ....core import backups, branding, links, maintenance, offsite, passwords, server_folders, thumbnails, trash
+from ....core import browse as browse_core
 from ....providers import local
 from ....core.backup import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
@@ -249,7 +249,7 @@ def _browse_widths() -> dict:
     día cambia); lo que no vale, lo dice el loader."""
     from .browse import parse_widths  # noqa: PLC0415 (importa este paquete)
     return {k: v for k, v in parse_widths(request.form.get("browse_widths", "")).items()
-            if v != files_core.builtin_width(k)}
+            if v != browse_core.builtin_width(k)}
 
 
 
@@ -452,6 +452,8 @@ def _context(section: str, cfg: dict) -> dict:
         "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
         "description": SECTION_DESCRIPTIONS.get(section, ""), "origins": origins,
         "is_locked": lambda path: bool(runtime().lock_of(path)), "is_secret": fields.is_secret,
+        # «file»/«env» si está fijado (también un campo de un proveedor de una lista: auth.oidc.providers.<uid>.<campo>)
+        "lock_source": lambda path: runtime().lock_of(path),
         "default_text": lambda path: fields.display(path, get_path(runtime().defaults(), path)),
         "form_default": lambda path: fields.form_value(path, get_path(runtime().defaults(), path)),
         "profile": runtime().profile,
@@ -532,7 +534,7 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         from .security_status import security_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(security_context(cfg))
     if section == "vulnerabilities":
-        from .security_status import vulnerabilities_context  # noqa: PLC0415
+        from .vulnerabilities import vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
     if section == "search":
         from .search import context as search_context  # noqa: PLC0415 (importa este paquete)
@@ -557,8 +559,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         ctx.update(audit_context(cfg))
     if section == "backups":
         boot = boot_config()
-        ctx.update(backups=maintenance.list_backups(boot),
-                   backup_folder=str(maintenance.backup_dir(boot)), maint_state=maintenance_state(),
+        ctx.update(backups=backups.list_backups(boot),
+                   backup_folder=str(backups.backup_dir(boot)), maint_state=maintenance_state(),
                    offsite_where=offsite.where(settings()) if offsite.enabled(settings()) else "")
         if offsite.enabled(settings()) and request.args.get("remote") == "1":
             # Solo si se pide: listar la ubicación es una conexión (no cada vez que se abre la página)

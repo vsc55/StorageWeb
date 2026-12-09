@@ -108,8 +108,9 @@ def import_account(conn: Connection, cfg: dict, key: str, external_id: str) -> t
 
 def _can_sync(cfg: dict) -> bool:
     """Si algún método de inicio de sesión puede revisar ahora sus cuentas (activado y con acceso a su directorio)."""
-    auth = cfg.get("auth", {})
-    return any(m.can_sync(auth[m.key]) for m in providers.methods() if m.key in auth)
+    if not cfg.get("auth"):
+        return False
+    return any(m.can_sync(m.section(cfg)) for m in providers.methods())
 
 
 def _disable_by_directory(conn: Connection, user, key: str, why: str) -> None:
@@ -135,8 +136,10 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
     """
     summary = {}
     for m in providers.methods():
-        section = cfg.get("auth", {}).get(m.key)
-        if section is None or (only and m.key != only) or not m.can_sync(section):
+        if not cfg.get("auth") or (only and m.key != only):
+            continue
+        section = m.section(cfg)        # (el de un proveedor de la lista, su elemento: Entra ID)
+        if not m.can_sync(section):
             continue
         done = {"checked": 0, "disabled": 0, "enabled": 0, "updated": 0, "unknown": 0, "groups": 0}
         candidates = people_core.directory_candidates(conn, m.key)

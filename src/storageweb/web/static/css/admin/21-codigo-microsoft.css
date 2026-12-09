@@ -1,5 +1,17 @@
 /* El inicio de sesión con Microsoft (código de dispositivo) en su modal. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Sus piezas: los pasos, el código, cómo va y el atajo (admin/settings/_device_flow.html, admin/device-flow.js) */
+.device-steps { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+.device-code { font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+               letter-spacing: 3px; text-align: center; max-width: 260px; }
+.device-code-row { max-width: 380px; }
+.register-status { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft);
+                   color: var(--primary-ink); font-size: 13px; }
+.register-status.is-error { background: var(--err-bg); color: var(--danger); }
+.register-summary { padding: 10px 12px; border-radius: 10px; background: var(--bg-soft); }
+.register-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+                     padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--primary-soft); }
+.register-shortcut p { margin: 2px 0 0; }
 /* El inicio de sesión con Microsoft (código de dispositivo) en su modal: admin/settings/_device_flow.html */
 .device-modal .device-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 6px; }
 .device-modal-head { display: flex; align-items: center; gap: 12px; }

@@ -1,0 +1,57 @@
+{# Quién entra y con qué rol, la misma en las pestañas de los proveedores de una lista (OIDC, Entra ID —con OIDC o
+   SAML— y SAML): los grupos permitidos y el mapeo grupo → rol, dos campos del formulario (.gp-raw: sin JavaScript se
+   ven tal cual) que admin/group-picker.js enseña juntos en una tabla (data-group-roles, con su configuración
+   ``config`` en el JSON group-picker-config-<clave>), y el rol de quien no está en ninguna fila con rol. «Recalcular
+   el rol» va detrás, con el sí/no de cada pestaña (sus marcas). PAM tiene la suya: sus campos son ajustes.
+   ``k``: la clave del proveedor; ``s``: sus ajustes; ``base``: su ruta (los errores); ``off``: « disabled» si la
+   lista está fijada; ``entra``: con App Roles (sus textos); ``names``: el nombre de los grupos que se sepan
+   ({Object ID en minúsculas: nombre}). Importar «with context» #}
+{% from "admin/settings/_macros.html" import err_class, field_error with context %}
+{% from "admin/settings/auth/_item_marks.html" import item_off, item_badge, item_info with context %}
+
+{% macro group_roles(k, s, base, off, config, entra=false, names={}) -%}
+{%- set what = _('Group or App Role') if entra else _('Group') %}
+{#- Cada uno de sus campos, bloqueado si se fija fuera de la web (settings/items.py) #}
+{%- set off_allowed = off or item_off(base ~ '.allowed_groups') %}{% set off_map = off or item_off(base ~ '.role_mappings') %}
+{%- set off_role = off or item_off(base ~ '.default_role') %}
+<div class="group-roles" data-group-roles="group-picker-config-{{ k }}">
+<div class="gp-fields">
+<div class="field-stack{{ err_class(base ~ '.allowed_groups') }}">
+  {#- El ancla de «Cambiar en Usuarios y roles» (Quién entra): abre esta pestaña #}
+  <span class="field-anchor" id="f-{{ k }}-allowed_groups"></span>
+  <label><span class="label-row">{{ _("Allowed groups / App Roles") if entra else _("Groups that can sign in") }}<span class="mod-actions">{{ item_badge(base ~ '.allowed_groups') }}{{ item_info(base ~ '.allowed_groups') }}</span></span>
+    <input{{ off_allowed }} type="text" name="{{ k }}_allowed_groups" value="{{ s.allowed_groups | join(', ') }}" class="gp-raw" data-group-allowed placeholder="{{ _('empty = any user of the tenant') if entra else _('Empty = any account of the provider.') }}"></label>
+  {% if s.allowed_groups and names %}<small class="muted gp-raw">{% for g in s.allowed_groups %}{{ names.get(g|lower) or g }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}
+  {{ field_error(base ~ '.allowed_groups') }}
+</div>
+<div class="mapping{{ err_class(base ~ '.role_mappings') }}">
+  <span class="label-row">{{ _("Group / App Role → role mapping") if entra else _("Group → role") }}<span class="mod-actions">{{ item_badge(base ~ '.role_mappings') }}{{ item_info(base ~ '.role_mappings') }}</span></span>
+  <table class="mapping-table gp-raw" id="mapping-table-{{ k }}" data-gp-map>
+    <tbody>
+      {% for g, v in s.role_mappings.items() %}
+      <tr><td><input{{ off_map }} type="text" name="{{ k }}_mapping_group" value="{{ g }}" class="mono" autocomplete="off" aria-label="{{ what }}">{% if names.get(g|lower) %}<small class="muted">{{ names.get(g|lower) }}</small>{% endif %}</td>
+          <td><select{{ off_map }} name="{{ k }}_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}" {% if v == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}</select></td>
+          <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <template id="mapping-row-template-{{ k }}">
+    <tr><td><input{{ off_map }} type="text" name="{{ k }}_mapping_group" class="mono" autocomplete="off" aria-label="{{ what }}"></td>
+        <td><select{{ off_map }} name="{{ k }}_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>
+        <td><button type="button" class="btn btn-small btn-ghost js-remove-row" aria-label="{{ _('Remove mapping') }}">×</button></td></tr>
+  </template>
+  {% if entra %}<small class="muted gp-raw">{{ _("A group's Object ID or an App Role of the application. Empty allowed groups = any user of the tenant.") }}</small>{% endif %}
+  <button type="button" class="btn btn-small btn-ghost gp-raw" data-add-row="mapping-table-{{ k }}" data-row-template="mapping-row-template-{{ k }}"{{ off_map }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add mapping") }}</button>
+  {{ field_error(base ~ '.role_mappings') }}
+</div>
+</div>
+{% if config %}<script type="application/json" id="group-picker-config-{{ k }}">{{ config | tojson }}</script>{% endif %}
+</div>
+<label class="default-role{{ err_class(base ~ '.default_role') }}"><span class="label-row">{{ _("Role of whoever is in no row with a role") }}<span class="mod-actions">{{ item_badge(base ~ '.default_role') }}{{ item_info(base ~ '.default_role') }}</span></span>
+  <select{{ off_role }} name="{{ k }}_default_role">
+    <option value="" {% if not s.default_role %}selected{% endif %}>{{ _("StorageWeb's general one (%(role)s)", role=role_label(default_role())) }}</option>
+    {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if s.default_role == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
+  </select>
+  <small class="muted">{{ _("For new accounts and, with «Recalculate the role on every sign-in», on every sign-in. The general one is changed in") }}
+    <a href="{{ url_for('roles.index') }}">{{ _("Access → Roles") }}</a>.</small>{{ field_error(base ~ '.default_role') }}</label>
+{%- endmacro %}

@@ -1,7 +1,6 @@
 """Uso de las cuotas (core/quota.py): se cuenta lo que escribe StorageWeb, se reconcilia en segundo plano con lo que
 cambien otros (storage.quota_refresh_minutes), «medido hace X», y ubicaciones que no cuentan para la cuota."""
 from __future__ import annotations
-from tests.helpers import L
 
 import json
 import time
@@ -10,9 +9,11 @@ import pytest
 
 from storageweb.core import backends, quota, storage
 from storageweb.core.backends.local import LocalBackend
-from storageweb.settings import ConfigError, load_config
 from storageweb.i18n import set_locale
+from storageweb.settings import load_config
 from tests.fakes import FakeS3
+from tests.helpers import L
+
 
 S3 = {"uid": L("bucket"), "label": "bucket", "type": "s3", "bucket": "bucket", "prefix": "", "access_key": "AK", "secret_key": "S",
       "quota_exempt": True}
@@ -127,3 +128,16 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
     figures = {f["key"]: f["value"] for f in run.figures}
     assert figures["measured"] == 2 and figures["pending"] == 0 and figures["over"] == 1
     assert quota.peek({"where": f":{shared}"}) is not None                  # medida y guardada para la web
+
+
+
+def test_quota_warning_threshold(monkeypatch):
+    monkeypatch.setattr(quota, "usage", lambda root, **kw: (80 * quota.MB, True))
+    root = {"quota_mb": 100, "where": "x"}
+    try:
+        quota.configure(60, 90)
+        assert quota.status(root)["level"] == "ok"
+        quota.configure(60, 75)
+        assert quota.status(root)["level"] == "warn"
+    finally:
+        quota.configure(60, quota.WARN_PERCENT)

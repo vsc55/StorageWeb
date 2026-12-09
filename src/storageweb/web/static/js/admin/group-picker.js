@@ -4,7 +4,9 @@
 // (input[data-group-allowed]), la tabla del mapeo ([data-gp-map], filas con «…mapping_group» y «…mapping_role») y su
 // «Añadir» ([data-add-row], admin/forms.js). Su configuración (<script type="application/json" id=…>): ``search``
 // (groups.directory_search del método), ``plain`` (grupos por nombre, sin App Roles ni Object IDs: PAM), ``known``
-// (lo que se sabe de los grupos ya puestos: name, kind y, si se sabe, count = cuántas cuentas) y ``text`` (los textos
+// (lo que se sabe de los grupos ya puestos: name, kind y, si se sabe, count = cuántas cuentas), ``details``
+// (groups.directory_details: los nombres de los Object IDs ya puestos, pedidos después de pintar la página, que nunca
+// espera al directorio; también los de [data-group-ref] de la página, como «Quién entra») y ``text`` (los textos
 // propios del método; sin ellos, los de Entra ID).
 //
 // Los ajustes siguen siendo dos y sus campos siguen en el formulario (ocultos con .gp-raw): el texto de los grupos
@@ -24,6 +26,9 @@
 // fuera de él (document, window) se va con él.
 (function () {
   "use strict";
+  // Los ids de lo que se crea (el menú, «Quién puede entrar»): uno para todas las tablas de la página (la de cada
+  // proveedor: OIDC, Entra ID, SAML); por tabla se repetían
+  var menuSeq = 0;
   window.SW.component("[data-group-roles]", function (box, scope) {
   var config = document.getElementById(box.getAttribute("data-group-roles") || "group-picker-config");
   if (!config) return;
@@ -38,9 +43,16 @@
   var KINDS = { security: t("Security group"), m365: t("Microsoft 365"), group: t("Group") };
   var known = {};                       // id en minúsculas → {name, kind}
   Object.keys(cfg.known || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known[k]; });
-  var roles = (cfg.suggest || []).map(function (v) { return { value: v, name: v, description: "" }; });
+  // Los App Roles que se ofrecen siempre: su valor o, si se sabe ya (SAML de Entra ID: los de StorageWeb, sin poder
+  // leer la aplicación), {value, description}
+  var roles = (cfg.suggest || []).map(function (v) {
+    return typeof v === "string" ? { value: v, name: v, description: "" }
+      : { value: v.value, name: v.name || v.value, description: v.description || "" };
+  });
   var searches = {};                    // texto → promesa con {groups, readable}
-  var menuSeq = 0;                     // ids de lo que se crea aquí
+  // Los nombres de los grupos ya puestos aún no han llegado (``details``): hasta entonces, un Object ID sin nombre es
+  // eso, no «no está en el directorio»
+  var detailsDone = !cfg.details;
 
   function low(s) { return String(s || "").trim().toLowerCase(); }
 
@@ -85,7 +97,7 @@
       return { title: v, sub: role && role.description ? role.description : role && role.name !== role.value ? role.name : "",
                kind: "role", type: t("App Role") };
     }
-    if (cfg.directory) return { title: v, sub: t("Not in the directory (deleted?)"), kind: "unknown", type: t("Unknown") };
+    if (cfg.directory && detailsDone) return { title: v, sub: t("Not in the directory (deleted?)"), kind: "unknown", type: t("Unknown") };
     return { title: v, sub: "", kind: "id", type: t("Object ID") };
   }
 
@@ -324,7 +336,7 @@
   foot.appendChild(adder);
   foot.after(note);
   box.classList.add("is-joined");
-  if (plain) box.classList.add("is-plain");            // por nombre: sin la columna Tipo (css/admin/12-entra.css)
+  if (plain) box.classList.add("is-plain");            // por nombre: sin la columna Tipo (css/admin/12-grupos-y-roles.css)
   // Los títulos de los dos campos sobran (los dicen «Quién puede entrar» y las columnas), pero no lo que llevan: el
   // ancla del buscador (#f-…), «modificado» o el candado de config.json, y su Restablecer (forms.js busca la etiqueta
   // justo antes del botón: van juntos, en su orden). Los de los grupos permitidos, junto a «Quién puede entrar»; los
@@ -458,6 +470,32 @@
   mode = allowedList().length ? "only" : "any";
   render();
   rolesLoaded.then(render);             // las descripciones de los App Roles
+
+  // Los nombres de los grupos ya puestos (Object IDs), después de pintar: en la tabla y en los [data-group-ref] de la
+  // página. Si no se pueden leer, se quedan como Object IDs (nunca «¿borrado?»: no se sabe)
+  function showNames() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-group-ref]"), function (node) {
+      var info = known[low(node.getAttribute("data-group-ref"))];
+      if (info && info.name) { node.textContent = info.name; node.title = node.getAttribute("data-group-ref"); }
+    });
+  }
+  if (cfg.details) {
+    var ids = model().map(function (r) { return r.key; }).filter(function (k) { return GUID.test(k) && !known[low(k)]; });
+    var refs = document.querySelectorAll("[data-group-ref]");
+    Array.prototype.forEach.call(refs, function (node) {
+      var id = node.getAttribute("data-group-ref");
+      if (GUID.test(id) && ids.map(low).indexOf(low(id)) < 0) ids.push(id);
+    });
+    if (!ids.length) detailsDone = true;
+    else window.SW.getJSON(cfg.details, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids })
+    }).then(function (data) {
+      Object.keys(data.known || {}).forEach(function (k) { known[low(k)] = data.known[k]; });
+      detailsDone = true;
+      showNames();
+      render();
+    }).catch(function () { /* sin poder leerlos: quedan los Object IDs */ });
+  }
 
   // Lo que cambia los campos desde fuera de la tabla (Descartar, Restablecer, un borrador): se vuelve a pintar
   function later() {

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from ..clock import iso_ago, utcnow, zone_of
+from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import csv_text, fold
@@ -418,7 +418,6 @@ FIGURES = (("upload", _l("Uploads")), ("download", _l("Downloads")), ("delete", 
 def week(conn: Connection, cfg: dict, user_uid: str) -> tuple[dict[str, int], list[dict]]:
     """Los últimos 7 días (en la zona horaria de StorageWeb, hoy incluido): cuántas de cada acción y las barras del
     gráfico (``label``, ``count``, ``percent`` sobre el día con más)."""
-    from .overview import local_days, tz_offset  # noqa: PLC0415
     which = mine("all", cfg)
     labels = local_days(cfg, 7)
     first = datetime.fromisoformat(f"{labels[0]}T00:00:00").replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc)

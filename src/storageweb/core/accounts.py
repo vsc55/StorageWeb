@@ -9,20 +9,21 @@ Todas las funciones reciben la conexión SQLite como primer argumento.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import re
 from collections.abc import Callable
 from sqlite3 import Connection
 
 from .. import providers
-from ..db.connection import now_iso, write_lock
+from ..db.connection import write_lock
 from . import audit
 from . import mfa
 from . import sessions
 from . import people
-from . import state
+from . import signin_state
 from ..i18n import _
-from ..providers import AuthDenied, AuthMethod, Identity
+from ..providers import AuthDenied, AuthMethod, Identity, SSOError
 from ..providers.local import burn_time, hash_password
 from ..settings import server_paths
 from ..settings.defaults import ROLES
@@ -62,8 +63,16 @@ def sources() -> list[str]:
     return [m.key for m in providers.methods()]
 
 
+class Labels(dict):
+    """Nombres por clave que, para una clave que ya no está (un proveedor OAuth2 / OIDC quitado de config.json con
+    cuentas suyas), dan la propia clave en vez de nada."""
+
+    def __missing__(self, key):
+        return key
+
+
 def source_labels() -> dict[str, str]:
-    return {m.key: str(m.label) for m in providers.methods()}
+    return Labels({m.key: str(m.label) for m in providers.methods()})
 
 
 def stores_password(source: str) -> bool:
@@ -86,9 +95,10 @@ def default_source() -> str:
 @source("auth", order=10)
 def _auth_alerts(ctx):
     """Avisos de cada método (p. ej. el secreto de Entra ID que caduca, aunque esté desactivado)."""
-    auth = ctx.cfg.get("auth", {})
+    auth = ctx.cfg.get("auth") or {}
+    # Los de una carpeta, si su apartado está; los de una familia (Entra ID de la lista), con su elemento
     return [alert(n.level, n.key, n.title, n.detail, "auth", n.action, n.anchor)
-            for m in providers.methods() if m.key in auth for n in m.notices(auth[m.key])]
+            for m in providers.methods() if m.family or m.key in auth for n in m.notices(m.section(ctx.cfg))]
 
 
 # --------------------------------------------------------------------------- login con contraseña
@@ -116,19 +126,39 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
     if identity is None:
         return None
     if user is None:
-        check_folder(conn, username, code="conflict")
-        user = people.get_by_id(conn, people.create(conn, username=username, source=used.key,
-                                                  role=password_role(cfg, used, identity, None)[0],
-                                                  home_path=identity.home))
+        # El nombre de la cuenta es el que da el método (un directorio: el de la persona, aunque se escribiera su UPN)
+        name = identity.username or username
+        existing = people.get_by_username(conn, name) if name != username else None
+        if existing is not None and existing["source"] == used.key and (
+                not existing["external_id"] or existing["external_id"] == identity.external_id):
+            user = existing
+        elif existing is not None:
+            raise AccountError(_("An account with that name already exists. Contact the administrator."), "conflict")
+        else:
+            check_folder(conn, name, code="conflict")
+            user = people.get_by_id(conn, people.create(conn, username=name, source=used.key,
+                                                      external_id=identity.external_id,
+                                                      role=password_role(cfg, used, identity, None)[0],
+                                                      home_path=identity.home, display_name=identity.display_name,
+                                                      email=identity.email))
     if not user["enabled"]:
         # La contraseña es buena: quien la escribe es esa persona, así que se le dice por qué no entra
         raise AccountError(_("Your account is disabled."), "disabled")
     role = password_role(cfg, used, identity, user)[0]
     if role != user["role"]:
         audit.log(conn, "role_changed", username=user["username"], detail=f"{user['role']}->{role} ({used.key})")
-    people.touch_login(conn, user["id"], **({"role": role} if role != user["role"] else {}))
+    fields = {"role": role} if role != user["role"] else {}
+    if identity.external_id and not user["external_id"]:
+        fields["external_id"] = identity.external_id         # una cuenta hecha a mano: se une a su persona
+    if used.profile_from_provider:                           # su nombre y su correo los pone el directorio
+        if identity.display_name and identity.display_name != user["display_name"]:
+            fields["display_name"] = identity.display_name
+        if identity.email and identity.email != user["email"]:
+            fields["email"] = identity.email
+    people.touch_login(conn, user["id"], **fields)
     if used.external_groups:
         group_core.sync_external(conn, user["id"], used.key, identity.groups)
+    signin_state.remember_seen(conn, cfg, used.key, user["username"], identity)
     return people.get_by_id(conn, user["id"])
 
 
@@ -169,7 +199,7 @@ def try_password(conn: Connection, cfg: dict, username: str, password: str, meth
     user = people.get_by_username(conn, username)
     out = {"username": username, "exists": user is not None, "ok": False, "reason": "", "method": "", "label": "",
            "steps": [], "creates": False, "role": None, "role_from": "", "role_group": "", "groups": [],
-           "two_step": None,
+           "two_step": None, "group_rows": [], "seen": None, "uses": {},
            "off": False, "other": ""}
 
     def step(m: AuthMethod, result: str) -> None:
@@ -223,8 +253,17 @@ def try_password(conn: Connection, cfg: dict, username: str, password: str, meth
     if not found.ok:
         out["reason"] = found.reason
         return out
+    # Lo que mandó (un directorio: sus atributos) y para qué se usa cada cosa: su pestaña en el resultado
+    if found.identity.seen is not None:
+        out["seen"] = found.identity.seen
+        out["uses"] = used.seen_uses(used.section(cfg), found.identity.seen)
+    # La cuenta es la del nombre que da el método (un directorio: el de la persona, aunque se escribiera su UPN)
+    if user is None and found.identity.username and found.identity.username != username:
+        user = people.get_by_username(conn, found.identity.username)
+        out["exists"] = user is not None
     owner = user if user is not None and user["source"] == used.key else None
     out["role"], out["role_from"], out["role_group"] = password_role(cfg, used, found.identity, owner)
+    out["group_rows"] = _group_rows(conn, used.key, used.section(cfg), out["groups"])
     if user is None:
         out["creates"] = used.provisions
     else:
@@ -272,27 +311,6 @@ def resolve_role(section: dict, groups: list[str] | set[str], current_role: str 
     return current_role
 
 
-def signin_key(method: str) -> str:
-    """Dónde se guardan los permisos concedidos en el último inicio de sesión de un método SSO."""
-    return f"state:signin_scopes:{method}"
-
-
-def last_signin_scopes(conn: Connection, method: str) -> dict | None:
-    """``{"at": iso, "scopes": [...], "source": "signin" | "consent"}`` de lo último que se sabe de los permisos de
-    inicio de sesión de ese método, o None. ``consent``: los dio StorageWeb al registrar o reparar la aplicación;
-    el siguiente inicio de sesión real lo sustituye por lo que concedió de verdad el proveedor."""
-    return state.get(conn, signin_key(method))
-
-
-def record_signin_scopes(conn: Connection, method: str, scopes: list[str], source: str = "signin",
-                         claims: list[str] | None = None) -> None:
-    """``claims``: los opcionales que traía el token (``sid``), para que la comprobación diga si faltan."""
-    doc = {"at": now_iso(), "scopes": sorted(scopes), "source": source}
-    if claims is not None:
-        doc["claims"] = sorted(claims)
-    state.put(conn, signin_key(method), doc)
-
-
 Renamed = Callable[[str, str], None]  # (nombre anterior, nombre nuevo): lo que fuera de core depende del nombre
 
 
@@ -333,7 +351,7 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
     (el token de Microsoft que trae una aplicación de escritorio). Opciones comunes de los métodos SSO (en ``auth.<método>``): ``auto_provision``,
     ``default_role``, ``role_mappings`` y ``sync_role_on_login``.
     """
-    section = cfg["auth"][key]
+    section = providers.get(key).section(cfg)
     username = identity.username
     groups = identity.groups or []
     user = people.get_by_external(conn, key, identity.external_id)
@@ -382,7 +400,9 @@ def login_sso(conn: Connection, cfg: dict, key: str, identity: Identity, ip: str
         audit.log(conn, "role_changed", username=username, ip=ip, detail=f"{user['role']}->{role} ({key})")
     people.touch_login(conn, user["id"], **fields)
     if identity.granted_scopes is not None:
-        record_signin_scopes(conn, key, identity.granted_scopes, claims=["sid"] if identity.session_id else [])
+        signin_state.record_signin_scopes(conn, key, identity.granted_scopes, claims=["sid"] if identity.session_id else [])
+    # Lo que mandó (su pestaña Diagnóstico), solo si su proveedor lo guarda: apagado de serie, nada de nadie
+    signin_state.remember_seen(conn, cfg, key, username, identity)
     if identity.groups is not None:
         group_core.sync_external(conn, user["id"], key, groups)
         refresh_group_details(conn, cfg, key, groups)
@@ -409,19 +429,130 @@ def refresh_group_details(conn: Connection, cfg: dict, key: str, refs) -> list[s
 
 def login_detail(method: str, identity: Identity) -> str:
     """El detalle de ``login`` de una entrada por SSO: el método y, si el proveedor dice si pidió la verificación en
-    dos pasos, ``+mfa`` o ``+no-mfa`` (``entraid+mfa``). Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
+    dos pasos, ``+mfa`` o ``+no-mfa`` (``oidc-contoso+mfa``). Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
     return method + {True: "+mfa", False: "+no-mfa"}.get(identity.two_step, "")
 
 
 def complete_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict, ip: str | None = None,
                  on_rename: Renamed | None = None) -> tuple:
-    """Valida la vuelta del proveedor y entraid: (usuario, identidad). :class:`AccountError` si no puede entrar."""
+    """Valida la vuelta del proveedor y entra: (usuario, identidad). :class:`AccountError` si no puede entrar."""
     m = providers.get(key)
     try:
         identity = m.complete(m.section(cfg), flow, args)
     except AuthDenied as exc:
         raise AccountError(exc.message, exc.code) from exc
     return login_sso(conn, cfg, key, identity, ip=ip, on_rename=on_rename), identity
+
+
+def try_sso(conn: Connection, cfg: dict, key: str, flow: dict, args: dict) -> dict:
+    """*Probar SSO* (Seguridad → Inicio de sesión): la vuelta de una entrada de prueba con el proveedor ``key``
+    (empezada por un administrador; también apagado, para probarlo antes de encenderlo), comprobada como al entrar
+    (:meth:`AuthMethod.complete`) y lo que haría :func:`login_sso` con esa persona, **sin efectos**: no crea ni
+    vincula ni renombra la cuenta, no toca sus grupos ni su rol, no guarda lo que mandó, no abre sesión.
+
+    Devuelve ``ok`` (entraría), ``reason`` si no (``error`` —``message``: el código del fallo: la firma, el emisor…—,
+    el de :class:`AuthDenied` —``message``: su texto—, ``conflict``, ``not_provisioned``, ``disabled``),
+    ``method``/``label``, ``off`` (está apagado: hoy no entraría), lo que mandó (``username``, ``display_name``,
+    ``email``, ``external_id``, ``groups`` —``groups_unknown``: no se pudieron leer, se quedan los de la cuenta—,
+    ``two_step`` —si el proveedor pidió la verificación en dos pasos: True/False/None—, ``seen``) y lo que haría:
+    ``exists``, ``creates``, ``linked`` (una cuenta dada de alta a mano que se vincularía), ``renamed`` (su nombre de
+    antes, si el proveedor trae otro), ``reenables`` (la desactivó el directorio: entrar la reactiva), ``other`` (con
+    ``conflict``: de qué forma es la cuenta con ese nombre), ``role``, ``role_from`` y ``role_group`` (como
+    :func:`password_role`), ``uses`` (para qué se usa cada cosa de ``seen``: :meth:`AuthMethod.seen_uses`),
+    ``group_rows`` (:func:`_group_rows`) y ``changes`` (:func:`_changes`)."""
+    m = providers.get(key)
+    out = {"ok": False, "reason": "", "message": "", "method": key, "label": str(m.label) if m else key,
+           "off": bool(m) and not m.enabled(cfg), "username": "", "display_name": "", "email": "", "external_id": "",
+           "groups": [], "groups_unknown": False, "two_step": None, "seen": None, "exists": False, "creates": False,
+           "linked": False, "renamed": "", "reenables": False, "other": "", "role": None, "role_from": "",
+           "role_group": "", "uses": {}, "group_rows": [], "changes": []}
+    if m is None or not m.sso:
+        out.update(reason="error", message="not_sso")
+        return out
+    section = m.section(cfg)
+    try:
+        identity = m.complete(section, flow, args)
+    except AuthDenied as exc:
+        out.update(reason=exc.code, message=exc.message)
+        return out
+    except SSOError as exc:
+        out.update(reason="error", message=exc.code)
+        return out
+    out.update(username=identity.username, display_name=identity.display_name or "", email=identity.email or "",
+               external_id=identity.external_id or "", groups=list(identity.groups or []),
+               groups_unknown=identity.groups is None, two_step=identity.two_step, seen=identity.seen)
+    out["uses"] = m.seen_uses(section, identity.seen or {})
+    out["group_rows"] = _group_rows(conn, key, section, out["groups"])     # también si no entraría
+    user = people.get_by_external(conn, key, identity.external_id)
+    if user is None:
+        existing = people.get_by_username(conn, identity.username)
+        if existing is not None and existing["source"] == key and not existing["external_id"]                 and identity.links_by_name:
+            user, out["linked"] = existing, True
+        elif existing is not None:
+            other = providers.get(existing["source"])
+            out.update(reason="conflict", exists=True, other=str(other.label) if other else existing["source"])
+            return out
+        elif not section.get("auto_provision", True):
+            out["reason"] = "not_provisioned"
+            return out
+        else:
+            try:
+                check_folder(conn, identity.username, code="conflict")
+            except AccountError as exc:
+                out.update(reason="conflict", message=exc.message)
+                return out
+            out["creates"] = True
+    if user is not None:
+        out["exists"] = True
+        if not user["enabled"]:
+            if user["disabled_reason"] != people.DIRECTORY:
+                out["reason"] = "disabled"
+                return out
+            out["reenables"] = True
+        if identity.username != user["username"]:
+            out["renamed"] = user["username"]
+        if identity.groups is None:                 # no se pudieron leer: se quedan los de la cuenta
+            out["groups"] = sorted(group_core.split(user["external_groups"]))
+    probe = dataclasses.replace(identity, groups=out["groups"])
+    out["role"], out["role_from"], out["role_group"] = password_role(cfg, m, probe, user)
+    out["group_rows"] = _group_rows(conn, key, section, out["groups"])
+    out["changes"] = _changes(key, out, identity, user)
+    out["ok"] = True
+    return out
+
+
+def _group_rows(conn: Connection, key: str, section: dict, groups: list[str]) -> list[dict]:
+    """Los grupos que trajo el proveedor, para *Probar SSO*: ``{ref, label}`` (su nombre si está dado de alta en
+    StorageWeb, si no vacío), ``role`` (el que le da ``role_mappings``) y ``allowed`` (está en ``allowed_groups``)."""
+    labels = {str(g["external_id"]).lower(): g["label"] for g in group_core.repo.list_all(conn, source=key)
+              if g["external_id"]}
+    roles = {str(k).strip().lower(): v for k, v in (section.get("role_mappings") or {}).items()}
+    allowed = {str(g).strip().lower() for g in section.get("allowed_groups") or []}
+    rows = [{"ref": g, "label": labels.get(str(g).lower(), ""), "role": roles.get(str(g).lower(), ""),
+             "allowed": str(g).lower() in allowed} for g in groups]
+    # Primero los que dan algo (un rol, la entrada) o están dados de alta; luego los demás
+    return sorted(rows, key=lambda r: (not (r["role"] or r["allowed"]), not r["label"], str(r["ref"]).lower()))
+
+
+def _changes(key: str, out: dict, identity: Identity, user) -> list[dict]:
+    """Lo que cambiaría en la cuenta al entrar de verdad (como :func:`login_sso`): ``{what, old, new}`` con ``what``
+    ``created``, ``linked``, ``renamed``, ``reenabled``, ``role``, ``email`` o ``name``."""
+    found = []
+    if out["creates"]:
+        return [{"what": "created", "old": "", "new": identity.username}]
+    if out["linked"]:
+        found.append({"what": "linked", "old": "", "new": ""})
+    if out["renamed"]:
+        found.append({"what": "renamed", "old": out["renamed"], "new": identity.username})
+    if out["reenables"]:
+        found.append({"what": "reenabled", "old": "", "new": ""})
+    if user is not None and out["role"] and out["role"] != user["role"]:
+        found.append({"what": "role", "old": user["role"], "new": out["role"]})
+    if user is not None and identity.email and profile_from_provider(key) and identity.email != (user["email"] or ""):
+        found.append({"what": "email", "old": user["email"] or "", "new": identity.email})
+    if user is not None and identity.display_name and identity.display_name != (user["display_name"] or ""):
+        found.append({"what": "name", "old": user["display_name"] or "", "new": identity.display_name})
+    return found
 
 
 # --------------------------------------------------------------------------- gestión (admin)

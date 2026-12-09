@@ -197,7 +197,7 @@
         {# La última prueba de conexión en una línea (bien / con problemas); el detalle, en su modal (abajo) #}
         {{ check_summary(m365_check, m365_check_ok, 'm365-check-details', 'm365-check-hide-form', 'm365-repair-form', m365_repairable,
                          _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (Mail.Send and consent%(secret)s).", secret=_(", a new secret") if m365_repairable and m365_repairable.new_secret else ""),
-                         'm365-recheck' if m365_recheck else '') }}
+                         'm365-check-form' if m365_recheck else '') }}
         {% endif %}
 
         {# Cuándo caduca el secreto: solo aquí (lo guarda StorageWeb, de Entra ID); el ancla, para el buscador y el aviso #}
@@ -226,7 +226,7 @@
           {% endif %}
           {% if app_ready %}
           <button class="btn notify-only-graph-app" type="submit" form="m365-check-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
-          <button class="btn notify-only-graph-app{% if m365_secret_days is not none and m365_secret_days <= m365_warn_days %} btn-primary{% endif %}" type="submit" form="m365-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Renew secret") }}</button>
+          <button class="btn notify-only-graph-app{% if m365_secret_days is not none and m365_secret_days <= m365_warn_days %} btn-primary{% endif %}" type="submit" form="m365-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Renew secret") }}</button>
           <button class="btn notify-only-graph-app{% if m365_repairable %} btn-primary{% endif %}" type="submit" form="m365-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing: Mail.Send with admin consent, sending as the signed-in account and, if needed, a new secret. What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>
           {% if m365_portal %}<a class="btn notify-only-graph-app" href="{{ m365_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
           {% if not is_locked('notifications.email.graph_client_id') %}<button class="btn notify-only-graph-app" type="submit" form="m365-unlink-app-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}

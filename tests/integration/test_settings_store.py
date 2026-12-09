@@ -5,13 +5,18 @@ import json
 from storageweb.settings import runtime_view, store
 from storageweb.web.context import get_db, runtime, settings
 from tests.helpers import add_user, get_csrf, login
+from tests.sso_helpers import entra_item
 
 
 def test_flatten_keeps_lists_and_leaf_dicts_whole():
-    doc = {"app_name": "X", "auth": {"entraid": {"tenant_id": "t", "role_mappings": {"g1": "admin"}}},
+    # role_mappings de PAM es un dict de LEAF_PATHS y la lista de proveedores OAuth2 / OIDC, una lista: un campo cada uno
+    entra = entra_item(tenant_id="t", role_mappings={"g1": "admin"})
+    doc = {"app_name": "X", "auth": {"pam": {"service": "s", "role_mappings": {"g1": "admin"}},
+                                     "oidc": {"providers": [entra]}},
            "storage": {"shares": [{"name": "a"}], "group_quotas": {}}, "network": {}}
     flat = store.flatten(doc)
-    assert flat == {"app_name": "X", "auth.entraid.tenant_id": "t", "auth.entraid.role_mappings": {"g1": "admin"},
+    assert flat == {"app_name": "X", "auth.pam.service": "s", "auth.pam.role_mappings": {"g1": "admin"},
+                    "auth.oidc.providers": [entra],
                     "storage.shares": [{"name": "a"}], "storage.group_quotas": {}}
     assert store.unflatten(flat) == {k: v for k, v in doc.items() if k != "network"}
 

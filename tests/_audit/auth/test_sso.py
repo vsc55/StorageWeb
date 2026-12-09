@@ -8,7 +8,7 @@ from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 
 from tests.helpers import add_user, signed_in
-from tests.sso_helpers import finish_login, sso_login, start_login
+from tests.sso_helpers import ENTRA_ID, ENTRA_KEY, finish_login, sso_login, start_login
 
 FOREIGN_TENANT = "99999999-8888-7777-6666-555555555555"
 
@@ -57,9 +57,9 @@ def test_frontchannel_logout_only_that_provider_session(entra_app, token_endpoin
     anon = app.test_client()
     # sin sid, con sid vacío o con otro: nada
     for query in ("", "?sid=", "?sid=otro"):
-        anon.get(f"/auth/entraid/frontchannel-logout{query}")
+        anon.get(f"/auth/{ENTRA_KEY}/frontchannel-logout{query}")
     assert _sessions(app) == 2
-    resp = anon.get("/auth/entraid/frontchannel-logout?sid=sid-de-entra")
+    resp = anon.get(f"/auth/{ENTRA_KEY}/frontchannel-logout?sid=sid-de-entra")
     assert resp.status_code == 200 and _sessions(app) == 1
     assert local_client.get("/f/home/").status_code == 200
     assert "frame-ancestors https://login.microsoftonline.com" in resp.headers["Content-Security-Policy"]
@@ -75,7 +75,7 @@ def test_sso_never_links_local_account(entra_app, token_endpoint):
 def test_same_tenant_links_precreated_account(entra_app, token_endpoint):
     """Control: el alta a mano de una cuenta de Entra se vincula en su primer inicio de sesión (mismo tenant)."""
     app = entra_app(strip_domain=True)
-    add_user(app, "juan", password=None, source="entraid")
+    add_user(app, "juan", password=None, source=ENTRA_KEY)
     resp = sso_login(app.test_client(), token_endpoint)
     assert resp.status_code == 302 and "/login" not in resp.location
     with app.app_context():
@@ -88,10 +88,12 @@ def test_foreign_tenant_cannot_claim_precreated_account(entra_app, token_endpoin
     import pytest
     from storageweb.settings import ConfigError, load_config
     from tests.helpers import config_file
-    with pytest.raises(ConfigError):
-        load_config(config_file(tmp_path, {"auth": {"entraid": {"tenant_id": "organizations", "strip_domain": True}}}))
+    from tests.sso_helpers import entra_auth
+    with pytest.raises(ConfigError) as err:
+        load_config(config_file(tmp_path, {"auth": entra_auth(tenant_id="organizations", strip_domain=True)}))
+    assert err.value.field == f"auth.oidc.providers.{ENTRA_ID}.strip_domain"
     app = entra_app(tenant_id="organizations")
-    add_user(app, "juan@contoso.com", password=None, source="entraid", role="admin")
+    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, role="admin")
     resp = sso_login(app.test_client(), token_endpoint, tid=FOREIGN_TENANT,
                      iss=f"https://login.microsoftonline.com/{FOREIGN_TENANT}/v2.0", oid="oid-atacante",
                      preferred_username="juan@contoso.com")

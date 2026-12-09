@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import ipaddress
+import logging
 import json
 import os
 import re
@@ -24,16 +25,18 @@ from .. import patterns, uids
 from ..i18n import LOCALES, _
 from .env import env_config
 from .errors import ConfigError
-from .layers import CONFIG_ORIGINS, entity_id, merge_overrides
+from .layers import CONFIG_ORIGINS, _set, entity_id, merge_overrides
 from . import location_types
 from . import auth_methods
-from . import checks, server_paths
+from . import checks, items, server_paths
 from ..audit_levels import LEVELS as AUDIT_LEVELS
 from .defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, THEMES
 from .defaults import (AUDIT_FORMATS, SYSLOG_FACILITIES, DEFAULTS, LISTING_MODES, LOGIN_ART_CHOICES, MFA_POLICIES, PAGE_SIZE_RANGE, PASSWORD_KINDS, PERMISSIONS, RUNTIME_SECTIONS, SHARE_ARTS, SHARE_LAYOUTS, SHARE_PANELS)
 from .defaults import (GRAPH_AUTHS, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX, SMTP_SECURITY,
                        TELEGRAM_TOPIC_GROUPS)
 from ..fsutil import write_private
+
+_log = logging.getLogger(__name__)
 
 SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
@@ -618,6 +621,20 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
     storage["group_quotas"] = {**web_quotas, **config_quotas}
 
 
+def _without_incomplete(path: str, found: list) -> list:
+    """Sin la capa web (el arranque, la CLI, el respaldo si los ajustes web no valen): un proveedor de config.json o
+    del entorno **sin su plantilla** (``preset``) no se sabe qué es, porque se completa con la web (en el entorno, por
+    ejemplo, solo su secreto). Se deja aparte, con un aviso en el registro, en vez de impedir arrancar; uno que la
+    dice se valida como siempre. Con la web (la configuración que se usa), todos."""
+    kept = []
+    for item in found:
+        if isinstance(item, dict) and item.get("uid") and not item.get("preset"):
+            _log.warning("%s.%s: sin su plantilla (preset); se completa con los ajustes web", path, item["uid"])
+            continue
+        kept.append(item)
+    return kept
+
+
 def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env_cfg: dict | None = None) -> dict:
     """Combina DEFAULTS < ajustes web < config.json < entorno, resuelve rutas y valida.
 
@@ -625,12 +642,23 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     config.json o del entorno (``origin`` = ``file``/``env``, de solo lectura) van primero y las de la web
     (``origin`` = ``web``, en ``overrides``) después."""
     overrides, web_entities = _split_entities(overrides)
+    # Las listas de proveedores (auth.oidc.providers…) no se sustituyen enteras: proveedor a proveedor por su uid y
+    # campo a campo (settings/items.py)
+    overrides, web_items = items.split(overrides)
+    file_rest, file_items = items.split(file_cfg)
+    env_rest, env_items = items.split(env_cfg)
     cfg = copy.deepcopy(DEFAULTS)
     if overrides:
         cfg = _apply_overrides(cfg, overrides)
-    cfg = merge_overrides(cfg, file_cfg)
-    if env_cfg:
-        cfg = merge_overrides(cfg, env_cfg)
+    cfg = merge_overrides(cfg, file_rest)
+    if env_rest:
+        cfg = merge_overrides(cfg, env_rest)
+    for path in items.lists():
+        if path in web_items or path in file_items or path in env_items:
+            combined = items.combine(web_items.get(path), file_items.get(path), env_items.get(path))
+            if overrides is None and isinstance(combined, list):
+                combined = _without_incomplete(path, combined)
+            _set(cfg, tuple(path.split(".")), combined)
     _combine_entities(cfg, file_cfg, env_cfg, web_entities)
     base_dir = cfg_path.resolve().parent
     cfg["_config_path"] = str(cfg_path)
@@ -753,9 +781,10 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     # --- autenticación: cada método valida su apartado (lo declara su proveedor)
     for conf in auth_methods.configs():
         section = cfg["auth"][conf.key]
-        section["enabled"] = bool(section["enabled"])
+        if not conf.items:
+            section["enabled"] = bool(section["enabled"])
         conf.validate(section, cfg)
-    if not any(cfg["auth"][conf.key]["enabled"] for conf in auth_methods.configs()):
+    if not any(conf.any_enabled(cfg["auth"][conf.key]) for conf in auth_methods.configs()):
         raise ConfigError(_("At least one sign-in method must be enabled"), "auth")
 
     # --- red
@@ -811,7 +840,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     sec["login_order"] = list(dict.fromkeys(k.lower() for k in _lines(sec.get("login_order") or [], "security.login_order")))
     for key in sec["login_order"]:
         # Claves de método (también de uno que aún no está: se queda en su sitio para cuando llegue)
-        if not re.fullmatch(r"[a-z0-9_-]{1,40}", key):
+        if not re.fullmatch(r"[a-z0-9_-]{1,64}", key):        # oidc-<uid>: 41
             raise ConfigError(_("security.login_order: «%(value)s» is not the key of a sign-in method", value=key),
                               "security.login_order")
     password_settings(sec)

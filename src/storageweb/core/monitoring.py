@@ -19,7 +19,7 @@ from ..clock import iso_from_ts
 from ..i18n import N_, _l
 from .. import __version__, metrics
 from ..db.connection import db_size
-from . import alerts, ipban, locations, maintenance, people, quota, sessions, storage, tokens
+from . import alerts, backups, ipban, locations, maintenance, people, quota, sessions, storage, tokens
 from .locations import modes as location_modes
 
 _log = logging.getLogger(__name__)
@@ -171,9 +171,9 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
         if when is not None:
             runs.samples.append(({"task": task}, when))
     out.append(runs)
-    backups = maintenance.list_backups(boot)
-    out.append(F("storageweb_backups", "gauge", "Backups kept in <data_dir>/backups.", [({}, len(backups))]))
-    newest = _ts(backups[0]["created"]) if backups else None
+    kept = backups.list_backups(boot)
+    out.append(F("storageweb_backups", "gauge", "Backups kept in <data_dir>/backups.", [({}, len(kept))]))
+    newest = _ts(kept[0]["created"]) if kept else None
     if newest is not None:
         out.append(F("storageweb_backup_last_timestamp_seconds", "gauge", "When the newest backup was made.",
                      [({}, newest)]))

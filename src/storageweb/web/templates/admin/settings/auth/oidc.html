@@ -1,0 +1,147 @@
+{# La pestaña de un proveedor OAuth2 / OIDC (providers/oidc; la incluye auth.html con su contexto, una por proveedor:
+   m es su forma de entrar, oidc-<uid>). Como la de Entra ID: la cabecera (el logotipo de su plantilla,
+   «Quitar» y el interruptor) y pestañas de dentro: Estado (la aplicación en el proveedor, lo que dice su descubrimiento
+   —lo último que se supo, sin conectar al abrir— y quién entra), Usuarios y roles (los claims y la tabla común de grupos
+   y roles, admin/group-picker.js) y Avanzado. Sus campos se llaman <clave>_<campo> y los lee
+   web/views/settings/oidc.parse; la lista entera es un ajuste (auth.oidc.providers): si está fijada en config.json o el
+   entorno, todo desactivado. «Probar la conexión» (admin/oidc.js) usa lo escrito, sin guardar #}
+{% from "admin/settings/_macros.html" import err_class, field_error, info_tip with context %}
+{% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
+{% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
+{% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
+{% from "admin/settings/auth/_state_cards.html" import who_signs_in, expiry_card with context %}
+{% from "_forms.html" import copy_field with context %}
+{% set s = auth_sections[m.key] %}{% set k = m.key %}{% set o = oidc[k] %}{% set it = signin.methods.get(k, {}) %}
+{% set acc = signin_accounts.get(k, {}) %}{% set base = 'auth.oidc.providers.' ~ s.uid %}
+{% set off = ' disabled' if oidc_locked else '' %}
+{% set D = o.defaults %}
+{#- Cada campo y sí/no, con su marca de «cambiado» si no es el de serie (``D``: auth/_item_marks.html) #}
+{% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='', tip='') -%}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
+  <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+{% macro switch(name, label, on, help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="check"><input{{ lk }} type="checkbox" name="{{ k }}_{{ name }}" data-switch{% if on %} checked{% endif %}>
+  <span>{{ label }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span>{{ item_bar(name, on, D) }}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, on, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></label>
+{%- endmacro %}
+<div class="stack entra-page oidc-page">
+  <section class="provider-card{% if s.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ k }}">
+    <div class="provider-head">
+      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ o.preset.icon }}"></use></svg></span>
+      <div class="provider-text">
+        <strong id="p-{{ k }}">{{ s.label }}<a class="provider-rename" href="#f-{{ k }}-label" data-rename-field="{{ k }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if o.preset.beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
+        <span class="muted small">{{ o.preset.label }} · {{ "OpenID Connect" if s.openid else "OAuth2" }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(k, 0)) }}</span>
+      </div>
+      {#- Con algún campo fijado en config.json o el entorno no se quita desde la web: su candado #}
+      {#- Probar una entrada con su proveedor (la pestaña Probar SSO, con este elegido) #}
+      <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
+      {% if is_locked(base) %}{{ item_badge(base) }}{% elif not oidc_locked %}<button class="btn btn-small btn-danger" type="submit" form="oidc-remove-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
+      {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ k }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ k }}_enabled"{% if s.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+      {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
+      <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
+    </div>
+    {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
+    {% if oidc_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
+  </section>
+  <div class="js-tabs" data-tabs-row>
+    <fieldset class="tab-panel">
+      <legend>{{ _("State") }}</legend>
+      <div class="page-split signin-split">
+        <section class="card stack" aria-labelledby="{{ k }}-app-title" data-oidc-app>
+          <h4 class="card-title" id="{{ k }}-app-title">{{ _("The application in the provider") }}</h4>
+          {#- Uno que solo es OAuth2 (GitHub): sin emisor que escribir ni descubrimiento; sus direcciones, en Avanzado #}
+          {% if s.openid %}
+          {{ field('issuer', _("Issuer"), s.issuer, type='url', cls='mono', extra=' required data-oidc-issuer', placeholder=o.preset.issuer_hint,
+                   tip=_("The address of the provider: StorageWeb reads everything else from it (.well-known/openid-configuration).")) }}
+          {% else %}<input type="hidden" name="{{ k }}_issuer" value="{{ s.issuer }}">{% endif %}
+          {{ field('client_id', "Client ID", s.client_id, cls='mono') }}
+          {{ field('client_secret', "Client secret", type='password', extra=' autocomplete="new-password"',
+                   placeholder=_('•••••••• (configured, leave empty to keep it)') if s.client_secret else _('Not configured: a public client (PKCE only)')) }}
+          {% if s.client_secret %}<label class="check"><input{{ off or item_off(base ~ '.client_secret') }} type="checkbox" name="{{ k }}_client_secret_clear" data-switch> <span>{{ _("Remove the secret (a public client)") }}</span></label>{% endif %}
+          <div class="field"><span class="label-row"><span class="label">Redirect URI</span>
+              <span class="mod-actions">{{ info_tip("Redirect URI", _("Register it in the provider as the return address of the application. It is worked out from the public address (Network and HTTPS) and is not saved, so it follows it if it changes.")) }}</span></span>
+            {{ copy_field(k ~ '-redirect-uri', o.callback, 'Redirect URI') }}</div>
+          <div class="state-actions">
+            {% if s.openid %}<button class="btn" type="button" data-oidc-check="{{ url_for('settings.oidc_check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+            {% if s.issuer %}<a class="btn" href="{{ s.issuer }}" target="_blank" rel="noopener noreferrer"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open the provider") }} ↗</a>{% endif %}
+          </div>
+          <p class="small muted">{{ o.preset.help }}</p>
+        </section>
+        <section class="card stack" aria-labelledby="{{ k }}-says-title">
+          <h4 class="card-title" id="{{ k }}-says-title">{{ _("What the provider says") }}</h4>
+          {% if s.openid %}
+          <div data-oidc-result aria-live="polite">{% with check=o.check, issuer=s.issuer %}{% include "admin/settings/auth/_oidc_check.html" %}{% endwith %}</div>
+          {% else %}
+          <p class="small">{{ _("Only OAuth2, without OpenID Connect: it has no discovery and sends no id_token. StorageWeb signs in with these addresses and reads the person from its API (the last one).") }}</p>
+          <dl class="oidc-facts small">
+            <dt>{{ _("Sign-in") }}</dt><dd class="mono">{{ s.authorize_url }}</dd>
+            <dt>Token</dt><dd class="mono">{{ s.token_url }}</dd>
+            <dt>{{ _("Person's data") }}</dt><dd class="mono">{{ s.userinfo_url }}</dd>
+          </dl>
+          {% endif %}
+        </section>
+      </div>
+      {%- set new_role = role_label(s.default_role) if s.default_role else role_label(default_role_key) %}
+      {{ who_signs_in(k, s, o.preset.icon, _("An account of %(name)s", name=s.label), s.issuer or s.authorize_url, s.allowed_groups, new_role, acc, it) }}
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Users and roles") }}</legend>
+      <section class="card stack">
+        <h4 class="card-title">{{ _("What the provider sends") }}</h4>
+        <div class="form-grid">
+          {{ field('username_claim', _("User name claim"), s.username_claim, cls='mono', placeholder='preferred_username',
+                   tip=_("The claim whose value is the user name in StorageWeb (in lowercase). If it does not come, the email.")) }}
+          {{ field('email_claim', _("Email claim"), s.email_claim, cls='mono', placeholder='email') }}
+          {{ field('name_claim', _("Name claim"), s.name_claim, cls='mono', placeholder='name') }}
+          {{ field('groups_claim', _("Groups claim"), s.groups_claim, cls='mono', placeholder=_('empty = no groups'),
+                   tip=_("The claim with the person's groups (a list). Many providers only send it if you configure it: see the note of the State tab.")) }}
+          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
+          {{ switch('auto_provision', _("Create the user automatically on first sign-in"), s.auto_provision,
+                    help="(" ~ _("if disabled, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
+        </div>
+      </section>
+      {% set gr = signin_group_roles.get(k) %}
+      <section class="card stack section-gap" aria-labelledby="{{ k }}-groups-title">
+        <h4 class="card-title" id="{{ k }}-groups-title">{{ _("Who signs in and with which role") }}</h4>
+        <p class="muted small">{{ _("One group per row, as the provider sends it: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
+        {{ group_roles(k, s, base, off, gr) }}
+        <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
+      </section>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Advanced") }}</legend>
+      <section class="card stack">
+        {#- El ancla del lápiz de la cabecera (fuera de la rejilla: no ocupa una celda) #}<span class="field-anchor" id="f-{{ k }}-label"></span>
+        <div class="form-grid">
+{#- Avanzado, el mismo orden en OIDC, Entra ID y SAML: el nombre y el texto del botón; lo propio del protocolo; los sí/no
+    (entrar directamente, lo de salir o la contraseña, lo demás); las notas y la clave #}
+          {{ field('label', _("Name"), s.label, extra=' required maxlength="60"', help=_("The one of the button, this tab and the origin of its accounts.")) }}
+          {{ field('button_label', _("Button text"), s.button_label, placeholder=_('Sign in with %(name)s', name=s.label)) }}
+          <label class="{{ err_class(base ~ '.prompt') }}"><span class="label-row"><span class="label">{{ _("On every sign-in") }}</span>{{ item_bar('prompt', s.prompt, D) }}<span class="mod-actions">{{ item_reset(k ~ '_prompt', 'prompt', s.prompt, D, off or item_off(base ~ '.prompt')) }}{{ item_badge(base ~ '.prompt') }}{{ item_info(base ~ '.prompt') }}</span></span>
+            <select{{ off or item_off(base ~ '.prompt') }} name="{{ k }}_prompt">{% for value, text in oidc_prompts %}<option value="{{ value }}"{% if s.prompt == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+          {{ field('timeout_seconds', _("Timeout (s)"), s.timeout_seconds, type='number', extra=' min="1" max="120"') }}
+          {{ field('scopes', _("Additional scopes"), s.scopes|join(' '), cls='mono', help=_("Besides openid, profile and email; separated by spaces.")) }}
+          {{ switch('auto_login', _("Sign in directly with this provider (skip the sign-in page)"), s.auto_login,
+                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', manual=1))) }}
+          {{ switch('single_logout', _("Also sign out of the provider when signing out"), s.single_logout) }}
+        </div>
+        <div class="field"><span class="label-row"><span class="label">{{ _("Front-channel logout URI") }}</span>
+            <span class="mod-actions">{{ info_tip(_("Front-channel logout URI"), _("Optional: register it in the provider so that signing out there also closes the StorageWeb sessions opened with it.")) }}</span></span>
+          {{ copy_field(k ~ '-frontchannel-uri', o.frontchannel, _('Front-channel logout URI')) }}</div>
+        <p class="muted small">{{ _("Only for a provider without discovery (OAuth2 without OpenID Connect) or to change one of its addresses. Empty = the one of its discovery.") }}</p>
+        <div class="form-grid">
+          {{ field('authorize_url', "Authorize URL", s.authorize_url, type='url', cls='mono') }}
+          {{ field('token_url', "Token URL", s.token_url, type='url', cls='mono') }}
+          {{ field('userinfo_url', "Userinfo URL", s.userinfo_url, type='url', cls='mono') }}
+          {{ field('jwks_url', "JWKS URL", s.jwks_url, type='url', cls='mono') }}
+          {{ field('logout_url', "Logout URL", s.logout_url, type='url', cls='mono') }}
+        </div>
+        <p class="muted small">{{ _("Key: %(key)s (in its return address and in the origin of its accounts; it does not change).", key=k) }}</p>
+      </section>
+    </fieldset>
+    {#- Lo que mandó en la última entrada (los claims): para ver de cuál sale cada cosa #}
+    {{ diagnostics(k, s, o.seen, o.uses, switch, claims=true) }}
+  </div>
+</div>

@@ -75,8 +75,8 @@ FIELDS: dict[str, Field] = {
     "network.public_url": Field(
         doc=("Nombre público (FQDN) por el que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
          " falta (`files.empresa.es/archivos`). Se asume HTTPS; escribe `http://` delante solo para pruebas en "
-         "local. Se usa para las URLs externas: la de vuelta de Entra ID (`/auth/entraid/callback`, que nunca se "
-         "guarda: se calcula siempre de aquí) y la de salida. Vacío = la dirección con la que entra el navegador "
+         "local. Se usa para las URLs externas: las de vuelta de los proveedores de inicio de sesión (`/auth/oidc-<uid>/callback`, "
+         "que nunca se guardan: se calculan siempre de aquí) y la de salida. Vacío = la dirección con la que entra el navegador "
          "(su host y puerto). Se puede cambiar desde la web."),
         label=_l("Name users type in the browser"),
         page="network",
@@ -789,7 +789,7 @@ FIELDS: dict[str, Field] = {
         doc=("Conectar una aplicación **desde el navegador** (`/connect/<aplicación>`: la extensión de VS Code abre "
              "esta web, la persona inicia sesión y vuelve con un token de lectura y escritura). Apagado, la página da "
              "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
-             "(`auth.entraid.desktop_sign_in`)."),
+             "(`desktop_sign_in` de un Entra ID en `auth.oidc.providers`)."),
         label=_l("Connect from the browser"),
         page="clients",
         words="conectar aplicación navegador vscode visual studio code connect"),
@@ -1136,7 +1136,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="correo método smtp microsoft 365 office graph exchange online"),
     "notifications.email.graph_auth": Field(
-        doc="Con Microsoft 365, con qué se entraid: `app` (una aplicación de Entra ID con el permiso `Mail.Send` de "
+        doc="Con Microsoft 365, con qué se entra: `app` (una aplicación de Entra ID con el permiso `Mail.Send` de "
             "aplicación y su secreto; envía como el buzón de `notifications.email.sender`) o `user` (alguien inicia "
             "sesión con la cuenta que envía, desde la página; StorageWeb guarda su token cifrado y envía como ella).",
         label=_l("Microsoft 365: sign in with"),
@@ -1144,8 +1144,8 @@ FIELDS: dict[str, Field] = {
         words="microsoft 365 graph aplicación cuenta iniciar sesión delegado mail.send"),
     "notifications.email.graph_secret_warn_days": Field(
         doc="Con Microsoft 365 y `app`: cuántos días antes de que caduque el secreto empieza el aviso del Resumen (y "
-            "la barra del secreto se pone en ámbar), de 1 a 365. Como `auth.entraid.secret_warn_days` del inicio de "
-            "sesión.",
+            "la barra del secreto se pone en ámbar), de 1 a 365. Como `secret_warn_days` de un Entra ID del inicio "
+            "de sesión.",
         label=_l("Warn before the secret expires (days)"),
         page="notifications",
         words="microsoft 365 secreto caducidad aviso días renovar"),
@@ -1435,11 +1435,27 @@ for _perm in PERMISSIONS:
     FIELDS[_path] = Field(doc=FIELDS[_path].doc, page="permissions", words="permiso rol usuario permission role")
 
 
+def item_path(path: str) -> tuple[str, str, str] | None:
+    """``(familia, uid, campo)`` de la ruta de un campo de un proveedor de una lista (``auth.oidc.providers.<uid>.<campo>``,
+    settings/items.py), o ``None``."""
+    from . import items  # noqa: PLC0415 (items → auth_methods → fields)
+    for listed in items.lists():
+        if path.startswith(listed + "."):
+            key, _sep, name = path[len(listed) + 1:].partition(".")
+            if key and name and "." not in name:
+                return listed.split(".")[1], key, name
+    return None
+
+
 def field(path: str) -> Field | None:
     if path in FIELDS:
         return FIELDS[path]
     if path.startswith("storage.shares"):
         return FIELDS["storage.shares"]
+    found = item_path(path) if path.startswith("auth.") else None
+    if found:
+        from .auth_methods import item_doc  # noqa: PLC0415
+        return item_doc(found[0], found[2])
     return None
 
 
@@ -1463,8 +1479,16 @@ def is_change(path: str, default) -> bool:
 
 
 def is_secret(path: str) -> bool:
-    """Un secreto (se guarda cifrado y nunca vuelve a la página): en vez de Restablecer, *Borrar*."""
-    return path in SECRET_PATHS
+    """Un secreto (se guarda cifrado y nunca vuelve a la página): en vez de Restablecer, *Borrar*. También el de un
+    proveedor de una lista (su ``item_secrets``: ``auth.oidc.providers.<uid>.client_secret``)."""
+    if path in SECRET_PATHS:
+        return True
+    found = item_path(path) if path.startswith("auth.") else None
+    if found:
+        from .auth_methods import get  # noqa: PLC0415
+        conf = get(found[0])
+        return bool(conf and found[2] in conf.item_secrets)
+    return False
 
 
 def label(path: str) -> str:
@@ -1484,7 +1508,7 @@ def page_of(path: str) -> str:
 
 def display(path: str, value, limit: int = 120) -> str:
     """Un valor de configuración en texto para mostrarlo (los secretos, ocultos)."""
-    if path in SECRET_PATHS:
+    if is_secret(path):
         return "********" if value else _("empty")
     if isinstance(value, bool):
         return _("on") if value else _("off")

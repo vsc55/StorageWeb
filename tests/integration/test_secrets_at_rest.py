@@ -5,10 +5,11 @@ import os
 import pytest
 
 from storageweb import create_app
-from storageweb.core import backup, maintenance
+from storageweb.core import backup, backups
 from storageweb.settings import load_config, secretbox
 from storageweb.web.context import boot_config, settings
 from tests.helpers import L, cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
+from tests.sso_helpers import entra_item
 
 TOKEN = "prometheus-token-1234567890"
 
@@ -28,17 +29,20 @@ def test_encrypt_decrypt_and_documents():
         secretbox.decrypt(None, sealed)
     with pytest.raises(secretbox.SecretError):
         secretbox.parse_key("corta")
-    doc = {"app_name": "X", "auth": {"entraid": {"client_secret": "abc", "client_id": "c1"}},
+    # El secreto de cada proveedor de la lista OAuth2 / OIDC (un Entra ID aquí) se cifra dentro de la lista
+    doc = {"app_name": "X", "auth": {"oidc": {"providers": [entra_item(client_secret="abc", client_id="c1")]}},
            "metrics": {"token": TOKEN},
            "storage": {"locations": [{"uid": L("nas"), "label": "nas", "type": "smb", "host": "nas", "share": "d", "username": "u",
                                       "password": "clave-smb"}]}}
     sealed_doc = secretbox.encrypt_doc(key, doc)
-    assert sealed_doc["auth"]["entraid"]["client_id"] == "c1" and sealed_doc["app_name"] == "X"
-    for value in (sealed_doc["auth"]["entraid"]["client_secret"], sealed_doc["metrics"]["token"],
+    entra = sealed_doc["auth"]["oidc"]["providers"][0]
+    assert entra["client_id"] == "c1" and entra["label"] == "Entra ID" and sealed_doc["app_name"] == "X"
+    for value in (entra["client_secret"], sealed_doc["metrics"]["token"],
                   sealed_doc["storage"]["locations"][0]["password"]):
         assert value.startswith("enc:v1:")
     assert sealed_doc["storage"]["locations"][0]["username"] == "u"
     assert secretbox.decrypt_doc(key, sealed_doc) == doc
+    assert doc["auth"]["oidc"]["providers"][0]["client_secret"] == "abc"            # el original, sin tocar
     assert secretbox.decrypt_doc(other, sealed_doc, lenient=True)["metrics"]["token"] == ""   # no rompe nada
 
 
@@ -99,7 +103,7 @@ def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_pat
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     with first.app_context():
-        archive = maintenance.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        archive = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
     import tarfile
     with tarfile.open(archive) as tar:
         assert "secrets.key" in tar.getnames()

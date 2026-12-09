@@ -1,0 +1,42 @@
+{# Los formularios de los proveedores SAML fuera del formulario principal: releer sus metadatos de su dirección, subir
+   unos (multipart; el botón de la pestaña es un fichero que se envía al elegirlo) y quitarlo (con confirmación; el
+   servidor lo rechaza si tiene cuentas o grupos). Releer y subir no recargan la página: renuevan su estado.
+   Con Entra ID, lo de su aplicación, como el de OIDC: probar la conexión y ocultar su resultado (sin iniciar sesión, y
+   también con la lista fijada en config.json: no cambian nada), reparar y renovar el certificado (inician sesión con
+   Microsoft: el modal común, data-device-flow). Sin «Desvincular» (el de OIDC): basta vaciar su tenant y su aplicación #}
+{% for m in auth_methods if m.family == 'saml' %}{% set s = auth_sections[m.key] %}
+{#- Diagnóstico: borrar lo que mandó en su última entrada (sin recargar: renueva solo esos datos) #}
+<form id="diag-clear-{{ m.key }}" method="post" action="{{ url_for('settings.signin_diagnostics_clear', method=m.key) }}" hidden class="js-confirm" data-quiet data-quiet-swap="#diag-data-{{ m.key }}"
+      data-confirm="{{ _('Delete what %(name)s sent in its last sign-in?', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% set swap = '#saml-state-' ~ m.key ~ ', #saml-check-dialog-' ~ m.key %}
+{% if s.preset == 'entraid' %}
+<form id="saml-check-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_test', pid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="saml-check-hide-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_test_hide', pid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% if not saml_locked %}
+<form id="saml-metadata-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_metadata', pid=s.uid) }}" hidden data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="saml-upload-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_metadata', pid=s.uid) }}" enctype="multipart/form-data" hidden data-quiet data-quiet-swap="{{ swap }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% if s.preset == 'entraid' and s.entra_app_id %}
+<form id="saml-entra-renew-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_renew', pid=s.uid) }}" hidden data-device-flow>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="saml-entra-repair-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_entra_repair', pid=s.uid) }}" hidden data-device-flow>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+<form id="saml-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_remove', pid=s.uid) }}" class="js-confirm" hidden
+      data-confirm="{{ _('Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed while it has accounts or groups.', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% endfor %}

@@ -9,6 +9,7 @@ import pytest
 from storageweb import providers
 from storageweb.providers.pam import method as pam_method
 from tests.helpers import settings_form, signed_in, stored_settings
+from tests.sso_helpers import ENTRA_KEY, entra_item
 
 
 def _switch(html: str, key: str) -> str | None:
@@ -26,7 +27,13 @@ def test_pam_says_why_it_is_unavailable(monkeypatch):
         assert "python-pam" in pam.unavailable()
         monkeypatch.setattr(pam_method, "available", lambda: True)
         assert pam.unavailable() is None
-    assert providers.get("local").unavailable() is None and providers.get("entraid").unavailable() is None
+    assert providers.get("local").unavailable() is None
+    # Un Entra ID (un proveedor de la lista OAuth2 / OIDC) funciona en cualquier servidor
+    providers.sync({"auth": {"oidc": {"providers": [entra_item()]}}})
+    try:
+        assert providers.get(ENTRA_KEY).unavailable() is None
+    finally:
+        providers.sync({"auth": {"oidc": {"providers": []}}})
 
 
 def test_an_unavailable_method_is_only_explained(make_app, monkeypatch):

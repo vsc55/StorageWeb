@@ -1,0 +1,49 @@
+{# Las marcas de «cambiado» de los campos de un proveedor de una lista (OIDC, Entra ID, SAML): la lista entera es un
+   ajuste, así que no tienen las de origin() (_macros.html), pero cada campo sí tiene su valor de serie (el de su
+   tipo y su plantilla: ``defaults``, de la vista, ya como texto del formulario; los que no están no se marcan: su
+   nombre, su tenant, su cliente…). Si el valor no es ese: la barra de color (.mod-bar, como la de los ajustes) y ↺,
+   que lo pone en el formulario (admin/forms.js, data-set-field; también en las casillas) y se aplica al guardar.
+   Importar «with context».
+
+   Y lo fijado fuera de la web, campo a campo (settings/items.py: auth.oidc.providers.<uid>.<campo>, en config.json o
+   en el entorno): item_off lo desactiva y item_badge pone el candado de siempre (de dónde viene) #}
+{% from "admin/_page.html" import origin_badge with context %}
+
+{% macro item_off(path) -%}{% if lock_source is defined and lock_source(path) %} disabled{% endif %}{%- endmacro %}
+
+{#- ⓘ, como el de los ajustes: su ficha (settings.field_info con la ruta del campo del proveedor): qué es, su valor y
+    el de serie, y cómo fijarlo en config.json, el entorno o Docker Compose (con la variable de ese proveedor) #}
+{% macro item_info(path) -%}
+<button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
+        title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
+{%- endmacro %}
+
+{% macro item_badge(path) -%}
+{%- set o = lock_source(path) if lock_source is defined else none %}{% if o %}{{ origin_badge(o, path) }}{% endif %}
+{%- endmacro %}
+
+{#- Si ``value`` (lo que tiene ahora: texto o sí/no) no es el de serie de ``name`` #}
+{% macro _changed(name, value, defaults) -%}
+{%- if defaults and name in defaults and (value|string) != (defaults[name]|string) %}1{% endif %}
+{%- endmacro %}
+
+{#- Lo que se escribe del de serie: sí/no, vacío o el valor #}
+{% macro _shown(value) -%}
+{%- if value is sameas true %}{{ _("On") }}{% elif value is sameas false %}{{ _("Off") }}{% elif value in ('', none) %}—{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{#- La barra (va dentro de la etiqueta del campo, delante de sus botones) #}
+{% macro item_bar(name, value, defaults) -%}
+{%- if _changed(name, value, defaults) %}
+{%- set text = _('Changed · default: %(value)s', value=_shown(defaults[name])) %}
+<span class="mod-bar" title="{{ text }}" aria-hidden="true"></span><span class="sr-only">{{ text }}</span>
+{%- endif %}
+{%- endmacro %}
+
+{#- ↺ (va en sus .mod-actions, delante de ⓘ). ``field``: el nombre del control en el formulario #}
+{% macro item_reset(field, name, value, defaults, off='') -%}
+{%- if _changed(name, value, defaults) and not off %}
+{%- set dv = defaults[name] %}{% set text = _('Back to the default value: %(value)s', value=_shown(dv)) %}
+<button type="button" class="mod-reset" data-set-field="{{ field }}" data-set-value="{{ 'true' if dv is sameas true else ('false' if dv is sameas false else dv) }}" title="{{ text }}" aria-label="{{ text }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
+{%- endif %}
+{%- endmacro %}

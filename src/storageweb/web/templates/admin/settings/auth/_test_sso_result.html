@@ -1,0 +1,35 @@
+{# Resultado de Probar SSO (t = accounts.try_sso; folded: plegado, los de antes): la franja con el veredicto y sus
+   pestañas: Resumen (la cuenta, el correo, el rol y de dónde sale, los dos pasos y lo que cambiaría al entrar; o por
+   qué no entraría), Grupos (lo que da cada uno) y Claims (lo que mandó el proveedor y para qué se usa) #}
+{% from "admin/settings/auth/_test_macros.html" import result_head, fact, group_list, seen_table with context %}
+{%- set reasons = {
+  "error": _("the answer of the provider is not valid (%(code)s)", code=t.message),
+  "conflict": _("there is already an account with that name of another way (%(name)s): it is never linked on its own", name=t.other) if t.other else (t.message or _("there is already an account with that name")),
+  "not_provisioned": _("the account does not exist and this provider does not create accounts on sign-in"),
+  "disabled": _("the account is disabled"),
+} %}
+{%- set tone = 'ok' if t.ok and not t.off else ('warn' if t.ok else 'bad') %}
+{%- set headline = _("%(name)s would sign in", name=t.username) if t.ok else (_("%(name)s would not sign in", name=t.username) if t.username else _("It would not sign in")) %}
+{%- set seen = t.seen or {} %}
+{%- set tabs = [_("Summary"), _("Groups") ~ " · " ~ t.groups|length] + ([_("Claims") ~ " · " ~ seen|length] if seen else []) %}
+{{ result_head(tone, headline, t.label, tabs, folded) }}
+  <div class="test-result-panel" role="tabpanel" data-result-panel="0">
+    {% if not t.ok %}<p>{{ reasons.get(t.reason) or t.message or t.reason }}.</p>{% endif %}
+    {% if t.ok or t.reason == 'disabled' %}
+    <dl class="test-result-grid">
+      {% call fact(_("The account")) %}{% if t.creates %}{{ _("It does not exist yet: it would be created on sign-in") }}{% elif t.linked %}{{ _("It exists, created by hand: it would be linked to the provider on sign-in") }}{% else %}{{ _("It exists") }}{% if t.display_name %} · {{ t.display_name }}{% endif %}{% endif %}{% endcall %}
+      {% call fact(_("Email")) %}{{ t.email or '—' }}{% endcall %}
+      {% call fact(_("Role")) %}{{ role_label(t.role) }} <span class="muted">· {% if t.role_from == 'groups' %}{{ _("by %(group)s", group=t.role_group) }}{% elif t.role_from == 'method' %}{{ _("decided by %(name)s", name=t.label) }}{% elif t.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %}</span>{% endcall %}
+      {% call fact(_("Two-step verification")) %}{% if t.two_step is none %}<span class="muted">{{ _("The provider does not say") }}</span>{% elif t.two_step %}{{ _("The provider asked for it") }}{% else %}{{ _("The provider did not ask for it") }}{% endif %}{% endcall %}
+      {% call fact(_("It would change on sign-in"), wide=true) %}
+        {%- if not t.changes %}{{ _("Nothing: the account is up to date") }}{% else %}<ul class="test-result-changes">
+        {%- for c in t.changes %}<li>{% if c.what == 'created' %}{{ _("The account would be created") }}{% elif c.what == 'linked' %}{{ _("It would be linked to the provider") }}{% elif c.what == 'renamed' %}{{ _("It would be renamed from %(old)s to %(new)s", old=c.old, new=c.new) }}{% elif c.what == 'reenabled' %}{{ _("It would be enabled again (the directory disabled it)") }}{% elif c.what == 'role' %}{{ _("Its role: %(old)s → %(new)s", old=role_label(c.old), new=role_label(c.new)) }}{% elif c.what == 'email' %}{{ _("Its email: %(old)s → %(new)s", old=c.old or '—', new=c.new) }}{% else %}{{ _("Its name: %(old)s → %(new)s", old=c.old or '—', new=c.new) }}{% endif %}</li>{% endfor %}</ul>{% endif %}{% endcall %}
+    </dl>
+    {% endif %}
+    {% if t.off %}<p class="small is-warn">{{ _("Right, but %(name)s is off: today it would not sign in this way.", name=t.label) }}</p>{% endif %}
+  </div>
+  <div class="test-result-panel" role="tabpanel" data-result-panel="1" hidden>{{ group_list(t.group_rows, t.groups_unknown) }}</div>
+  {% if seen %}
+  <div class="test-result-panel" role="tabpanel" data-result-panel="2" hidden>{{ seen_table(seen, t.uses, "Claim") }}</div>
+  {% endif %}
+</article>

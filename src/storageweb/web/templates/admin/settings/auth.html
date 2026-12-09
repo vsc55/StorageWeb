@@ -31,13 +31,21 @@
      (auth/_unavailable.html), sin nada que activar ni configurar; tampoco se lee al guardar (auth_forms.parse) #}
   {% for m in auth_methods %}
   {% set why_not = m.unavailable() %}{% set way = signin_way[m.key] %}
-  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not cfg.auth[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state }}"{% endif %}>
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub{% if why_not and not auth_sections[m.key].enabled %} data-tab-unavailable="{{ _('Not available on this server.') }} {{ why_not }}"{% elif way.tone in dots %} data-tab-state="{{ dots[way.tone] }}" data-tab-state-text="{{ way.state }}"{% endif %}>
     <legend>{{ m.label }}</legend>
-  {% if why_not and not cfg.auth[m.key].enabled %}
+  {% if why_not and not auth_sections[m.key].enabled %}
   {% include "admin/settings/auth/_unavailable.html" %}
   {% else %}
-  {% include ["admin/settings/auth/" ~ m.key ~ ".html", "admin/settings/auth/_generic.html"] %}
+  {% include ["admin/settings/auth/" ~ (m.template or m.key) ~ ".html", "admin/settings/auth/_generic.html"] %}
   {% endif %}
+  </fieldset>
+  {% endfor %}
+  {#- La pestaña de dar de alta otro proveedor (auth/<familia>_add.html), detrás de los suyos: la de las familias que la
+      tienen (``add_label``; la de OAuth2 / OIDC da de alta también los SAML: una sola «Añadir SSO») #}
+  {% for f in auth_families if f.add_label %}
+  <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub data-tab-icon="plus">
+    <legend>{{ f.add_label }}</legend>
+    {% include "admin/settings/auth/" ~ f.config.key ~ "_add.html" %}
   </fieldset>
   {% endfor %}
   {#- Los que llegarán (providers.UPCOMING, docs/proyecto/hoja-de-ruta.md): todavía no, atenuados #}
@@ -47,19 +55,39 @@
     {{ empty_state('box', _("Coming soon"), u.description) }}
   </fieldset>
   {% endfor %}
-  {#- Probar una cuenta: común a los métodos que lo publican (AuthMethod.can_test). La última, separada de las formas
-      por una raya y con su icono (data-tab-separate, data-tab-icon): no es una forma más, y las nuevas crecen encima #}
+  {#- Probar: una cuenta con usuario y contraseña (común a los métodos que lo publican: AuthMethod.can_test) y, en otra
+      pestaña, SSO (una entrada de prueba con un proveedor, sin abrir sesión). La última, separada de las formas por una
+      raya y con su icono (data-tab-separate, data-tab-icon): no es una forma más, y las nuevas crecen encima #}
   <fieldset class="tab-panel" data-tab-separate data-tab-icon="key">
-    <legend>{{ _("Test an account") }}</legend>
-    {% include "admin/settings/auth/_test.html" %}
+    <legend>{{ _("Test") }}</legend>
+    {#- Una tarjeta: «¿Qué quieres probar?» con dos tarjetas de elección (pestañas data-tabs-row="cards": Una cuenta,
+        con usuario y contraseña; Un proveedor, SSO), el formulario de la elegida en una fila y sus resultados debajo.
+        Los enlaces #p-test-account y #p-test-sso (la cabecera de cada forma) abren esta y la suya #}
+    <section class="card signin-tests-card">
+    <div class="js-tabs signin-tests" data-tabs-row="cards" data-choice-label="{{ _('What do you want to test?') }}">
+      <fieldset class="tab-panel" data-tab-icon="key" data-tab-note="{{ _('User name and password, as on the sign-in page (local, PAM)') }}">
+        <legend>{{ _("An account") }}</legend>
+        {% include "admin/settings/auth/_test.html" %}
+      </fieldset>
+      <fieldset class="tab-panel" data-tab-icon="login" data-tab-note="{{ _('Sign in with it in another window and see what would happen here') }}">
+        <legend>{{ _("A provider (SSO)") }}</legend>
+        {% include "admin/settings/auth/_test_sso.html" %}
+      </fieldset>
+    </div>
+    </section>
   </fieldset>
   </div>
   {{ save_bar() }}
 </form>
 
+{# Probar un proveedor: lleva a otra web (el proveedor), así que es una navegación de verdad (data-no-soft) #}
+<form id="sso-test-form" method="post" action="{{ url_for('settings.auth_test_sso') }}" data-no-soft hidden><input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>
 {# Formularios propios de cada método, fuera del principal (p. ej. renovar el secreto de Entra ID) #}
-{% for m in auth_methods %}
+{% for m in auth_methods if not m.family %}
 {% include "admin/settings/auth/" ~ m.key ~ "_forms.html" ignore missing %}
 {% endfor %}
+{% for f in auth_families %}
+{% include "admin/settings/auth/" ~ f.config.key ~ "_forms.html" ignore missing %}
+{% endfor %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script><script src="{{ url_for('static', filename='js/admin/signin.js') }}"></script><script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/entra.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script><script src="{{ url_for('static', filename='js/admin/signin.js') }}"></script><script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-picker.js') }}"></script><script src="{{ url_for('static', filename='js/admin/oidc.js') }}"></script><script src="{{ url_for('static', filename='js/admin/ldap.js') }}"></script>{% endblock %}

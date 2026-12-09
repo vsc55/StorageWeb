@@ -6,6 +6,7 @@ import json
 
 from tests._audit.admin.conftest import bearer, diff, snapshot
 from tests.helpers import get_user
+from tests.sso_helpers import ENTRA_KEY
 
 
 def _row(app, name):
@@ -17,7 +18,7 @@ def test_profile_post_ignores_privileged_fields(world):
     before = _row(w.app, "ana")
     resp = w.ana.post("/profile", data={
         "_csrf": w.ana_csrf, "display_name": "Ana", "email": "ana@example.org", "locale": "es", "theme": "dark",
-        "role": "admin", "source": "entraid", "quota_mb": "999999", "home_path": "C:\\", "groups": "admins,equipo",
+        "role": "admin", "source": ENTRA_KEY, "quota_mb": "999999", "home_path": "C:\\", "groups": "admins,equipo",
         "enabled": "1", "password_hash": "x", "uid": "x", "username": "root", "external_groups": "admins",
         "home_widgets": "[]", "disabled_reason": "", "external_id": "x"})
     assert resp.status_code == 302

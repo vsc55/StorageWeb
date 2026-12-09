@@ -74,6 +74,8 @@ def effective(cfg: dict, conn, args) -> dict:
         result = runtime.current(conn)
     except Exception:  # noqa: BLE001
         result = cfg
+    from .. import providers  # noqa: PLC0415
+    providers.sync(result)    # los proveedores OAuth2 / OIDC dados de alta (sus cuentas, su origen)
     args._effective = result
     return result
 

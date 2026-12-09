@@ -2,6 +2,7 @@
 import json
 
 from tests.helpers import L, signed_in, update_settings, visible
+from tests.sso_helpers import entra_auth, entra_cfg
 
 
 def test_only_admins(app, logged):
@@ -29,10 +30,13 @@ def test_card_of_a_field_changed_on_the_web(app, admin):
 
 
 def test_secret_never_comes_back(app, admin):
+    """La lista de proveedores OAuth2 / OIDC es un único campo: su ⓘ enseña cada proveedor con el secreto como
+    ``enc:v1:…``, nunca el de verdad (un Entra ID ya no tiene una ⓘ por campo)."""
     client, _csrf = admin
-    update_settings(app, auth={"entraid": {"client_secret": "muy-secreto"}})
-    html = client.get("/admin/settings/field-info?path=auth.entraid.client_secret").get_data(as_text=True)
-    assert "muy-secreto" not in html and "enc:v1:…" in html and "encrypt-secret" in html
+    update_settings(app, auth=entra_auth(**entra_cfg(client_secret="muy-secreto")))
+    html = client.get("/admin/settings/field-info?path=auth.oidc.providers").get_data(as_text=True)
+    assert "muy-secreto" not in html and "&#34;client_secret&#34;: &#34;enc:v1:…&#34;" in html
+    assert client.get("/admin/settings/field-info?path=auth.entraid.client_secret").status_code == 404
 
 
 def test_unknown_path(app, admin):

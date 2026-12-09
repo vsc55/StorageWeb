@@ -129,10 +129,10 @@ def test_dav_cache_disabled_account_and_setting(dav_pw):
 
 def test_dav_cache_local_method_disabled(make_app):
     from storageweb.web import guards
-    from tests.sso_helpers import entra_cfg
+    from tests.sso_helpers import entra_auth, entra_cfg
     # Con Entra ID activo (si no, apagar el único método con contraseña no es una configuración válida)
     app = make_app({"security": {"webdav_passwords": True}, "network": {"public_url": "https://files.ejemplo.com"},
-                    "auth": {"entraid": entra_cfg()}})
+                    "auth": entra_auth(**entra_cfg())})
     add_user(app, "ana")
     client = app.test_client()
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD)).status_code == 207
@@ -148,9 +148,9 @@ def test_dav_cache_local_method_disabled(make_app):
 def test_dav_local_method_disabled_without_cache(make_app):
     """Control: sin la caché, con el método local apagado, la contraseña ya no vale."""
     from storageweb.web import guards
-    from tests.sso_helpers import entra_cfg
+    from tests.sso_helpers import entra_auth, entra_cfg
     app = make_app({"security": {"webdav_passwords": True}, "network": {"public_url": "https://files.ejemplo.com"},
-                    "auth": {"entraid": entra_cfg(), "local": {"enabled": False}}})
+                    "auth": {**entra_auth(**entra_cfg()), "local": {"enabled": False}}})
     add_user(app, "ana")
     guards._DAV_CACHE.clear()
     resp = app.test_client().open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD))

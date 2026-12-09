@@ -21,6 +21,8 @@ JS_MESSAGES = [
     N_("Write an absolute path (it starts with / or a drive letter)."),
     # Un archivo en cuarentena por Integridad (app.js: ninguna acción hasta que lo liberen)
     N_("Blocked by Integrity: an administrator has to release it first."),
+    # Los proveedores OAuth2 / OIDC (admin/oidc.js)
+    N_("Write the issuer first."),
     # Grupos y App Roles de Entra ID en una tabla (admin/group-picker.js)
     N_("Add a group or App Role"),
     N_("Add a group or App Role…"),

@@ -81,7 +81,7 @@ update = repo.update
 
 def ui(user, key: str):
     """Lo que la persona eligió para ver la pieza ``key`` de la web (``users.ui``, JSON por clave; ``None``: de
-    serie). Lo valida quien lo usa (p. ej. core/files.browse_layout)."""
+    serie). Lo valida quien lo usa (p. ej. core/browse.browse_layout)."""
     raw = user["ui"] if user is not None and "ui" in user.keys() else None
     try:
         data = json.loads(raw) if raw else {}

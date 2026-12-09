@@ -1,0 +1,92 @@
+"""*Seguridad → Vulnerabilidades* (``core/advisories.py``): el último resultado con sus vistas (tabla, árbol y diagrama
+de las dependencias) y la pestaña Estado (:func:`vulnerabilities_context`), y la comprobación: empezarla en segundo
+plano (:func:`system_advisories`) y su barra de progreso (:func:`system_advisories_status`)."""
+from __future__ import annotations
+
+import threading
+from pathlib import Path
+
+from flask import current_app, flash, g, jsonify
+
+from .... import __version__, changes
+from ....core import advisories, advisory_history, dependencies, maintenance
+from ....i18n import _
+from ... import forms, live
+from ...context import boot_config, get_db, maintenance_state, settings
+from ...guards import admin_required, client_ip, wants_json
+from . import bp
+from .common import to_section
+
+ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama
+
+
+def vulnerabilities_context() -> dict:
+    """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
+    from datetime import datetime  # noqa: PLC0415
+
+    from ....clock import utcnow  # noqa: PLC0415
+    from ....i18n import format_duration  # noqa: PLC0415
+    # Con lo de cada una: si su versión nueva ya se puede poner o espera al plazo (cambia con los días)
+    last = advisories.with_ripeness(maintenance_state().get(advisories.STATE_KEY))
+    ago = ""
+    if last and last.get("at"):
+        try:
+            ago = format_duration(max(0, int((utcnow() - datetime.fromisoformat(last["at"])).total_seconds())))
+        except (TypeError, ValueError):
+            ago = ""
+    # Cada cuánto se comprueba sola (la tarea de mantenimiento) y cuándo toca: el menú del botón
+    from ...context import settings  # noqa: PLC0415
+    from .maintenance import how_often, next_text  # noqa: PLC0415
+    task, cfg = maintenance.find_task("dependency_check"), settings()
+    scheduled = bool(task and task.hours(cfg))
+    auto = how_often(task, cfg) if scheduled else ""
+    nxt = next_text(task, cfg, maintenance_state().get(task.name)) if scheduled else ""
+    # Las dependencias entre ellas (¿por qué está instalada?, el árbol y el diagrama) y la vista elegida, recordada
+    graph = dependencies.Graph(last.get("rows") or []) if last else None
+    return {"advisories": last, "advisories_ago": ago, "advisories_job": advisories.job_status(),
+            "advisories_auto": auto[:1].lower() + auto[1:], "advisories_next": nxt[:1].lower() + nxt[1:],
+            "advisories_view": forms.remembered("view", "advisories_view", ADVISORY_VIEWS, "table"),
+            "advisories_graph": graph,
+            "advisories_graph_data": {"version": __version__, "nodes": graph.data()} if graph else None,
+            # La pestaña Estado: las cifras, los gráficos de los días elegidos (recordados) y lo que ha pasado
+            # Se pone al día sola con un resultado nuevo, también de la tarea programada (static/js/live.js)
+            "live": live.config([changes.ADVISORIES]),
+            "advisories_status": advisory_history.status(
+                get_db(), last, int(forms.remembered("range", "advisories_range",
+                                                     tuple(str(r) for r in advisory_history.RANGES),
+                                                     str(advisory_history.DEFAULT_RANGE))))}
+
+
+@bp.route("/system/advisories", methods=["POST"])
+@admin_required
+def system_advisories():
+    """Empieza a preguntar a PyPI, npm y OSV.dev por lo instalado (versiones nuevas y vulnerabilidades), en segundo
+    plano (``core.advisories.run_job``). Si ya hay una en marcha (otra pestaña, otro administrador o la automática),
+    no empieza otra. El navegador sigue el avance con :func:`system_advisories_status`; sin JavaScript, se vuelve a la
+    página."""
+    as_json = wants_json()
+    rows = advisories.default_rows(Path(current_app.static_folder) / "vendor")
+    if not advisories.try_start(g.user["username"], len(rows)):
+        if as_json:
+            return jsonify(advisories.job_status()), 409
+        flash(_("A check is already running."), "info")
+        return to_section("vulnerabilities", "advisories")
+    args = (rows, boot_config()["database"], g.user["username"], client_ip(), None,
+            int(settings()["advisories"]["min_days"]),
+            int(settings()["advisories"]["history_days"]))
+    # En los tests, de una vez (nada queda corriendo entre un test y otro), salvo que el test pida el hilo
+    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
+        advisories.run_job(*args)
+    else:
+        threading.Thread(target=advisories.run_job, args=args, name="storageweb-advisories", daemon=True).start()
+    if as_json:
+        return jsonify(advisories.job_status()), 202
+    flash(_("Checking the libraries in the background: the result will be here when it finishes."), "info")
+    return to_section("vulnerabilities", "advisories")
+
+
+@bp.route("/system/advisories/status")
+@admin_required
+def system_advisories_status():
+    """Cómo va la comprobación en marcha (la barra de progreso), o cómo acabó la última."""
+    return jsonify(advisories.job_status())

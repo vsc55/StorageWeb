@@ -5,10 +5,12 @@ import pytest
 
 from storageweb.core import backends
 from storageweb.db.repositories import audit
+from storageweb.settings import ConfigError
+from storageweb.settings.location_types import Option
 from storageweb.web.context import get_db, settings
-
 from tests.fakes import FakeSMB
-from tests.helpers import L, get_csrf, visible, signed_in, audit_actions
+from tests.helpers import L, audit_actions, get_csrf, signed_in, visible
+
 
 S3_LOC = {"uid": L("s3"), "label": "Bucket", "type": "s3", "bucket": "bucket", "prefix": "sw",
           "access_key": "AK", "secret_key": "SECRETO"}
@@ -602,3 +604,15 @@ def test_description_and_the_identifier_to_copy(make_app, nas):
     assert 'data-dialog-choose="mode=active"><svg' in page and "Mensaje y hora de vuelta…" in page
     too_long = client.post(f"/admin/storage/{L('nas')}", data={**form, "description": "x" * 301})
     assert too_long.status_code == 400 and "300" in too_long.get_data(as_text=True)
+
+
+
+def test_location_timeout_option():
+    opt = Option("timeout", "x", "doc", kind="seconds", default=30)
+    assert opt.normalize("", "U") == 30 and opt.normalize("120", "U") == 120
+    for bad in ("0", "601", "rápido"):
+        with pytest.raises(ConfigError):
+            opt.normalize(bad, "U")
+    from storageweb.core.backends.webdav import WebDAVClient
+    assert WebDAVClient({"url": "https://x/", "timeout": 90}).timeout == 90
+    assert WebDAVClient({"url": "https://x/"}).timeout == 30

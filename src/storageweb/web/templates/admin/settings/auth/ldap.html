@@ -1,0 +1,145 @@
+{# La pestaña de un directorio LDAP o Active Directory (providers/ldap; la incluye auth.html con su contexto, una por
+   directorio: m es su forma de entrar, ldap-<uid>). Como las de OIDC y SAML: la cabecera (su logotipo, «Probar», «Quitar»
+   y el interruptor) y pestañas de dentro: Conexión (el servidor, su cifrado, la cuenta de servicio y la última «Probar
+   conexión»; nunca se conecta al abrir la página) con «Quién entra», Personas (dónde se buscan y de qué atributo sale
+   cada cosa), Grupos y roles (de dónde salen sus grupos y la tabla común de grupos y roles), Avanzado y Diagnóstico.
+   Sus campos se llaman <clave>_<campo> y los lee web/views/settings/ldap.parse; probar la conexión y quitarlo son los
+   formularios de ldap_forms.html #}
+{% from "admin/settings/_macros.html" import err_class, field_error with context %}
+{% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
+{% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
+{% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
+{% from "admin/settings/auth/_state_cards.html" import who_signs_in with context %}
+{% set s = auth_sections[m.key] %}{% set k = m.key %}{% set o = ldap[k] %}{% set it = signin.methods.get(k, {}) %}
+{% set acc = signin_accounts.get(k, {}) %}{% set base = 'auth.ldap.providers.' ~ s.uid %}{% set p = o.preset %}
+{% set off = ' disabled' if ldap_locked else '' %}
+{% set D = o.defaults %}
+{#- Cada campo y sí/no, con su marca de «cambiado» si no es el de serie de su plantilla (``D``) #}
+{% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='') -%}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
+  <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+{% macro choice(name, label, value, options, help='') -%}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
+  <select{{ lk }} name="{{ k }}_{{ name }}">{% for v, text in options %}<option value="{{ v }}"{% if v == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+{% macro switch(name, label, on, help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="check"><input{{ lk }} type="checkbox" name="{{ k }}_{{ name }}" data-switch{% if on %} checked{% endif %}>
+  <span>{{ label }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span>{{ item_bar(name, on, D) }}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, on, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></label>
+{%- endmacro %}
+<div class="stack entra-page oidc-page">
+  <section class="provider-card{% if s.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ k }}">
+    <div class="provider-head">
+      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
+      <div class="provider-text">
+        <strong id="p-{{ k }}">{{ s.label }}<a class="provider-rename" href="#f-{{ k }}-label" data-rename-field="{{ k }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if p.beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
+        <span class="muted small">{{ p.label }} · LDAP · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(k, 0)) }}</span>
+      </div>
+      {#- «Probar» (como el de los demás): Probar → Una cuenta, con este elegido #}
+      <a class="btn btn-small" href="#p-test-account" data-test-method="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>
+      {% if is_locked(base) %}{{ item_badge(base) }}{% elif not ldap_locked %}<button class="btn btn-small btn-danger" type="submit" form="ldap-remove-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
+      <input type="hidden" name="{{ k }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ k }}_enabled"{% if s.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+      <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
+    </div>
+    {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
+    {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
+    {% if ldap_locked %}<p class="small muted">{{ _("The directories are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
+  </section>
+  <div class="js-tabs" data-tabs-row>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Connection") }}</legend>
+      {#- El servidor (con su última «Probar conexión») y la cuenta de servicio, lado a lado; «Quién entra», debajo #}
+      <div class="page-split signin-split is-even" id="ldap-state-{{ k }}">
+        <section class="card stack" aria-labelledby="{{ k }}-server-title">
+          <h4 class="card-title" id="{{ k }}-server-title">{{ _("The server") }}</h4>
+          {{ field('server', _("Servers"), s.server, cls='mono', placeholder=p.server_hint, extra=' autocomplete="off"', help=_("One or several, separated by spaces: the first one that answers.")) }}
+          <div class="form-grid">
+            {{ choice('security', _("Encryption"), s.security, [('ldaps', 'LDAPS (636)'), ('starttls', 'StartTLS (389)'), ('none', _('Not encrypted'))]) }}
+            {{ field('port', _("Port"), s.port, type='number', extra=' min="0" max="65535"', help=_("0 = the usual one")) }}
+          </div>
+          {% if s.security == 'none' %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ _("Without encryption the passwords travel in clear: use it only in a network you trust.") }}</span></p>{% endif %}
+          <div class="form-grid">{{ switch('verify_cert', _("Check the certificate of the server"), s.verify_cert) }}</div>
+          {#- La última «Probar conexión» (en la sesión: abrir la página nunca conecta), con el botón debajo #}
+          {% if o.check %}{% with results = o.check.results, at = o.check.at %}{% include "admin/settings/auth/_ldap_check.html" %}{% endwith %}{% else %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
+          <div class="state-actions">
+            <button class="btn" type="submit" form="ldap-check-{{ s.uid }}" title="{{ _('It tests what is saved: save first if you changed something.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
+          </div>
+        </section>
+        <section class="card stack" aria-labelledby="{{ k }}-bind-title">
+          <h4 class="card-title" id="{{ k }}-bind-title">{{ _("The service account") }}</h4>
+          <p class="small muted">{{ p.help or _("StorageWeb finds people and their groups with it: a read-only account is enough.") }}</p>
+          {{ field('bind_dn', _("Service account"), s.bind_dn, cls='mono', placeholder=p.bind_hint, extra=' autocomplete="off"') }}
+          {%- set lk = off or item_off(base ~ '.bind_password') %}
+          <label class="{{ err_class(base ~ '.bind_password') }}"><span class="label-row"><span class="label">{{ _("Service account password") }}</span><span class="mod-actions">{{ item_badge(base ~ '.bind_password') }}{{ item_info(base ~ '.bind_password') }}</span></span>
+            <input{{ lk }} type="password" name="{{ k }}_bind_password" autocomplete="new-password" placeholder="{{ _('•••••••• (set, leave empty to keep it)') if s.bind_password else '' }}">
+            {{ field_error(base ~ '.bind_password') }}</label>
+          <p class="small muted">{{ _("Without a service account, in Advanced: sign in as the person itself (then people and groups cannot be imported nor the accounts reviewed).") }}</p>
+        </section>
+      </div>
+      {%- set new_role = role_label(s.default_role) if s.default_role else role_label(default_role_key) %}
+      {{ who_signs_in(k, s, p.icon, _("An account of %(name)s", name=s.label), s.base_dn, s.allowed_groups, new_role, acc, it) }}
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("People") }}</legend>
+      <section class="card stack">
+        <h4 class="card-title">{{ _("Where they are and how they are found") }}</h4>
+        {{ field('base_dn', _("Base DN"), s.base_dn, cls='mono', placeholder=p.base_hint) }}
+        {{ field('user_filter', _("User filter"), s.user_filter, cls='mono', help=_("{username} is replaced by what the person types (escaped).")) }}
+        <h4 class="card-title section-gap">{{ _("What each thing comes from") }}</h4>
+        <p class="small muted">{{ _("What it sent in the last sign-in, with the name of each attribute, is in Diagnostics.") }}</p>
+        <div class="form-grid">
+          {{ field('username_attribute', _("User name attribute"), s.username_attribute, cls='mono') }}
+          {{ field('id_attribute', _("Identifier attribute"), s.id_attribute, cls='mono', placeholder=_('empty = its DN')) }}
+          {{ field('name_attribute', _("Name attribute"), s.name_attribute, cls='mono') }}
+          {{ field('email_attribute', _("Email attribute"), s.email_attribute, cls='mono') }}
+        </div>
+        <div class="form-grid">
+          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
+          {{ switch('auto_provision', _("Create the user automatically on first sign-in"), s.auto_provision,
+                    help="(" ~ _("if disabled, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
+        </div>
+      </section>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Groups and roles") }}</legend>
+      <section class="card stack">
+        <h4 class="card-title">{{ _("Where the groups come from") }}</h4>
+        <div class="form-grid">
+          {{ choice('groups', _("Groups from"), s.groups, [('memberof', _('The memberOf attribute of the person')), ('search', _('Searching the groups it is a member of'))]) }}
+          {{ field('group_name_attribute', _("Group name attribute"), s.group_name_attribute, cls='mono') }}
+        </div>
+        {{ field('group_base_dn', _("Group base DN"), s.group_base_dn, cls='mono', placeholder=_('empty = the one of the people')) }}
+        {{ field('group_filter', _("Group filter"), s.group_filter, cls='mono') }}
+        <div class="form-grid">{{ switch('nested_groups', _("Groups inside groups"), s.nested_groups,
+                                         help=_("Whoever is in a group that is in another one is in both.")) }}</div>
+      </section>
+      <section class="card stack section-gap" aria-labelledby="{{ k }}-groups-title">
+        <h4 class="card-title" id="{{ k }}-groups-title">{{ _("Who signs in and with which role") }}</h4>
+        <p class="muted small">{{ _("One group per row, by its name: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
+        {{ group_roles(k, s, base, off, signin_group_roles.get(k)) }}
+        <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
+      </section>
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Advanced") }}</legend>
+      <section class="card stack">
+        {#- El ancla del lápiz de la cabecera (fuera de la rejilla: no ocupa una celda) #}<span class="field-anchor" id="f-{{ k }}-label"></span>
+        <div class="form-grid">
+          {{ field('label', _("Name"), s.label, extra=' required maxlength="60"', help=_("The one of this tab and the origin of its accounts.")) }}
+          {{ field('timeout', _("Timeout (seconds)"), s.timeout, type='number', extra=' min="1" max="60"') }}
+        </div>
+        {{ field('user_bind', _("Bind as the person (without a service account)"), s.user_bind, cls='mono', placeholder='{username}@contoso.com',
+                 help=_("Only without a service account: then people and groups cannot be imported nor the accounts reviewed.")) }}
+        {%- set lk = off or item_off(base ~ '.ca_cert') %}
+        <label class="{{ err_class(base ~ '.ca_cert') }}"><span class="label-row"><span class="label">{{ _("CA certificate") }}</span>{{ item_bar('ca_cert', s.ca_cert, D) }}<span class="mod-actions">{{ item_badge(base ~ '.ca_cert') }}{{ item_info(base ~ '.ca_cert') }}</span></span>
+          <textarea{{ lk }} name="{{ k }}_ca_cert" rows="4" class="mono" placeholder="-----BEGIN CERTIFICATE-----">{{ s.ca_cert }}</textarea>
+          <small class="muted">{{ _("Only if the certificate of the server is not signed by a CA of the system (the CA of the company).") }}</small>{{ field_error(base ~ '.ca_cert') }}</label>
+        <p class="muted small">{{ _("Key: %(key)s (in the origin of its accounts; it does not change).", key=k) }}</p>
+      </section>
+    </fieldset>
+    {{ diagnostics(k, s, o.seen, o.uses, switch) }}
+  </div>
+</div>

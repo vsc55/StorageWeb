@@ -15,9 +15,9 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 
 | Clase | Carpetas | Cómo contestan |
 |---|---|---|
-| Métodos de inicio de sesión ([ADR 0015](0015-extensiones-que-se-descubren.md)) | `local/`, `pam/`, `entra/` | Una subclase de `AuthMethod` que se descubre sola; declara sus orígenes (`origins`) para la CSP |
+| Métodos de inicio de sesión ([ADR 0015](0015-extensiones-que-se-descubren.md)) | `local/`, `pam/`, `entraid/` | Una subclase de `AuthMethod` que se descubre sola; declara sus orígenes (`origins`) para la CSP |
 | Fuentes de datos | `osv/`, `pypi/`, `npm/`, `hibp/`, `wordlists/` | Nunca lanzan: `{"ok": True, …}` o `{"ok": False, "error": …}`, y quien pregunta decide qué decir |
-| Canales de notificaciones | `smtp/`, `msteams/`, `telegram/`, `webhook/`, `entra/mail.py` | Lanzan su propio error con el motivo; `core/notify/channels.py` lo convierte en el que se enseña en el historial |
+| Canales de notificaciones | `smtp/`, `msteams/`, `telegram/`, `webhook/`, `entraid/mail.py` | Lanzan su propio error con el motivo; `core/notify/channels.py` lo convierte en el que se enseña en el historial |
 
 **Solo `storageweb/httpclient.py` hace peticiones HTTP.** Ofrece `fetch` (la respuesta tal cual), `request` (un error HTTP es una excepción) y `fetch_json` (para las fuentes de datos, nunca lanza). Nunca sigue redirecciones, tiene tiempo y tamaño máximos y usa el TLS de `tls.py` y el proxy del sistema. Su único punto de sustitución es `httpclient.transport`: las pruebas lo cambian con `tests/helpers.fake_http`, y `tests/conftest.no_internet` contesta «inalcanzable» a todo lo que no sea el propio equipo.
 
@@ -26,7 +26,7 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 - **Los almacenamientos externos** (`core/backends/`, [ADR 0014](0014-almacenamiento-externo.md)) son los *proveedores de almacenamiento*. Ya cumplen la idea: un fichero por tipo con todo lo de su servicio, que se descubre solo y declara su esquema. Usan la biblioteca de cada protocolo (`boto3`, `azure-storage-blob`, `smbprotocol`, `paramiko`, `ftplib`) o, en WebDAV, `urllib` con sus métodos propios (`PROPFIND`, `MOVE`, `COPY`), con cuerpos de cualquier tamaño en streaming y rangos. Ninguna de esas cosas encaja en un cliente pensado para respuestas cortas. Se quedan en `core/` porque son la forma de guardar los archivos, no un servicio al que se pregunta.
 - **El SIEM** (`storageweb/siem.py`) es un *proveedor de destino*: solo envía (syslog por UDP, TCP o TLS, o un fichero JSON por líneas), desde un hilo con su cola, y no es HTTP.
 - **El correo SMTP** (`providers/smtp/`) usa `smtplib`, con el TLS común.
-- **MSAL** (`providers/entra/msal.py`) es la biblioteca opcional de Microsoft, que hace sus propias peticiones.
+- **MSAL** (`providers/entraid/msal.py`) es la biblioteca opcional de Microsoft, que hace sus propias peticiones.
 
 `tests/unit/test_network_boundary.py` lo vigila: falla si un módulo fuera de esos sitios importa una biblioteca de red. Lo que estuviera a medio pasar iría en su lista `PENDING` y la prueba obliga a quitarlo de ahí al terminar (hoy está vacía).
 

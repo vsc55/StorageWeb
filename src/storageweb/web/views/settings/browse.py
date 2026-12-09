@@ -8,7 +8,7 @@ from __future__ import annotations
 from flask import abort, flash, jsonify, redirect, request, url_for
 
 from .... import changes
-from ....core import files as files_core
+from ....core import browse as browse_core
 from ....core import people
 from ....i18n import _, ngettext
 from ....settings.defaults import DEFAULTS
@@ -38,18 +38,18 @@ def editor(cfg: dict, person=None) -> dict:
     """Lo que pinta la tabla de columnas (``_browse.html``) para lo de serie (``person=None``: el ancho vacío es el de
     StorageWeb) o para una persona (vacío = el de serie de aquí; ``changed``: lo que se aparta de lo de serie).
     ``default_pos``: dónde va cada columna en lo de serie (-1: no se ve), para el ↺ de cada fila."""
-    layout = files_core.browse_layout(person, cfg)
+    layout = browse_core.browse_layout(person, cfg)
     if person is None:
         own, diff = cfg["storage"]["browse_widths"], None
         base = DEFAULTS["storage"]["browse_columns"]          # lo de serie de lo de serie: lo de StorageWeb
     else:
-        own, diff = layout["own_widths"], files_core.layout_differences(layout, cfg)
+        own, diff = layout["own_widths"], browse_core.layout_differences(layout, cfg)
         base = cfg["storage"]["browse_columns"]
     keys = diff["keys"] if diff else set()
     rows = [{"key": c["key"], "label": c["label"], "visible": c["visible"], "keep": c["keep"],
              "value": own.get(c["key"], ""),
              "placeholder": c["builtin_width"] if person is None else c["default_width"],
-             "changed": c["key"] in keys, "index": files_core.ORDER_KEYS.index(c["key"]),
+             "changed": c["key"] in keys, "index": browse_core.ORDER_KEYS.index(c["key"]),
              "default_pos": base.index(c["key"]) if c["key"] in base else -1}
             for c in layout["columns"]]
     columns, widths = ", ".join(layout["shown"]), ", ".join(f"{k}:{v}" for k, v in own.items())
@@ -65,7 +65,7 @@ def context() -> dict:
     cfg, conn = settings(), get_db()
     uid = request.args.get("person", "")
     person = people.get_by_uid(conn, uid) if uid else None
-    return {"browse": editor(cfg), "browse_people": files_core.custom_layouts(conn, cfg),
+    return {"browse": editor(cfg), "browse_people": browse_core.custom_layouts(conn, cfg),
             "browse_person": person, "browse_person_editor": editor(cfg, person) if person is not None else None,
             "live": live.config([changes.LAYOUTS, changes.BROWSE_DEFAULTS])}
 
@@ -101,17 +101,17 @@ def save_person(before: dict) -> None:
                prefix + "details" in request.form)
     base_columns, _sep, rest = request.form.get(prefix + "base", "").partition("|")
     base_widths, _sep, base_details = rest.partition("|")
-    if files_core.clean_layout(raw, before) == files_core.clean_layout(_raw(base_columns, base_widths,
+    if browse_core.clean_layout(raw, before) == browse_core.clean_layout(_raw(base_columns, base_widths,
                                                                             bool(base_details)), before):
         return                                         # no se tocó
-    if request.form.get(prefix + "rev") != files_core.browse_layout(user, before)["rev"]:
+    if request.form.get(prefix + "rev") != browse_core.browse_layout(user, before)["rev"]:
         flash(_("%(name)s changed their file browser while you were editing it: your changes to it were not saved. "
                 "This is how it is now.", name=people.shown_name(user)), "error")
         return
     stored = people.ui(user, "browse")
-    if files_core.clean_layout(raw, cfg) == files_core.clean_layout(stored if stored is not None else {}, cfg):
+    if browse_core.clean_layout(raw, cfg) == browse_core.clean_layout(stored if stored is not None else {}, cfg):
         return
-    layout = files_core.save_browse_layout(conn, user, raw, cfg)
+    layout = browse_core.save_browse_layout(conn, user, raw, cfg)
     audit_event("browse_layout_changed", user["username"],
                 "browse=" + ",".join(layout["shown"]) + ("" if layout["details"] else " details=off")
                 + (f" widths={len(layout['own_widths'])}" if layout["own_widths"] else ""))
@@ -139,15 +139,15 @@ def browse_reset():
     """``user=<uid>``: esa persona vuelve a lo de serie; ``all=1``: todas las que tenían algo propio."""
     conn = get_db()
     if request.form.get("all"):
-        users = [row["user"] for row in files_core.custom_layouts(conn, settings())]
-        done = files_core.reset_layouts(conn, users)
+        users = [row["user"] for row in browse_core.custom_layouts(conn, settings())]
+        done = browse_core.reset_layouts(conn, users)
         audit_event("browse_layout_reset", None, f"all={done}")
         message = ngettext("%(num)s person sees the default file browser again.",
                            "%(num)s people see the default file browser again.", done)
         return _done(message, request.args.get("person", ""))
     else:
         user = _person_or_404()
-        files_core.reset_layouts(conn, [user])
+        browse_core.reset_layouts(conn, [user])
         audit_event("browse_layout_reset", user["username"])
         message = _("%(name)s sees the default file browser again.", name=people.shown_name(user))
         return _done(message, user["uid"])

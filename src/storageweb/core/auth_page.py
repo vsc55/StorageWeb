@@ -139,7 +139,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
 
 def _two_step(detail: str | None, password_methods: set[str], sso_methods: set[str]) -> str | None:
     """Si una entrada (``login``) pasó la verificación en dos pasos: ``"yes"`` si el detalle lleva «+» y cómo
-    (``local+totp``, ``entraid+mfa``), ``"no"`` con ``+no-mfa`` (el proveedor dice que no la pidió) o por un método de
+    (``local+totp``, ``oidc-contoso+mfa``), ``"no"`` con ``+no-mfa`` (el proveedor dice que no la pidió) o por un método de
     contraseña sin ella, ``"sso"`` si la hace el proveedor y no dijo nada (``entra``)."""
     method, _sep, how = (detail or "").partition("+")
     method = method or "local"
@@ -152,7 +152,7 @@ def _two_step(detail: str | None, password_methods: set[str], sso_methods: set[s
 
 def failure_reason(detail: str | None) -> tuple[str, str]:
     """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``webdav:bad_password`` → (``webdav``,
-    ``bad_password``); ``entraid:no_groups`` → (``entra``, ``no_groups``); vacío → (``""``, ``""``: el formulario)."""
+    ``bad_password``); ``oidc-contoso:not_allowed`` → (``oidc-contoso``, ``not_allowed``); vacío → (``""``, ``""``: el formulario)."""
     text = detail or ""
     if ":" not in text:
         return "", text
@@ -179,7 +179,7 @@ def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:
                              "unavailable": None, "soon": True, "accounts": None, "entries": None, "last": None,
                              "tone": "off", "state": _("Coming soon")})
                 continue
-            section = cfg["auth"].get(m.key, {})
+            section = m.section(cfg)
             on, why_not = bool(section.get("enabled")), m.unavailable()
             item = data["methods"].get(m.key, {})
             if why_not:
@@ -231,9 +231,9 @@ def two_step(conn: Connection, cfg: dict) -> dict:
 
 def band(cfg: dict, data: dict, factors: dict, secret_days: int | None) -> dict:
     """La banda: cuántas formas de entrar hay encendidas, entradas y fallidas de 24 h, la verificación en dos pasos
-    y el secreto de Entra ID si está cerca de caducar (entonces, naranja)."""
-    on = [m for m in providers.methods() if cfg["auth"].get(m.key, {}).get("enabled") and not m.unavailable()]
-    warn_days = cfg["auth"].get("entraid", {}).get("secret_warn_days", 30)
-    secret_warn = secret_days is not None and secret_days <= warn_days and cfg["auth"].get("entraid", {}).get("enabled")
+    y, si un secreto de Entra ID está cerca de caducar (``secret_days``: el de menos días entre los encendidos que ya
+    avisan, o ``None``), cuántos días le quedan (entonces, naranja)."""
+    on = [m for m in providers.methods() if m.enabled(cfg) and not m.unavailable()]
+    secret_warn = secret_days is not None
     return {"on": len(on), "secret_warn": bool(secret_warn), "secret_days": secret_days,
             "tone": "warn" if secret_warn or not on else "ok"}

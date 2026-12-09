@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parents[2] / "src" / "storageweb"
 
 # Lo que abre conexiones o habla un protocolo de red (de la biblioteca estándar y de los extras)
 NETWORK = {"urllib.request", "http.client", "smtplib", "socket", "ftplib", "requests", "httpx", "urllib3", "msal",
-           "boto3", "botocore", "azure", "paramiko", "smbclient", "smbprotocol"}
+           "boto3", "botocore", "azure", "paramiko", "smbclient", "smbprotocol", "ldap3"}
 
 # Donde se permite, y por qué
 ALLOWED = {
@@ -22,8 +22,9 @@ ALLOWED = {
     "tls.py": "el contexto TLS y no seguir redirecciones (lo usa httpclient)",
     "siem.py": "el proveedor de destino de la auditoría: syslog (UDP, TCP, TLS), no HTTP",
     "core/backends/": "los proveedores de almacenamiento, cada tipo con su protocolo (S3, Azure, SMB, SFTP, FTP…)",
-    "providers/entra/msal.py": "MSAL, la biblioteca opcional de Microsoft para iniciar sesión (habla por su cuenta)",
+    "providers/entraid/msal.py": "MSAL, la biblioteca opcional de Microsoft para iniciar sesión (habla por su cuenta)",
     "providers/smtp/": "el correo por SMTP (smtplib): un protocolo propio, no HTTP",
+    "providers/ldap/client.py": "los directorios LDAP y Active Directory (ldap3): un protocolo propio, no HTTP",
 }
 
 # Lo que aún no está en un proveedor (plan de estandarización): al pasarlo, fuera de aquí

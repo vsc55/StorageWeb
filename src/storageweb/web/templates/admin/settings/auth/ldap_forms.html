@@ -1,0 +1,24 @@
+{# Los formularios de los directorios LDAP fuera del formulario principal: darlo de alta (los campos de la pestaña «LDAP
+   / AD», auth/ldap_add.html, van aquí con form=), y de cada uno probar la conexión (sin recargar: renueva su
+   Conexión; también con la lista fijada: no cambia nada), borrar lo de Diagnóstico y quitarlo (con confirmación; el
+   servidor lo rechaza si tiene cuentas o grupos) #}
+{% if not ldap_locked %}
+<form id="ldap-add-form" method="post" action="{{ url_for('settings.ldap_add') }}" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% for m in auth_methods if m.family == 'ldap' %}{% set s = auth_sections[m.key] %}
+<form id="diag-clear-{{ m.key }}" method="post" action="{{ url_for('settings.signin_diagnostics_clear', method=m.key) }}" hidden class="js-confirm" data-quiet data-quiet-swap="#diag-data-{{ m.key }}"
+      data-confirm="{{ _('Delete what %(name)s sent in its last sign-in?', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="ldap-check-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_check', pid=s.uid) }}" hidden data-quiet data-quiet-swap="#ldap-state-{{ m.key }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% if not ldap_locked %}
+<form id="ldap-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.ldap_remove', pid=s.uid) }}" class="js-confirm" hidden
+      data-confirm="{{ _('Remove the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be removed while it has accounts or groups.', name=s.label) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+{% endfor %}

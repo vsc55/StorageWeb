@@ -313,3 +313,14 @@ def test_a_location_can_be_left_out_of_the_search():
     assert not index.searchable(cfg, root("a")) and index.searchable(cfg, root("b"))
     assert not index.text_allowed(cfg, root("b")) and index.text_allowed(cfg, root("c"))
     assert index.text_allowed(cfg, {"location": ""})            # el disco del servidor, siempre
+
+
+
+def test_search_stops_at_the_configured_results(make_app, home):
+    app = make_app({"storage": {"search_max_results": 10}})
+    client, _ = signed_in(app, "ana", csrf_url=None)
+    home.mkdir(parents=True, exist_ok=True)
+    for i in range(15):
+        (home / f"informe-{i:02d}.txt").write_text("x", encoding="utf-8")
+    data = client.get("/search?q=informe", headers={"Accept": "application/json"}).get_json()
+    assert len(data["items"]) == 10 and data["truncated"]

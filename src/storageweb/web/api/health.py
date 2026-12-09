@@ -12,7 +12,7 @@ import sqlite3
 
 from flask import Blueprint
 
-from ...core import maintenance
+from ...core import backups
 from ...db.connection import ping
 from ..context import get_db
 from . import json_api
@@ -23,7 +23,7 @@ json_api(bp)
 
 @bp.route("/healthz")
 def healthz():
-    if maintenance.RESTORING.is_set():
+    if backups.RESTORING.is_set():
         return {"status": "restoring"}
     try:
         ping(get_db())

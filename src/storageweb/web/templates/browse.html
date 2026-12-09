@@ -212,7 +212,7 @@
     <div class="listing-scroll" id="listing-scroll" data-keep-scroll="page">
     <div class="table-scroll">
       {# data-plain: lo suyo (orden en el servidor, filas por trozos); las columnas visibles, en el orden y con el ancho
-         de cada persona (core/files.browse_layout) #}
+         de cada persona (core/browse.browse_layout) #}
       <table class="files" id="file-table" data-plain data-live-merge data-layout-rev="{{ layout.rev }}" data-location="{{ location_label }}" data-root="{{ root.name }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else '1' }}"{% endif %}{% if can_forever %} data-forever="1"{% endif %}
              data-zip="{{ url_for('files.zip_selection') }}">

@@ -1,0 +1,50 @@
+{# La pestaña «LDAP / AD» (la incluye auth.html, al final de las formas de entrar): dar de alta un directorio. 1 · una
+   plantilla (presets.PRESETS: Active Directory, OpenLDAP, FreeIPA u otro; lo que pone cada una lo dice su tarjeta y se
+   cambia después en su pestaña) y 2 · lo justo para conectar: el servidor, su cifrado, la base y la cuenta de servicio.
+   «Probar conexión» lo prueba con lo escrito, sin guardar (admin/ldap.js; settings.ldap_check_draft). Los campos son
+   del formulario #ldap-add-form (auth/ldap_forms.html: form=), así que no cuentan como cambios de la página. Se añade
+   apagado: se enciende en su pestaña después de probarlo #}
+<section class="card stack oidc-add" aria-labelledby="p-ldap-new" data-ldap-add data-check="{{ url_for('settings.ldap_check_draft') }}">
+  <h3 class="card-title" id="p-ldap-new">{{ _("Add an LDAP directory") }}</h3>
+  {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
+  {% if ldap_locked %}
+  <p class="muted">{{ _("The directories are set in config.json or the environment: they are added there (auth.ldap.providers).") }}</p>
+  {% else %}
+  <p class="muted small">{{ _("1 · Which one? A template fills in how people and groups are found; you can change it later in its tab.") }}</p>
+  <div class="oidc-presets" role="radiogroup" aria-label="{{ _('Template') }}">
+    {% for p in ldap_presets %}
+    <label class="oidc-preset">
+      <input type="radio" name="preset" value="{{ p.key }}" form="ldap-add-form"{% if loop.first %} checked{% endif %}
+             data-label="{{ p.label }}" data-server-hint="{{ p.server_hint }}" data-base-hint="{{ p.base_hint }}" data-bind-hint="{{ p.bind_hint }}"
+             data-security="{{ p.values.security }}">
+      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
+      {% if p.beta %}<span class="tag-beta oidc-preset-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}
+      <strong>{{ p.label }}</strong><span class="muted small">{{ p.description }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% for p in ldap_presets if p.help %}<p class="small muted" data-ldap-help="{{ p.key }}"{% if not loop.first %} hidden{% endif %}>{{ p.help }}</p>{% endfor %}
+  <p class="muted small">{{ _("2 · How to reach it.") }}</p>
+  <div class="form-grid">
+    <label>{{ _("Name") }}<input type="text" name="label" form="ldap-add-form" maxlength="60" required data-ldap-label
+                                 placeholder="{{ _('The one of the accounts and this tab') }}"></label>
+    <label>{{ _("Server") }}<input type="text" name="server" form="ldap-add-form" class="mono" autocomplete="off" required data-ldap-server
+                                   placeholder="{{ ldap_presets[0].server_hint }}"></label>
+    <label>{{ _("Encryption") }}<select name="security" form="ldap-add-form" data-ldap-security>
+      <option value="ldaps">LDAPS (636)</option>
+      <option value="starttls">StartTLS (389)</option>
+      <option value="none">{{ _("Not encrypted") }}</option></select></label>
+    <label>{{ _("Base DN") }}<input type="text" name="base_dn" form="ldap-add-form" class="mono" autocomplete="off" required data-ldap-base
+                                    placeholder="{{ ldap_presets[0].base_hint }}"></label>
+    <label>{{ _("Service account") }}<input type="text" name="bind_dn" form="ldap-add-form" class="mono" autocomplete="off" data-ldap-bind
+                                           placeholder="{{ ldap_presets[0].bind_hint }}"></label>
+    <label>{{ _("Service account password") }}<input type="password" name="bind_password" form="ldap-add-form" autocomplete="new-password"></label>
+  </div>
+  <div data-ldap-result aria-live="polite"></div>
+  <div class="state-actions">
+    <button class="btn" type="button" data-ldap-check><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
+    <button class="btn btn-primary" type="submit" form="ldap-add-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
+  </div>
+  <p class="muted small">{{ _("It is added turned off: turn it on in its tab once it works. Its key (in the origin of its accounts) is a random identifier that does not change.") }}</p>
+  {% endif %}
+</section>

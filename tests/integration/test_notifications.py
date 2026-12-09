@@ -10,6 +10,7 @@ from storageweb.db.repositories import notifications as repo
 from storageweb.web.background import notify_links
 from storageweb.web.context import get_db, settings
 from tests.helpers import get_user, last_audit, settings_form, signed_in, stored_settings, update_settings, visible
+from tests.sso_helpers import ENTRA_KEY
 
 WEBHOOK = {"enabled": True, "url": "https://hooks.example.com/sw?token=abc"}
 
@@ -189,7 +190,7 @@ def test_profile_section_hidden_without_email_channel(logged):
 @pytest.fixture
 def device(monkeypatch):
     """El código de dispositivo de Microsoft, sin salir a internet: ``answers`` es lo que devuelve cada consulta."""
-    from storageweb.providers.entra import register
+    from storageweb.providers.entraid import register
     state = {"answers": [], "started": []}
 
     def start(scopes, client_id, authority):
@@ -202,7 +203,7 @@ def device(monkeypatch):
 
 
 def test_register_the_mail_app(app, admin, device, monkeypatch):
-    from storageweb.providers.entra import register
+    from storageweb.providers.entraid import register
     client, csrf = admin
     months = []
     monkeypatch.setattr(register, "register_mail_app", lambda token, name, secret_months, delegated_only: months.append(
@@ -294,8 +295,8 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     from storageweb.core.notify import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
-    from storageweb.providers.entra import check as entra_check
-    from storageweb.providers.entra import common as entra_common
+    from storageweb.providers.entraid import check as entra_check
+    from storageweb.providers.entraid import common as entra_common
     monkeypatch.setattr(entra_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
     answers = {"roles": ["Mail.Send", "User.Read.All"]}
     monkeypatch.setattr(entra_common, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
@@ -324,7 +325,7 @@ def test_check_the_mail_app(app, admin, monkeypatch):
 
 
 def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
-    from storageweb.providers.entra import register
+    from storageweb.providers.entraid import register
     from storageweb.core.notify import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
@@ -386,7 +387,7 @@ def test_the_overview_warns_before_the_mail_secret_expires(app, admin):
 def test_register_a_mail_app_only_for_an_account(app, admin, device, monkeypatch):
     """El primer paso del modal: nombre y «Solo para iniciar sesión con una cuenta» (sin Mail.Send de aplicación ni
     secreto): el correo pasa a «Cuenta» con ese cliente."""
-    from storageweb.providers.entra import register
+    from storageweb.providers.entraid import register
     client, csrf = admin
     seen = {}
 
@@ -461,7 +462,7 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     add_user(app, "lucia", email="lucia@example.com", display_name="Lucía Pérez")
 
     class Directory:
-        key, label = "entraid", "Microsoft Entra ID"
+        key, label = ENTRA_KEY, "Entra ID"
 
         def section(self, cfg):
             return {}
@@ -478,7 +479,7 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
     assert ask("luc", "otro").status_code in (400, 403)          # sin el token CSRF, no
     assert ask("luc").get_json()["items"] == [
         {"value": "lucia@example.com", "name": "Lucía Pérez", "source": "Cuenta de StorageWeb"},
-        {"value": "avisos@example.com", "name": "Buzón de avisos", "source": "Microsoft Entra ID"}]
+        {"value": "avisos@example.com", "name": "Buzón de avisos", "source": "Entra ID"}]
     assert ask("l").get_json() == {"items": []}
     # «Enviar a»: las etiquetas (separadas por comas) o, sin JavaScript, una por línea
     form = settings_form(client, "notifications")
@@ -689,10 +690,10 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
 
 
 def test_the_telegram_link_expires(app, client, bot, monkeypatch):
-    from storageweb.web.views import profile
+    from storageweb.web.views.profile import notifications as profile_notifications
     update_settings(app, notifications={"telegram": {"enabled": True, "token": BOT}})
     client, csrf = signed_in(app, "ana", client=client)
-    monkeypatch.setattr(profile, "LINK_SECONDS", -1)                         # ya caducado
+    monkeypatch.setattr(profile_notifications, "LINK_SECONDS", -1)                         # ya caducado
     client.post("/profile/telegram/link", data={"_csrf": csrf})
     answer = client.post("/profile/telegram/poll", data={"_csrf": csrf}, headers={"Accept": "application/json"})
     assert answer.get_json()["status"] == "expired"
@@ -704,7 +705,7 @@ def test_the_telegram_link_expires(app, client, bot, monkeypatch):
 
 
 def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
-    from storageweb.web.views import profile
+    from storageweb.web.views.profile import notifications as profile_notifications
     mails = []
     monkeypatch.setattr(channels, "send_email", lambda cfg, to, subject, text, html: mails.append(to) or ", ".join(to))
     update_settings(app, notifications={"email": {"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"},
@@ -722,7 +723,7 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     assert answer["points"] == [{"label": "Por correo:", "text": "ana@example.com", "ok": True}]
     assert bot["sent"] == [] and last_audit(app, "notification_test")["target"] == "profile"
     assert not test()["ok"]                                            # otra enseguida, no
-    monkeypatch.setattr(profile, "TEST_EVERY", 0)
+    monkeypatch.setattr(profile_notifications, "TEST_EVERY", 0)
     # Con Telegram, por los dos; solo Telegram si es lo que eligió
     with app.app_context():
         from storageweb.db.repositories import users

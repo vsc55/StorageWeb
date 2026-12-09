@@ -4,6 +4,7 @@ import re
 
 from storageweb import __version__
 from tests.helpers import PASSWORD, add_user, get_csrf, last_audit, login, visible
+from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 from storageweb.web.context import get_db
 
 
@@ -30,11 +31,12 @@ def test_default_favicon_follows_the_main_color(make_app):
 
 
 def test_with_sso_the_local_account_is_folded(make_app):
-    app = make_app({"auth": {"entraid": {"enabled": True, "tenant_id": "t", "client_id": "c", "client_secret": "s"}}})
+    app = make_app({"auth": entra_auth(**entra_cfg())})
     add_user(app, "ana")
     client = app.test_client()
     html = client.get("/login?manual=1").get_data(as_text=True)
-    assert html.index("/auth/entraid/login") < html.index('name="username"')   # Microsoft primero
+    assert html.index(f"/auth/{ENTRA_KEY}/login") < html.index('name="username"')   # Entra ID primero
+    assert "Iniciar sesión con Entra ID" in html                                  # el botón, con su nombre
     assert '<details class="login-local">' in html and "Usar una cuenta local" in html
     assert "autofocus" not in html                                            # el campo está plegado
     # Tras un intento fallido sale desplegado y con el usuario escrito
@@ -184,8 +186,7 @@ def test_disabling_user_kills_session(app, logged):
 
 
 def test_local_login_can_be_disabled(make_app):
-    app = make_app({"auth": {"local": {"enabled": False}, "entraid": {
-        "enabled": True, "tenant_id": "t", "client_id": "c", "client_secret": "s"}}})
+    app = make_app({"auth": {"local": {"enabled": False}, **entra_auth(**entra_cfg())}})
     add_user(app, "ana")
     client = app.test_client()
     html = client.get("/login").get_data(as_text=True)
@@ -196,7 +197,7 @@ def test_local_login_can_be_disabled(make_app):
 
 
 def test_entra_user_cannot_use_password_form(app, client):
-    add_user(app, "juan@contoso.com", password=None, source="entraid", external_id="oid-1")
+    add_user(app, "juan@contoso.com", password=None, source=ENTRA_KEY, external_id="oid-1")
     assert "incorrectos" in login(client, "juan@contoso.com", "x").get_data(as_text=True)
 
 
@@ -225,9 +226,9 @@ def test_throttle_blocks_after_failures(make_app):
 def test_account_waits_longer_from_many_addresses(make_app, monkeypatch):
     """Contra una cuenta desde muchas IPs: no se bloquea a la primera, cada fallo hace esperar más (y lo que llega
     antes de tiempo ni se mira ni cuenta) y al llegar a security.account_lockout_failures, bloqueo."""
-    from storageweb.core import security
+    from storageweb.core import throttle
     now = [1000.0]
-    monkeypatch.setattr(security.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(throttle.time, "monotonic", lambda: now[0])
     app = make_app({"security": {"account_lockout_failures": 4, "ipban_enabled": False}})
     add_user(app, "ana")
 
@@ -302,12 +303,12 @@ def test_healthz_without_login(client):
 def test_healthz_says_restoring_without_failing_while_a_backup_is_restored(client):
     """Mientras se restaura una copia, la web contesta 503, pero /healthz no: un 503 haría que un orquestador
     reiniciara el contenedor a mitad de la restauración."""
-    from storageweb.core import maintenance
-    maintenance.RESTORING.set()
+    from storageweb.core import backups
+    backups.RESTORING.set()
     try:
         resp = client.get("/healthz")
         assert resp.status_code == 200 and resp.get_json() == {"status": "restoring"}
         assert client.get("/login").status_code == 503
     finally:
-        maintenance.RESTORING.clear()
+        backups.RESTORING.clear()
     assert client.get("/healthz").get_json() == {"status": "ok"}

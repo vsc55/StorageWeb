@@ -206,4 +206,17 @@
     var dialog = document.getElementById("device-flow");
     if (dialog) close(dialog);
   });
+
+  // Una prueba que espera a Microsoft (un secreto o un permiso recién creados que aún no acepta: el aviso «Se vuelve a
+  // comprobar en unos segundos…» de check_summary, admin/settings/_state.html) se repite sola: a los data-recheck
+  // segundos se vuelve a enviar su formulario (data-recheck-form: la prueba de ese Entra ID, la del correo por
+  // Microsoft 365…). Un componente: también cuando el resultado llega sin recargar, y su espera se va con él
+  window.SW.component("[data-recheck-form]", function (recheck, scope) {
+    var again = setTimeout(function () {
+      var form = document.getElementById(recheck.dataset.recheckForm);
+      if (!form || !recheck.isConnected) return;
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+    }, (parseInt(recheck.dataset.recheck, 10) || 8) * 1000);
+    scope.later(function () { clearTimeout(again); });
+  });
 })();

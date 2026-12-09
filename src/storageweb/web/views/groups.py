@@ -75,6 +75,24 @@ def directory_search(method: str):
     abort(404)
 
 
+DETAILS_MAX = 200      # cuántos grupos se preguntan de una vez (los de la tabla de grupos y roles de un proveedor)
+
+
+@bp.route("/directory/<method>/details", methods=["POST"])
+@admin_required
+def directory_details(method: str):
+    """Lo que sabe el directorio de un método de los grupos dados (``{"ids": [Object IDs]}`` en el cuerpo, nunca en la
+    URL): ``{"known": {id en minúsculas: {name, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
+    después de pintarse (admin/group-picker.js): abrir la página nunca espera al directorio."""
+    ids = (request.get_json(silent=True) or {}).get("ids")
+    wanted = sorted({str(i).strip().lower() for i in ids if isinstance(i, str) and i.strip()}
+                    if isinstance(ids, list) else set())[:DETAILS_MAX]
+    if not any(True for _m in group_core.directories(settings(), method)):
+        abort(404)
+    known = group_core.directory_details(settings(), wanted, only=method) if wanted else {}
+    return jsonify(known={str(k).lower(): {"name": v["name"], "kind": v.get("kind", "group")} for k, v in known.items()})
+
+
 @bp.route("/directory/<method>/roles")
 @admin_required
 def directory_roles(method: str):

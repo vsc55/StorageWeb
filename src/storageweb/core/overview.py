@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from sqlite3 import Connection
 
-from ..clock import iso_ago, now_iso, utcnow, zone_of
+from ..clock import iso_ago, local_days, local_today, now_iso, tz_offset, zone_of
 from ..i18n import N_, _, _l
 from . import audit, maintenance, quota
 from .locations import modes as location_modes, space as location_space
@@ -30,17 +30,6 @@ WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se 
 
 
 # --------------------------------------------------------------------------- la actividad por días
-
-def tz_offset(cfg: dict) -> str:
-    """El desfase de la zona horaria de StorageWeb ahora, para ``date(ts, ?)`` de SQLite (``+60 minutes``)."""
-    delta = utcnow().astimezone(zone_of(cfg)).utcoffset() or timedelta(0)
-    return f"{int(delta.total_seconds() // 60):+d} minutes"
-
-
-def local_days(cfg: dict, days: int) -> list[str]:
-    today = utcnow().astimezone(zone_of(cfg)).date()
-    return [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
-
 
 def sparkline(values: list[int], width: int = 120, height: int = 32) -> str:
     """Los puntos de una línea pequeña (``<polyline points>``), de izquierda a derecha, con 2 px de margen."""
@@ -223,7 +212,7 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
             found[loc["uid"]]["ours"] = location_space.ours(conn, cfg, loc)
         run.step(None)
     state = maintenance.state(conn).get(STATE_KEY) or {}
-    today = utcnow().astimezone(zone_of(cfg)).date().isoformat()
+    today = local_today(cfg).isoformat()
     history = [h for h in state.get("history") or [] if h.get("date") != today]
     history.append({"date": today, "used": sum(d["used"] for d in disks)})
     maintenance.put_state(conn, STATE_KEY, {**state, "at": now_iso(), "history": history[-HISTORY_DAYS:]})
@@ -238,92 +227,3 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
         run.figure("locations", len(locations) - failing, N_("locations answered"))
     if failing:
         run.figure("failing", failing, N_("locations did not answer"), "warn")
-
-
-# --------------------------------------------------------------------------- lo último, en frases
-
-SENTENCES = {
-    "login": _l("signed in"),
-    "logout": _l("signed out"),
-    "upload": _l("uploaded %(target)s"),
-    "download": _l("downloaded %(target)s"),
-    "delete": _l("deleted %(target)s"),
-    "rename": _l("renamed %(target)s"),
-    "move": _l("moved %(target)s"),
-    "copy": _l("copied into %(target)s"),
-    "mkdir": _l("created the folder %(target)s"),
-    "edit": _l("edited %(target)s"),
-    "link_created": _l("shared %(target)s with a link"),
-    "link_revoked": _l("stopped sharing %(target)s"),
-    "login_failed": _l("failed sign-in as %(target)s"),
-    "login_blocked": _l("sign-in blocked for %(target)s"),
-    "login_wait": _l("sign-in slowed down for %(target)s"),
-    "integrity_changed": _l("%(target)s changed outside StorageWeb"),
-    "integrity_blocked": _l("%(target)s was put in quarantine"),
-    "integrity_mismatch": _l("%(target)s no longer matches its fingerprint"),
-    "integrity_mass_change": _l("possible mass change in %(target)s"),
-    "integrity_refused": _l("an attempt on %(target)s was refused (in quarantine)"),
-    "ip_banned": _l("blocked the IP %(target)s"),
-    "ip_ban_reviewed": _l("reviewed the block of %(target)s (it stays blocked)"),
-    "backup_created": _l("made a backup"),
-    "backup_restored": _l("restored a backup"),
-    "user_created": _l("created the user %(target)s"),
-    "user_updated": _l("changed the user %(target)s"),
-    "user_deleted": _l("deleted the user %(target)s"),
-    "user_disabled": _l("disabled the user %(target)s"),
-    "group_member_added": _l("added someone to the group %(target)s"),
-    "group_access_updated": _l("changed which groups enter shared folders"),
-    "share_created": _l("created the shared folder %(target)s"),
-    "share_updated": _l("changed the shared folder %(target)s"),
-    "share_deleted": _l("removed the shared folder %(target)s"),
-    "settings_updated": _l("changed the settings"),
-    "api_token_created": _l("created an API token"),
-    "api_token_revoked": _l("revoked the API token of %(target)s"),
-    "maintenance_run": _l("ran the maintenance task %(target)s"),
-    "maintenance_scheduled": _l("scheduled task %(target)s done"),
-    "dependencies_checked": _l("checked the installed libraries for vulnerabilities"),
-    "maintenance_failed": _l("the maintenance task %(target)s failed"),
-    "trash_emptied": _l("emptied the trash"),
-    "password_list_updated": _l("updated the list of common passwords"),
-    "password_list_reset": _l("went back to the default list of common passwords"),
-}
-
-
-def _target_text(target: str | None) -> str:
-    """``home:/Proyectos/a.pdf`` → ``Proyectos/a.pdf``; ``contabilidad:/2027`` → ``contabilidad/2027``."""
-    if not target:
-        return ""
-    root, sep, rel = target.partition(":/")
-    if not sep:
-        return target
-    return rel if root == "home" else f"{root}/{rel}".rstrip("/")
-
-
-# Lo que se guarda con el nombre que se probó al entrar (no con quien lo hizo): ese nombre es su objeto
-WITH_TRIED_NAME = ("login_failed", "login_blocked")
-
-
-def sentence(row, who=None) -> dict:
-    """Un suceso de la auditoría para el Resumen: quién (``who``: su ``people.Person``, con su nombre de ahora; si no
-    se da, el nombre guardado), qué (en una frase si la acción es de las conocidas; si no, su nombre) y lo grave que
-    es."""
-    template = SENTENCES.get(row["action"])
-    target = _target_text(row["target"])
-    detail = row["detail"] or ""
-    if not target and detail.startswith("task="):        # las tareas de mantenimiento: su nombre va en el detalle
-        name = detail.split()[0][len("task="):]
-        found = maintenance.find_task(name)
-        target = f"«{found.label}»" if found is not None and found.label else name
-    if not target and row["action"] in WITH_TRIED_NAME and row["username"]:
-        # El nombre que se probó no es de nadie que lo hiciera: va en la frase, sin quién
-        target, who = row["username"], None
-    elif row["username"] in (None, "system"):              # lo del propio servicio: sin quién
-        who = None
-    elif who is None:
-        who = row["username"]
-    text = str(template) % {"target": target} if template else ""
-    if text and not who:
-        text = text[:1].upper() + text[1:]
-    return {"who": who, "text": text, "action": row["action"], "target": target, "ts": row["ts"],
-            "level": row["level"] or "info"}
-

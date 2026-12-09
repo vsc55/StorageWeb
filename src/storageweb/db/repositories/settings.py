@@ -13,6 +13,16 @@ def get(conn: Connection, key: str) -> dict | None:
     return json.loads(row["value"]) if row else None
 
 
+def get_many(conn: Connection, keys) -> dict[str, dict]:
+    """Los valores de varias claves en una sola consulta: ``{clave: valor}`` (las que no hay, fuera)."""
+    keys = list(dict.fromkeys(keys))
+    if not keys:
+        return {}
+    marks = ", ".join("?" for _k in keys)
+    rows = conn.execute(f"SELECT key, value FROM settings WHERE key IN ({marks})", keys).fetchall()  # noqa: S608
+    return {row["key"]: json.loads(row["value"]) for row in rows}
+
+
 def revision(conn: Connection, key: str) -> int:
     row = conn.execute("SELECT revision FROM settings WHERE key = ?", (key,)).fetchone()
     return row["revision"] if row else 0
@@ -33,3 +43,10 @@ def put(conn: Connection, key: str, value: dict, username: str | None = None) ->
     )
     conn.commit()
     return revision(conn, key)
+
+
+def delete(conn: Connection, key: str) -> bool:
+    """Borra una clave. True si estaba."""
+    gone = conn.execute("DELETE FROM settings WHERE key = ?", (key,)).rowcount
+    conn.commit()
+    return bool(gone)

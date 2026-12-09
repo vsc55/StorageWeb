@@ -16,7 +16,7 @@ flowchart LR
 ## Personas y acceso
 
 Usuario (persona)
-:   Una cuenta para entrar. Tiene un **origen**: *local* (StorageWeb guarda su contraseña), *PAM* (la cuenta del sistema operativo del servidor) o *Microsoft Entra ID* (entra con la cuenta de su organización). Se pueden desactivar sin borrarlas. Ver [Usuarios](../administracion/personas/usuarios.md).
+:   Una cuenta para entrar. Tiene un **origen**: *local* (StorageWeb guarda su contraseña), *PAM* (la cuenta del sistema operativo del servidor), *Microsoft Entra ID* (entra con la cuenta de su organización) un proveedor [OAuth2 / OpenID Connect](../administracion/personas/oidc.md) o [SAML 2.0](../administracion/personas/saml.md) dado de alta (Google, Keycloak, Okta, AD FS…: `oidc-<uid>`, `saml-<uid>`) o un [directorio LDAP o Active Directory](../administracion/personas/ldap.md) (`ldap-<uid>`: entra con su usuario y su contraseña del directorio). Se pueden desactivar sin borrarlas. Ver [Usuarios](../administracion/personas/usuarios.md).
 
 Grupo
 :   Un conjunto de personas, para dar acceso a carpetas, un rol o una cuota a todas a la vez. Los hay hechos a mano y los que llegan del directorio (Entra ID); un grupo desactivado no da nada. Ver [Grupos](../administracion/personas/grupos.md).

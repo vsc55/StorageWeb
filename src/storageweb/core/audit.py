@@ -5,10 +5,19 @@ Anotar es :func:`log` (todo lo que hace una persona o StorageWeb solo; en las vi
 el suceso con su nivel, la cuenta de quien lo hizo y la de a quién le pasa, avisa a quien escucha (:func:`listen`: las
 notificaciones, las herramientas de desarrollo) y lo reenvía al SIEM. Leer es la página *Seguridad → Auditoría* y su API
 (:func:`recent`, :func:`count`, el CSV), el *Resumen*, la ficha de una persona, *Mi actividad* (``Mine``…) y las
-novedades de *Inicio*. No hay reglas aparte: aquí están las del repositorio con el mismo nombre."""
+novedades de *Inicio*. Casi todo es el repositorio con el mismo nombre; lo propio de aquí es la retención (lo que
+borra la tarea de mantenimiento ``audit_purge``, :func:`purge_older`) y el aviso de que no llega al SIEM."""
 from __future__ import annotations
 
+from sqlite3 import Connection
+
+from . import maintenance
+from .. import siem
+from ..clock import iso_ago
 from ..db.repositories import audit as repo
+from ..i18n import N_, _, _l
+from .alerts import alert, source
+
 
 # Anotar y escuchar
 log = repo.log
@@ -80,3 +89,37 @@ count_on_targets = repo.count_on_targets
 on_targets = repo.on_targets
 touched_since = repo.touched_since
 by_others_in_roots = repo.by_others_in_roots
+
+
+# --------------------------------------------------------------------------- retención y SIEM
+
+def purge_older(conn: Connection, days: int) -> int:
+    """Borra las entradas de auditoría de hace más de ``days`` días."""
+    if days <= 0:
+        return 0
+    return repo.purge_before(conn, iso_ago(days=days))
+
+
+@maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_retention_days"]),
+                  page="audit", setting="maintenance.audit_retention_days", order=20, icon="audit", group="records",
+                  details="audit", audit_links={"removed": "audit_purged"}, label=_l("Audit retention"),
+                  hint=_l("Deletes the audit entries older than the retention."))
+def _purge_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+    days = cfg["maintenance"]["audit_retention_days"]
+    if not days:
+        run.note(N_("The audit retention is off (0 days): nothing is deleted."))
+        return
+    removed = purge_older(conn, days)
+    if removed:
+        log(conn, "audit_purged", None, username=run.by, ip=run.ip, detail=str(removed))
+    run.figure("removed", removed, N_("Entries older than %(days)s days deleted"), "fixed", days=days)
+
+
+@source("audit_forward", order=35)
+def _audit_forward_failing(ctx):
+    """El reenvío de la auditoría al SIEM falla (lo último que se intentó no llegó)."""
+    status = siem.FORWARDER.status()
+    if not status["active"] or not status["failing"]:
+        return []
+    return [alert("warn", "audit_forward_failing", _("The audit log is not reaching the SIEM"),
+                  status["last_error"], "audit", _("See the settings"), "siem-title")]

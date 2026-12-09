@@ -160,6 +160,28 @@
     });
   });
 
+  // El resultado de una prueba (admin/settings/auth/_test_macros.html): la franja del veredicto lo pliega y lo
+  // despliega; sus pestañas (Resumen, Grupos, Claims o Cómo lo decidió) enseñan su panel
+  function fold(card, folded) {
+    card.classList.toggle("is-folded", folded);
+    var head = card.querySelector("[data-result-fold]");
+    if (head) head.setAttribute("aria-expanded", folded ? "false" : "true");
+  }
+  window.SW.component("[data-test-result]", function (card, scope) {
+    scope.on(card, "click", function (e) {
+      var head = e.target.closest("[data-result-fold]");
+      if (head && card.contains(head)) { fold(card, !card.classList.contains("is-folded")); return; }
+      var tab = e.target.closest("[data-result-tab]");
+      if (!tab || !card.contains(tab)) return;
+      Array.prototype.forEach.call(card.querySelectorAll("[data-result-tab]"), function (b) {
+        b.setAttribute("aria-selected", b === tab ? "true" : "false");
+      });
+      Array.prototype.forEach.call(card.querySelectorAll("[data-result-panel]"), function (panel) {
+        panel.hidden = panel.dataset.resultPanel !== tab.dataset.resultTab;
+      });
+    });
+  });
+
   // Probar una cuenta (admin/settings/auth/_test.html): envía «Con», el usuario y la contraseña a settings.auth_test y
   // pone el resultado (ya pintado por el servidor) a la derecha; el anterior baja a «Antes, en esta página». Los enlaces
   // [data-test-method] de la cabecera de cada método abren la pestaña con ese método elegido
@@ -174,8 +196,7 @@
     function show(html) {
       var old = now.querySelector(".signin-test-result");
       if (old) {
-        var steps = old.querySelector("details[open]");
-        if (steps) steps.open = false;              // los de antes, plegados
+        fold(old, true);                            // los de antes, plegados
         before.insertBefore(old, before.firstChild);
         beforeTitle.hidden = false;
       }
@@ -209,6 +230,61 @@
       if (!link) return;
       select.value = link.dataset.testMethod;
       setTimeout(function () { user.focus(); }, 0);   // tras abrir la pestaña (el ancla #p-test-account)
+    });
+  });
+
+  // Probar SSO (admin/settings/auth/_test_sso.html): el botón «Probar» de la cabecera de cada proveedor
+  // ([data-test-sso]) abre la pestaña (el ancla #p-test-sso) con el suyo elegido. La entrada con el proveedor va en una
+  // ventana aparte (si el proveedor falla, esta página sigue): al acabar, su página (js/admin/sso-test-done.js) avisa
+  // con postMessage, se cierra, y el resultado se pide (settings.auth_test_sso_result) y se pone a la derecha; el de
+  // antes baja a «Antes». Si el navegador no deja abrirla, en esta misma pestaña (vuelve aquí con ?sso_test=)
+  window.SW.component("[data-sso-test]", function (box, scope) {
+    var select = box.querySelector("[data-test-sso-select]");
+    var now = box.querySelector("[data-sso-now]");
+    var before = box.querySelector("[data-sso-before]");
+    var beforeTitle = box.querySelector("[data-sso-before-title]");
+    var form = document.getElementById("sso-test-form");
+    if (!select || !form) return;
+    scope.on(document, "click", function (e) {
+      var link = e.target.closest && e.target.closest("[data-test-sso]");
+      if (link) select.value = link.dataset.testSso;
+    });
+    scope.on(form, "submit", function () {
+      var win = null;
+      try { win = window.open("about:blank", "sw-sso-test", "popup,width=560,height=720"); } catch (e) { win = null; }
+      if (win) form.target = "sw-sso-test";
+      else form.removeAttribute("target");       // bloqueada: en esta pestaña
+    });
+    function show(html) {
+      var old = now.querySelector(".signin-test-result");
+      if (old) {
+        fold(old, true);
+        before.insertBefore(old, before.firstChild);
+        beforeTitle.hidden = false;
+      }
+      var fresh = document.createElement("div");
+      fresh.innerHTML = html;
+      now.replaceChildren.apply(now, Array.prototype.slice.call(fresh.childNodes));
+      window.SW.wire(now);
+    }
+    scope.on(window, "message", function (e) {
+      if (e.origin !== location.origin || !e.data || typeof e.data.swSsoTest !== "string") return;
+      var id = e.data.swSsoTest;
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+      window.SW.getJSON(form.getAttribute("action") + "/" + id).then(function (got) {
+        if (got && got.html) show(got.html);
+      }).catch(function () { window.SW.notify(window.SW.t("Network error."), "error"); });
+    });
+  });
+
+  // El lápiz junto al nombre de un proveedor ([data-rename-field]): su ancla abre Avanzado; además, el campo del nombre,
+  // con el foco y seleccionado para escribir el nuevo
+  window.SW.component("[data-rename-field]", function (link, scope) {
+    scope.on(link, "click", function () {
+      setTimeout(function () {
+        var input = document.querySelector('input[name="' + link.dataset.renameField + '"]');
+        if (input && !input.disabled) { input.focus(); input.select(); }
+      }, 50);
     });
   });
 })();

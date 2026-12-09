@@ -14,14 +14,14 @@ Siempre se instalan.
 | [Flask](https://pypi.org/project/Flask/) | El servidor web: rutas, plantillas (Jinja2), sesiones firmadas y respuestas. | `>=3.0,<4` | 3.1.3 |
 | [Werkzeug](https://pypi.org/project/Werkzeug/) | La base HTTP de Flask. StorageWeb usa además sus utilidades: rangos de descarga, el hash de las contraseñas de las cuentas locales y de los enlaces, y las cabeceras de un proxy. | `>=3.0,<4` | 3.1.9 |
 | [waitress](https://pypi.org/project/waitress/) | El servidor HTTP de producción (también el del servicio de Windows). | `>=3.0,<4` | 3.0.2 |
-| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (`auth.entraid.provider = msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.39.0 |
+| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.39.0 |
 | [cryptography](https://pypi.org/project/cryptography/) | Cifrar los secretos guardados (AES-256-GCM) y verificar firmas: las passkeys (WebAuthn) y los tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256). | `>=42` | 50.0.2 |
 | [tzdata](https://pypi.org/project/tzdata/) | La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una hora: Windows y las imágenes *slim* no la traen. | `>=2024.1` | 2026.6 |
 | [python-pam](https://pypi.org/project/python-pam/) | Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS. **Sin ella:** el método *Sistema (PAM)* sale como no disponible. | `>=2.0,<3` | 2.1.1 |
 
 ## Extras opcionales
 
-Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `search`. Cada uno se carga solo al usar lo que lo necesita.
+Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `search`, `saml`, `ldap`. Cada uno se carga solo al usar lo que lo necesita.
 
 ### `s3`
 
@@ -59,6 +59,18 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 |---|---|---|---|
 | [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
 
+### `saml`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
+
+### `ldap`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
+
 ## Desarrollo, documentación y construcción
 
 Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y lo que construye el paquete (`[build-system]`).
@@ -69,6 +81,8 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [pyyaml](https://pypi.org/project/pyyaml/) | Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs. | `>=6` | 6.0.4 |
 | [Pillow](https://pypi.org/project/Pillow/) | Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban). **Sin ella:** no hay miniaturas: se ve el icono del tipo de archivo. | `>=11` | 13.0.0 |
 | [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.2.0 |
+| [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
+| [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.2 |
 | [mkdocs-redirects](https://pypi.org/project/mkdocs-redirects/) | Las direcciones antiguas de las páginas movidas de esta documentación. | `>=1.2,<2` | 1.2.3 |
@@ -85,7 +99,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [bcrypt](https://pypi.org/project/bcrypt/) | 5.0.0 | paramiko | — |
 | [blinker](https://pypi.org/project/blinker/) | 1.9.0 | flask | — |
 | [botocore](https://pypi.org/project/botocore/) | 1.44.16 | boto3, s3transfer | — |
-| [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | requests | — |
+| [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | requests, signxml | — |
 | [cffi](https://pypi.org/project/cffi/) | 2.1.1 | cryptography, pynacl | — |
 | [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.3 | requests | — |
 | [click](https://pypi.org/project/click/) | 8.5.1 | flask, mkdocs, properdocs | — |
@@ -98,6 +112,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [itsdangerous](https://pypi.org/project/itsdangerous/) | 2.2.0 | flask | — |
 | [jinja2](https://pypi.org/project/jinja2/) | 3.1.6 | flask, mkdocs, mkdocs-material, properdocs | — |
 | [jmespath](https://pypi.org/project/jmespath/) | 1.1.0 | boto3, botocore | — |
+| [lxml](https://pypi.org/project/lxml/) | 6.2.1 | signxml | — |
 | [markdown](https://pypi.org/project/markdown/) | 3.11.4 | mkdocs, mkdocs-material, properdocs, pymdown-extensions | — |
 | [markupsafe](https://pypi.org/project/markupsafe/) | 3.0.4 | flask, jinja2, mkdocs, properdocs, werkzeug | — |
 | [mergedeep](https://pypi.org/project/mergedeep/) | 1.3.4 | mkdocs, mkdocs-get-deps | — |
@@ -109,6 +124,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [platformdirs](https://pypi.org/project/platformdirs/) | 4.14.9 | mkdocs-get-deps, properdocs | — |
 | [pluggy](https://pypi.org/project/pluggy/) | 1.7.0 | pytest | — |
 | [properdocs](https://pypi.org/project/properdocs/) | 1.6.7 | mkdocs-redirects | — |
+| [pyasn1](https://pypi.org/project/pyasn1/) | 0.6.5 | ldap3 | — |
 | [pycparser](https://pypi.org/project/pycparser/) | 3.12 | cffi | — |
 | [pygments](https://pypi.org/project/pygments/) | 2.21.0 | mkdocs-material, pytest | — |
 | [pyjwt](https://pypi.org/project/pyjwt/) | 2.15.1 | msal | — |

@@ -1,0 +1,42 @@
+{% extends "admin/_layout.html" %}
+{% from "_ui.html" import back_link with context %}
+{% from "admin/settings/_auth_tabs.html" import auth_tabs with context %}
+{% from "admin/settings/auth/_entraid_register_fields.html" import register_fields with context %}
+{% block title %}{{ _("Register in Entra ID") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# «Registrar en Entra ID» de un Entra ID, con OpenID Connect (entraid.entra_register_page: su página sin JavaScript;
+   con él es un modal de su pestaña) o con SAML (saml.saml_entra_register, «Regístrala por mí»: la aplicación SAML, su
+   certificado y sus metadatos): cómo será la aplicación y, al enviarlo, el inicio de sesión con Microsoft en el modal
+   común (data-device-flow; sin JavaScript, la página lo enseña). ``saml``: con SAML (``entity_id``, ``acs``,
+   ``cert_months``…); si no, OpenID Connect (``provider``, ``redirect_uri``, ``secret_months``). Dentro de su pestaña
+   de Inicio de sesión: las pestañas, a la izquierda, llevan a las demás #}
+{% set saml = entity_id is defined and entity_id %}
+{% set back = url_for('settings.section', name='auth') ~ '#p-' ~ method_key %}
+<section class="settings-main">
+<div class="js-tabs tabs-side">
+  {{ auth_tabs(method_key) }}
+  <div class="tab-panel">
+<div class="wizard">
+  <div class="title-row">{{ back_link(back, label) }}<h1>{% if saml %}{{ _("Register the SAML application in Entra ID") }}{% else %}{{ _("Register StorageWeb in Entra ID") }}{% endif %}</h1></div>
+  <p class="muted small">{% if saml %}{{ _("You sign in with Microsoft once and StorageWeb creates the SAML application, its signing certificate and reads its metadata. Nothing to copy from the Entra admin center.") }}{% else %}{{ _("You sign in with Microsoft once and StorageWeb creates and configures the application for you. Nothing to copy from the Azure portal.") }}{% endif %}</p>
+  <form method="post" class="card form-grid" data-device-flow>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {%- if saml %}
+    {{ register_fields(app_name, https_ok, ids='saml-entra', entity_id=entity_id, acs=acs, cert_months=cert_months,
+                       cert_months_max=cert_months_max) }}
+    {%- else %}
+    {#- Cuál de los Entra ID de la lista de proveedores OAuth2 / OIDC #}
+    <input type="hidden" name="provider" value="{{ provider }}">
+    {{ register_fields(app_name, https_ok, redirect_uri=redirect_uri, secret_months=secret_months) }}
+    {%- endif %}
+    <div class="span2 form-actions">
+      <a class="btn" href="{{ back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>
+      <button class="btn btn-primary" type="submit" {% if not https_ok %}disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
+    </div>
+  </form>
+  <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that token.") }}</p>
+</div>
+  </div>
+</div>
+</section>
+{% endblock %}

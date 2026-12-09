@@ -11,7 +11,7 @@ from markupsafe import Markup
 
 from ....core import markdown
 from ....i18n import _
-from ....settings import fields, snippets
+from ....settings import fields, items, snippets
 from ....settings.env import env_name, setting_paths
 from ....settings.layers import get_path
 from ....settings.loader import mask_secrets
@@ -61,21 +61,39 @@ def _env_set(path: str) -> list[str]:
     return sorted(name for name in os.environ if name.upper() in wanted) or [env_name(path)]
 
 
+def _item_default(path: str, item: dict):
+    """El valor de serie de un campo de un proveedor de una lista: el de su tipo y su plantilla."""
+    from . import oidc as oidc_views, saml as saml_views  # noqa: PLC0415
+    family, _key, name = fields.item_path(path)
+    base = saml_views.base_of(item) if family == "saml" else oidc_views.base_of(item)
+    return base.get(name)
+
+
 @bp.route("/field-info")
 @admin_required
 def field_info():
     path = request.args.get("path", "")
     info = fields.field(path)
-    if info is None or path not in setting_paths():
+    # Un ajuste, o un campo de un proveedor de una lista que exista (auth.oidc.providers.<uid>.<campo>)
+    in_item = fields.item_path(path) if path.startswith("auth.") else None
+    item = items.get(settings(), path.rsplit(".", 1)[0]) if in_item else None
+    if info is None or (path not in setting_paths() and not isinstance(item, dict)):
         abort(404)
     # Los secretos, tapados en todo lo que sale de aquí: también los de dentro de un campo que no lo es (las opciones
     # secretas de cada ubicación de storage.locations)
     cfg = mask_secrets(settings(), ENCRYPTED)
-    value = get_path(cfg, path)
-    default = get_path(runtime().defaults(), path)
     secret = fields.is_secret(path)
+    if in_item:
+        value = items.get(cfg, path)
+        if secret and value:
+            value = ENCRYPTED
+        default = _item_default(path, item)
+        origin = runtime().lock_of(path) or ("web" if value != default and not secret else None)
+    else:
+        value = get_path(cfg, path)
+        default = get_path(runtime().defaults(), path)
+        origin = runtime().lock_of(path) or runtime().origins(get_db(), settings()).get(path)
     hidden = secret or path in UNSHOWN
-    origin = runtime().lock_of(path) or runtime().origins(get_db(), settings()).get(path)
     # El secreto nunca: lo que hay que poner, cifrado (o, si no se cifra, solo dónde)
     shown = ENCRYPTED if secret else "********" if hidden else value
     tabs = {"config": snippets.config_json(path, shown), "env": snippets.env_line(path, shown),

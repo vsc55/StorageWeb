@@ -120,12 +120,21 @@ def decrypt(key: bytes | None, value: str) -> str:
 # --------------------------------------------------------------------------- un documento de ajustes
 
 def _map(doc: dict, fn: Callable[[str], str]) -> dict:
-    """Copia de ``doc`` con ``fn`` aplicada a cada secreto no vacío (campos y opciones de ubicaciones)."""
+    """Copia de ``doc`` con ``fn`` aplicada a cada secreto no vacío (campos, los de cada proveedor de una familia de
+    métodos de inicio de sesión y opciones de ubicaciones)."""
     out = copy.deepcopy(doc)
     for path in SECRET_FIELDS:
         value = _get(out, path)
         if isinstance(value, str) and value:
             _set(out, path, fn(value))
+    from . import auth_methods  # noqa: PLC0415 (auth_methods importa defaults, como este)
+    for conf in auth_methods.configs():      # los secretos de cada elemento de una familia (auth.oidc.providers)
+        if not conf.items:
+            continue
+        for item in ((out.get("auth") or {}).get(conf.key) or {}).get(conf.items) or []:
+            for name in conf.item_secrets if isinstance(item, dict) else ():
+                if isinstance(item.get(name), str) and item[name]:
+                    item[name] = fn(item[name])
     for loc in (out.get("storage") or {}).get("locations") or []:
         if not isinstance(loc, dict):
             continue

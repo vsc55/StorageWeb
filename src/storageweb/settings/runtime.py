@@ -24,7 +24,7 @@ from .errors import ConfigError
 from .layers import (CONFIG_ORIGINS, _get, _set, diff_overrides, drop_path, leaf_paths, runtime_part, runtime_view,
                      entity_id, without_origin)
 from .loader import normalize
-from . import secretbox, store
+from . import items, secretbox, store
 
 _MISSING = object()
 
@@ -105,8 +105,11 @@ class RuntimeSettings:
         """Campos fijados fuera de la web: ``{ruta: "file" | "env"}`` (el entorno gana). Las carpetas, ubicaciones y
         cuotas de grupo no cuentan: se bloquea cada una, no la lista (su ``origin``; ver :meth:`config_entities`)."""
         if self._locked is None:
-            found = {p: "file" for p in leaf_paths(runtime_part(self.file_cfg))}
-            found.update({p: "env" for p in leaf_paths(runtime_part(self.env_cfg))})
+            # Las listas de proveedores, campo a campo de cada uno (auth.oidc.providers.<uid>.<campo>: settings/items.py)
+            file_rest, env_rest = items.split(self.file_cfg)[0], items.split(self.env_cfg)[0]
+            found = {p: "file" for p in leaf_paths(runtime_part(file_rest or {}))}
+            found.update({p: "env" for p in leaf_paths(runtime_part(env_rest or {}))})
+            found.update(items.locks(self.file_cfg, self.env_cfg))
             self._locked = {p: o for p, o in found.items() if not _is_entity(p)}
         return self._locked
 
@@ -159,7 +162,9 @@ class RuntimeSettings:
 
         Los bloqueados aparecen siempre, aunque su valor coincida con el predeterminado.
         """
-        result = {p: "web" for p in self.modified_paths(conn, cfg)}
+        # Una lista de proveedores no tiene origen propio: lo tiene cada campo de cada uno (los fijados, de locked)
+        listed = set(items.lists())
+        result = {p: "web" for p in self.modified_paths(conn, cfg) if p not in listed}
         for path in list(result):
             source = self.lock_of(path)
             if source:
@@ -225,7 +230,8 @@ class RuntimeSettings:
         minimal = diff_overrides(self.defaults(), runtime_view(full))
         for path in [*self.locked(), *store.ENTITY_PATHS]:
             minimal = drop_path(minimal, path)
-        return minimal
+        # De cada proveedor, lo fijado fuera no se guarda (lo pone su capa; un secreto del entorno, nunca en la base)
+        return items.strip_locked(minimal, self.locked())
 
     def _web_entities(self, view: dict) -> dict:
         """Las entidades de la web dentro de una vista de los ajustes (sin las de config.json ni el entorno)."""
@@ -297,8 +303,7 @@ class RuntimeSettings:
         if strict:
             effective = runtime_view(self.current(conn))
             for path in self.locked():
-                keys = tuple(path.split("."))
-                if _get(runtime, keys) != _get(effective, keys):
+                if items.get(runtime, path) != items.get(effective, path):
                     raise ConfigError(self.lock_message(path), path)
         self._check_entities(conn, runtime)
         wanted = store.flatten(self._minimal(self.validate(runtime)))

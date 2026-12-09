@@ -106,6 +106,9 @@ nav:
           - Sesiones y tokens: administracion/personas/sesiones.md
           - Usuarios del sistema (PAM): administracion/personas/pam.md
           - Microsoft Entra ID: administracion/personas/entra-id.md
+          - OAuth2 / OpenID Connect: administracion/personas/oidc.md
+          - SAML 2.0: administracion/personas/saml.md
+          - LDAP y Active Directory: administracion/personas/ldap.md
       - Acceso:
           - Carpetas compartidas: administracion/acceso/carpetas.md
           - Enlaces para compartir: administracion/acceso/enlaces.md

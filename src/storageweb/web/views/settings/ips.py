@@ -6,7 +6,7 @@ from __future__ import annotations
 from flask import abort, g, jsonify, render_template, request
 
 from ....clock import now_iso
-from ....core import ipban, notify
+from ....core import ipban, ipban_page, notify
 from ....i18n import _, _l, format_duration, ngettext
 from ...context import get_db, settings, throttle
 from ...guards import admin_required, audit_event, client_ip
@@ -32,13 +32,13 @@ def _paged(rows: list, key: str, arg: str, size_arg: str) -> dict:
 
 def context(cfg: dict) -> dict:
     """Lo de la página: las reglas de IP (bloqueadas y permitidas, por páginas), lo de *Ahora*
-    (``core/ipban.activity``) y las cuentas que ahora no pueden intentarlo (el limitador de intentos, en memoria)."""
+    (``core/ipban_page.activity``) y las cuentas que ahora no pueden intentarlo (el limitador de intentos, en memoria)."""
     # El periodo de Ahora (24 h, 7 días, 30 días), recordado; también las listas: una consulta por tipo de regla
-    period = remembered("period", "blocking_period", list(ipban.PERIODS), "24h")
-    blocking = ipban.activity(get_db(), cfg, period)
+    period = remembered("period", "blocking_period", list(ipban_page.PERIODS), "24h")
+    blocking = ipban_page.activity(get_db(), cfg, period)
     allows = _paged(blocking["allow_rules"], "ip_allows_per_page", "apage", "aper_page")
     # De cada permitida de la página, los bloqueos en vigor que la tocan (se aplicarían al quitarla: la ventana lo dice)
-    allows["bans_over"] = {r["id"]: ipban.bans_over(get_db(), r["network"]) for r in allows["rows"]}
+    allows["bans_over"] = {r["id"]: ipban_page.bans_over(get_db(), r["network"]) for r in allows["rows"]}
     return {"ip_bans": _paged(blocking["ban_rules"], "ip_bans_per_page", "bpage", "bper_page"),
             "ip_allows": allows,
             "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "waiting": throttle().waiting(),
@@ -46,7 +46,7 @@ def context(cfg: dict) -> dict:
             # últimos que salieron
             "notify_routes": {key: notify.routes(cfg, key) for key in NOTIFY_EVENTS},
             "notify_sent": notify.sent_of(get_db(), NOTIFY_EVENTS, NOTIFY_ROWS),
-            "notify_figures": notify.figures_of(get_db(), NOTIFY_EVENTS), "ban_detail": ipban.ban_detail,
+            "notify_figures": notify.figures_of(get_db(), NOTIFY_EVENTS), "ban_detail": ipban_page.ban_detail,
             **history_labels(),
             "my_ip_allowed": ipban.is_allowed(get_db(), client_ip()),
             # Se pone al día sola con cada intento fallido o bloqueo (core/ipban._live, static/js/live.js)
@@ -140,14 +140,14 @@ def ip_duration(rule_id: int):
 @admin_required
 def ip_check():
     """Lo que pasaría al bloquear o permitir lo que se está escribiendo (el aviso de la caja de añadir, mientras se
-    escribe): ``{"lines": [{"level", "text"}]}`` (``core/ipban.check``). POST con el token CSRF en la cabecera: no
+    escribe): ``{"lines": [{"level", "text"}]}`` (``core/ipban_page.check``). POST con el token CSRF en la cabecera: no
     cambia nada. Más vale avisar: si la dirección de quien lo hace está dentro, si choca con otra regla…"""
     kind = "allow" if request.form.get("kind") == "allow" else "ban"
     network = request.form.get("network", "")[:4000]
     if not network.strip():
         return jsonify(lines=[])
     return jsonify(lines=[{"level": level, "text": text}
-                          for level, text in ipban.check_many(get_db(), network, kind, client_ip())])
+                          for level, text in ipban_page.check_many(get_db(), network, kind, client_ip())])
 
 
 @bp.route("/security/ip/stats")
@@ -157,7 +157,7 @@ def ip_stats():
     todo), para la ventana que abren los botones de las listas y de Ahora (``admin/blocking.js``; el periodo se cambia
     dentro, renovando solo su contenido): un trozo de página. Solo lee."""
     try:
-        data = ipban.stats(get_db(), settings(), request.args.get("network", "")[:100],
+        data = ipban_page.stats(get_db(), settings(), request.args.get("network", "")[:100],
                            request.args.get("period", "30d"))
     except ipban.IPBanError as exc:
         return str(exc), 400
@@ -173,7 +173,7 @@ def account_stats():
     username = request.args.get("username", "")
     waiting = next((w for w in throttle().waiting() if w["username"] == username.strip().lower()), None)
     try:
-        data = ipban.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), waiting)
+        data = ipban_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), waiting)
     except ValueError:
         return _("Which account?"), 400
     return render_template("admin/settings/blocking/_account_stats.html", s=data)

@@ -13,9 +13,12 @@ from .common import _fail, _get, _groups, _prompt_password, _read_password, comm
 
 def _user_add_args(p):
     p.add_argument("username", help=_("User name (for Entra ID, the UPN: juan@contoso.com)"))
-    p.add_argument("--source", choices=[m.key for m in providers.methods()], default=None,
+    # Sin «choices»: los proveedores OAuth2 / OIDC (oidc-<uid>) salen de los ajustes, que aún no se han leído
+    p.add_argument("--source", default=None,
                    help=_("Sign-in method of the account (default: the first one that keeps the password here, "
-                          "local). The others are registered beforehand and linked on the first sign-in."))
+                          "local). The others are registered beforehand and linked on the first sign-in.") + " "
+                   + _("Values: %(values)s or the key of an OAuth2 / OIDC provider (oidc-google…).",
+                       values=", ".join(m.key for m in providers.methods() if not m.family)))
     p.add_argument("--role", help=_("Role of the user: admin, user or the key of a role (default: the one of new accounts)"))
     p.add_argument("--password", help=_("Password (avoid it: it stays in the shell history; better let it ask)"))
     p.add_argument("--password-stdin", action="store_true", help=_("Read the password from standard input"))
@@ -29,6 +32,7 @@ def _user_add_args(p):
 def cmd_user_add(cfg, conn, args):
     from ..core.accounts import AccountError, create_account, default_source, stores_password
 
+    effective(cfg, conn, args)       # registra los proveedores OAuth2 / OIDC de los ajustes (oidc-<uid>)
     source = args.source or default_source()
     password = None
     if stores_password(source):

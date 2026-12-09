@@ -1,0 +1,214 @@
+{# La pestaña de un proveedor SAML 2.0 (providers/saml; la incluye auth.html con su contexto, una por proveedor: m es su
+   forma de entrar, saml-<uid>). Como la de un OIDC: la cabecera (su logotipo, «Quitar» y el interruptor) y pestañas de
+   dentro: Estado (el proveedor —sus metadatos, guardados: nunca se conecta al abrir—, su certificado de firma con lo que
+   le queda, lo que hay que tener registrado de StorageWeb y quién entra), Usuarios y roles (lo que mandó en la última
+   entrada para elegir de cuál sale cada cosa, sus atributos y la tabla común de grupos y roles) y Avanzado. Sus campos
+   se llaman <clave>_<campo> y los lee web/views/settings/saml.parse; releer o subir sus metadatos y quitarlo son los
+   formularios de saml_forms.html. La lista (auth.saml.providers) es un ajuste: fijada en config.json, todo desactivado #}
+{% from "admin/settings/_macros.html" import err_class, field_error, info_tip with context %}
+{% from "admin/settings/_state.html" import secret_meter, check_summary, check_dialog with context %}
+{% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
+{% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
+{% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
+{% from "admin/settings/auth/_state_cards.html" import who_signs_in, expiry_card, vscode_tab with context %}
+{% from "_forms.html" import copy_field with context %}
+{% set s = auth_sections[m.key] %}{% set k = m.key %}{% set o = saml[k] %}{% set it = signin.methods.get(k, {}) %}
+{% set acc = signin_accounts.get(k, {}) %}{% set base = 'auth.saml.providers.' ~ s.uid %}{% set idp = o.idp %}
+{% set off = ' disabled' if saml_locked else '' %}
+{% set D = o.defaults %}
+{#- Entra ID: sus metadatos salen del tenant y de la aplicación, y sus atributos son los de Microsoft (los de su
+    plantilla): no salen en la web (si hiciera falta otro, en config.json o el entorno, campo a campo) #}
+{% set entra = s.preset == 'entraid' %}{% set hints = o.preset.saml %}
+{#- Cada campo y sí/no, con su marca de «cambiado» si no es el de serie (``D``: auth/_item_marks.html) #}
+{% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='', tip='') -%}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
+  <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+{#- De qué atributos salen el correo, el nombre, los grupos y los roles #}
+{% macro attributes() -%}
+{{ field('email_attribute', _("Email attribute"), s.email_attribute, cls='mono') }}
+{{ field('name_attribute', _("Name attribute"), s.name_attribute, cls='mono') }}
+{{ field('groups_attribute', _("Groups attribute"), s.groups_attribute, cls='mono', placeholder=_('empty = no groups')) }}
+{{ field('roles_attribute', _("Roles attribute"), s.roles_attribute, cls='mono', placeholder=_('empty = none'),
+         tip=_("Its values count as groups: in the table of groups and roles and in the allowed groups. The App Roles of Entra ID come in this one, not with the groups.")) }}
+{%- endmacro %}
+{% macro switch(name, label, on, help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="check"><input{{ lk }} type="checkbox" name="{{ k }}_{{ name }}" data-switch{% if on %} checked{% endif %}>
+  <span>{{ label }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span>{{ item_bar(name, on, D) }}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, on, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></label>
+{%- endmacro %}
+<div class="stack entra-page oidc-page">
+  <section class="provider-card{% if s.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ k }}">
+    <div class="provider-head">
+      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ o.preset.icon }}"></use></svg></span>
+      <div class="provider-text">
+        <strong id="p-{{ k }}">{{ s.label }}<a class="provider-rename" href="#f-{{ k }}-label" data-rename-field="{{ k }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if o.preset.beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
+        <span class="muted small">{{ o.preset.label }} · SAML 2.0 · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(k, 0)) }}</span>
+      </div>
+      {#- Con algún campo fijado en config.json o el entorno no se quita desde la web: su candado #}
+      {#- Probar una entrada con su proveedor (la pestaña Probar SSO, con este elegido) #}
+      <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
+      {% if is_locked(base) %}{{ item_badge(base) }}{% elif not saml_locked %}<button class="btn btn-small btn-danger" type="submit" form="saml-remove-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
+      {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ k }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ k }}_enabled"{% if s.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+      {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
+      <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
+    </div>
+    {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}{{ field_error(base ~ '.metadata_xml') }}
+    {% if saml_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
+  </section>
+  <div class="js-tabs" data-tabs-row>
+    <fieldset class="tab-panel">
+      <legend>{{ _("State") }}</legend>
+      <div class="page-split signin-split" id="saml-state-{{ k }}">
+        <section class="card stack" aria-labelledby="{{ k }}-idp-title">
+          {#- Con Entra ID, «Abrir en Entra ID» a la derecha del título (como el de OIDC) #}
+          <div class="apps-card-head is-tight"><h4 class="card-title" id="{{ k }}-idp-title">{% if entra %}{{ _("The application in Entra ID") }}{% else %}{{ _("The application in the provider") }}{% endif %}</h4>
+            {% if o.entra_portal %}<a class="btn btn-small" href="{{ o.entra_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}</div>
+          {% if entra %}
+          {#- Entra ID: sus metadatos salen del tenant y de la aplicación (la dirección se calcula al guardar) #}
+          <div class="form-grid">
+            {{ field('entra_tenant_id', "Tenant ID", s.entra_tenant_id, cls='mono', placeholder='00000000-0000-0000-0000-000000000000',
+                     tip=_("The Directory (tenant) ID of your organization: Entra admin center → Overview.")) }}
+            {{ field('entra_app_id', _("Application ID"), s.entra_app_id, cls='mono', placeholder='00000000-0000-0000-0000-000000000000',
+                     tip=_("The Application ID of its enterprise application (Enterprise applications → the application → Overview).")) }}
+          </div>
+          {% else %}
+          {{ field('metadata_url', _("Its metadata"), s.metadata_url, type='url', cls='mono', placeholder=(o.preset.saml.metadata_hint if o.preset.saml else ''),
+                   tip=_("The address of the metadata of the provider: its entity ID, where to sign in and out and the certificates it signs with. Empty if you uploaded them.")) }}
+          {% endif %}
+          {#- Lo que se registra de StorageWeb en el proveedor (sale de la dirección pública: no se guarda) #}
+          <div class="field"><span class="label-row"><span class="label">{{ _("Identifier (Entity ID)") }}</span></span>{{ copy_field(k ~ '-entity', o.entity_id, 'Entity ID') }}</div>
+          <div class="field"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span>
+            <span class="mod-actions">{{ info_tip(_("Return address (ACS, HTTP-POST)"), _("Where the provider sends the person back with the signed answer. It is worked out from the public address (Network and HTTPS) and is not saved.")) }}</span></span>{{ copy_field(k ~ '-acs', o.acs, 'ACS') }}</div>
+          {#- Con Entra ID, lo que dicen sus metadatos (las direcciones de Microsoft) no hace falta verlo: salen solas #}
+          {% if entra and idp %}
+          <p class="oidc-check is-ok small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg><span>{{ _("Its metadata, read %(time)s ago: where to sign in and its certificate come from them.", time=s.metadata_at|ago) if s.metadata_at else _("Its metadata are saved: where to sign in and its certificate come from them.") }}</span></p>
+          {% else %}
+          {% if s.metadata_at %}<p class="small muted">{{ _("Read %(time)s ago.", time=s.metadata_at|ago) }} {{ _("Read them again when the provider changes its certificate (it warns %(num)s days before it expires).", num=s.cert_warn_days) }}</p>{% endif %}
+          {% endif %}
+          {% if idp and not entra %}
+          <dl class="oidc-facts small">
+            <dt>Entity ID</dt><dd class="mono">{{ idp.entity_id }}</dd>
+            <dt>{{ _("Sign-in") }}</dt><dd class="mono">{{ idp.sso_redirect }}</dd>
+            <dt>{{ _("Sign-out") }}</dt><dd class="mono">{{ idp.slo or _("it has none") }}</dd>
+          </dl>
+          {% elif not idp %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{% if entra %}{{ _("There are no metadata yet: write its Tenant ID and its Application ID and save, then «Read the metadata again»; or let StorageWeb register its application (Register in Entra ID).") }}{% else %}{{ _("There are no metadata of the provider: read them from their address or upload them.") }}{% endif %}</span></p>{% endif %}
+          {#- Entra ID: la última «Probar conexión» y lo que puede hacer en su aplicación (como el de OIDC) #}
+          {% if entra and o.check and not o.check.hidden %}
+          {{ check_summary(o.check.results, o.check_ok, 'saml-check-details-' ~ k, 'saml-check-hide-' ~ s.uid, 'saml-entra-repair-' ~ s.uid, o.repairable,
+                           _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (its identifier, its return address, SAML, the App Roles and the certificate) and reads the metadata again.")) }}
+          {% elif entra and not o.check and s.entra_app_id %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
+          <div class="state-actions">
+            {% if entra %}
+            {% if not s.entra_app_id and not saml_locked %}<a class="btn btn-primary" href="{{ url_for('settings.saml_entra_register', pid=s.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register in Entra ID") }}</a>{% endif %}
+            {% if s.entra_tenant_id and s.entra_app_id %}<button class="btn" type="submit" form="saml-check-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+            {% if s.entra_app_id and not saml_locked %}<button class="btn{% if o.repairable %} btn-primary{% endif %}" type="submit" form="saml-entra-repair-{{ s.uid }}" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing (its identifier, its return address, SAML, the App Roles and the certificate). What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>{% endif %}
+            {% endif %}
+            {% if not saml_locked %}
+            {% if s.metadata_url %}<button class="btn" type="submit" form="saml-metadata-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Read the metadata again") }}</button>{% endif %}
+            {% if not entra %}<label class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload the metadata") }}<input type="file" name="metadata_file" accept=".xml,application/xml,text/xml" form="saml-upload-{{ s.uid }}" class="sr-only" data-autosubmit></label>{% endif %}
+            {% endif %}
+            <a class="btn" href="{{ o.entity_id }}" download="storageweb-{{ s.uid }}.xml"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download its metadata") }}</a>
+          </div>
+          {#- Cómo darlo de alta a mano en el proveedor: con Entra ID, solo mientras no tenga sus metadatos #}
+          {% if o.preset.saml and o.preset.saml.help and not (entra and idp) %}<p class="small muted">{{ o.preset.saml.help }}</p>{% endif %}
+        </section>
+        <div class="stack">
+          {#- Su certificado de firma (el del proveedor, de sus metadatos): lo que le queda y sus plazos. Con Entra ID, sus
+              metadatos traen todos los certificados de la aplicación, también los que ya no usa: el que firma es el de
+              la huella que anotó StorageWeb al registrar, renovar o reparar (entra_cert_thumbprint); los demás, aparte.
+              Renovarlo (uno nuevo, activo al momento; se releen los metadatos): destacado cuando le queda poco; antes,
+              también (uno comprometido): cada vez crea otro (Entra ID no deja alargar uno). Sabiendo cuál firma,
+              StorageWeb solo acepta ese (protocol._verify): el viejo deja de valer al renovar #}
+          {%- set certs = idp.certificates if idp else [] %}
+          {%- set active = (certs|selectattr('thumbprint', 'equalto', s.entra_cert_thumbprint)|first) if (entra and s.entra_cert_thumbprint and certs) else none %}
+          {%- set shown = [active] if active else certs %}
+          {%- set others = (certs|reject('equalto', active)|list) if active else [] %}
+          {%- set warn = s.cert_warn_days|int(30) %}
+          {%- set soon = shown and (shown|map(attribute='days_left')|max) <= warn %}
+          {%- set can_renew = entra and s.entra_app_id and not saml_locked %}
+          {% call expiry_card(k, _("Its signing certificate"), 'certificate', soon, field,
+                              ('cert_warn_days', _("Warn before the certificate expires (days)"), s.cert_warn_days, 365),
+                              ('cert_months', _("New certificates last (months)"), s.cert_months, 36, _("For the certificates StorageWeb creates in its application (register, renew, repair): Entra ID allows up to 36 (three years).")) if entra else none,
+                              renew_form=('saml-entra-renew-' ~ s.uid) if can_renew else '', renew_label=_("Renew the certificate"),
+                              renew_note=(_("Renewing creates a new certificate in its application of Entra ID and makes it the active one; StorageWeb reads the metadata again at once, so nobody stops being able to sign in. The previous one stays in the application, unused, until it expires: StorageWeb no longer accepts it (delete it there if you want).") if soon else _("It still has time: renew it before only if it is needed, for example if it was compromised. Each renewal creates another certificate in the application; StorageWeb only accepts the one in use, so the old one stops being valid at once."))) %}
+            {% for c in shown %}
+            <div class="saml-cert"><span class="small mono">{{ c.subject }}</span>
+              {{ secret_meter(c.days_left, c.not_after.isoformat(), (s.cert_months|int(36)) if entra else 24, warn, label=_("In use") if active else _("Certificate")) }}</div>
+            {% else %}<p class="small muted">{{ _("No certificate: without metadata, nobody can sign in.") }}</p>{% endfor %}
+            {% if entra and certs|length > 1 and not active %}<p class="small muted">{{ _("Its metadata bring every certificate of the application, also the ones it no longer uses, and without knowing which one signs StorageWeb accepts any of them. «Repair the application» notes which one it signs with.") }}</p>{% endif %}
+            {% if others %}
+            <details class="saml-cert-others">
+              <summary class="small">{{ ngettext("%(num)s more certificate in its application, not in use", "%(num)s more certificates in its application, not in use", others|length) }}</summary>
+              <ul class="small muted">{% for c in others %}<li><span class="mono">{{ c.subject }}</span> · {{ _("until %(date)s", date=c.not_after.isoformat()|date) }}</li>{% endfor %}</ul>
+              <p class="small muted">{{ _("Entra ID publishes them in the metadata but does not sign with them, and StorageWeb does not accept them. Delete them in Entra ID (Single sign-on → SAML certificates) if you no longer want them; Entra ID takes a while to take them out of its metadata.") }}</p>
+            </details>
+            {% endif %}
+          {% endcall %}
+        </div>
+      </div>
+      <div id="saml-check-dialog-{{ k }}">{% if entra and o.check and not o.check.hidden %}{{ check_dialog('saml-check-details-' ~ k, o.check.results, o.check.at, 'saml-entra-repair-' ~ s.uid, o.repairable) }}{% endif %}</div>
+      {%- set new_role = role_label(s.default_role) if s.default_role else role_label(default_role_key) %}
+      {{ who_signs_in(k, s, o.preset.icon, _("An account of %(name)s", name=s.label), idp.entity_id if idp else '', s.allowed_groups, new_role, acc, it) }}
+    </fieldset>
+    <fieldset class="tab-panel">
+      <legend>{{ _("Users and roles") }}</legend>
+      <section class="card stack">
+        {% if not entra %}<h4 class="card-title">{{ _("What the provider sends") }}</h4>
+        <p class="small muted">{{ _("Which attribute each thing comes from: what it sent in the last sign-in, with the name of each one, is in Diagnostics.") }}</p>{% endif %}
+        <div class="form-grid">
+          {% if not entra %}
+          {{ field('username_attribute', _("User name attribute"), s.username_attribute, cls='mono', placeholder=_('empty = the NameID'),
+                   tip=_("The attribute whose value is the user name in StorageWeb (in lowercase). Empty: the NameID of the answer.")) }}
+          {{ attributes() }}
+          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
+          {% endif %}
+          {{ switch('auto_provision', _("Create the user automatically on first sign-in"), s.auto_provision,
+                    help="(" ~ _("if disabled, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
+        </div>
+      {#- Con Entra ID, como el de OIDC: una sola tarjeta, con la tabla de grupos y App Roles (los de StorageWeb, con lo
+          que da cada uno); con los demás, la de los atributos y otra para quién entra #}
+      {% set gr = o.group_picker if entra else signin_group_roles.get(k) %}
+      {% if not entra %}
+      </section>
+      <section class="card stack section-gap" aria-labelledby="{{ k }}-groups-title">
+        <h4 class="card-title" id="{{ k }}-groups-title">{{ _("Who signs in and with which role") }}</h4>
+        <p class="muted small">{{ _("One group per row, as the provider sends it: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
+      {% endif %}
+        {{ group_roles(k, s, base, off, gr, entra=entra) }}
+        <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
+      </section>
+    </fieldset>
+    {% if entra %}{{ vscode_tab(k, s, switch, _("It is the same account as on the web: it is recognised by its user name in Entra ID (the NameID), so the «User name attribute» must stay empty.")) }}{% endif %}
+    <fieldset class="tab-panel">
+      <legend>{{ _("Advanced") }}</legend>
+      <section class="card stack">
+        {#- El ancla del lápiz de la cabecera (fuera de la rejilla: no ocupa una celda) #}<span class="field-anchor" id="f-{{ k }}-label"></span>
+        <div class="form-grid">
+          {#- Avanzado, el mismo orden en OIDC, Entra ID y SAML: el nombre y el texto del botón; lo propio del protocolo; los sí/no
+              (entrar directamente, lo de salir o la contraseña, lo demás); las notas y la clave #}
+          {{ field('label', _("Name"), s.label, extra=' required maxlength="60"', help=_("The one of the button, this tab and the origin of its accounts.")) }}
+          {{ field('button_label', _("Button text"), s.button_label, placeholder=_('Sign in with %(name)s', name=s.label)) }}
+          {#- Con Entra ID no: el NameID lo pone Entra (Atributos y notificaciones) y no pide peticiones firmadas #}
+          {% if not entra %}
+          {{ field('name_id_format', _("NameID format"), s.name_id_format, cls='mono', placeholder=_('empty = the one it sends')) }}
+          {% endif %}
+          {{ switch('auto_login', _("Sign in directly with this provider (skip the sign-in page)"), s.auto_login,
+                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', manual=1))) }}
+          {{ switch('force_authn', _("Always ask for the password (ForceAuthn)"), s.force_authn) }}
+          {% if entra %}
+          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
+          {% else %}
+          {{ switch('sign_requests', _("Sign the sign-in requests (AuthnRequest)"), s.sign_requests,
+                    help=_("With the key of StorageWeb; its certificate goes in its metadata. Only if the provider asks for it.")) }}
+          {% endif %}
+        </div>
+        <p class="small muted">{% if not entra %}{{ _("The certificate of StorageWeb (to sign its requests) was created when it was added; it lasts %(num)s more days.", num=o.sp_days if o.sp_days is not none else '—') }}{% endif %}
+          {{ _("Encrypted assertions are not supported: leave encryption off in the provider. Signing out of the provider (single logout) is not done.") }}</p>
+        <p class="muted small">{{ _("Key: %(key)s (in its return address and in the origin of its accounts; it does not change).", key=k) }}</p>
+      </section>
+    </fieldset>
+    {{ diagnostics(k, s, o.seen, o.uses, switch) }}
+  </div>
+</div>

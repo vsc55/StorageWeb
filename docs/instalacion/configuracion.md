@@ -14,13 +14,13 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
 | **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `permissions`, `auth`, `security` y `maintenance` | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
-| **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__ENTRAID__CLIENT_ID` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
+| **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
 - **Arranque:** `server`, `data_dir`, `database`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
 - **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del fichero (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
 - **Valores no predeterminados:** el submenú de cada zona cuenta, por página, los ajustes que no tienen su valor predeterminado, vengan de donde vengan. *Sistema → Información* los lista todos con su valor y su origen.
 - **Vuelta atrás completa:** *Sistema → Información → Restablecer todos los ajustes web* o `storageweb-admin settings-reset` descartan los ajustes web; lo que fijan `config.json` y el entorno no cambia.
-- **Secretos:** el `client_secret` de Entra ID nunca se muestra. Si dejas el campo vacío, se conserva el actual.
+- **Secretos:** el `client_secret` de un proveedor nunca se muestra. Si dejas el campo vacío, se conserva el actual.
 
 *Sistema → Información* empieza por lo que se pregunta primero cuando algo falla. Cada pestaña dice cómo está (un punto verde, naranja o rojo) y lo resume en una línea, para ver qué mirar sin abrirlas; cada tarjeta empieza con lo principal en grande:
 
@@ -45,9 +45,8 @@ El nombre es `STORAGEWEB_` más la ruta del campo en mayúsculas, con `__` entre
 
 ```bash
 STORAGEWEB_APP_NAME="Archivos Empresa"
-STORAGEWEB_AUTH__ENTRAID__ENABLED=true
-STORAGEWEB_AUTH__ENTRAID__CLIENT_ID=00000000-0000-0000-0000-000000000000
 STORAGEWEB_AUTH__PAM__ALLOWED_GROUPS=storageweb-users,contabilidad
+STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__CLIENT_SECRET=el-secreto
 STORAGEWEB_STORAGE__SHARES='[{"name": "comun", "path": "/srv/comun", "users": ["*"]}]'
 ```
 
@@ -55,6 +54,46 @@ STORAGEWEB_STORAGE__SHARES='[{"name": "comun", "path": "/srv/comun", "users": ["
 - **Listas y objetos:** JSON. Las listas de texto también se pueden separar por comas.
 - **Nombres cortos:** se mantienen `STORAGEWEB_PUBLIC_URL`, `STORAGEWEB_PORT`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_PROXY_HOPS`, `STORAGEWEB_MAX_UPLOAD_MB` y `STORAGEWEB_COOKIE_SECURE`.
 - Un valor no válido impide arrancar, con un error que nombra la variable.
+
+### Proveedores de inicio de sesión (OIDC, Entra ID, SAML)
+
+Los proveedores de [OAuth2 / OpenID Connect](../administracion/personas/oidc.md) (también los de Entra ID), de
+[SAML 2.0](../administracion/personas/saml.md) y los directorios [LDAP](../administracion/personas/ldap.md) son listas
+(`auth.oidc.providers`, `auth.saml.providers`, `auth.ldap.providers`), pero no se
+fijan enteras: **cada campo de cada proveedor, por su `uid`**. El `uid` es un UUID que lo identifica para siempre (la
+web le da uno al azar al añadirlo; en `config.json` o el entorno lo escribes tú, uno cualquiera con forma de UUID): su
+clave es `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`, la de su dirección de vuelta y el origen de sus cuentas. Qué es (Entra ID,
+Google, Keycloak, AD FS, uno genérico…) lo dice su plantilla, `preset`; el nombre que se ve, `label`.
+
+En una variable, la ruta lleva el `uid` del proveedor (con sus guiones escritos `_`, porque las variables no los
+admiten) y el campo. La ⓘ de cada campo de su pestaña da el nombre exacto, ya con su `uid`:
+
+```bash
+STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__TENANT_ID=00000000-0000-0000-0000-000000000000
+STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__CLIENT_SECRET=el-secreto
+STORAGEWEB_AUTH__SAML__PROVIDERS__5A3C7E1B_9D2F_4B6A_8C4E_2F7A1D9B3E56__METADATA_URL=https://adfs.contoso.com/FederationMetadata/2007-06/FederationMetadata.xml
+STORAGEWEB_AUTH__LDAP__PROVIDERS__6E4E836F_340E_4C66_B29F_C55F007BCC41__BIND_PASSWORD=el-de-la-cuenta-de-servicio
+```
+
+y en `config.json`, lo mismo: un proveedor con su `uid` y solo los campos que se fijan.
+
+```json
+{"auth": {"oidc": {"providers": [{"uid": "3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41", "client_secret": "enc:v1:…"}]}}}
+```
+
+- Se combinan **campo a campo** (web < `config.json` < entorno): lo que no se fija sigue saliendo de la web, donde se
+  edita como siempre; los demás proveedores, también.
+- Lo fijado sale **bloqueado** en su pestaña, con el nombre de su variable, y no se guarda desde la web: el secreto del
+  entorno nunca acaba en la base de datos.
+- Un proveedor con algún campo fijado no se puede **quitar** desde la web.
+- Uno que no existe en la web **se crea** con lo que digan: al menos su plantilla (`…__PRESET=entraid`, `keycloak`,
+  `generic`…) y lo que esa plantilla necesite; el nombre, si no se da, es su `uid`. Para crear uno así, genera su UUID
+  (`python -c "import uuid; print(uuid.uuid4())"`, `uuidgen`, `[guid]::NewGuid()` en PowerShell).
+- Uno **sin su plantilla** (solo su secreto, por ejemplo) se completa con lo de la web: al arrancar, y en la línea de
+  órdenes, que no leen la web, se deja aparte con un aviso en el registro en vez de impedir arrancar.
+- Un `uid` que no es un UUID, o el mismo en dos proveedores de una lista, impide arrancar.
+- También se puede dar la lista entera en JSON (`STORAGEWEB_AUTH__OIDC__PROVIDERS='[{"uid": "3f6a1c2e-…", …}]'`):
+  cuenta igual, proveedor a proveedor.
 
 ### Varias configuraciones en una base de datos
 

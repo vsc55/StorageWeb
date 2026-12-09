@@ -7,7 +7,7 @@
    guardar); bloqueado por config.json o una variable de entorno = raya gris discontinua y el candado con de dónde
    sale; un secreto guardado en la web, solo la papelera (admin/forms.js pregunta antes: no se puede deshacer).
    Antes de todo eso, ⓘ: qué hace y cómo fijarlo fuera de la web (views/settings/field_info.py,
-   static/js/admin/field-info.js). Deja también un ancla (#f-auth-entraid-client_id) para el buscador. CSS en
+   static/js/admin/field-info.js). Deja también un ancla (#f-auth-pam-service) para el buscador. CSS en
    css/admin/06-ajustes.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
    quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
 {% macro origin(path, marks=True, info_url=None) -%}
@@ -116,11 +116,12 @@
     {% if caller %}{{ caller() }}{% else %}<span class="muted small">{{ description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
   </div>
   {{ extra }}
-  {#- Probar una cuenta (la pestaña común, auth/_test.html) con este método elegido, si lo publica (can_test) #}
-  {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test an account") }}</a>{% endif %}
+  {#- «Probar» (como el de cada proveedor SSO): Probar → Una cuenta (auth/_test.html) con este método elegido, si lo
+      publica (can_test) #}
+  {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>{% endif %}
   {#- ⓘ ↺ del ajuste «activado» (badge): pegados a su interruptor, detrás de los botones (si no, parecían de ellos) #}
   {% if badge %}<span class="provider-origin">{{ origin(path) }}</span>{% endif %}
-  <label class="switch"><input{{ lock(path) }} type="checkbox" name="{{ key }}_enabled" {% if cfg.auth[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+  <label class="switch"><input{{ lock(path) }} type="checkbox" name="{{ key }}_enabled" {% if auth_sections[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
 </div>
 {% if why_not %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ why_not }}</p>{% endif %}
 {%- endmacro %}

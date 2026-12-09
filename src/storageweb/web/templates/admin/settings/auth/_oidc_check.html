@@ -1,0 +1,33 @@
+{# Lo que dice un proveedor OAuth2 / OIDC de sí mismo (su descubrimiento): ``check`` = providers.oidc.method.check (al
+   probar) o client.last_check (lo último que se supo, al abrir la página: nunca se conecta para pintarla). Lo pinta
+   la pestaña de cada proveedor y la de dar de alta, y lo devuelve settings.oidc_check para admin/oidc.js #}
+{#- Una dirección del proveedor: lo que empieza por su emisor, como «…/resto» (entera al pasar el ratón) #}
+{% macro short(url) -%}
+{%- set base = (issuer or '')|trim('/') %}
+{%- if url and base and url.startswith(base) %}<span title="{{ url }}">…{{ url[base|length:] }}</span>{% else %}{{ url or '—' }}{% endif %}
+{%- endmacro %}
+{% if not check %}
+  <p class="small muted">{{ _("Not checked yet: «Test connection» reads its discovery document.") }}</p>
+{% elif not check.ok %}
+  <p class="oidc-check is-bad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <span class="stack-tight"><strong>{{ _("The provider does not answer as OpenID Connect") }}</strong>
+    <span class="small">{{ {"unreachable": _("It could not be reached."), "invalid_issuer": _("It says it is another issuer, or the address is wrong."),
+                            "invalid_response": _("Its answer is not a discovery document."), "http_error": _("It answered with an error.")}.get(check.error, check.error) }}
+      {% if check.detail %}<span class="mono">{{ check.detail }}</span>{% endif %}</span>
+    <span class="small muted">{{ issuer }}/.well-known/openid-configuration{% if check.at %} · {{ _("%(time)s ago", time=check.at|ago) }}{% endif %}</span></span></p>
+{% else %}
+  {% set d = check.document %}
+  <p class="oidc-check is-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+    <strong>{{ _("It answers as OpenID Connect") }}</strong></p>
+  {% if check.at %}<p class="small muted oidc-check-when">{{ _("Its discovery, %(time)s ago", time=check.at|ago) }}</p>{% endif %}
+  <dl class="oidc-facts small">
+    <dt>{{ _("Sign-in") }}</dt><dd class="mono">{{ short(d.authorize) }}</dd>
+    <dt>Token</dt><dd class="mono">{{ short(d.token) }}</dd>
+    <dt>{{ _("Person's data") }}</dt><dd class="mono">{{ short(d.userinfo) }}</dd>
+    <dt>{{ _("Sign-out") }}</dt><dd class="mono">{% if d.logout %}{{ short(d.logout) }}{% else %}{{ _("it has none") }}{% endif %}</dd>
+    <dt>{{ _("Keys") }}</dt><dd class="mono">{{ short(d.jwks) }}</dd>
+    <dt>{{ _("Signature") }}</dt><dd>{{ d.algorithms|join(', ') or '—' }}</dd>
+    {% if d.claims %}<dt>Claims</dt><dd class="mono">{{ d.claims|join(' ') }}</dd>{% endif %}
+  </dl>
+  {% for tone, text in check.notes or [] %}<p class="oidc-check is-{{ tone }} small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ text }}</span></p>{% endfor %}
+{% endif %}

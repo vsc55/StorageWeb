@@ -48,13 +48,26 @@
       </tr>
       {% endfor %}
     </tbody>
+    {#- Las familias (OAuth2 / OIDC): dar de alta otro proveedor, debajo de los de su grupo (en su propio tbody: el de
+        las filas se reordena arrastrando) #}
+    {% if g.key == 'sso' and auth_families %}
+    <tbody class="signin-methods-adds">
+      {% for f in auth_families if f.add_label %}
+      <tr class="signin-methods-add">
+        <td class="signin-methods-grip"></td>
+        <td colspan="7"><a class="btn btn-small" href="#p-{{ f.config.key }}-new"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ f.add_label }}</a>
+          <span class="muted small">{{ f.add_hint }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}
     {% endfor %}
   </table>
   </div>
 </section>
 {# La página de entrada, como la ve la gente: los métodos encendidos que pueden funcionar aquí, en una franja #}
 {% set sso = [] %}{% set by_password = [] %}
-{% for m in auth_methods if cfg.auth[m.key].enabled and not m.unavailable() %}{% if m.sso %}{% set _x = sso.append(m) %}{% elif m.password %}{% set _x = by_password.append(m) %}{% endif %}{% endfor %}
+{% for m in auth_methods if auth_sections[m.key].enabled and not m.unavailable() %}{% if m.sso %}{% set _x = sso.append(m) %}{% elif m.password %}{% set _x = by_password.append(m) %}{% endif %}{% endfor %}
 <section class="card signin-preview-card" aria-labelledby="signin-preview-title">
   <div class="stack">
     <h3 class="card-title" id="signin-preview-title">{{ _("The sign-in page") }}</h3>
@@ -63,7 +76,7 @@
   <div class="signin-preview" aria-hidden="true">
     {#- Los proveedores, genéricos («Iniciar sesión con SSO», con su nombre si hay más de uno); el texto de su botón de
         verdad (login_button), al pasar el ratón #}
-    {% for m in sso %}<span class="btn btn-primary" title="{{ _('On the sign-in page: «%(label)s»', label=m.login_button(cfg.auth[m.key]).label) }}">{{ _("Sign in with SSO") }}{% if sso|length > 1 %} · {{ m.label }}{% endif %}</span>{% endfor %}
+    {% for m in sso %}<span class="btn btn-primary" title="{{ _('On the sign-in page: «%(label)s»', label=m.login_button(auth_sections[m.key]).label) }}">{{ _("Sign in with SSO") }}{% if sso|length > 1 %} · {{ m.label }}{% endif %}</span>{% endfor %}
     {% if by_password %}<span class="signin-preview-field">{{ _("User name") }} · {{ _("Password") }} · {{ _("Sign in") }}</span>{% endif %}
     {% if sec.passkey_login %}<span class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Sign in with a passkey") }}</span>{% endif %}
     {% if not sso and not by_password %}<span class="muted small">{{ _("No way to sign in is on: nobody can get in.") }}</span>{% endif %}

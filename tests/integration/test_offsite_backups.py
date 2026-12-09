@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.cli import main as cli_main
-from storageweb.core import alerts, backends, maintenance, offsite
+from storageweb.core import alerts, backends, backups, maintenance, offsite
 from storageweb.db.repositories import audit
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.context import boot_config, get_db, settings
@@ -39,9 +39,9 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
     assert "También se ha enviado a" in page
     [key] = _remote(s3)
     with app.app_context():
-        local = maintenance.list_backups(boot_config())[0]["name"]
+        local = backups.list_backups(boot_config())[0]["name"]
         assert key == f"sw/copias/{local}"
-        assert s3.objects[key][0] == (maintenance.backup_dir(boot_config()) / local).read_bytes()
+        assert s3.objects[key][0] == (backups.backup_dir(boot_config()) / local).read_bytes()
         state = maintenance.state(get_db())["offsite"]
         assert state["ok"] and state["name"] == local
         assert audit.recent(get_db(), 5, action="backup_offsite")[0]["target"] == local
@@ -63,14 +63,14 @@ def test_failure_is_reported_and_alerts(admin_app, s3, monkeypatch):
     page = _create(client)
     assert "No se ha podido enviar fuera del servidor" in page and "sin red" in page
     with app.app_context():
-        assert maintenance.list_backups(boot_config())               # la del servidor sí se hizo
+        assert backups.list_backups(boot_config())               # la del servidor sí se hizo
         assert maintenance.state(get_db())["offsite"]["ok"] is False
         found = alerts.collect(settings(), boot_config(), maintenance.state(get_db()))
     assert any(a["key"] == "offsite_failed" for a in found)
     monkeypatch.undo()
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: s3)
     with app.app_context():
-        name = maintenance.list_backups(boot_config())[0]["name"]
+        name = backups.list_backups(boot_config())[0]["name"]
     client.post(f"/admin/settings/maintenance/backups/{name}/offsite", data={"_csrf": get_csrf(client, BACKUPS)})
     assert _remote(s3) == [f"sw/copias/{name}"]
 
@@ -79,18 +79,18 @@ def test_list_and_bring_back_to_another_server(admin_app, s3, make_app):
     app, client = admin_app
     _create(client)
     with app.app_context():
-        name = maintenance.list_backups(boot_config())[0]["name"]
+        name = backups.list_backups(boot_config())[0]["name"]
     other = make_app({"data_dir": "otro", "storage": {"locations": [S3]},
                       "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias"}})
     c2, _ = signed_in(other, "root2", role="admin", csrf_url=None)
     with other.app_context():
-        assert maintenance.list_backups(boot_config()) == []          # otro servidor: sin copias propias
+        assert backups.list_backups(boot_config()) == []          # otro servidor: sin copias propias
     page = c2.get(BACKUPS + "?remote=1").get_data(as_text=True)
     assert name in page and "Traer a este servidor" in page
     assert name not in c2.get(BACKUPS).get_data(as_text=True).split('id="offsite"')[0]
     c2.post("/admin/settings/maintenance/backups/offsite/fetch", data={"_csrf": get_csrf(c2, BACKUPS), "name": name})
     with other.app_context():
-        assert name in [b["name"] for b in maintenance.list_backups(boot_config())]
+        assert name in [b["name"] for b in backups.list_backups(boot_config())]
     bad = c2.post("/admin/settings/maintenance/backups/offsite/fetch",
                   data={"_csrf": get_csrf(c2, BACKUPS), "name": "../../config.json"}, follow_redirects=True)
     assert "no existe" in bad.get_data(as_text=True)

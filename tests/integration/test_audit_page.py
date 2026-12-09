@@ -7,8 +7,10 @@ from __future__ import annotations
 import pytest
 
 from storageweb.core import audit
+from storageweb.db.repositories import users
 from storageweb.web.context import get_db
-from tests.helpers import add_user, audit_log_part, signed_in, update_settings, visible
+from tests.helpers import add_user, audit_log_part, login, signed_in, update_settings, visible
+
 
 URL = "/admin/settings/audit"
 JSON = {"Accept": "application/json"}
@@ -292,3 +294,103 @@ def test_zone_menu_folds_and_is_remembered(admin):
     assert 'class="zone-layout is-folded"' in html and 'aria-expanded="false"' in html
     client.post("/admin/zone-nav", json={"folded": False}, headers=h)
     assert 'class="zone-layout"' in client.get(URL).get_data(as_text=True)
+
+
+# --------------------------------------------------------------------------- el registro: filtros, páginas y nombres
+
+def test_audit_page_filters(app, admin):
+    client, _ = admin
+    login(app.test_client(), "nadie", "x")
+    html = client.get("/admin/settings/audit?action=login_failed").get_data(as_text=True)
+    assert "nadie" in html
+    html = audit_log_part(client.get("/admin/settings/audit?user=root").get_data(as_text=True))
+    assert "nadie" not in visible(html)            # (el catálogo de textos de JavaScript dice «Nadie coincide…»)
+
+
+def test_audit_page_updates_itself(app, admin):
+    """La auditoría abierta se pone al día sola (static/js/live.js): vigila «audit», cuya versión cambia al guardarse
+    una entrada nueva (y no al mirarla)."""
+    import json
+    import re
+
+    from storageweb import changes
+    client, _ = admin
+    html = client.get("/admin/settings/audit").get_data(as_text=True)
+    cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
+    assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
+    ask = lambda: client.get(cfg["url"], query_string={"w": cfg["ids"]}).get_json()["v"]   # noqa: E731
+    before = ask()
+    client.get("/admin/settings/audit")                                   # mirarla no la cambia
+    assert ask() == before
+    login(app.test_client(), "nadie", "x")                       # un intento fallido: una entrada nueva
+    assert ask() != before
+
+
+def test_audit_pagination(app, admin):
+    from storageweb.db.repositories import audit as audit_repo
+    client, _ = admin
+    update_settings(app, tables={"per_page": 100})          # «Por página» de serie (tables.per_page)
+    with app.app_context():
+        conn = get_db()
+        for i in range(250):
+            audit_repo.log(conn, "upload", f"home:/archivo-{i:03d}.txt", username="ana", ip="127.0.0.1")
+    html = client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
+    assert "archivo-249" in html and "archivo-150" in html and "archivo-149" not in html  # 100 por página
+    assert "de 250" in html and "Página 1 de 3" in html
+    html = client.get("/admin/settings/audit?user=ana&page=3").get_data(as_text=True)
+    assert "archivo-049" in html and "archivo-000" in html and "archivo-050" not in html
+    assert "201–250 de 250" in html
+    assert "user=ana" in html and "page=2" in html          # los enlaces conservan el filtro
+    assert "archivo-000" in client.get("/admin/settings/audit?user=ana&page=99").get_data(as_text=True)  # la última
+    assert html.count('aria-label="Páginas"') == 2, "encima y debajo de la tabla"
+
+    # Registros por página: los elegidos, y se mantienen al pasar de página
+    html = client.get("/admin/settings/audit?user=ana&per_page=25").get_data(as_text=True)
+    assert "Página 1 de 10" in html and "archivo-225" in html and "archivo-224" not in html
+    assert 'value="25" selected' in html and "per_page=25" in html and "page=2" in html
+    # Uno que no está en la lista: el último elegido (se recuerda en la sesión), aquí 25
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana&per_page=7").get_data(as_text=True)
+    assert "Página 1 de 10" in client.get("/admin/settings/audit?user=ana").get_data(as_text=True)
+    assert "Página 1 de 1" not in client.get("/admin/settings/audit?user=ana&per_page=500").get_data(as_text=True)
+
+
+def test_audit_shows_people_by_their_name_now(app, admin):
+    """Quién hizo cada cosa sale con su nombre visible de ahora (core/people), la cuenta al pasar el ratón; filtrar por
+    una persona va por su cuenta (?u=), también lo de antes de renombrarla; el CSV lleva lo guardado y los uids."""
+    import csv
+    import io
+
+    from storageweb.db.repositories import audit as audit_repo
+    client, _ = admin
+    add_user(app, "ana@old.example", display_name="Ana García")
+    with app.app_context():
+        conn = get_db()
+        audit_repo.log(conn, "upload", "home:/antes.txt", username="ana@old.example")
+        ana = users.get_by_username(conn, "ana@old.example")
+        users.rename(conn, ana["id"], "ana@new.example")           # el UPN cambió
+        audit_repo.log(conn, "upload", "home:/despues.txt", username="ana@new.example")
+    html = client.get("/admin/settings/audit?action=upload").get_data(as_text=True)
+    assert '<span class="person-name" title="ana@new.example">Ana García</span>' in html
+    assert "ana@old.example</td>" not in html
+    by_account = client.get(f"/admin/settings/audit?u={ana['uid']}").get_data(as_text=True)
+    assert "antes.txt" in by_account and "despues.txt" in by_account and f"u={ana['uid']}" in by_account
+    by_name = client.get("/admin/settings/audit?user=ana@new.example").get_data(as_text=True)   # el nombre de ahora: su cuenta
+    assert "antes.txt" in by_name and "despues.txt" in by_name
+    rows = list(csv.DictReader(io.StringIO(client.get(f"/admin/audit/export?u={ana['uid']}").get_data(as_text=True)
+                                           .lstrip("﻿"))))
+    assert {r["username"] for r in rows} >= {"ana@old.example", "ana@new.example"}
+    assert {r["user_uid"] for r in rows if r["action"] == "upload"} == {ana["uid"]} and "target_uid" in rows[0]
+
+
+def test_the_page_counts_the_whole_log_once(admin, app, monkeypatch):
+    """Sin filtros, contar todas las entradas (el «de N» del registro, la retención) es una sola consulta: con
+    cientos de miles de entradas, cada COUNT(*) se nota."""
+    from storageweb.core import audit as audit_core
+    real, calls = audit_core.count, []
+    monkeypatch.setattr(audit_core, "count", lambda conn, **kw: calls.append(kw) or real(conn, **kw))
+    client, _token = admin
+    assert client.get("/admin/settings/audit").status_code == 200
+    assert sum(1 for kw in calls if not any(kw.values())) == 1
+    calls.clear()
+    assert client.get("/admin/settings/audit?action=login").status_code == 200          # con filtro: esa y la total
+    assert sum(1 for kw in calls if not any(kw.values())) == 1 and any(kw.get("action") == "login" for kw in calls)

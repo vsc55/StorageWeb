@@ -79,6 +79,27 @@ class Identity:
     # Si el proveedor pidió la verificación en dos pasos en esta entrada (Entra ID: el claim «amr» con «mfa»); None si
     # no lo dice. Solo para la auditoría (``login`` con ``+mfa``/``+no-mfa``): StorageWeb no la exige a las de SSO.
     two_step: bool | None = None
+    # Lo que mandó el proveedor (atributos de SAML: nombre → valores), para enseñarlo en su pestaña («Lo que manda el
+    # proveedor»: de cuál sale cada cosa); ``None`` si no lo cuenta
+    seen: dict | None = None
+
+
+# Los claims de un token que no dicen nada de la persona (quién lo firmó, para quién, cuándo, comprobaciones): fuera de
+# lo que se enseña en «Diagnóstico»
+TECHNICAL_CLAIMS = frozenset({"iss", "aud", "exp", "iat", "nbf", "auth_time", "nonce", "at_hash", "c_hash", "s_hash",
+                              "aio", "uti", "rh", "ver", "azp", "azpacr", "acr", "jti", "typ", "sid", "xms_tcdt"})
+
+
+def seen_claims(claims: dict, limit: int = 5) -> dict:
+    """Lo que mandó un proveedor OIDC (los claims del id_token y de *userinfo*) como lo de SAML (``Identity.seen``):
+    nombre → valores (texto, como mucho ``limit``), sin los técnicos ni los propios (``_…``)."""
+    out = {}
+    for name, value in claims.items():
+        if name in TECHNICAL_CLAIMS or str(name).startswith("_"):
+            continue
+        values = value if isinstance(value, list) else [value]
+        out[str(name)] = [v if isinstance(v, str) else str(v) for v in values[:limit]]
+    return out
 
 
 @dataclass(frozen=True)
@@ -163,6 +184,11 @@ class GroupDirectory:
         ``None`` si no se puede leer el directorio."""
         return []
 
+    def known(self, ids) -> list[dict] | None:
+        """Lo que se sabe de los grupos ``ids`` **sin preguntar al directorio** (la página los enseña al abrirse: no
+        puede esperar a un servidor), como :meth:`search`; ``None`` si no se sabe sin preguntar (entonces se busca)."""
+        return None
+
     def list(self, cursor: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
         """Una página de todos los grupos (como :meth:`search`) y el cursor de la siguiente (``""`` = no hay más), para
         importarlos; ``None`` si no se puede leer o no se sabe listar."""
@@ -191,6 +217,15 @@ class AuthMethod:
     icon: str = "lock"            # icono de su tarjeta en los ajustes
     config: AuthConfig | None = None
     order: int = 50
+    # Vuelve del proveedor con un POST (SAML, HTTP-POST): esa petición viene de otro sitio y no trae la cookie de la
+    # sesión (SameSite=Lax), así que lo que se esperaba se guarda en el servidor (``remember``/``recall``) y la vuelta no
+    # pide el token CSRF (la respuesta va firmada y tiene que responder a esa petición)
+    post_callback: bool = False
+    # De una familia (``auth.<family>.<items>``, OAuth2 / OIDC): el método es un elemento de esa lista, con su clave
+    # propia (``oidc-google``); no se descubre, lo crea ``providers.sync`` desde los ajustes. Vacío: un método solo
+    family: str = ""
+    # La plantilla de su pestaña (``admin/settings/auth/<template>.html``); vacía, la de su clave
+    template: str = ""
 
     # Qué sabe hacer
     password: bool = False        # entra con el formulario de usuario y contraseña
@@ -207,6 +242,7 @@ class AuthMethod:
     # Textos de los grupos de este origen (Personas → Grupos)
 
     def section(self, cfg: dict) -> dict:
+        """Sus ajustes (``auth.<clave>``; los de un elemento de una familia, su elemento de la lista)."""
         return cfg["auth"][self.key]
 
     def enabled(self, cfg: dict) -> bool:
@@ -234,6 +270,18 @@ class AuthMethod:
         """Cierre de sesión también en el proveedor (vacío = no)."""
         return ""
 
+    def remember(self, pending: dict) -> None:
+        """Guarda en el servidor el inicio de sesión que empieza (``{"method", "flow", "next"}``), para una vuelta sin
+        la cookie de la sesión (``post_callback``)."""
+
+    def recall(self, args: dict) -> dict | None:
+        """El inicio de sesión guardado con :meth:`remember` al que responde ``args`` (una sola vez), o ``None``."""
+        return None
+
+    def sp_metadata(self, section: dict, entity_id: str, callback: str) -> str | None:
+        """Los metadatos de StorageWeb para registrarlo en el proveedor (SAML), o ``None`` si no tiene."""
+        return None
+
     # --- administración
     def unavailable(self) -> str | None:
         """Por qué este método no puede funcionar en este servidor (otro sistema operativo, falta un paquete…), para
@@ -243,6 +291,17 @@ class AuthMethod:
     def notices(self, section: dict) -> list[Notice]:
         """Avisos para el Resumen (secretos que caducan…)."""
         return []
+
+    def claim_uses(self, section: dict) -> dict[str, str]:
+        """De qué claim o atributo de su proveedor sale cada cosa: ``{"username" | "email" | "name" | "groups" |
+        "roles": nombre}`` (vacío: de ninguno). Lo usan *Diagnóstico* y *Probar SSO* para decir para qué se usa cada
+        cosa que mandó."""
+        return {}
+
+    def seen_uses(self, section: dict, names) -> dict[str, str]:
+        """Para qué se usa cada uno de ``names`` (lo que mandó el proveedor, ``Identity.seen``): ``{nombre: uso o ""}``."""
+        by_name = {name: use for use, name in self.claim_uses(section).items() if name}
+        return {name: by_name.get(name, "") for name in names}
 
     def can_test(self) -> bool:
         """Si se puede probar una cuenta con él (*Seguridad → Inicio de sesión → Probar una cuenta*): los de contraseña

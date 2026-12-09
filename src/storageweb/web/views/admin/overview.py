@@ -16,11 +16,11 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 
 from .... import providers
 from ....clock import iso_ago, utcnow
-from ....core import advisories, alerts as alert_core, jobs, links, maintenance, offsite, overview, people, trash
+from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, offsite, overview, people, trash
 from ....core.finder import index as finder_index
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
-from ....core import audit
+from ....core import audit, audit_page
 from ....core import tokens
 from ....core import groups as group_core
 from ....core import sessions as sessions_core
@@ -73,7 +73,7 @@ def _scheduler() -> dict:
 
 
 def _backups(cfg, state) -> dict:
-    found = maintenance.list_backups(boot_config())
+    found = backups.list_backups(boot_config())
     task = maintenance.find_task("backup")
     upcoming = task.next_run(cfg, state.get("backup"), utcnow()) if task and task.available(cfg) else None
     return {"newest": found[0] if found else None, "count": len(found), "offsite": state.get("offsite"),
@@ -87,7 +87,7 @@ def _index(conn, cfg, state) -> dict:
 def _recent(conn) -> list[dict]:
     rows = audit.recent(conn, RECENT, min_level="info")      # sin lo de depuración
     found = people.of_rows(conn, rows, uid="user_uid")        # quién, con su nombre de ahora, de una vez
-    return [overview.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
+    return [audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
 
 
 # --------------------------------------------------------------------------- cada vista

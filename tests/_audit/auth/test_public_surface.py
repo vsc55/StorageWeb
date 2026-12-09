@@ -6,8 +6,9 @@ import pytest
 
 from storageweb.web.context import get_db
 
-from tests.entra_keys import fake_microsoft, token
+from tests.sso_helpers import desktop_token, fake_microsoft
 from tests.helpers import add_user, signed_in, update_settings
+from tests.sso_helpers import ENTRA_KEY
 
 
 def _tokens(app) -> int:
@@ -102,13 +103,13 @@ def _b64(data) -> str:
 
 
 def _redeem(app, tok):
-    return app.test_client().post("/connect/desktop", json={"method": "entraid", "client": "vscode",
+    return app.test_client().post("/connect/desktop", json={"method": ENTRA_KEY, "client": "vscode",
                                                              "access_token": tok, "device": "PC"})
 
 
 def test_desktop_rejects_unsigned_and_hs256(desktop):
-    from tests.entra_keys import claims
-    body = _b64(claims())
+    from tests.sso_helpers import desktop_claims
+    body = _b64(desktop_claims())
     for head in ({"alg": "none", "kid": "clave-de-prueba"}, {"alg": "HS256", "kid": "clave-de-prueba"},
                  {"alg": "RS256", "kid": "clave-de-prueba"}):
         resp = _redeem(desktop, f"{_b64(head)}.{body}.AAAA")
@@ -119,13 +120,13 @@ def test_desktop_rejects_unsigned_and_hs256(desktop):
 def test_desktop_rejects_other_audience_and_client(desktop):
     for extra in ({"aud": "otra-aplicacion"}, {"azp": "00000000-0000-0000-0000-000000000000"},
                   {"scp": "User.Read"}, {"ver": "1.0"}, {"tid": "99999999-8888-7777-6666-555555555555"}):
-        assert _redeem(desktop, token(**extra)).status_code in (401, 403), extra
+        assert _redeem(desktop, desktop_token(**extra)).status_code in (401, 403), extra
     assert _tokens(desktop) == 0
 
 
 def test_desktop_token_replay_keeps_one_token(desktop):
     """CORREGIDO (P3): canjear otra vez el mismo token de Microsoft sustituye el token de API anterior."""
-    tok = token()
+    tok = desktop_token()
     assert _redeem(desktop, tok).status_code == 200
     assert _redeem(desktop, tok).status_code == 200
     assert _tokens(desktop) == 1

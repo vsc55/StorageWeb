@@ -19,7 +19,7 @@ import time
 from datetime import date, datetime, timedelta
 from sqlite3 import Connection
 
-from ..clock import day_start, local_today, now_iso, zone_of
+from ..clock import day_start, local_today, now_iso, tz_offset, zone_of
 from ..db.repositories import recent as repo
 from ..i18n import _, format_date
 from ..text import fold
@@ -132,7 +132,6 @@ def by_folder(items: list[dict]) -> list[dict]:
 
 def month(conn: Connection, user, cfg: dict, first: date, query: str = "", what: str = "") -> dict[str, int]:
     """Cuántos recientes hay cada día del mes que empieza en ``first`` (``{"2026-12-04": 3}``)."""
-    from .overview import tz_offset  # noqa: PLC0415 (overview importa medio core)
     after = (first + timedelta(days=32)).replace(day=1)
     roots = {r["name"] for r in storage.available_roots(user, cfg)}
     return repo.per_day(conn, user["id"], roots, day_start(cfg, first), day_start(cfg, after), tz_offset(cfg),

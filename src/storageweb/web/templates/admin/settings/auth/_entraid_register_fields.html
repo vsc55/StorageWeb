@@ -1,0 +1,53 @@
+{# Cómo será la aplicación que «Registrar en Entra ID» crea, con OpenID Connect o con SAML: los mismos campos para los
+   dos (el nombre, las direcciones de StorageWeb que registra, los App Roles, los grupos en el token, solo los
+   asignados, cuánto dura su secreto o su certificado y el resumen). Lo usan el modal de la pestaña de un Entra ID
+   (auth/oidc_entraid_forms.html), su página sin JavaScript y el asistente de un SAML de Entra ID
+   (entraid_register.html, las dos). Importar «with context» #}
+{% from "admin/settings/_macros.html" import secret_months_input with context %}
+{% from "_forms.html" import copy_field with context %}
+
+{#- ``ids``: lo que va delante de los id de la página (varios Entra ID en ella); con OpenID Connect, ``redirect_uri``,
+    ``secret_months`` y ``months_path`` (el ajuste que, fijado fuera, impide cambiar los meses aquí); con SAML,
+    ``entity_id``, ``acs``, ``cert_months`` y ``cert_months_max`` #}
+{% macro register_fields(app_name, https_ok, ids='entraid-register', redirect_uri='', secret_months=none,
+                         months_path='auth.oidc.providers', entity_id='', acs='', cert_months=none, cert_months_max=36) -%}
+{%- set saml = entity_id != '' %}
+<label class="span2">{{ _("Name of the application in Entra ID") }}
+  <input type="text" name="app_name" value="{{ app_name }}" maxlength="120" required></label>
+{#- Lo que registra de StorageWeb (sale de la dirección pública: no se guarda) #}
+{% if saml %}
+<div class="field span2"><span class="label-row"><span class="label">{{ _("Identifier (Entity ID)") }}</span></span>{{ copy_field(ids ~ '-entity', entity_id, 'Entity ID') }}</div>
+<div class="field span2"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span></span>{{ copy_field(ids ~ '-acs', acs, 'ACS') }}
+{% else %}
+<div class="field span2"><span class="label-row"><span class="label">Redirect URI</span></span>{{ copy_field(ids ~ '-redirect', redirect_uri, 'Redirect URI') }}
+{% endif %}
+  {% if not https_ok %}<span class="field-error">{{ _("Entra ID only accepts HTTPS return addresses (or localhost).") }}
+    <a href="{{ url_for('settings.section', name='network') }}">{{ _("Set the public name in Network and HTTPS") }}</a></span>
+  {% else %}<small class="muted">{{ _("It comes from the public name (Network and HTTPS) or, if empty, from the address you are using now.") }}</small>{% endif %}</div>
+<label class="check span2"><input type="checkbox" name="app_roles" data-switch checked>
+  <span>{{ _("Create the App Roles StorageWeb.Admin, StorageWeb.User and StorageWeb.None") }}
+    <small class="muted">{{ _("Each one is mapped to its role (Administrator, User, No permissions) and you get StorageWeb.Admin. Assign them in Enterprise applications.") }}</small></span></label>
+<label class="check span2"><input type="checkbox" name="group_claims" data-switch>
+  <span>{{ _("Send the user's groups in the token (groups claim)") }}
+    <small class="muted">{{ _("Needed to use Entra ID groups in StorageWeb.") }}</small></span></label>
+{% if not saml %}
+<label class="check span2"><input type="checkbox" name="group_read" data-switch checked>
+  <span>{{ _("Allow reading group names (Group.Read.All)") }}
+    <small class="muted">{{ _("So StorageWeb shows the names of your Entra ID groups instead of their Object IDs.") }}</small></span></label>
+{% endif %}
+<label class="check span2"><input type="checkbox" name="require_assignment" data-switch>
+  <span>{{ _("Only assigned users can sign in") }}
+    <small class="muted">{{ _("Assignment required = yes. You are assigned automatically if the App Roles are created.") }}</small></span></label>
+{% if saml %}
+<label class="span2">{{ _("New certificates last (months)") }}
+  <input type="number" name="cert_months" value="{{ cert_months }}" min="1" max="{{ cert_months_max }}" required>
+  <small class="muted">{{ _("For the certificates StorageWeb creates in its application (register, renew, repair): Entra ID allows up to 36 (three years).") }}</small></label>
+{% else %}
+{{ secret_months_input(months_path, secret_months, cls='span2') }}
+{% endif %}
+<div class="span2 muted small register-summary">
+  <strong>{{ _("What will be created:") }}</strong>
+  {% if saml %}{{ _("an enterprise application of your organization with single sign-on by SAML, the Entity ID and the return address above, a signing certificate for the months above and, if chosen, the App Roles. Its metadata are read and saved; then, in its tab of Sign-in, you try it and enable it.") }}
+  {% else %}{{ _("an application for your organization only, with the permissions openid, profile, email and User.Read and admin consent, a client secret and its enterprise application. Tenant, client and secret are saved in the settings; then, in the Entra ID card of Sign-in, you check the connection and enable it.") }}{% endif %}
+</div>
+{%- endmacro %}

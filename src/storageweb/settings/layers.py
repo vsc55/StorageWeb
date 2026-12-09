@@ -1,6 +1,6 @@
 """Combinar las capas de configuración campo a campo y recorrer sus campos por ruta.
 
-Una «ruta» es el nombre de un campo con puntos (``auth.entraid.client_id``). Las listas y los
+Una «ruta» es el nombre de un campo con puntos (``auth.pam.service``). Las listas y los
 diccionarios de ``LEAF_PATHS`` (``role_mappings``) cuentan como un único campo.
 """
 from __future__ import annotations
@@ -66,7 +66,7 @@ def without_origin(item: dict) -> dict:
 
 
 def flatten(tree: dict, path: tuple = ()) -> dict:
-    """``{"auth.entraid.tenant_id": valor, "storage.shares": [...]}`` a partir del árbol de ajustes."""
+    """``{"auth.pam.service": valor, "storage.shares": [...]}`` a partir del árbol de ajustes."""
     out = {}
     for key, value in tree.items():
         here = path + (key,)
@@ -78,7 +78,7 @@ def flatten(tree: dict, path: tuple = ()) -> dict:
 
 
 def leaf_paths(tree: dict) -> set[str]:
-    """Rutas ("auth.entraid.tenant_id") de los valores de un árbol de ajustes."""
+    """Rutas ("auth.pam.service") de los valores de un árbol de ajustes."""
     return set(flatten(tree))
 
 
@@ -100,7 +100,7 @@ def drop_path(tree: dict, dotted: str) -> dict:
 
 
 def get_path(tree: dict, dotted: str):
-    """Valor de un campo por su ruta (``auth.entraid.client_id``), o ``None`` si no existe."""
+    """Valor de un campo por su ruta (``auth.pam.service``), o ``None`` si no existe."""
     value = tree
     for key in dotted.split("."):
         if not isinstance(value, dict) or key not in value:
@@ -110,7 +110,7 @@ def get_path(tree: dict, dotted: str):
 
 
 def set_path(tree: dict, dotted: str, value) -> None:
-    """Pone un campo por su ruta (``auth.entraid.client_id``), creando lo que falte."""
+    """Pone un campo por su ruta (``auth.pam.service``), creando lo que falte."""
     _set(tree, tuple(dotted.split(".")), value)
 
 

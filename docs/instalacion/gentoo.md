@@ -23,7 +23,7 @@ El ebuild descarga `storageweb-X.Y.Z.tar.gz` de la release de GitHub y comprueba
 
 | Flag | Efecto |
 |---|---|
-| `msal` | Instala `dev-python/msal` para `auth.entraid.provider = "msal"`. El proveedor `oauth2` por defecto no lo necesita. |
+| `msal` | Instala `dev-python/msal` para un Entra ID con `"provider": "msal"`. El proveedor `oauth2` por defecto no lo necesita. |
 | `pam` | Instala `dev-python/python-pam` para el login con usuarios del sistema. |
 
 ## Puesta en marcha

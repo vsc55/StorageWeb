@@ -2,7 +2,7 @@
    el filtro en carpetas que no caben enteras). Contexto: root, rows, perms, viewable, thumbable, favorite_keys,
    to_trash (borrar manda a la papelera), slow_trash (S3, Azure: tarda), can_forever (también «Eliminar para
    siempre», sin papelera), focus (el nombre que se marca al llegar: «Ir» de Recientes) y facts (lo que StorageWeb
-   sabe de cada ruta: core/files.facts; los detalles y las columnas) y columns (las visibles, en su orden) #}
+   sabe de cada ruta: core/browse.facts; los detalles y las columnas) y columns (las visibles, en su orden) #}
 {% from "_forms.html" import post_button with context %}
 {% from "_ui.html" import blocked_mark, entry_icon with context %}
 {% set can_download = 'download' in perms %}
@@ -30,7 +30,7 @@
     data-size="{{ e.size or '—' }}" data-mtime="{{ e.mtime }}"{% if thumb_href %} data-thumb="{{ thumb_href }}"{% endif %}
     {%- if author %} data-by="{{ (person(author.username, uid=author.user_uid) or {}).name or author.username }}" data-by-label="{{ author_labels[author.action] }}" data-by-when="{{ author.ts|datetime }}"{% endif %}>
   <td class="col-check"><input type="checkbox" class="row-check" aria-label="{{ _('Select %(name)s', name=e.name) }}"></td>
-  {# Las columnas visibles, en el orden de la persona, Nombre incluida (``columns``: core/files.browse_layout) #}
+  {# Las columnas visibles, en el orden de la persona, Nombre incluida (``columns``: core/browse.browse_layout) #}
   {% for key in columns or ('name', 'size', 'mtime') %}
   {%- if key == 'name' %}
   <td class="name">

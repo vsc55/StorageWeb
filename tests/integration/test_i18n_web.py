@@ -5,7 +5,8 @@ import pytest
 
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
-from tests.helpers import add_user, get_csrf, login, run_cli
+from tests.helpers import add_user, get_csrf, login, run_cli, signed_in
+from tests.sso_helpers import ENTRA_ID, entra_auth, entra_cfg
 
 EN = {"Accept-Language": "en-US,en;q=0.9"}
 SPANISH = re.compile(r"[áéíóúñÁÉÍÓÚÑ¿¡]")
@@ -99,11 +100,21 @@ def test_logout_keeps_language(logged):
 
 
 @pytest.mark.parametrize("url", ["/f/home/", "/admin/users", "/admin/users/new", "/admin/settings/auth",
-                                 "/admin/settings/system", "/admin/settings/entra/setup?step=3",
-                                 "/admin/settings/audit", "/f/no-existe/"])
+                                 "/admin/settings/system", "/admin/settings/audit", "/f/no-existe/"])
 def test_english_pages_have_no_spanish(admin, url):
     client, _ = admin
     html = client.get(url, headers=EN).get_data(as_text=True)
+    leftovers = sorted({m.group(0) for m in re.finditer(r"[^<>\n]*[áéíóúñÁÉÍÓÚÑ¿¡][^<>\n]*", _visible_text(html))})
+    assert not leftovers, leftovers
+
+
+@pytest.mark.parametrize("url", ["/admin/settings/auth", f"/admin/settings/entra/register?provider={ENTRA_ID}"])
+def test_english_entra_pages_have_no_spanish(make_app, url):
+    """La pestaña de un Entra ID (un proveedor de la lista OAuth2 / OIDC) y su asistente de registro, en inglés."""
+    app = make_app({"auth": entra_auth(**entra_cfg())})
+    client, _ = signed_in(app, "root", role="admin", csrf_url=None)
+    html = client.get(url, headers=EN).get_data(as_text=True)
+    assert "Entra ID" in html
     leftovers = sorted({m.group(0) for m in re.finditer(r"[^<>\n]*[áéíóúñÁÉÍÓÚÑ¿¡][^<>\n]*", _visible_text(html))})
     assert not leftovers, leftovers
 

@@ -16,7 +16,13 @@ _SHELL_SAFE = re.compile(r"[A-Za-z0-9_./:@%+,=-]+")
 
 
 def nested(path: str, value) -> dict:
-    """``{"preview": {"max_mb": 2}}`` de ``preview.max_mb`` = 2."""
+    """``{"preview": {"max_mb": 2}}`` de ``preview.max_mb`` = 2; el campo de un proveedor de una lista, ese proveedor
+    con su uid y solo ese campo (se combina con los demás: settings/items.py)."""
+    from .fields import item_path  # noqa: PLC0415
+    found = item_path(path) if path.startswith("auth.") else None
+    if found:
+        family, key, name = found
+        return {"auth": {family: {"providers": [{"uid": key, name: value}]}}}
     out: dict = {}
     node = out
     keys = path.split(".")

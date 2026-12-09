@@ -44,6 +44,14 @@ def G(x) -> str:  # noqa: N802
     return _public("groups", x)
 
 
+def P(name: str) -> str:  # noqa: N802
+    """El uid del proveedor de inicio de sesión de prueba ``name`` (OIDC, Entra ID, SAML: un UUID, siempre el mismo
+    para ese nombre): los proveedores se identifican por su uid (su clave, oidc-<uid> o saml-<uid>); las pruebas los
+    nombran así para leerlas mejor."""
+    import uuid
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"storageweb-test-provider:{name}"))
+
+
 def L(name: str) -> str:  # noqa: N802
     """El uid de la ubicación de prueba ``name`` (un UUID, siempre el mismo para ese nombre): las ubicaciones se
     identifican por su uid, también en config.json; las pruebas las nombran así para leerlas mejor."""
@@ -418,3 +426,29 @@ def audit_log_part(html: str) -> str:
     misma página, también nombra sucesos."""
     start = html.index('id="audit-log"')
     return html[start:html.index('id="audit-summary"', start)]
+
+
+def notify_cfg(**notifications) -> dict:
+    """Unos ajustes efectivos mínimos para las notificaciones: los de serie de ``notifications`` con lo que se dé por
+    canal (``email={...}`` se combina con el suyo; un valor que no es un dict lo sustituye)."""
+    import copy  # noqa: PLC0415
+    from storageweb.settings import DEFAULTS  # noqa: PLC0415
+    cfg = {"app_name": "StorageWeb", "default_locale": "es", "timezone": "UTC", "network": {"public_url": ""},
+           "branding": {"primary_color": ""}, "notifications": copy.deepcopy(DEFAULTS["notifications"])}
+    for key, value in notifications.items():
+        if isinstance(value, dict):
+            cfg["notifications"][key].update(value)
+        else:
+            cfg["notifications"][key] = value
+    return cfg
+
+
+def no_links(page, anchor=""):
+    """Para ``delivery``/``render``: sin dirección pública, ningún enlace."""
+    return None
+
+
+def db_user(conn, name="ana", **kw):
+    """Una cuenta local creada directamente en la base de datos (tests sin Flask, con ``db_conn``): su fila."""
+    from storageweb.db.repositories import users  # noqa: PLC0415
+    return users.get_by_id(conn, users.create(conn, username=name, source="local", **kw))

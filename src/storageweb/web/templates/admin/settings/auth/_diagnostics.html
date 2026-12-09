@@ -1,0 +1,45 @@
+{# La pestaña «Diagnóstico» de un proveedor de una lista (OIDC, Entra ID, SAML): si se guarda lo que manda en cada
+   entrada (``diagnostics``, apagado de serie: nada de nadie) y lo que mandó en la última (los claims del id_token y de
+   userinfo, o los atributos de SAML; sin los técnicos), con para qué se usa cada cosa: así se ve de cuál tiene que
+   salir el nombre, el correo o los grupos sin adivinarlo. *Borrar lo guardado* (su formulario oculto,
+   diag-clear-<clave>, en oidc_forms.html / saml_forms.html) lo quita sin recargar: renueva solo #diag-data-<clave>.
+   ``seen`` y ``uses``: los de ``auth_forms.seen_context`` (SAML, los suyos); ``claims``: OIDC (si no, atributos de
+   SAML); ``switch``: el sí/no de la pestaña (sus marcas, su candado, su ⓘ). Importar «with context» #}
+{% from "_ui.html" import empty_state with context %}
+
+{% macro diagnostics(k, s, seen, uses, switch, claims=false) -%}
+<fieldset class="tab-panel">
+  <legend>{{ _("Diagnostics") }}</legend>
+  {% set use_labels = {"username": _("User name"), "email": _("Email"), "name": _("Name"), "groups": _("Groups"), "roles": _("Roles")} %}
+  <section class="card stack">
+    <div class="form-grid">{{ switch('diagnostics', _("Keep what it sends on each sign-in"), s.diagnostics,
+                                     help=_("Only the last sign-in, to see which claim or attribute each thing comes from. Off, nothing of anybody is kept.")) }}</div>
+    <div id="diag-data-{{ k }}" class="stack">
+    {% if seen %}
+    <div class="apps-card-head"><h4 class="card-title">{{ _("What it sent in the last sign-in") }}</h4>
+      <button class="btn btn-small" type="submit" form="diag-clear-{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete what is kept") }}</button></div>
+    <p class="small muted">{% if claims %}{{ _("The claims of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% else %}{{ _("The attributes of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% endif %}
+      {% if not s.diagnostics %}{{ _("It was kept before turning it off: delete it if you no longer need it.") }}{% endif %}</p>
+    {#- Primero lo que se usa (en el orden de siempre), después lo demás, atenuado; cada valor en su línea #}
+    {%- set order = ['username', 'email', 'name', 'groups', 'roles'] %}
+    {%- set used = [] %}{% for use in order %}{% for name, u in uses.items() if u == use %}{% set _x = used.append(name) %}{% endfor %}{% endfor %}
+    {%- set rest = seen['values'].keys()|reject('in', used)|sort %}
+    <table class="files diag-seen" data-plain>
+      <thead><tr><th scope="col">{{ "Claim" if claims else _("Attribute") }}</th><th scope="col">{{ _("Used as") }}</th><th scope="col">{{ _("Value") }}</th></tr></thead>
+      <tbody>
+      {%- for name in used + rest|list %}{% set values = seen['values'][name] %}
+        {% if loop.index0 == used|length and used %}<tr class="diag-split"><th scope="rowgroup" colspan="3">{{ _("Not used") }}</th></tr>{% endif %}
+        <tr{% if not uses[name] %} class="is-unused"{% endif %}>
+          <td class="mono small diag-name">{{ name }}</td>
+          <td>{% if uses[name] %}<span class="diag-use">{{ use_labels[uses[name]] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="small">{% if values|length > 1 %}<ul class="diag-values">{% for v in values %}<li class="mono">{{ v }}</li>{% endfor %}</ul>
+            {%- elif values %}{{ values[0] }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table>
+    {% elif s.diagnostics %}{{ empty_state('search', _("No data yet"), _("Nobody has signed in with it since: after the next sign-in, here you will see what it sends."), compact=True) }}
+    {% else %}{{ empty_state('shield', _("What it sends is not kept"), _("Turn it on to see what it sends on the next sign-in: only the last one is kept."), compact=True) }}{% endif %}
+    </div>
+  </section>
+</fieldset>
+{%- endmacro %}

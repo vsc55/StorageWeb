@@ -8,7 +8,7 @@ from pathlib import Path
 from flask import abort, flash, g, redirect, render_template, request, send_file, url_for
 
 from .... import providers, siem
-from ....core import backends, backup, ipban, maintenance, monitoring, offsite, quota
+from ....core import backends, backup, backups, ipban, monitoring, offsite, quota
 from ....core.backup import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect
@@ -26,12 +26,12 @@ from .common import action_done, to_section
 @admin_required
 def backup_create():
     try:
-        path = maintenance.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        path = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
     except (BackupError, OSError) as exc:
         flash(_("The backup failed: %(error)s", error=exc), "error")
     else:
         flash(_("Backup %(name)s created.", name=path.name), "info")
-        _offsite_result(maintenance.backup_made(get_db(), settings(), path, g.user["username"], "web",
+        _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web",
                                                 ip=client_ip()))
     return to_section("backups")
 
@@ -62,10 +62,10 @@ def audit_forward_test():
 @admin_required
 def backup_send(name: str):
     """Envía otra vez una copia de este servidor a la ubicación externa (p. ej. tras un fallo)."""
-    path = maintenance.backup_path(boot_config(), name)
+    path = backups.backup_path(boot_config(), name)
     if path is None or not offsite.enabled(settings()):
         abort(404)
-    _offsite_result(maintenance.send_offsite(get_db(), settings(), path, g.user["username"]))
+    _offsite_result(backups.send_offsite(get_db(), settings(), path, g.user["username"]))
     return to_section("backups")
 
 
@@ -77,7 +77,7 @@ def backup_fetch():
         abort(404)
     name = request.form.get("name", "")
     try:
-        path = offsite.fetch(settings(), name, maintenance.backup_dir(boot_config()))
+        path = offsite.fetch(settings(), name, backups.backup_dir(boot_config()))
     except (BackupError, OSError) as exc:
         flash(_("The backup could not be brought: %(error)s", error=exc), "error")
         return redirect(url_for("settings.section", name="backups", remote=1) + "#offsite")
@@ -89,7 +89,7 @@ def backup_fetch():
 @bp.route("/maintenance/backups/<name>")
 @admin_required
 def backup_download(name: str):
-    path = maintenance.backup_path(boot_config(), name)
+    path = backups.backup_path(boot_config(), name)
     if path is None:
         abort(404)
     audit_event("backup_downloaded", name)
@@ -107,13 +107,13 @@ def backup_upload():
     if item is None:
         flash(_("Choose a backup file (.tar.gz)."), "error")
         return to_section("backups")
-    folder = maintenance.backup_dir(boot_config())
+    folder = backups.backup_dir(boot_config())
     folder.mkdir(parents=True, exist_ok=True)
     handle, tmp = tempfile.mkstemp(dir=folder, prefix=".subida-", suffix=".part")
     os.close(handle)
     try:
         item.save(tmp)
-        path = maintenance.add_backup(boot_config(), Path(tmp), item.filename)
+        path = backups.add_backup(boot_config(), Path(tmp), item.filename)
     except (BackupError, OSError) as exc:
         flash(_("The file is not a valid backup: %(error)s", error=exc), "error")
         return to_section("backups")
@@ -141,9 +141,9 @@ def forget_caches() -> None:
 @bp.route("/maintenance/backups/<name>/restore", methods=["GET", "POST"])
 @admin_required
 def backup_restore(name: str):
-    """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``maintenance.restore_backup``."""
+    """Restaurar una copia con el servicio en marcha (con confirmación fuerte): ver ``backups.restore_backup``."""
     boot = boot_config()
-    path = maintenance.backup_path(boot, name)
+    path = backups.backup_path(boot, name)
     if path is None:
         abort(404)
     try:
@@ -158,7 +158,7 @@ def backup_restore(name: str):
             me = dict(g.user)
             close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
             try:
-                result = maintenance.restore_backup(lambda: connect(boot["database"]), boot, name,
+                result = backups.restore_backup(lambda: connect(boot["database"]), boot, name,
                                                     actor=me["username"], ip=client_ip())
             except BackupError as exc:
                 flash(_("The backup could not be restored: %(error)s", error=exc), "error")
@@ -181,7 +181,7 @@ def backup_restore(name: str):
 @bp.route("/maintenance/backups/<name>/delete", methods=["POST"])
 @admin_required
 def backup_delete(name: str):
-    path = maintenance.backup_path(boot_config(), name)
+    path = backups.backup_path(boot_config(), name)
     if path is None:
         abort(404)
     path.unlink()

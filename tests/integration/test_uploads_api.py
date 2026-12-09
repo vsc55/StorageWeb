@@ -8,9 +8,9 @@ import pytest
 from storageweb.core import uploads as core
 from storageweb.core.backends import local as local_backend
 from storageweb.db.repositories import uploads as repo
-
-from tests.helpers import signed_in
 from storageweb.web.context import get_db
+from tests.helpers import signed_in
+
 
 API = "/api/uploads"
 
@@ -333,3 +333,17 @@ def test_a_read_token_cannot_cancel_an_upload(app, logged):
         assert repo.get(get_db(), uid) is not None
     writer = {"Authorization": f"Bearer {api_token(app, 'ana', scope='write', name='escritura')}"}
     assert other.delete(f"/api/v1/uploads/{uid}", headers=writer).status_code == 204
+
+
+
+def test_upload_cleanup_uses_the_setting(make_app, monkeypatch):
+    """La tarea de cada hora (upload_cleanup) borra las subidas a medias con más horas sin partes que el ajuste."""
+    from storageweb.core import maintenance
+    from storageweb.core import uploads as core
+    from storageweb.web.context import get_db, settings
+    asked = []
+    monkeypatch.setattr(core.repo, "stale", lambda conn, hours: asked.append(hours) or [])
+    app = make_app({"storage": {"upload_stale_hours": 72}})
+    with app.test_request_context():
+        assert "upload_cleanup" in maintenance.run_due(get_db(), settings())
+    assert asked == [72]

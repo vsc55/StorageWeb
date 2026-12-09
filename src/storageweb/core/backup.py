@@ -229,7 +229,7 @@ def restore_online(cfg: dict, archive: Path) -> dict:
     """Restaura la base de datos de una copia **con el servicio en marcha**, con la API de copia de SQLite sobre
     la base de datos en uso (otras conexiones esperan; nunca ven un fichero a medias). Después aplica las
     migraciones pendientes. No toca ``config.json`` ni la ``secret_key``. El llamante pone el servicio en
-    mantenimiento y hace antes una copia de lo actual (``core.maintenance.restore_backup``)."""
+    mantenimiento y hace antes una copia de lo actual (``core.backups.restore_backup``)."""
     db_path = Path(cfg["database"])
     tar, manifest = _open(archive)
     with tar:

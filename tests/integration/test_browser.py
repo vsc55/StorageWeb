@@ -86,8 +86,8 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     _CHECKS.clear()
     monkeypatch.setattr(advisories, "check", _slow_check)
     # Entra ID con el directorio simulado: Personas → Importar busca mientras se escribe
-    from storageweb.providers.entra import directory as entra_directory
-    from tests.integration.test_entra_import import JUAN, PEDRO
+    from storageweb.providers.entraid import directory as entra_directory
+    from tests.integration.test_entraid_import import JUAN, PEDRO
     people = {"oid-juan": JUAN, "oid-pedro": PEDRO}
     monkeypatch.setattr(entra_directory, "search_users", lambda ecfg, text, limit=25: [
         u for u in people.values() if u["displayName"].lower().startswith(text.lower())])
@@ -108,14 +108,15 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         {"value": "Auditores", "name": "Auditores", "description": "Solo la auditoría"},
         {"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}])
     # El inicio de sesión con Microsoft en el modal común (tests/browser/admin.test.mjs): un código que nunca se canjea
-    from storageweb.providers.entra import register as entra_register
+    from storageweb.providers.entraid import register as entra_register
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CTHMX4422", "verification_uri": "https://microsoft.com/devicelogin",
         "expires_in": 900, "interval": 1})
     monkeypatch.setattr(entra_register, "device_poll", lambda *a: {"error": "authorization_pending"})
-    from tests.sso_helpers import entra_cfg
+    from tests.sso_helpers import entra_auth, entra_cfg
     app = make_app({"storage": {"page_size": 50, "listing_mode": "scroll"},
-                    "permissions": {"user": {"edit": True, "share": True, "trash": True}}, "auth": {"entraid": entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"})}})
+                    "permissions": {"user": {"edit": True, "share": True, "trash": True}},
+                    "auth": entra_auth(**entra_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad
     add_user(app, "ana")
     add_user(app, "root", role="admin")

@@ -10,7 +10,7 @@ from sqlite3 import Connection
 from flask import current_app, g, request
 
 from ..core import alerts, maintenance, network, people
-from ..core.security import LoginThrottle
+from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
 from ..db import connect
 from ..settings import RuntimeSettings

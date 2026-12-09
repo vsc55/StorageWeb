@@ -21,9 +21,9 @@ from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
 from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
 from ....i18n import LOCALES, _, _l, format_datetime, locale_display_name
-from ....providers.entra import check as entra_check
-from ....providers.entra import mail as graph_mail
-from ....providers.entra import register as entra_register
+from ....providers.entraid import check as entra_check
+from ....providers.entraid import mail as graph_mail
+from ....providers.entraid import register as entra_register
 from ....providers import telegram
 from ....settings import ConfigError
 from ....text import fold
@@ -364,16 +364,11 @@ def _start(kind: str, options: dict | None = None, **client):
     for path in writes:
         if runtime().lock_of(path):
             return device_flow.refused(runtime().lock_message(path), back)
-    try:
-        flow = device_flow.start("notifications", kind, options, title=FLOW_TITLES[kind],
-                                 who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
-                                 poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel",
-                                 **client)
-    except entra_register.RegisterError as exc:
-        return device_flow.refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
-    audit_event("entra_flow_started", options.get("app") or (flow["client_id"] if kind == "connect" else None),
-                f"notifications-{kind}")
-    return device_flow.opened(back)
+    return device_flow.begin(
+        "notifications", kind, options, back, where="notifications-",
+        target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
+        title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
+        poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)
 
 
 @bp.route("/notifications/m365/register", methods=["POST"])
@@ -554,12 +549,8 @@ def notifications_m365_poll():
     if not flow:
         return answer("expired", device_flow.missing_message())
     got = device_flow.poll(key, flow)
-    if got["state"] == "pending":
-        return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
-                                                                              "yet.")), flow["interval"])
-    if got["state"] == "error":
-        audit_event("entra_app_register_failed", None, f"notifications-{flow['kind']}:{got['error']}"[:200])
-        return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
+    if (waiting := device_flow.unfinished(got, flow, as_json, answer, f"notifications-{flow['kind']}:")) is not None:
+        return waiting
     body = got["body"]
     if flow["kind"] == "register":
         status, message, steps = _finish_register(body["access_token"], flow["options"])
@@ -575,9 +566,12 @@ def _months() -> int:
     return int(settings()["notifications"]["email"].get("graph_secret_months") or 24)
 
 
+_SAVE_SECRET = device_flow.saver({"client_secret": "notifications.email.graph_client_secret",
+                                   "secret_expires": "notifications.email.graph_secret_expires"})
+
+
 def _save_secret(secret: dict):
-    error = device_flow.save_secret("notifications", "notifications.email.graph_client_secret",
-                                    "notifications.email.graph_secret_expires", secret)
+    error = device_flow.save_secret("notifications", _SAVE_SECRET, secret)
     if error is None:
         m365.forget_tokens()
     return error
@@ -608,7 +602,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
             return "error", str(error), None
         steps.append(device_flow.saved_step())
     elif result.get("secret_expires"):
-        steps += device_flow.save_expiry("notifications.email.graph_secret_expires", result["secret_expires"])
+        steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires"])
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
     m365.forget_tokens()
     audit_event("entra_secret_rotated" if kind == "rotate" else "entra_app_repaired", client,

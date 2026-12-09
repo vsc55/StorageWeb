@@ -1,12 +1,13 @@
 """Sesiones en el servidor y tokens de API personales."""
 import io
 import re
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from storageweb.db.repositories import api_tokens, audit, sessions, users
 from storageweb.web.context import get_db
-from tests.helpers import PASSWORD, add_user, get_csrf, login, U, signed_in
+from tests.helpers import PASSWORD, U, add_user, get_csrf, login, signed_in
 
 
 def _sessions(app, username=None):
@@ -336,3 +337,20 @@ def test_without_max_hours_only_inactivity_ends_a_session(make_app):
         get_db().execute("UPDATE sessions SET created_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     assert client.get("/f/home/").status_code == 200
+
+
+
+def test_unused_tokens_warning_can_be_tuned_or_turned_off(make_app):
+    from storageweb.core import alerts, tokens
+    from storageweb.web.context import settings
+    for days, expected in ((0, False), (3650, False), (30, True)):
+        app = make_app({"security": {"api_token_unused_days": days}})
+        add_user(app, f"u{days}")
+        with app.app_context():
+            user = users.get_by_username(get_db(), f"u{days}")
+            _plain, token_id = tokens.create(get_db(), user, name="viejo", scope="read", days=0)
+            old = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat(timespec="seconds")
+            get_db().execute("UPDATE api_tokens SET created_at = ? WHERE id = ?", (old, token_id))
+            get_db().commit()
+            found = [a for a in alerts.collect(settings(), app.config["SW"], {}) if a["key"] == "tokens_unused"]
+        assert bool(found) is expected, days

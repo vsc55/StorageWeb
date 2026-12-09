@@ -4,6 +4,8 @@ unidad de red de solo lectura y por redes, conectar desde el navegador, «Probar
 con VS Code y lo que cuenta *Ahora* (``core/apps``)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from storageweb import httpclient
@@ -11,6 +13,7 @@ from storageweb.core import apps, audit, tokens
 from storageweb.web.context import get_db, settings
 from tests.helpers import (add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
                            update_settings, visible)
+from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 
 URL = "/admin/settings/clients"
 JSON = {"Accept": "application/json"}
@@ -30,11 +33,21 @@ def test_the_page(admin, app):
     # Las redes, como etiquetas (una e Intro, admin/tag-list.js), como los proxies de confianza
     assert 'name="webdav_networks" data-list="network"' in html and 'name="admin_token_networks" data-list="network"' in html
     assert "js/admin/tag-list.js" in html
-    # «Cambiar» de entrar con la cuenta del equipo lleva al campo de su método en Inicio de sesión (se abre su pestaña)
-    assert "/admin/settings/auth#f-auth-entraid-desktop_sign_in" in html
-    assert 'id="f-auth-entraid-desktop_sign_in"' in client.get("/admin/settings/auth").get_data(as_text=True)
+    # Sin un método que lo sepa hacer, «Cambiar» lleva a Inicio de sesión
+    assert 'href="/admin/settings/auth">Cambiar →</a>' in html
     trash = client.get("/admin/settings/trash").get_data(as_text=True)
     assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/clients#f-trash-replaced_folders" in trash
+
+
+def test_change_the_computer_account_goes_to_its_field(make_app):
+    """«Cambiar» de entrar con la cuenta del equipo lleva al campo de su método en Inicio de sesión (el ancla abre su
+    pestaña): con un Entra ID, a su casilla, que tiene que estar en esa página."""
+    app = make_app({"auth": entra_auth(**entra_cfg())})
+    client, _ = signed_in(app, "root", role="admin", csrf_url=None)
+    html = client.get(URL).get_data(as_text=True)
+    anchor = re.search(r'href="/admin/settings/auth#([^"]+)">Cambiar', html).group(1)
+    assert ENTRA_KEY in anchor and anchor.endswith("desktop_sign_in")
+    assert f'id="{anchor}"' in client.get("/admin/settings/auth").get_data(as_text=True)
 
 
 def test_saving_the_new_settings(admin, app):

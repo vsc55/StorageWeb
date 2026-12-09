@@ -1,0 +1,52 @@
+{# Las piezas comunes del resultado de Probar (una cuenta: auth/_test_result.html; SSO: auth/_test_sso_result.html):
+   la franja con el veredicto (un botón: pliega y despliega la prueba; las de antes llegan plegadas) y las pestañas
+   de dentro (Resumen y las demás; admin/signin.js, [data-test-result], las cambia; sin JavaScript, el Resumen). Cada
+   panel, <div class="test-result-panel" data-result-panel="N">, el primero a la vista #}
+{% macro result_head(tone, headline, side, tabs, folded=false) -%}
+<article class="signin-test-result is-{{ tone }}{% if folded %} is-folded{% endif %}" data-test-result>
+  <button type="button" class="test-result-head" data-result-fold aria-expanded="{{ 'false' if folded else 'true' }}">
+    <span class="test-result-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if tone == 'ok' else ('alert' if tone == 'warn' else 'x') }}"></use></svg>{{ headline }}</span>
+    <span class="test-result-side">{{ side }}</span></button>
+  <div class="test-result-tabs" role="tablist">
+    {%- for label in tabs %}<button type="button" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-result-tab="{{ loop.index0 }}">{{ label }}</button>{% endfor %}</div>
+{%- endmacro %}
+
+{#- Una cifra del Resumen: su nombre encima y su valor (``caller``) debajo; ``wide``, a todo el ancho #}
+{% macro fact(label, wide=false) -%}
+<div class="test-result-fact{% if wide %} is-wide{% endif %}"><dt>{{ label }}</dt><dd>{{ caller() }}</dd></div>
+{%- endmacro %}
+
+{#- La pestaña Grupos: cada grupo con lo que da (``rows``: accounts._group_rows) #}
+{% macro group_list(rows, unknown=false) -%}
+{% if unknown %}<p class="small muted">{{ _("The provider did not say: the ones the account had stay.") }}</p>{% endif %}
+{% if rows %}
+<ul class="test-result-groups">
+  {%- for g in rows %}
+  <li><span class="{{ '' if g.label else 'mono' }}">{{ g.label or g.ref }}</span>
+    <span class="test-result-tags">{% if g.role %}<span class="chip is-role">{{ _("gives the role %(role)s", role=role_label(g.role)) }}</span>{% endif %}
+      {%- if g.allowed %}<span class="chip">{{ _("allowed") }}</span>{% endif %}
+      {%- if not g.label and not g.role and not g.allowed %}<span class="muted small">{{ _("not added to StorageWeb") }}</span>{% endif %}</span></li>
+  {%- endfor %}
+</ul>
+{% elif not unknown %}<p class="small muted">{{ _("No groups.") }}</p>{% endif %}
+{%- endmacro %}
+
+{#- Lo que mandó el proveedor (los claims de OIDC, los atributos de SAML o de un directorio) y para qué se usa cada
+    cosa: primero lo que se usa, en el orden de siempre; después lo demás, atenuado. ``head``: el nombre de la columna #}
+{% macro seen_table(seen, uses, head) -%}
+{%- set use_labels = {"username": _("User name"), "email": _("Email"), "name": _("Name"), "groups": _("Groups"), "roles": _("Roles")} %}
+{%- set uses = uses or {} %}
+{%- set order = ['username', 'email', 'name', 'groups', 'roles'] %}
+{%- set used = [] %}{% for use in order %}{% for name, u in uses.items() if u == use %}{% set _x = used.append(name) %}{% endfor %}{% endfor %}
+<table class="files diag-seen" data-plain>
+  <thead><tr><th scope="col">{{ head }}</th><th scope="col">{{ _("Used as") }}</th><th scope="col">{{ _("Value") }}</th></tr></thead>
+  <tbody>
+  {%- for name in used + (seen.keys()|reject('in', used)|sort|list) %}{% set values = seen[name] %}
+    <tr{% if not uses.get(name) %} class="is-unused"{% endif %}>
+      <td class="mono small diag-name">{{ name }}</td>
+      <td>{% if uses.get(name) %}<span class="diag-use">{{ use_labels[uses[name]] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="small">{% if values|length > 1 %}<ul class="diag-values">{% for v in values %}<li class="mono">{{ v }}</li>{% endfor %}</ul>{% elif values %}{{ values[0] }}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+{%- endmacro %}

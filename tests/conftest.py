@@ -31,6 +31,16 @@ def no_leftover_jobs():
 
 
 @pytest.fixture(autouse=True)
+def no_leftover_providers():
+    """Los proveedores de las listas (OIDC, Entra ID, SAML) se registran como métodos al leer unos ajustes
+    (``providers.sync``): los de un test no deben quedar para el siguiente (dependería del orden)."""
+    yield
+    from storageweb import providers
+
+    providers.sync({"auth": {"oidc": {"providers": []}, "saml": {"providers": []}}})
+
+
+@pytest.fixture(autouse=True)
 def no_leftover_connect():
     """Los códigos de /connect y los canjes de /connect/desktop viven en la memoria del proceso (core/connect.py): los
     de un test no deben verse en el siguiente, cuya base de datos repite los ids."""
@@ -173,6 +183,11 @@ def make_app(write_config):
         app.testing = True
         from tests.helpers import APPS, store_settings
         store_settings(app, runtime)  # los ajustes a settings_values; carpetas, ubicaciones y cuotas, a sus tablas
+        # Sus proveedores (OIDC, SAML), como al arrancar con ellos guardados: lo que se pruebe sin una petición los ve
+        from storageweb import providers
+        from storageweb.web.context import settings
+        with app.app_context():
+            providers.sync(settings())
         APPS.append(app)
         return app
     return _make

@@ -1,0 +1,20 @@
+{# El resultado de Probar conexión de un directorio LDAP (client.check: results = [{key, ok, message, …}]; at: cuándo, o
+   None si es de ahora, al darlo de alta), en una caja verde o roja: el veredicto y cada paso (llegar al servidor —cuál
+   respondió y cuánto tardó—, la cuenta de servicio, cuántas personas y grupos encuentra). Lo que dijo el directorio,
+   debajo de cada paso que falla #}
+{%- set ok = results|selectattr('ok')|list|length == results|length %}
+{%- macro counted(r) -%}{{ r.count|number }}{% if r.more %}+{% endif %}{%- endmacro %}
+<div class="ldap-check is-{{ 'ok' if ok else 'bad' }}" role="status">
+  <p class="ldap-check-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if ok else 'alert' }}"></use></svg>
+    <strong>{% if ok %}{{ _("Everything is correct") }}{% else %}{{ _("There are problems") }}{% endif %}</strong>
+    {% if at %}<span class="muted small">· {{ _("%(time)s ago", time=at|ago) }}</span>{% endif %}</p>
+  <ul class="ldap-check-steps small">
+    {% for r in results %}<li class="is-{{ 'ok' if r.ok else 'bad' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if r.ok else 'x' }}"></use></svg>
+      <span>{% if r.key == 'connect' %}{% if r.ok %}{{ _("It reaches %(server)s (%(how)s, %(ms)s ms)", server=r.host or _("the server"), how="LDAPS" if r.ssl else "LDAP", ms=r.ms) }}{% else %}{{ _("It does not reach the server (its name, its port, the firewall or its certificate)") }}{% endif %}
+      {%- elif r.key == 'bind' %}{% if r.ok %}{{ _("The service account is valid") }}{% else %}{{ _("The service account is not valid (its DN or its password)") }}{% endif %}
+      {%- elif r.key == 'users' %}{% if r.ok %}{{ _("It finds people (%(num)s)", num=counted(r)) }}{% else %}{{ _("It finds nobody with the user filter (the base DN or the filter)") }}{% endif %}
+      {%- elif r.key == 'groups' %}{% if r.ok %}{{ _("It finds groups (%(num)s)", num=counted(r)) }}{% else %}{{ _("It finds no groups with the group filter (its base DN or the filter)") }}{% endif %}
+      {%- else %}{{ r.key }}{% endif %}</span>
+      {% if not r.ok and r.message %}<span class="muted mono">{{ r.message }}</span>{% endif %}</li>{% endfor %}
+  </ul>
+</div>

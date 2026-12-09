@@ -18,7 +18,7 @@ AUDIT_FORMATS = ("rfc5424", "json", "cef")
 SYSLOG_FACILITIES = {"user": 1, "auth": 4, "authpriv": 10, **{f"local{i}": 16 + i for i in range(8)}}
 SYSLOG_PORTS = {"udp": 514, "tcp": 514, "tls": 6514}
 PAGE_SIZE_RANGE = (50, 5000)
-# Las columnas del explorador además de Nombre, en su orden de serie (core/files.BROWSE_COLUMNS les pone título y
+# Las columnas del explorador además de Nombre, en su orden de serie (core/browse.BROWSE_COLUMNS les pone título y
 # ancho): las claves de storage.browse_columns, storage.browse_widths (más «name») y de lo de cada persona
 BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
                       "links", "favorite", "opened", "copies")
@@ -76,7 +76,7 @@ def is_secret(path: str) -> bool:
 
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
-# (Los de los métodos de inicio de sesión, como auth.entraid.role_mappings, los añade su proveedor.)
+# (Los de los métodos de inicio de sesión, como auth.pam.role_mappings, los añade su proveedor.)
 LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("storage", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
                                      ("notifications", "telegram", "topics")]
@@ -86,7 +86,7 @@ TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
 # Notificaciones (core/notify/): los canales, cómo se protege la conexión al servidor de correo y su puerto de serie
 NOTIFY_CHANNELS = ("email", "teams", "telegram", "webhook")
 SMTP_SECURITY = {"starttls": 587, "tls": 465, "none": 25}
-# Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entraid: una
+# Cómo se envía el correo: por un servidor SMTP o por Microsoft 365 (Graph), y en ese caso, con qué se entra: una
 # aplicación de Entra ID con su secreto (como un buzón) o la cuenta que inició sesión (como ella)
 MAIL_METHODS = ("smtp", "graph")
 GRAPH_AUTHS = ("app", "user")
@@ -100,7 +100,7 @@ PASSWORD_LIST_URLS = (
     "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/"
     "Language-Specific/Spanish_Pwdb_common-password-list-top-150.txt",
 )
-# Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (auth.entraid.secret_months,
+# Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (secret_months de cada Entra ID,
 # notifications.email.graph_secret_months y los asistentes de registro). El portal de Entra ofrece hasta 24, pero la
 # API de Microsoft Graph acepta más (si las directivas del tenant no lo impiden): solo un tope técnico, 100 años
 SECRET_MONTHS_MAX = 1200
@@ -308,7 +308,7 @@ DEFAULTS: dict = {
     "security": {
         # Por IP: fallos antes de bloquearla lockout_minutes
         "max_login_failures": 5,
-        # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/security.LoginThrottle)
+        # Por cuenta: fallos antes de bloquearla (antes, cada uno obliga a esperar más: core/throttle.LoginThrottle)
         "account_lockout_failures": 20,
         # Por cuenta, antes del bloqueo: fallos sin espera y la espera más larga (segundos; se dobla desde 1 s)
         "account_free_failures": 2,

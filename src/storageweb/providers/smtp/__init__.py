@@ -4,7 +4,7 @@
   si no se pudo, :class:`SMTPError` con el motivo, sin contraseñas.
 
 Lo usan las notificaciones (``core/notify/channels.py``, canal *Correo*, método SMTP); el correo por Microsoft 365 es
-otro proveedor (``providers/entra/mail.py``). SMTP no es HTTP: por eso no pasa por :mod:`storageweb.httpclient`,
+otro proveedor (``providers/entraid/mail.py``). SMTP no es HTTP: por eso no pasa por :mod:`storageweb.httpclient`,
 pero el TLS es el de siempre (:func:`storageweb.tls.client_context`). Las pruebas sustituyen ``smtplib.SMTP`` de
 este módulo.
 """

@@ -22,7 +22,7 @@
     {% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
     {#- Al campo de su método en Inicio de sesión (se abre su pestaña: el ancla #f-… del macro origin) #}
     {%- for m in desktop_capable %}
-    <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}#f-auth-{{ m.key }}-desktop_sign_in">{{ _("Change") }}{% if desktop_capable|length > 1 %} ({{ m.label }}){% endif %} →</a>
+    <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}#f-{{ m.key }}-desktop_sign_in">{{ _("Change") }}{% if desktop_capable|length > 1 %} ({{ m.label }}){% endif %} →</a>
     {%- else %}
     <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}">{{ _("Change") }} →</a>
     {%- endfor %}
