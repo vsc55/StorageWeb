@@ -595,6 +595,30 @@ def test_check_shows_grant_button_when_groups_missing(entra_admin, monkeypatch):
     assert PASSWORD
 
 
+def test_group_names_with_the_system_groups_also_there(make_app, monkeypatch):
+    """Con PAM disponible (Linux y macOS; aquí, simulado), su directorio de grupos solo nombra los grupos del sistema:
+    el Object ID de un grupo de Entra ID lo nombra Entra ID (antes PAM decía conocerlo todo, con su propio id por
+    nombre, y como gana la primera respuesta los grupos de Entra ID salían por su GUID)."""
+    from storageweb.core import groups as gc
+    from storageweb.providers import pam
+    gid = "11111111-1111-1111-1111-111111111111"
+    app = make_app({"auth": entra_auth(tenant_id="t1", client_id="c1", client_secret="s")})
+    monkeypatch.setattr(entra_directory, "names_for", lambda ecfg, ids: {gid: "Sistemas"} if gid in ids else {})
+    pam.simulate(True)
+    try:
+        with app.test_request_context():
+            from storageweb.web.context import settings
+            assert gc.directory_names(settings(), [gid, "developers", "no-existe"]) == {
+                gid: "Sistemas", "developers": "developers"}
+        uid = add_user(app, "eva@x.com", password=None, source=ENTRA_KEY, external_id="o-eva")
+        with app.app_context():
+            gc.sync_external(get_db(), uid, ENTRA_KEY, [gid])
+        client, _ = signed_in(app, "root", role="admin", csrf_url=None)
+        assert "<strong>Sistemas</strong>" in client.get("/admin/groups/pending").get_data(as_text=True)
+    finally:
+        pam.simulate(False)
+
+
 def test_entra_settings_show_group_names_and_search(make_app, monkeypatch):
     """Ajustes de Entra ID: abrir la página nunca pregunta a Microsoft; los nombres de los Object IDs del mapeo y de
     los grupos permitidos los pide el navegador después (admin/group-picker.js, ``details`` de #group-picker-config →

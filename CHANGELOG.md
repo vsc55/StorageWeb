@@ -58,6 +58,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **En Linux y macOS, los grupos de Entra ID salían por su Object ID** en vez de por su nombre (grupos sin dar de alta, la ficha de una persona, los accesos): el directorio de los grupos del sistema (PAM) decía conocer cualquier grupo, con su id por nombre, y ganaba a Entra ID. Ahora solo nombra los grupos que existen en el sistema. En Windows no pasaba: allí PAM no está.
 - **La vigencia de un token de API es la misma en todas las páginas**: *Inicio* (los tokens olvidados y los equipos con VS Code) y la fecha «Caduca» que enseñan las páginas no aplicaban a un token de administración su límite propio de 30 días cuando la política general no ponía ninguno; ahora todas usan `tokens.valid`/`tokens.expiry`. Empezar un inicio de sesión con Microsoft que falla en el correo de Microsoft 365 queda en la auditoría, como ya pasaba en Entra ID y SAML.
 - **El aviso de «Tu sesión ha terminado»** salía sin la raya ni el icono de los demás avisos: ahora con la raya naranja, un candado y el botón *Iniciar sesión*. Los modales (`SW.alert`, `SW.confirm`) admiten un icono (`icon`); los de error (`SW.error`) lo llevan siempre.
 - **Recargar una página de ajustes con un ancla en la dirección la movía** (`#audit-log`, `#f-…`): al ponerse al día sola, al pulsar recargar o con F5, la página volvía a su ancla en vez de quedarse donde estaba. Ahora solo va al ancla quien llega por un enlace (`SW.nav.keepingScroll` mientras se monta una página que se queda donde estaba).

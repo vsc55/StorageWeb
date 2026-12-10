@@ -123,7 +123,11 @@ class _SystemGroups(GroupDirectory):
         return True
 
     def names_for(self, ids) -> dict[str, str]:
-        return {i: i for i in ids}
+        # Solo los que son grupos del sistema: los demás son de otro directorio (el Object ID de un grupo de Entra ID
+        # tiene nombre en el suyo), y quien pregunta (core/groups.directory_lookup) se queda con la primera respuesta
+        found = system_groups()
+        names = {g["id"] for g in found or []}
+        return {i: i for i in ids if str(i).lower() in names}
 
     def search(self, text: str, limit: int = 20) -> list[dict] | None:
         found = system_groups()
