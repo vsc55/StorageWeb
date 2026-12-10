@@ -30,10 +30,10 @@ PAYLOADS = [
     "[a](<javascript:alert(1)>)",
     "[a](https://a.com) <!-- --><script>1</script>",
     "&lt;script&gt;",
-    "\<script>x",
+    "\\<script>x",
     "[![x](javascript:1)](javascript:2)",
     "[x](//evil.example/x)",
-    "[x](\\evil\share)",
+    "[x](\\evil\\share)",
 ]
 
 
