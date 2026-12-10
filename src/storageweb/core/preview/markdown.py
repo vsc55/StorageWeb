@@ -1,4 +1,4 @@
-"""Markdown a HTML seguro, sin dependencias (lo usa el visor de archivos, ``core/preview.py``).
+"""Markdown a HTML seguro, sin dependencias (lo usa el visor de archivos, ``core/preview/``).
 
 **Seguro por construcción:** todo el texto del documento se escapa y solo salen las etiquetas que genera este
 módulo. El HTML que traiga el documento se ve como texto. Las direcciones de los enlaces y de las imágenes las
@@ -17,8 +17,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from ..i18n import _
-from ..text import slug as _plain_slug
+from ...i18n import _
+from ...text import slug as _plain_slug
 
 Resolver = Callable[[str], "str | None"]
 MAX_DEPTH = 16          # citas y listas anidadas: más allá, el resto se ve como texto

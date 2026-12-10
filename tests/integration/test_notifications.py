@@ -455,7 +455,7 @@ def test_the_secret_expiry_is_read_only(app, admin):
 
 def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatch):
     """El remitente y «Enviar a» buscan entre las cuentas y los directorios (Entra ID…); «Enviar a» llega como lista."""
-    from storageweb.core import directory
+    from storageweb.core.accounts import directory
     from storageweb.providers.base import DirectoryPerson
     from tests.helpers import add_user
     client, csrf = admin

@@ -5,7 +5,8 @@ import os
 import pytest
 
 from storageweb import create_app
-from storageweb.core import backup, backups
+from storageweb.core import backups
+from storageweb.core.backups import archive
 from storageweb.settings import load_config, secretbox
 from storageweb.web.context import boot_config, settings
 from tests.helpers import L, cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
@@ -103,9 +104,9 @@ def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_pat
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     with first.app_context():
-        archive = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        made = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
     import tarfile
-    with tarfile.open(archive) as tar:
+    with tarfile.open(made) as tar:
         assert "secrets.key" in tar.getnames()
 
     other_dir = tmp_path / "otro"
@@ -114,7 +115,7 @@ def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_pat
                                                        "session": {"cookie_secure": False}}), encoding="utf-8")
     second = create_app(str(other_dir / "config.json"))                     # otro servidor, con su propia clave
     with second.app_context():
-        backup.restore_online(boot_config(), archive)
+        archive.restore_online(boot_config(), made)
         second.extensions["storageweb.runtime"]._rev = None
         assert settings()["metrics"]["token"] == TOKEN                     # se lee con la clave de este
     assert secretbox.load_key(other_dir / "data") != secretbox.load_key(tmp_path / "data")

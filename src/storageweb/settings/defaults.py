@@ -246,7 +246,7 @@ DEFAULTS: dict = {
         # «user», «admin» o la clave de un rol propio (core/roles.py)
         "default_role": "none",
     },
-    # Vulnerabilidades (Seguridad → Vulnerabilidades, core/advisories.py): una versión publicada hace menos de min_days
+    # Vulnerabilidades (Seguridad → Vulnerabilidades, core/advisories/): una versión publicada hace menos de min_days
     # días se enseña como «reciente», y se recomienda la más nueva que ya los cumple (una versión maliciosa suele
     # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
     "advisories": {
@@ -391,7 +391,7 @@ DEFAULTS: dict = {
         # Cada cuántas horas se comprueban solas las bibliotecas instaladas contra OSV.dev, PyPI y npm (sale a
         # internet): de serie, una vez al día; 0 = solo con el botón (un servidor sin salida a internet)
     },
-    # Visor de archivos en el navegador (/view/…, core/preview.py): texto, Markdown, imágenes, PDF, vídeo y audio
+    # Visor de archivos en el navegador (/view/…, core/preview/): texto, Markdown, imágenes, PDF, vídeo y audio
     "preview": {
         "enabled": True,
         # Diagramas ```mermaid``` de los .md, dibujados en un marco aislado; desactivado, se ve su código
@@ -404,7 +404,7 @@ DEFAULTS: dict = {
         "pdf": True,
         "video": True,
         "audio": True,
-        # Miniaturas de las imágenes en el explorador (core/thumbnails.py, con Pillow): las genera el servidor y las
+        # Miniaturas de las imágenes en el explorador (core/preview/thumbnails.py, con Pillow): las genera el servidor y las
         # guarda en <data_dir>/thumbnails. De una imagen de hasta thumbnail_max_mb; la caché, hasta
         # thumbnail_cache_mb (las menos usadas se borran)
         "thumbnails": True,

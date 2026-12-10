@@ -18,9 +18,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from ..clock import utcnow
-from ..db.repositories import advisory_checks as repo
-from ..i18n import format_day
+from ...clock import utcnow
+from ...db.repositories import advisory_checks as repo
+from ...i18n import format_day
 
 RANGES = (30, 90, 365)        # los días que se pueden ver en los gráficos
 DEFAULT_RANGE = 90
@@ -47,7 +47,8 @@ def _worst(vulns: list[dict]) -> str:
 
 def snapshot(result: dict, now: datetime | None = None) -> tuple[dict, dict]:
     """De un resultado de ``advisories.check``: sus cifras y lo de cada biblioteca, como se guarda."""
-    from . import advisories, dependencies  # noqa: PLC0415 (advisories llama aquí: sin importarse en círculo)
+    from .. import advisories  # noqa: PLC0415 (advisories llama aquí: sin importarse en círculo)
+    from . import dependencies  # noqa: PLC0415
     min_days = int(result.get("min_days") or 0)
     data: dict = {"names": {}, "installed": {}, "ready": {}, "wait": {}, "vulns": {}}
     counts = {"packages": 0, "vulnerable": 0, "advisories": 0, "ready": 0, "waiting": 0}

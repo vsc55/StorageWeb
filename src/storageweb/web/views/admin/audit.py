@@ -10,7 +10,8 @@ from ... import downloads
 from ...forms import query_arg
 
 from .... import audit_levels
-from ....core import audit, audit_page, people
+from ....core import audit, people
+from ....core.audit import page as audit_page
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
 from ...guards import admin_required, audit_event

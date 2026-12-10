@@ -170,7 +170,8 @@ def test_full_sign_in(saml_app, sign):
                                                          "RelayState": relay})
     assert resp.status_code == 302 and signed_in(client)
     with app.app_context():
-        from storageweb.core import people, signin_state
+        from storageweb.core import people
+        from storageweb.core.accounts import signin_state
         user = people.get_by_username(get_db(), "ana@contoso.com")
         seen = signin_state.last_signin_attributes(get_db(), METHOD)
     assert user["source"] == METHOD and user["role"] == "admin" and user["email"] == "ana.garcia@contoso.com"
@@ -296,7 +297,7 @@ def test_upload_metadata_again_and_remove(admin, app):
 def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
     """Lo que manda en cada entrada solo se guarda con *Diagnóstico* encendido (apagado de serie: nada de nadie); y
     *Borrar lo guardado* lo quita (sin recargar la página), con su rastro en la auditoría."""
-    from storageweb.core import signin_state
+    from storageweb.core.accounts import signin_state
     from tests.helpers import signed_in as admin_in, update_settings
     app = saml_app()
     client = app.test_client()

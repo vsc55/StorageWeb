@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from .. import providers
-from ..clock import now_iso
-from . import state
+from ... import providers
+from ...clock import now_iso
+from .. import state
 
 
 def remember_seen(conn: Connection, cfg: dict, key: str, username: str, identity) -> None:

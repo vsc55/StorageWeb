@@ -1,4 +1,4 @@
-"""Tipos de imagen, PDF, vídeo y audio del visor (core/media_types.json): qué abre cada uno, y que el archivo de datos
+"""Tipos de imagen, PDF, vídeo y audio del visor (core/preview/media_types.json): qué abre cada uno, y que el archivo de datos
 no pueda colar un tipo que ejecute código ni un ajuste que no existe."""
 from __future__ import annotations
 

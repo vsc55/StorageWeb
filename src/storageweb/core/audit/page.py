@@ -8,9 +8,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from ..clock import iso, iso_ago, utcnow, zone_of
-from ..i18n import _l
-from . import audit, ipban, maintenance, people
+from ...clock import iso, iso_ago, utcnow, zone_of
+from ...i18n import _l
+from .. import audit, ipban, maintenance, people
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
 # está en ninguno sale igual sin filtro (y con «Buscar en todo»)
@@ -120,7 +120,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
 
 def _short_when(ts: str, zone, now) -> str:
     """Cuándo, corto: la hora si es de hoy («22:39»), si no el día («6 dic»)."""
-    from ..i18n import format_date, format_time  # noqa: PLC0415
+    from ...i18n import format_date, format_time  # noqa: PLC0415
     when = datetime.fromisoformat(ts).astimezone(zone)
     return format_time(when) if when.date() == now.date() else format_date(when.date(), "d MMM")
 

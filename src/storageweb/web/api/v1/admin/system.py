@@ -19,7 +19,7 @@ from __future__ import annotations
 from flask import abort, g
 
 from .....core import backups, jobs, maintenance
-from .....core.backup import BackupError
+from .....core.backups.archive import BackupError
 from .....i18n import _
 from .....settings.defaults import is_secret
 from .....settings.layers import runtime_view

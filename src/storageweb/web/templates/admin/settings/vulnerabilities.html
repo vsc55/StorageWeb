@@ -2,7 +2,7 @@
 {% block section %}
 {# Seguridad → Vulnerabilidades: la banda con el estado y «Comprobar ahora», fija arriba (_advisories_band.html, con su
    barra de progreso en admin/advisories.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
-   core/advisory_history), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
+   core/advisories/history.py), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% set adv = advisories %}
 {% set ready = (adv.rows|selectattr('ripe', 'equalto', 'ready')|list|length) if adv else 0 %}

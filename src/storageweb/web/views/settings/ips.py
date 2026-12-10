@@ -6,7 +6,8 @@ from __future__ import annotations
 from flask import abort, g, jsonify, render_template, request
 
 from ....clock import now_iso
-from ....core import ipban, ipban_page, notify
+from ....core import ipban, notify
+from ....core.ipban import page as ipban_page
 from ....i18n import _, _l, format_duration, ngettext
 from ...context import get_db, settings, throttle
 from ...guards import admin_required, audit_event, client_ip
@@ -32,7 +33,7 @@ def _paged(rows: list, key: str, arg: str, size_arg: str) -> dict:
 
 def context(cfg: dict) -> dict:
     """Lo de la página: las reglas de IP (bloqueadas y permitidas, por páginas), lo de *Ahora*
-    (``core/ipban_page.activity``) y las cuentas que ahora no pueden intentarlo (el limitador de intentos, en memoria)."""
+    (``core/ipban/page.activity``) y las cuentas que ahora no pueden intentarlo (el limitador de intentos, en memoria)."""
     # El periodo de Ahora (24 h, 7 días, 30 días), recordado; también las listas: una consulta por tipo de regla
     period = remembered("period", "blocking_period", list(ipban_page.PERIODS), "24h")
     blocking = ipban_page.activity(get_db(), cfg, period)
@@ -140,7 +141,7 @@ def ip_duration(rule_id: int):
 @admin_required
 def ip_check():
     """Lo que pasaría al bloquear o permitir lo que se está escribiendo (el aviso de la caja de añadir, mientras se
-    escribe): ``{"lines": [{"level", "text"}]}`` (``core/ipban_page.check``). POST con el token CSRF en la cabecera: no
+    escribe): ``{"lines": [{"level", "text"}]}`` (``core/ipban/page.check``). POST con el token CSRF en la cabecera: no
     cambia nada. Más vale avisar: si la dirección de quien lo hace está dentro, si choca con otra regla…"""
     kind = "allow" if request.form.get("kind") == "allow" else "ban"
     network = request.form.get("network", "")[:4000]

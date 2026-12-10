@@ -10,15 +10,15 @@ from __future__ import annotations
 import logging
 from sqlite3 import Connection
 
-from .. import providers
-from . import audit
-from . import sessions
-from ..i18n import N_, _, _l
-from . import groups as group_core
-from . import maintenance, uploads
-from . import people as people_core
-from .accounts import AccountError, check_folder, refresh_group_details, resolve_role
-from .permissions import default_role
+from ... import providers
+from .. import audit
+from .. import sessions
+from ...i18n import N_, _, _l
+from .. import groups as group_core
+from .. import maintenance, uploads
+from .. import people as people_core
+from . import AccountError, check_folder, refresh_group_details, resolve_role
+from ..permissions import default_role
 
 _log = logging.getLogger(__name__)
 

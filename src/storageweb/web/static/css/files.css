@@ -267,7 +267,7 @@
 .viewer-toc-small summary { padding: 10px 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
 .viewer-toc-small nav { padding: 0 12px 12px; }
 
-/* Markdown renderizado (core/markdown.py) */
+/* Markdown renderizado (core/preview/markdown.py) */
 .md { flex: 999 1 560px; min-width: 0; max-width: 860px; font-size: 15px; line-height: 1.65; overflow-wrap: break-word; }
 .md > :first-child { margin-top: 0; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 28px 0 12px; line-height: 1.25; scroll-margin-top: 16px; }

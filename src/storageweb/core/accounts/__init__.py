@@ -1,5 +1,5 @@
 """Cuentas de usuario: autenticación, alta automática por SSO, roles y gestión por el admin (importar del
-directorio y revisar las cuentas contra él, en ``core/directory.py``).
+directorio y revisar las cuentas contra él, en ``core/accounts/directory.py``).
 
 Lo propio de cada método de inicio de sesión (comprobar la contraseña, validar la vuelta del SSO,
 qué grupos trae…) está en su proveedor (``providers/<método>/``, :class:`providers.AuthMethod`);
@@ -15,26 +15,26 @@ import re
 from collections.abc import Callable
 from sqlite3 import Connection
 
-from .. import providers
-from ..db.connection import write_lock
-from . import audit
-from . import mfa
-from . import sessions
-from . import people
+from ... import providers
+from ...db.connection import write_lock
+from .. import audit
+from .. import mfa
+from .. import sessions
+from .. import people
 from . import signin_state
-from ..i18n import _
-from ..providers import AuthDenied, AuthMethod, Identity, SSOError
-from ..providers.local import burn_time, hash_password
-from ..settings import server_paths
-from ..settings.defaults import ROLES
-from . import groups as group_core
-from . import roles as role_core
-from . import storage
-from . import uploads
-from .alerts import alert, source
-from .permissions import ADMIN, NONE, USER, default_role
-from .security import safe_username_for_path
-from ..settings.errors import UserError
+from ...i18n import _
+from ...providers import AuthDenied, AuthMethod, Identity, SSOError
+from ...providers.local import burn_time, hash_password
+from ...settings import server_paths
+from ...settings.defaults import ROLES
+from .. import groups as group_core
+from .. import roles as role_core
+from .. import storage
+from .. import uploads
+from ..alerts import alert, source
+from ..permissions import ADMIN, NONE, USER, default_role
+from ..security import safe_username_for_path
+from ...settings.errors import UserError
 
 _log = logging.getLogger(__name__)
 

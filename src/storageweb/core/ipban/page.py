@@ -1,4 +1,4 @@
-"""*Seguridad → Bloqueos*: lo que la página necesita además de las reglas (``core/ipban.py``). *Ahora* (los intentos
+"""*Seguridad → Bloqueos*: lo que la página necesita además de las reglas (``core/ipban``). *Ahora* (los intentos
 fallidos por hora y tipo, las direcciones con más fallos, de dónde llegan, si están bloqueadas o permitidas:
 :func:`activity`), comprobar una dirección (:func:`check`, :func:`check_many`), la historia de un bloqueo
 (:func:`ban_detail`) y las estadísticas de una IP (:func:`stats`) o de una cuenta (:func:`account_stats`)."""
@@ -8,11 +8,11 @@ import ipaddress
 from datetime import datetime, timedelta
 from sqlite3 import Connection
 
-from . import audit
-from ..i18n import _, format_duration, format_number, ngettext
-from ..clock import local_days, local_today, now_iso, tz_offset, utcnow, zone_of
+from .. import audit
+from ...i18n import _, format_duration, format_number, ngettext
+from ...clock import local_days, local_today, now_iso, tz_offset, utcnow, zone_of
 
-from .ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
+from ..ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
                     pending_review, shared_logins, split_networks)
 
 
@@ -47,7 +47,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
     (``ORIGINS``), los nombres con que más se intentó entrar (si la cuenta existe), los fallos de las últimas 24 horas
     (la banda) y las reglas de ahora: cuántas (bloqueadas, automáticas, por revisar —las automáticas sin ver:
     :func:`pending_review`—, permitidas) y sus filas (``ban_rules``, ``allow_rules``: las listas de la página)."""
-    from . import people  # noqa: PLC0415 (people no hace falta para bloquear: solo para esta página)
+    from .. import people  # noqa: PLC0415 (people no hace falta para bloquear: solo para esta página)
     hours, step = PERIODS.get(period, PERIODS["24h"])
     zone = zone_of(cfg)
     first = (utcnow() - timedelta(hours=hours - 1)).replace(minute=0, second=0, microsecond=0)
@@ -370,7 +370,7 @@ def account_stats(conn: Connection, cfg: dict, username: str, period: str = "30d
     intentos, ``blocked`` = bloqueada ahora); las entradas buenas; la primera y la última vez que aparece en la
     auditoría; desde qué direcciones (bloqueadas o permitidas) y de dónde vienen; y su historial
     (``ACCOUNT_ACTIONS``; los bloqueos seguidos, juntos). ``ValueError`` sin nombre."""
-    from . import people  # noqa: PLC0415 (people no hace falta para bloquear: solo para esta página)
+    from .. import people  # noqa: PLC0415 (people no hace falta para bloquear: solo para esta página)
     username = (username or "").strip()[:200]
     if not username:
         raise ValueError(username)

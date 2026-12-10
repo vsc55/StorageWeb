@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from storageweb.core import backup, backups
+from storageweb.core import backups
+from storageweb.core.backups import archive
 from storageweb.db.repositories import audit, users
 from storageweb.web.context import boot_config, get_db, settings
 from tests.helpers import add_user, get_csrf, login, update_settings, signed_in, backup_tar
@@ -109,7 +110,7 @@ def test_upload_a_backup_and_refuse_newer_or_invalid_ones(admin_app):
     assert "no es una copia válida" in client.get(BACKUPS).get_data(as_text=True)
     assert len(_names(app)) == 2
 
-    newer = backup_tar({"storageweb.db": b""}, {"format": backup.FORMAT, "schema_version": 999,
+    newer = backup_tar({"storageweb.db": b""}, {"format": archive.FORMAT, "schema_version": 999,
                                                 "created_at": "2030-01-01T00:00:00+00:00", "storageweb_version": "9.0"})
     client.post("/admin/settings/maintenance/backups/upload", content_type="multipart/form-data",
                 data={"_csrf": token, "backup": (io.BytesIO(newer), "storageweb-backup-20300101-000000.tar.gz")})
@@ -123,7 +124,7 @@ def test_rotation_only_removes_dated_backups(tmp_path):
                               "storageweb-backup-20260102-000000.tar.gz", "storageweb-backup-subida-y.tar.gz",
                               "storageweb-backup-20260103-000000.tar.gz"]):
         (folder / name).write_bytes(b"x")
-    removed = backup.prune(folder, 1)
+    removed = archive.prune(folder, 1)
     assert sorted(p.name for p in removed) == ["storageweb-backup-20260101-000000.tar.gz",
                                                "storageweb-backup-20260102-000000.tar.gz"]
     assert sorted(p.name for p in folder.iterdir()) == ["storageweb-backup-20260103-000000.tar.gz",

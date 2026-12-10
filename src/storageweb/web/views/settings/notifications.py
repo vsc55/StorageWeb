@@ -16,7 +16,8 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, flash, g, jsonify, request, session, url_for
 
 from ....clock import iso_ago, iso_from_ts
-from ....core import directory, notify
+from ....core import notify
+from ....core.accounts import directory
 from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
 from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS

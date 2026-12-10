@@ -10,7 +10,7 @@ así que una de Python y otra de JavaScript que se llamen igual son dos. Quien l
 (``required_by`` sale de los metadatos de los paquetes de Python: solo nombra paquetes de Python)."""
 from __future__ import annotations
 
-from .diagnostics import canonical
+from ..diagnostics import canonical
 
 # De dónde cuelga cada origen: lo que pide StorageWeb (siempre o con un extra) y lo que viene copiado con él, de
 # StorageWeb; las herramientas de desarrollo, aparte

@@ -17,13 +17,13 @@ DOORS = {                                     # repositorio -> la única puerta 
     "groups": "core/groups.py",
     "api_tokens": "core/tokens.py",
     "mfa": "core/mfa/",
-    "ip_rules": "core/ipban.py",
+    "ip_rules": "core/ipban/",
     "notifications": "core/notify/",
     "share_links": "core/links.py",
     "uploads": "core/uploads.py",
     "trash": "core/trash/",
     "sessions": "core/sessions.py",
-    "audit": "core/audit.py",
+    "audit": "core/audit/",
     "settings": "core/state.py",                  # el estado interno (clave → JSON), no los ajustes
     "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes
     "catalog": "core/groups.py",                  # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las
@@ -35,7 +35,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "alert_snoozes": "core/alerts.py",
     "integrity": "core/integrity.py",
     "search_index": "core/finder/",               # el índice, sus huellas y los duplicados
-    "advisory_checks": "core/advisory_history.py",  # el historial de las comprobaciones de vulnerabilidades
+    "advisory_checks": "core/advisories/",  # el historial de las comprobaciones de vulnerabilidades
 }
 BELOW_CORE = ("db/", "settings/")             # donde viven los repositorios y la capa de debajo de core
 

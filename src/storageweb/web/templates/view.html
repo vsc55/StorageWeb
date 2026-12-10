@@ -12,7 +12,7 @@
         <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}from=end" data-part-go="end"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("End") }}</a>
       </nav>
 {%- endmacro %}
-{# Visor (files.view): texto y Markdown, imágenes, PDF, vídeo y audio. El HTML del Markdown lo genera core/markdown.py,
+{# Visor (files.view): texto y Markdown, imágenes, PDF, vídeo y audio. El HTML del Markdown lo genera core/preview/markdown.py,
    con todo el texto escapado; el HTML y el SVG del usuario solo se ven como código #}
 {# El botón de la izquierda: a la carpeta del archivo o, con ?back= (desde Buscar → Duplicados), de vuelta allí #}
 {% set folder_url = back or url_for('files.browse', root=root.name, sub=parent) %}

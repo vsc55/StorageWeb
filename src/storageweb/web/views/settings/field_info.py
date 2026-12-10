@@ -9,7 +9,7 @@ import os
 from flask import abort, render_template, request
 from markupsafe import Markup
 
-from ....core import markdown
+from ....core.preview import markdown
 from ....i18n import _
 from ....settings import fields, items, snippets
 from ....settings.env import env_name, setting_paths

@@ -1,5 +1,5 @@
 """Seguridad → Bloqueos: la página que junta las reglas de bloqueo y las IPs bloqueadas. La banda, las cuatro pestañas
-(Ahora, Bloqueadas, Permitidas, Reglas), los datos de Ahora (``core/ipban_page.activity``: intentos por hora, direcciones con
+(Ahora, Bloqueadas, Permitidas, Reglas), los datos de Ahora (``core/ipban/page.activity``: intentos por hora, direcciones con
 más fallos y si están bloqueadas o permitidas), las cuentas que el limitador frena ahora (``LoginThrottle.waiting``) y
 las acciones sin recargar."""
 from __future__ import annotations
@@ -8,7 +8,8 @@ import re
 
 import pytest
 
-from storageweb.core import audit, ipban, ipban_page
+from storageweb.core import audit, ipban
+from storageweb.core.ipban import page as ipban_page
 from storageweb.core.throttle import LoginThrottle
 from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db, settings

@@ -6,10 +6,12 @@ import json
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import siem
-from ....core import backups, branding, links, maintenance, offsite, passwords, server_folders, thumbnails, trash
+from ....core import backups, branding, links, maintenance, passwords, server_folders, trash
+from ....core.preview import thumbnails
+from ....core.backups import offsite
 from ....core import browse as browse_core
 from ....providers import local
-from ....core.backup import BackupError
+from ....core.backups.archive import BackupError
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....core import people
 from ....core import tokens

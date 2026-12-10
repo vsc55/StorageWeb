@@ -53,7 +53,7 @@
         {%- for key, label in levels.items() %}<a data-soft-parts="#audit-log" class="segment{% if lg.level == key %} active{% endif %}" href="{{ log_url('', level=key) }}"{% if lg.level == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
       </nav>
       <span class="audit-filter-label">{{ _("What") }}</span>
-      {#- «Qué»: los temas (core/audit_page.TOPICS), varios a la vez; el botón dice el primero y cuántos más #}
+      {#- «Qué»: los temas (core/audit/page.TOPICS), varios a la vez; el botón dice el primero y cuántos más #}
       <span class="audit-pick{% if lg.topics %} is-on{% endif %}">
       <details class="popover audit-topics" data-audit-topics>
         <summary class="btn{% if lg.topics %} is-on{% endif %}">{% if lg.topics %}{{ topics[lg.topics[0]] }}{% if lg.topics|length > 1 %} <b class="audit-more-count">+{{ lg.topics|length - 1 }}</b>{% endif %}{% else %}{{ _("Everything") }}{% endif %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>

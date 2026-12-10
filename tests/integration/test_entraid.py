@@ -700,7 +700,7 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entra_admin, monkeypatch):
                       f"http://localhost/auth/{ENTRA_KEY}/frontchannel-logout")]
     with app.app_context():
         assert entra_section(settings())["client_secret"] == "nuevo-secreto"
-        from storageweb.core import signin_state
+        from storageweb.core.accounts import signin_state
         assert signin_state.last_signin_scopes(get_db(), ENTRA_KEY)["source"] == "consent"
     assert "entra_app_repaired" in client.get("/admin/settings/audit").get_data(as_text=True)
 

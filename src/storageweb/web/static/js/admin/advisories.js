@@ -250,7 +250,7 @@
     var el = document.getElementById("adv-graph");
     try { return el ? JSON.parse(el.textContent) : null; } catch (err) { return null; }
   }
-  // ``key``: la de la biblioteca (ecosistema y nombre, «pypi-flask»: core/dependencies.node_key)
+  // ``key``: la de la biblioteca (ecosistema y nombre, «pypi-flask»: core/advisories/dependencies.py.node_key)
   function openDiagram(key) {
     var data = graphData();
     if (!data || !data.nodes[key]) return;

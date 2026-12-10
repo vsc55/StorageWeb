@@ -1,10 +1,11 @@
-"""El historial de las comprobaciones de vulnerabilidades (core/advisory_history.py, pestaña Estado): lo que se guarda
+"""El historial de las comprobaciones de vulnerabilidades (core/advisories/history.py, pestaña Estado): lo que se guarda
 de cada una, las cifras de arriba, los gráficos por día y lo que ha pasado entre una comprobación y la siguiente."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from storageweb.core import advisories, advisory_history as hist
+from storageweb.core import advisories
+from storageweb.core.advisories import history as hist
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
 

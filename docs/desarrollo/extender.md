@@ -256,7 +256,7 @@ En el módulo de `core` que sabe del asunto, registra una función con `@alerts.
 
 ## Añadir una tarea de mantenimiento
 
-Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `prune` en `core/ipban.py`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `maintenance_state` y, si una falla, la registra y sigue con las demás.
+Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `prune` en `core/ipban/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `maintenance_state` y, si una falla, la registra y sigue con las demás.
 
 ## Añadir algo al buscador (Ctrl+K)
 

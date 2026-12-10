@@ -1,4 +1,4 @@
-"""Markdown seguro (core/markdown.py) y lo que decide el visor (core/preview.py)."""
+"""Markdown seguro (core/preview/markdown.py) y lo que decide el visor (core/preview/)."""
 from __future__ import annotations
 
 import io
@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from storageweb.core import markdown as md
+from storageweb.core.preview import markdown as md
 from storageweb.core import preview
 from tests.helpers import load_tool
 

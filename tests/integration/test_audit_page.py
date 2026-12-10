@@ -131,7 +131,7 @@ def test_summary_days_are_those_of_the_time_zone(app):
     from datetime import datetime, timedelta, timezone
     from zoneinfo import ZoneInfo
 
-    from storageweb.core import audit_page
+    from storageweb.core.audit import page as audit_page
     zone = ZoneInfo("Europe/Madrid")
     midnight = datetime.combine(datetime.now(zone).date() - timedelta(days=1), datetime.min.time(), zone)
     with app.app_context():

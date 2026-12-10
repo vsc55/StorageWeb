@@ -6,10 +6,10 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from sqlite3 import Connection
 
-from .. import providers
-from ..clock import iso, utcnow, zone_of
-from ..i18n import _, _l
-from . import audit, mfa, people
+from ... import providers
+from ...clock import iso, utcnow, zone_of
+from ...i18n import _, _l
+from .. import audit, mfa, people
 
 PERIODS = (7, 14, 30)              # *Ahora*: entradas por día de los últimos 7, 14 o 30 días
 DAYS = 14                          # las cifras de cada forma de entrar

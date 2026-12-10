@@ -13,7 +13,9 @@ from flask import (Response, abort, current_app, flash, make_response, redirect,
 from markupsafe import Markup, escape
 
 from ... import patterns
-from ...core import backends, markdown, preview, quota, storage, thumbnails
+from ...core import backends, preview, quota, storage
+from ...core.preview import markdown
+from ...core.preview import thumbnails
 from ...i18n import _, format_size
 from ..context import settings
 from ..downloads import SANDBOX, etag, send_entry
@@ -139,7 +141,7 @@ def inline(root, sub):
 @bp.route("/thumb/<root>/<path:sub>")
 @login_required
 def thumbnail(root, sub):
-    """La miniatura de una imagen (``core/thumbnails``) para el explorador. Con permiso de descargar, como el archivo.
+    """La miniatura de una imagen (``core/preview/thumbnails``) para el explorador. Con permiso de descargar, como el archivo.
     La dirección lleva la fecha del archivo (``?v=``): cambia con él, así que el navegador la puede guardar días.
     No se audita (al abrir una carpeta se piden decenas); si no puede haberla, 404 y el explorador deja el icono."""
     r, rel, entry = _file(root, sub)
@@ -161,7 +163,7 @@ def thumbnail(root, sub):
 def view(root, sub):
     """El archivo en el navegador: Markdown renderizado (o su código), texto con números de línea, y la página que
     pone una imagen, un PDF, un vídeo o un audio en su elemento (el contenido llega de :func:`inline`). Nunca HTML del
-    usuario: el Markdown pasa por ``core/markdown.py`` y el HTML y el SVG se ven como código."""
+    usuario: el Markdown pasa por ``core/preview/markdown.py`` y el HTML y el SVG se ven como código."""
     r, rel, entry = _file(root, sub)
     options = settings()["preview"]
     name = backends.name_of(rel)
@@ -231,7 +233,7 @@ def view(root, sub):
         ext=preview.extension(name), size=format_size(entry.size),
         mtime=storage.mtime_text(entry.mtime),
         content=content, source=source, lines=lines, lines_html=lines_html,
-        html=Markup(rendered.html) if rendered else None,   # seguro: lo genera core/markdown (todo escapado)
+        html=Markup(rendered.html) if rendered else None,   # seguro: lo genera core/preview/markdown (todo escapado)
         toc=rendered.toc if rendered else [],
         diagrams=rendered.diagrams if rendered and options["diagrams"] else 0,   # desactivados: se ve el código
         lang=lang, lang_label=_lang_label(name),

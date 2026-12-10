@@ -1,9 +1,9 @@
-"""Auditoría: el Markdown propio no deja salir HTML activo (core/markdown.py), con los resolutores del visor."""
+"""Auditoría: el Markdown propio no deja salir HTML activo (core/preview/markdown.py), con los resolutores del visor."""
 import re
 
 import pytest
 
-from storageweb.core import markdown
+from storageweb.core.preview import markdown
 
 PAYLOADS = [
     "<script>alert(1)</script>",

@@ -1,11 +1,12 @@
-"""Copias de seguridad fuera del servidor (maintenance.offsite_*, core/offsite.py): se envían a una ubicación al
+"""Copias de seguridad fuera del servidor (maintenance.offsite_*, core/backups/offsite.py): se envían a una ubicación al
 hacerlas (web, automática y CLI), se rotan allí, avisan si fallan y se traen a otro servidor para restaurarlas."""
 from __future__ import annotations
 
 import pytest
 
 from storageweb.cli import main as cli_main
-from storageweb.core import alerts, backends, backups, maintenance, offsite
+from storageweb.core import alerts, backends, backups, maintenance
+from storageweb.core.backups import offsite
 from storageweb.db.repositories import audit
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.context import boot_config, get_db, settings

@@ -8,8 +8,10 @@ from pathlib import Path
 from flask import abort, flash, g, redirect, render_template, request, send_file, url_for
 
 from .... import providers, siem
-from ....core import backends, backup, backups, ipban, monitoring, offsite, quota
-from ....core.backup import BackupError
+from ....core import backends, backups, ipban, monitoring, quota
+from ....core.backups import archive
+from ....core.backups import offsite
+from ....core.backups.archive import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect
 from ....core import people
@@ -147,7 +149,7 @@ def backup_restore(name: str):
     if path is None:
         abort(404)
     try:
-        manifest, problem = backup.check_restorable(path), None
+        manifest, problem = archive.check_restorable(path), None
     except BackupError as exc:
         manifest, problem = None, str(exc)
     if request.method == "POST" and problem is None:
@@ -175,7 +177,7 @@ def backup_restore(name: str):
             flash(message, "info")
             return to_login()
     return render_template("admin/settings/backup_restore.html", name=name, manifest=manifest, problem=problem,
-                           current_schema=backup.current_schema(get_db()), word=RESTORE_WORD), (400 if problem else 200)
+                           current_schema=archive.current_schema(get_db()), word=RESTORE_WORD), (400 if problem else 200)
 
 
 @bp.route("/maintenance/backups/<name>/delete", methods=["POST"])

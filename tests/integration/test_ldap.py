@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("ldap3")
 
 from storageweb import providers  # noqa: E402
-from storageweb.core import directory  # noqa: E402
+from storageweb.core.accounts import directory  # noqa: E402
 from storageweb.web.context import get_db  # noqa: E402
 from tests import ldap_fake  # noqa: E402
 from tests.helpers import P, login, signed_in, stored_settings, visible  # noqa: E402
@@ -64,7 +64,7 @@ def test_sign_in_creates_the_account_with_its_groups_and_role(ldap_app):
     assert {"sistemas", "oficina"} <= set(user["external_groups"].split(","))     # también el de su grupo
     # Diagnóstico: lo que dijo el directorio (encendido)
     with app.app_context():
-        from storageweb.core import signin_state
+        from storageweb.core.accounts import signin_state
         seen = signin_state.last_signin_attributes(get_db(), KEY)
     assert seen["username"] == "ana" and seen["values"]["uid"] == ["ana"] and "dn" in seen["values"]
 

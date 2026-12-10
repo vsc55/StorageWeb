@@ -1,6 +1,6 @@
 {# La tarjeta de vulnerabilidades y versiones nuevas (Seguridad → Estado de la seguridad). Necesita «advisories»
    (el último resultado) y «advisories_job» (la comprobación en marcha), de security_status.security_context #}
-{# Versiones nuevas y vulnerabilidades conocidas (core/advisories.py): solo al pulsar el botón, porque sale a internet #}
+{# Versiones nuevas y vulnerabilidades conocidas (core/advisories/): solo al pulsar el botón, porque sale a internet #}
 {% set severity_names = {"critical": _("critical"), "high": _("high"), "moderate": _("moderate"), "low": _("low"), "none": _("none")} %}
 {% macro icon(name) %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{% endmacro %}
 {# De dónde viene: si actualizarla llega con StorageWeb o depende de lo que la pide (o de quien la instaló). Con
@@ -246,7 +246,7 @@
     </div>
   </div>
   {% elif view == 'tree' and advisories_graph %}
-  {# 2 · El árbol (core/dependencies.Graph.tree): una biblioteca que piden varias sale entera la primera vez y luego
+  {# 2 · El árbol (core/advisories/dependencies.py.Graph.tree): una biblioteca que piden varias sale entera la primera vez y luego
      «ya arriba» (su enlace la abre). Con los filtros, solo lo que lleva a lo filtrado (admin/advisories.js) #}
   <div class="adv-tree-box section-gap">
     <ul class="adv-tree" data-adv-tree>

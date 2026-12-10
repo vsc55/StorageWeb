@@ -1,6 +1,6 @@
 {# Inicio de sesión: la banda de arriba. Cuántas formas de entrar hay encendidas, las entradas y fallidas de 24 horas,
    la verificación en dos pasos y, si está cerca de caducar, el secreto de Entra ID (entonces, naranja; también sin
-   ninguna forma encendida). core/auth_page.band #}
+   ninguna forma encendida). core/accounts/page.py.band #}
 {% set bd = signin_band %}
 <div class="status-bar is-{{ bd.tone }}" id="signin-band">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if bd.tone == 'warn' else 'check-circle' }}"></use></svg>

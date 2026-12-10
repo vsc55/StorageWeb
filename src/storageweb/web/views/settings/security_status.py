@@ -4,7 +4,8 @@ from __future__ import annotations
 
 
 from ....core import advisories, maintenance, posture
-from ....core import audit, audit_page, people
+from ....core import audit, people
+from ....core.audit import page as audit_page
 from ....core import sessions
 from ....core import ipban
 from ....core import tokens

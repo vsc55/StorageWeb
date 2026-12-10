@@ -14,11 +14,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import backends, backup
-from .locations import modes as location_modes
-from .backup import BackupError
-from ..i18n import _
-from ..clock import iso_from_ts
+from .. import backends
+from . import archive
+from ..locations import modes as location_modes
+from .archive import BackupError
+from ...i18n import _
+from ...clock import iso_from_ts
 
 
 def enabled(cfg: dict) -> bool:
@@ -64,19 +65,19 @@ def _remote() -> Iterator[None]:
 
 
 def _is_backup(name: str) -> bool:
-    return backup.is_backup_name(name) and backends.is_safe_name(name)
+    return archive.is_backup_name(name) and backends.is_safe_name(name)
 
 
-def send(cfg: dict, archive: Path) -> list[str]:
-    """Envía ``archive`` y borra las más antiguas que sobran. Devuelve las borradas; :class:`BackupError` si
+def send(cfg: dict, path: Path) -> list[str]:
+    """Envía la copia ``path`` y borra las más antiguas que sobran. Devuelve las borradas; :class:`BackupError` si
     no se pudo enviar."""
     with _remote():
         target = _backend(cfg, write=True)
         target.ensure_root()
         tmp = target.staging_file("")
         try:
-            shutil.copyfile(archive, tmp)          # store() se queda con el archivo: se envía una copia
-            target.store(tmp, archive.name)
+            shutil.copyfile(path, tmp)          # store() se queda con el archivo: se envía una copia
+            target.store(tmp, path.name)
         finally:
             tmp.unlink(missing_ok=True)
         return _prune(target, cfg["maintenance"]["offsite_keep"])
@@ -89,7 +90,7 @@ def _entries(target: backends.Backend) -> list:
 
 
 def _prune(target: backends.Backend, keep: int) -> list[str]:
-    dated = [e for e in _entries(target) if backup._dated(Path(e.name))]   # noqa: SLF001 (misma regla)
+    dated = [e for e in _entries(target) if archive._dated(Path(e.name))]   # noqa: SLF001 (misma regla)
     removed = [e.name for e in dated[:-keep]] if keep > 0 else []
     for name in removed:
         target.delete(name)
@@ -121,7 +122,7 @@ def fetch(cfg: dict, name: str, into: Path) -> Path:
             if source.stat(name) is None:
                 raise BackupError(_("The backup %(name)s does not exist.", name=name))
             backends.download_to(source, name, tmp)
-            backup.check_restorable(tmp)
+            archive.check_restorable(tmp)
             tmp.chmod(0o600)                       # contiene hashes de contraseñas y secretos
             tmp.replace(final)
             return final

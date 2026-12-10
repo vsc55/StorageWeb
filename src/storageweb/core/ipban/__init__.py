@@ -20,12 +20,12 @@ import threading
 import time
 from sqlite3 import Connection
 
-from . import audit
-from .. import changes
-from ..db.repositories import ip_rules as repo
-from ..i18n import N_, _, _l, ngettext
-from .maintenance import task
-from ..clock import iso_ago, iso_in, now_iso
+from .. import audit
+from ... import changes
+from ...db.repositories import ip_rules as repo
+from ...i18n import N_, _, _l, ngettext
+from ..maintenance import task
+from ...clock import iso_ago, iso_in, now_iso
 
 CACHE_SECONDS = 30
 list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
@@ -210,7 +210,7 @@ def _on_failed_sign_in(conn: Connection, event: dict) -> None:
     ip = str(addr)
     if not (trap or threshold) or is_allowed(conn, ip) or banned(conn, ip):
         return
-    from . import people  # noqa: PLC0415 (people no hace falta para bloquear: solo aquí)
+    from .. import people  # noqa: PLC0415 (people no hace falta para bloquear: solo aquí)
     if people.get_by_username(conn, name) is not None or is_shared(conn, _config, ip):
         return
     if trap:

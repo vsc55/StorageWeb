@@ -5,7 +5,8 @@ import re
 
 from flask import abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from ....core import accounts, directory, favorites, mfa, roles
+from ....core import accounts, favorites, mfa, roles
+from ....core.accounts import directory
 from ....core.permissions import default_role
 from ....core import groups as group_core
 from ....core.permissions import ADMIN, PERMISSION_LABELS, permissions_for, role_label

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 19:52+0100\n"
+"POT-Creation-Date: 2026-12-10 22:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -209,7 +209,7 @@ msgstr "sí, %(hops)s salto(s)"
 msgid "no"
 msgstr "no"
 
-#: storageweb/cli/config.py storageweb/core/audit_page.py storageweb/web/nav.py
+#: storageweb/cli/config.py storageweb/core/audit/page.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/_auth_tabs.html
@@ -799,78 +799,6 @@ msgstr "sí"
 msgid "(template)"
 msgstr "(plantilla)"
 
-#: storageweb/core/accounts.py
-msgid "An account with that name already exists. Contact the administrator."
-msgstr "Ya existe una cuenta con ese nombre. Contacta con el administrador."
-
-#: storageweb/core/accounts.py storageweb/core/jobs.py storageweb/web/guards.py
-#: storageweb/web/views/mfa/login.py
-msgid "Your account is disabled."
-msgstr "Tu cuenta está deshabilitada."
-
-#: storageweb/core/accounts.py
-msgid "Your account is not registered in the application. Contact the administrator."
-msgstr "Tu cuenta no está dada de alta en la aplicación. Contacta con el administrador."
-
-#: storageweb/core/accounts.py storageweb/core/groups.py storageweb/web/views/settings/auth_forms.py
-#, python-format
-msgid "Invalid role: %(role)s"
-msgstr "Rol no válido: %(role)s"
-
-#: storageweb/core/accounts.py storageweb/core/groups.py
-#, python-format
-msgid "Invalid source: %(source)s"
-msgstr "Origen no válido: %(source)s"
-
-#: storageweb/core/accounts.py
-msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
-msgstr "Nombre de usuario no válido (letras, números y . _ @ + -, sin un punto al final)."
-
-#: storageweb/core/accounts.py
-msgid "A user with that name already exists."
-msgstr "Ya existe un usuario con ese nombre."
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
-msgstr "El nombre de usuario «%(name)s» tendría la misma carpeta personal que «%(other)s»."
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid ""
-"The personal folder %(path)s is a network path: it is only accepted inside an allowed server "
-"folder (System → Server folders)."
-msgstr ""
-"La carpeta personal %(path)s es una ruta de red: solo se acepta dentro de una carpeta del "
-"servidor permitida (Sistema → Carpetas del servidor)."
-
-#: storageweb/core/accounts.py
-#, python-format
-msgid "The personal folder %(path)s is outside the allowed server folders: %(allowed)s."
-msgstr "La carpeta personal %(path)s está fuera de las carpetas del servidor permitidas: %(allowed)s."
-
-#: storageweb/core/accounts.py storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "You cannot disable your own account."
-msgstr "No puedes deshabilitar tu propia cuenta."
-
-#: storageweb/core/accounts.py
-msgid "The quota must be a whole number of MB (0 = no quota; empty = the default one)."
-msgstr "La cuota tiene que ser un número entero de MB (0 = sin cuota; vacío = la de por defecto)."
-
-#: storageweb/core/accounts.py storageweb/web/views/admin/users.py
-msgid "Change your own password in My profile, with the current one."
-msgstr "Tu propia contraseña se cambia en Mi perfil, con la actual."
-
-#: storageweb/core/accounts.py storageweb/web/views/admin/users.py
-#: storageweb/web/views/profile/account.py
-msgid "Only local users have a password that can be changed."
-msgstr "Solo se puede cambiar la contraseña de usuarios locales."
-
-#: storageweb/core/accounts.py storageweb/web/templates/admin/user_form.html
-msgid "You cannot delete your own account."
-msgstr "No puedes eliminar tu propia cuenta."
-
 #: storageweb/core/activity.py storageweb/web/templates/_links_at_activity.html
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/settings/audit/_log.html
 #: storageweb/web/templates/admin/settings/integrity.html storageweb/web/templates/recent.html
@@ -878,7 +806,7 @@ msgstr "No puedes eliminar tu propia cuenta."
 msgid "All"
 msgstr "Todos"
 
-#: storageweb/core/activity.py storageweb/core/audit_page.py storageweb/core/finder/query.py
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/finder/query.py
 #: storageweb/web/nav.py storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/files.html
 #: storageweb/web/templates/admin/settings/general.html
@@ -1165,7 +1093,7 @@ msgstr "VS Code"
 msgid "Share link"
 msgstr "Compartir enlace"
 
-#: storageweb/core/activity.py storageweb/core/audit_page.py storageweb/web/templates/base.html
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/web/templates/base.html
 msgid "Administration"
 msgstr "Administración"
 
@@ -1344,89 +1272,6 @@ msgstr "JSON"
 msgid "For programs: every entry with all its data"
 msgstr "Para programas: cada entrada con todos sus datos"
 
-#: storageweb/core/advisories.py
-#, python-format
-msgid "%(num)s library ready to update"
-msgid_plural "%(num)s libraries ready to update"
-msgstr[0] "%(num)s biblioteca lista para actualizar"
-msgstr[1] "%(num)s bibliotecas listas para actualizar"
-
-#: storageweb/core/advisories.py
-msgid "Their newer version has been out for the waiting period: it can be updated."
-msgstr "Su versión nueva ya lleva publicada el plazo: se puede actualizar."
-
-#: storageweb/core/advisories.py
-msgid "See the libraries"
-msgstr "Ver las bibliotecas"
-
-#: storageweb/core/advisories.py
-#, python-format
-msgid "%(num)s library with a newer version waiting"
-msgid_plural "%(num)s libraries with a newer version waiting"
-msgstr[0] "%(num)s biblioteca con versión nueva esperando"
-msgstr[1] "%(num)s bibliotecas con versión nueva esperando"
-
-#: storageweb/core/advisories.py
-#, python-format
-msgid "Its newer version is still too recent; the next one will be ready on %(day)s."
-msgstr "Su versión nueva aún es demasiado reciente; la próxima estará lista el %(day)s."
-
-#: storageweb/core/advisories.py
-#, python-format
-msgid "%(num)s known vulnerability in the installed libraries"
-msgid_plural "%(num)s known vulnerabilities in the installed libraries"
-msgstr[0] "%(num)s vulnerabilidad conocida en las bibliotecas instaladas"
-msgstr[1] "%(num)s vulnerabilidades conocidas en las bibliotecas instaladas"
-
-#: storageweb/core/advisories.py
-#, python-format
-msgid "Found in the check of %(date)s. Update those libraries and check again."
-msgstr "Encontradas en la comprobación del %(date)s. Actualiza esas bibliotecas y vuelve a comprobarlo."
-
-#: storageweb/core/advisories.py storageweb/web/js_messages.py
-#, python-format
-msgid "Newest versions: %(done)s of %(total)s"
-msgstr "Versiones más nuevas: %(done)s de %(total)s"
-
-#: storageweb/core/advisories.py storageweb/web/js_messages.py
-msgid "Asking the vulnerability database…"
-msgstr "Preguntando a la base de vulnerabilidades…"
-
-#: storageweb/core/advisories.py storageweb/web/js_messages.py
-#, python-format
-msgid "Severity of each vulnerability: %(done)s of %(total)s"
-msgstr "Gravedad de cada vulnerabilidad: %(done)s de %(total)s"
-
-#: storageweb/core/advisories.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/settings/_advisories_status.html
-msgid "Vulnerabilities"
-msgstr "Vulnerabilidades"
-
-#: storageweb/core/advisories.py
-msgid "Checks the installed libraries against the known vulnerabilities."
-msgstr "Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas."
-
-#: storageweb/core/advisories.py
-msgid "A check was already running (from Security → Vulnerabilities): this one was skipped."
-msgstr "Ya había una comprobación en marcha (desde Seguridad → Vulnerabilidades): esta vez no se hizo."
-
-#: storageweb/core/advisories.py
-msgid "Libraries checked"
-msgstr "Bibliotecas comprobadas"
-
-#: storageweb/core/advisories.py
-msgid "Libraries with vulnerabilities"
-msgstr "Bibliotecas con vulnerabilidades"
-
-#: storageweb/core/advisories.py storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Known vulnerabilities"
-msgstr "Vulnerabilidades conocidas"
-
-#: storageweb/core/advisories.py storageweb/web/js_messages.py
-msgid "With a newer version"
-msgstr "Con una versión más nueva"
-
 #: storageweb/core/alerts.py
 #, python-format
 msgid "%(num)s in config.json"
@@ -1540,396 +1385,6 @@ msgid "It answers, but not as a network drive (HTTP %(status)s): a proxy in betw
 msgstr ""
 "Contesta, pero no como una unidad de red (HTTP %(status)s): puede que un proxy de por medio la "
 "esté parando."
-
-#: storageweb/core/audit.py storageweb/web/views/settings/forms.py
-msgid "Audit retention"
-msgstr "Retención de la auditoría"
-
-#: storageweb/core/audit.py
-msgid "Deletes the audit entries older than the retention."
-msgstr "Borra las entradas de la auditoría más antiguas que la retención."
-
-#: storageweb/core/audit.py
-msgid "The audit retention is off (0 days): nothing is deleted."
-msgstr "La retención de la auditoría está desactivada (0 días): no se borra nada."
-
-#: storageweb/core/audit.py
-#, python-format
-msgid "Entries older than %(days)s days deleted"
-msgstr "Entradas de más de %(days)s días borradas"
-
-#: storageweb/core/audit.py storageweb/web/templates/admin/settings/audit.html
-msgid "The audit log is not reaching the SIEM"
-msgstr "La auditoría no está llegando al SIEM"
-
-#: storageweb/core/audit.py
-msgid "See the settings"
-msgstr "Ver los ajustes"
-
-#: storageweb/core/audit_page.py
-msgid "Sharing"
-msgstr "Compartir"
-
-#: storageweb/core/audit_page.py storageweb/core/notify/events.py storageweb/providers/ldap/method.py
-#: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/overview.py
-#: storageweb/web/views/profile/common.py
-msgid "Security"
-msgstr "Seguridad"
-
-#: storageweb/core/audit_page.py
-msgid "signing in and out, two-step verification, passwords"
-msgstr "entrar y salir, verificación en dos pasos, contraseñas"
-
-#: storageweb/core/audit_page.py
-msgid "uploading, downloading, moving, deleting, editing"
-msgstr "subir, descargar, mover, borrar, editar"
-
-#: storageweb/core/audit_page.py
-msgid "share links and shared folders"
-msgstr "enlaces para compartir y carpetas compartidas"
-
-#: storageweb/core/audit_page.py
-msgid "failed sign-ins, blocks, access denied, integrity"
-msgstr "intentos fallidos, bloqueos, accesos denegados, integridad"
-
-#: storageweb/core/audit_page.py
-msgid "people, groups, roles, settings, backups"
-msgstr "personas, grupos, roles, ajustes, copias"
-
-#: storageweb/core/audit_page.py
-msgid "signed in"
-msgstr "entró"
-
-#: storageweb/core/audit_page.py
-msgid "signed out"
-msgstr "salió"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "uploaded %(target)s"
-msgstr "subió %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "downloaded %(target)s"
-msgstr "descargó %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "deleted %(target)s"
-msgstr "eliminó %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "renamed %(target)s"
-msgstr "renombró %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "moved %(target)s"
-msgstr "movió %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "copied into %(target)s"
-msgstr "copió en %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "created the folder %(target)s"
-msgstr "creó la carpeta %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "edited %(target)s"
-msgstr "editó %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "shared %(target)s with a link"
-msgstr "compartió %(target)s con un enlace"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "stopped sharing %(target)s"
-msgstr "dejó de compartir %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "failed sign-in as %(target)s"
-msgstr "intento fallido de entrar como %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "sign-in blocked for %(target)s"
-msgstr "entrada bloqueada para %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "sign-in slowed down for %(target)s"
-msgstr "inicio de sesión frenado para %(target)s"
-
-#: storageweb/core/audit_page.py storageweb/core/notify/events.py
-#, python-format
-msgid "%(target)s changed outside StorageWeb"
-msgstr "%(target)s cambió fuera de StorageWeb"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "%(target)s was put in quarantine"
-msgstr "%(target)s quedó en cuarentena"
-
-#: storageweb/core/audit_page.py storageweb/core/notify/events.py
-#, python-format
-msgid "%(target)s no longer matches its fingerprint"
-msgstr "%(target)s ya no coincide con su huella"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "possible mass change in %(target)s"
-msgstr "posible cambio masivo en %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "an attempt on %(target)s was refused (in quarantine)"
-msgstr "se rechazó un intento sobre %(target)s (en cuarentena)"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "blocked the IP %(target)s"
-msgstr "bloqueó la IP %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "reviewed the block of %(target)s (it stays blocked)"
-msgstr "revisó el bloqueo de %(target)s (sigue bloqueada)"
-
-#: storageweb/core/audit_page.py
-msgid "made a backup"
-msgstr "hizo una copia de seguridad"
-
-#: storageweb/core/audit_page.py
-msgid "restored a backup"
-msgstr "restauró una copia de seguridad"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "created the user %(target)s"
-msgstr "creó el usuario %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "changed the user %(target)s"
-msgstr "cambió el usuario %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "deleted the user %(target)s"
-msgstr "eliminó el usuario %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "disabled the user %(target)s"
-msgstr "desactivó el usuario %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "added someone to the group %(target)s"
-msgstr "añadió a alguien al grupo %(target)s"
-
-#: storageweb/core/audit_page.py
-msgid "changed which groups enter shared folders"
-msgstr "cambió qué grupos entran en las carpetas compartidas"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "created the shared folder %(target)s"
-msgstr "creó la carpeta compartida %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "changed the shared folder %(target)s"
-msgstr "cambió la carpeta compartida %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "removed the shared folder %(target)s"
-msgstr "quitó la carpeta compartida %(target)s"
-
-#: storageweb/core/audit_page.py
-msgid "changed the settings"
-msgstr "cambió los ajustes"
-
-#: storageweb/core/audit_page.py
-msgid "created an API token"
-msgstr "creó un token de API"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "revoked the API token of %(target)s"
-msgstr "revocó el token de API de %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "ran the maintenance task %(target)s"
-msgstr "ejecutó la tarea de mantenimiento %(target)s"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "scheduled task %(target)s done"
-msgstr "tarea programada %(target)s hecha"
-
-#: storageweb/core/audit_page.py
-msgid "checked the installed libraries for vulnerabilities"
-msgstr "comprobó las vulnerabilidades de las bibliotecas instaladas"
-
-#: storageweb/core/audit_page.py
-#, python-format
-msgid "the maintenance task %(target)s failed"
-msgstr "falló la tarea de mantenimiento %(target)s"
-
-#: storageweb/core/audit_page.py
-msgid "emptied the trash"
-msgstr "vació la papelera"
-
-#: storageweb/core/audit_page.py
-msgid "updated the list of common passwords"
-msgstr "actualizó la lista de contraseñas comunes"
-
-#: storageweb/core/audit_page.py
-msgid "went back to the default list of common passwords"
-msgstr "volvió a la lista predeterminada de contraseñas comunes"
-
-#: storageweb/core/auth_page.py
-msgid "With a provider (SSO)"
-msgstr "Con un proveedor (SSO)"
-
-#: storageweb/core/auth_page.py
-msgid "With a user name and password"
-msgstr "Con usuario y contraseña"
-
-#: storageweb/core/auth_page.py storageweb/web/templates/admin/settings/auth.html
-msgid "Coming soon"
-msgstr "Próximamente"
-
-#: storageweb/core/auth_page.py
-msgid "Not available here"
-msgstr "No disponible aquí"
-
-#: storageweb/core/auth_page.py storageweb/web/templates/admin/settings/_maintenance_views.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/auth/_item_marks.html
-#: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
-msgid "Off"
-msgstr "Desactivada"
-
-#: storageweb/core/auth_page.py storageweb/web/templates/admin/overview/_macros.html
-msgid "In order"
-msgstr "En orden"
-
-#: storageweb/core/backup.py
-msgid "The database copy fails PRAGMA integrity_check"
-msgstr "La copia de la base de datos no supera PRAGMA integrity_check"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "The database %(path)s does not exist"
-msgstr "No existe la base de datos %(path)s"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "Not a valid backup: %(error)s"
-msgstr "No es una copia válida: %(error)s"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "Unexpected content in the backup: %(names)s"
-msgstr "Contenido inesperado en la copia: %(names)s"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "Entry not allowed in the backup: %(name)s"
-msgstr "Entrada no permitida en la copia: %(name)s"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "Unsupported backup format: %(format)s"
-msgstr "Formato de copia no soportado: %(format)s"
-
-#: storageweb/core/backup.py
-msgid "The backup is from a newer StorageWeb version: upgrade before restoring"
-msgstr "La copia es de una versión de StorageWeb más nueva: actualiza antes de restaurar"
-
-#: storageweb/core/backup.py
-msgid "The database in the backup is damaged"
-msgstr "La base de datos de la copia está dañada"
-
-#: storageweb/core/backup.py
-#, python-format
-msgid "%(path)s already exists; use --force to replace it"
-msgstr "Ya existe %(path)s; usa --force para reemplazarla"
-
-#: storageweb/core/backup.py
-msgid "The backup does not include config.json"
-msgstr "La copia no incluye config.json"
-
-#: storageweb/core/backups.py storageweb/core/offsite.py
-#, python-format
-msgid "The backup %(name)s does not exist."
-msgstr "La copia %(name)s no existe."
-
-#: storageweb/core/backups.py
-msgid "Another restore is already in progress."
-msgstr "Ya hay otra restauración en marcha."
-
-#: storageweb/core/backups.py
-msgid "Automatic backup"
-msgstr "Copia automática"
-
-#: storageweb/core/backups.py
-msgid "Makes a backup (and sends it outside the server if set up)."
-msgstr "Hace una copia de seguridad (y la envía fuera del servidor, si está configurado)."
-
-#: storageweb/core/backups.py
-msgid "Making the backup"
-msgstr "Haciendo la copia"
-
-#: storageweb/core/backups.py
-msgid "Sending it outside the server"
-msgstr "Enviándola fuera del servidor"
-
-#: storageweb/core/backups.py
-#, python-format
-msgid "Backup %(name)s made (%(size)s)."
-msgstr "Copia %(name)s hecha (%(size)s)."
-
-#: storageweb/core/backups.py
-#, python-format
-msgid "Not sent outside the server: %(error)s"
-msgstr "No se envió fuera del servidor: %(error)s"
-
-#: storageweb/core/backups.py
-msgid "Automatic backups are not being made"
-msgstr "No se están haciendo las copias automáticas"
-
-#: storageweb/core/backups.py
-#, python-format
-msgid "The newest backup is from %(date)s."
-msgstr "La copia más reciente es del %(date)s."
-
-#: storageweb/core/backups.py storageweb/web/templates/admin/overview/space.html
-msgid "There is no backup yet."
-msgstr "Todavía no hay ninguna copia."
-
-#: storageweb/core/backups.py
-msgid "See the backups"
-msgstr "Ver las copias"
-
-#: storageweb/core/backups.py
-msgid "The last backup could not be sent outside the server"
-msgstr "La última copia no se ha podido enviar fuera del servidor"
 
 #: storageweb/core/branding.py
 msgid "Violet"
@@ -2179,7 +1634,7 @@ msgstr "Alcance o caducidad no válidos."
 msgid "Too many pending authorizations. Try again in a few minutes."
 msgstr "Demasiadas autorizaciones pendientes. Inténtalo dentro de unos minutos."
 
-#: storageweb/core/diagnostics.py storageweb/core/thumbnails.py
+#: storageweb/core/diagnostics.py storageweb/core/preview/thumbnails.py
 #: storageweb/web/templates/admin/settings/preview.html
 msgid "Thumbnails"
 msgstr "Miniaturas"
@@ -2187,72 +1642,6 @@ msgstr "Miniaturas"
 #: storageweb/core/diagnostics.py
 msgid "Search inside PDF files"
 msgstr "Buscar dentro de los PDF"
-
-#: storageweb/core/directory.py
-msgid "StorageWeb account"
-msgstr "Cuenta de StorageWeb"
-
-#: storageweb/core/directory.py
-msgid "People cannot be imported from that sign-in method now."
-msgstr "Ahora no se pueden importar personas de ese método de inicio de sesión."
-
-#: storageweb/core/directory.py
-msgid "That person was not found in the directory (or it could not be read)."
-msgstr "No se encontró a esa persona en el directorio (o no se pudo leer)."
-
-#: storageweb/core/directory.py
-#, python-format
-msgid "«%(name)s» is already imported."
-msgstr "«%(name)s» ya está importada."
-
-#: storageweb/core/directory.py
-#, python-format
-msgid "«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not enter."
-msgstr "«%(name)s» no está en los grupos que pueden entrar (%(method)s), así que no podría entrar."
-
-#: storageweb/core/directory.py
-#, python-format
-msgid "There is already an account called «%(name)s»."
-msgstr "Ya hay una cuenta llamada «%(name)s»."
-
-#: storageweb/core/directory.py storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-msgid "Check the accounts"
-msgstr "Revisar las cuentas"
-
-#: storageweb/core/directory.py
-msgid ""
-"Disables the accounts deleted or disabled where they sign in, enables them again when they come "
-"back, and updates their groups and role."
-msgstr ""
-"Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar "
-"cuando vuelven y actualiza sus grupos y su rol."
-
-#: storageweb/core/directory.py
-msgid "Accounts checked"
-msgstr "Cuentas revisadas"
-
-#: storageweb/core/directory.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/users.py
-msgid "Disabled"
-msgstr "Deshabilitado"
-
-#: storageweb/core/directory.py
-msgid "Enabled again"
-msgstr "Reactivadas"
-
-#: storageweb/core/directory.py
-msgid "Groups or role updated"
-msgstr "Con sus grupos o su rol al día"
-
-#: storageweb/core/directory.py
-msgid "Groups updated"
-msgstr "Grupos actualizados"
-
-#: storageweb/core/directory.py
-msgid "Could not be read in the directory"
-msgstr "Sin poder leerlas en el directorio"
 
 #: storageweb/core/favorites.py
 msgid "That folder is not one of the user's."
@@ -2338,6 +1727,11 @@ msgstr "Debe quedar al menos un administrador activo."
 msgid "The display name is required."
 msgstr "El nombre visible es obligatorio."
 
+#: storageweb/core/accounts/__init__.py storageweb/core/groups.py
+#, python-format
+msgid "Invalid source: %(source)s"
+msgstr "Origen no válido: %(source)s"
+
 #: storageweb/core/groups.py
 #, python-format
 msgid "Groups from %(source)s need the identifier of the external group."
@@ -2355,6 +1749,12 @@ msgstr "Este grupo viene de serie y no se puede cambiar."
 #: storageweb/core/groups.py
 msgid "A group cannot make its members administrators: give that role to each person."
 msgstr "Un grupo no puede hacer administradores a sus miembros: da ese rol a cada persona."
+
+#: storageweb/core/accounts/__init__.py storageweb/core/groups.py
+#: storageweb/web/views/settings/auth_forms.py
+#, python-format
+msgid "Invalid role: %(role)s"
+msgstr "Rol no válido: %(role)s"
 
 #: storageweb/core/groups.py
 msgid "This group comes with StorageWeb and cannot be deleted."
@@ -2724,106 +2124,6 @@ msgstr[1] "%(num)s archivos cambiados fuera de StorageWeb"
 msgid "They changed, appeared or disappeared on the storage without going through StorageWeb."
 msgstr "Cambiaron, aparecieron o desaparecieron en el almacenamiento sin pasar por StorageWeb."
 
-#: storageweb/core/ipban.py
-#, python-format
-msgid "%(value)s is not a valid IP address or network."
-msgstr "%(value)s no es una dirección IP o red válida."
-
-#: storageweb/core/ipban.py
-#, python-format
-msgid "%(count)s offenses in %(minutes)s minutes (last one: %(kind)s)"
-msgstr "%(count)s infracciones en %(minutes)s minutos (la última: %(kind)s)"
-
-#: storageweb/core/ipban.py storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#, python-format
-msgid "repeat offender: %(num)s earlier block in 30 days"
-msgid_plural "repeat offender: %(num)s earlier blocks in 30 days"
-msgstr[0] "reincidente: %(num)s bloqueo antes en 30 días"
-msgstr[1] "reincidente: %(num)s bloqueos antes en 30 días"
-
-#: storageweb/core/ipban.py
-#, python-format
-msgid "Tried the trap name «%(name)s»"
-msgstr "Probó el nombre trampa «%(name)s»"
-
-#: storageweb/core/ipban.py
-#, python-format
-msgid "%(num)s different names that do not exist in %(minutes)s minutes"
-msgstr "%(num)s nombres distintos que no existen en %(minutes)s minutos"
-
-#: storageweb/core/ipban.py
-#, python-format
-msgid "You cannot block the address you are using (%(ip)s)."
-msgstr "No puedes bloquear la dirección que estás usando (%(ip)s)."
-
-#: storageweb/core/ipban.py storageweb/web/templates/admin/settings/security.html
-msgid "Expired IP blocks"
-msgstr "Bloqueos de IP caducados"
-
-#: storageweb/core/ipban.py
-msgid "Removes the IP blocks that already expired."
-msgstr "Quita los bloqueos de IP que ya caducaron."
-
-#: storageweb/core/ipban.py
-msgid "Expired IP blocks removed"
-msgstr "Bloqueos de IP caducados quitados"
-
-#: storageweb/core/ipban_page.py storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/settings/_advisories_status.html
-#, python-format
-msgid "and %(num)s more"
-msgid_plural "and %(num)s more"
-msgstr[0] "y %(num)s más"
-msgstr[1] "y %(num)s más"
-
-#: storageweb/core/ipban_page.py
-msgid "It is not an IP address or a network."
-msgstr "No es una dirección IP ni una red."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "A very large network: %(num)s addresses."
-msgstr "Una red muy grande: %(num)s direcciones."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "A network of %(num)s addresses."
-msgstr "Una red de %(num)s direcciones."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "Your address (%(ip)s) is inside: it cannot be blocked."
-msgstr "Tu dirección (%(ip)s) está dentro: no se puede bloquear."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "Your address (%(ip)s) is not in it."
-msgstr "Tu dirección (%(ip)s) no está en ella."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "Your address (%(ip)s) is in it."
-msgstr "Tu dirección (%(ip)s) está en ella."
-
-#: storageweb/core/ipban_page.py
-msgid "It is already blocked: it is renewed with this duration and reason."
-msgstr "Ya está bloqueada: se renueva con esta duración y este motivo."
-
-#: storageweb/core/ipban_page.py
-msgid "It is already in the allow list: its note is replaced."
-msgstr "Ya está en la lista de permitidas: se cambia su nota."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "It overlaps the allow list (%(network)s): those addresses will not be blocked."
-msgstr "Coincide con la lista de permitidas (%(network)s): esas direcciones no se bloquearán."
-
-#: storageweb/core/ipban_page.py
-#, python-format
-msgid "It undoes a block that is in force: %(network)s."
-msgstr "Deja sin efecto un bloqueo en vigor: %(network)s."
-
 #: storageweb/core/jobs.py
 msgid "Unknown action."
 msgstr "Acción desconocida."
@@ -2888,6 +2188,11 @@ msgstr "«%(name)s» cambió mientras tanto: se ha dejado como estaba."
 #: storageweb/core/jobs.py
 msgid "Something went wrong on the server."
 msgstr "Algo ha fallado en el servidor."
+
+#: storageweb/core/accounts/__init__.py storageweb/core/jobs.py storageweb/web/guards.py
+#: storageweb/web/views/mfa/login.py
+msgid "Your account is disabled."
+msgstr "Tu cuenta está deshabilitada."
 
 #: storageweb/core/jobs.py
 msgid "You no longer have access to this folder."
@@ -3186,14 +2491,6 @@ msgid_plural "%(num)s tasks run"
 msgstr[0] "%(num)s tarea ejecutada"
 msgstr[1] "%(num)s tareas ejecutadas"
 
-#: storageweb/core/markdown.py
-msgid "External image not loaded:"
-msgstr "Imagen externa no cargada:"
-
-#: storageweb/core/markdown.py
-msgid "open the link"
-msgstr "abrir el enlace"
-
 #: storageweb/core/monitoring.py
 msgid "Monitoring measures"
 msgstr "Medidas de la monitorización"
@@ -3440,11 +2737,6 @@ msgstr "Sin proxy"
 #: storageweb/core/network.py
 msgid "Review the network"
 msgstr "Revisar la red"
-
-#: storageweb/core/offsite.py
-#, python-format
-msgid "There is no storage location named %(name)s."
-msgstr "No hay ninguna ubicación de almacenamiento llamada %(name)s."
 
 #: storageweb/core/overview.py
 msgid "StorageWeb data"
@@ -4197,30 +3489,6 @@ msgstr ""
 msgid "«%(name)s» is not allowed here."
 msgstr "«%(name)s» no está permitido aquí."
 
-#: storageweb/core/thumbnails.py
-msgid "This file has no thumbnail."
-msgstr "Este archivo no tiene miniatura."
-
-#: storageweb/core/thumbnails.py
-msgid "The image is too large for a thumbnail."
-msgstr "La imagen es demasiado grande para hacer su miniatura."
-
-#: storageweb/core/thumbnails.py
-msgid "Too many thumbnails at once: try again in a moment."
-msgstr "Demasiadas miniaturas a la vez: vuelve a probar en un momento."
-
-#: storageweb/core/thumbnails.py
-msgid "The image cannot be read."
-msgstr "No se puede leer la imagen."
-
-#: storageweb/core/thumbnails.py
-msgid "Deletes old thumbnails when their cache is full."
-msgstr "Borra las miniaturas antiguas cuando su caché está llena."
-
-#: storageweb/core/thumbnails.py
-msgid "Old or unused thumbnails deleted"
-msgstr "Miniaturas antiguas o sin usar borradas"
-
 #: storageweb/core/tokens.py
 msgid "Read (list and download)"
 msgstr "Lectura (listar y descargar)"
@@ -4329,6 +3597,500 @@ msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
 #, python-format
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr "Subidas a medias de hace más de %(hours)s horas borradas"
+
+#: storageweb/core/accounts/__init__.py
+msgid "An account with that name already exists. Contact the administrator."
+msgstr "Ya existe una cuenta con ese nombre. Contacta con el administrador."
+
+#: storageweb/core/accounts/__init__.py
+msgid "Your account is not registered in the application. Contact the administrator."
+msgstr "Tu cuenta no está dada de alta en la aplicación. Contacta con el administrador."
+
+#: storageweb/core/accounts/__init__.py
+msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
+msgstr "Nombre de usuario no válido (letras, números y . _ @ + -, sin un punto al final)."
+
+#: storageweb/core/accounts/__init__.py
+msgid "A user with that name already exists."
+msgstr "Ya existe un usuario con ese nombre."
+
+#: storageweb/core/accounts/__init__.py
+#, python-format
+msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
+msgstr "El nombre de usuario «%(name)s» tendría la misma carpeta personal que «%(other)s»."
+
+#: storageweb/core/accounts/__init__.py
+#, python-format
+msgid ""
+"The personal folder %(path)s is a network path: it is only accepted inside an allowed server "
+"folder (System → Server folders)."
+msgstr ""
+"La carpeta personal %(path)s es una ruta de red: solo se acepta dentro de una carpeta del "
+"servidor permitida (Sistema → Carpetas del servidor)."
+
+#: storageweb/core/accounts/__init__.py
+#, python-format
+msgid "The personal folder %(path)s is outside the allowed server folders: %(allowed)s."
+msgstr "La carpeta personal %(path)s está fuera de las carpetas del servidor permitidas: %(allowed)s."
+
+#: storageweb/core/accounts/__init__.py storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "You cannot disable your own account."
+msgstr "No puedes deshabilitar tu propia cuenta."
+
+#: storageweb/core/accounts/__init__.py
+msgid "The quota must be a whole number of MB (0 = no quota; empty = the default one)."
+msgstr "La cuota tiene que ser un número entero de MB (0 = sin cuota; vacío = la de por defecto)."
+
+#: storageweb/core/accounts/__init__.py storageweb/web/views/admin/users.py
+msgid "Change your own password in My profile, with the current one."
+msgstr "Tu propia contraseña se cambia en Mi perfil, con la actual."
+
+#: storageweb/core/accounts/__init__.py storageweb/web/views/admin/users.py
+#: storageweb/web/views/profile/account.py
+msgid "Only local users have a password that can be changed."
+msgstr "Solo se puede cambiar la contraseña de usuarios locales."
+
+#: storageweb/core/accounts/__init__.py storageweb/web/templates/admin/user_form.html
+msgid "You cannot delete your own account."
+msgstr "No puedes eliminar tu propia cuenta."
+
+#: storageweb/core/accounts/directory.py
+msgid "StorageWeb account"
+msgstr "Cuenta de StorageWeb"
+
+#: storageweb/core/accounts/directory.py
+msgid "People cannot be imported from that sign-in method now."
+msgstr "Ahora no se pueden importar personas de ese método de inicio de sesión."
+
+#: storageweb/core/accounts/directory.py
+msgid "That person was not found in the directory (or it could not be read)."
+msgstr "No se encontró a esa persona en el directorio (o no se pudo leer)."
+
+#: storageweb/core/accounts/directory.py
+#, python-format
+msgid "«%(name)s» is already imported."
+msgstr "«%(name)s» ya está importada."
+
+#: storageweb/core/accounts/directory.py
+#, python-format
+msgid "«%(name)s» is not in the groups allowed to sign in (%(method)s), so they could not enter."
+msgstr "«%(name)s» no está en los grupos que pueden entrar (%(method)s), así que no podría entrar."
+
+#: storageweb/core/accounts/directory.py
+#, python-format
+msgid "There is already an account called «%(name)s»."
+msgstr "Ya hay una cuenta llamada «%(name)s»."
+
+#: storageweb/core/accounts/directory.py storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+msgid "Check the accounts"
+msgstr "Revisar las cuentas"
+
+#: storageweb/core/accounts/directory.py
+msgid ""
+"Disables the accounts deleted or disabled where they sign in, enables them again when they come "
+"back, and updates their groups and role."
+msgstr ""
+"Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar "
+"cuando vuelven y actualiza sus grupos y su rol."
+
+#: storageweb/core/accounts/directory.py
+msgid "Accounts checked"
+msgstr "Cuentas revisadas"
+
+#: storageweb/core/accounts/directory.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/users/_macros.html
+#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/users.py
+msgid "Disabled"
+msgstr "Deshabilitado"
+
+#: storageweb/core/accounts/directory.py
+msgid "Enabled again"
+msgstr "Reactivadas"
+
+#: storageweb/core/accounts/directory.py
+msgid "Groups or role updated"
+msgstr "Con sus grupos o su rol al día"
+
+#: storageweb/core/accounts/directory.py
+msgid "Groups updated"
+msgstr "Grupos actualizados"
+
+#: storageweb/core/accounts/directory.py
+msgid "Could not be read in the directory"
+msgstr "Sin poder leerlas en el directorio"
+
+#: storageweb/core/accounts/page.py
+msgid "With a provider (SSO)"
+msgstr "Con un proveedor (SSO)"
+
+#: storageweb/core/accounts/page.py
+msgid "With a user name and password"
+msgstr "Con usuario y contraseña"
+
+#: storageweb/core/accounts/page.py storageweb/web/templates/admin/settings/auth.html
+msgid "Coming soon"
+msgstr "Próximamente"
+
+#: storageweb/core/accounts/page.py
+msgid "Not available here"
+msgstr "No disponible aquí"
+
+#: storageweb/core/accounts/page.py storageweb/web/templates/admin/settings/_maintenance_views.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/auth/_item_marks.html
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile.html
+msgid "Off"
+msgstr "Desactivada"
+
+#: storageweb/core/accounts/page.py storageweb/web/templates/admin/overview/_macros.html
+msgid "In order"
+msgstr "En orden"
+
+#: storageweb/core/advisories/__init__.py
+#, python-format
+msgid "%(num)s library ready to update"
+msgid_plural "%(num)s libraries ready to update"
+msgstr[0] "%(num)s biblioteca lista para actualizar"
+msgstr[1] "%(num)s bibliotecas listas para actualizar"
+
+#: storageweb/core/advisories/__init__.py
+msgid "Their newer version has been out for the waiting period: it can be updated."
+msgstr "Su versión nueva ya lleva publicada el plazo: se puede actualizar."
+
+#: storageweb/core/advisories/__init__.py
+msgid "See the libraries"
+msgstr "Ver las bibliotecas"
+
+#: storageweb/core/advisories/__init__.py
+#, python-format
+msgid "%(num)s library with a newer version waiting"
+msgid_plural "%(num)s libraries with a newer version waiting"
+msgstr[0] "%(num)s biblioteca con versión nueva esperando"
+msgstr[1] "%(num)s bibliotecas con versión nueva esperando"
+
+#: storageweb/core/advisories/__init__.py
+#, python-format
+msgid "Its newer version is still too recent; the next one will be ready on %(day)s."
+msgstr "Su versión nueva aún es demasiado reciente; la próxima estará lista el %(day)s."
+
+#: storageweb/core/advisories/__init__.py
+#, python-format
+msgid "%(num)s known vulnerability in the installed libraries"
+msgid_plural "%(num)s known vulnerabilities in the installed libraries"
+msgstr[0] "%(num)s vulnerabilidad conocida en las bibliotecas instaladas"
+msgstr[1] "%(num)s vulnerabilidades conocidas en las bibliotecas instaladas"
+
+#: storageweb/core/advisories/__init__.py
+#, python-format
+msgid "Found in the check of %(date)s. Update those libraries and check again."
+msgstr "Encontradas en la comprobación del %(date)s. Actualiza esas bibliotecas y vuelve a comprobarlo."
+
+#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
+#, python-format
+msgid "Newest versions: %(done)s of %(total)s"
+msgstr "Versiones más nuevas: %(done)s de %(total)s"
+
+#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
+msgid "Asking the vulnerability database…"
+msgstr "Preguntando a la base de vulnerabilidades…"
+
+#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
+#, python-format
+msgid "Severity of each vulnerability: %(done)s of %(total)s"
+msgstr "Gravedad de cada vulnerabilidad: %(done)s de %(total)s"
+
+#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Vulnerabilities"
+msgstr "Vulnerabilidades"
+
+#: storageweb/core/advisories/__init__.py
+msgid "Checks the installed libraries against the known vulnerabilities."
+msgstr "Comprueba las bibliotecas instaladas contra las vulnerabilidades conocidas."
+
+#: storageweb/core/advisories/__init__.py
+msgid "A check was already running (from Security → Vulnerabilities): this one was skipped."
+msgstr "Ya había una comprobación en marcha (desde Seguridad → Vulnerabilidades): esta vez no se hizo."
+
+#: storageweb/core/advisories/__init__.py
+msgid "Libraries checked"
+msgstr "Bibliotecas comprobadas"
+
+#: storageweb/core/advisories/__init__.py
+msgid "Libraries with vulnerabilities"
+msgstr "Bibliotecas con vulnerabilidades"
+
+#: storageweb/core/advisories/__init__.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Known vulnerabilities"
+msgstr "Vulnerabilidades conocidas"
+
+#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
+msgid "With a newer version"
+msgstr "Con una versión más nueva"
+
+#: storageweb/core/audit/__init__.py storageweb/web/views/settings/forms.py
+msgid "Audit retention"
+msgstr "Retención de la auditoría"
+
+#: storageweb/core/audit/__init__.py
+msgid "Deletes the audit entries older than the retention."
+msgstr "Borra las entradas de la auditoría más antiguas que la retención."
+
+#: storageweb/core/audit/__init__.py
+msgid "The audit retention is off (0 days): nothing is deleted."
+msgstr "La retención de la auditoría está desactivada (0 días): no se borra nada."
+
+#: storageweb/core/audit/__init__.py
+#, python-format
+msgid "Entries older than %(days)s days deleted"
+msgstr "Entradas de más de %(days)s días borradas"
+
+#: storageweb/core/audit/__init__.py storageweb/web/templates/admin/settings/audit.html
+msgid "The audit log is not reaching the SIEM"
+msgstr "La auditoría no está llegando al SIEM"
+
+#: storageweb/core/audit/__init__.py
+msgid "See the settings"
+msgstr "Ver los ajustes"
+
+#: storageweb/core/audit/page.py
+msgid "Sharing"
+msgstr "Compartir"
+
+#: storageweb/core/audit/page.py storageweb/core/notify/events.py storageweb/providers/ldap/method.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/overview.py
+#: storageweb/web/views/profile/common.py
+msgid "Security"
+msgstr "Seguridad"
+
+#: storageweb/core/audit/page.py
+msgid "signing in and out, two-step verification, passwords"
+msgstr "entrar y salir, verificación en dos pasos, contraseñas"
+
+#: storageweb/core/audit/page.py
+msgid "uploading, downloading, moving, deleting, editing"
+msgstr "subir, descargar, mover, borrar, editar"
+
+#: storageweb/core/audit/page.py
+msgid "share links and shared folders"
+msgstr "enlaces para compartir y carpetas compartidas"
+
+#: storageweb/core/audit/page.py
+msgid "failed sign-ins, blocks, access denied, integrity"
+msgstr "intentos fallidos, bloqueos, accesos denegados, integridad"
+
+#: storageweb/core/audit/page.py
+msgid "people, groups, roles, settings, backups"
+msgstr "personas, grupos, roles, ajustes, copias"
+
+#: storageweb/core/audit/page.py
+msgid "signed in"
+msgstr "entró"
+
+#: storageweb/core/audit/page.py
+msgid "signed out"
+msgstr "salió"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "uploaded %(target)s"
+msgstr "subió %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "downloaded %(target)s"
+msgstr "descargó %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "deleted %(target)s"
+msgstr "eliminó %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "renamed %(target)s"
+msgstr "renombró %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "moved %(target)s"
+msgstr "movió %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "copied into %(target)s"
+msgstr "copió en %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "created the folder %(target)s"
+msgstr "creó la carpeta %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "edited %(target)s"
+msgstr "editó %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "shared %(target)s with a link"
+msgstr "compartió %(target)s con un enlace"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "stopped sharing %(target)s"
+msgstr "dejó de compartir %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "failed sign-in as %(target)s"
+msgstr "intento fallido de entrar como %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "sign-in blocked for %(target)s"
+msgstr "entrada bloqueada para %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "sign-in slowed down for %(target)s"
+msgstr "inicio de sesión frenado para %(target)s"
+
+#: storageweb/core/audit/page.py storageweb/core/notify/events.py
+#, python-format
+msgid "%(target)s changed outside StorageWeb"
+msgstr "%(target)s cambió fuera de StorageWeb"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "%(target)s was put in quarantine"
+msgstr "%(target)s quedó en cuarentena"
+
+#: storageweb/core/audit/page.py storageweb/core/notify/events.py
+#, python-format
+msgid "%(target)s no longer matches its fingerprint"
+msgstr "%(target)s ya no coincide con su huella"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "possible mass change in %(target)s"
+msgstr "posible cambio masivo en %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "an attempt on %(target)s was refused (in quarantine)"
+msgstr "se rechazó un intento sobre %(target)s (en cuarentena)"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "blocked the IP %(target)s"
+msgstr "bloqueó la IP %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "reviewed the block of %(target)s (it stays blocked)"
+msgstr "revisó el bloqueo de %(target)s (sigue bloqueada)"
+
+#: storageweb/core/audit/page.py
+msgid "made a backup"
+msgstr "hizo una copia de seguridad"
+
+#: storageweb/core/audit/page.py
+msgid "restored a backup"
+msgstr "restauró una copia de seguridad"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "created the user %(target)s"
+msgstr "creó el usuario %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "changed the user %(target)s"
+msgstr "cambió el usuario %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "deleted the user %(target)s"
+msgstr "eliminó el usuario %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "disabled the user %(target)s"
+msgstr "desactivó el usuario %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "added someone to the group %(target)s"
+msgstr "añadió a alguien al grupo %(target)s"
+
+#: storageweb/core/audit/page.py
+msgid "changed which groups enter shared folders"
+msgstr "cambió qué grupos entran en las carpetas compartidas"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "created the shared folder %(target)s"
+msgstr "creó la carpeta compartida %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "changed the shared folder %(target)s"
+msgstr "cambió la carpeta compartida %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "removed the shared folder %(target)s"
+msgstr "quitó la carpeta compartida %(target)s"
+
+#: storageweb/core/audit/page.py
+msgid "changed the settings"
+msgstr "cambió los ajustes"
+
+#: storageweb/core/audit/page.py
+msgid "created an API token"
+msgstr "creó un token de API"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "revoked the API token of %(target)s"
+msgstr "revocó el token de API de %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "ran the maintenance task %(target)s"
+msgstr "ejecutó la tarea de mantenimiento %(target)s"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "scheduled task %(target)s done"
+msgstr "tarea programada %(target)s hecha"
+
+#: storageweb/core/audit/page.py
+msgid "checked the installed libraries for vulnerabilities"
+msgstr "comprobó las vulnerabilidades de las bibliotecas instaladas"
+
+#: storageweb/core/audit/page.py
+#, python-format
+msgid "the maintenance task %(target)s failed"
+msgstr "falló la tarea de mantenimiento %(target)s"
+
+#: storageweb/core/audit/page.py
+msgid "emptied the trash"
+msgstr "vació la papelera"
+
+#: storageweb/core/audit/page.py
+msgid "updated the list of common passwords"
+msgstr "actualizó la lista de contraseñas comunes"
+
+#: storageweb/core/audit/page.py
+msgid "went back to the default list of common passwords"
+msgstr "volvió a la lista predeterminada de contraseñas comunes"
 
 #: storageweb/core/backends/__init__.py storageweb/core/locations/__init__.py
 #, python-format
@@ -4806,6 +4568,113 @@ msgstr "Nextcloud y ownCloud: https://servidor/remote.php/dav/files/USUARIO/"
 msgid "Folder inside that address where everything goes (empty = its root)."
 msgstr "Carpeta dentro de esa dirección donde va todo (vacía = su raíz)."
 
+#: storageweb/core/backups/__init__.py storageweb/core/backups/offsite.py
+#, python-format
+msgid "The backup %(name)s does not exist."
+msgstr "La copia %(name)s no existe."
+
+#: storageweb/core/backups/__init__.py
+msgid "Another restore is already in progress."
+msgstr "Ya hay otra restauración en marcha."
+
+#: storageweb/core/backups/__init__.py
+msgid "Automatic backup"
+msgstr "Copia automática"
+
+#: storageweb/core/backups/__init__.py
+msgid "Makes a backup (and sends it outside the server if set up)."
+msgstr "Hace una copia de seguridad (y la envía fuera del servidor, si está configurado)."
+
+#: storageweb/core/backups/__init__.py
+msgid "Making the backup"
+msgstr "Haciendo la copia"
+
+#: storageweb/core/backups/__init__.py
+msgid "Sending it outside the server"
+msgstr "Enviándola fuera del servidor"
+
+#: storageweb/core/backups/__init__.py
+#, python-format
+msgid "Backup %(name)s made (%(size)s)."
+msgstr "Copia %(name)s hecha (%(size)s)."
+
+#: storageweb/core/backups/__init__.py
+#, python-format
+msgid "Not sent outside the server: %(error)s"
+msgstr "No se envió fuera del servidor: %(error)s"
+
+#: storageweb/core/backups/__init__.py
+msgid "Automatic backups are not being made"
+msgstr "No se están haciendo las copias automáticas"
+
+#: storageweb/core/backups/__init__.py
+#, python-format
+msgid "The newest backup is from %(date)s."
+msgstr "La copia más reciente es del %(date)s."
+
+#: storageweb/core/backups/__init__.py storageweb/web/templates/admin/overview/space.html
+msgid "There is no backup yet."
+msgstr "Todavía no hay ninguna copia."
+
+#: storageweb/core/backups/__init__.py
+msgid "See the backups"
+msgstr "Ver las copias"
+
+#: storageweb/core/backups/__init__.py
+msgid "The last backup could not be sent outside the server"
+msgstr "La última copia no se ha podido enviar fuera del servidor"
+
+#: storageweb/core/backups/archive.py
+msgid "The database copy fails PRAGMA integrity_check"
+msgstr "La copia de la base de datos no supera PRAGMA integrity_check"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "The database %(path)s does not exist"
+msgstr "No existe la base de datos %(path)s"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "Not a valid backup: %(error)s"
+msgstr "No es una copia válida: %(error)s"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "Unexpected content in the backup: %(names)s"
+msgstr "Contenido inesperado en la copia: %(names)s"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "Entry not allowed in the backup: %(name)s"
+msgstr "Entrada no permitida en la copia: %(name)s"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "Unsupported backup format: %(format)s"
+msgstr "Formato de copia no soportado: %(format)s"
+
+#: storageweb/core/backups/archive.py
+msgid "The backup is from a newer StorageWeb version: upgrade before restoring"
+msgstr "La copia es de una versión de StorageWeb más nueva: actualiza antes de restaurar"
+
+#: storageweb/core/backups/archive.py
+msgid "The database in the backup is damaged"
+msgstr "La base de datos de la copia está dañada"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "%(path)s already exists; use --force to replace it"
+msgstr "Ya existe %(path)s; usa --force para reemplazarla"
+
+#: storageweb/core/backups/archive.py
+msgid "The backup does not include config.json"
+msgstr "La copia no incluye config.json"
+
+#: storageweb/core/backups/offsite.py
+#, python-format
+msgid "There is no storage location named %(name)s."
+msgstr "No hay ninguna ubicación de almacenamiento llamada %(name)s."
+
 #: storageweb/core/finder/index.py
 msgid ""
 "Keeps the search index up to date: lists the folders bit by bit and reads the text of what is new"
@@ -5013,6 +4882,106 @@ msgstr "«%(text)s»: un tamaño se escribe como 500KB, 10MB o 1,5GB."
 #, python-format
 msgid "«%(text)s»: a date is written like <7d, >30d, today, 2026-11 or 2026-01..2026-03."
 msgstr "«%(text)s»: una fecha se escribe como <7d, >30d, hoy, 2026-11 o 2026-01..2026-03."
+
+#: storageweb/core/ipban/__init__.py
+#, python-format
+msgid "%(value)s is not a valid IP address or network."
+msgstr "%(value)s no es una dirección IP o red válida."
+
+#: storageweb/core/ipban/__init__.py
+#, python-format
+msgid "%(count)s offenses in %(minutes)s minutes (last one: %(kind)s)"
+msgstr "%(count)s infracciones en %(minutes)s minutos (la última: %(kind)s)"
+
+#: storageweb/core/ipban/__init__.py storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "repeat offender: %(num)s earlier block in 30 days"
+msgid_plural "repeat offender: %(num)s earlier blocks in 30 days"
+msgstr[0] "reincidente: %(num)s bloqueo antes en 30 días"
+msgstr[1] "reincidente: %(num)s bloqueos antes en 30 días"
+
+#: storageweb/core/ipban/__init__.py
+#, python-format
+msgid "Tried the trap name «%(name)s»"
+msgstr "Probó el nombre trampa «%(name)s»"
+
+#: storageweb/core/ipban/__init__.py
+#, python-format
+msgid "%(num)s different names that do not exist in %(minutes)s minutes"
+msgstr "%(num)s nombres distintos que no existen en %(minutes)s minutos"
+
+#: storageweb/core/ipban/__init__.py
+#, python-format
+msgid "You cannot block the address you are using (%(ip)s)."
+msgstr "No puedes bloquear la dirección que estás usando (%(ip)s)."
+
+#: storageweb/core/ipban/__init__.py storageweb/web/templates/admin/settings/security.html
+msgid "Expired IP blocks"
+msgstr "Bloqueos de IP caducados"
+
+#: storageweb/core/ipban/__init__.py
+msgid "Removes the IP blocks that already expired."
+msgstr "Quita los bloqueos de IP que ya caducaron."
+
+#: storageweb/core/ipban/__init__.py
+msgid "Expired IP blocks removed"
+msgstr "Bloqueos de IP caducados quitados"
+
+#: storageweb/core/ipban/page.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+#, python-format
+msgid "and %(num)s more"
+msgid_plural "and %(num)s more"
+msgstr[0] "y %(num)s más"
+msgstr[1] "y %(num)s más"
+
+#: storageweb/core/ipban/page.py
+msgid "It is not an IP address or a network."
+msgstr "No es una dirección IP ni una red."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "A very large network: %(num)s addresses."
+msgstr "Una red muy grande: %(num)s direcciones."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "A network of %(num)s addresses."
+msgstr "Una red de %(num)s direcciones."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "Your address (%(ip)s) is inside: it cannot be blocked."
+msgstr "Tu dirección (%(ip)s) está dentro: no se puede bloquear."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "Your address (%(ip)s) is not in it."
+msgstr "Tu dirección (%(ip)s) no está en ella."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "Your address (%(ip)s) is in it."
+msgstr "Tu dirección (%(ip)s) está en ella."
+
+#: storageweb/core/ipban/page.py
+msgid "It is already blocked: it is renewed with this duration and reason."
+msgstr "Ya está bloqueada: se renueva con esta duración y este motivo."
+
+#: storageweb/core/ipban/page.py
+msgid "It is already in the allow list: its note is replaced."
+msgstr "Ya está en la lista de permitidas: se cambia su nota."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "It overlaps the allow list (%(network)s): those addresses will not be blocked."
+msgstr "Coincide con la lista de permitidas (%(network)s): esas direcciones no se bloquearán."
+
+#: storageweb/core/ipban/page.py
+#, python-format
+msgid "It undoes a block that is in force: %(network)s."
+msgstr "Deja sin efecto un bloqueo en vigor: %(network)s."
 
 #: storageweb/core/locations/__init__.py
 #, python-format
@@ -5879,6 +5848,38 @@ msgstr[1] "El secreto de la aplicación de correo caduca en %(num)s días"
 #, python-format
 msgid "On %(date)s. Renew it from System → Notifications → Email."
 msgstr "El %(date)s. Renuévalo desde Sistema → Notificaciones → Correo."
+
+#: storageweb/core/preview/markdown.py
+msgid "External image not loaded:"
+msgstr "Imagen externa no cargada:"
+
+#: storageweb/core/preview/markdown.py
+msgid "open the link"
+msgstr "abrir el enlace"
+
+#: storageweb/core/preview/thumbnails.py
+msgid "This file has no thumbnail."
+msgstr "Este archivo no tiene miniatura."
+
+#: storageweb/core/preview/thumbnails.py
+msgid "The image is too large for a thumbnail."
+msgstr "La imagen es demasiado grande para hacer su miniatura."
+
+#: storageweb/core/preview/thumbnails.py
+msgid "Too many thumbnails at once: try again in a moment."
+msgstr "Demasiadas miniaturas a la vez: vuelve a probar en un momento."
+
+#: storageweb/core/preview/thumbnails.py
+msgid "The image cannot be read."
+msgstr "No se puede leer la imagen."
+
+#: storageweb/core/preview/thumbnails.py
+msgid "Deletes old thumbnails when their cache is full."
+msgstr "Borra las miniaturas antiguas cuando su caché está llena."
+
+#: storageweb/core/preview/thumbnails.py
+msgid "Old or unused thumbnails deleted"
+msgstr "Miniaturas antiguas o sin usar borradas"
 
 #: storageweb/core/trash/checking.py storageweb/web/views/settings/maintenance.py
 msgid "Check the trash"

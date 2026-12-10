@@ -957,7 +957,7 @@ def _demo_history(conn, result: dict) -> None:
     from datetime import timedelta
 
     from storageweb import clock, versions
-    from storageweb.core import advisory_history
+    from storageweb.core.advisories import history as advisory_history
 
     now = clock.utcnow()
     for days in (56, 49, 45, 42, 35, 28, 21, 18, 14, 12, 10, 7, 4, 2):

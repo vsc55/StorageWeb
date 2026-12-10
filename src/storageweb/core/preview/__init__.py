@@ -2,7 +2,7 @@
 
 Qué se puede ver (:func:`kind_of`), leerlo con un límite de tamaño y averiguar si es texto
 (:func:`read_text`), y el anterior y el siguiente de la carpeta (:func:`neighbours`). El Markdown se
-convierte a HTML en ``core/markdown.py``; aquí solo se decide qué es cada archivo.
+convierte a HTML en ``core/preview/markdown.py``; aquí solo se decide qué es cada archivo.
 
 - ``markdown``: se ve renderizado (o su código).
 - ``text``: texto o código, con números de línea.
@@ -18,9 +18,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from . import backends
-from ..settings import DEFAULTS
-from .security import PathError
+from .. import backends
+from ...settings import DEFAULTS
+from ..security import PathError
 
 MAX_BYTES = 2 * 1024 * 1024      # sin ajustes (preview.max_mb); más grande: se descarga
 SNIFF_BYTES = 8192               # un byte nulo en este principio: no es texto

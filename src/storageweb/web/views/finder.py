@@ -27,7 +27,8 @@ import threading
 from flask import abort, current_app, g, jsonify, redirect, render_template, request, url_for
 
 from ...clock import zone_of
-from ...core import backends, finder, integrity, preview, storage, thumbnails, trash
+from ...core import backends, finder, integrity, preview, storage, trash
+from ...core.preview import thumbnails
 from ...core import recent as recent_core
 from ...core.finder import content as finder_content
 from ...core.finder import duplicates as finder_dups

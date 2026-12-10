@@ -40,7 +40,7 @@ def test_band_and_tabs(admin, app):
     assert 'type="radio" name="mfa_required" value="admins"' in html
     # Con la política «todos», la deben quienes no la tienen (aquí se mira sin la página: el propio administrador de la
     # prueba también la debería, y la página le mandaría a ponerla)
-    from storageweb.core import auth_page
+    from storageweb.core.accounts import page as auth_page
     with app.app_context():
         cfg = {"security": {"mfa_required": "all"}}
         owed = auth_page.two_step(get_db(), cfg)["owed"]
@@ -321,7 +321,7 @@ def test_latest_sign_ins_as_a_timeline(app):
     con cuántos, y cómo acabó (la dirección bloqueada, o entró después); otra dirección, otra línea."""
     from datetime import datetime, timedelta, timezone
 
-    from storageweb.core import auth_page
+    from storageweb.core.accounts import page as auth_page
     now = datetime.now(timezone.utc)
 
     def at(minutes):

@@ -1,6 +1,6 @@
 """Seguridad → Inicio de sesión: lo de la página que no es el formulario de cada método (web/views/settings/
 auth_forms.py): los datos de la banda, *Ahora*, *Formas de entrar*, la verificación en dos pasos y las pestañas de
-usuarios locales y PAM (core/auth_page), *Probar una cuenta*, común a los métodos que lo publican
+usuarios locales y PAM (core/accounts/page.py), *Probar una cuenta*, común a los métodos que lo publican
 (``AuthMethod.can_test``, ``accounts.try_password``), y *Probar SSO*: una entrada de prueba con un proveedor
 (SSO) que no abre sesión (``accounts.try_sso``; la vuelta, en web/views/auth.py)."""
 from __future__ import annotations
@@ -12,7 +12,9 @@ import time
 from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import providers
-from ....core import accounts, auth_page, signin_state
+from ....core import accounts
+from ....core.accounts import page as auth_page
+from ....core.accounts import signin_state
 from ....core.permissions import default_role
 from ....i18n import _
 from ...context import get_db, login_limiter, settings

@@ -65,7 +65,7 @@ def _app_roles(access_token: str) -> set[str]:
 
 def _signin_scopes(ecfg: dict, last_signin: dict | None) -> dict:
     """Los permisos de inicio de sesión (delegados) solo se ven cuando alguien entra: se comparan con los que
-    Microsoft concedió en el último inicio de sesión (``core.signin_state.last_signin_scopes``)."""
+    Microsoft concedió en el último inicio de sesión (``core.accounts.signin_state.last_signin_scopes``)."""
     wanted = [s for s in oauth2.scopes_for(ecfg) if s != "offline_access"]
     if not last_signin or not isinstance(last_signin.get("scopes"), list):
         return {**_result("signin_scopes", None, _("Sign-in permissions (%(scopes)s): they are checked when someone "

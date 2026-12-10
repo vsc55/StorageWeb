@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, redirect, render_template, request, session, url_for
 
 from .... import providers
-from ....core import signin_state
+from ....core.accounts import signin_state
 from ....core.network import LOOPBACK
 from ....core.permissions import role_label
 from ....i18n import _, _l

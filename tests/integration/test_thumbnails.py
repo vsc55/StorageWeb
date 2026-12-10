@@ -1,4 +1,4 @@
-"""Miniaturas de las imágenes en el explorador (preview.thumbnails, core/thumbnails.py, files.thumbnail)."""
+"""Miniaturas de las imágenes en el explorador (preview.thumbnails, core/preview/thumbnails.py, files.thumbnail)."""
 from __future__ import annotations
 
 import io
@@ -10,7 +10,7 @@ import pytest
 PIL = pytest.importorskip("PIL")
 from PIL import Image  # noqa: E402
 
-from storageweb.core import thumbnails  # noqa: E402
+from storageweb.core.preview import thumbnails  # noqa: E402
 from tests.helpers import update_settings  # noqa: E402
 
 

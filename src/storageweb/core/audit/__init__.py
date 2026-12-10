@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from . import maintenance
-from .. import siem
-from ..clock import iso_ago
-from ..db.repositories import audit as repo
-from ..i18n import N_, _, _l
-from .alerts import alert, source
+from .. import maintenance
+from ... import siem
+from ...clock import iso_ago
+from ...db.repositories import audit as repo
+from ...i18n import N_, _, _l
+from ..alerts import alert, source
 
 
 # Anotar y escuchar

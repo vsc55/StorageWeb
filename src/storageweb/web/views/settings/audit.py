@@ -8,7 +8,8 @@ import re
 from flask import jsonify, request, url_for
 
 from .... import changes, siem
-from ....core import audit, audit_page, maintenance, people
+from ....core import audit, maintenance, people
+from ....core.audit import page as audit_page
 from ....i18n import _, _l
 from ... import live, search
 from ...context import get_db

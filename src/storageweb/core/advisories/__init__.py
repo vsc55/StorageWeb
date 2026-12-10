@@ -32,20 +32,20 @@ from pathlib import Path
 import functools
 from importlib import metadata
 
-from .. import __version__, changes, versions
-from ..db import connect
-from ..providers import npm, osv, pypi
-from ..providers.osv import RATINGS
-from . import audit
-from ..i18n import N_, _, format_day, ngettext, _l
-from . import diagnostics, maintenance
-from .alerts import alert, source
-from .diagnostics import KINDS
-from ..clock import now_iso
+from ... import __version__, changes, versions
+from ...db import connect
+from ...providers import npm, osv, pypi
+from ...providers.osv import RATINGS
+from .. import audit
+from ...i18n import N_, _, format_day, ngettext, _l
+from .. import diagnostics, maintenance
+from ..alerts import alert, source
+from ..diagnostics import KINDS
+from ...clock import now_iso
 
 _log = logging.getLogger(__name__)
 # Las bibliotecas de JavaScript copiadas (tools/vendor.py): una ruta del paquete, no un import de la capa web
-VENDOR_DIR = Path(__file__).resolve().parents[1] / "web" / "static" / "vendor"
+VENDOR_DIR = Path(__file__).resolve().parents[2] / "web" / "static" / "vendor"
 
 # Quién dice la versión más nueva de cada ecosistema (el mismo ``newest``/``project_page`` en cada proveedor)
 SOURCES = {"PyPI": pypi, "npm": npm}
@@ -377,7 +377,7 @@ def default_rows(vendor_dir: Path = VENDOR_DIR) -> list[dict]:
     """Lo que se comprueba, decidido aquí y nunca por quien lo pide: todo lo instalado en el entorno de Python (con su
     origen: ``required`` lo pide StorageWeb, ``optional`` un extra — ``feature``, lo que activa —, ``tools`` las
     herramientas para desarrollarlo y documentarlo, ``other`` otro paquete o nadie; ``required_by``, quién más la
-    pide: las ramas de core/dependencies) y las bibliotecas de JavaScript copiadas (con su nombre en OSV)."""
+    pide: las ramas de core/advisories/dependencies.py) y las bibliotecas de JavaScript copiadas (con su nombre en OSV)."""
     comp = diagnostics.components()
     group = {diagnostics.canonical(n): "tools" for n in comp.get("tools", [])}
     group.update({diagnostics.canonical(r["name"]): "required" for r in comp["required"]})
@@ -464,7 +464,7 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
         conn = connect(database)
         try:
             maintenance.put_state(conn, STATE_KEY, result)
-            from . import advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
+            from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
             advisory_history.record(conn, result, history_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
             audit.log(conn, "dependencies_checked", username=username, ip=ip,

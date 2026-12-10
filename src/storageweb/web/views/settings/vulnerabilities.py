@@ -1,4 +1,4 @@
-"""*Seguridad → Vulnerabilidades* (``core/advisories.py``): el último resultado con sus vistas (tabla, árbol y diagrama
+"""*Seguridad → Vulnerabilidades* (``core/advisories/``): el último resultado con sus vistas (tabla, árbol y diagrama
 de las dependencias) y la pestaña Estado (:func:`vulnerabilities_context`), y la comprobación: empezarla en segundo
 plano (:func:`system_advisories`) y su barra de progreso (:func:`system_advisories_status`)."""
 from __future__ import annotations
@@ -9,7 +9,9 @@ from pathlib import Path
 from flask import current_app, flash, g, jsonify
 
 from .... import __version__, changes
-from ....core import advisories, advisory_history, dependencies, maintenance
+from ....core import advisories, maintenance
+from ....core.advisories import history as advisory_history
+from ....core.advisories import dependencies
 from ....i18n import _
 from ... import forms, live
 from ...context import boot_config, get_db, maintenance_state, settings

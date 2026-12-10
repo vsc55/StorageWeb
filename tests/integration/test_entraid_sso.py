@@ -57,7 +57,7 @@ def test_full_login_provisions_user(entra_app, token_endpoint, tmp_path):
         user = users.get_by_username(get_db(), "juan@contoso.com")
         assert user["source"] == ENTRA_KEY and user["external_id"] == "oid-juan"
         # Lo que mandó (pestaña Diagnóstico), sin los claims técnicos (firmas, fechas, nonce…)
-        from storageweb.core import signin_state
+        from storageweb.core.accounts import signin_state
         seen = signin_state.last_signin_attributes(get_db(), ENTRA_KEY)
         assert seen["username"] == "juan@contoso.com" and seen["values"]["oid"] == ["oid-juan"]
         assert not {"nonce", "exp", "iat", "aud", "iss"} & set(seen["values"])
@@ -315,7 +315,7 @@ def test_auto_login_setting_in_the_admin(entra_app):
 def test_login_records_granted_scopes(entra_app, token_endpoint):
     """Cada inicio de sesión guarda qué permisos concedió Microsoft: la comprobación de la conexión los usa para
     decir si falta alguno de los de inicio de sesión."""
-    from storageweb.core import signin_state
+    from storageweb.core.accounts import signin_state
     from tests.sso_helpers import base_claims, make_jwt
 
     app = entra_app()

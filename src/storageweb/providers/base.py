@@ -331,7 +331,7 @@ class AuthMethod:
         return None
 
     # --- revisión periódica de las cuentas contra el directorio (tarea ``directory_sync``,
-    # ``core.directory.sync_directory``; cada cuánto, en Sistema → Mantenimiento → Programación)
+    # ``core.accounts.directory.sync_directory``; cada cuánto, en Sistema → Mantenimiento → Programación)
     def can_sync(self, section: dict) -> bool:
         """Si sus cuentas se pueden revisar ahora contra su directorio (activado y con acceso a él)."""
         return False

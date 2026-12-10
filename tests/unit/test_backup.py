@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from storageweb.core import backup
+from storageweb.core.backups import archive
 from storageweb.db import connect, init_db
 from storageweb.db.repositories import users
 from storageweb.settings import ensure_secret_key, load_config
@@ -38,11 +38,11 @@ def _users(cfg):
 
 
 def test_create_contents(cfg, tmp_path):
-    path = backup.create(cfg, tmp_path / "copias")
-    assert path.name.startswith(backup.PREFIX) and path.name.endswith(backup.SUFFIX)
+    path = archive.create(cfg, tmp_path / "copias")
+    assert path.name.startswith(archive.PREFIX) and path.name.endswith(archive.SUFFIX)
     with tarfile.open(path) as tar:
         assert set(tar.getnames()) == {"manifest.json", "storageweb.db", "config.json", "secret_key"}
-    manifest = backup.read_manifest(path)
+    manifest = archive.read_manifest(path)
     assert manifest["format"] == 1 and manifest["schema_version"] >= 1
     if os.name != "nt":
         assert oct(path.stat().st_mode & 0o777) == "0o600"
@@ -52,22 +52,22 @@ def test_backup_while_db_in_use(cfg, tmp_path):
     """La API de backup de SQLite da una copia consistente aunque haya una conexión abierta."""
     conn = connect(cfg["database"])
     users.create(conn, username="beto", source="local")
-    path = backup.create(cfg, tmp_path / "copias")
+    path = archive.create(cfg, tmp_path / "copias")
     conn.close()
     restored = dict(cfg, database=str(tmp_path / "otra.db"))
-    backup.restore(restored, path)
+    archive.restore(restored, path)
     assert _users(restored) == ["ana", "beto"]
 
 
 def test_restore_roundtrip(cfg, tmp_path):
-    path = backup.create(cfg, tmp_path / "copias")
+    path = archive.create(cfg, tmp_path / "copias")
     conn = connect(cfg["database"])
     users.create(conn, username="intruso", source="local")
     conn.close()
 
-    with pytest.raises(backup.BackupError, match="--force"):
-        backup.restore(cfg, path)
-    manifest = backup.restore(cfg, path, force=True, config_to=tmp_path / "config.restaurado.json")
+    with pytest.raises(archive.BackupError, match="--force"):
+        archive.restore(cfg, path)
+    manifest = archive.restore(cfg, path, force=True, config_to=tmp_path / "config.restaurado.json")
     assert _users(cfg) == ["ana"]
     assert manifest["restored_schema_version"] >= manifest["schema_version"]
     previous = list((tmp_path / "data").glob("storageweb.db.antes-de-restaurar-*"))
@@ -76,19 +76,19 @@ def test_restore_roundtrip(cfg, tmp_path):
 
 
 def test_restore_removes_stale_wal(cfg, tmp_path):
-    path = backup.create(cfg, tmp_path / "copias")
+    path = archive.create(cfg, tmp_path / "copias")
     wal = tmp_path / "data" / "storageweb.db-wal"
     wal.write_bytes(b"basura")
-    backup.restore(cfg, path, force=True)
+    archive.restore(cfg, path, force=True)
     assert _users(cfg) == ["ana"]
 
 
 def test_restore_secret_key(cfg, tmp_path):
-    path = backup.create(cfg, tmp_path / "copias")
+    path = archive.create(cfg, tmp_path / "copias")
     key_file = tmp_path / "data" / "secret_key"
     original = key_file.read_text()
     key_file.unlink()
-    backup.restore(cfg, path, force=True)
+    archive.restore(cfg, path, force=True)
     assert key_file.read_text() == original
 
 
@@ -96,9 +96,9 @@ def test_keep_prunes_old(cfg, tmp_path):
     out = tmp_path / "copias"
     made = []
     for _ in range(4):
-        made.append(backup.create(cfg, out, keep=2))
+        made.append(archive.create(cfg, out, keep=2))
         time.sleep(0.01)
-    assert backup.list_backups(out) == made[-2:]  # las dos últimas hechas (aunque sean del mismo segundo)
+    assert archive.list_backups(out) == made[-2:]  # las dos últimas hechas (aunque sean del mismo segundo)
 
 
 @pytest.mark.parametrize("members, manifest", [
@@ -110,26 +110,26 @@ def test_keep_prunes_old(cfg, tmp_path):
 def test_rejects_invalid_archives(cfg, tmp_path, members, manifest):
     bad = tmp_path / "mala.tar.gz"
     bad.write_bytes(backup_tar(members, manifest))
-    with pytest.raises(backup.BackupError):
-        backup.restore(cfg, bad, force=True)
+    with pytest.raises(archive.BackupError):
+        archive.restore(cfg, bad, force=True)
     assert _users(cfg) == ["ana"]  # la base de datos no se ha tocado
 
 
 def test_rejects_newer_schema(cfg, tmp_path):
     bad = tmp_path / "futura.tar.gz"
     bad.write_bytes(backup_tar({"storageweb.db": b"x"}, {"format": 1, "schema_version": 999}))
-    with pytest.raises(backup.BackupError, match="más nueva"):
-        backup.restore(cfg, bad, force=True)
+    with pytest.raises(archive.BackupError, match="más nueva"):
+        archive.restore(cfg, bad, force=True)
 
 
 def test_not_a_tarball(cfg, tmp_path):
     bad = tmp_path / "nada.tar.gz"
     bad.write_bytes(b"no soy un tar")
-    with pytest.raises(backup.BackupError):
-        backup.read_manifest(bad)
+    with pytest.raises(archive.BackupError):
+        archive.read_manifest(bad)
 
 
 def test_missing_database(tmp_path):
     cfg = load_config(tmp_path / "no-existe.json")
-    with pytest.raises(backup.BackupError, match="No existe"):
-        backup.create(cfg, tmp_path / "copias")
+    with pytest.raises(archive.BackupError, match="No existe"):
+        archive.create(cfg, tmp_path / "copias")

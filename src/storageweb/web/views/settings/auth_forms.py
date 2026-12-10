@@ -81,7 +81,7 @@ def existing_role(role: str, field: str) -> str:
 def last_seen(key: str) -> dict | None:
     """Lo que mandó el proveedor ``key`` en su última entrada (``signin_state.last_signin_attributes``). La primera vez en
     la petición se leen los de todos los métodos con proveedor de una vez: la página tiene una pestaña por cada uno."""
-    from ....core import signin_state  # noqa: PLC0415
+    from ....core.accounts import signin_state  # noqa: PLC0415
     from ...context import get_db  # noqa: PLC0415
     if "signin_seen" not in g:
         g.signin_seen = signin_state.signin_attributes_of(get_db(), [m.key for m in providers.methods() if m.sso])

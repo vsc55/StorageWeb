@@ -170,7 +170,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert asked["min_days"] == 10
     assert changes.version(watched) != before
     # La comprobación queda en el historial (pestaña Estado: advisories.history_days, aquí 30)
-    from storageweb.core import advisory_history
+    from storageweb.core.advisories import history as advisory_history
     with app.app_context():
         from storageweb.web.context import get_db
         assert len(advisory_history.checks(get_db(), 30)) == 1

@@ -1,4 +1,4 @@
-"""El bloqueo de IPs (core/ipban.py, sin Flask): las redes, el bloqueo automático tras los fallos, las direcciones que
+"""El bloqueo de IPs (core/ipban/, sin Flask): las redes, el bloqueo automático tras los fallos, las direcciones que
 nunca se bloquean, el bloqueo a mano y los que caducan."""
 from datetime import datetime, timedelta, timezone
 

@@ -1,7 +1,7 @@
-"""Las dependencias entre las bibliotecas comprobadas (core/dependencies): caminos, árbol y datos del diagrama."""
+"""Las dependencias entre las bibliotecas comprobadas (core/advisories/dependencies.py): caminos, árbol y datos del diagrama."""
 from __future__ import annotations
 
-from storageweb.core import dependencies
+from storageweb.core.advisories import dependencies
 
 
 def _row(name, group="other", by=(), state="current", vulns=(), feature="", ecosystem="PyPI"):

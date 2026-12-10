@@ -16,11 +16,13 @@ from flask import abort, current_app, flash, g, jsonify, redirect, render_templa
 
 from .... import providers
 from ....clock import iso_ago, utcnow
-from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, offsite, overview, people, trash
+from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, overview, people, trash
+from ....core.backups import offsite
 from ....core.finder import index as finder_index
 from ....core.permissions import PERMISSION_LABELS, default_role
 from ....core.roles import label_of as role_label
-from ....core import audit, audit_page
+from ....core import audit
+from ....core.audit import page as audit_page
 from ....core import tokens
 from ....core import groups as group_core
 from ....core import sessions as sessions_core

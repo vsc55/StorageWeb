@@ -1,4 +1,4 @@
-{# Inicio de sesión, pestaña Ahora: solo datos, de la auditoría (core/auth_page.overview). Cuatro cifras, las entradas
+{# Inicio de sesión, pestaña Ahora: solo datos, de la auditoría (core/accounts/page.py.overview). Cuatro cifras, las entradas
    por día apiladas por forma de entrar (y las fallidas), de 7, 14 o 30 días (cambiar el periodo renueva solo esta
    pestaña), cuántas personas entran por cada forma (30 días) y las últimas entradas #}
 {% set sg = signin %}
@@ -53,7 +53,7 @@
       <a class="small" href="{{ url_for('settings.section', name='audit', action='login*') }}#audit-log">{{ _("See them in the audit log") }} →</a></h3>
     {#- Por día (Hoy, Ayer, la fecha) y lo seguido junto: varios fallos de la misma cuenta y dirección en poco tiempo
         son una línea con cuántos, de cuándo a cuándo y cómo acabó (bloqueada, frenada o entró después).
-        core/auth_page._timeline #}
+        core/accounts/page.py._timeline #}
     {%- set reasons = {"bad_password": _("wrong password"), "account_disabled": _("disabled account"),
                        "network_not_allowed": _("from a network that is not allowed"),
                        "password_not_allowed": _("account password not allowed (API tokens only)"),

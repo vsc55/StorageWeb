@@ -12,7 +12,8 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, make_respon
 
 from ... import patterns
 from ... import metrics
-from ...core import backends, favorites, links, preview, storage, thumbnails, trash
+from ...core import backends, favorites, links, preview, storage, trash
+from ...core.preview import thumbnails
 from ...core import home as home_core
 from ...core import uploads as uploads_core
 from ...core import browse as browse_core

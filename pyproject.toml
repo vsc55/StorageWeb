@@ -50,7 +50,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 storageweb = ["web/templates/*.html", "web/templates/**/*.html", "web/static/**/*",
-              "db/migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "core/*.json",
+              "db/migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "core/preview/*.json",
               "providers/local/*.txt", "web/api/*.yaml"]
 
 [tool.pytest.ini_options]

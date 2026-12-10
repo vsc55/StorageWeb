@@ -3,7 +3,7 @@ dependencia opcional: ``pip install storageweb[thumbnails]``; sin ella, el explo
 en ``<data_dir>/thumbnails``, nunca en la carpeta de nadie.
 
 * **Qué**: solo las imágenes que abre el visor (``preview.kind_of`` = ``image``, con sus ajustes) y cuyo formato
-  tiene decodificador en ``core/media_types.json`` (``image.thumbnails``: extensión → formato de Pillow). Pillow
+  tiene decodificador en ``core/preview/media_types.json`` (``image.thumbnails``: extensión → formato de Pillow). Pillow
   abre el archivo SOLO con ese formato (``formats=``): un archivo que dice ser .png y no lo es no se intenta
   decodificar como otra cosa. Nunca SVG ni nada que no sea una imagen.
 * **Límites**: el original, como mucho ``preview.thumbnail_max_mb``; como mucho :data:`MAX_PIXELS` píxeles (las
@@ -29,10 +29,10 @@ import time
 import warnings
 from pathlib import Path
 
-from ..i18n import N_, _, _l
-from . import backends, maintenance, preview
-from ..settings.errors import UserError
-from ..fsutil import atomic_write
+from ...i18n import N_, _, _l
+from .. import backends, maintenance, preview
+from ...settings.errors import UserError
+from ...fsutil import atomic_write
 
 log = logging.getLogger(__name__)
 

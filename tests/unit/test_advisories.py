@@ -1,4 +1,4 @@
-"""Versiones nuevas y vulnerabilidades conocidas (core/advisories.py) con la red simulada: la aritmética de CVSS, que
+"""Versiones nuevas y vulnerabilidades conocidas (core/advisories/) con la red simulada: la aritmética de CVSS, que
 OSV contesta en el orden preguntado, una vulnerabilidad con varios nombres cuenta una vez, y nada lanza."""
 from __future__ import annotations
 

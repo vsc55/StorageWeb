@@ -427,7 +427,7 @@ def field_info():
 
     from markupsafe import Markup  # noqa: PLC0415
 
-    from ...core import markdown  # noqa: PLC0415
+    from ...core.preview import markdown  # noqa: PLC0415
     from ...settings import fields, snippets  # noqa: PLC0415
     from ...settings.env import env_name  # noqa: PLC0415
     from ...settings.location_types import get as schema_of  # noqa: PLC0415

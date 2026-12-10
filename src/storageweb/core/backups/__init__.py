@@ -1,7 +1,7 @@
-"""Las copias de seguridad de StorageWeb: dónde se guardan, la lista, hacer una (a mano, la automática, la de la CLI) y
-lo que sigue (apuntarla y enviarla fuera del servidor, ``core/offsite``), subir una, restaurar con el servicio en marcha,
-la tarea de la copia automática y sus avisos del *Resumen*. El archivo en sí (qué lleva, crearlo, comprobarlo,
-restaurarlo) es ``core/backup.py``."""
+"""Las copias de seguridad de StorageWeb. Aquí, el servicio: dónde se guardan, la lista, hacer una (a mano, la
+automática, la de la CLI) y lo que sigue (apuntarla y enviarla fuera del servidor), subir una, restaurar con el servicio
+en marcha, la tarea de la copia automática y sus avisos del *Resumen*. Las piezas: ``archive`` (el archivo en sí: qué
+lleva, crearlo, comprobarlo, restaurarlo) y ``offsite`` (enviarlas a una ubicación y traerlas de vuelta)."""
 from __future__ import annotations
 
 import logging
@@ -13,10 +13,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from sqlite3 import Connection
 
-from . import audit, backup, maintenance, offsite, sessions
-from ..clock import file_stamp, iso_from_ts, now_iso, utcnow
-from ..i18n import N_, _, _l, format_datetime, format_size
-from .alerts import alert, source
+from .. import audit, maintenance, sessions
+from . import archive, offsite
+from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
+from ...i18n import N_, _, _l, format_datetime, format_size
+from ..alerts import alert, source
 
 
 _log = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ def backup_dir(cfg: dict) -> Path:
 
 def list_backups(cfg: dict) -> list[dict]:
     result = []
-    for path in reversed(backup.list_backups(backup_dir(cfg))):
+    for path in reversed(archive.list_backups(backup_dir(cfg))):
         stat = path.stat()
         result.append({"name": path.name, "size": stat.st_size,
                        "created": iso_from_ts(stat.st_mtime)})
@@ -41,12 +42,12 @@ def backup_path(cfg: dict, name: str) -> Path | None:
     if os.sep in name or "/" in name or name.startswith("."):
         return None
     path = backup_dir(cfg) / name
-    return path if path in backup.list_backups(backup_dir(cfg)) else None
+    return path if path in archive.list_backups(backup_dir(cfg)) else None
 
 
 def create_backup(cfg: dict, prune: bool = True) -> Path:
     keep = cfg["maintenance"]["backup_keep"] if prune else None
-    return backup.create(cfg, backup_dir(cfg), keep=keep or None)
+    return archive.create(cfg, backup_dir(cfg), keep=keep or None)
 
 
 def backup_made(conn: Connection, cfg: dict, path: Path, actor: str, detail: str, *, ip: str | None = None,
@@ -67,7 +68,7 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, actor: str) -> str | N
     where = offsite.where(cfg)
     try:
         removed = offsite.send(cfg, path)
-    except backup.BackupError as exc:
+    except archive.BackupError as exc:
         _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
         maintenance.put_state(conn, "offsite", {"at": now_iso(), "ok": False, "name": path.name,
                                                 "error": str(exc)[:300]})
@@ -88,16 +89,16 @@ SAFETY_PREFIX = "antes-de-restaurar"
 
 def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
     """Guarda una copia subida desde la web (de este u otro servidor) junto a las demás, si es válida."""
-    backup.check_restorable(upload)
+    archive.check_restorable(upload)
     stamp = file_stamp()
     name = Path(filename or "").name
-    if not backup.is_backup_name(name) or "/" in name or "\\" in name:
-        name = f"{backup.PREFIX}subida-{stamp}{backup.SUFFIX}"
+    if not archive.is_backup_name(name) or "/" in name or "\\" in name:
+        name = f"{archive.PREFIX}subida-{stamp}{archive.SUFFIX}"
     target = backup_dir(cfg) / name
     target.parent.mkdir(parents=True, exist_ok=True)
     n = 1
     while target.exists():
-        target = backup_dir(cfg) / name.replace(backup.SUFFIX, f"-{n}{backup.SUFFIX}")
+        target = backup_dir(cfg) / name.replace(archive.SUFFIX, f"-{n}{archive.SUFFIX}")
         n += 1
     shutil.copyfile(upload, target)
     os.chmod(target, 0o600)  # contiene hashes de contraseñas y secretos
@@ -110,22 +111,22 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
 
     1. pone el servicio en mantenimiento (:data:`RESTORING`: el resto de peticiones reciben 503);
     2. hace antes una copia de lo actual (no se borra en la rotación; queda en la lista para volver atrás);
-    3. sustituye la base de datos (``backup.restore_online``) y aplica las migraciones;
+    3. sustituye la base de datos (``archive.restore_online``) y aplica las migraciones;
     4. cierra todas las sesiones (las de la copia no deben revivir) y anota la restauración en la auditoría.
 
     ``conn_factory`` abre una conexión nueva (la de la petición puede quedar vieja). Devuelve el manifiesto
-    con ``safety`` (el nombre de la copia previa). :class:`backup.BackupError` si no se puede.
+    con ``safety`` (el nombre de la copia previa). :class:`archive.BackupError` si no se puede.
     """
     path = backup_path(cfg, name)
     if path is None:
-        raise backup.BackupError(_("The backup %(name)s does not exist.", name=name))
-    backup.check_restorable(path)
+        raise archive.BackupError(_("The backup %(name)s does not exist.", name=name))
+    archive.check_restorable(path)
     if not _restoring.acquire(blocking=False):
-        raise backup.BackupError(_("Another restore is already in progress."))
+        raise archive.BackupError(_("Another restore is already in progress."))
     RESTORING.set()
     try:
-        named = backup.create(cfg, backup_dir(cfg), keep=None, label=SAFETY_PREFIX)
-        manifest = backup.restore_online(cfg, path)
+        named = archive.create(cfg, backup_dir(cfg), keep=None, label=SAFETY_PREFIX)
+        manifest = archive.restore_online(cfg, path)
         conn = conn_factory()
         try:
             closed = sessions.delete_all(conn)  # las de la copia no deben revivir
