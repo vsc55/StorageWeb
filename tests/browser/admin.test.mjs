@@ -1448,8 +1448,12 @@ test("bloqueos: cada aviso de la pestaña Avisos lleva a su fila de Notificacion
   await page.go(`${BASE}/admin/settings/security`);
   await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Avisos')).click()");
   await page.evaluate("document.querySelector('a[href$=\"#nev-ip_banned\"]').click()");
-  await page.waitFor("location.pathname === '/admin/settings/notifications' && !!document.getElementById('nev-ip_banned')?.offsetParent");
+  // La fila se ve, y dentro de su pestaña: antes de que forms.js monte las pestañas se ven todos los paneles (sin
+  // ninguna marcada), así que se espera a la pestaña, no solo a la fila (en el CI, más lento, se adelantaba)
+  await page.waitFor("location.pathname === '/admin/settings/notifications' && !!document.getElementById('nev-ip_banned')?.offsetParent"
+                     + " && /Qué se avisa/.test(document.querySelector('button.tab[aria-selected=true]')?.textContent || '')");
   assert.match(await page.evaluate("document.querySelector('button.tab[aria-selected=true]')?.textContent || ''"), /Qué se avisa/);
+  assert.ok(await page.evaluate("!!document.getElementById('nev-ip_banned').offsetParent"), "la fila, dentro de su pestaña abierta");
   noErrors(page);
 });
 
