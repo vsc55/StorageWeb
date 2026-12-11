@@ -18,21 +18,21 @@
   "mermaid": {
     "package": "mermaid",
     "advisories": "mermaid",
-    "version": "12.4.0",
+    "version": "12.4.1",
     "setting": "preview.diagrams",
     "files": {
       "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
-      "mermaid/mermaid.min.js": "c0891e4c0413d0710ad193b431d8cbbe9d031636e51c467d11daa4721ba22094"
+      "mermaid/mermaid.min.js": "9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820"
     }
   },
   "scalar": {
     "package": "@scalar/api-reference",
     "advisories": "@scalar/api-reference",
-    "version": "1.86.0",
+    "version": "1.87.0",
     "setting": "security.api_explorer",
     "files": {
-      "scalar/package.json": "89333d7a0b998dcfe2acab56a428d99d9dd6f046a8440e6a6f9e67b6d99b3b67",
-      "scalar/standalone.js": "47d19de6dc734ebb9c61b6b854f66d7d196684a31ef08b01b88e99140a08fbde"
+      "scalar/package.json": "dab21969ac0f89a7777533e4ef5c7f67f0b434be070a0b0345d0eda9469fc08c",
+      "scalar/standalone.js": "3741576b93012c57dea6454651bd9f008ef015ff1ffa899d25c86060898b5502"
     }
   }
 }

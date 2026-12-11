@@ -44,6 +44,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **Dependencias actualizadas**: cryptography 50.0.2 → 51.0.1 (y msal 1.39.0 → 1.40.0, que la 1.39 pide `cryptography<51`), bcrypt 5.1.0, boto3 y botocore 1.44.18, idna 3.21, pyspnego 0.13.0; Mermaid 12.4.0 → 12.4.1 y Scalar (el explorador de la API) 1.86.0 → 1.87.0.
 - **Abrir *Seguridad → Inicio de sesión* ya no espera a Microsoft**: la pestaña de Entra ID preguntaba al pintarse los nombres de los grupos de su tabla de grupos y roles. Ahora la página sale al momento con los Object IDs y el navegador pide los nombres después (`groups.directory_details`), también los de «Quién entra»; si no se pueden leer, se quedan los Object IDs.
 - **«Registrar en Entra ID»** es la misma página para OpenID Connect y SAML; sin JavaScript, la de OpenID Connect vuelve ahora a la pestaña de su proveedor (con su nombre), como la de SAML. Por dentro, la espera del inicio de sesión con Microsoft por código de dispositivo es una sola para Entra ID, SAML y el correo por Microsoft 365, y la vista y los tests de Entra ID se llaman `entraid` como su carpeta.
 - **El menú de cada zona ya no lleva al pie** la descripción de la zona ni el enlace *Ayuda: …*: la ayuda está en el botón *Ayuda* de la cabecera de cada página (se irá poniendo en las que aún no lo tienen).
@@ -58,6 +59,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **`tools/deps.py review` fallaba al acabar** (`NameError: js_items`) después de escribir `requirements/`: ni actualizaba las bibliotecas JavaScript elegidas ni instalaba lo nuevo en el `.venv`. Además, al actualizar una biblioteca JavaScript no rehacía *Referencia → Dependencias* (la comprobación de la documentación fallaba) y repetía el motivo de una versión bloqueada que piden dos extras («pyproject.toml pide signxml<5,>=4» dos veces).
 - **En almacenamientos remotos (SFTP, WebDAV, S3…), la búsqueda por contenido, el visor y las miniaturas podían leer solo un trozo del principio de un archivo:** pedían los bytes una vez y se quedaban con lo que llegara, y un lector remoto puede dar menos de lo pedido (una miniatura salía rota y en la búsqueda no se encontraba lo de más adelante). Ahora leen hasta tenerlo todo, como ya hacía el visor al pasar de un trozo a otro (`backends.read_at`).
 - **«Añadir SSO» enseñaba una dirección de vuelta (y, con SAML, un Entity ID) que no era la que tendría el proveedor:** salía de su nombre («…/auth/oidc-google/callback»), pero al añadirlo recibe un uid al azar. Ahora la página elige ese uid antes (se guarda en la sesión y es el mismo hasta que se use, aunque añadirlo falle) y enseña las direcciones de verdad, las que hay que registrar en el proveedor.
 - **En Microsoft Entra ID, un «Rol de las cuentas nuevas» con solo espacios daba error al guardar** («Rol no válido»): ahora cuenta como vacío (el general), como en OpenID Connect, SAML y LDAP. Los cuatro leen ahora quién entra y con qué rol con la misma función (`auth_forms.access_fields`).

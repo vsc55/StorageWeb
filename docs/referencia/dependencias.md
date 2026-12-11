@@ -14,8 +14,8 @@ Siempre se instalan.
 | [Flask](https://pypi.org/project/Flask/) | El servidor web: rutas, plantillas (Jinja2), sesiones firmadas y respuestas. | `>=3.0,<4` | 3.1.3 |
 | [Werkzeug](https://pypi.org/project/Werkzeug/) | La base HTTP de Flask. StorageWeb usa además sus utilidades: rangos de descarga, el hash de las contraseñas de las cuentas locales y de los enlaces, y las cabeceras de un proxy. | `>=3.0,<4` | 3.1.9 |
 | [waitress](https://pypi.org/project/waitress/) | El servidor HTTP de producción (también el del servicio de Windows). | `>=3.0,<4` | 3.0.2 |
-| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.39.0 |
-| [cryptography](https://pypi.org/project/cryptography/) | Cifrar los secretos guardados (AES-256-GCM) y verificar firmas: las passkeys (WebAuthn) y los tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256). | `>=42` | 50.0.2 |
+| [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). La implementación de serie (OAuth2) no la necesita. | `>=1.28,<2` | 1.40.0 |
+| [cryptography](https://pypi.org/project/cryptography/) | Cifrar los secretos guardados (AES-256-GCM) y verificar firmas: las passkeys (WebAuthn) y los tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256). | `>=42` | 51.0.1 |
 | [tzdata](https://pypi.org/project/tzdata/) | La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una hora: Windows y las imágenes *slim* no la traen. | `>=2024.1` | 2026.6 |
 | [python-pam](https://pypi.org/project/python-pam/) | Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS. **Sin ella:** el método *Sistema (PAM)* sale como no disponible. | `>=2.0,<3` | 2.1.1 |
 
@@ -27,7 +27,7 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.44.16 |
+| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.44.18 |
 
 ### `smb`
 
@@ -96,16 +96,16 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 |---|---|---|---|
 | [azure-core](https://pypi.org/project/azure-core/) | 1.41.0 | azure-storage-blob | — |
 | [backrefs](https://pypi.org/project/backrefs/) | 8.3.1 | mkdocs-material | — |
-| [bcrypt](https://pypi.org/project/bcrypt/) | 5.0.0 | paramiko | — |
+| [bcrypt](https://pypi.org/project/bcrypt/) | 5.1.0 | paramiko | — |
 | [blinker](https://pypi.org/project/blinker/) | 1.9.0 | flask | — |
-| [botocore](https://pypi.org/project/botocore/) | 1.44.16 | boto3, s3transfer | — |
+| [botocore](https://pypi.org/project/botocore/) | 1.44.18 | boto3, s3transfer | — |
 | [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | requests, signxml | — |
 | [cffi](https://pypi.org/project/cffi/) | 2.1.1 | cryptography, pynacl | — |
 | [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.3 | requests | — |
 | [click](https://pypi.org/project/click/) | 8.5.1 | flask, mkdocs, properdocs | — |
 | [colorama](https://pypi.org/project/colorama/) | 0.4.6 | mkdocs, mkdocs-material, properdocs, pytest | — |
 | [ghp-import](https://pypi.org/project/ghp-import/) | 2.1.0 | mkdocs, properdocs | — |
-| [idna](https://pypi.org/project/idna/) | 3.20 | requests | — |
+| [idna](https://pypi.org/project/idna/) | 3.21 | requests | — |
 | [iniconfig](https://pypi.org/project/iniconfig/) | 2.3.1 | pytest | — |
 | [invoke](https://pypi.org/project/invoke/) | 3.0.3 | paramiko | — |
 | [isodate](https://pypi.org/project/isodate/) | 0.7.2 | azure-storage-blob | — |
@@ -130,7 +130,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [pyjwt](https://pypi.org/project/pyjwt/) | 2.15.1 | msal | — |
 | [pymdown-extensions](https://pypi.org/project/pymdown-extensions/) | 13.1.2 | mkdocs-material | — |
 | [pynacl](https://pypi.org/project/pynacl/) | 1.6.2 | paramiko | — |
-| [pyspnego](https://pypi.org/project/pyspnego/) | 0.12.4 | smbprotocol | — |
+| [pyspnego](https://pypi.org/project/pyspnego/) | 0.13.0 | smbprotocol | — |
 | [python-dateutil](https://pypi.org/project/python-dateutil/) | 2.9.0.post0 | botocore, ghp-import | — |
 | [pyyaml-env-tag](https://pypi.org/project/pyyaml-env-tag/) | 1.1 | mkdocs, properdocs | — |
 | [requests](https://pypi.org/project/requests/) | 2.34.2 | azure-core, mkdocs-material, msal | — |
@@ -148,5 +148,5 @@ Copiadas en `static/vendor/` sin npm (`tools/vendor.py`): versión fija, huella 
 | Biblioteca | Para qué | Versión | Ajuste que la usa | Licencia |
 |---|---|---|---|---|
 | [highlight.js](https://www.npmjs.com/package/@highlightjs/cdn-assets) | Los colores del código en el visor y en el editor de texto. | 11.12.0 | `preview.highlight` | BSD-3-Clause |
-| [mermaid](https://www.npmjs.com/package/mermaid) | Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado. | 12.4.0 | `preview.diagrams` | MIT |
-| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.86.0 | `security.api_explorer` | MIT |
+| [mermaid](https://www.npmjs.com/package/mermaid) | Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado. | 12.4.1 | `preview.diagrams` | MIT |
+| [scalar](https://www.npmjs.com/package/@scalar/api-reference) | El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar». | 1.87.0 | `security.api_explorer` | MIT |

@@ -452,7 +452,7 @@ def limits(proj: dict, pinned: dict[str, str], name: str, version: str) -> list[
             if (canonicalize_name(req.name) == name and applies(req)
                     and not req.specifier.contains(version, prereleases=True)):
                 found.append(f"{other} {other_version} pide {req.name}{req.specifier}")
-    return found
+    return list(dict.fromkeys(found))     # el mismo requisito en dos extras (signxml en saml y en dev), una vez
 
 
 def newer(proj: dict, pinned: dict[str, str]) -> list[tuple[str, str, str, int | None, list[str]]]:
@@ -631,7 +631,7 @@ def cmd_review(args) -> int:
         changed_python = update_python(proj, current, wanted, py_names, rows, interactive=args.only is None)
         if changed_python is None:
             return 1
-    if js_items:
+    if js_picks:
         import vendor  # noqa: PLC0415
         print("\nBibliotecas JavaScript:")
         for row, last in js_picks:
@@ -640,6 +640,7 @@ def cmd_review(args) -> int:
             version = item["latest"] if use is item else use["version"]
             for line in vendor.update(item["name"], version, use["tarball"], use["integrity"]):
                 print("  " + line)
+        regenerate_docs()            # la referencia de las dependencias también dice sus versiones
     print("\nRevisa el CHANGELOG de lo actualizado, pasa los tests y haz commit de requirements/, "
           "static/vendor/ y tools/vendor.py.")
     if not changed_python or args.no_sync:
