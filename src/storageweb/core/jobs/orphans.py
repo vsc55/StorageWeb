@@ -1,0 +1,45 @@
+"""Eliminar una carpeta que no usa nadie de una ubicación (el explorador de ubicaciones): sin papelera, con su nombre
+escrito para confirmar y comprobado otra vez al empezar.
+"""
+from __future__ import annotations
+
+from ...i18n import _
+from ...settings import store as settings_store
+from .. import audit, backends
+from ..permissions import is_admin
+from .registry import DONE, FAILED, STOPPED, Job, _account, create
+
+
+def create_orphan_delete(user, location: str, label: str, rel: str, confirm: str) -> Job:
+    """Reserva borrar para siempre una carpeta de la ubicación ``location`` que no usa ninguna carpeta de StorageWeb
+    (Almacenamiento externo → Explorar). No se puede cancelar a medias: un borrado parcial dejaría media carpeta."""
+    job = create(user, "orphan_delete", [rel], label)
+    job.location, job.confirm, job.cancellable = location, confirm, False
+    return job
+
+
+def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
+    """Borra la carpeta huérfana: la cuenta otra vez (activa y administradora) y la carpeta otra vez (que siga sin
+    usarla nadie, con el estado de las ubicaciones de ahora) justo antes; audita lo que ocupaba."""
+    from .. import locations  # noqa: PLC0415
+    from ..locations import explorer as location_explorer  # noqa: PLC0415
+    user = _account(conn, job)
+    if user is None or not user["enabled"] or not is_admin(user):
+        job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
+        return
+    cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
+    loc = locations.find(cfg["storage"].get("locations", []), job.location)
+    if loc is None:
+        job.state, job.reason = FAILED, _("The storage location %(name)s does not exist.", name=job.location)
+        return
+    job.current = backends.name_of(rel)
+    try:
+        size = location_explorer.delete_orphan(conn, cfg, loc, rel, job.confirm)
+    except location_explorer.ExplorerError as exc:
+        job.errors.append(exc.message)
+        job.state, job.reason = FAILED, exc.message
+        return
+    job.done, job.state = 1, DONE
+    detail = f"{size['used']}{'' if size['complete'] else '+'} B" if size else None
+    audit.log(conn, "location_folder_deleted", f"{loc.get('label') or loc['uid']}:{rel}", username=user["username"],
+              ip=ip, detail=detail)

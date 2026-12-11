@@ -149,7 +149,7 @@ def shared_templates():
 # pequeño. Con el de serie cada hash tarda ~0,2 s, y cada prueba hace varios (crear la cuenta, entrar; diez códigos
 # de recuperación al activar la verificación en dos pasos). ``check_password_hash`` lee el coste del propio hash.
 TEST_HASH_METHOD = "scrypt:1024:8:1"
-HASHING_MODULES = ("storageweb.providers.local", "storageweb.core.links", "storageweb.core.mfa")
+HASHING_MODULES = ("storageweb.providers.local", "storageweb.core.links", "storageweb.core.mfa.recovery")
 
 
 @pytest.fixture(autouse=True, scope="session")

@@ -84,7 +84,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     assert NODE and BROWSER, "STORAGEWEB_REQUIRE_BROWSER=1 pero no hay Node 18+ o un navegador"
     from storageweb.core import advisories
     _CHECKS.clear()
-    monkeypatch.setattr(advisories, "check", _slow_check)
+    monkeypatch.setattr(advisories.job, "check", _slow_check)
     # Entra ID con el directorio simulado: Personas → Importar busca mientras se escribe
     from storageweb.providers.entraid import directory as entra_directory
     from tests.integration.test_entraid_import import JUAN, PEDRO

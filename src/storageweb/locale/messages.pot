@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 18:56+0100\n"
+"POT-Creation-Date: 2026-12-11 20:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -804,7 +804,7 @@ msgstr ""
 
 #: storageweb/core/activity.py storageweb/core/recent.py storageweb/web/templates/_date_filter.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/auth/_state_cards.html storageweb/web/views/finder.py
+#: storageweb/web/templates/admin/settings/auth/_state_cards.html storageweb/web/views/finder/search.py
 msgid "Today"
 msgstr ""
 
@@ -1077,7 +1077,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/home.py storageweb/core/storage.py
+#: storageweb/core/activity.py storageweb/core/home.py storageweb/core/storage/roots.py
 #: storageweb/core/trash/listing.py
 msgid "My folder"
 msgstr ""
@@ -1606,134 +1606,6 @@ msgstr ""
 msgid "«%(path)s» does not exist in %(folder)s."
 msgstr ""
 
-#: storageweb/core/files.py
-#, python-format
-msgid "It is larger than %(size)s."
-msgstr ""
-
-#: storageweb/core/files.py
-msgid "A whole folder of StorageWeb cannot be moved or copied."
-msgstr ""
-
-#: storageweb/core/files.py storageweb/core/jobs.py storageweb/core/trash/deleting.py
-#, python-format
-msgid "«%(name)s» no longer exists."
-msgstr ""
-
-#: storageweb/core/files.py
-#, python-format
-msgid "«%(name)s» is already in that folder."
-msgstr ""
-
-#: storageweb/core/files.py
-#, python-format
-msgid "«%(name)s» cannot be moved or copied into itself."
-msgstr ""
-
-#: storageweb/core/files.py storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py
-#: storageweb/web/views/jobs.py
-msgid "The destination folder does not exist."
-msgstr ""
-
-#: storageweb/core/files.py
-#, python-format
-msgid "«%(name)s» already exists in the destination folder."
-msgstr ""
-
-#: storageweb/core/files.py
-#, python-format
-msgid "Could not move «%(name)s»: %(error)s"
-msgstr ""
-
-#: storageweb/core/files.py
-#, python-format
-msgid "Could not copy «%(name)s»: %(error)s"
-msgstr ""
-
-#: storageweb/core/files.py storageweb/core/storage.py storageweb/core/trash/deleting.py
-#: storageweb/core/trash/listing.py storageweb/core/trash/restoring.py
-#, python-format
-msgid "Invalid path: %(path)s"
-msgstr ""
-
-#: storageweb/core/groups.py storageweb/providers/local/method.py
-msgid "Local"
-msgstr ""
-
-#: storageweb/core/groups.py storageweb/web/templates/admin/settings/auth/_two_step.html
-#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/views/settings/auth_forms.py
-msgid "Administrators"
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "Users with the administrator role. Adding or removing members changes their role."
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "You cannot remove the administrator role from yourself."
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "At least one active administrator must remain."
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "The display name is required."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/core/groups.py
-#, python-format
-msgid "Invalid source: %(source)s"
-msgstr ""
-
-#: storageweb/core/groups.py
-#, python-format
-msgid "Groups from %(source)s need the identifier of the external group."
-msgstr ""
-
-#: storageweb/core/groups.py
-#, python-format
-msgid "The group «%(name)s» is already linked to that identifier."
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "This group comes with StorageWeb and cannot be changed."
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "A group cannot make its members administrators: give that role to each person."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/core/groups.py
-#: storageweb/web/views/settings/auth_forms.py
-#, python-format
-msgid "Invalid role: %(role)s"
-msgstr ""
-
-#: storageweb/core/groups.py
-msgid "This group comes with StorageWeb and cannot be deleted."
-msgstr ""
-
-#: storageweb/core/groups.py
-#, python-format
-msgid "This membership comes from %(source)s and is changed there."
-msgstr ""
-
-#: storageweb/core/groups.py
-#, python-format
-msgid "The group %(name)s is given by the administrator role; change the role instead."
-msgstr ""
-
-#: storageweb/core/groups.py storageweb/settings/store.py
-#, python-format
-msgid "The group %(name)s does not exist."
-msgstr ""
-
-#: storageweb/core/groups.py
-#, python-format
-msgid "Invalid access level: %(level)s"
-msgstr ""
-
 #: storageweb/core/home.py
 msgid "Protect your account"
 msgstr ""
@@ -2076,91 +1948,6 @@ msgstr[1] ""
 msgid "They changed, appeared or disappeared on the storage without going through StorageWeb."
 msgstr ""
 
-#: storageweb/core/jobs.py
-msgid "Unknown action."
-msgstr ""
-
-#: storageweb/core/jobs.py storageweb/web/js_messages.py
-msgid "Nothing selected."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "Too many items at once (at most %(num)s)."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "You already have %(num)s operations running: wait for one to finish."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "«%(name)s» is already running."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "%(num)s maintenance task"
-msgid_plural "%(num)s maintenance tasks"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/jobs.py
-msgid "The index is being updated right now: wait for it to finish to empty it."
-msgstr ""
-
-#: storageweb/core/finder/index.py storageweb/core/jobs.py
-#: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/zones.html
-msgid "Search index"
-msgstr ""
-
-#: storageweb/core/jobs.py
-msgid "You are no longer allowed to do this here."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "%(num)s duplicated file"
-msgid_plural "%(num)s duplicated files"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "«%(name)s», the copy that stays, no longer exists: nothing was removed."
-msgstr ""
-
-#: storageweb/core/jobs.py
-#, python-format
-msgid "«%(name)s» changed in the meantime: it was left as it is."
-msgstr ""
-
-#: storageweb/core/jobs.py
-msgid "Something went wrong on the server."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/core/jobs.py storageweb/web/guards.py
-#: storageweb/web/views/mfa/login.py
-msgid "Your account is disabled."
-msgstr ""
-
-#: storageweb/core/jobs.py
-msgid "You no longer have access to this folder."
-msgstr ""
-
-#: storageweb/core/jobs.py storageweb/core/trash/restoring.py
-#, python-format
-msgid "«%(name)s» is no longer in the trash."
-msgstr ""
-
-#: storageweb/core/jobs.py storageweb/core/locations/__init__.py storageweb/core/locations/modes.py
-#: storageweb/core/pathpicker.py storageweb/core/storage.py
-#, python-format
-msgid "The storage location %(name)s does not exist."
-msgstr ""
-
 #: storageweb/core/links.py storageweb/web/js_messages.py
 msgid "View and download"
 msgstr ""
@@ -2365,7 +2152,7 @@ msgstr[1] ""
 msgid "This link is no longer available."
 msgstr ""
 
-#: storageweb/core/links.py storageweb/core/pathpicker.py storageweb/core/storage.py
+#: storageweb/core/links.py storageweb/core/pathpicker.py storageweb/core/storage/listing.py
 #: storageweb/web/views/settings/integrity.py
 msgid "That path is not valid."
 msgstr ""
@@ -2671,7 +2458,7 @@ msgid "StorageWeb data"
 msgstr ""
 
 #: storageweb/core/locations/__init__.py storageweb/core/locations/space.py storageweb/core/overview.py
-#: storageweb/core/storage.py storageweb/web/nav.py
+#: storageweb/core/storage/roots.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/locations/explore.html
 #: storageweb/web/templates/admin/settings/system.html
 msgid "Personal folders"
@@ -2753,7 +2540,7 @@ msgstr ""
 msgid "New version installed"
 msgstr ""
 
-#: storageweb/core/pathpicker.py storageweb/core/storage.py
+#: storageweb/core/pathpicker.py storageweb/core/storage/listing.py
 msgid "That path is hidden for everyone (Hidden for everyone)."
 msgstr ""
 
@@ -2763,6 +2550,12 @@ msgstr ""
 
 #: storageweb/core/pathpicker.py
 msgid "That folder cannot be read."
+msgstr ""
+
+#: storageweb/core/jobs/orphans.py storageweb/core/locations/__init__.py
+#: storageweb/core/locations/modes.py storageweb/core/pathpicker.py storageweb/core/storage/roots.py
+#, python-format
+msgid "The storage location %(name)s does not exist."
 msgstr ""
 
 #: storageweb/core/pathpicker.py
@@ -3345,56 +3138,6 @@ msgstr ""
 msgid "Review the folder"
 msgstr ""
 
-#: storageweb/core/storage.py
-msgid "This folder is a network path outside the allowed server folders."
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid "This folder is outside the allowed server folders."
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid "open to all users"
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid " (read only)"
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid "by user name"
-msgstr ""
-
-#: storageweb/core/storage.py
-#, python-format
-msgid "group %(name)s"
-msgstr ""
-
-#: storageweb/core/storage.py storageweb/web/templates/admin/access/folders.html
-#: storageweb/web/templates/admin/groups/matrix.html
-msgid "read-only folder"
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid "personal folder"
-msgstr ""
-
-#: storageweb/core/storage.py
-msgid "The configured folder does not exist on the server."
-msgstr ""
-
-#: storageweb/core/storage.py
-#, python-format
-msgid ""
-"«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. Copy it "
-"instead (they are left out)."
-msgstr ""
-
-#: storageweb/core/storage.py storageweb/core/trash/restoring.py
-#, python-format
-msgid "«%(name)s» is not allowed here."
-msgstr ""
-
 #: storageweb/core/tokens.py
 msgid "Read (list and download)"
 msgstr ""
@@ -3504,61 +3247,6 @@ msgstr ""
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr ""
 
-#: storageweb/core/accounts/__init__.py
-msgid "An account with that name already exists. Contact the administrator."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-msgid "Your account is not registered in the application. Contact the administrator."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-msgid "A user with that name already exists."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-#, python-format
-msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-#, python-format
-msgid ""
-"The personal folder %(path)s is a network path: it is only accepted inside an allowed server "
-"folder (System → Server folders)."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-#, python-format
-msgid "The personal folder %(path)s is outside the allowed server folders: %(allowed)s."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/web/templates/admin/users.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "You cannot disable your own account."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py
-msgid "The quota must be a whole number of MB (0 = no quota; empty = the default one)."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/web/views/admin/users.py
-msgid "Change your own password in My profile, with the current one."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/web/views/admin/users.py
-#: storageweb/web/views/profile/account.py
-msgid "Only local users have a password that can be changed."
-msgstr ""
-
-#: storageweb/core/accounts/__init__.py storageweb/web/templates/admin/user_form.html
-msgid "You cannot delete your own account."
-msgstr ""
-
 #: storageweb/core/accounts/directory.py
 msgid "StorageWeb account"
 msgstr ""
@@ -3623,6 +3311,64 @@ msgstr ""
 msgid "Could not be read in the directory"
 msgstr ""
 
+#: storageweb/core/accounts/manage.py storageweb/core/groups/manage.py
+#: storageweb/web/views/settings/auth_forms.py
+#, python-format
+msgid "Invalid role: %(role)s"
+msgstr ""
+
+#: storageweb/core/accounts/manage.py storageweb/core/groups/manage.py
+#, python-format
+msgid "Invalid source: %(source)s"
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+msgid "Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+msgid "A user with that name already exists."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+#, python-format
+msgid "The user name «%(name)s» would have the same personal folder as «%(other)s»."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+#, python-format
+msgid ""
+"The personal folder %(path)s is a network path: it is only accepted inside an allowed server "
+"folder (System → Server folders)."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+#, python-format
+msgid "The personal folder %(path)s is outside the allowed server folders: %(allowed)s."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py storageweb/web/templates/admin/users.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "You cannot disable your own account."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+msgid "The quota must be a whole number of MB (0 = no quota; empty = the default one)."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py storageweb/web/views/admin/users.py
+msgid "Change your own password in My profile, with the current one."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py storageweb/web/views/admin/users.py
+#: storageweb/web/views/profile/account.py
+msgid "Only local users have a password that can be changed."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py storageweb/web/templates/admin/user_form.html
+msgid "You cannot delete your own account."
+msgstr ""
+
 #: storageweb/core/accounts/page.py
 msgid "With a provider (SSO)"
 msgstr ""
@@ -3651,87 +3397,100 @@ msgstr ""
 msgid "In order"
 msgstr ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/accounts/password.py storageweb/core/accounts/sso.py
+msgid "An account with that name already exists. Contact the administrator."
+msgstr ""
+
+#: storageweb/core/accounts/password.py storageweb/core/accounts/sso.py
+#: storageweb/core/jobs/registry.py storageweb/web/guards.py storageweb/web/views/mfa/login.py
+msgid "Your account is disabled."
+msgstr ""
+
+#: storageweb/core/accounts/sso.py
+msgid "Your account is not registered in the application. Contact the administrator."
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#, python-format
+msgid "Newest versions: %(done)s of %(total)s"
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+msgid "Asking the vulnerability database…"
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#, python-format
+msgid "Severity of each vulnerability: %(done)s of %(total)s"
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/settings/_advisories_status.html
+msgid "Vulnerabilities"
+msgstr ""
+
+#: storageweb/core/advisories/job.py
+msgid "Checks the installed libraries against the known vulnerabilities."
+msgstr ""
+
+#: storageweb/core/advisories/job.py
+msgid "A check was already running (from Security → Vulnerabilities): this one was skipped."
+msgstr ""
+
+#: storageweb/core/advisories/job.py
+msgid "Libraries checked"
+msgstr ""
+
+#: storageweb/core/advisories/job.py
+msgid "Libraries with vulnerabilities"
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/templates/admin/settings/_advisories.html
+#: storageweb/web/templates/admin/settings/security_status.html
+msgid "Known vulnerabilities"
+msgstr ""
+
+#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+msgid "With a newer version"
+msgstr ""
+
+#: storageweb/core/advisories/vulnerabilities.py
 #, python-format
 msgid "%(num)s library ready to update"
 msgid_plural "%(num)s libraries ready to update"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 msgid "Their newer version has been out for the waiting period: it can be updated."
 msgstr ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 msgid "See the libraries"
 msgstr ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 #, python-format
 msgid "%(num)s library with a newer version waiting"
 msgid_plural "%(num)s libraries with a newer version waiting"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 #, python-format
 msgid "Its newer version is still too recent; the next one will be ready on %(day)s."
 msgstr ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 #, python-format
 msgid "%(num)s known vulnerability in the installed libraries"
 msgid_plural "%(num)s known vulnerabilities in the installed libraries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/advisories/__init__.py
+#: storageweb/core/advisories/vulnerabilities.py
 #, python-format
 msgid "Found in the check of %(date)s. Update those libraries and check again."
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
-#, python-format
-msgid "Newest versions: %(done)s of %(total)s"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
-msgid "Asking the vulnerability database…"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
-#, python-format
-msgid "Severity of each vulnerability: %(done)s of %(total)s"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/settings/_advisories_status.html
-msgid "Vulnerabilities"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py
-msgid "Checks the installed libraries against the known vulnerabilities."
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py
-msgid "A check was already running (from Security → Vulnerabilities): this one was skipped."
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py
-msgid "Libraries checked"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py
-msgid "Libraries with vulnerabilities"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/templates/admin/settings/_advisories.html
-#: storageweb/web/templates/admin/settings/security_status.html
-msgid "Known vulnerabilities"
-msgstr ""
-
-#: storageweb/core/advisories/__init__.py storageweb/web/js_messages.py
-msgid "With a newer version"
 msgstr ""
 
 #: storageweb/core/audit/__init__.py storageweb/web/views/settings/forms.py
@@ -4549,6 +4308,62 @@ msgstr ""
 msgid "There is no storage location named %(name)s."
 msgstr ""
 
+#: storageweb/core/files/transfer.py
+msgid "A whole folder of StorageWeb cannot be moved or copied."
+msgstr ""
+
+#: storageweb/core/files/transfer.py storageweb/core/jobs/dedupe.py storageweb/core/trash/deleting.py
+#, python-format
+msgid "«%(name)s» no longer exists."
+msgstr ""
+
+#: storageweb/core/files/transfer.py
+#, python-format
+msgid "«%(name)s» is already in that folder."
+msgstr ""
+
+#: storageweb/core/files/transfer.py
+#, python-format
+msgid "«%(name)s» cannot be moved or copied into itself."
+msgstr ""
+
+#: storageweb/core/files/transfer.py storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py
+#: storageweb/web/views/jobs.py
+msgid "The destination folder does not exist."
+msgstr ""
+
+#: storageweb/core/files/transfer.py
+#, python-format
+msgid "«%(name)s» already exists in the destination folder."
+msgstr ""
+
+#: storageweb/core/files/transfer.py
+#, python-format
+msgid "Could not move «%(name)s»: %(error)s"
+msgstr ""
+
+#: storageweb/core/files/transfer.py
+#, python-format
+msgid "Could not copy «%(name)s»: %(error)s"
+msgstr ""
+
+#: storageweb/core/files/transfer.py storageweb/core/storage/roots.py storageweb/core/trash/deleting.py
+#: storageweb/core/trash/listing.py storageweb/core/trash/restoring.py
+#, python-format
+msgid "Invalid path: %(path)s"
+msgstr ""
+
+#: storageweb/core/files/upload.py
+#, python-format
+msgid "It is larger than %(size)s."
+msgstr ""
+
+#: storageweb/core/finder/index.py storageweb/core/jobs/index.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/zones.html
+msgid "Search index"
+msgstr ""
+
 #: storageweb/core/finder/index.py
 msgid ""
 "Keeps the search index up to date: lists the folders bit by bit and reads the text of what is new"
@@ -4656,7 +4471,7 @@ msgid "Content"
 msgstr ""
 
 #: storageweb/core/finder/query.py storageweb/web/templates/admin/settings/search.html
-#: storageweb/web/templates/search_duplicates.html storageweb/web/views/finder.py
+#: storageweb/web/templates/search_duplicates.html storageweb/web/views/finder/search.py
 msgid "Duplicates"
 msgstr ""
 
@@ -4745,6 +4560,73 @@ msgstr ""
 #: storageweb/core/finder/query.py
 #, python-format
 msgid "«%(text)s»: a date is written like <7d, >30d, today, 2026-11 or 2026-01..2026-03."
+msgstr ""
+
+#: storageweb/core/groups/access.py
+#, python-format
+msgid "Invalid access level: %(level)s"
+msgstr ""
+
+#: storageweb/core/groups/common.py storageweb/providers/local/method.py
+msgid "Local"
+msgstr ""
+
+#: storageweb/core/groups/common.py storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/pam.html storageweb/web/views/settings/auth_forms.py
+msgid "Administrators"
+msgstr ""
+
+#: storageweb/core/groups/common.py
+msgid "Users with the administrator role. Adding or removing members changes their role."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+msgid "The display name is required."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+#, python-format
+msgid "Groups from %(source)s need the identifier of the external group."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+#, python-format
+msgid "The group «%(name)s» is already linked to that identifier."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+msgid "This group comes with StorageWeb and cannot be changed."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+msgid "A group cannot make its members administrators: give that role to each person."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+msgid "This group comes with StorageWeb and cannot be deleted."
+msgstr ""
+
+#: storageweb/core/groups/manage.py
+#, python-format
+msgid "The group %(name)s is given by the administrator role; change the role instead."
+msgstr ""
+
+#: storageweb/core/groups/manage.py storageweb/settings/store.py
+#, python-format
+msgid "The group %(name)s does not exist."
+msgstr ""
+
+#: storageweb/core/groups/members.py
+msgid "You cannot remove the administrator role from yourself."
+msgstr ""
+
+#: storageweb/core/groups/members.py
+msgid "At least one active administrator must remain."
+msgstr ""
+
+#: storageweb/core/groups/members.py
+#, python-format
+msgid "This membership comes from %(source)s and is changed there."
 msgstr ""
 
 #: storageweb/core/ipban/__init__.py
@@ -4847,6 +4729,76 @@ msgstr ""
 msgid "It undoes a block that is in force: %(network)s."
 msgstr ""
 
+#: storageweb/core/jobs/dedupe.py storageweb/core/jobs/maintenance.py storageweb/core/jobs/registry.py
+#: storageweb/web/js_messages.py
+msgid "Nothing selected."
+msgstr ""
+
+#: storageweb/core/jobs/dedupe.py
+#, python-format
+msgid "%(num)s duplicated file"
+msgid_plural "%(num)s duplicated files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/jobs/dedupe.py
+#, python-format
+msgid "«%(name)s», the copy that stays, no longer exists: nothing was removed."
+msgstr ""
+
+#: storageweb/core/jobs/dedupe.py
+#, python-format
+msgid "«%(name)s» changed in the meantime: it was left as it is."
+msgstr ""
+
+#: storageweb/core/jobs/dedupe.py storageweb/core/jobs/items.py
+msgid "Something went wrong on the server."
+msgstr ""
+
+#: storageweb/core/jobs/index.py
+msgid "The index is being updated right now: wait for it to finish to empty it."
+msgstr ""
+
+#: storageweb/core/jobs/index.py storageweb/core/jobs/items.py storageweb/core/jobs/maintenance.py
+#: storageweb/core/jobs/orphans.py storageweb/core/jobs/registry.py
+msgid "You are no longer allowed to do this here."
+msgstr ""
+
+#: storageweb/core/jobs/items.py storageweb/core/trash/restoring.py
+#, python-format
+msgid "«%(name)s» is no longer in the trash."
+msgstr ""
+
+#: storageweb/core/jobs/maintenance.py
+#, python-format
+msgid "«%(name)s» is already running."
+msgstr ""
+
+#: storageweb/core/jobs/maintenance.py
+#, python-format
+msgid "%(num)s maintenance task"
+msgid_plural "%(num)s maintenance tasks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/jobs/registry.py
+msgid "Unknown action."
+msgstr ""
+
+#: storageweb/core/jobs/registry.py
+#, python-format
+msgid "Too many items at once (at most %(num)s)."
+msgstr ""
+
+#: storageweb/core/jobs/registry.py
+#, python-format
+msgid "You already have %(num)s operations running: wait for one to finish."
+msgstr ""
+
+#: storageweb/core/jobs/registry.py
+msgid "You no longer have access to this folder."
+msgstr ""
+
 #: storageweb/core/locations/__init__.py
 #, python-format
 msgid ""
@@ -4909,7 +4861,7 @@ msgid "Personal folders show only their name and what they take: their content i
 msgstr ""
 
 #: storageweb/core/locations/explorer.py storageweb/web/api/uploads.py storageweb/web/api/v1/common.py
-#: storageweb/web/api/v1/mine.py
+#: storageweb/web/api/v1/links.py
 msgid "Folder not found"
 msgstr ""
 
@@ -5725,6 +5677,56 @@ msgstr ""
 msgid "Old or unused thumbnails deleted"
 msgstr ""
 
+#: storageweb/core/storage/hidden.py
+#, python-format
+msgid ""
+"«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. Copy it "
+"instead (they are left out)."
+msgstr ""
+
+#: storageweb/core/storage/hidden.py storageweb/core/trash/restoring.py
+#, python-format
+msgid "«%(name)s» is not allowed here."
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "This folder is a network path outside the allowed server folders."
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "This folder is outside the allowed server folders."
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "open to all users"
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid " (read only)"
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "by user name"
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+#, python-format
+msgid "group %(name)s"
+msgstr ""
+
+#: storageweb/core/storage/roots.py storageweb/web/templates/admin/access/folders.html
+#: storageweb/web/templates/admin/groups/matrix.html
+msgid "read-only folder"
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "personal folder"
+msgstr ""
+
+#: storageweb/core/storage/roots.py
+msgid "The configured folder does not exist on the server."
+msgstr ""
+
 #: storageweb/core/trash/checking.py storageweb/web/views/settings/maintenance.py
 msgid "Check the trash"
 msgstr ""
@@ -6388,7 +6390,7 @@ msgid "Admin consent"
 msgstr ""
 
 #: storageweb/providers/entraid/register.py storageweb/web/views/settings/entraid.py
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "New client secret created"
 msgstr ""
 
@@ -8884,7 +8886,7 @@ msgstr ""
 msgid "A secret cannot be decrypted with this secrets key (was it changed?)."
 msgstr ""
 
-#: storageweb/web/context.py storageweb/web/views/links.py storageweb/web/views/mfa/common.py
+#: storageweb/web/context.py storageweb/web/views/links/public.py storageweb/web/views/mfa/common.py
 msgid "Too many failed attempts. Wait a few minutes."
 msgstr ""
 
@@ -9037,7 +9039,7 @@ msgstr ""
 msgid "The requested path does not exist."
 msgstr ""
 
-#: storageweb/web/api/v1/mine.py storageweb/web/guards.py storageweb/web/views/files.py
+#: storageweb/web/api/v1/trash.py storageweb/web/guards.py storageweb/web/views/files.py
 #: storageweb/web/views/jobs.py storageweb/web/views/trash.py
 #, python-format
 msgid "You are not allowed to: %(action)s."
@@ -10305,7 +10307,7 @@ msgstr ""
 #: storageweb/web/templates/base.html storageweb/web/templates/recent.html
 #: storageweb/web/templates/search.html storageweb/web/templates/search_duplicates.html
 #: storageweb/web/templates/search_history.html storageweb/web/templates/trash.html
-#: storageweb/web/views/finder.py
+#: storageweb/web/views/finder/search.py
 msgid "Search"
 msgstr ""
 
@@ -11222,7 +11224,7 @@ msgstr ""
 msgid "Critical"
 msgstr ""
 
-#: storageweb/web/api/uploads.py storageweb/web/api/v1/mine.py storageweb/web/views/trash.py
+#: storageweb/web/api/uploads.py storageweb/web/api/v1/trash.py storageweb/web/views/trash.py
 msgid "You are not allowed to upload files here"
 msgstr ""
 
@@ -11265,58 +11267,50 @@ msgstr ""
 msgid "«%(name)s» must be a number."
 msgstr ""
 
-#: storageweb/web/api/v1/admin/security.py storageweb/web/api/v1/files.py storageweb/web/api/v1/mine.py
+#: storageweb/web/api/v1/content.py
+msgid "It is a folder: download it with /api/v1/zip."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "The file changed (or does not exist): read it again."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "It already exists."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "Give the path of the file."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+#, python-format
+msgid "Invalid name: %(name)s"
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "There is a folder with that name."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "The folder does not exist: create it first."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "The file is larger than the maximum allowed."
+msgstr ""
+
+#: storageweb/web/api/v1/content.py
+msgid "There is not enough space."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/audit.py storageweb/web/api/v1/files.py storageweb/web/api/v1/trash.py
 #, python-format
 msgid "«sort» must be one of: %(keys)s."
 msgstr ""
 
 #: storageweb/web/api/v1/files.py storageweb/web/views/files.py
 msgid "The service is not allowed to read this folder."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "«q» is required."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py storageweb/web/views/finder.py
-msgid "«duplicados:» is only on the Search page of the web."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "It is a folder: download it with /api/v1/zip."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "The file changed (or does not exist): read it again."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "It already exists."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "Give the path of the file."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-#, python-format
-msgid "Invalid name: %(name)s"
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "There is a folder with that name."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "The folder does not exist: create it first."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "The file is larger than the maximum allowed."
-msgstr ""
-
-#: storageweb/web/api/v1/files.py
-msgid "There is not enough space."
 msgstr ""
 
 #: storageweb/web/api/v1/files.py
@@ -11367,40 +11361,57 @@ msgstr ""
 msgid "Could not delete: %(error)s"
 msgstr ""
 
-#: storageweb/web/api/v1/files.py
+#: storageweb/web/api/v1/links.py storageweb/web/views/links/manage.py
+msgid "Write whole numbers for the days and the downloads."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/links.py
+msgid "It was already removed."
+msgstr ""
+
+#: storageweb/web/api/v1/search.py
+msgid "«q» is required."
+msgstr ""
+
+#: storageweb/web/api/v1/search.py storageweb/web/views/finder/search.py
+msgid "«duplicados:» is only on the Search page of the web."
+msgstr ""
+
+#: storageweb/web/api/v1/transfers.py
 msgid "«action» must be «move» or «copy»."
 msgstr ""
 
-#: storageweb/web/api/v1/files.py
+#: storageweb/web/api/v1/transfers.py storageweb/web/api/v1/zip.py
 msgid "«items» must be a non-empty list."
 msgstr ""
 
-#: storageweb/web/api/v1/files.py
-#, python-format
-msgid "«%(path)s» does not exist."
-msgstr ""
-
-#: storageweb/web/api/v1/mine.py
+#: storageweb/web/api/v1/trash.py
 msgid "That folder has nothing in the trash."
 msgstr ""
 
-#: storageweb/web/api/v1/mine.py
+#: storageweb/web/api/v1/trash.py
 msgid "«mode» must be «keep» or «replace»."
 msgstr ""
 
-#: storageweb/web/api/v1/mine.py
+#: storageweb/web/api/v1/trash.py
 #, python-format
 msgid ""
 "There is already something called «%(name)s» there: send «mode» «keep» (restore it with another "
 "name) or «replace»."
 msgstr ""
 
-#: storageweb/web/api/v1/mine.py storageweb/web/views/links.py
-msgid "Write whole numbers for the days and the downloads."
+#: storageweb/web/api/v1/zip.py
+#, python-format
+msgid "«%(path)s» does not exist."
 msgstr ""
 
-#: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/mine.py
-msgid "It was already removed."
+#: storageweb/web/api/v1/admin/audit.py
+#, python-format
+msgid "«level» must be one of: %(names)s."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/audit.py storageweb/web/views/admin/audit.py
+msgid "Set the audit retention first."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/common.py
@@ -11443,6 +11454,18 @@ msgstr ""
 msgid "Shared folder not found: %(name)s"
 msgstr ""
 
+#: storageweb/web/api/v1/admin/ip_rules.py
+msgid "«kind» must be «ban» or «allow»."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/ip_rules.py
+msgid "«minutes» must be a whole number (0 = until removed)."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/maintenance.py
+msgid "«tasks» must be a list of task names."
+msgstr ""
+
 #: storageweb/web/api/v1/admin/roles.py
 msgid "Role not found"
 msgstr ""
@@ -11456,25 +11479,17 @@ msgstr ""
 msgid "This role comes with StorageWeb and cannot be changed."
 msgstr ""
 
-#: storageweb/web/api/v1/admin/security.py
+#: storageweb/web/api/v1/admin/sessions.py
 msgid "That is the session you are using."
 msgstr ""
 
-#: storageweb/web/api/v1/admin/security.py
-msgid "«kind» must be «ban» or «allow»."
+#: storageweb/web/api/v1/admin/settings.py
+msgid "Shared folders go through /api/v1/admin/shares; storage locations, in the web."
 msgstr ""
 
-#: storageweb/web/api/v1/admin/security.py
-msgid "«minutes» must be a whole number (0 = until removed)."
-msgstr ""
-
-#: storageweb/web/api/v1/admin/security.py
+#: storageweb/web/api/v1/admin/settings.py
 #, python-format
-msgid "«level» must be one of: %(names)s."
-msgstr ""
-
-#: storageweb/web/api/v1/admin/security.py storageweb/web/views/admin/audit.py
-msgid "Set the audit retention first."
+msgid "«%(field)s» can only be changed from the web, signed in, not with a token."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
@@ -11484,19 +11499,6 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/shares.py
 msgid "There is already a shared folder with that name."
-msgstr ""
-
-#: storageweb/web/api/v1/admin/system.py
-msgid "«tasks» must be a list of task names."
-msgstr ""
-
-#: storageweb/web/api/v1/admin/system.py
-msgid "Shared folders go through /api/v1/admin/shares; storage locations, in the web."
-msgstr ""
-
-#: storageweb/web/api/v1/admin/system.py
-#, python-format
-msgid "«%(field)s» can only be changed from the web, signed in, not with a token."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/users.py
@@ -11536,11 +11538,11 @@ msgid "Any date"
 msgstr ""
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/_profile_activity.html
-#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/finder.py
+#: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/finder/search.py
 msgid "Last 7 days"
 msgstr ""
 
-#: storageweb/web/templates/_date_filter.html storageweb/web/views/finder.py
+#: storageweb/web/templates/_date_filter.html storageweb/web/views/finder/search.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -11765,7 +11767,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/_file_rows.html storageweb/web/templates/_ui.html
-#: storageweb/web/views/finder.py
+#: storageweb/web/views/finder/search.py
 msgid ""
 "Blocked by Integrity: it changed outside StorageWeb or no longer matches. An administrator has to"
 " release it."
@@ -11934,7 +11936,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
-#: storageweb/web/views/links.py
+#: storageweb/web/views/links/manage.py
 #, python-format
 msgid "%(time)s ago"
 msgstr ""
@@ -12025,7 +12027,7 @@ msgstr ""
 msgid "Change the link"
 msgstr ""
 
-#: storageweb/web/templates/_links_macros.html storageweb/web/views/links.py
+#: storageweb/web/templates/_links_macros.html storageweb/web/views/links/manage.py
 #, python-format
 msgid "Expires %(when)s"
 msgstr ""
@@ -12425,7 +12427,7 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html storageweb/web/templates/home.html
 #: storageweb/web/templates/link_activity.html storageweb/web/templates/search_history.html
-#: storageweb/web/views/finder.py
+#: storageweb/web/views/finder/search.py
 msgid "History"
 msgstr ""
 
@@ -15635,7 +15637,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/_layout.html storageweb/web/views/access.py
-#: storageweb/web/views/groups.py storageweb/web/views/locations.py
+#: storageweb/web/views/locations.py storageweb/web/views/matrix.py
 #, python-format
 msgid "The changes were not saved: %(error)s"
 msgstr ""
@@ -17069,8 +17071,8 @@ msgstr ""
 #: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/_advisories_status.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html storageweb/web/views/links.py
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/views/links/manage.py storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
@@ -21133,7 +21135,7 @@ msgid "To send a test notification, save the sender address: the mailbox the app
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Register the application in Entra ID"
 msgstr ""
 
@@ -27305,11 +27307,29 @@ msgstr ""
 msgid "The network drive is read-only."
 msgstr ""
 
+#: storageweb/web/views/editor.py
+msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
+msgstr ""
+
+#: storageweb/web/views/admin/users.py storageweb/web/views/editor.py storageweb/web/views/groups.py
+#: storageweb/web/views/roles.py
+msgid "Changes saved."
+msgstr ""
+
+#: storageweb/web/views/editor.py
+#, python-format
+msgid "It is too large to save from here (more than %(num)s MB)."
+msgstr ""
+
+#: storageweb/web/views/editor.py storageweb/web/views/links/public.py
+msgid "write error"
+msgstr ""
+
 #: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr ""
 
-#: storageweb/web/views/files.py storageweb/web/views/links.py
+#: storageweb/web/views/files.py storageweb/web/views/links/public.py
 #, python-format
 msgid "%(num)d file uploaded."
 msgid_plural "%(num)d files uploaded."
@@ -27354,86 +27374,6 @@ msgid_plural "%(num)d items copied."
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/views/finder.py
-msgid "Less than 100 KB"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "100 KB to 1 MB"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "More than 1 MB"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "More than 100 MB"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "More than 1 GB"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "Last year"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "More than a year ago"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "Write what you are looking for."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "Pinned: it stays on top."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "Unpinned."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "History cleared. The pinned searches stay."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "It is in the trash: restore it to open it or see what is inside."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "A folder: open it to see what is inside."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "You can see it is here, but not open it."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "The text of the files in this place is not searched."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "This kind of file has no text to search."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "No text could be read from it (too big, empty or damaged)."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "What you are looking for is in its name, not inside."
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "For programs: every copy with all its data"
-msgstr ""
-
-#: storageweb/web/views/finder.py
-msgid "Any size"
-msgstr ""
-
 #: storageweb/web/views/groups.py
 #, python-format
 msgid "These users do not exist: %(names)s"
@@ -27477,11 +27417,6 @@ msgstr ""
 msgid "The quota must be a whole number of MB (0 = no quota; empty = none)."
 msgstr ""
 
-#: storageweb/web/views/admin/users.py storageweb/web/views/groups.py storageweb/web/views/roles.py
-#: storageweb/web/views/viewer.py
-msgid "Changes saved."
-msgstr ""
-
 #: storageweb/web/views/groups.py
 #, python-format
 msgid "Group «%(name)s» enabled."
@@ -27522,15 +27457,6 @@ msgstr ""
 msgid "Select at least one group."
 msgstr ""
 
-#: storageweb/web/views/groups.py
-#, python-format
-msgid "Access saved: %(count)s changes."
-msgstr ""
-
-#: storageweb/web/views/groups.py
-msgid "There were no changes."
-msgstr ""
-
 #: storageweb/web/views/home.py
 msgid "The list of pieces is not valid."
 msgstr ""
@@ -27541,60 +27467,6 @@ msgstr ""
 
 #: storageweb/web/views/jobs.py
 msgid "There is no copy that you can remove."
-msgstr ""
-
-#: storageweb/web/views/links.py
-msgid "Link removed: it no longer works."
-msgstr ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "in %(time)s"
-msgstr ""
-
-#: storageweb/web/views/links.py
-msgid "expired"
-msgstr ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "Expires %(left)s"
-msgstr ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "expires today, %(time)s"
-msgstr ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "expires tomorrow, %(time)s"
-msgstr ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "%(num)s day left of %(total)s"
-msgid_plural "%(num)s days left of %(total)s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/views/links.py
-#, python-format
-msgid "%(num)s hour left of %(total)s"
-msgid_plural "%(num)s hours left of %(total)s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/views/links.py
-msgid "Link changed."
-msgstr ""
-
-#: storageweb/web/views/links.py
-msgid "Wrong password."
-msgstr ""
-
-#: storageweb/web/views/links.py storageweb/web/views/viewer.py
-msgid "write error"
 msgstr ""
 
 #: storageweb/web/views/locations.py
@@ -27708,6 +27580,15 @@ msgstr ""
 msgid "saved"
 msgstr ""
 
+#: storageweb/web/views/matrix.py
+#, python-format
+msgid "Access saved: %(count)s changes."
+msgstr ""
+
+#: storageweb/web/views/matrix.py
+msgid "There were no changes."
+msgstr ""
+
 #: storageweb/web/views/recent.py
 msgid "Recent cleared."
 msgstr ""
@@ -27776,15 +27657,6 @@ msgstr ""
 #: storageweb/web/views/viewer.py
 #, python-format
 msgid "Large file: you see a part of it, from %(start)s to %(end)s of %(size)s."
-msgstr ""
-
-#: storageweb/web/views/viewer.py
-msgid "This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."
-msgstr ""
-
-#: storageweb/web/views/viewer.py
-#, python-format
-msgid "It is too large to save from here (more than %(num)s MB)."
 msgstr ""
 
 #: storageweb/web/views/admin/audit.py
@@ -27948,6 +27820,136 @@ msgstr[1] ""
 #: storageweb/web/views/admin/users.py
 #, python-format
 msgid "User «%(name)s» deleted (their files have not been removed)."
+msgstr ""
+
+#: storageweb/web/views/finder/duplicates.py
+msgid "For programs: every copy with all its data"
+msgstr ""
+
+#: storageweb/web/views/finder/duplicates.py
+msgid "Any size"
+msgstr ""
+
+#: storageweb/web/views/finder/history.py
+msgid "Pinned: it stays on top."
+msgstr ""
+
+#: storageweb/web/views/finder/history.py
+msgid "Unpinned."
+msgstr ""
+
+#: storageweb/web/views/finder/history.py
+msgid "History cleared. The pinned searches stay."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "Less than 100 KB"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "100 KB to 1 MB"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "More than 1 MB"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "More than 100 MB"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "More than 1 GB"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "Last year"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "More than a year ago"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "Write what you are looking for."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "It is in the trash: restore it to open it or see what is inside."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "A folder: open it to see what is inside."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "You can see it is here, but not open it."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "The text of the files in this place is not searched."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "This kind of file has no text to search."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "No text could be read from it (too big, empty or damaged)."
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "What you are looking for is in its name, not inside."
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+msgid "Link removed: it no longer works."
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "in %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+msgid "expired"
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "Expires %(left)s"
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "expires today, %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "expires tomorrow, %(time)s"
+msgstr ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "%(num)s day left of %(total)s"
+msgid_plural "%(num)s days left of %(total)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/links/manage.py
+#, python-format
+msgid "%(num)s hour left of %(total)s"
+msgid_plural "%(num)s hours left of %(total)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/views/links/manage.py
+msgid "Link changed."
+msgstr ""
+
+#: storageweb/web/views/links/public.py
+msgid "Wrong password."
 msgstr ""
 
 #: storageweb/web/views/mfa/login.py
@@ -28141,7 +28143,8 @@ msgstr ""
 msgid "The test notification could not be sent everywhere."
 msgstr ""
 
-#: storageweb/web/views/profile/notifications.py storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/profile/notifications.py
+#: storageweb/web/views/settings/notifications_telegram.py
 #, python-format
 msgid "Telegram did not answer: %(error)s"
 msgstr ""
@@ -28247,6 +28250,19 @@ msgstr ""
 msgid "Clean the audit log now"
 msgstr ""
 
+#: storageweb/web/views/settings/audit.py
+msgid "Set a syslog address or a file first."
+msgstr ""
+
+#: storageweb/web/views/settings/audit.py
+#, python-format
+msgid "The test event could not be sent: %(error)s"
+msgstr ""
+
+#: storageweb/web/views/settings/audit.py
+msgid "Test event sent. Look for «audit_forward_test» in the SIEM or in the file."
+msgstr ""
+
 #: storageweb/web/views/settings/auth_forms.py storageweb/web/views/settings/entraid.py
 #: storageweb/web/views/settings/entraid_saml.py storageweb/web/views/settings/ldap.py
 #: storageweb/web/views/settings/saml.py
@@ -28286,19 +28302,6 @@ msgstr ""
 #: storageweb/web/views/settings/backups.py
 #, python-format
 msgid "Also sent to %(where)s."
-msgstr ""
-
-#: storageweb/web/views/settings/backups.py
-msgid "Set a syslog address or a file first."
-msgstr ""
-
-#: storageweb/web/views/settings/backups.py
-#, python-format
-msgid "The test event could not be sent: %(error)s"
-msgstr ""
-
-#: storageweb/web/views/settings/backups.py
-msgid "Test event sent. Look for «audit_forward_test» in the SIEM or in the file."
 msgstr ""
 
 #: storageweb/web/views/settings/backups.py
@@ -28484,12 +28487,12 @@ msgstr ""
 msgid "Connection with Entra ID checked: there are problems, see the details."
 msgstr ""
 
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
 msgid "Renew the client secret"
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Repair the application in Entra ID"
 msgstr ""
 
@@ -28497,7 +28500,7 @@ msgstr ""
 msgid "Allow reading group names"
 msgstr ""
 
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
 msgid ""
 "Sign in with an account that can register applications and grant admin consent (Application "
 "Administrator or Global Administrator), and accept."
@@ -28511,7 +28514,7 @@ msgstr ""
 msgid "There is no Client ID configured."
 msgstr ""
 
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid "The secret could not be renewed: %(error)s"
 msgstr ""
@@ -28521,7 +28524,7 @@ msgid "New client secret created and saved. The previous one keeps working until
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid "The application could not be repaired: %(error)s"
 msgstr ""
@@ -28550,7 +28553,7 @@ msgid "The application can now read group names (it may take a minute)."
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid "The application could not be registered: %(error)s"
 msgstr ""
@@ -29347,102 +29350,102 @@ msgid "Test notification sent to %(to)s."
 msgstr ""
 
 #: storageweb/web/views/settings/notifications.py
-msgid "Save the token of the bot first."
+#, python-format
+msgid "%(app)s notifications"
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
-msgid ""
-"No one has written to the bot yet: send it a message (or add it to the group and write there) and"
-" look again."
-msgstr ""
-
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Sign in with the account that sends"
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid ""
 "Sign in with the account (or shared mailbox with a password) the notifications will be sent as, "
 "and accept."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
-#, python-format
-msgid "%(app)s notifications"
-msgstr ""
-
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Write the Application (client) ID first, or register the application."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid ""
 "The account was disconnected: StorageWeb no longer keeps its token. Email by Microsoft 365 with "
 "the account stops until someone signs in again."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid ""
 "It signs in with the public client of Microsoft again. The application is still in Entra ID: "
 "delete it there if you no longer need it."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "The application was unlinked: StorageWeb no longer uses it to send email."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Email was on with it: it is off now."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "It is still in Entra ID: delete it there if you no longer need it."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid ""
 "New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete"
 " it in Entra ID when you no longer need it."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid "Application repaired: %(list)s."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "The application was already right: nothing to repair."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid ""
 "Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "
 "(«Sign in with the account»), turn the channel on and send a test."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid ""
 "Application «%(name)s» registered in Entra ID and saved. Write the mailbox it sends as in «Sender"
 " address», turn the channel on and send a test (a new secret can take a minute to work)."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid ""
 "Signed in as %(account)s: the notifications are sent as this account. Turn the channel on and "
 "send a test."
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 #, python-format
 msgid "Signed in as %(account)s"
 msgstr ""
 
-#: storageweb/web/views/settings/notifications.py
+#: storageweb/web/views/settings/notifications_m365.py
 msgid "Its token, saved encrypted"
+msgstr ""
+
+#: storageweb/web/views/settings/notifications_telegram.py
+msgid "Save the token of the bot first."
+msgstr ""
+
+#: storageweb/web/views/settings/notifications_telegram.py
+msgid ""
+"No one has written to the bot yet: send it a message (or add it to the group and write there) and"
+" look again."
 msgstr ""
 
 #: storageweb/web/views/settings/oidc.py

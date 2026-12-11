@@ -1,0 +1,125 @@
+"""La comprobación en marcha. Tarda (decenas de peticiones a internet), así que va en un hilo y no ata una petición ni
+depende de que la página siga abierta. Una a la vez para todo el proceso (Waitress es un proceso): el botón y la
+tarea periódica comparten este estado, y la barra de progreso lo lee. Si el servicio se reinicia a medias, se pierde
+la comprobación, no el último resultado (que está en la base de datos).
+"""
+from __future__ import annotations
+
+import threading
+
+from ... import changes
+from ...clock import now_iso
+from ...db import connect
+from ...i18n import N_, _, _l
+from .. import audit, maintenance
+from .common import STATE_KEY, _log
+from .rows import default_rows
+from .vulnerabilities import check
+
+
+_JOB_LOCK = threading.Lock()
+
+
+_JOB: dict = {"running": False}
+
+
+# Peso de cada fase en la barra: las versiones son casi todo; luego la consulta a OSV y el detalle de cada aviso
+# Lo que se está haciendo, para la ventana de la tarea de mantenimiento (los mismos textos que admin/advisories.js)
+_PHASES = {"versions": N_("Newest versions: %(done)s of %(total)s"),
+           "vulnerabilities": N_("Asking the vulnerability database…"),
+           "details": N_("Severity of each vulnerability: %(done)s of %(total)s")}
+
+
+_WEIGHTS = {"versions": (0, 70), "vulnerabilities": (70, 10), "details": (80, 20)}
+
+
+SUMMARY_NAMES = 20          # los nombres que lleva el resumen de una comprobación (con vulnerabilidades, con versión nueva)
+
+
+def job_status() -> dict:
+    """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started``, ``by`` y, al acabar, ``finished`` y
+    ``summary`` (las cifras, ``checked`` y los nombres de las que tienen vulnerabilidades o versión nueva)."""
+    with _JOB_LOCK:
+        job = dict(_JOB)
+    base, span = _WEIGHTS.get(job.get("phase", ""), (0, 0))
+    total = job.get("total") or 0
+    job["percent"] = 100 if job.get("finished") and not job["running"] else int(
+        base + (span * job.get("done", 0) / total if total else 0))
+    return job
+
+
+def try_start(by: str, total: int = 0) -> bool:
+    """Reserva la comprobación para ``by``; ``False`` si ya hay una en marcha (no empieza otra)."""
+    with _JOB_LOCK:
+        if _JOB.get("running"):
+            return False
+        _JOB.clear()
+        _JOB.update(running=True, phase="versions", done=0, total=total, by=by,
+                    started=now_iso())
+        return True
+
+
+def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None,
+            min_days: int = 0, history_days: int = 0) -> dict:
+    """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
+    pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
+    (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_days``: lo que se guarda del
+    historial (pestaña Estado, ``advisory_history``; 0 = nada)."""
+    def progress(phase: str, done: int, total: int) -> None:
+        with _JOB_LOCK:
+            _JOB.update(phase=phase, done=done, total=total)
+        if run is not None:
+            run.total, run.done = total, done
+            run.current = _(_PHASES[phase], done=done, total=total) if phase in _PHASES else phase
+
+    summary: dict = {}
+    try:
+        result = check(rows, progress=progress, min_days=min_days)
+        summary = {k: result.get(k, 0) for k in ("vuln_total", "vuln_packages", "behind", "unknown", "vulns_ok",
+                                                 "vulns_error", "checked")}
+        # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
+        summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES]
+        summary["newer"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]
+        conn = connect(database)
+        try:
+            maintenance.put_state(conn, STATE_KEY, result)
+            from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
+            advisory_history.record(conn, result, history_days)
+            changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
+            audit.log(conn, "dependencies_checked", username=username, ip=ip,
+                      detail=f"packages={result['checked']} vulnerable={result['vuln_packages']} "
+                             f"advisories={result['vuln_total']} behind={result['behind']}"
+                             + ("" if result["vulns_ok"] else f" error={result['vulns_error']}"))
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001
+        _log.exception("The dependency check failed")
+        summary = {"vulns_ok": False, "vulns_error": "failed"}
+    finally:
+        with _JOB_LOCK:
+            _JOB.update(running=False, finished=now_iso(),
+                        summary=summary)
+    return summary
+
+
+@maintenance.task("dependency_check", minutes=1440, order=60, icon="shield", group="monitoring", details="vulnerabilities",
+                  label=_l("Vulnerabilities"),
+                  hint=_l("Checks the installed libraries against the known vulnerabilities."))
+def _periodic_check(conn, cfg: dict, run) -> None:
+    """La comprobación automática (cada día de serie; se cambia en Mantenimiento → Programación): la misma que el
+    botón, como ``system`` (o
+    quien la ejecuta a mano). Si ya hay una en marcha (alguien pulsó el botón), esta vez no se hace."""
+    rows = default_rows()
+    if not try_start(run.by, len(rows)):
+        run.note(N_("A check was already running (from Security → Vulnerabilities): this one was skipped."))
+        return
+    summary = run_job(rows, cfg["database"], run.by, ip=run.ip, run=run,
+                      min_days=int((cfg.get("advisories") or {}).get("min_days") or 0),
+                      history_days=int((cfg.get("advisories") or {}).get("history_days") or 0))
+    if not summary.get("vulns_ok"):
+        run.error = str(summary.get("vulns_error") or "failed")[:200]
+        return
+    run.figure("packages", len(rows), N_("Libraries checked"))
+    run.figure("vulnerable", summary["vuln_packages"], N_("Libraries with vulnerabilities"))
+    run.figure("advisories", summary["vuln_total"], N_("Known vulnerabilities"), "bad")
+    run.figure("behind", summary["behind"], N_("With a newer version"), "warn")

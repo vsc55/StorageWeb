@@ -1,5 +1,5 @@
 """Cada tabla tiene una sola puerta en core, y nada más de la aplicación (core, web, cli…) importa su repositorio:
-``core/people.py`` para las cuentas (``db/repositories/users``), ``core/groups.py`` para los grupos (también los
+``core/people.py`` para las cuentas (``db/repositories/users``), ``core/groups/`` para los grupos (también los
 directorios de los proveedores), ``core/tokens.py`` para los tokens… (``DOORS``; una puerta que termina en ``/`` es un
 paquete entero). Dentro de ``db/`` sí (los repositorios que guardan quién hizo algo buscan su cuenta al escribir:
 ``users.id_of``/``account_of``), y en la capa de ajustes (``settings/``): está por debajo de core y guarda lo suyo
@@ -14,7 +14,7 @@ import pytest
 ROOT = pathlib.Path(storageweb.__file__).parent
 DOORS = {                                     # repositorio -> la única puerta a él (un archivo o un paquete, «/»)
     "users": "core/people.py",
-    "groups": "core/groups.py",
+    "groups": "core/groups/",
     "api_tokens": "core/tokens.py",
     "mfa": "core/mfa/",
     "ip_rules": "core/ipban/",
@@ -26,7 +26,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "audit": "core/audit/",
     "settings": "core/state.py",                  # el estado interno (clave → JSON), no los ajustes
     "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes
-    "catalog": "core/groups.py",                  # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las
+    "catalog": "core/groups/",                    # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las
                                                   # cuotas de grupo
     "roles": "core/roles.py",
     "favorites": "core/favorites.py",

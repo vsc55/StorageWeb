@@ -1,24 +1,18 @@
-"""Raíces de almacenamiento (home + carpetas compartidas) y operaciones de directorio.
-
-Cada raíz lleva su ``backend`` (disco local, S3 o SMB: ver ``core/backends``); el resto del código
-trabaja con rutas relativas a la raíz y no sabe dónde están los archivos.
+"""Qué carpetas de StorageWeb tiene cada persona (la personal y las compartidas en las que entra), quién entra en
+una compartida y por qué (``explain_access``), la ruta de la carpeta personal y cómo se construye cada raíz
+(``make_root``: su backend, su modo, su cuota).
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from pathlib import Path, PurePosixPath
-from typing import Callable
+from pathlib import Path
 
-from .. import patterns
-from . import people
-from ..i18n import _, format_datetime, format_size
-from ..settings import server_paths
-from . import backends
-from .locations import modes as location_modes
-from .groups import ADMINS_GROUP
-from .permissions import ADMIN
-from .security import TRASH_DIR, PathError, internal_name, safe_username_for_path
-from ..settings.errors import UserError
+from ...i18n import _
+from ...settings import server_paths
+from .. import backends, people
+from ..groups import ADMINS_GROUP
+from ..locations import modes as location_modes
+from ..permissions import ADMIN
+from ..security import TRASH_DIR, PathError, safe_username_for_path
 
 
 HOME = "home"       # el nombre de la raíz de la carpeta personal: la de cada uno
@@ -26,25 +20,6 @@ HOME = "home"       # el nombre de la raíz de la carpeta personal: la de cada u
 
 class RootNotFound(Exception):
     pass
-
-
-class EntryError(UserError):
-    """Una ruta que no vale para señalarla (un favorito, un enlace para compartir)."""
-
-
-def existing_entry(cfg: dict, root: dict, rel: str):
-    """``(ruta limpia, Entry o None si no hay nada)`` en ``root``, para crear algo que la señale. :class:`EntryError`
-    si la ruta no es válida, está oculta para todos (``storage.hidden``) o el almacenamiento falla."""
-    try:
-        rel = backends.clean_rel(rel)
-    except PathError as exc:
-        raise EntryError(_("That path is not valid.")) from exc
-    if is_hidden(cfg, rel):
-        raise EntryError(_("That path is hidden for everyone (Hidden for everyone)."))
-    try:
-        return rel, root["backend"].stat(rel)
-    except backends.BackendError as exc:
-        raise EntryError(exc.message) from exc
 
 
 def home_owner(user, *roots: str) -> int | None:
@@ -273,200 +248,3 @@ def find_root(user, cfg: dict, name: str) -> dict:
                 raise RootNotFound(exc.message) from exc
         return root
     raise RootNotFound("")
-
-
-SORT_KEYS = ("name", "size", "mtime")
-
-
-def is_internal(rel: str) -> bool:
-    """Si algún trozo de la ruta es de StorageWeb (la papelera, una subida a medias): ``security.internal_name``."""
-    return any(internal_name(part) for part in rel.split("/") if part)
-
-
-def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
-    """¿Está oculta para todos (``storage.hidden``) o es de StorageWeb (la papelera)? Sin saber si es carpeta, se
-    trata como tal (lo más estricto)."""
-    return bool(rel) and (is_internal(rel) or patterns.of(cfg)(rel, is_dir))
-
-
-# Cuántas cosas se miran como mucho al buscar algo oculto dentro de una carpeta que se mueve o se renombra: más allá
-# no se puede asegurar que no haya nada, y no se hace (solo con patrones que dependen de la ruta)
-HIDDEN_SCAN_LIMIT = 20000
-
-
-def hidden_follows_path(cfg: dict) -> bool:
-    """Si algún patrón de ``storage.hidden`` depende de dónde está algo (``/dir/clave.txt``, ``a/b``,
-    ``patterns.follows_path``): lo que oculta deja de estar oculto si se mueve o se renombra la carpeta que lo
-    contiene. Los de un nombre (``*.tmp``, ``Thumbs.db``, ``.git/``) ocultan en cualquier sitio."""
-    # «/privado» (un solo nivel desde la raíz) nunca está dentro de una carpeta que se mueve: no obliga a mirar
-    return any(patterns.follows_path(p) and "/" in p.strip("/") for p in cfg["storage"].get("hidden") or ())
-
-
-def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> str | None:
-    """Lo primero oculto para todos que hay dentro de la carpeta ``rel`` de ``backend`` y que dejaría de estarlo al
-    moverla o renombrarla (solo con patrones que dependen de la ruta, :func:`hidden_follows_path`), o ``None``.
-    ``logical``: la ruta de la carpeta dentro de su carpeta de StorageWeb si ``rel`` es otra (en la papelera). Si
-    tiene más de :data:`HIDDEN_SCAN_LIMIT` cosas, la propia carpeta (no se puede asegurar)."""
-    if not hidden_follows_path(cfg):
-        return None
-    entry = backend.stat(rel)
-    if entry is None or not entry.is_dir:
-        return None
-    logical = rel if logical is None else logical
-    hidden = patterns.of(cfg)
-    # Lo oculto por su nombre lo sigue estando en cualquier sitio: eso no cuenta (ni lo de dentro de una carpeta así)
-    by_name = patterns.matcher([p for p in cfg["storage"].get("hidden") or () if not patterns.follows_path(p)])
-    pending, seen = [""], 0
-    while pending:
-        sub = pending.pop()
-        for child in backend.listdir(backends.join_rel(rel, sub) if sub else rel):
-            seen += 1
-            if seen > HIDDEN_SCAN_LIMIT:
-                return logical
-            child_sub = backends.join_rel(sub, child.name) if sub else child.name
-            if internal_name(child.name):
-                continue
-            if by_name(child.name, child.is_dir):
-                continue
-            if hidden(backends.join_rel(logical, child_sub), child.is_dir):
-                return backends.join_rel(logical, child_sub)
-            if child.is_dir:
-                pending.append(child_sub)
-    return None
-
-
-def check_nothing_hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> None:
-    """Para mover o renombrar una carpeta: ``ValueError`` si dentro hay algo oculto para todos que dejaría de estarlo
-    (:func:`hidden_inside`; copiarla sí se puede: se copia sin eso)."""
-    if hidden_inside(cfg, backend, rel, logical) is not None:
-        raise ValueError(_("«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. "
-                           "Copy it instead (they are left out).", name=backends.name_of(logical or rel)))
-
-
-def check_visible_name(cfg: dict, rel: str) -> None:
-    """Para crear o renombrar: un nombre oculto para todos no se puede usar. Lanza ValueError."""
-    if is_hidden(cfg, rel):
-        raise ValueError(_("«%(name)s» is not allowed here.", name=backends.name_of(rel)))
-
-
-def mtime_text(ts: float) -> str:
-    """La fecha de modificación de un archivo como la enseña el explorador (y *Recientes*, el visor, Buscar…): el
-    instante en UTC, que :func:`~storageweb.i18n.format_datetime` pasa a la zona horaria de StorageWeb (sin zona, se
-    tomaba la hora local como UTC y, en Madrid, salía una hora más tarde)."""
-    return format_datetime(datetime.fromtimestamp(ts, timezone.utc)) if ts else ""
-
-
-def ext_of(name: str, is_dir: bool = False) -> str:
-    """El tipo para la columna Tipo (el explorador, la papelera): la extensión en mayúsculas («PDF»); ``""`` en una
-    carpeta (la plantilla dice «Carpeta»), sin extensión o con una muy larga (más de 8)."""
-    if is_dir:
-        return ""
-    ext = PurePosixPath(name).suffix.lstrip(".").upper()
-    return ext if len(ext) <= 8 else ""
-
-
-def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
-                   descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
-                   ids: bool = False) -> list[dict]:
-    """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
-    no se muestra a nadie (``patterns.of(cfg)``). Cada una lleva también lo que su almacenamiento dio gratis
-    (``etag``, ``file_id``, ``hash``, ``hash_kind``; ``ids``: el id aunque cueste algo más, el índice de Buscar)."""
-    base_rel = backends.clean_rel(rel)
-    entries = []
-    backend = root["backend"]
-    for entry in (backend.listdir_ids(base_rel) if ids else backend.listdir(base_rel)):
-        if internal_name(entry.name):        # subidas a medias y la papelera
-            continue
-        if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
-            continue
-        if not show_hidden and entry.name.startswith("."):
-            continue
-        if hidden and hidden(f"{base_rel}/{entry.name}".lstrip("/"), entry.is_dir):
-            continue
-        entries.append({
-            "name": entry.name,
-            "is_dir": entry.is_dir,
-            "ext": ext_of(entry.name, entry.is_dir),
-            "bytes": 0 if entry.is_dir else entry.size,
-            "ts": entry.mtime,
-            "size": "" if entry.is_dir else format_size(entry.size),
-            "mtime": mtime_text(entry.mtime),
-            "rel": f"{base_rel}/{entry.name}".lstrip("/"),
-            "etag": entry.etag, "file_id": entry.file_id, "hash": entry.hash, "hash_kind": entry.hash_kind,
-        })
-    if sort not in SORT_KEYS:
-        sort = "name"
-    keys = {"name": lambda e: e["name"].lower(), "size": lambda e: e["bytes"], "mtime": lambda e: e["ts"]}
-    entries.sort(key=lambda e: (e["name"].lower(),))  # desempate estable por nombre
-    entries.sort(key=keys[sort], reverse=descending)
-    entries.sort(key=lambda e: not e["is_dir"])        # carpetas primero (sort estable)
-    return entries
-
-
-TREE_MAX_LEVELS = 8
-
-
-def folder_tree(root: dict, rel: str, show_hidden: bool, hidden: Callable[[str, bool], bool] | None = None,
-                current: list[dict] | None = None) -> list[dict]:
-    """El árbol de carpetas del panel lateral, como el Explorador: en cada nivel del camino hasta ``rel``, todas
-    sus carpetas (las hermanas también), con las del camino desplegadas. Filas en orden de pintado:
-    ``{name, rel, level, open, current}``. ``current``: el listado de ``rel`` si ya se tiene (no se repite).
-
-    Una carpeta de encima que no se pueda listar (sin permiso, almacenamiento remoto caído) o más honda que
-    TREE_MAX_LEVELS solo aporta su paso del camino."""
-    parts = rel.split("/") if rel else []
-    rows: list[dict] = []
-
-    def level(dir_rel: str, depth: int) -> None:
-        on_path = parts[depth - 1] if depth <= len(parts) else None   # la siguiente carpeta del camino
-        dirs = None
-        if depth <= TREE_MAX_LEVELS:
-            try:
-                listing = current if dir_rel == rel and current is not None else \
-                    list_directory(root, dir_rel, show_hidden, hidden=hidden)
-                dirs = sorted((e for e in listing if e["is_dir"]), key=lambda e: e["name"].lower())
-            except (backends.BackendError, PermissionError, OSError, PathError):
-                dirs = None
-        if dirs is None:  # solo el camino
-            dirs = [{"name": on_path, "rel": "/".join(parts[:depth])}] if on_path else []
-        for e in dirs:
-            opened = on_path is not None and e["name"] == on_path
-            rows.append({"name": e["name"], "rel": e["rel"], "level": depth, "open": opened,
-                         "current": opened and depth == len(parts)})
-            if opened and depth < len(parts) + 1:
-                level(e["rel"], depth + 1)
-
-    level("", 1)
-    return rows
-
-
-SPACE_WARN, SPACE_DANGER = 80, 95  # % de uso a partir del que se avisa (naranja) o alarma (rojo)
-
-
-def space_of(root: dict, rel: str = "") -> dict | None:
-    """El espacio del almacenamiento de una carpeta, listo para mostrar: ``{"unlimited": True}`` o
-    ``{"total", "free", "used", "percent", "level", "free_text", "total_text"}``; ``None`` si no se sabe."""
-    try:
-        space = root["backend"].space(rel)
-    except Exception:  # noqa: BLE001 (mostrar el espacio nunca debe romper la página)
-        return None
-    if not space:
-        return None
-    if space.get("unlimited"):
-        return {"unlimited": True}
-    total, free = space.get("total") or 0, space.get("free")
-    if not total or free is None:
-        return None
-    used = max(total - free, 0)
-    percent = min(100, round(used * 100 / total))
-    return {"total": total, "free": free, "used": used, "percent": percent,
-            "level": "danger" if percent >= SPACE_DANGER else "warn" if percent >= SPACE_WARN else "ok",
-            "free_text": format_size(free), "total_text": format_size(total)}
-
-
-def breadcrumbs(rel: str) -> list[dict]:
-    crumbs, acc = [], []
-    for part in rel.split("/") if rel else []:
-        acc.append(part)
-        crumbs.append({"name": part, "rel": "/".join(acc)})
-    return crumbs

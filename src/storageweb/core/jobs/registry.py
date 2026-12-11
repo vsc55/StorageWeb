@@ -1,0 +1,274 @@
+"""Las tareas en segundo plano en la memoria del proceso: qué es una (``Job``: cómo va, lo que ve la página), crearla
+(como mucho ``MAX_RUNNING`` a la vez por persona), verlas, cancelarlas y olvidar las terminadas.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import logging
+import threading
+import time
+import uuid
+
+from ...clock import now_iso
+from ...i18n import _
+from ...settings import store as settings_store
+from .. import maintenance, people, storage, trash
+from ..permissions import effective_for_root, is_admin, permissions_for, without_admin
+
+
+_log = logging.getLogger(__name__)
+
+
+ACTIONS = ("delete", "move", "copy", "restore", "purge", "empty", "maintenance", "orphan_delete", "search_index_clear",
+           "dedupe")
+
+
+WHOLE_ACTIONS = ("empty", "maintenance", "orphan_delete", "search_index_clear", "dedupe")  # no van elemento a elemento
+
+
+TRASH_ACTIONS = ("restore", "purge")     # sobre lo de la papelera: cada elemento es «uid» o «uid/ruta de dentro»
+
+
+MAX_ITEMS = 10_000
+
+
+MAX_RUNNING = 3
+
+
+KEEP_SECONDS = 3600
+
+
+RUNNING, DONE, CANCELLED, STOPPED, FAILED = "running", "done", "cancelled", "stopped", "failed"
+
+
+class JobError(Exception):
+    """No se puede empezar la tarea (``message`` es para la persona)."""
+
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.message, self.status = message, status
+
+
+@dataclass
+class Job:
+    id: str
+    user_id: int
+    action: str
+    total: int
+    src_label: str
+    dest_label: str = ""
+    done: int = 0
+    trashed: int = 0
+    current: str = ""
+    errors: list[str] = field(default_factory=list)
+    state: str = RUNNING
+    reason: str = ""
+    started: str = field(default_factory=now_iso)
+    finished: str | None = None
+    cancel: bool = False
+    ended_at: float = 0.0
+    forever: bool = False      # eliminar sin pasar por la papelera (comprobado al empezar: trash.can_skip)
+    admin: bool = False        # quien la empezó actuaba como administrador (no con un token de lectura o escritura)
+    runs: list = field(default_factory=list)       # mantenimiento: una maintenance.Run por tarea, en orden
+    labels: list = field(default_factory=list)     # … y su nombre (para la ventana y el resultado)
+    stoppable: set = field(default_factory=set)    # … las que saben parar a medias
+    at: int = 0                                    # … la que va
+    cancellable: bool = True
+    summary: str = ""          # mantenimiento: lo que encontró, ya traducido
+    location: str = ""         # orphan_delete: la ubicación y el nombre escrito para confirmar
+    confirm: str = ""
+    on_conflict: str = "fail"  # mover/copiar: si ya hay uno con ese nombre (files.CONFLICTS)…
+    conflicts: dict = field(default_factory=dict)  # … y lo elegido para cada elemento, si no es lo de todos
+    skipped: int = 0           # … los omitidos por eso
+    plan: list = field(default_factory=list)       # dedupe: por grupo, {name, size, keep: [raíz, ruta], drop: [[raíz, ruta]]}
+    move_links: bool = True    # … los enlaces y favoritos de las que se quitan pasan a la que se queda
+    shortcut: bool = False     # … y en su sitio, un acceso directo (.url) a la que se queda
+    t0: float = field(default_factory=time.monotonic)
+
+    def _result(self) -> dict | None:
+        """Lo que encontró: de la tarea, o de las que llegaron a hacerse si eran varias."""
+        if len(self.runs) == 1:
+            return maintenance.describe(self.runs[0].result())
+        done = [(label, run) for label, run in zip(self.labels, self.runs) if run.figures or run.notes or run.error
+                or run.cancel]
+        return maintenance.describe_many(done) if done else None
+
+    def view(self) -> dict:
+        """Lo que ve la página (``GET /jobs/<id>``). En mantenimiento, ``total`` 0 = no se sabe cuánto falta
+        (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
+        la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
+        cifras; con varias, ``describe_many``: una línea por tarea). ``elapsed``: segundos desde que empezó (hasta
+        que acabó)."""
+        result = None
+        if self.runs:
+            run, many = self.runs[min(self.at, len(self.runs) - 1)], len(self.runs) > 1
+            if self.state != RUNNING:
+                result = self._result()
+            part = min(run.done, run.total) / run.total if run.total else None
+            if self.state != RUNNING:
+                percent = 100
+            elif many:
+                percent = round((self.at + (part or 0)) * 100 / len(self.runs))
+            else:
+                percent = round(part * 100) if part is not None else None
+            if many:
+                total, done = len(self.runs), self.at
+                current = str(self.labels[self.at]) if self.state == RUNNING else ""
+            else:
+                total, done = run.total, min(run.done, run.total) if run.total else run.done
+                current = run.current if self.state == RUNNING else ""
+        else:
+            total, done, current = self.total, self.done, self.current
+            handled = self.done + len(self.errors)
+            percent = round(handled * 100 / self.total) if self.total else 100
+        return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
+                "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
+                "current": current, "percent": percent, "source": self.src_label, "destination": self.dest_label,
+                "reason": self.reason, "started": self.started, "finished": self.finished,
+                "cancellable": self.cancellable, "summary": self.summary, "result": result,
+                "tasks": [run.task for run in self.runs],
+                "elapsed": round((self.ended_at or time.monotonic()) - self.t0)}
+
+
+_JOBS: dict[str, Job] = {}
+
+
+_LOCK = threading.Lock()
+
+
+def _prune() -> None:
+    now = time.monotonic()
+    with _LOCK:
+        for key in [k for k, j in _JOBS.items() if j.state != RUNNING and now - j.ended_at > KEEP_SECONDS]:
+            _JOBS.pop(key, None)
+
+
+def get(job_id: str, user_id: int) -> Job | None:
+    with _LOCK:
+        job = _JOBS.get(str(job_id or ""))
+    return job if job is not None and job.user_id == user_id else None
+
+
+def for_user(user_id: int) -> list[Job]:
+    """Las de la persona: en marcha y las terminadas que aún se guardan (las más nuevas primero)."""
+    _prune()
+    with _LOCK:
+        found = [j for j in _JOBS.values() if j.user_id == user_id]
+    return sorted(found, key=lambda j: j.started, reverse=True)
+
+
+def everyone() -> list[Job]:
+    """Todas, de todas las personas (Sistema → Mantenimiento → En segundo plano): en marcha y las terminadas que aún
+    se guardan, las más nuevas primero."""
+    _prune()
+    with _LOCK:
+        found = list(_JOBS.values())
+    return sorted(found, key=lambda j: j.started, reverse=True)
+
+
+def running() -> int:
+    """Cuántas hay en marcha ahora, de todos (el Resumen de la administración)."""
+    with _LOCK:
+        return sum(1 for j in _JOBS.values() if j.state == RUNNING)
+
+
+def cancel(job_id: str, user_id: int) -> Job | None:
+    job = get(job_id, user_id)
+    if job is not None and job.state == RUNNING and job.cancellable:
+        job.cancel = True
+        if job.runs:
+            run = job.runs[min(job.at, len(job.runs) - 1)]
+            if run.task in job.stoppable:
+                run.cancel = True
+    return job
+
+
+def dismiss(job_id: str, user_id: int) -> bool:
+    """Ya se vio el resultado: fuera de la lista (si no está en marcha)."""
+    job = get(job_id, user_id)
+    if job is None or job.state == RUNNING:
+        return False
+    with _LOCK:
+        _JOBS.pop(job.id, None)
+    return True
+
+
+def _account(conn, job: Job):
+    """La cuenta de quien empezó ``job``, leída otra vez, y como actuaba: sin los poderes de administrador si la
+    empezó con un token de lectura o escritura (``permissions.without_admin``)."""
+    user = people.get_by_id(conn, job.user_id)
+    return user if job.admin else without_admin(user)
+
+
+def create(user, action: str, items: list[str], src_label: str, dest_label: str = "", total: int | None = None) -> Job:
+    """Reserva una tarea nueva (:class:`JobError` si la acción no vale, no hay nada o ya tiene demasiadas).
+    ``total``: cuántos son si no es la lista (vaciar)."""
+    if action not in ACTIONS:
+        raise JobError(_("Unknown action."))
+    if not items or total == 0:
+        raise JobError(_("Nothing selected."))
+    if total is None and len(items) > MAX_ITEMS:
+        raise JobError(_("Too many items at once (at most %(num)s).", num=MAX_ITEMS))
+    _prune()
+    with _LOCK:
+        if sum(1 for j in _JOBS.values() if j.user_id == user["id"] and j.state == RUNNING) >= MAX_RUNNING:
+            raise JobError(_("You already have %(num)s operations running: wait for one to finish.", num=MAX_RUNNING),
+                           429)
+        job = Job(id=uuid.uuid4().hex, user_id=user["id"], action=action,
+                  total=len(items) if total is None else total, src_label=src_label, dest_label=dest_label,
+                  admin=is_admin(user))
+        _JOBS[job.id] = job
+    return job
+
+
+def _needed(action: str, same: bool, replace: bool = False) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Los permisos de cada acción en el origen y en el destino (las mismas reglas que la web y WebDAV; reemplazar lo
+    que ya hay en el destino pide además borrar en él)."""
+    if replace and action in ("move", "copy"):
+        src, dst = _needed(action, same)
+        return src, (*dst, "delete")
+    if action in ("delete", "dedupe"):
+        return ("delete",), ()
+    if action == "move":
+        return (("rename",), ()) if same else (("download", "delete"), ("upload",))
+    return ("download",), ("upload",)
+
+
+def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tuple[object | None, str]:
+    """La cuenta de la tarea, leída otra vez (nunca la de otra petición), y si sigue pudiendo: activa, con esas
+    carpetas y con los permisos de la acción en ellas. ``(fila, "")`` o ``(None, motivo)``."""
+    user = _account(conn, job)
+    if user is None or not user["enabled"]:
+        return None, _("Your account is disabled.")
+    # El estado de las ubicaciones, de ahora (no el de cuando empezó): si una pasa a mantenimiento o a solo lectura,
+    # la tarea se para antes del siguiente elemento
+    cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
+    roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+    if src not in roots or (dst is not None and dst not in roots):
+        return None, _("You no longer have access to this folder.")
+    paused = next((roots[n]["backend"] for n in (src, dst) if n and getattr(roots[n]["backend"], "paused", False)), None)
+    if paused is not None:
+        return None, paused.message
+    perms = permissions_for(user, cfg)
+    on_src, on_dst = _needed(job.action, dst == src,
+                             replace="replace" in (job.on_conflict, *job.conflicts.values()))
+    if not all(p in effective_for_root(perms, roots[src]) for p in on_src) or \
+            (dst is not None and not all(p in effective_for_root(perms, roots[dst]) for p in on_dst)):
+        return None, _("You are no longer allowed to do this here.")
+    return user, ""
+
+
+def _trash_allowed(conn, cfg: dict, job: Job) -> tuple[object | None, str]:
+    """Restaurar o eliminar de la papelera: la cuenta, activa y viendo la papelera (cada elemento se busca otra vez
+    con ``trash.find``, que mira si lo sigue viendo)."""
+    user = _account(conn, job)
+    if user is None or not user["enabled"]:
+        return None, _("Your account is disabled.")
+    if not trash.can_see(cfg, user):
+        return None, _("You are no longer allowed to do this here.")
+    return user, ""
+
+
+def clear() -> None:
+    with _LOCK:
+        _JOBS.clear()

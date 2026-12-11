@@ -144,7 +144,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
                          {"name": "mermaid", "ecosystem": "npm", "kind": "JavaScript", "group": "javascript", "installed": "12.3.0",
                           "latest": "12.3.0", "state": "current", "url": "", "error": "", "vulns": []}]}
 
-    monkeypatch.setattr(advisories, "check", fake_check)
+    monkeypatch.setattr(advisories.job, "check", fake_check)
     # El plazo se guarda en la misma página (de serie 7; 0–365)
     assert 'name="advisories_min_days"' in page and 'value="7"' in page
     bad = client.post("/admin/settings/vulnerabilities", data={"_csrf": token, "advisories_min_days": "400",

@@ -134,7 +134,8 @@ def test_two_admins_demoting_each_other_concurrently_keep_one_admin(make_app, mo
     def guarded(*args, **kw):
         real(*args, **kw)          # la comprobación de verdad (pasa: el otro sigue siendo admin)
         time.sleep(0.5)            # sin el bloqueo, la otra petición comprobaría aquí antes de esta escritura
-    monkeypatch.setattr(accounts, "_guard_last_admin", guarded)
+    from storageweb.core.accounts import manage as accounts_manage
+    monkeypatch.setattr(accounts_manage, "_guard_last_admin", guarded)   # donde lo llaman (update_account…)
     codes = {}
 
     def demote(token, target, key):

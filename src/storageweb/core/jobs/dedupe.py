@@ -1,0 +1,69 @@
+"""Quedarse con una copia de cada grupo de duplicados (Buscar → Duplicados): las demás, a la papelera; sus enlaces
+y favoritos pasan a la que se queda y, si se pide, en su sitio queda un acceso directo.
+"""
+from __future__ import annotations
+
+from ...i18n import _, ngettext
+from .. import audit, backends, people, storage, trash
+from .. import files as files_core
+from .registry import CANCELLED, DONE, RUNNING, STOPPED, Job, JobError, _log, _still_allowed, create
+
+
+def create_dedupe(user, plan: list[dict], move_links: bool = True, shortcut: bool = False) -> Job:
+    """Reserva «Quedarme con una» (Buscar → Duplicados): de cada grupo de ``plan``, la que se queda y las que van a la
+    papelera (:func:`_dedupe`)."""
+    drops = sum(len(group["drop"]) for group in plan)
+    if not drops:
+        raise JobError(_("Nothing selected."))
+    label = plan[0]["name"] if len(plan) == 1 else         ngettext("%(num)s duplicated file", "%(num)s duplicated files", len(plan))
+    job = create(user, "dedupe", ["*"], label, total=drops)
+    job.plan, job.move_links, job.shortcut = plan, move_links, shortcut
+    return job
+
+
+def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
+    """Cada copia que sobra, a la papelera, si sigue siendo igual (mismo tamaño que la que se queda, que tiene que
+    seguir ahí): antes, sus enlaces y favoritos pasan a la que se queda (``move_links``) y, después, un acceso directo
+    en su sitio (``shortcut``). Los permisos, otra vez antes de cada una (borrar donde está, ver la que se queda)."""
+    for group in job.plan:
+        keep_root, keep_rel = group["keep"]
+        for drop_root, drop_rel in group["drop"]:
+            if job.cancel:
+                job.state = CANCELLED
+                break
+            user, reason = _still_allowed(conn, cfg, job, drop_root, keep_root)
+            if user is None:
+                job.state, job.reason = STOPPED, reason
+                break
+            job.current = backends.name_of(drop_rel)
+            roots = {r["name"]: r for r in storage.available_roots(user, cfg)}
+            src, keep = roots[drop_root], roots[keep_root]
+            try:
+                entry, kept = src["backend"].stat(drop_rel), keep["backend"].stat(keep_rel)
+                if entry is None or entry.is_dir:
+                    raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current))
+                if kept is None:
+                    raise trash.TrashError(_("«%(name)s», the copy that stays, no longer exists: nothing was removed.",
+                                             name=backends.name_of(keep_rel)))
+                if entry.size != group["size"] or kept.size != group["size"]:
+                    raise trash.TrashError(_("«%(name)s» changed in the meantime: it was left as it is.",
+                                             name=job.current))
+                if job.move_links:
+                    files_core.path_moved(conn, user, drop_root, drop_rel, keep_root, keep_rel)
+                if trash.delete_item(conn, cfg, user, src, drop_rel, ip=ip, batch=job.id):
+                    job.trashed += 1
+                if job.shortcut:
+                    files_core.leave_shortcut(conn, cfg, user, src, drop_rel, keep, keep_rel)
+                job.done += 1
+            except (trash.TrashError, files_core.FilesError) as exc:
+                job.errors.append(str(getattr(exc, "message", "") or exc))
+            except Exception:  # noqa: BLE001 (una copia que falla de forma inesperada no para las demás)
+                _log.exception("Removing the duplicate %s failed", job.current)
+                job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
+        if job.state != RUNNING:
+            break
+    account = people.get_by_id(conn, job.user_id)
+    audit.log(conn, "duplicates_resolved", None, username=account["username"] if account else None, ip=ip,
+              detail=f"groups={len(job.plan)} removed={job.done} trash={job.trashed} errors={len(job.errors)}")
+    if job.state == RUNNING:
+        job.state = DONE

@@ -1,0 +1,219 @@
+"""Crear, cambiar y eliminar cuentas (el administrador desde la web o la API, la CLI con ``actor=None``): rol, estado,
+contraseña, grupos, carpeta personal; nunca quedarse sin administrador (``_guard_last_admin``).
+"""
+from __future__ import annotations
+
+from sqlite3 import Connection
+
+from ... import providers
+from ...db.connection import write_lock
+from ...i18n import _
+from ...providers import USERNAME_RE
+from ...providers.local import hash_password
+from ...settings import server_paths
+from ...settings.defaults import ROLES
+from .. import groups as group_core
+from .. import people, sessions, uploads
+from .. import roles as role_core
+from ..alerts import source
+from ..permissions import ADMIN, USER
+from ..security import safe_username_for_path
+from .common import AccountError
+from .methods import profile_from_provider
+
+
+def _check_role(conn: Connection, role: str) -> None:
+    """Uno de serie (admin, user) o uno propio que exista (core/roles.py)."""
+    if role not in ROLES and not role_core.exists(conn, str(role or "")):
+        raise AccountError(_("Invalid role: %(role)s", role=role))
+
+
+def _guard_last_admin(conn: Connection, user, new_role: str, new_enabled: bool) -> None:
+    losing_admin = user["role"] == ADMIN and (new_role != ADMIN or not new_enabled)
+    if losing_admin and group_core.is_last_admin(conn, user):
+        raise AccountError(str(group_core.LAST_ADMIN))
+
+
+def _hash(password: str | None, username: str, rules: dict | None) -> str:
+    """El hash de la contraseña nueva, que tiene que cumplir las reglas (``local.rules``); si no, :class:`AccountError`
+    con el motivo."""
+    try:
+        return hash_password(password or "", username=username, **(rules or {}))
+    except ValueError as exc:
+        raise AccountError(str(exc)) from exc
+
+
+def create_account(conn: Connection, *, username: str, source: str, role: str = USER, password: str | None = None,
+                   display_name: str | None = None, email: str | None = None,
+                   groups: list[str] | None = None, home_path: str | None = None,
+                   enabled: bool = True, password_rules: dict | None = None, cfg: dict | None = None) -> int:
+    """Da de alta una cuenta. ``password_rules``: las de los ajustes (``local.rules(cfg)``); sin ellas, las de serie.
+    ``cfg`` (los ajustes efectivos): la carpeta personal propia tiene que estar en las carpetas permitidas."""
+    username = (username or "").strip()
+    m = providers.get(source)
+    if m is None:
+        raise AccountError(_("Invalid source: %(source)s", source=source))
+    if m.lowercase_usernames:
+        username = username.lower()
+    if not USERNAME_RE.match(username):
+        raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."))
+    _check_role(conn, role)
+    check_home_path(cfg, home_path)
+    if people.get_by_username(conn, username) is not None:
+        raise AccountError(_("A user with that name already exists."))
+    check_folder(conn, username)
+    password_hash = None
+    if m.stores_password:
+        password_hash = _hash(password, username, password_rules)
+    uid = people.create(conn, username=username, source=source, role=role, password_hash=password_hash,
+                       display_name=display_name or None, email=email or None,
+                       home_path=home_path or None, enabled=enabled)
+    if groups:
+        _set_groups(conn, uid, groups)
+    return uid
+
+
+def _set_groups(conn: Connection, user_id: int, groups: list[str]) -> None:
+    try:
+        group_core.set_manual_groups(conn, user_id, groups)
+    except group_core.GroupError as exc:
+        raise AccountError(exc.message) from exc
+
+
+def folder_owner(conn: Connection, username: str, exclude_id: int | None = None):
+    """La cuenta (otra que ``exclude_id``) cuya carpeta personal de la plantilla (``{username}`` saneado) sería la
+    misma que la de ``username``, o ``None``. Al sanear se cambia lo que no vale en un nombre de carpeta por ``_`` y
+    se quitan los puntos de los extremos, así que dos nombres distintos pueden dar la misma («a+b» y «a_b»): esa
+    cuenta vería y cambiaría los archivos de la otra. Se mira con todas, también con las que tienen ruta propia (se
+    la pueden quitar)."""
+    try:
+        mine = safe_username_for_path(username)
+    except ValueError:
+        return None
+    for row in people.names(conn):
+        if row["id"] == exclude_id:
+            continue
+        try:
+            if safe_username_for_path(row["username"]) == mine:
+                return row
+        except ValueError:
+            continue
+    return None
+
+
+def check_folder(conn: Connection, username: str, exclude_id: int | None = None, code: str = "error") -> None:
+    """:class:`AccountError` si ``username`` compartiría la carpeta personal de otra cuenta (:func:`folder_owner`)."""
+    other = folder_owner(conn, username, exclude_id)
+    if other is not None:
+        raise AccountError(_("The user name «%(name)s» would have the same personal folder as «%(other)s».",
+                             name=username, other=other["username"]), code)
+
+
+KEEP = object()  # parámetro que no se cambia
+
+
+def check_home_path(cfg: dict | None, home_path: str | None) -> None:
+    """Una carpeta personal propia en el disco del servidor (sin ``storage.home_location``) tiene que estar dentro
+    de ``storage.allowed_folders``, si hay; una ruta de red, siempre dentro de una de ellas. Sin ``cfg``, nada."""
+    if not cfg or not home_path or cfg["storage"].get("home_location"):
+        return
+    allowed = cfg["storage"].get("allowed_folders") or []
+    if not server_paths.permitted(home_path, allowed) and server_paths.network_path(home_path):
+        raise AccountError(_("The personal folder %(path)s is a network path: it is only accepted inside an allowed "
+                             "server folder (System → Server folders).", path=home_path))
+    if not server_paths.permitted(home_path, allowed):
+        raise AccountError(_("The personal folder %(path)s is outside the allowed server folders: %(allowed)s.",
+                             path=home_path, allowed=", ".join(allowed)))
+
+
+def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, display_name: str | None,
+                   email: str | None, home_path: str | None, groups: list[str] | None = None,
+                   quota_mb=KEEP, cfg: dict | None = None) -> None:
+    """Edita la cuenta. ``groups`` (si se pasa) son sus grupos manuales; los sincronizados no cambian. El nombre y
+    el email de las cuentas cuyo proveedor los pone (Entra ID) no se tocan."""
+    _check_role(conn, role)
+    if user["id"] == actor["id"]:
+        if role != ADMIN:
+            raise AccountError(str(group_core.NOT_YOURSELF))
+        if not enabled:
+            raise AccountError(_("You cannot disable your own account."))
+    if (home_path or None) != user["home_path"]:
+        check_home_path(cfg, home_path)     # la que ya tenía no se vuelve a mirar: se puede editar lo demás
+    fields = {"role": role, "enabled": enabled, "home_path": home_path or None}
+    if bool(enabled) != bool(user["enabled"]):
+        fields["disabled_reason"] = None  # lo decide un admin: el directorio ya no la reactiva sola
+    if not profile_from_provider(user["source"]):
+        fields.update(display_name=display_name or None, email=email or None)
+    if quota_mb is not KEEP:  # None = la de por defecto; 0 = sin cuota
+        if quota_mb is not None and (not isinstance(quota_mb, int) or quota_mb < 0):
+            raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."))
+        fields["quota_mb"] = quota_mb
+    with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
+        _guard_last_admin(conn, user, role, enabled)
+        people.update(conn, user["id"], **fields)
+    if groups is not None:
+        _set_groups(conn, user["id"], groups)
+    if not enabled:
+        sessions.delete_for_user(conn, user["id"])  # fuera las sesiones abiertas
+
+
+def set_password(conn: Connection, user, actor, password: str, *, password_rules: dict | None = None) -> int:
+    """Pone una contraseña nueva a OTRA cuenta que la guarda aquí (un administrador a otra persona) y cierra todas sus
+    sesiones abiertas. Devuelve cuántas cerró.
+
+    Las reglas están aquí y no en la página: el botón desactivado de la lista es solo una pista, y una petición
+    hecha a mano llega igual. La propia se cambia en Mi perfil, que pide la actual (si no, una sesión olvidada
+    abierta bastaría para quedarse con la cuenta)."""
+    if actor is not None and user["id"] == actor["id"]:
+        raise AccountError(_("Change your own password in My profile, with the current one."))
+    m = providers.get(user["source"])
+    if m is None or not m.stores_password:
+        raise AccountError(_("Only local users have a password that can be changed."))
+    people.update(conn, user["id"], password_hash=_hash(password, user["username"], password_rules))
+    return sessions.delete_for_user(conn, user["id"])
+
+
+def set_role(conn: Connection, user, actor, role: str) -> None:
+    """Cambia solo el rol (acciones en bloque, edición rápida y la CLI). ``actor=None`` es la CLI: la vía de
+    rescate, sin las comprobaciones de la propia cuenta ni la del último administrador (igual en las siguientes)."""
+    _check_role(conn, role)
+    if actor is not None:
+        if user["id"] == actor["id"] and role != ADMIN:
+            raise AccountError(str(group_core.NOT_YOURSELF))
+        with write_lock(conn):
+            _guard_last_admin(conn, user, role, bool(user["enabled"]))
+            people.update(conn, user["id"], role=role)
+        return
+    people.update(conn, user["id"], role=role)
+
+
+def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
+    """Activa o desactiva una cuenta de cualquier origen.
+
+    Desactivar bloquea el acceso aunque la identidad siga siendo válida en Entra ID o en el
+    sistema, y cierra la sesión abierta en su siguiente petición. Para bloquear a un usuario de
+    SSO hay que desactivarlo: si se elimina y ``auto_provision`` está activo, se crea de nuevo.
+    """
+    if actor is not None:
+        if user["id"] == actor["id"] and not enabled:
+            raise AccountError(_("You cannot disable your own account."))
+    with write_lock(conn):
+        if actor is not None:
+            _guard_last_admin(conn, user, user["role"], enabled)
+        people.update(conn, user["id"], enabled=enabled, disabled_reason=None)
+    if not enabled:
+        sessions.delete_for_user(conn, user["id"])
+        uploads.discard_for_user(conn, user["id"])   # sus subidas a medias: ya no puede seguirlas
+
+
+def delete_account(conn: Connection, user, actor) -> None:
+    if actor is not None:
+        if user["id"] == actor["id"]:
+            raise AccountError(_("You cannot delete your own account."))
+        with write_lock(conn):
+            # Desactivada a la vez que se comprueba: desde ya no cuenta como administradora (la eliminación de
+            # abajo hace antes otras escrituras)
+            _guard_last_admin(conn, user, USER, False)
+            people.update(conn, user["id"], enabled=False)
+    uploads.discard_for_user(conn, user["id"])
+    people.delete(conn, user["id"])

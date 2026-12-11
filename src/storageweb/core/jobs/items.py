@@ -1,0 +1,105 @@
+"""Hacer una tarea (:func:`run`, en su hilo): las de varios elementos, uno a uno (eliminar, mover o copiar con
+``files.transfer_item``, restaurar o purgar de la papelera), comprobando antes de cada uno que la cuenta sigue
+activa y con esas carpetas; las enteras, con la función de su clase.
+"""
+from __future__ import annotations
+
+import time
+
+from ...clock import now_iso, zone_of
+from ...db.connection import connect
+from ...i18n import _, get_locale, reset_locale, reset_timezone, set_locale, set_timezone
+from .. import backends, trash
+from .. import files as files_core
+from .dedupe import _dedupe
+from .empty import _empty
+from .index import _index_clear
+from .maintenance import _maintenance
+from .orphans import _orphan_delete
+from .registry import (CANCELLED, DONE, FAILED, STOPPED, TRASH_ACTIONS, WHOLE_ACTIONS, Job, _log, _still_allowed,
+    _trash_allowed)
+
+
+def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> None:
+    """Un elemento de restaurar o eliminar de la papelera: ``uid`` (entero) o ``uid/ruta`` (algo de dentro). Al
+    restaurar, si ya hay algo con ese nombre, se conservan los dos (aquí no se pregunta)."""
+    uid, _sep, inside = str(raw).partition("/")
+    row = trash.find(conn, cfg, user, uid)
+    if row is None:
+        raise trash.TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(raw) or uid))
+    job.current = backends.name_of(inside) if inside else row["name"]
+    if job.action == "restore":
+        trash.restore(conn, cfg, user, row, mode=trash.KEEP, ip=ip, sub=inside)
+    else:
+        trash.purge(conn, cfg, row, user["username"], ip=ip, sub=inside)
+
+
+def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], dst: dict | None = None,
+        dst_dir: str = "", ip: str | None = None, locale: str | None = None) -> Job:
+    """Hace la tarea reservada con :func:`create`, elemento a elemento, y apunta cómo acaba pase lo que pase.
+    ``locale``: el idioma de quien la empezó (un hilo nuevo empieza con el de serie: los motivos saldrían en otro)."""
+    token = set_locale(locale or get_locale())
+    zone = set_timezone(zone_of(cfg))                    # las fechas de lo que cuente, en la zona de StorageWeb
+    conn = connect(database)
+    try:
+        if job.action == "empty":
+            _empty(conn, cfg, job, items[0] if items and items[0] != "*" else "", ip)
+            items = []
+        elif job.action == "maintenance":
+            _maintenance(conn, cfg, job)
+            items = []
+        elif job.action == "orphan_delete":
+            _orphan_delete(conn, cfg, job, items[0], ip)
+            items = []
+        elif job.action == "search_index_clear":
+            _index_clear(conn, job, ip)
+            items = []
+        elif job.action == "dedupe":
+            _dedupe(conn, cfg, job, ip)
+            items = []
+        for raw in items:
+            if job.cancel:
+                job.state = CANCELLED
+                break
+            if job.action in TRASH_ACTIONS:
+                user, reason = _trash_allowed(conn, cfg, job)
+            else:
+                user, reason = _still_allowed(conn, cfg, job, src["name"], dst["name"] if dst else None)
+            if user is None:
+                job.state, job.reason = STOPPED, reason
+                break
+            job.current = backends.name_of(str(raw))
+            try:
+                if job.action in TRASH_ACTIONS:
+                    _trash_item(conn, cfg, user, job, raw, ip)
+                elif job.action == "delete":
+                    if job.forever and not trash.can_skip(cfg, user, src):
+                        job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
+                        break
+                    if trash.delete_item(conn, cfg, user, src, raw, ip=ip, forever=job.forever, batch=job.id):
+                        job.trashed += 1
+                else:
+                    choice = job.conflicts.get(str(raw), job.on_conflict)
+                    if files_core.transfer_item(conn, cfg, user, src, raw, dst, dst_dir, move=job.action == "move",
+                                                ip=ip, on_conflict=choice, note_recent=True) is None:
+                        job.skipped += 1
+                job.done += 1
+            except (trash.TrashError, files_core.FilesError) as exc:
+                job.errors.append(str(getattr(exc, "message", "") or exc))
+            except Exception:  # noqa: BLE001 (un elemento que falla de forma inesperada no para los demás)
+                _log.exception("The %s operation failed on %s", job.action, job.current)
+                job.errors.append(f"{job.current}: {_('Something went wrong on the server.')}")
+        else:
+            if job.action not in WHOLE_ACTIONS:
+                job.state = DONE
+    except Exception:  # noqa: BLE001 (un fallo inesperado no deja la tarea «en marcha» para siempre)
+        _log.exception("The %s operation failed", job.action)
+        job.state, job.reason = FAILED, _("Something went wrong on the server.")
+    finally:
+        job.current = ""
+        job.finished = now_iso()
+        job.ended_at = time.monotonic()
+        conn.close()
+        reset_locale(token)
+        reset_timezone(zone)
+    return job

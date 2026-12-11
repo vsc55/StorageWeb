@@ -1,0 +1,49 @@
+"""Las carpetas de StorageWeb (la personal y las compartidas) y lo que hay dentro. Cada raíz lleva su ``backend``
+(disco local, S3, SMB…: ver ``core/backends``); el resto del código trabaja con rutas relativas a la raíz y no sabe
+dónde están los archivos. Un módulo por tema; aquí, solo lo que se usa desde fuera (``storage.find_root``…):
+
+* ``roots.py``   — qué carpetas tiene cada persona, quién entra en una compartida y por qué, la carpeta personal
+* ``hidden.py``  — lo oculto para todos (``storage.hidden``) y lo interno (la papelera)
+* ``listing.py`` — listar una carpeta, el árbol, el espacio libre, las migas
+"""
+from __future__ import annotations
+from .roots import (  # noqa: F401
+    available_roots,
+    disk_folders,
+    effective_groups,
+    explain_access,
+    find_root,
+    HOME,
+    home_after_rename,
+    home_owner,
+    home_path_for,
+    home_quota_mb,
+    home_template_of,
+    make_root,
+    RootNotFound,
+    share_access,
+    share_reasons,
+)
+from .hidden import (  # noqa: F401
+    check_nothing_hidden_inside,
+    check_visible_name,
+    hidden_follows_path,
+    hidden_inside,
+    HIDDEN_SCAN_LIMIT,
+    is_hidden,
+    is_internal,
+)
+from .listing import (  # noqa: F401
+    breadcrumbs,
+    EntryError,
+    existing_entry,
+    ext_of,
+    folder_tree,
+    list_directory,
+    mtime_text,
+    SORT_KEYS,
+    SPACE_DANGER,
+    space_of,
+    SPACE_WARN,
+    TREE_MAX_LEVELS,
+)

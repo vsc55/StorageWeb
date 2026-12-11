@@ -77,12 +77,12 @@ def test_required_by_names_who_asks_for_each_package():
     found = adv.required_by()
     assert "boto3" in found.get("botocore", [])
     assert all(len(names) == len(set(names)) for names in found.values())
-    assert not any(adv.diagnostics.canonical(n) == name for name, names in found.items() for n in names)
+    assert not any(versions.canonical(n) == name for name, names in found.items() for n in names)
 
 
 def test_default_rows_say_where_each_one_comes_from():
     """El origen de cada fila: StorageWeb, un extra (con lo que activa), las herramientas, otra biblioteca o nadie."""
-    rows = {adv.diagnostics.canonical(r["name"]): r for r in adv.default_rows()}
+    rows = {versions.canonical(r["name"]): r for r in adv.default_rows()}
     assert rows["flask"]["group"] == "required"
     assert rows["boto3"]["group"] == "optional" and rows["boto3"]["feature"].startswith("S3")
     assert rows["pytest"]["group"] == "tools"

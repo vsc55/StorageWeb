@@ -79,7 +79,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
 
 def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str | None = None,
                 forever: bool = False, batch: str | None = None) -> bool:
-    """Un elemento de «Eliminar» con varios elegidos (las tareas en segundo plano de ``core/jobs.py``): comprobar la
+    """Un elemento de «Eliminar» con varios elegidos (las tareas en segundo plano de ``core/jobs/``): comprobar la
     ruta, :func:`discard` y la auditoría. Devuelve si fue a la papelera; :class:`TrashError` (con el nombre) si ese no
     se puede. Los permisos los comprueba quien llama."""
     name = backends.name_of(str(raw or ""))

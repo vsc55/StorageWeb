@@ -108,7 +108,7 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
         calls.append(len(rows))
         return _result()
 
-    monkeypatch.setattr(advisories, "check", fake_check)
+    monkeypatch.setattr(advisories.job, "check", fake_check)
     from storageweb.web.context import settings
     with app.app_context():
         cfg = settings()
