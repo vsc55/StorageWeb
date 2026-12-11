@@ -29,7 +29,7 @@
     row.dataset.loading = "1";
     var link = row.querySelector(".trash-more-btn");
     SW.fetch(link.dataset.rows, { headers: { "Accept": "text/html" } })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+      .then(window.SW.text)
       .then(function (html) {
         var holder = document.createElement("tbody");
         holder.innerHTML = html;
@@ -75,12 +75,10 @@
         var rows = new URL(url.toString());
         rows.searchParams.set("rows", "1");
         SW.fetch(rows.toString(), { headers: { "Accept": "text/html" } })
-          .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+          .then(window.SW.text)
           .then(function (html) {
             if (mine !== asked || !document.body.contains(table)) return;     // otra búsqueda, u otra página
-            var body = table.tBodies[0];
-            body.innerHTML = html;
-            SW.wire(body);
+            SW.fill(table.tBodies[0], html);
             history.replaceState({ soft: true }, "", url.toString());
             updateSelection();
           })
@@ -110,7 +108,7 @@
     button.querySelector("use").setAttribute("href", open ? "#i-chevron-right" : "#i-chevron-down");
     if (open) { collapse(key); return; }
     SW.fetch(button.dataset.rows, { headers: { "Accept": "text/html" } })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+      .then(window.SW.text)
       .then(function (html) {
         var holder = document.createElement("tbody");
         holder.innerHTML = html;

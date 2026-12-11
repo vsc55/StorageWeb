@@ -39,7 +39,6 @@
   function tx(key, fallback) { return (cfg.text && cfg.text[key]) || fallback; }
   function accounts(n) { return n === 1 ? t("1 account") : t("%(num)s accounts", { num: n }); }
   var el = window.SW.el;
-  var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var KINDS = { security: t("Security group"), m365: t("Microsoft 365"), group: t("Group") };
   var known = {};                       // id en minúsculas → {name, kind}
   Object.keys(cfg.known || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known[k]; });
@@ -92,7 +91,7 @@
         : { title: v, sub: "", kind: "group", type: tx("type", t("Group")) };
     }
     if (info) return { title: info.name, sub: v, kind: "group", type: KINDS[info.kind] || KINDS.group };
-    if (!GUID.test(v)) {
+    if (!window.SW.isGuid(v)) {
       var role = roles.filter(function (r) { return low(r.value) === low(v); })[0];
       return { title: v, sub: role && role.description ? role.description : role && role.name !== role.value ? role.name : "",
                kind: "role", type: t("App Role") };
@@ -153,7 +152,7 @@
       else found.groups.forEach(function (g) {
         option(g.id, g.name, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
       });
-    } else if (GUID.test(q) && known[low(q)]) {
+    } else if (window.SW.isGuid(q) && known[low(q)]) {
       ui.section(t("Directory groups"));
       option(q, known[low(q)].name, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
     }
@@ -166,7 +165,7 @@
   function searchable(query) {
     var q = query.trim();
     if (plain) return Boolean(cfg.search);           // los del sistema son pocos: también sin escribir nada
-    return Boolean(cfg.search) && q.length >= 2 && !GUID.test(q);
+    return Boolean(cfg.search) && q.length >= 2 && !window.SW.isGuid(q);
   }
 
   // --------------------------------------------------------------------- la tabla
@@ -480,11 +479,11 @@
     });
   }
   if (cfg.details) {
-    var ids = model().map(function (r) { return r.key; }).filter(function (k) { return GUID.test(k) && !known[low(k)]; });
+    var ids = model().map(function (r) { return r.key; }).filter(function (k) { return window.SW.isGuid(k) && !known[low(k)]; });
     var refs = document.querySelectorAll("[data-group-ref]");
     Array.prototype.forEach.call(refs, function (node) {
       var id = node.getAttribute("data-group-ref");
-      if (GUID.test(id) && ids.map(low).indexOf(low(id)) < 0) ids.push(id);
+      if (window.SW.isGuid(id) && ids.map(low).indexOf(low(id)) < 0) ids.push(id);
     });
     if (!ids.length) detailsDone = true;
     else window.SW.getJSON(cfg.details, {

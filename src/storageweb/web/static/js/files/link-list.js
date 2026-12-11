@@ -71,11 +71,10 @@
     function load(keep, quiet) {
       var at = scrolls();
       return SW.fetch(url(), { headers: { Accept: "text/html" } })
-        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(window.SW.text)
         .then(function (html) {
-          content.innerHTML = html;
+          SW.fill(content, html);
           edited = false;
-          SW.wire(content);
           (keep || []).forEach(function (id) { go(id, true); });
           Array.prototype.forEach.call(content.querySelectorAll(".links-scroll"), function (box, i) {
             var screen = box.closest("[data-screen]");

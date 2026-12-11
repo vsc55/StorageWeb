@@ -7,14 +7,12 @@ oculto para todos (``storage.hidden``). Se guarda lo que guarda la auditoría (`
 
 Cada entrada se enseña con una frase en segunda persona («Subiste *Informe.pdf*»): :func:`entry` la parte en trozos
 (texto y nombres, ``parts``) para que la plantilla ponga los nombres en negrita sin meter HTML en las traducciones.
-La línea de tiempo junta lo seguido (:func:`runs`: «Subiste 14 archivos»). :data:`EXPORTERS` son los formatos de
-*Exportar* (CSV, JSON; uno nuevo es una entrada más).
+La línea de tiempo junta lo seguido (:func:`runs`: «Subiste 14 archivos»). :func:`export` da las filas de
+*Exportar* (en CSV o JSON, como las demás tablas: ``downloads.table_response``).
 """
 from __future__ import annotations
 
-import json
 import posixpath
-from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
@@ -22,7 +20,7 @@ from sqlite3 import Connection
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit
 from ..i18n import N_, _, _l, format_date, ngettext
-from ..text import csv_text, fold
+from ..text import fold
 
 # --------------------------------------------------------------------------- qué es «lo de» una persona
 
@@ -466,40 +464,12 @@ def plain(entry_: dict) -> str:
     return f"{text} ({entry_['extra']})" if entry_.get("extra") else text
 
 
-def _record(e: dict) -> dict:
-    return {"ts": e["ts"], "action": e["action"], "kind": e["kind"], "text": plain(e), "where": e["where"],
-            "via": str(VIA_LABELS.get(e["via"], e["via"])), "by": e["by"], "ip": e["ip"]}
-
-
-def _csv(items: Iterable[dict]) -> bytes:
-    header = ["ts", "action", "kind", "text", "where", "via", "by", "ip"]
-    return csv_text(header, (list(_record(e).values()) for e in items)).encode("utf-8")
-
-
-def _json(items: Iterable[dict]) -> bytes:
-    return json.dumps([_record(e) for e in items], ensure_ascii=False, indent=1).encode("utf-8")
-
-
-@dataclass(frozen=True)
-class Exporter:
-    label: object
-    note: object
-    mimetype: str
-    extension: str
-    write: Callable[[Iterable[dict]], bytes]
-
-
-# Los formatos de *Exportar*: uno nuevo (XLSX, NDJSON…) es una entrada más; la página y la ruta los leen de aquí
-EXPORTERS: dict[str, Exporter] = {
-    "csv": Exporter(_l("CSV"), _l("For Excel or a spreadsheet"), "text/csv", "csv", _csv),
-    "json": Exporter(_l("JSON"), _l("For programs: every entry with all its data"), "application/json", "json", _json),
-}
+EXPORT_HEADER = ["ts", "action", "kind", "text", "where", "via", "by", "ip"]
 EXPORT_LIMIT = 100_000             # como mucho, en un archivo
 
 
-def export(conn: Connection, cfg: dict, user, fmt: str, kind: str, period: str, query: str) -> tuple[bytes, Exporter, int]:
-    """Lo de ``user`` con esos filtros en el formato ``fmt`` (una de :data:`EXPORTERS`): ``(contenido, formato,
-    cuántas)``."""
-    exporter = EXPORTERS[fmt]
-    items = entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)
-    return exporter.write(items), exporter, len(items)
+def export(conn: Connection, cfg: dict, user, kind: str, period: str, query: str) -> list[list]:
+    """Lo de ``user`` con esos filtros, como filas de :data:`EXPORT_HEADER` (la vista lo da en CSV o JSON:
+    ``downloads.table_response``)."""
+    return [[e["ts"], e["action"], e["kind"], plain(e), e["where"], str(VIA_LABELS.get(e["via"], e["via"])), e["by"],
+             e["ip"]] for e in entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)]

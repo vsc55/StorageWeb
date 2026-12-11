@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 22:26+0100\n"
+"POT-Creation-Date: 2026-12-11 18:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1050,9 +1050,7 @@ msgstr ""
 
 #: storageweb/core/activity.py storageweb/core/apps.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_names.html
 #: storageweb/web/templates/admin/settings/clients.html storageweb/web/templates/home.html
 #: storageweb/web/views/profile/common.py
 msgid "Network drive"
@@ -1232,22 +1230,6 @@ msgstr ""
 
 #: storageweb/core/activity.py storageweb/web/views/settings/forms.py
 msgid "Failed attempts"
-msgstr ""
-
-#: storageweb/core/activity.py
-msgid "CSV"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/web/downloads.py
-msgid "For Excel or a spreadsheet"
-msgstr ""
-
-#: storageweb/core/activity.py
-msgid "JSON"
-msgstr ""
-
-#: storageweb/core/activity.py
-msgid "For programs: every entry with all its data"
 msgstr ""
 
 #: storageweb/core/alerts.py
@@ -4225,9 +4207,7 @@ msgstr ""
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
 #: storageweb/web/templates/_links_macros.html storageweb/web/templates/admin/settings/auth/_test.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_names.html
 #: storageweb/web/templates/admin/settings/passwords.html storageweb/web/templates/admin/user_form.html
 #: storageweb/web/templates/login.html storageweb/web/templates/profile.html
 #: storageweb/web/templates/share.html
@@ -5830,7 +5810,7 @@ msgid ""
 "folder."
 msgstr ""
 
-#: storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py storageweb/web/views/files.py
+#: storageweb/core/trash/restoring.py storageweb/web/guards.py
 msgid "This folder is read-only."
 msgstr ""
 
@@ -5871,6 +5851,18 @@ msgstr ""
 
 #: storageweb/providers/base.py
 msgid "This sign-in method does not support desktop applications."
+msgstr ""
+
+#: storageweb/providers/base.py storageweb/settings/checks.py storageweb/settings/loader.py
+#, python-format
+msgid "%(field)s must be a list"
+msgstr ""
+
+#: storageweb/providers/base.py
+#, python-format
+msgid ""
+"Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in config.json or "
+"the environment, write one)"
 msgstr ""
 
 #: storageweb/providers/entraid/access_token.py
@@ -6524,22 +6516,8 @@ msgstr ""
 msgid "Signing certificate"
 msgstr ""
 
-#: storageweb/providers/ldap/method.py storageweb/providers/oidc/method.py
-#: storageweb/providers/saml/method.py storageweb/settings/checks.py storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s must be a list"
-msgstr ""
-
 #: storageweb/providers/ldap/method.py
 msgid "Each LDAP directory must be an object"
-msgstr ""
-
-#: storageweb/providers/ldap/method.py storageweb/providers/oidc/method.py
-#: storageweb/providers/saml/method.py
-#, python-format
-msgid ""
-"Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in config.json or "
-"the environment, write one)"
 msgstr ""
 
 #: storageweb/providers/ldap/method.py
@@ -7413,10 +7391,7 @@ msgid "Template"
 msgstr ""
 
 #: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Enabled"
 msgstr ""
@@ -8920,6 +8895,10 @@ msgid_plural "Too many failed attempts: try again in %(num)d seconds."
 msgstr[0] ""
 msgstr[1] ""
 
+#: storageweb/web/downloads.py
+msgid "For Excel or a spreadsheet"
+msgstr ""
+
 #: storageweb/web/errors.py
 msgid "Bad request"
 msgstr ""
@@ -9056,6 +9035,12 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "The requested path does not exist."
+msgstr ""
+
+#: storageweb/web/api/v1/mine.py storageweb/web/guards.py storageweb/web/views/files.py
+#: storageweb/web/views/jobs.py storageweb/web/views/trash.py
+#, python-format
+msgid "You are not allowed to: %(action)s."
 msgstr ""
 
 #: storageweb/web/guards.py
@@ -10338,10 +10323,7 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_links_macros.html
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
@@ -11267,12 +11249,6 @@ msgstr ""
 
 #: storageweb/web/api/uploads.py
 msgid "The offset parameter is missing"
-msgstr ""
-
-#: storageweb/web/api/v1/common.py storageweb/web/api/v1/mine.py storageweb/web/views/files.py
-#: storageweb/web/views/jobs.py storageweb/web/views/trash.py
-#, python-format
-msgid "You are not allowed to: %(action)s."
 msgstr ""
 
 #: storageweb/web/api/v1/common.py
@@ -16590,11 +16566,8 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/auth.html
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/auth/_test.html
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
 msgid "Test"
 msgstr ""
 
@@ -18802,10 +18775,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/sessions.html
 #, python-format
 msgid "%(num)s user"
@@ -24436,6 +24406,16 @@ msgstr ""
 msgid "Access → Roles"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
+msgid "Change the name"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
+#: storageweb/web/templates/admin/settings/auth/ldap_add.html
+#: storageweb/web/templates/admin/settings/auth/oidc_add.html
+msgid "This template is still being tested: tell us what fails"
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/auth/_ldap_check.html
 msgid "Everything is correct"
 msgstr ""
@@ -25251,21 +25231,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 msgid "No way to sign in is on: nobody can get in."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-msgid "Change the name"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/ldap_add.html
-#: storageweb/web/templates/admin/settings/auth/oidc.html
-#: storageweb/web/templates/admin/settings/auth/oidc_add.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-msgid "This template is still being tested: tell us what fails"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
@@ -26647,24 +26612,6 @@ msgid "The reason stays in the audit log and in the history of the address."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Two-step code"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Link password"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "Rejected form (CSRF)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 msgid "Failed sign-ins per week"
 msgstr ""
 
@@ -26810,6 +26757,18 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "It was never blocked or allowed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_names.html
+msgid "Two-step code"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_names.html
+msgid "Link password"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/blocking/_names.html
+msgid "Rejected form (CSRF)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -28106,6 +28065,10 @@ msgstr ""
 msgid "Token «%(name)s» revoked."
 msgstr ""
 
+#: storageweb/web/views/profile/activity.py
+msgid "For programs: every entry with all its data"
+msgstr ""
+
 #: storageweb/web/views/profile/common.py
 msgid "Light"
 msgstr ""
@@ -28282,6 +28245,19 @@ msgstr ""
 
 #: storageweb/web/views/settings/audit.py
 msgid "Clean the audit log now"
+msgstr ""
+
+#: storageweb/web/views/settings/auth_forms.py storageweb/web/views/settings/entraid.py
+#: storageweb/web/views/settings/entraid_saml.py storageweb/web/views/settings/ldap.py
+#: storageweb/web/views/settings/saml.py
+msgid "That provider no longer exists."
+msgstr ""
+
+#: storageweb/web/views/settings/auth_forms.py
+#, python-format
+msgid ""
+"It cannot be removed while it has accounts (%(accounts)s) or groups (%(groups)s): delete them or "
+"turn it off instead."
 msgstr ""
 
 #: storageweb/web/views/settings/auth_forms.py
@@ -28533,12 +28509,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/entraid.py
 msgid "There is no Client ID configured."
-msgstr ""
-
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
-#: storageweb/web/views/settings/ldap.py storageweb/web/views/settings/oidc.py
-#: storageweb/web/views/settings/saml.py
-msgid "That provider no longer exists."
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications.py
@@ -29124,14 +29094,6 @@ msgstr ""
 #: storageweb/web/views/settings/ips.py
 #, python-format
 msgid "%(network)s marked as reviewed: it stays blocked."
-msgstr ""
-
-#: storageweb/web/views/settings/ldap.py storageweb/web/views/settings/oidc.py
-#: storageweb/web/views/settings/saml.py
-#, python-format
-msgid ""
-"It cannot be removed while it has accounts (%(accounts)s) or groups (%(groups)s): delete them or "
-"turn it off instead."
 msgstr ""
 
 #: storageweb/web/views/settings/ldap.py

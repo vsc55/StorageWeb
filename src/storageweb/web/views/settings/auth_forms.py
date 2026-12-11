@@ -13,9 +13,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from flask import g, request
+from flask import g, request, session
 
-from .... import providers
+from .... import providers, uids
 from ....core.mfa import webauthn
 from ....core import groups as group_core
 from ....core import mfa, people
@@ -129,6 +129,16 @@ def access_fields(key: str, base: str) -> dict:
 
 
 # --------------------------------------------------------------------------- las listas de proveedores (familias)
+
+def pending_uid() -> str:
+    """El uid del próximo proveedor de «Añadir SSO» (un UUID al azar, guardado en la sesión): sus direcciones (la de
+    vuelta, su Entity ID) se registran en el proveedor antes de añadirlo, así que es el mismo hasta que un proveedor
+    lo usa, aunque añadirlo falle y haya que repetirlo."""
+    uid = session.get("sso_new_uid") or ""
+    if not uids.is_uuid(uid) or any(m.key.endswith(f"-{uid}") for m in providers.methods()):
+        uid = session["sso_new_uid"] = uids.new()
+    return uid
+
 
 def family_items(cfg: dict, family: str) -> list[dict]:
     """Los proveedores de la lista ``auth.<family>.providers`` de los ajustes efectivos (los secretos, descifrados)."""

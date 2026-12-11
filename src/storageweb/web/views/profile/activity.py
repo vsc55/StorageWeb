@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from flask import abort, g, render_template, request, url_for
 
-from ... import live
+from ... import downloads, live
 from .... import changes
 from ....clock import file_stamp
 from ....core import activity
-from ....i18n import format_size
+from ....i18n import _l, format_size
 from ...context import get_db, settings
-from ...downloads import attachment
 from ...forms import choice, page_of, per_page, query_arg, remembered
 from ...guards import audit_event, login_required
 from .common import _render, bp
@@ -57,7 +56,10 @@ def activity_context(user, cfg) -> dict:
     counts = {k: activity.count(conn, cfg, user, k, period, query) for k in activity.KINDS}
     context = {"activity_view": view, "activity_kind": kind, "activity_period": period, "activity_query": query,
                "activity_counts": counts, "activity_summary": activity.summary(conn, cfg, user),
-               "activity_exporters": activity.EXPORTERS, "KIND_LABELS": activity.KIND_LABELS,
+               "activity_export": downloads.export_options(
+                   "profile.activity_export", _l("For programs: every entry with all its data"), kind=kind, period=period,
+                   q=query or None),
+               "KIND_LABELS": activity.KIND_LABELS,
                "PERIOD_LABELS": activity.PERIOD_LABELS, "VIA_LABELS": activity.VIA_LABELS,
                "retention_days": cfg["maintenance"]["audit_retention_days"],
                "live": live.config([changes.activity_of(user["uid"])])}
@@ -96,14 +98,14 @@ def activity_view():
 @bp.route("/profile/activity/export")
 @login_required
 def activity_export():
-    """Exportar «Mi actividad» con los filtros que tenga puestos, en uno de los formatos (``activity.EXPORTERS``)."""
+    """Exportar «Mi actividad» con los filtros que tenga puestos, en CSV o JSON (``downloads.EXPORT_FORMATS``)."""
     cfg = settings()
     if not cfg["audit"]["own_activity"]:
         abort(404)
     fmt = request.args.get("format", "csv")
-    if fmt not in activity.EXPORTERS:
+    if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     kind, period, query = _activity_filters()
-    body, exporter, count = activity.export(get_db(), cfg, g.user, fmt, kind, period, query)
-    audit_event("activity_exported", None, f"{fmt} {count}")
-    return attachment(body, exporter.mimetype, f"mi-actividad-{file_stamp()}.{exporter.extension}")
+    rows = activity.export(get_db(), cfg, g.user, kind, period, query)
+    audit_event("activity_exported", None, f"{fmt} {len(rows)}")
+    return downloads.table_response(fmt, activity.EXPORT_HEADER, rows, f"mi-actividad-{file_stamp()}")

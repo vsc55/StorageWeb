@@ -58,6 +58,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **«Añadir SSO» enseñaba una dirección de vuelta (y, con SAML, un Entity ID) que no era la que tendría el proveedor:** salía de su nombre («…/auth/oidc-google/callback»), pero al añadirlo recibe un uid al azar. Ahora la página elige ese uid antes (se guarda en la sesión y es el mismo hasta que se use, aunque añadirlo falle) y enseña las direcciones de verdad, las que hay que registrar en el proveedor.
 - **En Microsoft Entra ID, un «Rol de las cuentas nuevas» con solo espacios daba error al guardar** («Rol no válido»): ahora cuenta como vacío (el general), como en OpenID Connect, SAML y LDAP. Los cuatro leen ahora quién entra y con qué rol con la misma función (`auth_forms.access_fields`).
 - **Las ayudas de algunos campos de los proveedores de inicio de sesión no se veían** (OpenID Connect: el emisor y los claims de usuario y grupos; SAML: los atributos, el tenant, la aplicación y los metadatos): el macro de sus campos las recibía y no las pintaba. Ahora salen debajo del campo, como las demás.
 - **En la ficha de una ubicación, cambiar solo una opción (*Búsqueda*) no contaba como cambio:** ni se marcaba la ficha ni se avisaba al salir sin guardar. Los formularios con su propia barra de guardar (fichas y ubicaciones) comparan ahora qué opción está marcada (`SW.formState`, el mismo cálculo que los ajustes).

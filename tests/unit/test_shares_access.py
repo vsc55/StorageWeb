@@ -10,9 +10,8 @@ from storageweb import providers
 from storageweb.core import alerts
 from storageweb.core import shares as sc
 from storageweb.core.storage import share_access
-from storageweb.providers.oidc import method as oidc
 from storageweb.settings.defaults import DEFAULTS
-from tests.sso_helpers import ENTRA_KEY, entra_item
+from tests.sso_helpers import ENTRA_KEY, entra_settings
 
 
 def _share(**kw):
@@ -66,24 +65,17 @@ def test_replace_and_remove():
     assert shares[0]["name"] == "a"  # no se modifica la lista original
 
 
-def _entra(**extra) -> dict:
-    """Los ajustes del Entra ID de las pruebas (un proveedor de la lista OAuth2 / OIDC), validados."""
-    section = {"providers": [entra_item(**extra)]}
-    oidc._validate(section, {})
-    return section["providers"][0]
-
-
 @pytest.fixture(autouse=True)
 def entra_method():
     """El aviso del secreto que caduca lo da el método del Entra ID de la lista: registrado mientras dura la prueba."""
-    providers.sync({"auth": {"oidc": {"providers": [_entra()]}}})
+    providers.sync({"auth": {"oidc": {"providers": [entra_settings()]}}})
     yield
     providers.sync({"auth": {"oidc": {"providers": []}}})
 
 
 def _cfg(tmp_path, **entra):
     auth = copy.deepcopy(DEFAULTS["auth"])
-    auth["oidc"] = {"providers": [_entra(**{"client_id": "", "secret_expires": "", **entra})]}
+    auth["oidc"] = {"providers": [entra_settings(**{"client_id": "", "secret_expires": "", **entra})]}
     return {"auth": auth,
             "storage": {"create_shares": False, "shares": [_share(name="sw", label="Software", path=str(tmp_path / "no"))]},
             "maintenance": {}}

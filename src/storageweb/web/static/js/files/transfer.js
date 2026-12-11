@@ -19,7 +19,7 @@
       var url = holder && holder.dataset.conflicts;
       if (!url) { window.SW.jobs.start(payload); return; }
       window.SW.fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(window.SW.json)
         .then(function (data) {
           if (!data.conflicts || !data.conflicts.length) { window.SW.jobs.start(payload); return; }
           askConflicts(action, data).then(function (each) {

@@ -17,7 +17,7 @@
     var url = new URL(link.href, location.href);
     url.searchParams.set("modal", "1");
     window.SW.page(url.href)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(window.SW.text)
       .then(function (html) { open(html, link); })
       .catch(function () { location.href = link.href; });
   }, true);

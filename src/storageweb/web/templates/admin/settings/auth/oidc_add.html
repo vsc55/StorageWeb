@@ -4,15 +4,13 @@
    cliente y su secreto (Entra ID: su tenant; GitHub, nada más: sus direcciones son fijas); con SAML sus metadatos (por
    dirección o subidos) y lo que hay que registrar de StorageWeb (su Entity ID y su dirección de vuelta). Los campos son
    del formulario #oidc-add-form (auth/oidc_forms.html, fuera del de la página: form=; multipart por el fichero), así
-   que ni se guardan con «Guardar» ni cuentan como cambios. admin/oidc.js enseña lo de cada plantilla y protocolo y las
-   direcciones siguen al nombre. Se añade apagado: se enciende en su pestaña después de probarlo.
+   que ni se guardan con «Guardar» ni cuentan como cambios. admin/oidc.js enseña lo de cada plantilla y protocolo. Las
+   direcciones son las del uid que tendrá (auth_forms.pending_uid: el mismo hasta que se use). Se añade apagado: se enciende en su pestaña después de probarlo.
    Entra ID (con OIDC o SAML): antes de sus campos, 3 · su aplicación: «Regístrala por mí» (el asistente la crea: solo
    pide el nombre) o «Ya la tengo» (OIDC: tenant, cliente, secreto; SAML: sus metadatos). data-way dice con cuál sale cada parte: register, own, u other
    (cualquier otra plantilla o protocolo); sin JavaScript se ve todo #}
 {% from "_forms.html" import copy_field with context %}
-<section class="card stack oidc-add" aria-labelledby="p-oidc-new" data-oidc-add data-callback="{{ oidc_callback_pattern }}"
-         data-saml-acs="{{ saml_acs_pattern }}" data-saml-entity="{{ saml_entity_pattern }}"
-         data-taken="{{ auth_methods|map(attribute='key')|join(',') }}">
+<section class="card stack oidc-add" aria-labelledby="p-oidc-new" data-oidc-add>
   <h3 class="card-title" id="p-oidc-new">{{ _("Add an SSO provider") }}</h3>
   {% if oidc_locked and saml_locked %}
   <p class="muted">{{ _("The providers are set in config.json or the environment: they are added there (auth.oidc.providers, auth.saml.providers).") }}</p>
@@ -92,12 +90,12 @@
   </ol>
   <p class="small muted" data-for-kind="entraid" data-way="register" hidden>{{ _("It needs an account that can register applications in that tenant.") }}</p>
   <div class="field" data-protocol="oidc" data-way="own other"><span class="label-row"><span class="label">{{ _("Return address (register it in the provider)") }}</span></span>
-    {{ copy_field('oidc-new-redirect-uri', oidc_callback_pattern.replace('{id}', '…'), _('Return address')) }}</div>
+    {{ copy_field('oidc-new-redirect-uri', oidc_new_callback, _('Return address')) }}</div>
   <div class="form-grid" data-protocol="saml" data-way="own other" hidden>
     <div class="field"><span class="label-row"><span class="label">{{ _("Identifier of StorageWeb (Entity ID)") }}</span></span>
-      {{ copy_field('saml-new-entity', saml_entity_pattern.replace('{id}', '…'), 'Entity ID') }}</div>
+      {{ copy_field('saml-new-entity', saml_new_entity, 'Entity ID') }}</div>
     <div class="field"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span></span>
-      {{ copy_field('saml-new-acs', saml_acs_pattern.replace('{id}', '…'), 'ACS') }}</div>
+      {{ copy_field('saml-new-acs', saml_new_acs, 'ACS') }}</div>
   </div>
   <p class="small muted" data-protocol="saml" data-way="own other" hidden>{{ _("The metadata of StorageWeb (to import them in the provider) are at its Entity ID once it is added. The metadata of the provider are read when adding it: their certificate and addresses are checked.") }}</p>
   <div data-oidc-result aria-live="polite"></div>

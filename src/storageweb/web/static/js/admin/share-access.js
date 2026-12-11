@@ -9,7 +9,6 @@
   "use strict";
   if (!window.fetch || !window.SW.combo) return;
   var t = window.SW.t;
-  var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var KINDS = { group: "group", user: "user", all: "everyone" };
 
   window.SW.component("#who", function (box, scope) {
@@ -45,7 +44,7 @@
       return asked[key];
     }
 
-    var searchesDirectory = function (text) { return box.hasAttribute("data-directory") && keyOf(text).length >= 2 && !GUID.test(text.trim()); };
+    var searchesDirectory = function (text) { return box.hasAttribute("data-directory") && keyOf(text).length >= 2 && !window.SW.isGuid(text.trim()); };
 
     function askDirectory(text) {
       var key = keyOf(text);
@@ -152,7 +151,7 @@
           else if (!dir.groups.length) ui.note(t("No group of the directory matches."));
           else dir.groups.forEach(function (g) { option(ui, "dir", g, q, true); shown++; });
         }
-        if (GUID.test(q)) {
+        if (window.SW.isGuid(q)) {
           known["group:" + q.toLowerCase()] = { label: q, initials: "ID", sub: t("Object ID of a group") };
           ui.option("group:" + q.toLowerCase(), q, t("Add it as a group (Object ID)"), "plus", "");
         } else if (!shown && !searchesDirectory(query)) {

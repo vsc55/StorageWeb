@@ -115,11 +115,10 @@ def context(cfg: dict) -> dict:
             "defaults": _defaults(section),
             **entraid_saml.card(cfg, m.key, section),
             "uses": m.seen_uses(section, (seen or {}).get("values") or {})}
-    acs = external_url("auth.sso_callback", method=saml.PREFIX + "ID")
-    entity = external_url("auth.sso_metadata", method=saml.PREFIX + "ID")
+    new = saml.PREFIX + auth_forms.pending_uid()      # el de «Añadir SSO»: lo que se registra antes de añadirlo
     return {"saml": found, "saml_locked": _locked(),
-            "saml_acs_pattern": acs.replace(saml.PREFIX + "ID", saml.PREFIX + "{id}"),
-            "saml_entity_pattern": entity.replace(saml.PREFIX + "ID", saml.PREFIX + "{id}")}
+            "saml_new_acs": external_url("auth.sso_callback", method=new),
+            "saml_new_entity": external_url("auth.sso_metadata", method=new)}
 
 
 def _read_metadata(url: str, upload) -> str:
@@ -166,7 +165,7 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
             return action_done("auth", "p-oidc-new", exc.message, ok=False)
     cfg = settings()
     items = _items(cfg)
-    pid = uids.new()                     # su uid: la clave saml-<uid>, sus direcciones, sus cuentas
+    pid = auth_forms.pending_uid()       # el de las direcciones que enseña la página: la clave saml-<uid>, sus cuentas
     sp_key, sp_cert = protocol.new_sp_keypair(label)
     hints = preset.saml or presets.SamlPreset()
     uploaded = bool(files.get("metadata_file") and files["metadata_file"].filename)

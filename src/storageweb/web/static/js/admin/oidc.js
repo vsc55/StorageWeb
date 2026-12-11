@@ -30,10 +30,7 @@
                                scopes: value('[name$="_scopes"]'), jwks_url: value('[name$="_jwks_url"]') })
       }).then(function (r) { return r.json(); }).then(function (data) {
         if (data.html && out) {
-          var fresh = document.createElement("div");
-          fresh.innerHTML = data.html;
-          out.replaceChildren.apply(out, Array.prototype.slice.call(fresh.childNodes));
-          SW.wire(out);
+          SW.fill(out, data.html);
         } else if (data.message) {
           SW.notify(data.message, "error");
         }
@@ -53,12 +50,6 @@
     });
   });
 
-  // Como text.slug del servidor: minúsculas sin tildes, lo demás guiones, 30 como mucho
-  var slug = function (text) {
-    return (text || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
-  };
-
   // «Añadir SSO» (auth/oidc_add.html): la plantilla elegida dice sus protocolos; con los dos, se elige (OIDC de
   // serie). Cada parte con data-protocol sale solo con el suyo, y además: data-for-kind, solo con esa clase (Entra ID);
   // data-discovery, solo si tiene emisor que descubrir (ni Entra ID ni GitHub); data-preset-help, la de su plantilla;
@@ -70,7 +61,6 @@
     var choice = box.querySelector("[data-protocol-choice]");
     var step = box.querySelector("[data-step-number]");
     var file = box.querySelector("[data-saml-file]");
-    var taken = (box.dataset.taken || "").split(",").filter(Boolean);
     var preset = function () { return box.querySelector('input[name="preset"]:checked'); };
     var protocols = function (input) { return (input && input.dataset.protocols || "oidc").split(" ").filter(Boolean); };
     var protocol = function () {
@@ -78,26 +68,6 @@
       if (list.length < 2) return list[0] || "oidc";
       var radio = box.querySelector('input[name="protocol"]:checked');
       return radio ? radio.value : "oidc";
-    };
-    var keyFor = function (prefix) {
-      var chosen = preset();
-      var base = slug(label && label.value) || slug(chosen ? chosen.value : "") || prefix.replace("-", "");
-      var id = base, n = 2;
-      while (taken.indexOf(prefix + id) >= 0) {
-        var suffix = "-" + n++;
-        id = base.slice(0, 30 - suffix.length).replace(/-+$/, "") + suffix;
-      }
-      return id;
-    };
-    var follow = function () {
-      var oidc = keyFor("oidc-"), saml = keyFor("saml-");
-      var set = function (selector, pattern, id) {
-        var el = box.querySelector(selector);
-        if (el) el.value = (pattern || "").replace("{id}", id);
-      };
-      set("#oidc-new-redirect-uri", box.dataset.callback, oidc);
-      set("#saml-new-entity", box.dataset.samlEntity, saml);
-      set("#saml-new-acs", box.dataset.samlAcs, saml);
     };
     var show = function () {
       var input = preset();
@@ -126,7 +96,6 @@
         el.hidden = !visible;
       });
       if (metadata) metadata.placeholder = input.dataset.samlHint || "https://idp.example.com/metadata.xml";
-      follow();
     };
     var choose = function (input) {
       if (issuer) {
@@ -147,7 +116,6 @@
       if (e.target.name === "preset") choose(e.target);
       else if (e.target.name === "protocol" || e.target.name === "entra_way") show();
     });
-    if (label) scope.on(label, "input", follow);
     // Los metadatos en un fichero: su nombre a la vista (elegido o soltado en la franja)
     if (file) {
       var picker = file.querySelector("input[type=file]");

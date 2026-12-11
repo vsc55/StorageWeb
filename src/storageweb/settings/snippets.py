@@ -11,6 +11,7 @@ import json
 import re
 
 from .env import ENV_ALIASES, env_name
+from .layers import set_path
 
 _SHELL_SAFE = re.compile(r"[A-Za-z0-9_./:@%+,=-]+")
 
@@ -24,11 +25,7 @@ def nested(path: str, value) -> dict:
         family, key, name = found
         return {"auth": {family: {"providers": [{"uid": key, name: value}]}}}
     out: dict = {}
-    node = out
-    keys = path.split(".")
-    for key in keys[:-1]:
-        node = node.setdefault(key, {})
-    node[keys[-1]] = value
+    set_path(out, path, value)
     return out
 
 

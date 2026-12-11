@@ -33,7 +33,7 @@
     e.stopPropagation();
     button.disabled = true;
     window.SW.page(button.dataset.dedupe)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(window.SW.text)
       .then(function (html) { open(html, button); })
       .catch(function () { window.SW.error(t("Network error.")); })
       .then(function () { button.disabled = false; });

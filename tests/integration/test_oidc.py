@@ -4,6 +4,7 @@ contra un proveedor de mentira que firma de verdad (descubrimiento, claves, toke
 emisor, nonce, grupos) y la página de administración (dar de alta, la pestaña de cada uno, quitar, probar)."""
 from __future__ import annotations
 
+import re
 import time
 from urllib.parse import parse_qs, urlparse
 
@@ -303,6 +304,20 @@ def test_add_a_provider_from_a_template(admin, app):
     with app.app_context():
         row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'oidc_provider_added'").fetchone()
     assert row["detail"] == f"oidc-{first}:google"
+
+
+def test_the_address_shown_before_adding_is_the_one_it_gets(admin, app):
+    """«Añadir SSO» enseña la dirección de vuelta que hay que registrar en el proveedor antes de añadirlo: la de su uid
+    (el mismo aunque añadirlo falle), no una sacada de su nombre."""
+    client, token = admin
+    shown = re.search(r'value="([^"]+)" id="oidc-new-redirect-uri"', client.get(URL).get_data(as_text=True)).group(1)
+    assert shown == re.search(r'value="([^"]+)" id="oidc-new-redirect-uri"',
+                              client.get(URL).get_data(as_text=True)).group(1)       # otra visita: la misma
+    client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "google", "label": "Google"})
+    key = f"oidc-{stored_settings(app)['auth']['oidc']['providers'][0]['uid']}"
+    assert shown.endswith(f"/auth/{key}/callback")
+    after = re.search(r'value="([^"]+)" id="oidc-new-redirect-uri"', client.get(URL).get_data(as_text=True)).group(1)
+    assert after != shown                                   # ya usado: el siguiente, otro
 
 
 def test_save_the_tab_keeps_the_secret(admin, app):

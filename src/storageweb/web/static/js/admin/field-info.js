@@ -147,7 +147,7 @@
     openPath = path;
     var mine = ++asked;
     SW.fetch(btn.getAttribute("data-field-info-url"), { headers: { "Accept": "text/html" } })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+      .then(window.SW.text)
       .then(function (html) { if (mine === asked) show(html); })
       .catch(function () { if (mine === asked) SW.error(t("Network error.")); });
   }

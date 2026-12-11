@@ -185,6 +185,12 @@ def last_audit(app, action: str):
                                 (action,)).fetchone()
 
 
+def last_detail(app, action: str):
+    """El ``detail`` de la última fila de la auditoría con esa acción (o ``None``)."""
+    row = last_audit(app, action)
+    return row["detail"] if row else None
+
+
 def audit_actions(app, n: int = 20) -> list[str]:
     """Las acciones de los ``n`` últimos eventos de la auditoría, del más reciente al más antiguo."""
     from storageweb.db.repositories import audit

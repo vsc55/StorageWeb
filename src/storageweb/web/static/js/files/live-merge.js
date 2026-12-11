@@ -23,7 +23,7 @@
   SW.component("#file-table", function (table, scope) {
     table.swLiveMerge = function () {
       return SW.page(location.pathname + location.search)
-        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(window.SW.text)
         .then(function (html) { return merge(new DOMParser().parseFromString(html, "text/html")); })
         .catch(function () { return false; });
     };

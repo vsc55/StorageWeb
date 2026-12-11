@@ -109,16 +109,10 @@ def context(cfg: dict) -> dict:
                         "check": client.last_check(section["issuer"]),
                         "defaults": _defaults(section),
                         **auth_forms.seen_context(m.key, m.claim_uses(section))}
-    sample = external_url("auth.sso_callback", method=oidc.PREFIX + "ID")
     return {"oidc": found, "oidc_presets": list(presets.PRESETS.values()), "oidc_locked": _locked(),
-            "oidc_callback_pattern": sample.replace(oidc.PREFIX + "ID", oidc.PREFIX + "{id}"),
+            "oidc_new_callback": external_url("auth.sso_callback", method=oidc.PREFIX + auth_forms.pending_uid()),
             "oidc_prompts": [("", _("As the provider decides")), ("select_account", _("Choose the account")),
                              ("login", _("Always ask for the password")), ("consent", _("Ask for consent"))]}
-
-
-def new_uid() -> str:
-    """El uid de un proveedor nuevo: un UUID al azar (su clave, oidc-<uid> o saml-<uid>; nunca su nombre)."""
-    return uids.new()
 
 
 @bp.post("/auth/oidc/add")
@@ -140,7 +134,7 @@ def oidc_add():
         return action_done("auth", "p-oidc-new", runtime().lock_message(PATH), ok=False)
     cfg = settings()
     items = _items(cfg)
-    pid = new_uid()
+    pid = auth_forms.pending_uid()       # el de las direcciones que enseña la página (su clave: oidc-<uid>)
     typed = {"client_id": (f.get("client_id") or "").strip(), "client_secret": (f.get("client_secret") or "").strip()}
     if preset.kind:      # una clase propia (Entra ID): su tenant, y lo demás de serie de esa clase
         item = oidc.new_item(uid=pid, label=label, preset=preset.key) if register else \

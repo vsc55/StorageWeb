@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 import uuid
 import zlib
 from datetime import datetime, timedelta, timezone
@@ -22,7 +23,7 @@ from storageweb import providers  # noqa: E402
 from storageweb.providers.saml import metadata, protocol  # noqa: E402
 from storageweb.settings import secretbox  # noqa: E402
 from storageweb.web.context import get_db  # noqa: E402
-from tests.helpers import P, add_user, stored_settings, update_settings  # noqa: E402
+from tests.helpers import P, add_user, last_detail, stored_settings, update_settings  # noqa: E402
 
 IDP = "https://adfs.example.com/adfs/services/trust"
 SSO = "https://adfs.example.com/adfs/ls/"
@@ -130,12 +131,6 @@ def signed_in(client) -> bool:
     return client.get("/home").status_code == 200
 
 
-def _detail(app, action):
-    with app.app_context():
-        row = get_db().execute("SELECT detail FROM audit_log WHERE action = ? ORDER BY id DESC", (action,)).fetchone()
-    return row["detail"] if row else None
-
-
 # --------------------------------------------------------------------------- metadatos
 
 def test_metadata_parsing_and_errors():
@@ -176,7 +171,7 @@ def test_full_sign_in(saml_app, sign):
         seen = signin_state.last_signin_attributes(get_db(), METHOD)
     assert user["source"] == METHOD and user["role"] == "admin" and user["email"] == "ana.garcia@contoso.com"
     assert "sistemas" in user["external_groups"] and seen["values"][GROUPS] == ["Sistemas"]
-    assert _detail(app, "login") == f"{METHOD}+mfa"
+    assert last_detail(app, "login") == f"{METHOD}+mfa"
 
 
 @pytest.mark.parametrize("change, code", [
@@ -192,7 +187,7 @@ def test_bad_responses_are_refused(saml_app, change, code):
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id, **change), "RelayState": relay})
     assert not signed_in(client)
-    assert _detail(app, "login_failed") == f"{METHOD}:{code}"
+    assert last_detail(app, "login_failed") == f"{METHOD}:{code}"
 
 
 def test_only_the_certificate_in_use_is_accepted(saml_app):
@@ -210,7 +205,7 @@ def test_only_the_certificate_in_use_is_accepted(saml_app):
 
     app = saml_app(metadata_xml=both, entra_cert_thumbprint=in_use.upper())
     assert not attempt(app, key=OTHER_KEY, cert=OTHER_CERT)
-    assert _detail(app, "login_failed") == f"{METHOD}:other_certificate"
+    assert last_detail(app, "login_failed") == f"{METHOD}:other_certificate"
     assert attempt(app)
     providers.sync({"auth": {"saml": {"providers": []}, "oidc": {"providers": []}}})
     assert attempt(saml_app(metadata_xml=both), key=OTHER_KEY, cert=OTHER_CERT)              # sin saber cuál
@@ -240,7 +235,7 @@ def test_allowed_groups(saml_app):
     client = app.test_client()
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id), "RelayState": relay})
-    assert not signed_in(client) and _detail(app, "login_denied") == f"{METHOD}:not_allowed"
+    assert not signed_in(client) and last_detail(app, "login_denied") == f"{METHOD}:not_allowed"
 
 
 def test_signed_requests(saml_app):
@@ -263,6 +258,7 @@ def test_unavailable_without_signxml(saml_app, monkeypatch):
 def test_add_a_saml_provider_from_the_add_tab(admin, app):
     client, token = admin
     html = client.get(URL).get_data(as_text=True)
+    shown = re.search(r'value="([^"]+)" id="saml-new-acs"', html).group(1)     # lo que se registra antes
     assert 'data-protocols="saml"' in html and 'name="protocol" value="saml"' in html and 'href="#i-adfs"' in html
     resp = client.post(URL + "/oidc/add", data={"_csrf": token, "preset": "adfs", "label": "AD FS", "protocol": "saml",
                                                   "metadata_file": (io.BytesIO(idp_metadata().encode()), "md.xml")},
@@ -270,6 +266,7 @@ def test_add_a_saml_provider_from_the_add_tab(admin, app):
     item = stored_settings(app)["auth"]["saml"]["providers"][0]
     key = f"saml-{item['uid']}"                                   # su uid, al azar: no sale del nombre
     assert resp.location.endswith(f"#p-{key}") and item["uid"] != P("adfs")
+    assert shown.endswith(f"/auth/{key}/callback")                # la dirección que enseñaba, la suya
     assert item["label"] == "AD FS" and item["groups_attribute"] == GROUPS and not item["enabled"]
     assert secretbox.is_encrypted(item["sp_key"]) and "BEGIN CERTIFICATE" in item["sp_cert"]
     page = client.get(URL).get_data(as_text=True)
@@ -319,5 +316,5 @@ def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
     assert resp.get_json()["ok"]
     with app.app_context():
         assert signin_state.last_signin_attributes(get_db(), METHOD) is None
-    assert _detail(app, "signin_diagnostics_cleared") == METHOD
+    assert last_detail(app, "signin_diagnostics_cleared") == METHOD
     assert admin.post("/admin/settings/auth/local/diagnostics/clear", data={"_csrf": token}).status_code == 404

@@ -271,6 +271,10 @@
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   };
+  window.SW.text = function (r) {     // lo mismo para una respuesta con HTML (una parte de una página)
+    if (!r.ok) throw new Error(String(r.status));
+    return r.text();
+  };
   window.SW.getJSON = function (url, options) { return window.SW.fetch(url, options).then(window.SW.json); };
 
   // Sin mayúsculas ni tildes, como text.fold del servidor: «Informe Año» → «informe ano» (para comparar lo escrito
@@ -278,6 +282,10 @@
   window.SW.fold = function (text) {
     return String(text == null ? "" : text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   };
+
+  // Si el texto es un GUID (el Object ID de un grupo de Entra ID…), con mayúsculas o sin ellas, como uids.is_uuid
+  var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  window.SW.isGuid = function (text) { return GUID.test(String(text == null ? "" : text)); };
 
   // Un icono del sprite de la página (_icons.html) como elemento: SW.icon("folder", "icon-sm")
   window.SW.icon = function (name, cls) {
@@ -552,6 +560,16 @@
     wire(node);
     document.dispatchEvent(new CustomEvent("sw:content", { detail: node }));
     return node;
+  };
+
+  // Lo que tiene ``el`` por ``content`` (HTML de la propia app, o los hijos de un elemento de otro documento), preparado
+  // (SW.wire) y anunciado con «sw:content» (detail = el): una parte que llega por fetch sin cambiar la página
+  window.SW.fill = function (el, content) {
+    if (typeof content === "string") el.innerHTML = content;
+    else el.replaceChildren.apply(el, Array.prototype.slice.call(content.childNodes));
+    wire(el);
+    el.dispatchEvent(new CustomEvent("sw:content", { bubbles: true, detail: el }));
+    return el;
   };
 
   function wire(root) {

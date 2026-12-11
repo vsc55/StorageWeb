@@ -44,9 +44,7 @@
       <a class="segment{% if activity_view == 'table' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='table')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Table") }}</a>
       <a class="segment{% if activity_view == 'timeline' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='timeline')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Timeline") }}</a>
     </nav>
-    {% set ns = namespace(options=[]) %}
-    {% for key, ex in activity_exporters.items() %}{% set ns.options = ns.options + [{"url": url_for('profile.activity_export', format=key, kind=activity_kind, period=activity_period, q=activity_query or None), "label": ex.label, "note": ex.note}] %}{% endfor %}
-    {{ export_menu(ns.options, _("With the filters you have on.")) }}
+    {{ export_menu(activity_export, _("With the filters you have on.")) }}
   </div>
 
   {% if not activity_items %}

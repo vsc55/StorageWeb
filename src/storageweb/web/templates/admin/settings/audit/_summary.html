@@ -1,6 +1,7 @@
 {# Auditoría, pestaña Resumen: solo datos del periodo elegido (24 horas, 7 días, 30 días; recordado; cambiarlo renueva
    solo esta parte). Las cifras, las entradas por tramo apiladas por nivel, «Lo importante» (aviso o más, en frases) y
    lo más frecuente: acciones, personas y direcciones. Cada cosa lleva al registro con ese filtro (core/audit/page) #}
+{% from "_ui.html" import stacked_column %}
 {% set sm = summary %}
 {% set speriods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"),
                     "all": _("The whole history")} %}
@@ -34,11 +35,7 @@
       <figcaption><strong>{{ steps[sm.step] }}</strong><span class="mini-chart-now">{{ sm.total|number }}</span></figcaption>
       <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Audit entries per hour and level') if sm.step == 'hour' else _('Audit entries per day and level') }}">
         {%- for c in sm.columns %}
-        <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-h="{{ c.h }}"
-              title="{{ c.start|datetime if sm.step == 'hour' else c.start|date }} · {{ ngettext('%(num)s entry', '%(num)s entries', c.total) }}
-                {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ kinds[k] }} {{ n }}{{ ')' if loop.last }}{% endfor %}">
-          {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ k }}" data-grow="{{ n }}"></span>{% endfor -%}
-        </span>
+        {{ stacked_column(c, (c.start|datetime if sm.step == 'hour' else c.start|date) ~ ' · ' ~ ngettext('%(num)s entry', '%(num)s entries', c.total), kinds) }}
         {%- endfor %}
       </div>
       <div class="mini-chart-axis muted small"><span>{{ sm.columns[0].start|datetime if sm.step == 'hour' else sm.columns[0].start|date }}</span><span>{{ _("now") }}</span></div>

@@ -13,11 +13,8 @@
     var wanted = "";
 
     function show(html) {
-      var tpl = document.createElement("template");
-      tpl.innerHTML = html;
-      box.replaceChildren(tpl.content);
+      window.SW.fill(box, html);
       box.hidden = !box.firstElementChild;
-      window.SW.wire(box);
     }
     ctx.on(document, "sw:details", function (e) {
       var row = e.detail && e.detail.row;
@@ -49,7 +46,7 @@
       button.textContent = window.SW.t("Computing…");
       var rel = wanted;
       window.SW.fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "text/html" } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(window.SW.text)
         .then(function (html) {
           cache[rel] = { html: html, at: Date.now() };
           if (wanted === rel) show(html);

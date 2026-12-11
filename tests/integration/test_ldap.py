@@ -9,7 +9,7 @@ from storageweb import providers  # noqa: E402
 from storageweb.core.accounts import directory  # noqa: E402
 from storageweb.web.context import get_db  # noqa: E402
 from tests import ldap_fake  # noqa: E402
-from tests.helpers import P, login, signed_in, stored_settings, visible  # noqa: E402
+from tests.helpers import P, last_detail, login, signed_in, stored_settings, visible  # noqa: E402
 
 UID = P("ldap")
 KEY = f"ldap-{UID}"
@@ -43,12 +43,6 @@ def _user(app, username):
 
 def _signed_in(client) -> bool:
     return client.get("/home").status_code == 200
-
-
-def _detail(app, action):
-    with app.app_context():
-        row = get_db().execute("SELECT detail FROM audit_log WHERE action = ? ORDER BY id DESC", (action,)).fetchone()
-    return row["detail"] if row else None
 
 
 # --------------------------------------------------------------------------- entrar
@@ -168,13 +162,13 @@ def test_add_check_and_remove(make_app, fake):
     item = next(i for i in stored_settings(app)["auth"]["ldap"]["providers"] if i["label"] == "Contoso")
     assert item["preset"] == "openldap" and item["username_attribute"] == "uid" and not item["enabled"]
     assert str(item["bind_password"]).startswith("enc:v1:")                  # cifrada
-    assert _detail(app, "ldap_provider_added") == f"ldap-{item['uid']}:openldap"
+    assert last_detail(app, "ldap_provider_added") == f"ldap-{item['uid']}:openldap"
     # Probar la conexión de lo guardado: sin recargar (JSON) y queda en su pestaña
     got = client.post(f"{URL}/ldap/{item['uid']}/check", data={"_csrf": token}, headers=JSON).get_json()
     assert got["ok"]
     fake.down = True
     got = client.post(f"{URL}/ldap/{item['uid']}/check", data={"_csrf": token}, headers=JSON).get_json()
-    assert not got["ok"] and _detail(app, "ldap_tested") == f"ldap-{item['uid']}:problems"
+    assert not got["ok"] and last_detail(app, "ldap_tested") == f"ldap-{item['uid']}:problems"
     fake.down = False
     # Quitarlo
     assert client.post(f"{URL}/ldap/{item['uid']}/remove", data={"_csrf": token}).status_code == 302
@@ -231,7 +225,7 @@ def test_test_an_account_with_it(ldap_app):
     got = client.post(f"{URL}/test", json={"method": KEY, "username": "bloqueado", "password": "secreto"},
                       headers={"X-CSRF-Token": token}).get_json()
     assert not got["ok"] and "desactivada en el directorio" in visible(got["html"])
-    assert _detail(app, "login_tested") == f"{KEY}:disabled_in_directory"
+    assert last_detail(app, "login_tested") == f"{KEY}:disabled_in_directory"
 
 
 # --------------------------------------------------------------------------- importar y revisión periódica

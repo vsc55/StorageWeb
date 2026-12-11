@@ -38,7 +38,7 @@
         tryBtn.disabled = true;
         if (result) { result.hidden = false; result.className = "small loc-try-result is-busy"; result.textContent = window.SW.t("Checking…"); }
         window.SW.fetch(tryBtn.getAttribute("data-loc-try"), { method: "POST", body: new FormData(form) })
-          .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+          .then(window.SW.json)
           .then(function (data) {
             passed = data.ok ? sent : null;
             if (result) { result.className = "small loc-try-result " + (data.ok ? "is-ok" : "is-bad"); result.textContent = data.message; }

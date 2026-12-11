@@ -144,7 +144,7 @@
     scope.on(button, "click", function () {
       button.disabled = true;
       window.SW.page(button.dataset.ipStats)
-        .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.text(); })
+        .then(window.SW.text)
         .then(function (html) {
           var box = document.createElement("div");
           box.innerHTML = html;
@@ -209,7 +209,7 @@
       if (!box || button.getAttribute("aria-pressed") === "true") return;
       button.disabled = true;
       window.SW.page(button.dataset.ipStatsSwap)
-        .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.text(); })
+        .then(window.SW.text)
         .then(function (html) {
           var holder = document.createElement("div");
           holder.innerHTML = html;

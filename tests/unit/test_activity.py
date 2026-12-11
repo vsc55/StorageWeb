@@ -2,13 +2,13 @@
 frases, lo que se junta en la línea de tiempo y la exportación."""
 import csv
 import io
-import json
 
 import pytest
 
 from storageweb.core import activity
 from storageweb.db.repositories import audit, users
 from storageweb.settings import DEFAULTS
+from storageweb.text import csv_text
 
 ANA = None      # la cuenta de ana (lo de una persona va por su cuenta: audit.Mine, por su uid)
 
@@ -121,18 +121,14 @@ def test_summary_counts_the_week(db_conn):
     assert sm["last_failed"]["ip"] == "203.0.113.9"
 
 
-def test_export_csv_and_json(db_conn):
+def test_export_rows(db_conn):
     log(db_conn, "upload", "home:/=HYPERLINK(1).txt")
-    body, exporter, n = activity.export(db_conn, cfg(), ANA, "csv", "all", "all", "")
-    assert n == 1 and exporter.extension == "csv"
-    text = body.decode("utf-8")
-    assert text.startswith("﻿")
-    rows = list(csv.reader(io.StringIO(text.lstrip("﻿"))))
-    assert rows[0][:4] == ["ts", "action", "kind", "text"]
-    assert rows[1][1] == "upload" and not rows[1][3].startswith("=")
-    body, exporter, n = activity.export(db_conn, cfg(), ANA, "json", "all", "all", "")
-    data = json.loads(body)
-    assert exporter.mimetype == "application/json" and data[0]["action"] == "upload" and data[0]["by"] == "you"
+    rows = activity.export(db_conn, cfg(), ANA, "all", "all", "")
+    assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["ts", "action", "kind", "text"]
+    record = dict(zip(activity.EXPORT_HEADER, rows[0]))
+    assert record["action"] == "upload" and record["by"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
+    text = csv_text(activity.EXPORT_HEADER, rows)            # lo que da la descarga en CSV: sin fórmulas
+    assert not list(csv.reader(io.StringIO(text.lstrip("﻿"))))[1][3].startswith("=")
 
 
 def test_timeline_comes_in_chunks_without_splitting_runs(db_conn):

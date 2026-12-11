@@ -1,6 +1,7 @@
 {# Aplicaciones y API, pestaña Ahora: solo datos (core/apps.overview). Las cifras de los tokens (los de administración
    y los que nadie usa, en naranja), el uso por día y por vía (API, unidad de red, VS Code: de la auditoría), los
    tokens usados últimamente y con qué programa se conecta la gente (el último User-Agent de cada token) #}
+{% from "_ui.html" import stacked_column %}
 {% set a = apps %}
 <div class="stack" id="apps-now">
   <div class="stat-grid security-tiles" role="list">
@@ -23,11 +24,7 @@
     <figcaption><strong>{{ _("Use per day · %(num)s days", num=a.columns|length) }}</strong><span class="mini-chart-now">{{ a.total|number }}</span></figcaption>
     <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Operations by programs per day and way') }}">
       {%- for c in a.columns %}
-      <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-h="{{ c.h }}"
-            title="{{ c.day|date }} · {{ ngettext('%(num)s operation', '%(num)s operations', c.total) }}
-              {%- for via, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ VIA_LABELS[via] }} {{ n }}{{ ')' if loop.last }}{% endfor %}">
-        {%- for via, n in c.parts.items() if n %}<span class="blk-seg is-{{ via }}" data-grow="{{ n }}"></span>{% endfor -%}
-      </span>
+      {{ stacked_column(c, c.day|date ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), VIA_LABELS) }}
       {%- endfor %}
     </div>
     <div class="mini-chart-axis muted small"><span>{{ a.columns[0].day|date }}</span><span>{{ _("today") }}</span></div>

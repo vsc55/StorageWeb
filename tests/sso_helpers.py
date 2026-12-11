@@ -60,6 +60,14 @@ def entra_auth(**extra) -> dict:
     return {"oidc": {"providers": [entra_item(**extra)]}}
 
 
+def entra_settings(**extra) -> dict:
+    """Los ajustes de ese Entra ID validados (con sus valores de serie), como los da el cargador."""
+    from storageweb.providers.oidc import method as oidc
+    section = {"providers": [entra_item(**extra)]}
+    oidc._validate(section, {})
+    return section["providers"][0]
+
+
 def entra_section(cfg: dict) -> dict:
     """Sus ajustes en unos ajustes efectivos (``settings()``)."""
     return next(i for i in cfg["auth"]["oidc"]["providers"] if i["uid"] == ENTRA_ID)

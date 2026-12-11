@@ -3,10 +3,10 @@
    unidad de red, código de dos pasos, contraseña de un enlace, formulario rechazado), con una marca roja donde se
    bloqueó una dirección; con qué nombres se intentó entrar (y si la cuenta existe), las cuentas que el servidor frena
    ahora, las direcciones con más fallos y de dónde vienen. core/ipban/page.activity y el limitador de intentos (memoria) #}
+{% from "_ui.html" import stacked_column %}
 {% set b = blocking %}
 {% set periods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days")} %}
-{% set kind_names = {"password": _("Password"), "webdav": _("Network drive"), "code": _("Two-step code"),
-                     "link": _("Link password"), "csrf": _("Rejected form (CSRF)")} %}
+{% from "admin/settings/blocking/_names.html" import kind_name %}
 {% set origin_names = {"internet": _("Internet"), "private": _("Private networks"), "allowed": _("Allow list"),
                        "local": _("This computer")} %}
 <div id="blk-now" class="stack">
@@ -34,17 +34,14 @@
     <figcaption><strong>{{ _("Failed sign-ins by type") }}</strong><span class="mini-chart-now">{{ b.failed }}</span></figcaption>
     <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Failed sign-ins by type in %(period)s', period=periods[b.period]) }}">
       {%- for c in b.columns %}
-      <span class="blk-col{% if not c.total %} is-zero{% endif %}{% if c.blocks %} is-bad{% endif %}" data-h="{{ c.h }}"
-            title="{{ c.start|datetime }} · {{ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total) }}
-              {%- for kind, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ kind_names[kind] }} {{ n }}{{ ')' if loop.last }}{% endfor %}
-              {%- if c.blocks %} · {{ ngettext('%(num)s address blocked', '%(num)s addresses blocked', c.blocks) }}{% endif %}">
-        {%- for kind, n in c.parts.items() if n %}<span class="blk-seg is-{{ kind }}" data-grow="{{ n }}"></span>{% endfor -%}
-      </span>
+      {{ stacked_column(c, c.start|datetime ~ ' · ' ~ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total), kind_name,
+                        tail=(' · ' ~ ngettext('%(num)s address blocked', '%(num)s addresses blocked', c.blocks)) if c.blocks else '',
+                        cls=' is-bad' if c.blocks else '') }}
       {%- endfor %}
     </div>
     <div class="mini-chart-axis muted small"><span>{{ b.columns[0].start|datetime }}</span><span>{{ _("now") }}</span></div>
     <ul class="blk-legend">
-      {% for kind, n in b.kinds.items() %}<li class="is-{{ kind }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kind_names[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
+      {% for kind, n in b.kinds.items() %}<li class="is-{{ kind }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kind_name(kind) }} <strong>{{ n }}</strong></li>{% endfor %}
       {% if b.blocked_columns %}<li class="is-blocked"><span class="blk-key" aria-hidden="true"></span>{{ _("an address was blocked") }}</li>{% endif %}
     </ul>
   </figure>

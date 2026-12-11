@@ -1,6 +1,7 @@
 {# Inicio de sesión, pestaña Ahora: solo datos, de la auditoría (core/accounts/page.py.overview). Cuatro cifras, las entradas
    por día apiladas por forma de entrar (y las fallidas), de 7, 14 o 30 días (cambiar el periodo renueva solo esta
    pestaña), cuántas personas entran por cada forma (30 días) y las últimas entradas #}
+{% from "_ui.html" import stacked_column %}
 {% set sg = signin %}
 {% set labels = {} %}{% for m in auth_methods %}{% set _x = labels.update({m.key: m.label}) %}{% endfor %}
 {% set series = {} %}{% for m in auth_methods %}{% set _x = series.update({m.key: 'm' ~ loop.index}) %}{% endfor %}
@@ -21,11 +22,8 @@
         </nav></figcaption>
       <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Sign-ins per day and way to sign in') }}">
         {%- for c in sg.columns %}
-        <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-h="{{ c.h }}"
-              title="{{ c.day|date }} · {{ ngettext('%(num)s sign-in', '%(num)s sign-ins', c.total) }}
-                {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ labels.get(k, _('failed')) }} {{ n }}{{ ')' if loop.last }}{% endfor %}">
-          {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ series.get(k, 'failed') }}" data-grow="{{ n }}"></span>{% endfor -%}
-        </span>
+        {{ stacked_column(c, c.day|date ~ ' · ' ~ ngettext('%(num)s sign-in', '%(num)s sign-ins', c.total), labels, series=series, other=_('failed'),
+                         other_series='failed') }}
         {%- endfor %}
       </div>
       <div class="mini-chart-axis muted small"><span>{{ sg.columns[0].day|date }}</span><span>{{ _("today") }}</span></div>

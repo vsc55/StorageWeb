@@ -53,11 +53,10 @@
       var fresh = doc && doc.querySelector(".maintenance-tasks-view");
       if (!fresh) { window.location.href = url; return; }
       view.setAttribute("data-view", fresh.getAttribute("data-view") || "");
-      view.replaceChildren.apply(view, Array.prototype.slice.call(fresh.childNodes));
+      SW.fill(view, fresh);
       var freshViews = doc.querySelector(".maintenance-views");
       if (views && freshViews) views.replaceChildren.apply(views, Array.prototype.slice.call(freshViews.childNodes));
       history.pushState({ soft: true }, "", url);
-      if (SW.wire) SW.wire(view);
       count();
     }).catch(function () { window.location.href = url; })
       .then(function () { view.classList.remove("is-loading"); });
@@ -186,12 +185,10 @@
       var doc = html && new DOMParser().parseFromString(html, "text/html");
       var fresh = doc && doc.getElementById("schedule-card");
       if (!fresh) { window.location.href = url; return; }
-      schedule.replaceChildren.apply(schedule, Array.prototype.slice.call(fresh.childNodes));
+      SW.fill(schedule, fresh);
       // Sin el #f-maintenance-schedule del enlace (sin JavaScript abre la pestaña): en la dirección, F5 volvería a
       // ella aunque luego se elija otra
       history.pushState({ soft: true }, "", url.split("#")[0]);
-      if (SW.wire) SW.wire(schedule);
-      schedule.dispatchEvent(new CustomEvent("sw:content", { bubbles: true, detail: schedule }));
       if (form) form.dispatchEvent(new Event("sw:rebase"));
     }).catch(function () { window.location.href = url; })
       .then(function () { schedule.classList.remove("is-loading"); });

@@ -67,6 +67,18 @@
 </div>
 {%- endmacro %}
 
+{#- Una columna de un gráfico «Ahora» de barras apiladas (.blk-bars): ``c`` con su ``total``, su altura ``h`` y sus
+    partes (``parts``: clave → cuántas, cada una un trozo .blk-seg.is-<clave>); en su título ``head`` (cuándo · cuántas),
+    cada parte con su nombre (``names``: un diccionario, con ``other`` para las que no tiene, o una macro) y ``tail``.
+    ``series``: la clase de cada clave, si no es ella misma (``other_series`` para las demás); ``cls``: clases de más #}
+{% macro stacked_column(c, head, names, tail='', cls='', series=none, other='', other_series='') -%}
+<span class="blk-col{% if not c.total %} is-zero{% endif %}{{ cls }}" data-h="{{ c.h }}"
+      title="{{ head }}
+        {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ names.get(k, other) if names is mapping else names(k) }} {{ n }}{{ ')' if loop.last }}{% endfor %}{{ tail }}">
+  {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ series.get(k, other_series) if series else k }}" data-grow="{{ n }}"></span>{% endfor -%}
+</span>
+{%- endmacro %}
+
 {# Un estado vacío con su dibujo, un título y una frase; lo de dentro del «{% call %}» (botones), debajo. El SVG va
    aquí con los colores del tema (currentColor y clases de files.css), sin imágenes ni estilos en línea (CSP).
    ``kind``: trash | folder (con la flecha de subir) | folder-plain | recent | search | key | link | share (carpetas

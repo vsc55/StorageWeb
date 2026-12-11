@@ -40,9 +40,7 @@
         .then(function (r) { return r.json(); })
         .then(function (got) {
           if (got.html) {
-            var fresh = document.createElement("div");
-            fresh.innerHTML = got.html;
-            result.replaceChildren.apply(result, Array.prototype.slice.call(fresh.childNodes));
+            window.SW.fill(result, got.html);
           } else {
             window.SW.notify(got.message || t("Network error."), "error");
           }

@@ -200,10 +200,7 @@
         before.insertBefore(old, before.firstChild);
         beforeTitle.hidden = false;
       }
-      var fresh = document.createElement("div");
-      fresh.innerHTML = html;
-      now.replaceChildren.apply(now, Array.prototype.slice.call(fresh.childNodes));
-      window.SW.wire(now);
+      window.SW.fill(now, html);
     }
     function test() {
       if (!user.value.trim() || !password.value) { (user.value.trim() ? password : user).focus(); return; }
@@ -262,10 +259,7 @@
         before.insertBefore(old, before.firstChild);
         beforeTitle.hidden = false;
       }
-      var fresh = document.createElement("div");
-      fresh.innerHTML = html;
-      now.replaceChildren.apply(now, Array.prototype.slice.call(fresh.childNodes));
-      window.SW.wire(now);
+      window.SW.fill(now, html);
     }
     scope.on(window, "message", function (e) {
       if (e.origin !== location.origin || !e.data || typeof e.data.swSsoTest !== "string") return;
