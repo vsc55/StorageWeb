@@ -3,15 +3,15 @@ administrador. Lo propio de cada método de inicio de sesión (comprobar la cont
 qué grupos trae…) está en su proveedor (``providers/<método>/``, :class:`providers.AuthMethod`); aquí, lo común.
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``accounts.login_sso``…):
 
-* ``common.py``       — ``AccountError``
-* ``methods.py``      — los métodos de inicio de sesión: cuáles hay, sus nombres, si guardan contraseña; su aviso
-* ``roles.py``        — el rol y los grupos según lo que manda el método al entrar
-* ``password.py``     — entrar con usuario y contraseña (local, PAM, LDAP…)
-* ``sso.py``          — entrar con un proveedor (OIDC, Entra ID, SAML): la cuenta, su rol, sus grupos, renombrarla
-* ``manage.py``       — crear, cambiar, eliminar cuentas (el administrador, la CLI): las reglas y el último admin
-* ``directory.py``    — importar del directorio de un proveedor y revisar las cuentas contra él
-* ``page.py``         — lo que enseña la página de la administración
-* ``signin_state.py`` — lo que mandó cada proveedor en la última entrada
+* ``common.py``         — ``AccountError``
+* ``signin_methods.py`` — los métodos de inicio de sesión: cuáles hay, sus nombres, si guardan contraseña; su aviso
+* ``roles.py``          — el rol y los grupos según lo que manda el método al entrar
+* ``password.py``       — entrar con usuario y contraseña (local, PAM, LDAP…)
+* ``sso.py``            — entrar con un proveedor (OIDC, Entra ID, SAML): la cuenta, su rol, sus grupos, renombrarla
+* ``manage.py``         — crear, cambiar, eliminar cuentas (el administrador, la CLI): las reglas y el último admin
+* ``directory.py``      — importar del directorio de un proveedor y revisar las cuentas contra él
+* ``page.py``           — lo que enseña la página de la administración
+* ``signin_state.py``   — lo que mandó cada proveedor en la última entrada
 
 Todas las funciones reciben la conexión SQLite como primer argumento.
 """
@@ -20,7 +20,7 @@ from .common import (  # noqa: F401
     _log,
     AccountError,
 )
-from .methods import (  # noqa: F401
+from .signin_methods import (  # noqa: F401
     default_source,
     Labels,
     method,

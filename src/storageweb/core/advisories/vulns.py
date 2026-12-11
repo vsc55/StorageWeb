@@ -177,7 +177,7 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
 def totals(rows: list[dict]) -> dict:
     """Las cifras de un resultado a partir de sus filas: ``checked``, ``behind``, ``vuln_total`` (avisos DISTINTOS: el
     mismo en dos filas es uno), ``vuln_packages`` y ``worst`` (la peor gravedad). También para el simulador de las
-    herramientas de desarrollo (web/devtools.py), que inventa avisos en un resultado guardado."""
+    herramientas de desarrollo (web/devtools/), que inventa avisos en un resultado guardado."""
     severities = [v["severity"] for r in rows for v in r.get("vulns") or []]
     return {"checked": len(rows), "behind": sum(1 for r in rows if r.get("state") == "behind"),
             "unknown": sum(1 for r in rows if r.get("state") == "unknown" and not r.get("vulns")),

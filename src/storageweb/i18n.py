@@ -118,7 +118,7 @@ def from_environment(default: str = DEFAULT_LOCALE) -> str:
 
 # --------------------------------------------------------------------------- traducción
 
-# En desarrollo (web/devtools.py): a quién avisar de un texto que sale sin traducir
+# En desarrollo (web/devtools/): a quién avisar de un texto que sale sin traducir
 _missing = None
 _pseudo: ContextVar[bool] = ContextVar("storageweb_pseudo", default=False)
 # El pseudo-idioma (solo en desarrollo, «Ver como»): cada texto traducible sale cambiado y más largo, «[Ŝàvé ~~]».

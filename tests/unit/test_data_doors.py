@@ -84,7 +84,8 @@ def test_every_repository_has_a_door():
     assert all((ROOT / door).exists() for door in DOORS.values())
 
 
-SQL_ALLOWED = {"web/devtools.py"}      # la conexión cronometrada y la consola SQL de las herramientas de desarrollo
+SQL_ALLOWED = {"web/devtools/recorder.py",     # la conexión cronometrada de las herramientas de desarrollo…
+               "web/devtools/sql_console.py"}  # … y su consola SQL
 
 
 def test_no_sql_outside_db():

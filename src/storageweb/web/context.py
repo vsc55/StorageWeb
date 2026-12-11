@@ -52,7 +52,7 @@ def people_for(rows, uid: str | None = None, id: str | None = None) -> str:
 
 def get_db() -> Connection:
     if "db" not in g:
-        # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools.py, para debug.js)
+        # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools/, para debug.js)
         factory = current_app.config.get("SW_DB_FACTORY")
         g.db = connect(current_app.config["SW"]["database"], factory) if factory else \
             connect(current_app.config["SW"]["database"])

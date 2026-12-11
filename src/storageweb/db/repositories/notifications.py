@@ -10,7 +10,7 @@ from ..connection import now_iso
 STATES = ("pending", "sent", "failed", "skipped")
 
 
-# Quien quiere saber de cada notificación apuntada (en desarrollo, el panel: web/devtools.py). No debe fallar
+# Quien quiere saber de cada notificación apuntada (en desarrollo, el panel: web/devtools/). No debe fallar
 WATCHERS: list = []
 
 

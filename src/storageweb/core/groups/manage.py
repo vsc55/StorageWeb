@@ -12,7 +12,7 @@ from ...db.repositories import groups as repo
 from ...i18n import _
 from .. import people
 from .common import LOCAL, GroupError, external_sources, group_source_labels, group_sources, label
-from .members import members_of, refresh_user, sync_user
+from .membership import members_of, refresh_user, sync_user
 
 
 def _resync(conn: Connection, user_ids: Iterable[int], source: str | None) -> None:

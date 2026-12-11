@@ -22,12 +22,12 @@ junto a ellos (:func:`directories` y siguientes), así la web y la CLI no hablan
 
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``group_core.find``…):
 
-* ``common.py``      — lo de cualquier grupo: su nombre, su descripción, los orígenes, leerlos, los errores
-* ``members.py``     — los miembros: la lista efectiva de cada persona, sincronizar, añadir y quitar, el último admin
-* ``manage.py``      — crear, cambiar, clonar, desactivar y eliminar grupos; buscarlos por uid o nombre
-* ``detected.py``    — los grupos que llegan de un proveedor y no están dados de alta
-* ``access.py``      — su acceso a las carpetas compartidas (la matriz)
-* ``directories.py`` — los directorios de grupos de los proveedores: buscar, nombres, detalles, roles
+* ``common.py``       — lo de cualquier grupo: su nombre, su descripción, los orígenes, leerlos, los errores
+* ``membership.py``   — los miembros: la lista efectiva de cada persona, sincronizar, añadir y quitar, el último admin
+* ``manage.py``       — crear, cambiar, clonar, desactivar y eliminar grupos; buscarlos por uid o nombre
+* ``unregistered.py`` — los grupos que llegan de un proveedor y no están dados de alta
+* ``access.py``       — su acceso a las carpetas compartidas (la matriz)
+* ``directory.py``    — los directorios de grupos de los proveedores: buscar, nombres, detalles, roles
 """
 from __future__ import annotations
 from .common import (  # noqa: F401
@@ -50,7 +50,7 @@ from .common import (  # noqa: F401
     refs,
     split,
 )
-from .members import (  # noqa: F401
+from .membership import (  # noqa: F401
     add_member,
     is_last_admin,
     LAST_ADMIN,
@@ -77,7 +77,7 @@ from .manage import (  # noqa: F401
     update_builtin,
     update_group,
 )
-from .detected import (  # noqa: F401
+from .unregistered import (  # noqa: F401
     detected,
     refresh_details,
     register_external,
@@ -89,7 +89,7 @@ from .access import (  # noqa: F401
     share_level,
     shares_of,
 )
-from .directories import (  # noqa: F401
+from .directory import (  # noqa: F401
     directories,
     directory_details,
     directory_lookup,

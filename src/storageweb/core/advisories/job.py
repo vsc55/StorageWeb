@@ -14,7 +14,7 @@ from ...i18n import N_, _, _l
 from .. import audit, maintenance
 from .common import STATE_KEY, _log
 from .rows import default_rows
-from .vulnerabilities import check
+from .vulns import check
 
 
 _JOB_LOCK = threading.Lock()

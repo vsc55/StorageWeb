@@ -7,19 +7,20 @@ Una plantilla con ``kind`` (``presets.Preset.kind``: «entraid») hace un métod
 asistentes; los demás son el OIDC genérico de aquí."""
 from __future__ import annotations
 
-import copy
-import re
 from collections.abc import Callable
+import copy
 from dataclasses import dataclass, field
+import re
 
 from ...i18n import _, _l
 from ...settings import checks
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import (USERNAME_RE, AuthDenied, AuthMethod, Identity, ListMethod, LoginButton, SSOError, check_items,
-                    find_item, groups_allowed, seen_claims, username_from)
+from ..base import USERNAME_RE, AuthDenied, AuthMethod, Identity, LoginButton, SSOError, seen_claims
+from ..family import ListMethod, check_items, find_item, groups_allowed, username_from
 from . import client, presets
+
 
 PREFIX = "oidc-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se

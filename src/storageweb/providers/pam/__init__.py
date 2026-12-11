@@ -6,7 +6,7 @@ import sys
 
 log = logging.getLogger(__name__)
 
-# Simulación para desarrollo: la enciende solo la píldora DEV de ``serve --dev`` (web/devtools.py, /_dev/pam), nunca
+# Simulación para desarrollo: la enciende solo la píldora DEV de ``serve --dev`` (web/devtools/, /_dev/pam), nunca
 # la aplicación. Encendida, PAM cuenta como disponible aunque el servidor sea Windows o falte python-pam, y estas
 # cuentas responden en vez del sistema: para ver y probar su pestaña, *Probar una cuenta* y la entrada
 SIMULATED_ACCOUNTS = {
@@ -18,7 +18,7 @@ _simulated = False
 
 
 def simulate(on: bool) -> None:
-    """Enciende o apaga la simulación (solo web/devtools.py)."""
+    """Enciende o apaga la simulación (solo web/devtools/)."""
     global _simulated
     _simulated = bool(on)
 

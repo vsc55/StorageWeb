@@ -7,7 +7,7 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 
 
-# En desarrollo se puede adelantar el reloj de la aplicación (web/devtools.py, «adelantar el reloj» del panel): para
+# En desarrollo se puede adelantar el reloj de la aplicación (web/devtools/, «adelantar el reloj» del panel): para
 # ver avisos de caducidad sin esperar. Siempre cero fuera de ``serve --dev``
 _offset = timedelta(0)
 

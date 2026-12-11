@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 20:42+0100\n"
+"POT-Creation-Date: 2026-12-11 22:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -420,7 +420,7 @@ msgstr "activada: %(how)s (quedan %(num)s códigos de recuperación)"
 msgid "required, not set up"
 msgstr "obligatoria, sin configurar"
 
-#: storageweb/cli/security.py storageweb/settings/fields.py
+#: storageweb/cli/security.py storageweb/settings/fields/lookup.py
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
@@ -1654,7 +1654,7 @@ msgstr "la extensión y tus tokens"
 msgid "your space and your quota"
 msgstr "tu espacio y tu cuota"
 
-#: storageweb/core/home.py storageweb/settings/fields.py storageweb/web/nav.py
+#: storageweb/core/home.py storageweb/settings/fields/access.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/form.html
 #: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/matrix.html
@@ -1711,7 +1711,7 @@ msgstr "Favoritos"
 msgid "your folders at hand"
 msgstr "tus carpetas a mano"
 
-#: storageweb/core/finder/query.py storageweb/core/home.py storageweb/settings/fields.py
+#: storageweb/core/finder/query.py storageweb/core/home.py storageweb/settings/fields/system.py
 #: storageweb/web/js_messages.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
@@ -2187,7 +2187,7 @@ msgstr "Este enlace ya no está disponible."
 msgid "That path is not valid."
 msgstr "Esa ruta no es válida."
 
-#: storageweb/core/links.py storageweb/core/posture.py storageweb/settings/fields.py
+#: storageweb/core/links.py storageweb/core/posture.py storageweb/settings/fields/access.py
 #: storageweb/web/js_messages.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
@@ -2720,7 +2720,7 @@ msgstr "La cookie de sesión no lleva la marca Secure (session.cookie_secure en 
 msgid "Served at %(url)s with a Secure session cookie."
 msgstr "Se sirve en %(url)s con la cookie de sesión marcada Secure."
 
-#: storageweb/core/posture.py storageweb/settings/fields.py
+#: storageweb/core/posture.py storageweb/settings/fields/access.py
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/roles/panel.html
 msgid "Role of new accounts"
@@ -3193,7 +3193,7 @@ msgstr "grupo"
 msgid "Invalid access entry."
 msgstr "Entrada de acceso no válida."
 
-#: storageweb/core/shares.py storageweb/settings/loader.py
+#: storageweb/core/shares.py storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "Duplicate or reserved shared folder name: %(name)s"
 msgstr "Nombre de carpeta compartida duplicado o reservado: %(name)s"
@@ -3480,7 +3480,8 @@ msgid "An account with that name already exists. Contact the administrator."
 msgstr "Ya existe una cuenta con ese nombre. Contacta con el administrador."
 
 #: storageweb/core/accounts/password.py storageweb/core/accounts/sso.py
-#: storageweb/core/jobs/registry.py storageweb/web/guards.py storageweb/web/views/mfa/login.py
+#: storageweb/core/jobs/registry.py storageweb/web/guards/current_user.py
+#: storageweb/web/views/mfa/login.py
 msgid "Your account is disabled."
 msgstr "Tu cuenta está deshabilitada."
 
@@ -3532,41 +3533,41 @@ msgstr "Vulnerabilidades conocidas"
 msgid "With a newer version"
 msgstr "Con una versión más nueva"
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 #, python-format
 msgid "%(num)s library ready to update"
 msgid_plural "%(num)s libraries ready to update"
 msgstr[0] "%(num)s biblioteca lista para actualizar"
 msgstr[1] "%(num)s bibliotecas listas para actualizar"
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 msgid "Their newer version has been out for the waiting period: it can be updated."
 msgstr "Su versión nueva ya lleva publicada el plazo: se puede actualizar."
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 msgid "See the libraries"
 msgstr "Ver las bibliotecas"
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 #, python-format
 msgid "%(num)s library with a newer version waiting"
 msgid_plural "%(num)s libraries with a newer version waiting"
 msgstr[0] "%(num)s biblioteca con versión nueva esperando"
 msgstr[1] "%(num)s bibliotecas con versión nueva esperando"
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 #, python-format
 msgid "Its newer version is still too recent; the next one will be ready on %(day)s."
 msgstr "Su versión nueva aún es demasiado reciente; la próxima estará lista el %(day)s."
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 #, python-format
 msgid "%(num)s known vulnerability in the installed libraries"
 msgid_plural "%(num)s known vulnerabilities in the installed libraries"
 msgstr[0] "%(num)s vulnerabilidad conocida en las bibliotecas instaladas"
 msgstr[1] "%(num)s vulnerabilidades conocidas en las bibliotecas instaladas"
 
-#: storageweb/core/advisories/vulnerabilities.py
+#: storageweb/core/advisories/vulns.py
 #, python-format
 msgid "Found in the check of %(date)s. Update those libraries and check again."
 msgstr "Encontradas en la comprobación del %(date)s. Actualiza esas bibliotecas y vuelve a comprobarlo."
@@ -3999,7 +4000,7 @@ msgid "Empty user = anonymous access."
 msgstr "Usuario vacío = acceso anónimo."
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
-#: storageweb/providers/ldap/method.py storageweb/settings/fields.py
+#: storageweb/providers/ldap/method.py storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/views/settings/notifications.py
@@ -4730,15 +4731,15 @@ msgstr "El grupo %(name)s lo da el rol de administrador; cambia el rol en su lug
 msgid "The group %(name)s does not exist."
 msgstr "El grupo %(name)s no existe."
 
-#: storageweb/core/groups/members.py
+#: storageweb/core/groups/membership.py
 msgid "You cannot remove the administrator role from yourself."
 msgstr "No puedes quitarte a ti mismo el rol de administrador."
 
-#: storageweb/core/groups/members.py
+#: storageweb/core/groups/membership.py
 msgid "At least one active administrator must remain."
 msgstr "Debe quedar al menos un administrador activo."
 
-#: storageweb/core/groups/members.py
+#: storageweb/core/groups/membership.py
 #, python-format
 msgid "This membership comes from %(source)s and is changed there."
 msgstr "Esta pertenencia viene de %(source)s y se cambia allí."
@@ -4922,7 +4923,7 @@ msgstr ""
 "Has cambiado a dónde se conecta (%(changed)s): vuelve a escribir %(secrets)s. La guardada no se "
 "manda a otro servidor, y se conserva hasta que guardes otra."
 
-#: storageweb/core/locations/__init__.py storageweb/settings/loader.py
+#: storageweb/core/locations/__init__.py storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "Duplicate storage location uid: %(uid)s"
 msgstr "Uid de ubicación de almacenamiento repetido: %(uid)s"
@@ -4997,7 +4998,7 @@ msgstr "Escribe el nombre de la carpeta para confirmar."
 msgid "In service"
 msgstr "En servicio"
 
-#: storageweb/core/locations/modes.py storageweb/web/errors.py storageweb/web/guards.py
+#: storageweb/core/locations/modes.py storageweb/web/errors.py storageweb/web/guards/gates.py
 #: storageweb/web/templates/admin/locations/_status.html
 msgid "Under maintenance"
 msgstr "En mantenimiento"
@@ -5950,7 +5951,7 @@ msgid ""
 "folder."
 msgstr "La carpeta «%(name)s» ya no está donde estaba cuando se eliminó esto: restáuralo en otra carpeta."
 
-#: storageweb/core/trash/restoring.py storageweb/web/guards.py
+#: storageweb/core/trash/restoring.py storageweb/web/guards/file_access.py
 msgid "This folder is read-only."
 msgstr "Esta carpeta es de solo lectura."
 
@@ -5993,12 +5994,12 @@ msgstr "«%(name)s» ahora es un archivo: no se puede volver a poner dentro."
 msgid "This sign-in method does not support desktop applications."
 msgstr "Este método de inicio de sesión no admite aplicaciones de escritorio."
 
-#: storageweb/providers/base.py storageweb/settings/checks.py storageweb/settings/loader.py
+#: storageweb/providers/family.py storageweb/settings/checks.py storageweb/settings/loader/values.py
 #, python-format
 msgid "%(field)s must be a list"
 msgstr "%(field)s debe ser una lista"
 
-#: storageweb/providers/base.py
+#: storageweb/providers/family.py
 #, python-format
 msgid ""
 "Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in config.json or "
@@ -6401,7 +6402,7 @@ msgstr "Caducidad del secreto"
 msgid "New secrets last (months)"
 msgstr "Duración de los secretos nuevos (meses)"
 
-#: storageweb/providers/entraid/method.py storageweb/settings/fields.py
+#: storageweb/providers/entraid/method.py storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/notifications.html storageweb/web/views/settings/entraid.py
 #: storageweb/web/views/settings/notifications.py
@@ -6585,7 +6586,7 @@ msgstr "Consentimiento de administrador"
 msgid "New client secret created"
 msgstr "Creado un secreto de cliente nuevo"
 
-#: storageweb/providers/entraid/register.py storageweb/settings/fields.py
+#: storageweb/providers/entraid/register.py storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Client secret"
 msgstr "Secreto de cliente"
@@ -7765,1300 +7766,6 @@ msgstr "%(name)s no es JSON válido: %(error)s"
 msgid "%(name)s must be a JSON object"
 msgstr "%(name)s debe ser un objeto JSON"
 
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
-msgid "Application name"
-msgstr "Nombre de la aplicación"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
-msgid "Default language"
-msgstr "Idioma por defecto"
-
-#: storageweb/settings/fields.py
-msgid "Default theme"
-msgstr "Tema predeterminado"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/general.html
-#: storageweb/web/templates/admin/settings/system.html
-msgid "Time zone"
-msgstr "Zona horaria"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
-msgid "«Per page» options"
-msgstr "Opciones de «Por página»"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
-#: storageweb/web/views/settings/forms.py
-msgid "«Per page» by default"
-msgstr "«Por página» de serie"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
-msgid "Name users type in the browser"
-msgstr "Nombre que escriben los usuarios en el navegador"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
-#: storageweb/web/views/settings/forms.py
-msgid "Chained proxies"
-msgstr "Proxies encadenados"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/network.html
-msgid "Trusted proxies"
-msgstr "Proxies de confianza"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
-msgid "Template inside the location"
-msgstr "Plantilla dentro de la ubicación"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
-msgid "Personal folder template"
-msgstr "Plantilla de carpeta personal"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
-msgid "Create the personal folder on first access"
-msgstr "Crear la carpeta personal en el primer acceso"
-
-#: storageweb/settings/fields.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/server_folders.html
-msgid "Allowed server folders"
-msgstr "Carpetas del servidor permitidas"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-msgid "Create shared folders if they do not exist"
-msgstr "Crear carpetas compartidas si no existen"
-
-#: storageweb/settings/fields.py
-msgid "Show hidden files on the web"
-msgstr "Mostrar en la web los archivos ocultos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/views/settings/forms.py
-msgid "Warn from (percent of the quota)"
-msgstr "Avisar desde (porcentaje de la cuota)"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Search: at most (results)"
-msgstr "Búsqueda: como mucho (resultados)"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Search: at most (seconds)"
-msgstr "Búsqueda: como mucho (segundos)"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Search: at most (folders looked at)"
-msgstr "Búsqueda: como mucho (carpetas recorridas)"
-
-#: storageweb/settings/fields.py
-msgid "Search engine"
-msgstr "Motor de búsqueda"
-
-#: storageweb/settings/fields.py
-msgid "The index also keeps the text inside the files"
-msgstr "El índice guarda también el texto de dentro de los archivos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
-msgid "Compute fingerprints"
-msgstr "Calcular huellas"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
-msgid "Use the one of the service"
-msgstr "Aprovechar la del servicio"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Minimum size (MB)"
-msgstr "Tamaño mínimo (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/search.html
-msgid "Search inside the files too"
-msgstr "Buscar también dentro de los archivos"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Search inside files of at most (MB)"
-msgstr "Buscar dentro de los archivos de hasta (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
-msgid "Discard unfinished uploads after (hours)"
-msgstr "Descartar las subidas a medias tras (horas)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
-msgid "Keep open pages up to date (every … seconds)"
-msgstr "Poner al día las páginas abiertas (cada … segundos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
-msgid "Look for changes made outside StorageWeb (every … seconds)"
-msgstr "Buscar cambios hechos fuera de StorageWeb (cada … segundos)"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Mark files modified in the last (hours)"
-msgstr "Marcar los archivos modificados en las últimas (horas)"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/forms.py
-msgid "Items shown at once"
-msgstr "Elementos que se muestran de una vez"
-
-#: storageweb/settings/fields.py
-msgid "Folders with many items"
-msgstr "Carpetas con muchos elementos"
-
-#: storageweb/settings/fields.py
-msgid "Default columns of the file browser"
-msgstr "Columnas de serie del explorador"
-
-#: storageweb/settings/fields.py
-msgid "Default widths of the columns"
-msgstr "Anchos de serie de las columnas"
-
-#: storageweb/settings/fields.py
-msgid "Details panel open by default"
-msgstr "Panel de detalles abierto de serie"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-msgid "Hidden for everyone"
-msgstr "Ocultos para todos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/views/settings/forms.py
-msgid "Quota of personal folders (MB)"
-msgstr "Cuota de las carpetas personales (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/groups/_macros.html
-msgid "Personal folder quota of the members (MB)"
-msgstr "Cuota de la carpeta personal de sus miembros (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/quotas.html
-msgid "Block uploads that do not fit in the quota"
-msgstr "Impedir subir lo que no quepa en la cuota"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/files.html
-msgid "Maximum size per file (MB)"
-msgstr "Tamaño máximo por archivo (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/storage.html
-msgid "Where personal folders live"
-msgstr "Dónde están las carpetas personales"
-
-#: storageweb/settings/fields.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/explore.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/locations/types.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/storage.html storageweb/web/views/locations.py
-msgid "Storage locations"
-msgstr "Almacenamiento externo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/views/locations.py
-msgid "What the search looks at"
-msgstr "Qué mira la búsqueda"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
-msgid "Trash in personal folders"
-msgstr "Papelera en las carpetas personales"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
-msgid "The trash counts for the quota"
-msgstr "La papelera cuenta para la cuota"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Replaced folders go to the trash"
-msgstr "Las carpetas sustituidas van a la papelera"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-msgid "Warn about what changes outside StorageWeb"
-msgstr "Avisar de lo que cambia fuera de StorageWeb"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-msgid "Verify the integrity"
-msgstr "Verificar la integridad"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-msgid "Block it until an administrator releases it"
-msgstr "Bloquear hasta que un administrador lo libere"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-msgid "Warn about a mass change"
-msgstr "Avisar de un cambio masivo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/views/settings/forms.py
-msgid "Mass change: files"
-msgstr "Cambio masivo: archivos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/views/settings/forms.py
-msgid "Mass change: in minutes"
-msgstr "Cambio masivo: en minutos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/vulnerabilities.html
-#: storageweb/web/views/settings/forms.py
-msgid "Recommend versions published at least (days)"
-msgstr "Recomendar versiones publicadas hace al menos (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/vulnerabilities.html
-#: storageweb/web/views/settings/forms.py
-msgid "Keep the history of checks (days)"
-msgstr "Conservar el historial de comprobaciones (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/views/settings/forms.py
-msgid "Full round in (days)"
-msgstr "Vuelta completa en (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/views/settings/forms.py
-msgid "Each run, at most (minutes)"
-msgstr "Cada ejecución, como mucho (minutos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/integrity.html
-msgid "Do not watch"
-msgstr "No vigilar"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
-msgid "Keep deleted items (days)"
-msgstr "Conservar lo borrado (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
-msgid "Largest trash (percent)"
-msgstr "Tamaño máximo de la papelera (porcentaje)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
-msgid "Largest trash (MB)"
-msgstr "Tamaño máximo de la papelera (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
-msgid "Days a link lasts by default"
-msgstr "Días que dura un enlace de serie"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
-msgid "Days a link can last at most"
-msgstr "Días que puede durar un enlace como mucho"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-msgid "Require a password for every link"
-msgstr "Exigir contraseña en todos los enlaces"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
-msgid "Keep removed or expired links (days)"
-msgstr "Conservar los enlaces quitados o caducados (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
-msgid "Keep the history of the links (days)"
-msgstr "Conservar el historial de los enlaces (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/sharing.html
-msgid "Allow drop boxes (upload links)"
-msgstr "Permitir buzones (enlaces para subir)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts from one address before locking it"
-msgstr "Intentos fallidos desde una dirección antes de bloquearla"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts on one account before locking it"
-msgstr "Intentos fallidos contra una cuenta antes de bloquearla"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Failed attempts on one account without waiting"
-msgstr "Intentos fallidos contra una cuenta sin esperar"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Longest wait between attempts on one account (seconds)"
-msgstr "Espera más larga entre intentos contra una cuenta (segundos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
-msgid "Lockout minutes"
-msgstr "Minutos de bloqueo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Block addresses with many offenses"
-msgstr "Bloquear las direcciones con muchas infracciones"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
-msgid "Offenses"
-msgstr "Infracciones"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "In (minutes)"
-msgstr "En (minutos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Block for (minutes)"
-msgstr "Bloquear durante (minutos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Longer blocks for repeat offenders"
-msgstr "Bloqueos más largos a los reincidentes"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
-msgid "Different names that do not exist"
-msgstr "Nombres distintos que no existen"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-msgid "Trap names"
-msgstr "Nombres trampa"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
-msgid "A shared address: people who signed in from it (7 days)"
-msgstr "Dirección compartida: personas que entraron desde ella (7 días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Allow personal API tokens"
-msgstr "Permitir tokens de API personales"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Network drive (WebDAV)"
-msgstr "Unidad de red (WebDAV)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
-#: storageweb/web/templates/home.html
-msgid "API explorer"
-msgstr "Explorador de la API"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Allow administration API tokens"
-msgstr "Permitir tokens de API de administración"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Networks allowed for administration tokens"
-msgstr "Redes permitidas para los tokens de administración"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
-msgid "Longest API token lifetime (days)"
-msgstr "Duración máxima de los tokens de API (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
-msgid "Warn about tokens unused for (days)"
-msgstr "Avisar de los tokens sin usar desde hace (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-msgid "What personal tokens can ask for"
-msgstr "Qué pueden pedir los tokens personales"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
-msgid "Tokens per person, at most"
-msgstr "Tokens por persona, como mucho"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Ask for the two-step verification to create one"
-msgstr "Pedir la verificación en dos pasos para crear uno"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "Connect from the browser"
-msgstr "Conectar desde el navegador"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Read only for everyone"
-msgstr "Solo lectura para todos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Networks it can be used from"
-msgstr "Redes desde las que se puede usar"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "Also accept the account password in WebDAV"
-msgstr "Admitir también la contraseña de la cuenta en WebDAV"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Two-step verification required for"
-msgstr "Verificación en dos pasos obligatoria para"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Allow passkeys"
-msgstr "Permitir passkeys"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Sign in with a passkey only, without the password"
-msgstr "Entrar solo con una passkey, sin la contraseña"
-
-#: storageweb/settings/fields.py
-msgid "Order of the ways to sign in"
-msgstr "Orden de las formas de entrar"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "Reject common passwords"
-msgstr "Rechazar las contraseñas comunes"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/views/settings/forms.py
-msgid "Different characters at least"
-msgstr "Caracteres distintos como mínimo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "It must contain"
-msgstr "Tiene que tener"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "Reject passwords that contain the user name"
-msgstr "Rechazar las contraseñas que contienen el nombre de usuario"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "Forbidden words"
-msgstr "Palabras prohibidas"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "Reject passwords that appear in known data breaches (Have I Been Pwned)"
-msgstr "Rechazar las contraseñas que aparecen en filtraciones conocidas (Have I Been Pwned)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-msgid "Download the list from"
-msgstr "Descargar la lista de"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/views/settings/forms.py
-msgid "Minimum password length"
-msgstr "Longitud mínima de la contraseña"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Open files in the browser"
-msgstr "Abrir los archivos en el navegador"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Draw Mermaid diagrams"
-msgstr "Dibujar los diagramas Mermaid"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Color the code"
-msgstr "Colorear el código"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Show images"
-msgstr "Ver las imágenes"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Thumbnails in the file browser"
-msgstr "Miniaturas en el explorador"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
-msgid "Thumbnails: largest image (MB)"
-msgstr "Miniaturas: imagen más grande (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
-msgid "Thumbnails: space for the cache (MB)"
-msgstr "Miniaturas: espacio para la caché (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Show PDF documents"
-msgstr "Ver los PDF"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Play videos"
-msgstr "Reproducir los vídeos"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Play audio"
-msgstr "Reproducir el audio"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
-msgid "Largest file to view (MB)"
-msgstr "Tamaño máximo para verlo (MB)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Extensions that open in the viewer"
-msgstr "Extensiones que se abren en el visor"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/preview.html
-msgid "Never open in the viewer"
-msgstr "No abrir nunca en el visor"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_settings.html
-msgid "Keep the audit log (days)"
-msgstr "Conservar la auditoría (días)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/views/settings/forms.py
-msgid "Backups to keep"
-msgstr "Copias que se conservan"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
-msgid "Also send backups to"
-msgstr "Enviar también las copias a"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
-msgid "Folder in the location"
-msgstr "Carpeta en la ubicación"
-
-#: storageweb/settings/fields.py storageweb/web/views/settings/maintenance.py
-msgid "The scheduler looks every (seconds)"
-msgstr "El programador mira cada (segundos)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/maintenance.html
-msgid "How often each task runs"
-msgstr "Cada cuánto se ejecuta cada tarea"
-
-#: storageweb/settings/fields.py
-msgid "At what time each task runs"
-msgstr "A qué hora va cada tarea"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/views/settings/forms.py
-msgid "Backups to keep in the location"
-msgstr "Copias que se conservan en la ubicación"
-
-#: storageweb/settings/fields.py
-msgid "Record in the audit log from level"
-msgstr "Guardar en la auditoría desde el nivel"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_siem.html
-msgid "Send to the SIEM from level"
-msgstr "Enviar al SIEM desde el nivel"
-
-#: storageweb/settings/fields.py
-msgid "Send the audit log to syslog"
-msgstr "Enviar la auditoría a syslog"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_siem.html
-msgid "Message format"
-msgstr "Formato del mensaje"
-
-#: storageweb/settings/fields.py
-msgid "Syslog facility"
-msgstr "Facilidad de syslog"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_siem.html
-msgid "CA of the collector (PEM)"
-msgstr "CA del colector (PEM)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_siem.html
-msgid "Check the certificate of the collector"
-msgstr "Comprobar el certificado del colector"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/audit/_settings.html
-msgid "Each person sees their own activity"
-msgstr "Cada persona ve su propia actividad"
-
-#: storageweb/settings/fields.py
-msgid "Each person sees from level"
-msgstr "Cada persona ve desde el nivel"
-
-#: storageweb/settings/fields.py
-msgid "Also write the audit log to a JSON file"
-msgstr "Escribir también la auditoría en un fichero JSON"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Language of the notifications"
-msgstr "Idioma de las notificaciones"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/views/settings/notifications.py
-msgid "Remind pending warnings every (hours)"
-msgstr "Recordar los avisos pendientes cada (horas)"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Send notifications by email"
-msgstr "Enviar notificaciones por correo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "How the email is sent"
-msgstr "Cómo se envía el correo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Microsoft 365: sign in with"
-msgstr "Microsoft 365: entrar con"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Tenant ID"
-msgstr "ID del tenant"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Application (client) ID"
-msgstr "Id. de aplicación (cliente)"
-
-#: storageweb/settings/fields.py
-msgid "Tenant of the sign-in application"
-msgstr "Tenant de la aplicación de inicio de sesión"
-
-#: storageweb/settings/fields.py
-msgid "Sign-in application (client) ID"
-msgstr "Id. de la aplicación de inicio de sesión (cliente)"
-
-#: storageweb/settings/fields.py
-msgid "Name of the sign-in application"
-msgstr "Nombre de la aplicación de inicio de sesión"
-
-#: storageweb/settings/fields.py
-msgid "The secret expires on"
-msgstr "El secreto caduca el"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/views/settings/notifications.py
-msgid "Months a new secret lasts"
-msgstr "Meses que dura un secreto nuevo"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "SMTP server"
-msgstr "Servidor SMTP"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Connection security"
-msgstr "Seguridad de la conexión"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "SMTP user"
-msgstr "Usuario SMTP"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "SMTP password"
-msgstr "Contraseña SMTP"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Sender address"
-msgstr "Dirección del remitente"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Send to"
-msgstr "Enviar a"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Also to the administrators"
-msgstr "También a los administradores"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Check the certificate of the SMTP server"
-msgstr "Comprobar el certificado del servidor SMTP"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Send notifications to Microsoft Teams"
-msgstr "Enviar notificaciones a Microsoft Teams"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Address of the Teams workflow"
-msgstr "Dirección del flujo de Teams"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Send notifications to Telegram"
-msgstr "Enviar notificaciones a Telegram"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Token of the bot"
-msgstr "Token del bot"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Chats"
-msgstr "Chats"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Without sound unless urgent"
-msgstr "Sin sonido salvo lo urgente"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/views/settings/notifications.py
-msgid "Topics"
-msgstr "Temas"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Personal notices by Telegram too"
-msgstr "También los avisos personales por Telegram"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Send notifications to a webhook"
-msgstr "Enviar notificaciones a un webhook"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Address of the webhook"
-msgstr "Dirección del webhook"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Signing secret"
-msgstr "Secreto de firma"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Check the certificate of the webhook"
-msgstr "Comprobar el certificado del webhook"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "What is notified, and where"
-msgstr "Qué se avisa, y a dónde"
-
-#: storageweb/settings/fields.py
-msgid ""
-"A chip with a dashed border is a channel that is off: it sends nothing. If it is marked (in "
-"blue), that notification will start arriving there as soon as the channel is turned on. «All to "
-"all» and «None» mark or unmark every channel of the group, also those that are off."
-msgstr ""
-"Un chip con el borde discontinuo es un canal apagado: no envía nada. Si está marcado (en azul), "
-"ese aviso empezará a llegar por ahí en cuanto se encienda el canal. «Todos a todos» y «Ninguno» "
-"marcan o desmarcan todos los canales del grupo, también los apagados."
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/notifications.html
-msgid "Personal notifications"
-msgstr "Notificaciones personales"
-
-#: storageweb/settings/fields.py
-msgid "Personal notifications not offered"
-msgstr "Notificaciones personales que no se ofrecen"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/monitoring.html
-msgid "Publish metrics for Prometheus"
-msgstr "Publicar métricas para Prometheus"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/monitoring.html
-msgid "Metrics token"
-msgstr "Token de las métricas"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/monitoring.html
-msgid "Networks allowed to read the metrics"
-msgstr "Redes que pueden leer las métricas"
-
-#: storageweb/settings/fields.py
-msgid "Use my own main color"
-msgstr "Usar mi propio color principal"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/settings/appearance.html
-msgid "Logo"
-msgstr "Logo"
-
-#: storageweb/settings/fields.py
-msgid "Sign-in illustration"
-msgstr "Ilustración del inicio de sesión"
-
-#: storageweb/settings/fields.py
-msgid "Background of the shared link page"
-msgstr "Fondo de la página de un enlace compartido"
-
-#: storageweb/settings/fields.py
-msgid "Text of the shared link page"
-msgstr "Texto de la página de un enlace compartido"
-
-#: storageweb/settings/fields.py
-msgid "Panel of the text of the shared link page"
-msgstr "Panel del texto de la página de un enlace compartido"
-
-#: storageweb/settings/fields.py
-msgid "Shared link page photo"
-msgstr "Foto de la página de un enlace compartido"
-
-#: storageweb/settings/fields.py
-msgid "Sign-in image"
-msgstr "Imagen del inicio de sesión"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/overview/zones.html storageweb/web/views/locations.py
-#: storageweb/web/views/settings/field_info.py
-msgid "empty"
-msgstr "vacío"
-
-#: storageweb/settings/fields.py storageweb/web/templates/admin/overview/security.html
-msgid "on"
-msgstr "activado"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "tables.page_sizes must have between %(low)s and %(high)s values"
-msgstr "tables.page_sizes tiene que tener entre %(low)s y %(high)s valores"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "tables.per_page must be one of the «Per page» options (%(values)s)"
-msgstr "tables.per_page tiene que ser una de las opciones de «Por página» (%(values)s)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Invalid JSON in %(path)s: %(error)s"
-msgstr "JSON inválido en %(path)s: %(error)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(path)s must contain a JSON object"
-msgstr "%(path)s debe contener un objeto JSON"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Setting %(section)s must be an object"
-msgstr "El ajuste %(section)s debe ser un objeto"
-
-#: storageweb/settings/loader.py
-msgid "maintenance.schedule must be an object: the task name and its minutes"
-msgstr "maintenance.schedule tiene que ser un objeto: el nombre de cada tarea y sus minutos"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "maintenance.schedule: %(name)s is not a task name"
-msgstr "maintenance.schedule: %(name)s no es un nombre de tarea"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "maintenance.schedule.%(name)s: minutes from %(min)s to %(max)s, or 0 (never)"
-msgstr "maintenance.schedule.%(name)s: minutos de %(min)s a %(max)s, o 0 (nunca)"
-
-#: storageweb/settings/loader.py
-msgid "maintenance.schedule_at must be an object: the task name and its time"
-msgstr "maintenance.schedule_at tiene que ser un objeto: el nombre de la tarea y su hora"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "maintenance.schedule_at: %(name)s is not a task name"
-msgstr "maintenance.schedule_at: %(name)s no es un nombre de tarea"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"maintenance.schedule_at.%(name)s: times like 03:00 (or 03:00,15:00), with the days of the week in"
-" front (1,3,5 03:00; 1 = Monday) or the days of the month (m1,15 03:00)"
-msgstr ""
-"maintenance.schedule_at.%(name)s: horas como 03:00 (o 03:00,15:00), con los días de la semana "
-"delante (1,3,5 03:00; 1 = lunes) o los del mes (m1,15 03:00)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "timezone: %(name)s is not a time zone (like Europe/Madrid)"
-msgstr "timezone: %(name)s no es una zona horaria (como Europe/Madrid)"
-
-#: storageweb/settings/loader.py
-msgid ""
-"network.public_url must be a host name like files.example.com (optionally with a port or a path, "
-"no query)"
-msgstr ""
-"network.public_url debe ser un nombre como files.ejemplo.com (opcionalmente con puerto o ruta, "
-"sin parámetros)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s: inside a storage location the path must be relative (for example folders/accounting)"
-msgstr ""
-"%(field)s: dentro de una ubicación de almacenamiento la ruta debe ser relativa (por ejemplo "
-"carpetas/contabilidad)"
-
-#: storageweb/settings/loader.py
-msgid "storage.locations must be a list"
-msgstr "storage.locations debe ser una lista"
-
-#: storageweb/settings/loader.py
-msgid "storage.locations must be a list of objects"
-msgstr "storage.locations debe ser una lista de objetos"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"Invalid storage location uid %(uid)s: it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-9e1f-"
-"0a7d5c3b2e19)"
-msgstr ""
-"Uid de ubicación de almacenamiento no válido %(uid)s: tiene que ser un UUID (por ejemplo "
-"3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Storage location %(uid)s: it needs a label (the name people see)"
-msgstr "Ubicación de almacenamiento %(uid)s: necesita una etiqueta (el nombre que se ve)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Storage location %(name)s: the type must be one of: %(values)s"
-msgstr "Ubicación de almacenamiento %(name)s: el tipo debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Storage location %(name)s: search must be one of: %(values)s"
-msgstr "Ubicación %(name)s: search tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Storage location %(name)s: warn with less free space than"
-msgstr "Ubicación %(name)s: avisar con menos espacio libre que"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Storage location %(name)s: the description is longer than %(max)s characters"
-msgstr "Ubicación de almacenamiento %(name)s: la descripción pasa de %(max)s caracteres"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s: %(value)s is not an IP address or network"
-msgstr "%(field)s: %(value)s no es una dirección IP ni una red"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s: %(uid)s is a reserved identifier that no group has"
-msgstr "%(field)s: %(uid)s es un identificador reservado que no tiene ningún grupo"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.browse_columns: unknown column «%(key)s» (valid: %(values)s)"
-msgstr "storage.browse_columns: columna desconocida «%(key)s» (valen: %(values)s)"
-
-#: storageweb/settings/loader.py
-#, python-brace-format
-msgid "storage.browse_widths must be an object {column: pixels}"
-msgstr "storage.browse_widths debe ser un objeto {columna: píxeles}"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.browse_widths: unknown column «%(key)s» (valid: %(values)s)"
-msgstr "storage.browse_widths: columna desconocida «%(key)s» (valen: %(values)s)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s: %(path)s is not a valid folder"
-msgstr "%(field)s: %(path)s no es una carpeta válida"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"%(what)s (%(path)s) is a network path: it is only accepted inside an allowed server folder "
-"(System → Server folders). For a NAS, use a storage location of type SMB."
-msgstr ""
-"%(what)s (%(path)s) es una ruta de red: solo se acepta dentro de una carpeta del servidor "
-"permitida (Sistema → Carpetas del servidor). Para un NAS, usa una ubicación de almacenamiento de "
-"tipo SMB."
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"%(what)s (%(path)s) is outside the allowed server folders: %(allowed)s. Change its path or add "
-"its folder in System → Server folders."
-msgstr ""
-"%(what)s (%(path)s) está fuera de las carpetas del servidor permitidas: %(allowed)s. Cambia su "
-"ruta o añade su carpeta en Sistema → Carpetas del servidor."
-
-#: storageweb/settings/loader.py
-msgid "security.password_min_length must be between 10 and 128"
-msgstr "security.password_min_length tiene que estar entre 10 y 128"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.password_require: %(values)s; only %(allowed)s"
-msgstr "security.password_require: %(values)s; solo %(allowed)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.password_blocklist: «%(word)s» is too short (4 characters at least)"
-msgstr "security.password_blocklist: «%(word)s» es demasiado corta (4 caracteres como mínimo)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.password_list_urls: %(url)s is not an https:// address"
-msgstr "security.password_list_urls: %(url)s no es una dirección https://"
-
-#: storageweb/settings/loader.py
-msgid "the audit log file"
-msgstr "el fichero de la auditoría"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: use a "
-"folder for logs."
-msgstr ""
-"audit.file no puede estar en la carpeta de datos de StorageWeb (%(data)s) ni ser su config.json: "
-"usa una carpeta para logs."
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s must be an address that starts with https://"
-msgstr "%(field)s debe ser una dirección que empiece por https://"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "%(field)s must be an address that starts with https:// or http://"
-msgstr "%(field)s debe ser una dirección que empiece por https:// o http://"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.language must be empty or one of: %(values)s"
-msgstr "notifications.language debe estar vacío o ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.email.security must be one of: %(values)s"
-msgstr "notifications.email.security debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.email.%(key)s must be one of: %(values)s"
-msgstr "notifications.email.%(key)s debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.email.%(key)s must be a GUID (or, the tenant, its domain)"
-msgstr "notifications.email.%(key)s debe ser un GUID (o, el tenant, su dominio)"
-
-#: storageweb/settings/loader.py
-msgid "notifications.email.host must be a server name or address, without a port"
-msgstr "notifications.email.host debe ser el nombre o la dirección de un servidor, sin puerto"
-
-#: storageweb/settings/loader.py
-msgid "notifications.email.sender must be an email address"
-msgstr "notifications.email.sender debe ser una dirección de correo"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.email.to: %(value)s is not an email address"
-msgstr "notifications.email.to: %(value)s no es una dirección de correo"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.email.%(key)s is needed to send email"
-msgstr "notifications.email.%(key)s hace falta para enviar correo"
-
-#: storageweb/settings/loader.py
-msgid "notifications.teams.url is needed to send to Microsoft Teams"
-msgstr "notifications.teams.url hace falta para enviar a Microsoft Teams"
-
-#: storageweb/settings/loader.py
-msgid "notifications.telegram.token must be the token @BotFather gives (123456:ABC…)"
-msgstr "notifications.telegram.token debe ser el token que da @BotFather (123456:ABC…)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.telegram.chats: %(value)s is not a chat (a number like -1001234567890 or @channel)"
-msgstr "notifications.telegram.chats: %(value)s no es un chat (un número como -1001234567890 o @canal)"
-
-#: storageweb/settings/loader.py
-msgid "notifications.telegram.topics must be a dictionary"
-msgstr "notifications.telegram.topics tiene que ser un diccionario"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.telegram.topics: %(value)s is not a kind of notice (%(values)s)"
-msgstr "notifications.telegram.topics: %(value)s no es un tipo de aviso (%(values)s)"
-
-#: storageweb/settings/loader.py
-msgid "notifications.telegram.token is needed to send to Telegram"
-msgstr "notifications.telegram.token hace falta para enviar a Telegram"
-
-#: storageweb/settings/loader.py
-msgid "notifications.webhook.url is needed to send to a webhook"
-msgstr "notifications.webhook.url hace falta para enviar a un webhook"
-
-#: storageweb/settings/loader.py
-#, python-brace-format
-msgid "notifications.events must be an object like {\"ip_banned\": [\"email\"]}"
-msgstr "notifications.events debe ser un objeto como {\"ip_banned\": [\"email\"]}"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "notifications.events: %(key)s → only %(values)s"
-msgstr "notifications.events: %(key)s → solo %(values)s"
-
-#: storageweb/settings/loader.py
-msgid "notifications.personal_off must be a list of notification names"
-msgstr "notifications.personal_off debe ser una lista de nombres de avisos"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.%(key)s must be a list"
-msgstr "storage.%(key)s tiene que ser una lista"
-
-#: storageweb/settings/loader.py
-#, python-brace-format
-msgid "storage.group_quotas must be an object {group: MB}"
-msgstr "storage.group_quotas tiene que ser un objeto {grupo: MB}"
-
-#: storageweb/settings/loader.py
-msgid "server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"
-msgstr "server.instance_id debe tener entre 8 y 64 letras, números, «.», «_» o «-»"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.home_location: there is no storage location %(uid)s"
-msgstr "storage.home_location: no hay ninguna ubicación de almacenamiento %(uid)s"
-
-#: storageweb/settings/loader.py
-#, python-brace-format
-msgid "storage.home_template must contain {username}"
-msgstr "storage.home_template debe contener {username}"
-
-#: storageweb/settings/loader.py
-msgid "the personal folders"
-msgstr "la carpeta de las carpetas personales"
-
-#: storageweb/settings/loader.py
-#, python-brace-format
-msgid "storage.home_location_template must contain {username}"
-msgstr "storage.home_location_template debe contener {username}"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.page_size must be between %(low)s and %(high)s"
-msgstr "storage.page_size debe estar entre %(low)s y %(high)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.search_engine must be one of: %(values)s"
-msgstr "storage.search_engine tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "storage.listing_mode must be one of: %(values)s"
-msgstr "storage.listing_mode debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Invalid shared folder name %(name)s (letters, digits, _ and -)"
-msgstr "Nombre de carpeta compartida no válido %(name)s (letras, números, _ y -)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Shared folder %(name)s uses the storage location %(location)s, which does not exist"
-msgstr "La carpeta compartida %(name)s usa la ubicación de almacenamiento %(location)s, que no existe"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "Shared folder %(name)s has no path"
-msgstr "La carpeta compartida %(name)s no tiene ruta"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "the shared folder %(name)s"
-msgstr "la carpeta compartida %(name)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "permissions.default_role: %(role)s is not a role"
-msgstr "permissions.default_role: %(role)s no es un rol"
-
-#: storageweb/settings/loader.py
-msgid "At least one sign-in method must be enabled"
-msgstr "Debe haber al menos un método de inicio de sesión activado"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.api_token_max_scope must be one of: %(values)s"
-msgstr "security.api_token_max_scope tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.api_token_max_days cannot be more than %(num)s"
-msgstr "security.api_token_max_days no puede ser más de %(num)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.login_order: «%(value)s» is not the key of a sign-in method"
-msgstr "security.login_order: «%(value)s» no es la clave de una forma de entrar"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "security.mfa_required must be one of: %(values)s"
-msgstr "security.mfa_required tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "maintenance.offsite_location: there is no storage location %(uid)s"
-msgstr "maintenance.offsite_location: no hay ninguna ubicación de almacenamiento %(uid)s"
-
-#: storageweb/settings/loader.py
-msgid "maintenance.offsite_path: choose a folder inside the location for the backups"
-msgstr "maintenance.offsite_path: elige una carpeta dentro de la ubicación para las copias"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "audit.%(key)s must be one of: %(values)s"
-msgstr "audit.%(key)s debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-msgid "audit.syslog must look like udp://host:514, tcp://host:514 or tls://host:6514"
-msgstr "audit.syslog debe ser como udp://host:514, tcp://host:514 o tls://host:6514"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "audit.syslog_format must be one of: %(values)s"
-msgstr "audit.syslog_format debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "audit.syslog_facility must be one of: %(values)s"
-msgstr "audit.syslog_facility debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"sharing.history_days cannot be less than sharing.keep_days (a link would keep no history): 0, or "
-"%(num)s or more"
-msgstr ""
-"sharing.history_days no puede ser menor que sharing.keep_days (un enlace se quedaría sin "
-"historial): 0, o %(num)s o más"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "sharing.default_days cannot be more than sharing.max_days (%(num)s)"
-msgstr "sharing.default_days no puede ser mayor que sharing.max_days (%(num)s)"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "preview.max_mb cannot be more than %(num)s"
-msgstr "preview.max_mb no puede ser más de %(num)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "preview.%(field)s: %(value)s is not a file extension"
-msgstr "preview.%(field)s: %(value)s no es una extensión de archivo"
-
-#: storageweb/settings/loader.py
-msgid "metrics.token must be at least 16 characters long"
-msgstr "metrics.token tiene que tener al menos 16 caracteres"
-
-#: storageweb/settings/loader.py
-msgid "branding.primary_color must be a color like #2563eb"
-msgstr "branding.primary_color debe ser un color como #2563eb"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "branding.login_art must be one of: %(values)s"
-msgstr "branding.login_art tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "branding.share_art can only have: %(values)s"
-msgstr "branding.share_art solo puede tener: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "branding.share_layout must be one of: %(values)s"
-msgstr "branding.share_layout tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "branding.share_panel must be one of: %(values)s"
-msgstr "branding.share_panel tiene que ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "branding.%(key)s is not valid"
-msgstr "branding.%(key)s no es válido"
-
-#: storageweb/settings/loader.py
-msgid "settings_profile can only contain letters, digits, _ and -"
-msgstr "settings_profile solo puede tener letras, números, _ y -"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "default_locale must be one of: %(values)s"
-msgstr "default_locale debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid "default_theme must be one of: %(values)s"
-msgstr "default_theme debe ser uno de: %(values)s"
-
-#: storageweb/settings/loader.py
-#, python-format
-msgid ""
-"%(where)s: the secret key must have at least %(num)s characters (leave it empty and one is "
-"generated)."
-msgstr "%(where)s: la clave secreta debe tener al menos %(num)s caracteres (déjala vacía y se genera una)."
-
 #: storageweb/settings/location_types.py
 #, python-format
 msgid "%(where)s: %(field)s must be a port number (1-65535)"
@@ -9154,6 +7861,1300 @@ msgstr "Hay un secreto cifrado pero no hay clave de los secretos (%(file)s o %(e
 #: storageweb/settings/secretbox.py
 msgid "A secret cannot be decrypted with this secrets key (was it changed?)."
 msgstr "Un secreto no se puede descifrar con esta clave de los secretos (¿se ha cambiado?)."
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/storage.html
+msgid "Template inside the location"
+msgstr "Plantilla dentro de la ubicación"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/storage.html
+msgid "Personal folder template"
+msgstr "Plantilla de carpeta personal"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/storage.html
+msgid "Create the personal folder on first access"
+msgstr "Crear la carpeta personal en el primer acceso"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/quotas.html
+#: storageweb/web/views/settings/forms.py
+msgid "Warn from (percent of the quota)"
+msgstr "Avisar desde (porcentaje de la cuota)"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/quotas.html
+#: storageweb/web/views/settings/forms.py
+msgid "Quota of personal folders (MB)"
+msgstr "Cuota de las carpetas personales (MB)"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/groups/_macros.html
+msgid "Personal folder quota of the members (MB)"
+msgstr "Cuota de la carpeta personal de sus miembros (MB)"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/quotas.html
+msgid "Block uploads that do not fit in the quota"
+msgstr "Impedir subir lo que no quepa en la cuota"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/storage.html
+msgid "Where personal folders live"
+msgstr "Dónde están las carpetas personales"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/views/settings/forms.py
+msgid "Days a link lasts by default"
+msgstr "Días que dura un enlace de serie"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/views/settings/forms.py
+msgid "Days a link can last at most"
+msgstr "Días que puede durar un enlace como mucho"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+msgid "Require a password for every link"
+msgstr "Exigir contraseña en todos los enlaces"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep removed or expired links (days)"
+msgstr "Conservar los enlaces quitados o caducados (días)"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep the history of the links (days)"
+msgstr "Conservar el historial de los enlaces (días)"
+
+#: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
+msgid "Allow drop boxes (upload links)"
+msgstr "Permitir buzones (enlaces para subir)"
+
+#: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/views/locations.py
+#: storageweb/web/views/settings/field_info.py
+msgid "empty"
+msgstr "vacío"
+
+#: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/security.html
+msgid "on"
+msgstr "activado"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Replaced folders go to the trash"
+msgstr "Las carpetas sustituidas van a la papelera"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Warn about what changes outside StorageWeb"
+msgstr "Avisar de lo que cambia fuera de StorageWeb"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Verify the integrity"
+msgstr "Verificar la integridad"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Block it until an administrator releases it"
+msgstr "Bloquear hasta que un administrador lo libere"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Warn about a mass change"
+msgstr "Avisar de un cambio masivo"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Mass change: files"
+msgstr "Cambio masivo: archivos"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Mass change: in minutes"
+msgstr "Cambio masivo: en minutos"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/vulnerabilities.html
+#: storageweb/web/views/settings/forms.py
+msgid "Recommend versions published at least (days)"
+msgstr "Recomendar versiones publicadas hace al menos (días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/vulnerabilities.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep the history of checks (days)"
+msgstr "Conservar el historial de comprobaciones (días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Full round in (days)"
+msgstr "Vuelta completa en (días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/views/settings/forms.py
+msgid "Each run, at most (minutes)"
+msgstr "Cada ejecución, como mucho (minutos)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/integrity.html
+msgid "Do not watch"
+msgstr "No vigilar"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Failed attempts from one address before locking it"
+msgstr "Intentos fallidos desde una dirección antes de bloquearla"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Failed attempts on one account before locking it"
+msgstr "Intentos fallidos contra una cuenta antes de bloquearla"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Failed attempts on one account without waiting"
+msgstr "Intentos fallidos contra una cuenta sin esperar"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Longest wait between attempts on one account (seconds)"
+msgstr "Espera más larga entre intentos contra una cuenta (segundos)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "Lockout minutes"
+msgstr "Minutos de bloqueo"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Block addresses with many offenses"
+msgstr "Bloquear las direcciones con muchas infracciones"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "Offenses"
+msgstr "Infracciones"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "In (minutes)"
+msgstr "En (minutos)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Block for (minutes)"
+msgstr "Bloquear durante (minutos)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Longer blocks for repeat offenders"
+msgstr "Bloqueos más largos a los reincidentes"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "Different names that do not exist"
+msgstr "Nombres distintos que no existen"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+msgid "Trap names"
+msgstr "Nombres trampa"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/views/settings/forms.py
+msgid "A shared address: people who signed in from it (7 days)"
+msgstr "Dirección compartida: personas que entraron desde ella (7 días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Allow personal API tokens"
+msgstr "Permitir tokens de API personales"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Network drive (WebDAV)"
+msgstr "Unidad de red (WebDAV)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
+#: storageweb/web/templates/home.html
+msgid "API explorer"
+msgstr "Explorador de la API"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Allow administration API tokens"
+msgstr "Permitir tokens de API de administración"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Networks allowed for administration tokens"
+msgstr "Redes permitidas para los tokens de administración"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/views/settings/forms.py
+msgid "Longest API token lifetime (days)"
+msgstr "Duración máxima de los tokens de API (días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/views/settings/forms.py
+msgid "Warn about tokens unused for (days)"
+msgstr "Avisar de los tokens sin usar desde hace (días)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "What personal tokens can ask for"
+msgstr "Qué pueden pedir los tokens personales"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/views/settings/forms.py
+msgid "Tokens per person, at most"
+msgstr "Tokens por persona, como mucho"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Ask for the two-step verification to create one"
+msgstr "Pedir la verificación en dos pasos para crear uno"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_apps.html
+msgid "Connect from the browser"
+msgstr "Conectar desde el navegador"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Read only for everyone"
+msgstr "Solo lectura para todos"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Networks it can be used from"
+msgstr "Redes desde las que se puede usar"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+msgid "Also accept the account password in WebDAV"
+msgstr "Admitir también la contraseña de la cuenta en WebDAV"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Two-step verification required for"
+msgstr "Verificación en dos pasos obligatoria para"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Allow passkeys"
+msgstr "Permitir passkeys"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/auth/_two_step.html
+msgid "Sign in with a passkey only, without the password"
+msgstr "Entrar solo con una passkey, sin la contraseña"
+
+#: storageweb/settings/fields/security.py
+msgid "Order of the ways to sign in"
+msgstr "Orden de las formas de entrar"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "Reject common passwords"
+msgstr "Rechazar las contraseñas comunes"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/views/settings/forms.py
+msgid "Different characters at least"
+msgstr "Caracteres distintos como mínimo"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "It must contain"
+msgstr "Tiene que tener"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "Reject passwords that contain the user name"
+msgstr "Rechazar las contraseñas que contienen el nombre de usuario"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "Forbidden words"
+msgstr "Palabras prohibidas"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "Reject passwords that appear in known data breaches (Have I Been Pwned)"
+msgstr "Rechazar las contraseñas que aparecen en filtraciones conocidas (Have I Been Pwned)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+msgid "Download the list from"
+msgstr "Descargar la lista de"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/views/settings/forms.py
+msgid "Minimum password length"
+msgstr "Longitud mínima de la contraseña"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_settings.html
+msgid "Keep the audit log (days)"
+msgstr "Conservar la auditoría (días)"
+
+#: storageweb/settings/fields/security.py
+msgid "Record in the audit log from level"
+msgstr "Guardar en la auditoría desde el nivel"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_siem.html
+msgid "Send to the SIEM from level"
+msgstr "Enviar al SIEM desde el nivel"
+
+#: storageweb/settings/fields/security.py
+msgid "Send the audit log to syslog"
+msgstr "Enviar la auditoría a syslog"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_siem.html
+msgid "Message format"
+msgstr "Formato del mensaje"
+
+#: storageweb/settings/fields/security.py
+msgid "Syslog facility"
+msgstr "Facilidad de syslog"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_siem.html
+msgid "CA of the collector (PEM)"
+msgstr "CA del colector (PEM)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_siem.html
+msgid "Check the certificate of the collector"
+msgstr "Comprobar el certificado del colector"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/audit/_settings.html
+msgid "Each person sees their own activity"
+msgstr "Cada persona ve su propia actividad"
+
+#: storageweb/settings/fields/security.py
+msgid "Each person sees from level"
+msgstr "Cada persona ve desde el nivel"
+
+#: storageweb/settings/fields/security.py
+msgid "Also write the audit log to a JSON file"
+msgstr "Escribir también la auditoría en un fichero JSON"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/general.html
+msgid "Application name"
+msgstr "Nombre de la aplicación"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/general.html
+msgid "Default language"
+msgstr "Idioma por defecto"
+
+#: storageweb/settings/fields/system.py
+msgid "Default theme"
+msgstr "Tema predeterminado"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/general.html
+#: storageweb/web/templates/admin/settings/system.html
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/appearance.html
+msgid "«Per page» options"
+msgstr "Opciones de «Por página»"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/appearance.html
+#: storageweb/web/views/settings/forms.py
+msgid "«Per page» by default"
+msgstr "«Por página» de serie"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/network.html
+msgid "Name users type in the browser"
+msgstr "Nombre que escriben los usuarios en el navegador"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/network.html
+#: storageweb/web/views/settings/forms.py
+msgid "Chained proxies"
+msgstr "Proxies encadenados"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/network.html
+msgid "Trusted proxies"
+msgstr "Proxies de confianza"
+
+#: storageweb/settings/fields/system.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/server_folders.html
+msgid "Allowed server folders"
+msgstr "Carpetas del servidor permitidas"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+msgid "Create shared folders if they do not exist"
+msgstr "Crear carpetas compartidas si no existen"
+
+#: storageweb/settings/fields/system.py
+msgid "Show hidden files on the web"
+msgstr "Mostrar en la web los archivos ocultos"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Search: at most (results)"
+msgstr "Búsqueda: como mucho (resultados)"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Search: at most (seconds)"
+msgstr "Búsqueda: como mucho (segundos)"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Search: at most (folders looked at)"
+msgstr "Búsqueda: como mucho (carpetas recorridas)"
+
+#: storageweb/settings/fields/system.py
+msgid "Search engine"
+msgstr "Motor de búsqueda"
+
+#: storageweb/settings/fields/system.py
+msgid "The index also keeps the text inside the files"
+msgstr "El índice guarda también el texto de dentro de los archivos"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/search.html
+msgid "Compute fingerprints"
+msgstr "Calcular huellas"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/search.html
+msgid "Use the one of the service"
+msgstr "Aprovechar la del servicio"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Minimum size (MB)"
+msgstr "Tamaño mínimo (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/search.html
+msgid "Search inside the files too"
+msgstr "Buscar también dentro de los archivos"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Search inside files of at most (MB)"
+msgstr "Buscar dentro de los archivos de hasta (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
+msgid "Discard unfinished uploads after (hours)"
+msgstr "Descartar las subidas a medias tras (horas)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep open pages up to date (every … seconds)"
+msgstr "Poner al día las páginas abiertas (cada … segundos)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/views/settings/forms.py
+msgid "Look for changes made outside StorageWeb (every … seconds)"
+msgstr "Buscar cambios hechos fuera de StorageWeb (cada … segundos)"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Mark files modified in the last (hours)"
+msgstr "Marcar los archivos modificados en las últimas (horas)"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+msgid "Items shown at once"
+msgstr "Elementos que se muestran de una vez"
+
+#: storageweb/settings/fields/system.py
+msgid "Folders with many items"
+msgstr "Carpetas con muchos elementos"
+
+#: storageweb/settings/fields/system.py
+msgid "Default columns of the file browser"
+msgstr "Columnas de serie del explorador"
+
+#: storageweb/settings/fields/system.py
+msgid "Default widths of the columns"
+msgstr "Anchos de serie de las columnas"
+
+#: storageweb/settings/fields/system.py
+msgid "Details panel open by default"
+msgstr "Panel de detalles abierto de serie"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+msgid "Hidden for everyone"
+msgstr "Ocultos para todos"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
+msgid "Maximum size per file (MB)"
+msgstr "Tamaño máximo por archivo (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/_views.html
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/locations/types.html
+#: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/storage.html storageweb/web/views/locations.py
+msgid "Storage locations"
+msgstr "Almacenamiento externo"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/views/locations.py
+msgid "What the search looks at"
+msgstr "Qué mira la búsqueda"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
+msgid "Trash in personal folders"
+msgstr "Papelera en las carpetas personales"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
+msgid "The trash counts for the quota"
+msgstr "La papelera cuenta para la cuota"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Keep deleted items (days)"
+msgstr "Conservar lo borrado (días)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Largest trash (percent)"
+msgstr "Tamaño máximo de la papelera (porcentaje)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
+#: storageweb/web/views/settings/forms.py
+msgid "Largest trash (MB)"
+msgstr "Tamaño máximo de la papelera (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Open files in the browser"
+msgstr "Abrir los archivos en el navegador"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Draw Mermaid diagrams"
+msgstr "Dibujar los diagramas Mermaid"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Color the code"
+msgstr "Colorear el código"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Show images"
+msgstr "Ver las imágenes"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Thumbnails in the file browser"
+msgstr "Miniaturas en el explorador"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+#: storageweb/web/views/settings/forms.py
+msgid "Thumbnails: largest image (MB)"
+msgstr "Miniaturas: imagen más grande (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+#: storageweb/web/views/settings/forms.py
+msgid "Thumbnails: space for the cache (MB)"
+msgstr "Miniaturas: espacio para la caché (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Show PDF documents"
+msgstr "Ver los PDF"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Play videos"
+msgstr "Reproducir los vídeos"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Play audio"
+msgstr "Reproducir el audio"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+#: storageweb/web/views/settings/forms.py
+msgid "Largest file to view (MB)"
+msgstr "Tamaño máximo para verlo (MB)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Extensions that open in the viewer"
+msgstr "Extensiones que se abren en el visor"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
+msgid "Never open in the viewer"
+msgstr "No abrir nunca en el visor"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/views/settings/forms.py
+msgid "Backups to keep"
+msgstr "Copias que se conservan"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
+msgid "Also send backups to"
+msgstr "Enviar también las copias a"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
+msgid "Folder in the location"
+msgstr "Carpeta en la ubicación"
+
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/maintenance.py
+msgid "The scheduler looks every (seconds)"
+msgstr "El programador mira cada (segundos)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/maintenance.html
+msgid "How often each task runs"
+msgstr "Cada cuánto se ejecuta cada tarea"
+
+#: storageweb/settings/fields/system.py
+msgid "At what time each task runs"
+msgstr "A qué hora va cada tarea"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/views/settings/forms.py
+msgid "Backups to keep in the location"
+msgstr "Copias que se conservan en la ubicación"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Language of the notifications"
+msgstr "Idioma de las notificaciones"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Remind pending warnings every (hours)"
+msgstr "Recordar los avisos pendientes cada (horas)"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications by email"
+msgstr "Enviar notificaciones por correo"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "How the email is sent"
+msgstr "Cómo se envía el correo"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Microsoft 365: sign in with"
+msgstr "Microsoft 365: entrar con"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Tenant ID"
+msgstr "ID del tenant"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Application (client) ID"
+msgstr "Id. de aplicación (cliente)"
+
+#: storageweb/settings/fields/system.py
+msgid "Tenant of the sign-in application"
+msgstr "Tenant de la aplicación de inicio de sesión"
+
+#: storageweb/settings/fields/system.py
+msgid "Sign-in application (client) ID"
+msgstr "Id. de la aplicación de inicio de sesión (cliente)"
+
+#: storageweb/settings/fields/system.py
+msgid "Name of the sign-in application"
+msgstr "Nombre de la aplicación de inicio de sesión"
+
+#: storageweb/settings/fields/system.py
+msgid "The secret expires on"
+msgstr "El secreto caduca el"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Months a new secret lasts"
+msgstr "Meses que dura un secreto nuevo"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP server"
+msgstr "Servidor SMTP"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Connection security"
+msgstr "Seguridad de la conexión"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP user"
+msgstr "Usuario SMTP"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "SMTP password"
+msgstr "Contraseña SMTP"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Sender address"
+msgstr "Dirección del remitente"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send to"
+msgstr "Enviar a"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Also to the administrators"
+msgstr "También a los administradores"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Check the certificate of the SMTP server"
+msgstr "Comprobar el certificado del servidor SMTP"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to Microsoft Teams"
+msgstr "Enviar notificaciones a Microsoft Teams"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Address of the Teams workflow"
+msgstr "Dirección del flujo de Teams"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to Telegram"
+msgstr "Enviar notificaciones a Telegram"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Token of the bot"
+msgstr "Token del bot"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Chats"
+msgstr "Chats"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Without sound unless urgent"
+msgstr "Sin sonido salvo lo urgente"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/views/settings/notifications.py
+msgid "Topics"
+msgstr "Temas"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Personal notices by Telegram too"
+msgstr "También los avisos personales por Telegram"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Send notifications to a webhook"
+msgstr "Enviar notificaciones a un webhook"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Address of the webhook"
+msgstr "Dirección del webhook"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Signing secret"
+msgstr "Secreto de firma"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Check the certificate of the webhook"
+msgstr "Comprobar el certificado del webhook"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "What is notified, and where"
+msgstr "Qué se avisa, y a dónde"
+
+#: storageweb/settings/fields/system.py
+msgid ""
+"A chip with a dashed border is a channel that is off: it sends nothing. If it is marked (in "
+"blue), that notification will start arriving there as soon as the channel is turned on. «All to "
+"all» and «None» mark or unmark every channel of the group, also those that are off."
+msgstr ""
+"Un chip con el borde discontinuo es un canal apagado: no envía nada. Si está marcado (en azul), "
+"ese aviso empezará a llegar por ahí en cuanto se encienda el canal. «Todos a todos» y «Ninguno» "
+"marcan o desmarcan todos los canales del grupo, también los apagados."
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/notifications.html
+msgid "Personal notifications"
+msgstr "Notificaciones personales"
+
+#: storageweb/settings/fields/system.py
+msgid "Personal notifications not offered"
+msgstr "Notificaciones personales que no se ofrecen"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+msgid "Publish metrics for Prometheus"
+msgstr "Publicar métricas para Prometheus"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+msgid "Metrics token"
+msgstr "Token de las métricas"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring.html
+msgid "Networks allowed to read the metrics"
+msgstr "Redes que pueden leer las métricas"
+
+#: storageweb/settings/fields/system.py
+msgid "Use my own main color"
+msgstr "Usar mi propio color principal"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/appearance.html
+msgid "Logo"
+msgstr "Logo"
+
+#: storageweb/settings/fields/system.py
+msgid "Sign-in illustration"
+msgstr "Ilustración del inicio de sesión"
+
+#: storageweb/settings/fields/system.py
+msgid "Background of the shared link page"
+msgstr "Fondo de la página de un enlace compartido"
+
+#: storageweb/settings/fields/system.py
+msgid "Text of the shared link page"
+msgstr "Texto de la página de un enlace compartido"
+
+#: storageweb/settings/fields/system.py
+msgid "Panel of the text of the shared link page"
+msgstr "Panel del texto de la página de un enlace compartido"
+
+#: storageweb/settings/fields/system.py
+msgid "Shared link page photo"
+msgstr "Foto de la página de un enlace compartido"
+
+#: storageweb/settings/fields/system.py
+msgid "Sign-in image"
+msgstr "Imagen del inicio de sesión"
+
+#: storageweb/settings/loader/check_access.py
+#, python-format
+msgid "permissions.default_role: %(role)s is not a role"
+msgstr "permissions.default_role: %(role)s no es un rol"
+
+#: storageweb/settings/loader/check_access.py
+#, python-format
+msgid ""
+"sharing.history_days cannot be less than sharing.keep_days (a link would keep no history): 0, or "
+"%(num)s or more"
+msgstr ""
+"sharing.history_days no puede ser menor que sharing.keep_days (un enlace se quedaría sin "
+"historial): 0, o %(num)s o más"
+
+#: storageweb/settings/loader/check_access.py
+#, python-format
+msgid "sharing.default_days cannot be more than sharing.max_days (%(num)s)"
+msgstr "sharing.default_days no puede ser mayor que sharing.max_days (%(num)s)"
+
+#: storageweb/settings/loader/check_security.py
+msgid "security.password_min_length must be between 10 and 128"
+msgstr "security.password_min_length tiene que estar entre 10 y 128"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.password_require: %(values)s; only %(allowed)s"
+msgstr "security.password_require: %(values)s; solo %(allowed)s"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.password_blocklist: «%(word)s» is too short (4 characters at least)"
+msgstr "security.password_blocklist: «%(word)s» es demasiado corta (4 caracteres como mínimo)"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.password_list_urls: %(url)s is not an https:// address"
+msgstr "security.password_list_urls: %(url)s no es una dirección https://"
+
+#: storageweb/settings/loader/check_security.py
+msgid "the audit log file"
+msgstr "el fichero de la auditoría"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid ""
+"audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: use a "
+"folder for logs."
+msgstr ""
+"audit.file no puede estar en la carpeta de datos de StorageWeb (%(data)s) ni ser su config.json: "
+"usa una carpeta para logs."
+
+#: storageweb/settings/loader/check_security.py
+msgid "At least one sign-in method must be enabled"
+msgstr "Debe haber al menos un método de inicio de sesión activado"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.api_token_max_scope must be one of: %(values)s"
+msgstr "security.api_token_max_scope tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.api_token_max_days cannot be more than %(num)s"
+msgstr "security.api_token_max_days no puede ser más de %(num)s"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.login_order: «%(value)s» is not the key of a sign-in method"
+msgstr "security.login_order: «%(value)s» no es la clave de una forma de entrar"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "security.mfa_required must be one of: %(values)s"
+msgstr "security.mfa_required tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "audit.%(key)s must be one of: %(values)s"
+msgstr "audit.%(key)s debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_security.py
+msgid "audit.syslog must look like udp://host:514, tcp://host:514 or tls://host:6514"
+msgstr "audit.syslog debe ser como udp://host:514, tcp://host:514 o tls://host:6514"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "audit.syslog_format must be one of: %(values)s"
+msgstr "audit.syslog_format debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_security.py
+#, python-format
+msgid "audit.syslog_facility must be one of: %(values)s"
+msgstr "audit.syslog_facility debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_startup.py
+msgid "server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"
+msgstr "server.instance_id debe tener entre 8 y 64 letras, números, «.», «_» o «-»"
+
+#: storageweb/settings/loader/check_storage.py
+msgid "storage.locations must be a list"
+msgstr "storage.locations debe ser una lista"
+
+#: storageweb/settings/loader/check_storage.py
+msgid "storage.locations must be a list of objects"
+msgstr "storage.locations debe ser una lista de objetos"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid ""
+"Invalid storage location uid %(uid)s: it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-9e1f-"
+"0a7d5c3b2e19)"
+msgstr ""
+"Uid de ubicación de almacenamiento no válido %(uid)s: tiene que ser un UUID (por ejemplo "
+"3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Storage location %(uid)s: it needs a label (the name people see)"
+msgstr "Ubicación de almacenamiento %(uid)s: necesita una etiqueta (el nombre que se ve)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Storage location %(name)s: the type must be one of: %(values)s"
+msgstr "Ubicación de almacenamiento %(name)s: el tipo debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Storage location %(name)s: search must be one of: %(values)s"
+msgstr "Ubicación %(name)s: search tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Storage location %(name)s: warn with less free space than"
+msgstr "Ubicación %(name)s: avisar con menos espacio libre que"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Storage location %(name)s: the description is longer than %(max)s characters"
+msgstr "Ubicación de almacenamiento %(name)s: la descripción pasa de %(max)s caracteres"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.browse_columns: unknown column «%(key)s» (valid: %(values)s)"
+msgstr "storage.browse_columns: columna desconocida «%(key)s» (valen: %(values)s)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-brace-format
+msgid "storage.browse_widths must be an object {column: pixels}"
+msgstr "storage.browse_widths debe ser un objeto {columna: píxeles}"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.browse_widths: unknown column «%(key)s» (valid: %(values)s)"
+msgstr "storage.browse_widths: columna desconocida «%(key)s» (valen: %(values)s)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.home_location: there is no storage location %(uid)s"
+msgstr "storage.home_location: no hay ninguna ubicación de almacenamiento %(uid)s"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-brace-format
+msgid "storage.home_template must contain {username}"
+msgstr "storage.home_template debe contener {username}"
+
+#: storageweb/settings/loader/check_storage.py
+msgid "the personal folders"
+msgstr "la carpeta de las carpetas personales"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-brace-format
+msgid "storage.home_location_template must contain {username}"
+msgstr "storage.home_location_template debe contener {username}"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.page_size must be between %(low)s and %(high)s"
+msgstr "storage.page_size debe estar entre %(low)s y %(high)s"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.search_engine must be one of: %(values)s"
+msgstr "storage.search_engine tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "storage.listing_mode must be one of: %(values)s"
+msgstr "storage.listing_mode debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_storage.py storageweb/settings/loader/combine.py
+#, python-brace-format
+msgid "storage.group_quotas must be an object {group: MB}"
+msgstr "storage.group_quotas tiene que ser un objeto {grupo: MB}"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Invalid shared folder name %(name)s (letters, digits, _ and -)"
+msgstr "Nombre de carpeta compartida no válido %(name)s (letras, números, _ y -)"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Shared folder %(name)s uses the storage location %(location)s, which does not exist"
+msgstr "La carpeta compartida %(name)s usa la ubicación de almacenamiento %(location)s, que no existe"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "Shared folder %(name)s has no path"
+msgstr "La carpeta compartida %(name)s no tiene ruta"
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
+msgid "the shared folder %(name)s"
+msgstr "la carpeta compartida %(name)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.language must be empty or one of: %(values)s"
+msgstr "notifications.language debe estar vacío o ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.email.security must be one of: %(values)s"
+msgstr "notifications.email.security debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.email.%(key)s must be one of: %(values)s"
+msgstr "notifications.email.%(key)s debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.email.%(key)s must be a GUID (or, the tenant, its domain)"
+msgstr "notifications.email.%(key)s debe ser un GUID (o, el tenant, su dominio)"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.email.host must be a server name or address, without a port"
+msgstr "notifications.email.host debe ser el nombre o la dirección de un servidor, sin puerto"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.email.sender must be an email address"
+msgstr "notifications.email.sender debe ser una dirección de correo"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.email.to: %(value)s is not an email address"
+msgstr "notifications.email.to: %(value)s no es una dirección de correo"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.email.%(key)s is needed to send email"
+msgstr "notifications.email.%(key)s hace falta para enviar correo"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.teams.url is needed to send to Microsoft Teams"
+msgstr "notifications.teams.url hace falta para enviar a Microsoft Teams"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.telegram.token must be the token @BotFather gives (123456:ABC…)"
+msgstr "notifications.telegram.token debe ser el token que da @BotFather (123456:ABC…)"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.telegram.chats: %(value)s is not a chat (a number like -1001234567890 or @channel)"
+msgstr "notifications.telegram.chats: %(value)s no es un chat (un número como -1001234567890 o @canal)"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.telegram.topics must be a dictionary"
+msgstr "notifications.telegram.topics tiene que ser un diccionario"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.telegram.topics: %(value)s is not a kind of notice (%(values)s)"
+msgstr "notifications.telegram.topics: %(value)s no es un tipo de aviso (%(values)s)"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.telegram.token is needed to send to Telegram"
+msgstr "notifications.telegram.token hace falta para enviar a Telegram"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.webhook.url is needed to send to a webhook"
+msgstr "notifications.webhook.url hace falta para enviar a un webhook"
+
+#: storageweb/settings/loader/check_system.py
+#, python-brace-format
+msgid "notifications.events must be an object like {\"ip_banned\": [\"email\"]}"
+msgstr "notifications.events debe ser un objeto como {\"ip_banned\": [\"email\"]}"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "notifications.events: %(key)s → only %(values)s"
+msgstr "notifications.events: %(key)s → solo %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+msgid "notifications.personal_off must be a list of notification names"
+msgstr "notifications.personal_off debe ser una lista de nombres de avisos"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "maintenance.offsite_location: there is no storage location %(uid)s"
+msgstr "maintenance.offsite_location: no hay ninguna ubicación de almacenamiento %(uid)s"
+
+#: storageweb/settings/loader/check_system.py
+msgid "maintenance.offsite_path: choose a folder inside the location for the backups"
+msgstr "maintenance.offsite_path: elige una carpeta dentro de la ubicación para las copias"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "preview.max_mb cannot be more than %(num)s"
+msgstr "preview.max_mb no puede ser más de %(num)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "preview.%(field)s: %(value)s is not a file extension"
+msgstr "preview.%(field)s: %(value)s no es una extensión de archivo"
+
+#: storageweb/settings/loader/check_system.py
+msgid "metrics.token must be at least 16 characters long"
+msgstr "metrics.token tiene que tener al menos 16 caracteres"
+
+#: storageweb/settings/loader/check_system.py
+msgid "branding.primary_color must be a color like #2563eb"
+msgstr "branding.primary_color debe ser un color como #2563eb"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.login_art must be one of: %(values)s"
+msgstr "branding.login_art tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.share_art can only have: %(values)s"
+msgstr "branding.share_art solo puede tener: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.share_layout must be one of: %(values)s"
+msgstr "branding.share_layout tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.share_panel must be one of: %(values)s"
+msgstr "branding.share_panel tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.%(key)s is not valid"
+msgstr "branding.%(key)s no es válido"
+
+#: storageweb/settings/loader/check_system.py
+msgid "settings_profile can only contain letters, digits, _ and -"
+msgstr "settings_profile solo puede tener letras, números, _ y -"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "default_locale must be one of: %(values)s"
+msgstr "default_locale debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "default_theme must be one of: %(values)s"
+msgstr "default_theme debe ser uno de: %(values)s"
+
+#: storageweb/settings/loader/combine.py
+#, python-format
+msgid "Setting %(section)s must be an object"
+msgstr "El ajuste %(section)s debe ser un objeto"
+
+#: storageweb/settings/loader/combine.py
+#, python-format
+msgid "storage.%(key)s must be a list"
+msgstr "storage.%(key)s tiene que ser una lista"
+
+#: storageweb/settings/loader/reading.py
+#, python-format
+msgid "Invalid JSON in %(path)s: %(error)s"
+msgstr "JSON inválido en %(path)s: %(error)s"
+
+#: storageweb/settings/loader/reading.py
+#, python-format
+msgid "%(path)s must contain a JSON object"
+msgstr "%(path)s debe contener un objeto JSON"
+
+#: storageweb/settings/loader/secret_keys.py
+#, python-format
+msgid ""
+"%(where)s: the secret key must have at least %(num)s characters (leave it empty and one is "
+"generated)."
+msgstr "%(where)s: la clave secreta debe tener al menos %(num)s caracteres (déjala vacía y se genera una)."
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "tables.page_sizes must have between %(low)s and %(high)s values"
+msgstr "tables.page_sizes tiene que tener entre %(low)s y %(high)s valores"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "tables.per_page must be one of the «Per page» options (%(values)s)"
+msgstr "tables.per_page tiene que ser una de las opciones de «Por página» (%(values)s)"
+
+#: storageweb/settings/loader/values.py
+msgid "maintenance.schedule must be an object: the task name and its minutes"
+msgstr "maintenance.schedule tiene que ser un objeto: el nombre de cada tarea y sus minutos"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "maintenance.schedule: %(name)s is not a task name"
+msgstr "maintenance.schedule: %(name)s no es un nombre de tarea"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "maintenance.schedule.%(name)s: minutes from %(min)s to %(max)s, or 0 (never)"
+msgstr "maintenance.schedule.%(name)s: minutos de %(min)s a %(max)s, o 0 (nunca)"
+
+#: storageweb/settings/loader/values.py
+msgid "maintenance.schedule_at must be an object: the task name and its time"
+msgstr "maintenance.schedule_at tiene que ser un objeto: el nombre de la tarea y su hora"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "maintenance.schedule_at: %(name)s is not a task name"
+msgstr "maintenance.schedule_at: %(name)s no es un nombre de tarea"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid ""
+"maintenance.schedule_at.%(name)s: times like 03:00 (or 03:00,15:00), with the days of the week in"
+" front (1,3,5 03:00; 1 = Monday) or the days of the month (m1,15 03:00)"
+msgstr ""
+"maintenance.schedule_at.%(name)s: horas como 03:00 (o 03:00,15:00), con los días de la semana "
+"delante (1,3,5 03:00; 1 = lunes) o los del mes (m1,15 03:00)"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "timezone: %(name)s is not a time zone (like Europe/Madrid)"
+msgstr "timezone: %(name)s no es una zona horaria (como Europe/Madrid)"
+
+#: storageweb/settings/loader/values.py
+msgid ""
+"network.public_url must be a host name like files.example.com (optionally with a port or a path, "
+"no query)"
+msgstr ""
+"network.public_url debe ser un nombre como files.ejemplo.com (opcionalmente con puerto o ruta, "
+"sin parámetros)"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s: inside a storage location the path must be relative (for example folders/accounting)"
+msgstr ""
+"%(field)s: dentro de una ubicación de almacenamiento la ruta debe ser relativa (por ejemplo "
+"carpetas/contabilidad)"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s: %(value)s is not an IP address or network"
+msgstr "%(field)s: %(value)s no es una dirección IP ni una red"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s: %(uid)s is a reserved identifier that no group has"
+msgstr "%(field)s: %(uid)s es un identificador reservado que no tiene ningún grupo"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s: %(path)s is not a valid folder"
+msgstr "%(field)s: %(path)s no es una carpeta válida"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid ""
+"%(what)s (%(path)s) is a network path: it is only accepted inside an allowed server folder "
+"(System → Server folders). For a NAS, use a storage location of type SMB."
+msgstr ""
+"%(what)s (%(path)s) es una ruta de red: solo se acepta dentro de una carpeta del servidor "
+"permitida (Sistema → Carpetas del servidor). Para un NAS, usa una ubicación de almacenamiento de "
+"tipo SMB."
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid ""
+"%(what)s (%(path)s) is outside the allowed server folders: %(allowed)s. Change its path or add "
+"its folder in System → Server folders."
+msgstr ""
+"%(what)s (%(path)s) está fuera de las carpetas del servidor permitidas: %(allowed)s. Cambia su "
+"ruta o añade su carpeta en Sistema → Carpetas del servidor."
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s must be an address that starts with https://"
+msgstr "%(field)s debe ser una dirección que empiece por https://"
+
+#: storageweb/settings/loader/values.py
+#, python-format
+msgid "%(field)s must be an address that starts with https:// or http://"
+msgstr "%(field)s debe ser una dirección que empiece por https:// o http://"
 
 #: storageweb/web/context.py storageweb/web/views/links/public.py storageweb/web/views/mfa/common.py
 msgid "Too many failed attempts. Wait a few minutes."
@@ -9309,56 +9310,6 @@ msgstr ""
 #: storageweb/web/errors.py
 msgid "The requested path does not exist."
 msgstr "La ruta solicitada no existe."
-
-#: storageweb/web/api/v1/trash.py storageweb/web/guards.py storageweb/web/views/files.py
-#: storageweb/web/views/jobs.py storageweb/web/views/trash.py
-#, python-format
-msgid "You are not allowed to: %(action)s."
-msgstr "No tienes permiso para: %(action)s."
-
-#: storageweb/web/guards.py
-msgid "Invalid CSRF token. Reload the page and try again."
-msgstr "Token CSRF inválido. Recarga la página e inténtalo de nuevo."
-
-#: storageweb/web/guards.py
-msgid "Your IP address is blocked. Contact the administrator."
-msgstr "Tu dirección IP está bloqueada. Contacta con el administrador."
-
-#: storageweb/web/guards.py storageweb/web/views/connect.py
-msgid "API tokens are disabled."
-msgstr "Los tokens de API están desactivados."
-
-#: storageweb/web/guards.py
-msgid "Invalid or expired API token."
-msgstr "Token de API no válido o caducado."
-
-#: storageweb/web/guards.py
-msgid "Administration tokens are not accepted from this address."
-msgstr "Los tokens de administración no se aceptan desde esta dirección."
-
-#: storageweb/web/guards.py
-msgid "API tokens can only be used to list, download and upload files."
-msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
-
-#: storageweb/web/guards.py
-msgid "The network drive is not available from this address."
-msgstr "La unidad de red no está disponible desde esta dirección."
-
-#: storageweb/web/guards.py storageweb/web/js_messages.py
-msgid "Your session has ended. Sign in again."
-msgstr "Tu sesión ha terminado. Vuelve a entrar."
-
-#: storageweb/web/api/v1/admin/common.py storageweb/web/guards.py storageweb/web/views/jobs.py
-msgid "This section is for administrators only."
-msgstr "Esta sección es solo para administradores."
-
-#: storageweb/web/guards.py
-msgid "A backup is being restored. Try again in a moment."
-msgstr "Se está restaurando una copia de seguridad. Vuelve a intentarlo en un momento."
-
-#: storageweb/web/guards.py
-msgid "This API token can only read."
-msgstr "Este token de API solo puede leer."
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -9742,6 +9693,10 @@ msgstr "Hay una subida en curso"
 #: storageweb/web/js_messages.py
 msgid "Network error."
 msgstr "Error de red."
+
+#: storageweb/web/guards/access.py storageweb/web/js_messages.py
+msgid "Your session has ended. Sign in again."
+msgstr "Tu sesión ha terminado. Vuelve a entrar."
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/error.html storageweb/web/templates/login.html
@@ -11660,6 +11615,12 @@ msgstr "«action» tiene que ser «move» o «copy»."
 msgid "«items» must be a non-empty list."
 msgstr "«items» tiene que ser una lista con algo."
 
+#: storageweb/web/api/v1/trash.py storageweb/web/guards/file_access.py storageweb/web/views/files.py
+#: storageweb/web/views/jobs.py storageweb/web/views/trash.py
+#, python-format
+msgid "You are not allowed to: %(action)s."
+msgstr "No tienes permiso para: %(action)s."
+
 #: storageweb/web/api/v1/trash.py
 msgid "That folder has nothing in the trash."
 msgstr "Esa carpeta no tiene nada en la papelera."
@@ -11694,6 +11655,10 @@ msgid "The administration API needs an administration token (and administration 
 msgstr ""
 "La API de administración necesita un token de administración (y los tokens de administración "
 "activados)."
+
+#: storageweb/web/api/v1/admin/common.py storageweb/web/guards/access.py storageweb/web/views/jobs.py
+msgid "This section is for administrators only."
+msgstr "Esta sección es solo para administradores."
 
 #: storageweb/web/api/v1/admin/common.py
 #, python-format
@@ -11789,6 +11754,43 @@ msgstr "«quota_mb» tiene que ser un número entero de MB (0 = sin cuota) o nul
 #: storageweb/web/api/v1/admin/users.py storageweb/web/views/admin/users.py
 msgid "Turn off your own two-step verification in My profile."
 msgstr "Tu propia verificación en dos pasos se desactiva en Mi perfil."
+
+#: storageweb/web/guards/access.py
+msgid "This API token can only read."
+msgstr "Este token de API solo puede leer."
+
+#: storageweb/web/guards/access.py storageweb/web/guards/current_user.py
+#: storageweb/web/views/connect.py
+msgid "API tokens are disabled."
+msgstr "Los tokens de API están desactivados."
+
+#: storageweb/web/guards/csrf.py
+msgid "Invalid CSRF token. Reload the page and try again."
+msgstr "Token CSRF inválido. Recarga la página e inténtalo de nuevo."
+
+#: storageweb/web/guards/current_user.py
+msgid "Invalid or expired API token."
+msgstr "Token de API no válido o caducado."
+
+#: storageweb/web/guards/current_user.py
+msgid "Administration tokens are not accepted from this address."
+msgstr "Los tokens de administración no se aceptan desde esta dirección."
+
+#: storageweb/web/guards/current_user.py
+msgid "API tokens can only be used to list, download and upload files."
+msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
+
+#: storageweb/web/guards/current_user.py
+msgid "The network drive is not available from this address."
+msgstr "La unidad de red no está disponible desde esta dirección."
+
+#: storageweb/web/guards/gates.py
+msgid "Your IP address is blocked. Contact the administrator."
+msgstr "Tu dirección IP está bloqueada. Contacta con el administrador."
+
+#: storageweb/web/guards/gates.py
+msgid "A backup is being restored. Try again in a moment."
+msgstr "Se está restaurando una copia de seguridad. Vuelve a intentarlo en un momento."
 
 #: storageweb/web/templates/_activity_macros.html storageweb/web/templates/_profile_activity.html
 msgid "If it was not you,"

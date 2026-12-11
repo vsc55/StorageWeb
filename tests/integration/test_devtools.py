@@ -1,4 +1,4 @@
-"""Las herramientas de desarrollo del servidor (web/devtools.py): solo con «serve --dev». Lo que recogen de cada
+"""Las herramientas de desarrollo del servidor (web/devtools/): solo con «serve --dev». Lo que recogen de cada
 petición para el panel de debug.js."""
 from __future__ import annotations
 
@@ -455,8 +455,8 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
         assert maintenance.state(get_db())[advisories.STATE_KEY]["vuln_total"] == 0
     # En las comprobaciones: el envoltorio de advisories.check las añade mientras está encendido
     assert _post(client, "/_dev/advisories", {"on": True}).get_json()["advisories"]["on"] is True
-    original = next(o for m, n, o in devtools._installed["patches"] if m is advisories and n == "check")
-    assert advisories.check is not original
+    original = next(o for m, n, o in devtools._installed["patches"] if m is advisories.job and n == "check")
+    assert advisories.job.check is not original              # donde la llama la comprobación en marcha
     assert devtools._with_fake_vulns(real)["vuln_total"] == 4
     devtools.uninstall()
     assert devtools._adv_sim == {"on": False, "saved": None}

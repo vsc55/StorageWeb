@@ -17,7 +17,7 @@ from ..permissions import default_role
 from . import signin_state
 from .common import AccountError, _log
 from .manage import check_folder, folder_owner
-from .methods import profile_from_provider
+from .signin_methods import profile_from_provider
 from .roles import _group_rows, password_role, resolve_role
 
 

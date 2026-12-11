@@ -114,7 +114,7 @@ def backup_upload():
 
 def forget_caches() -> None:
     """Lo que el proceso guarda en memoria de la base de datos anterior (también el botón de vaciar las cachés del
-    panel de desarrollo, web/devtools.py)."""
+    panel de desarrollo, web/devtools/)."""
     invalidate_settings()
     quota.clear()
     ipban.invalidate()

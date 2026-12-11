@@ -534,7 +534,7 @@ DEFAULTS: dict = {
 
 # Descripción de cada opción. Es la fuente de docs/referencia/configuracion.md
 # (tools/gen_docs.py); un test comprueba que todas las claves de DEFAULTS están descritas.
-# La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields.py
+# La documentación de cada campo (y su etiqueta, página y sinónimos) está en settings/fields/
 
 # Campos de cada elemento de storage.shares (lista; no aparecen en DEFAULTS)
 SHARE_FIELDS = ("name", "label", "location", "path", "read_only", "quota_mb", "trash", "users", "read_only_users",

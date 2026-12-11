@@ -1,0 +1,138 @@
+"""Combinar las capas (DEFAULTS < web < config.json < entorno) y validar cada sección, en orden (:func:`normalize`). Las
+carpetas compartidas, las ubicaciones y las cuotas de grupo son entidades (no se combinan campo a campo); las listas de
+proveedores, proveedor a proveedor por su uid (``settings/items.py``).
+"""
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+from ...i18n import _
+from .. import items
+from ..defaults import DEFAULTS, RUNTIME_SECTIONS
+from ..errors import ConfigError
+from ..layers import CONFIG_ORIGINS, _set, entity_id, merge_overrides
+from .check_access import _permissions, _sharing, _trash
+from .check_security import _advisories, _audit, _auth, _integrity, _network, _security
+from .check_startup import _startup
+from .check_storage import _storage
+from .check_system import _branding, _general, _maintenance, _metrics, _preview
+from .values import _log
+
+
+def _apply_overrides(cfg: dict, overrides: dict) -> dict:
+    """Aplica los ajustes web (solo las secciones editables) campo a campo."""
+    for section in RUNTIME_SECTIONS:
+        if section not in overrides:
+            continue
+        value = overrides[section]
+        if isinstance(DEFAULTS.get(section), dict):
+            if not isinstance(value, dict):
+                raise ConfigError(_("Setting %(section)s must be an object", section=section))
+            cfg[section] = merge_overrides(cfg[section], value, (section,))
+        else:
+            cfg[section] = value
+    return cfg
+
+
+ENTITY_KEYS = ("shares", "locations", "group_quotas")  # storage.<clave>: entidades, no ajustes (tienen tabla)
+
+
+def _split_entities(overrides: dict | None) -> tuple[dict | None, dict]:
+    """Las carpetas, ubicaciones y cuotas de grupo que llegan con los ajustes web son las de la web (las de
+    config.json o el entorno que vengan mezcladas, con su ``origin``, se descartan: salen de su fichero)."""
+    if not overrides or not isinstance(overrides.get("storage"), dict):
+        return overrides, {}
+    overrides = copy.deepcopy(overrides)
+    web = {key: overrides["storage"].pop(key) for key in ENTITY_KEYS if key in overrides["storage"]}
+    for key in ("shares", "locations"):
+        if key in web:
+            if not isinstance(web[key], list):
+                raise ConfigError(_("storage.%(key)s must be a list", key=key), f"storage.{key}")
+            web[key] = [item for item in web[key]
+                        if not (isinstance(item, dict) and item.get("origin") in CONFIG_ORIGINS)]
+    return overrides, web
+
+
+def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict) -> None:
+    """Las de config.json o del entorno (de solo lectura, con su ``origin``) y después las de la web; si un nombre
+    está en las dos, manda la de config.json."""
+    storage = cfg["storage"]
+    for key in ("shares", "locations"):
+        origin = "env" if (env_cfg or {}).get("storage", {}).get(key) is not None else "file"
+        items = storage.get(key) or []
+        if not isinstance(items, list):
+            raise ConfigError(_("storage.%(key)s must be a list", key=key), f"storage.{key}")
+        config_items = [{**item, "origin": origin} if isinstance(item, dict) else item for item in items]
+        names = {entity_id(key, i).lower() for i in config_items if isinstance(i, dict)}
+        web_items = [{**item, "origin": "web"} for item in web.get(key, []) if isinstance(item, dict)
+                     and entity_id(key, item).lower() not in names]
+        storage[key] = config_items + web_items
+    config_quotas = storage.get("group_quotas") or {}
+    if not isinstance(config_quotas, dict):
+        raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
+    web_quotas = web.get("group_quotas") or {}
+    if not isinstance(web_quotas, dict):
+        raise ConfigError(_("storage.group_quotas must be an object {group: MB}"), "storage.group_quotas")
+    storage["group_quotas"] = {**web_quotas, **config_quotas}
+
+
+def _without_incomplete(path: str, found: list) -> list:
+    """Sin la capa web (el arranque, la CLI, el respaldo si los ajustes web no valen): un proveedor de config.json o
+    del entorno **sin su plantilla** (``preset``) no se sabe qué es, porque se completa con la web (en el entorno, por
+    ejemplo, solo su secreto). Se deja aparte, con un aviso en el registro, en vez de impedir arrancar; uno que la
+    dice se valida como siempre. Con la web (la configuración que se usa), todos."""
+    kept = []
+    for item in found:
+        if isinstance(item, dict) and item.get("uid") and not item.get("preset"):
+            _log.warning("%s.%s: sin su plantilla (preset); se completa con los ajustes web", path, item["uid"])
+            continue
+        kept.append(item)
+    return kept
+
+
+def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env_cfg: dict | None = None) -> dict:
+    """Combina DEFAULTS < ajustes web < config.json < entorno, resuelve rutas y valida.
+
+    Las carpetas compartidas, ubicaciones y cuotas de grupo no se combinan campo a campo: son entidades. Las de
+    config.json o del entorno (``origin`` = ``file``/``env``, de solo lectura) van primero y las de la web
+    (``origin`` = ``web``, en ``overrides``) después."""
+    overrides, web_entities = _split_entities(overrides)
+    # Las listas de proveedores (auth.oidc.providers…) no se sustituyen enteras: proveedor a proveedor por su uid y
+    # campo a campo (settings/items.py)
+    overrides, web_items = items.split(overrides)
+    file_rest, file_items = items.split(file_cfg)
+    env_rest, env_items = items.split(env_cfg)
+    cfg = copy.deepcopy(DEFAULTS)
+    if overrides:
+        cfg = _apply_overrides(cfg, overrides)
+    cfg = merge_overrides(cfg, file_rest)
+    if env_rest:
+        cfg = merge_overrides(cfg, env_rest)
+    for path in items.lists():
+        if path in web_items or path in file_items or path in env_items:
+            combined = items.combine(web_items.get(path), file_items.get(path), env_items.get(path))
+            if overrides is None and isinstance(combined, list):
+                combined = _without_incomplete(path, combined)
+            _set(cfg, tuple(path.split(".")), combined)
+    _combine_entities(cfg, file_cfg, env_cfg, web_entities)
+    base_dir = cfg_path.resolve().parent
+    cfg["_config_path"] = str(cfg_path)
+
+    _startup(cfg, base_dir)
+    _storage(cfg, base_dir)
+    _permissions(cfg)
+    _auth(cfg)
+    _network(cfg)
+    _security(cfg)
+    _maintenance(cfg)
+    _audit(cfg, base_dir, cfg_path)
+    _advisories(cfg)
+    _integrity(cfg)
+    _trash(cfg)
+    _sharing(cfg)
+    _preview(cfg)
+    _metrics(cfg)
+    _branding(cfg)
+    _general(cfg)
+    return cfg

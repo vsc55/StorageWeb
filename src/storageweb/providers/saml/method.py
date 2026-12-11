@@ -18,10 +18,11 @@ from ...settings import checks
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import (USERNAME_RE, AuthDenied, Identity, ListMethod, LoginButton, Notice, SSOError, check_items,
-                    find_item, groups_allowed, username_from)
+from ..base import USERNAME_RE, AuthDenied, Identity, LoginButton, Notice, SSOError
+from ..family import ListMethod, check_items, find_item, groups_allowed, username_from
 from ..oidc import presets
 from . import metadata, protocol
+
 
 PREFIX = "saml-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se

@@ -1,0 +1,200 @@
+"""Comprobar la seguridad (inicio de sesión, contraseñas, bloqueos, tokens, unidad de red, verificación en dos pasos),
+los métodos de inicio de sesión, la red, la auditoría y su reenvío, la integridad y las vulnerabilidades.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import re
+
+from ... import patterns
+from ...audit_levels import LEVELS as AUDIT_LEVELS
+from ...i18n import _
+from .. import auth_methods, checks, server_paths
+from ..defaults import AUDIT_FORMATS, DEFAULTS, MFA_POLICIES, PASSWORD_KINDS, SYSLOG_FACILITIES
+from ..errors import ConfigError
+from .check_system import _notifications
+from .values import (_check_allowed, _int_range, _lines, _networks, _non_negative_int, _positive_int, _public_url,
+    _resolve, _str_list)
+
+
+def password_settings(sec: dict) -> dict:
+    """Valida y deja en su forma las reglas de las contraseñas (``security.password_*``), en el sitio. La usan
+    :func:`normalize` y el probador de *Seguridad → Contraseñas* (con lo que hay en la página, sin guardar)."""
+    sec["password_check"] = bool(sec.get("password_check", True))
+    sec["password_min_length"] = _positive_int(sec.get("password_min_length"), "security.password_min_length")
+    if not 10 <= sec["password_min_length"] <= 128:
+        raise ConfigError(_("security.password_min_length must be between 10 and 128"), "security.password_min_length")
+    sec["password_min_distinct"] = _int_range(sec.get("password_min_distinct", 4), 1, 20,
+                                              "security.password_min_distinct")
+    require = _str_list(sec.get("password_require") or [], "security.password_require")
+    unknown = [k for k in require if k not in PASSWORD_KINDS]
+    if unknown:
+        raise ConfigError(_("security.password_require: %(values)s; only %(allowed)s", values=", ".join(unknown),
+                            allowed=", ".join(PASSWORD_KINDS)), "security.password_require")
+    sec["password_require"] = [k for k in PASSWORD_KINDS if k in require]
+    sec["password_reject_username"] = bool(sec.get("password_reject_username", True))
+    sec["password_breach_check"] = bool(sec.get("password_breach_check", False))
+    words = []
+    for word in _lines(sec.get("password_blocklist") or [], "security.password_blocklist"):
+        word = word.lower()
+        if len(word) < 4:
+            raise ConfigError(_("security.password_blocklist: «%(word)s» is too short (4 characters at least)",
+                                word=word), "security.password_blocklist")
+        if word not in words:
+            words.append(word)
+    sec["password_blocklist"] = words
+    urls = _lines(sec.get("password_list_urls") or [], "security.password_list_urls")
+    for url in urls:
+        if not url.lower().startswith("https://") or any(c.isspace() for c in url):
+            raise ConfigError(_("security.password_list_urls: %(url)s is not an https:// address", url=url),
+                              "security.password_list_urls")
+    sec["password_list_urls"] = urls
+    return sec
+
+
+def _check_audit_file(path: str, cfg: dict, cfg_path: Path) -> None:
+    r"""``audit.file``: el servidor AÑADE líneas a ese fichero, así que no puede ser cualquiera. Dentro de
+    ``storage.allowed_folders`` (si hay); nunca una ruta de red que no esté en ellas (escribir en ``\\equipo\x``
+    es conectarse a ese equipo con la cuenta del servicio); nunca en la carpeta de datos ni el config.json
+    (añadir líneas a la base de datos o a ``secrets.key`` los estropea)."""
+    field = "audit.file"
+    allowed = cfg["storage"]["allowed_folders"]
+    _check_allowed(path, allowed, field, _("the audit log file"))
+    own = server_paths.real(path)
+    data = server_paths.real(cfg["data_dir"])
+    if own == server_paths.real(str(cfg_path)) or own == data or own.startswith(data.rstrip("/\\") + os.sep):
+        raise ConfigError(_("audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: "
+                            "use a folder for logs.", data=cfg["data_dir"]), field)
+
+
+def _auth(cfg) -> None:
+    """Cada método de inicio de sesión valida su apartado (lo declara su proveedor); alguno, encendido."""
+    for conf in auth_methods.configs():
+        section = cfg["auth"][conf.key]
+        if not conf.items:
+            section["enabled"] = bool(section["enabled"])
+        conf.validate(section, cfg)
+    if not any(conf.any_enabled(cfg["auth"][conf.key]) for conf in auth_methods.configs()):
+        raise ConfigError(_("At least one sign-in method must be enabled"), "auth")
+
+
+def _network(cfg) -> None:
+    """La red: la dirección pública y los proxies de confianza."""
+    net = cfg["network"]
+    net["public_url"] = _public_url(net.get("public_url"))
+    net["proxy_hops"] = _int_range(net.get("proxy_hops", 1), 1, 10, "network.proxy_hops")
+    net["trusted_proxies"] = _networks(net.get("trusted_proxies") or [], "network.trusted_proxies")
+
+
+def _security(cfg) -> None:
+    """La seguridad: inicio de sesión, contraseñas, bloqueos, tokens, unidad de red, verificación en dos pasos."""
+    sec = cfg["security"]
+    sec["max_login_failures"] = _positive_int(sec["max_login_failures"], "security.max_login_failures")
+    sec["admin_tokens"] = bool(sec.get("admin_tokens"))
+    sec["api_explorer"] = bool(sec.get("api_explorer"))
+    sec["admin_token_networks"] = _networks(sec.get("admin_token_networks") or [], "security.admin_token_networks")
+    sec["account_lockout_failures"] = _positive_int(sec["account_lockout_failures"],
+                                                    "security.account_lockout_failures")
+    sec["account_free_failures"] = _int_range(sec["account_free_failures"], 0, 100, "security.account_free_failures")
+    sec["account_max_wait_seconds"] = _int_range(sec["account_max_wait_seconds"], 1, 3600,
+                                                 "security.account_max_wait_seconds")
+    sec["lockout_minutes"] = _positive_int(sec["lockout_minutes"], "security.lockout_minutes")
+    sec["ipban_enabled"] = bool(sec["ipban_enabled"])
+    sec["ipban_threshold"] = _positive_int(sec["ipban_threshold"], "security.ipban_threshold")
+    sec["ipban_window_minutes"] = _positive_int(sec["ipban_window_minutes"], "security.ipban_window_minutes")
+    sec["ipban_minutes"] = _non_negative_int(sec["ipban_minutes"], "security.ipban_minutes")
+    sec["ipban_escalate"] = bool(sec.get("ipban_escalate", True))
+    sec["ipban_names_threshold"] = _non_negative_int(sec.get("ipban_names_threshold", 10), "security.ipban_names_threshold")
+    sec["ipban_names_window_minutes"] = _positive_int(sec.get("ipban_names_window_minutes", 60),
+                                                      "security.ipban_names_window_minutes")
+    sec["ipban_trap_names"] = list(dict.fromkeys(n.strip().lower() for n in _lines(sec.get("ipban_trap_names") or [],
+                                                                                   "security.ipban_trap_names")
+                                                 if n.strip()))
+    sec["ipban_shared_accounts"] = _non_negative_int(sec.get("ipban_shared_accounts", 3), "security.ipban_shared_accounts")
+    sec["api_tokens"] = bool(sec["api_tokens"])
+    sec["webdav"] = bool(sec["webdav"])
+    sec["webdav_passwords"] = bool(sec["webdav_passwords"])
+    sec["webdav_read_only"] = bool(sec.get("webdav_read_only"))
+    sec["webdav_networks"] = _networks(sec.get("webdav_networks") or [], "security.webdav_networks")
+    sec["app_connect"] = bool(sec.get("app_connect", True))
+    sec["api_token_mfa"] = bool(sec.get("api_token_mfa"))
+    sec["api_tokens_per_user"] = _int_range(sec.get("api_tokens_per_user", 0), 0, 1000, "security.api_tokens_per_user")
+    sec["api_token_max_scope"] = str(sec.get("api_token_max_scope") or "write").strip().lower()
+    if sec["api_token_max_scope"] not in ("read", "write"):
+        raise ConfigError(_("security.api_token_max_scope must be one of: %(values)s", values="read, write"),
+                          "security.api_token_max_scope")
+    sec["api_token_max_days"] = _non_negative_int(sec.get("api_token_max_days") or 0, "security.api_token_max_days")
+    sec["api_token_unused_days"] = _int_range(sec.get("api_token_unused_days", 90), 0, 3650,
+                                              "security.api_token_unused_days")
+    if sec["api_token_max_days"] > 3650:
+        raise ConfigError(_("security.api_token_max_days cannot be more than %(num)s", num=3650),
+                          "security.api_token_max_days")
+    sec["passkeys"] = bool(sec.get("passkeys", True))
+    sec["passkey_login"] = bool(sec.get("passkey_login", False))
+    sec["login_order"] = list(dict.fromkeys(k.lower() for k in _lines(sec.get("login_order") or [], "security.login_order")))
+    for key in sec["login_order"]:
+        # Claves de método (también de uno que aún no está: se queda en su sitio para cuando llegue)
+        if not re.fullmatch(r"[a-z0-9_-]{1,64}", key):        # oidc-<uid>: 41
+            raise ConfigError(_("security.login_order: «%(value)s» is not the key of a sign-in method", value=key),
+                              "security.login_order")
+    password_settings(sec)
+    sec["mfa_required"] = str(sec.get("mfa_required") or "off").strip().lower()
+    if sec["mfa_required"] not in MFA_POLICIES:
+        # Rechazado al guardar: un valor desconocido se leería como «nadie», que falla ABIERTO
+        raise ConfigError(_("security.mfa_required must be one of: %(values)s", values=", ".join(MFA_POLICIES)),
+                          "security.mfa_required")
+
+
+def _audit(cfg, base_dir, cfg_path) -> None:
+    """La auditoría y su reenvío (SIEM: syslog, fichero) y las notificaciones."""
+    fwd = cfg["audit"]
+    for key, default in (("min_level", "debug"), ("forward_min_level", "info"), ("own_activity_level", "debug")):
+        fwd[key] = str(fwd.get(key) or default).strip().lower()
+        if fwd[key] not in AUDIT_LEVELS:
+            raise ConfigError(_("audit.%(key)s must be one of: %(values)s", key=key, values=", ".join(AUDIT_LEVELS)),
+                              f"audit.{key}")
+    fwd["syslog"] = str(fwd.get("syslog") or "").strip()
+    if fwd["syslog"]:
+        if checks.syslog_target(fwd["syslog"]) is None:
+            raise ConfigError(_("audit.syslog must look like udp://host:514, tcp://host:514 or tls://host:6514"),
+                              "audit.syslog")
+    fwd["syslog_format"] = str(fwd.get("syslog_format") or "rfc5424").strip().lower()
+    if fwd["syslog_format"] not in AUDIT_FORMATS:
+        raise ConfigError(_("audit.syslog_format must be one of: %(values)s", values=", ".join(AUDIT_FORMATS)),
+                          "audit.syslog_format")
+    fwd["syslog_facility"] = str(fwd.get("syslog_facility") or "local0").strip().lower()
+    if fwd["syslog_facility"] not in SYSLOG_FACILITIES:
+        raise ConfigError(_("audit.syslog_facility must be one of: %(values)s", values=", ".join(SYSLOG_FACILITIES)),
+                          "audit.syslog_facility")
+    fwd["tls_verify"] = bool(fwd.get("tls_verify", True))
+    fwd["own_activity"] = bool(fwd.get("own_activity", True))
+    fwd["syslog_ca"] = str(_resolve(base_dir, fwd["syslog_ca"])) if str(fwd.get("syslog_ca") or "").strip() else ""
+    fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
+    if fwd["file"]:
+        _check_audit_file(fwd["file"], cfg, cfg_path)
+
+    cfg["notifications"] = _notifications(cfg["notifications"])
+
+
+def _advisories(cfg) -> None:
+    """Las vulnerabilidades."""
+    adv = cfg["advisories"]
+    adv["min_days"] = _int_range(adv.get("min_days", DEFAULTS["advisories"]["min_days"]), 0, 365, "advisories.min_days")
+    adv["history_days"] = _int_range(adv.get("history_days", DEFAULTS["advisories"]["history_days"]), 0, 3650,
+                                     "advisories.history_days")
+
+
+def _integrity(cfg) -> None:
+    """La integridad."""
+    integ = cfg["integrity"]
+    for key in ("watch_outside", "verify", "block", "mass_alert"):
+        integ[key] = bool(integ.get(key, DEFAULTS["integrity"][key]))
+    integ["mass_files"] = _int_range(integ.get("mass_files", 200), 10, 1_000_000, "integrity.mass_files")
+    integ["mass_minutes"] = _int_range(integ.get("mass_minutes", 10), 10, 1440, "integrity.mass_minutes")
+    integ["cycle_days"] = _int_range(integ.get("cycle_days", 30), 1, 3650, "integrity.cycle_days")
+    integ["run_minutes"] = _int_range(integ.get("run_minutes", 20), 1, 600, "integrity.run_minutes")
+    try:
+        integ["exclude"] = patterns.normalize(_str_list(integ.get("exclude") or [], "integrity.exclude"))
+    except patterns.PatternError as exc:
+        raise ConfigError(str(exc), "integrity.exclude") from exc

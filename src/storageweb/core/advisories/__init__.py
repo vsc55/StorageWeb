@@ -23,14 +23,14 @@ puntuación base que define su especificación.
 
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``advisories.check``…):
 
-* ``common.py``          — lo de todos: de dónde se pregunta (``SOURCES``), el estado guardado, preguntar en paralelo
-* ``rows.py``            — qué se comprueba: lo instalado y las bibliotecas JavaScript copiadas
-* ``versions.py``        — la versión más nueva que se puede instalar (lo que piden los demás paquetes)
-* ``vulnerabilities.py`` — las vulnerabilidades (OSV.dev), cuánto lleva publicada una versión, la comprobación entera
+* ``common.py``       — lo de todos: de dónde se pregunta (``SOURCES``), el estado guardado, preguntar en paralelo
+* ``rows.py``         — qué se comprueba: lo instalado y las bibliotecas JavaScript copiadas
+* ``versions.py``     — la versión más nueva que se puede instalar (lo que piden los demás paquetes)
+* ``vulns.py``        — las vulnerabilidades (OSV.dev), cuánto lleva publicada una versión, la comprobación entera
   (``check``) y su aviso del Resumen
-* ``job.py``             — la comprobación en marcha (una a la vez para todo el proceso) y la tarea programada
-* ``history.py``         — el historial de las comprobaciones
-* ``dependencies.py``    — quién pide a quién: caminos, árbol y diagrama
+* ``job.py``          — la comprobación en marcha (una a la vez para todo el proceso) y la tarea programada
+* ``history.py``      — el historial de las comprobaciones
+* ``dependencies.py`` — quién pide a quién: caminos, árbol y diagrama
 """
 from __future__ import annotations
 from .common import (  # noqa: F401
@@ -54,7 +54,7 @@ from .versions import (  # noqa: F401
     required_by,
     version_key,
 )
-from .vulnerabilities import (  # noqa: F401
+from .vulns import (  # noqa: F401
     _vulnerable_packages,
     check,
     collapse_aliases,

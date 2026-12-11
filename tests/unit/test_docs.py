@@ -18,7 +18,7 @@ def test_every_option_is_described():
     from storageweb.settings.fields import FIELDS as DESCRIPTIONS
 
     documented = gen_docs.documented_keys()
-    assert documented - set(DESCRIPTIONS) == set(), "opciones sin entrada en settings/fields.py"
+    assert documented - set(DESCRIPTIONS) == set(), "opciones sin entrada en settings/fields/"
     assert set(DESCRIPTIONS) - documented == set(), "descripciones de opciones que ya no existen"
 
 

@@ -1,0 +1,169 @@
+"""Las peticiones de archivos (la web, la API, la unidad de red, las tareas): la carpeta, la ruta, el elemento y los
+permisos (``root_or_404``, ``rel_or_404``, ``stat_or_502``, ``require_perms``), la ubicación en mantenimiento, lo
+bloqueado por Integridad y el corte de las descargas largas (``TransferGuard``).
+"""
+from __future__ import annotations
+
+from flask import abort, g, request
+
+from ...core import backends, people, sessions, storage, tokens
+from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
+from ...core.security import PathError
+from ...i18n import _
+from ..context import get_db, settings
+from .auditing import audit_event, audit_path
+from .common import client_ip, deny
+from .current_user import DAV_BLUEPRINT
+
+
+def require_available(root: dict) -> dict:
+    """La carpeta, o 503 ``location_maintenance`` si su ubicación está en mantenimiento (core/locations/modes): el
+    texto dice por qué y hasta cuándo; los programas (VS Code) lo toman por pasajero y reintentan."""
+    if getattr(root["backend"], "paused", False):
+        deny(503, "location_maintenance", root["backend"].message)
+    return root
+
+
+def root_or_404(name, description: str | None = None) -> dict:
+    """La carpeta ``name`` que ve el usuario de la petición (y disponible: :func:`require_available`), o 404 con el
+    motivo de storage o, sin él, ``description``. La usan la web, la API, la unidad de red y los trabajos."""
+    try:
+        return require_available(storage.find_root(g.user, settings(), str(name or "")))
+    except storage.RootNotFound as exc:
+        abort(404, description=str(exc) or description)
+
+
+def rel_or_404(sub) -> str:
+    """La ruta ``sub`` limpia (``backends.clean_rel``), o 404 si no es segura o está oculta para todos
+    (``storage.hidden``: como si no existiera)."""
+    try:
+        rel = backends.clean_rel(sub)
+    except PathError:
+        abort(404)
+    if storage.is_hidden(settings(), rel):
+        abort(404)
+    return rel
+
+
+def stat_or_502(root: dict, rel: str):
+    """``backend.stat`` (``None`` si no existe), o 502 con el motivo si no se llega a su ubicación."""
+    try:
+        return root["backend"].stat(rel)
+    except backends.BackendError as exc:
+        abort(502, description=exc.message)
+
+
+def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
+    """403 si el usuario de la petición no tiene todos los ``perms`` en ``root``, con el motivo en
+    :data:`REASON_HEADER` (:func:`missing_reason`) y, con ``explain``, el texto para la persona (solo lectura, o lo
+    que no puede hacer). La unidad de red no lo pone: el cliente lo dice con el motivo."""
+    missing = [p for p in perms if p not in root_perms(root)]
+    if not missing:
+        return
+    reason = missing_reason(root, missing)    # read_only, token_read_only, no_permission
+    if not explain:
+        deny(403, reason)
+    if root["read_only"] and any(p != "download" for p in missing):
+        deny(403, reason, _("This folder is read-only."))
+    deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[missing[0]]).lower()))
+
+
+def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool = False) -> None:
+    """423 ``integrity_blocked`` si ``rel`` (con ``folder``, o algo de dentro) está bloqueado por Integridad (cambiado
+    o aparecido fuera de StorageWeb, o dañado): en cuarentena para todos, también los administradores, hasta que uno
+    lo libere (core/integrity). ``analysis``: descargar un archivo (solo eso: ni verlo, ni la miniatura, ni un ZIP)
+    deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyse``), solo desde la web con su
+    sesión, y lo apunta en la auditoría (``integrity_download``)."""
+    from ...core import integrity  # noqa: PLC0415
+    from ..context import get_db, settings  # noqa: PLC0415
+    try:
+        integrity.refuse(get_db(), settings(), g.get("user"), root, rel, folder)
+    except integrity.Blocked as exc:
+        if (analysis and not folder and g.get("api_token") is None and request.blueprint == "files"
+                and integrity.can_analyse(settings(), g.get("user"))):
+            target = f"{root['name']}:/{rel}"
+            if g.get("integrity_download") != target:       # una vez por petición (la vista y send_entry)
+                g.integrity_download = target
+                audit_event("integrity_download", target, "quarantine")
+            return
+        user = g.get("user")
+        integrity.note_refused(get_db(), f"{root['name']}:/{rel}", user["username"] if user is not None else None,
+                               _attempt(), client_ip())
+        if request.blueprint == "links":       # un enlace público: nada que dé pistas (lo comprueba antes links._blocked)
+            abort(404)
+        deny(423, "integrity_blocked", exc.message)
+
+
+def _attempt() -> str:
+    """Qué se intentó, para la auditoría de un intento denegado: ``<vía>:<qué>`` (``web:download``, ``webdav:GET``,
+    ``api:file_content``, ``link:public_download``…)."""
+    bp = request.blueprint or ""
+    via = ("webdav" if bp == DAV_BLUEPRINT else "link" if bp == "links"
+           else "api" if bp.startswith("api") or g.get("api_token") is not None else "web")
+    what = request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
+    return f"{via}:{what}"
+
+
+def missing_reason(root: dict, needed) -> str:
+    """Por qué el usuario de la petición no tiene ``needed`` en ``root``: ``token_read_only`` (su rol y la carpeta
+    sí, pero el token es de lectura), ``read_only`` (su rol sí, pero la carpeta es de solo lectura para él) o
+    ``no_permission`` (su rol no)."""
+    needed = set(needed)
+    own = permissions_for(g.user, settings())
+    in_root = effective_for_root(own, root)
+    if needed <= in_root:
+        return "token_read_only"
+    if needed <= own:
+        return "read_only"
+    return "no_permission"
+
+
+def root_perms(root: dict) -> frozenset[str]:
+    """Lo que el usuario de la petición puede hacer en ``root``: lo de sus roles, recortado por la carpeta (solo
+    lectura) y, si entró con un token, por su alcance."""
+    return tokens.restrict(effective_for_root(permissions_for(g.user, settings()), root), g.get("api_token"))
+
+
+class TransferGuard:
+    """Lo que se vuelve a comprobar mientras se envía una descarga larga (``downloads.guarded``, cada
+    ``CHECK_SECONDS``): ``check()`` → ``""`` si puede seguir o el motivo para cortarla; ``cut(motivo)`` lo
+    apunta en la auditoría."""
+
+    def __init__(self, check, cut):
+        self.check, self.cut = check, cut
+
+    def __call__(self) -> str:
+        return self.check()
+
+
+def transfer_guard(items, perm: str = "download") -> TransferGuard:
+    """Para las descargas del usuario de la petición (``items`` = ``[(raíz, ruta)]``): se corta si su cuenta se
+    desactiva o se borra, si se cierra su sesión, si se revoca o caduca su token, o si pierde el acceso o el
+    permiso en la carpeta (también al desactivar el grupo que se lo daba) o la ruta pasa a estar oculta."""
+    uid, sid, token = g.user["id"], g.get("session_id"), g.get("api_token")
+    names = {root["name"] for root, _rel in items}
+    first_root, first_rel = items[0]
+
+    def check() -> str:
+        conn, cfg = get_db(), settings()
+        user = people.get_by_id(conn, uid)
+        if user is None or not user["enabled"]:
+            return "account_disabled"
+        if sid is not None and sessions.get(conn, sid) is None:
+            return "signed_out"
+        if token is not None and not tokens.still_valid(conn, token["id"], cfg["security"]["api_token_max_days"]):
+            return "token_invalid"
+        roots = {r["name"]: r for r in storage.available_roots(user, cfg)}  # sin conectar a ningún almacenamiento
+        for name in names:
+            if name not in roots:
+                return "no_access"
+            if perm not in tokens.restrict(effective_for_root(permissions_for(user, cfg), roots[name]), token):
+                return "no_permission"
+        if any(storage.is_hidden(cfg, rel) for _root, rel in items):
+            return "hidden"
+        return ""
+
+    def cut(why: str) -> None:
+        audit_path("download_cut", first_root, first_rel, why)
+
+    return TransferGuard(check, cut)

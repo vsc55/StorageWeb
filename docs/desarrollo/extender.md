@@ -100,8 +100,8 @@ python tools/screenshots/compare_css.py antes despues
 ## Añadir una opción de configuración
 
 1. Añade la clave con su valor por defecto en `settings/defaults.py` (`DEFAULTS`).
-2. Regístrala en `settings/fields.py` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
-3. Si necesita validación o conversión, hazla en `settings/loader.py` (`normalize`) y lanza `ConfigError` con un mensaje claro y la ruta del campo.
+2. Regístrala en `settings/fields/` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
+3. Si necesita validación o conversión, hazla en `settings/loader/` (`normalize`) y lanza `ConfigError` con un mensaje claro y la ruta del campo.
 4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en el parser de la sección (`web/views/settings/forms.py`).
 5. Úsala con `settings()["seccion"]["clave"]` en la web, o recibiéndola como argumento en `core`. Su variable de entorno sale sola (`STORAGEWEB_SECCION__CLAVE`).
 6. Regenera la referencia: `python tools/gen_docs.py`.

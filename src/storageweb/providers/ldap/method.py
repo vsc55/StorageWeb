@@ -17,9 +17,10 @@ from ...settings import checks
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import (USERNAME_RE, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, ListMethod, PasswordCheck,
-                    check_items, find_item, groups_allowed, username_from)
+from ..base import USERNAME_RE, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, PasswordCheck
+from ..family import ListMethod, check_items, find_item, groups_allowed, username_from
 from . import client, presets
+
 
 PREFIX = "ldap-"
 SECURITY = ("ldaps", "starttls", "none")

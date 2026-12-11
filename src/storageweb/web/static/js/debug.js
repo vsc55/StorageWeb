@@ -8,7 +8,7 @@
 //   de JavaScript y de promesas, las violaciones de la CSP y las tareas largas (más de 50 ms).
 // * Un panel (la píldora «DEV» abajo a la izquierda, o Ctrl+Mayús+D) con todo eso por pestañas, y además: el tiempo
 //   del servidor partido (SQL, plantillas, la vista), las consultas con su tiempo y las repetidas, las últimas
-//   peticiones al servidor con lo que dejaron (auditoría, notificaciones, log: web/devtools.py, /_dev/requests), la
+//   peticiones al servidor con lo que dejaron (auditoría, notificaciones, log: web/devtools/, /_dev/requests), la
 //   sesión, los ajustes de la página con su origen, los componentes, «¿de dónde sale este estilo?», los textos sin
 //   traducir, lo básico de accesibilidad y «ver como» (tema, idioma, ancho).
 // * Más: de dónde sale cada consulta y abrirlo en VS Code, de qué plantilla sale un elemento, ver como otra persona o
@@ -300,7 +300,7 @@
     }));
   }
 
-  // ------------------------------------------------------------------ lo del servidor (web/devtools.py)
+  // ------------------------------------------------------------------ lo del servidor (web/devtools/)
   function server() { return info.server || {}; }
   function templatesText(list) {
     return (list || []).map(function (t) { return t.name + (t.ms === null || t.ms === undefined ? " (pintándose)" : " " + t.ms + " ms"); }).join(", ");
@@ -818,7 +818,7 @@
   }
 
   // ------------------------------------------------------------------ ¿de qué plantilla sale este elemento?
-  // Las marcas que deja el servidor en desarrollo (web/devtools.py): <!--sw-tpl nombre--> … <!--/sw-tpl nombre-->
+  // Las marcas que deja el servidor en desarrollo (web/devtools/): <!--sw-tpl nombre--> … <!--/sw-tpl nombre-->
   function templatesOf(node) {
     var stack = [];
     var it = document.createNodeIterator(document, NodeFilter.SHOW_COMMENT);   // la del documento, antes de <html>
