@@ -131,6 +131,12 @@ def test_login_sso_provisions(db_conn):
     with pytest.raises(AuthDenied) as exc:
         identity_from_claims(ecfg, {**claims, "tid": "otro"})
     assert exc.value.code == "tenant"
+    # Un nombre de usuario que StorageWeb no admite: se rechaza al entrar, como en los demás proveedores (no al crear la
+    # cuenta, con otro mensaje)
+    for bad in ("ana mar@x.com", "ana.", "-ana@x.com"):
+        with pytest.raises(AuthDenied) as exc:
+            identity_from_claims(ecfg, {**claims, "preferred_username": bad})
+        assert exc.value.code == "claims", bad
 
 
 # --------------------------------------------------------------------------- una carpeta personal por cuenta

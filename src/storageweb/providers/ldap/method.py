@@ -19,12 +19,11 @@ from ...settings.auth_methods import AuthConfig
 from ...settings.defaults import ROLES
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import DirectoryPerson, DirectoryUser, GroupDirectory, Identity, PasswordCheck, AuthMethod
+from ..base import DirectoryPerson, DirectoryUser, GroupDirectory, Identity, PasswordCheck, AuthMethod, USERNAME_RE
 from . import client, presets
 
 PREFIX = "ldap-"
 UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 SECURITY = ("ldaps", "starttls", "none")
 GROUP_MODES = ("memberof", "search")
 

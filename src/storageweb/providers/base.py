@@ -8,11 +8,16 @@ específico de su proveedor. ``providers.discover()`` los encuentra solos; el re
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from ..i18n import _
 from ..settings.auth_methods import AuthConfig
 from ..settings.errors import UserError
+
+# Un nombre de usuario válido en StorageWeb: el de las cuentas (core/accounts) y el que da cada forma de entrar a partir
+# de lo que manda su proveedor (si no lo es, no se entra: AuthDenied «claims»)
+USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 
 BASE_SCOPES = ["openid", "profile", "email"]
 

@@ -23,7 +23,7 @@
 {% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='', tip='') -%}
 <label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
   <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
-  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+  {% if help or tip %}<small class="muted">{{ help or tip }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
 {%- endmacro %}
 {#- De qué atributos salen el correo, el nombre, los grupos y los roles #}
 {% macro attributes() -%}

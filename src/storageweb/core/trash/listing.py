@@ -133,16 +133,6 @@ def sort_entries(entries: list[dict], sort: str = "name", descending: bool = Fal
     return dirs + files
 
 
-def kind_of(name: str, is_dir: bool) -> str:
-    """El tipo para la columna Tipo: ``""`` en una carpeta (la plantilla dice «Carpeta») o la extensión en mayúsculas
-    («PDF»), como el explorador; ``""`` también sin extensión o con una muy larga."""
-    if is_dir:
-        return ""
-    from pathlib import PurePosixPath  # noqa: PLC0415
-    ext = PurePosixPath(name).suffix.lstrip(".").upper()
-    return ext if len(ext) <= 8 else ""
-
-
 def _days_until(iso: str) -> int:
     """Días enteros que faltan hasta ``iso`` (0 = hoy o ya pasó)."""
     from datetime import datetime  # noqa: PLC0415

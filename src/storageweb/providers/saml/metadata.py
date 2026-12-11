@@ -9,12 +9,13 @@ import hashlib
 import threading
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from xml.sax.saxutils import escape, quoteattr
 
 from cryptography import x509
 
 from ... import httpclient, xmlsafe
+from ...clock import utcnow
 from ...i18n import _
 from ...settings.errors import UserError
 
@@ -37,7 +38,7 @@ class Certificate:
 
     @property
     def days_left(self) -> int:
-        return (self.not_after - datetime.now(timezone.utc)).days
+        return (self.not_after - utcnow()).days
 
     @property
     def fingerprint(self) -> str:

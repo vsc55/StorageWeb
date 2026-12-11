@@ -43,7 +43,7 @@ from .. import registry
 
 from ..settings import auth_methods
 from .base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton, Notice,
-                   PasswordCheck, SSOError, SSOProvider, Upcoming)
+                   PasswordCheck, SSOError, SSOProvider, Upcoming, USERNAME_RE)
 
 _METHODS: dict[str, AuthMethod] = {}
 _FAMILIES: dict[str, type[AuthMethod]] = {}     # auth.<clave> → la clase de sus métodos
@@ -159,4 +159,4 @@ def get(key: str) -> AuthMethod | None:
 discover()
 
 __all__ = ["AuthDenied", "AuthMethod", "DirectoryPerson", "DirectoryUser", "GroupDirectory", "Identity", "LoginButton", "Notice", "SSOError",
-           "SSOProvider", "discover", "families", "get", "methods", "register", "register_family", "sync"]
+           "SSOProvider", "USERNAME_RE", "discover", "families", "get", "methods", "register", "register_family", "sync"]

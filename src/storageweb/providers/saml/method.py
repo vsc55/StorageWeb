@@ -20,7 +20,7 @@ from ...settings.auth_methods import AuthConfig
 from ...settings.defaults import ROLES
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import AuthDenied, AuthMethod, Identity, LoginButton, Notice, SSOError
+from ..base import AuthDenied, AuthMethod, Identity, LoginButton, Notice, SSOError, USERNAME_RE
 from ..oidc import presets
 from . import metadata, protocol
 
@@ -28,7 +28,6 @@ PREFIX = "saml-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se
 # escribe uno): su clave (saml-<uid>), sus direcciones, el origen de sus cuentas. Nunca un nombre (el suyo es label)
 UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 FLOW_MAX_AGE = 600
 CERT_WARN_DAYS = 30
 

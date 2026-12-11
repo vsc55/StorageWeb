@@ -9,12 +9,7 @@
 
   window.SW.component("#loc-form", function (form, scope) {
     var page = form.closest(".loc-edit");
-    var state = function () {
-      return Array.prototype.map.call(form.elements, function (el) {
-        if (!el.name || el.name === "_csrf") return "";
-        return encodeURIComponent(el.name) + "=" + encodeURIComponent(el.type === "checkbox" ? el.checked : el.value);
-      }).join("&");
-    };
+    var state = function () { return window.SW.formState(form); };    // admin/forms.js
     var initial = state();
     var submitting = false;
     var changed = function () { return state() !== initial; };

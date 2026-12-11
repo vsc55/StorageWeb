@@ -306,30 +306,18 @@ def format_duration(seconds: float) -> str:
 def duration_since(iso: str | None) -> str:
     """Cuánto hace de una fecha guardada (ISO, UTC), sin dirección: «2 horas» (para «hace %(time)s»); «» sin fecha o si
     no se entiende. El ahora es el de ``clock.utcnow`` (el reloj de pruebas de las herramientas de desarrollo)."""
-    from .clock import utcnow  # noqa: PLC0415 (clock no importa i18n, pero así no depende del orden)
-    if not iso:
-        return ""
-    try:
-        when = datetime.fromisoformat(str(iso))
-    except ValueError:
-        return ""
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
-    return format_duration((utcnow() - when).total_seconds())
+    from .clock import parse_iso, utcnow  # noqa: PLC0415 (clock no importa i18n, pero así no depende del orden)
+    when = parse_iso(iso)
+    return "" if when is None else format_duration((utcnow() - when).total_seconds())
 
 
 def duration_until(iso: str | None) -> str:
     """Cuánto falta para una fecha guardada (ISO, UTC), sin dirección: «7 días» (para «en %(time)s»); «» sin fecha, si
     no se entiende o si ya pasó."""
-    from .clock import utcnow  # noqa: PLC0415
-    if not iso:
+    from .clock import parse_iso, utcnow  # noqa: PLC0415
+    when = parse_iso(iso)
+    if when is None:
         return ""
-    try:
-        when = datetime.fromisoformat(str(iso))
-    except ValueError:
-        return ""
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
     left = (when - utcnow()).total_seconds()
     return format_duration(left) if left > 0 else ""
 

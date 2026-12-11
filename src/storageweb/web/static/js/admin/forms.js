@@ -71,38 +71,6 @@
     if (label && e.target.checkValidity && e.target.checkValidity()) unmarkField(label);
   });
 
-  // Una ficha (una persona, un grupo: form[data-record], oculto, con sus campos repartidos por pestañas con form=; o el
-  // de la pestaña abierta en Grupos → Paneles): su barra o su botón de guardar ([data-record-save="<id>"],
-  // admin/_page.html record_save_bar; en Paneles, en la cabecera) aparece solo si algo cambió y desaparece
-  // si se deja como estaba (o con Descartar). Salir con cambios (otro enlace, o un botón inmediato de la ficha) avisa
-  // antes de perderlos. Sin borradores: no es una página de ajustes (form[data-watch]). Un componente: también la
-  // ficha que llega sin recargar (los paneles)
-  window.SW.component("form[data-record]", function (form, scope) {
-    var bar = document.querySelector('[data-record-save="' + form.id + '"]');
-    if (!bar) return;
-    var state = function () {
-      return Array.prototype.map.call(form.elements, function (el) {
-        if (!el.name || el.name === "_csrf") return "";
-        return el.name + "=" + (el.type === "checkbox" ? el.checked : el.value);
-      }).join("&");
-    };
-    var initial = state();
-    var submitting = false;
-    var dirty = function () { return state() !== initial; };
-    var refresh = function () {
-      bar.classList.toggle("is-idle", !dirty());
-      var label = bar.querySelector("[data-record-save-status]");
-      if (label) label.textContent = t("Unsaved changes");
-    };
-    scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
-    scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
-    form.addEventListener("reset", function () { setTimeout(refresh, 0); });
-    form.addEventListener("submit", function () { submitting = true; });
-    // Solo mientras esta ficha esté en la página (otra que llegue después trae su propio aviso)
-    window.SW.guardUnload(function () { return form.isConnected && !submitting && dirty(); });
-    refresh();
-  });
-
   // «Añadir» de una tabla de filas (el mapeo de grupos a roles de Entra ID, de PAM…): button[data-add-row="<id de la
   // tabla>"][data-row-template="<id de su plantilla>"]. Un componente (también si la tarjeta llega después sin recargar)
   function rowTemplate(btn) { return btn && document.getElementById(btn.getAttribute("data-row-template")); }
@@ -193,6 +161,38 @@
     });
     return out;
   };
+  // Lo que tiene escrito un formulario ahora, para saber si cambió (casillas y opciones por si están marcadas, no por
+  // su valor): lo usan los formularios con su propia barra de guardar (data-record, la ficha de una ubicación)
+  window.SW.formState = function (form) {
+    return formState(form).map(function (p) { return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]); }).join("&");
+  };
+
+  // Una ficha (una persona, un grupo: form[data-record], oculto, con sus campos repartidos por pestañas con form=; o el
+  // de la pestaña abierta en Grupos → Paneles): su barra o su botón de guardar ([data-record-save="<id>"],
+  // admin/_page.html record_save_bar; en Paneles, en la cabecera) aparece solo si algo cambió y desaparece
+  // si se deja como estaba (o con Descartar). Salir con cambios (otro enlace, o un botón inmediato de la ficha) avisa
+  // antes de perderlos. Sin borradores: no es una página de ajustes (form[data-watch]). Un componente: también la
+  // ficha que llega sin recargar (los paneles)
+  window.SW.component("form[data-record]", function (form, scope) {
+    var bar = document.querySelector('[data-record-save="' + form.id + '"]');
+    if (!bar) return;
+    var state = function () { return window.SW.formState(form); };
+    var initial = state();
+    var submitting = false;
+    var dirty = function () { return state() !== initial; };
+    var refresh = function () {
+      bar.classList.toggle("is-idle", !dirty());
+      var label = bar.querySelector("[data-record-save-status]");
+      if (label) label.textContent = t("Unsaved changes");
+    };
+    scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
+    scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
+    form.addEventListener("reset", function () { setTimeout(refresh, 0); });
+    form.addEventListener("submit", function () { submitting = true; });
+    // Solo mientras esta ficha esté en la página (otra que llegue después trae su propio aviso)
+    window.SW.guardUnload(function () { return form.isConnected && !submitting && dirty(); });
+    refresh();
+  });
   var formEntries = function (form) {
     var out = [];
     new FormData(form).forEach(function (value, name) { if (typeof value === "string") out.push([name, value]); });

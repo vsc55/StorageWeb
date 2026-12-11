@@ -13,7 +13,7 @@ from ...settings.defaults import ROLES, SECRET_MONTHS_MAX
 from ...settings.errors import ConfigError
 from ...settings.auth_methods import add_item_fields
 from ...settings.fields import Field
-from ..base import (AuthDenied, AuthMethod, seen_claims, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
+from ..base import (USERNAME_RE, AuthDenied, AuthMethod, seen_claims, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
                     Notice)
 from . import access_token, directory
 from .common import APP_ROLE_MAPPINGS, MULTI_TENANT, MS_LOGIN
@@ -221,9 +221,9 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
         raise AuthDenied(_("Your account does not belong to the allowed organization."), "tenant")
     oid = claims.get("oid") or claims.get("sub")
     raw_username = str(claims.get(section["username_claim"]) or claims.get("email") or "").strip().lower()
-    if not oid or not raw_username:
-        raise AuthDenied(_("The Microsoft account did not return a valid identifier."), "claims")
     username = username_from(section, raw_username)
+    if not oid or not username or not USERNAME_RE.match(username):
+        raise AuthDenied(_("The Microsoft account did not return a valid identifier."), "claims")
     roles = {str(x).lower() for x in claims.get("roles") or []}
     found: set[str] | None = {str(x).lower() for x in claims.get("groups") or []}
     if groups_overage(claims):

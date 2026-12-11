@@ -3,6 +3,7 @@ auditoría y en el estado del mantenimiento, y por eso se comparan como texto. S
 ``core``, ``settings`` y ``web``."""
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, time, timedelta, timezone
 
 
@@ -66,16 +67,31 @@ def zone_of(cfg: dict):
     return datetime.now().astimezone().tzinfo
 
 
+_FRACTION = re.compile(r"(\.\d+)(?=[+-]\d{2}:?\d{2}$|$)")
+
+
+def parse_iso(text: str | None) -> datetime | None:
+    """Una fecha guardada o recibida en ISO 8601 → ``datetime`` con zona, o ``None`` si no hay o no se entiende. Admite
+    lo que ``fromisoformat`` no lee antes de Python 3.11 (StorageWeb se instala desde 3.9): la «Z» del final y las
+    fracciones de segundo de cualquier longitud (Microsoft Graph manda «…T10:00:00.1234567Z»). Sin zona = UTC."""
+    if not text:
+        return None
+    value = str(text).strip()
+    if value[-1:] in ("Z", "z"):
+        value = value[:-1] + "+00:00"
+    value = _FRACTION.sub(lambda m: (m.group(1) + "000000")[:7], value)
+    try:
+        found = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+
+
 def days_until(when: str | None) -> int | None:
     """Días enteros que faltan hasta ``when`` (ISO; negativos si ya pasó), o ``None`` si no hay fecha o no se
     entiende: lo que le queda a un secreto o a un certificado."""
-    if not when:
-        return None
-    try:
-        end = datetime.fromisoformat(when)
-    except (TypeError, ValueError):
-        return None
-    return (end - utcnow()).days
+    end = parse_iso(when)
+    return None if end is None else (end - utcnow()).days
 
 
 def local_today(cfg: dict) -> date:

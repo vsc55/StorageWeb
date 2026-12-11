@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import re
 from collections.abc import Callable
 from sqlite3 import Connection
 
@@ -23,7 +22,7 @@ from .. import sessions
 from .. import people
 from . import signin_state
 from ...i18n import _
-from ...providers import AuthDenied, AuthMethod, Identity, SSOError
+from ...providers import USERNAME_RE, AuthDenied, AuthMethod, Identity, SSOError
 from ...providers.local import burn_time, hash_password
 from ...settings import server_paths
 from ...settings.defaults import ROLES
@@ -40,7 +39,6 @@ _log = logging.getLogger(__name__)
 
 # Sin punto al final: la carpeta personal (``security.safe_username_for_path``) se lo quita, y «ana.» acabaría en la
 # carpeta de «ana» (además, Windows no deja crear una carpeta así)
-USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._@+-]{0,126}[A-Za-z0-9_@+-])?$")
 
 
 class AccountError(UserError):

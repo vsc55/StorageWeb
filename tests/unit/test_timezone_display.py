@@ -42,3 +42,19 @@ def test_the_web_shows_them_in_its_zone(make_app):
     html = client.get("/admin/settings/audit?action=hora_prueba").get_data(as_text=True)
     cell = html[html.index('title="2026-11-29T02:00:00+00:00"'):]
     assert cell[cell.index(">") + 1:cell.index("</td>")] == "29 nov 2026, 3:00:00"     # en la celda, la de Madrid
+
+
+def test_parse_iso_reads_what_python_3_9_does_not():
+    """Las fechas que llegan de fuera (Microsoft Graph) acaban en «Z» y pueden traer 7 cifras de fracción: antes de
+    Python 3.11 ``fromisoformat`` no las lee y el aviso de caducidad de un secreto no salía (``clock.parse_iso``)."""
+    from datetime import datetime, timedelta, timezone
+
+    from storageweb.clock import days_until, parse_iso
+    utc = timezone.utc
+    assert parse_iso("2028-11-13T00:00:00Z") == datetime(2028, 11, 13, tzinfo=utc)
+    assert parse_iso("2028-11-13T10:00:00.1234567Z") == datetime(2028, 11, 13, 10, 0, 0, 123456, tzinfo=utc)
+    assert parse_iso("2028-11-13T10:00:00.5+01:00") == datetime(2028, 11, 13, 9, 0, 0, 500000, tzinfo=utc)
+    assert parse_iso("2028-11-13T10:00:00") == datetime(2028, 11, 13, 10, tzinfo=utc)          # sin zona: UTC
+    assert parse_iso("") is None and parse_iso(None) is None and parse_iso("no es una fecha") is None
+    soon = (datetime.now(utc) + timedelta(days=10, hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert days_until(soon) == 10
