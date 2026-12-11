@@ -16,12 +16,12 @@ que ``web/views/settings/sessions.py``, ``web/views/settings/ips.py`` y ``web/vi
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 
 from flask import abort, g, request
 
 from .....audit_levels import RANK
-from .....core import audit, ipban, maintenance, people
+from .....clock import utcnow
+from .....core import audit, ipban, people
 from .....core import audit
 from .....core import sessions
 from .....core import tokens
@@ -148,7 +148,7 @@ def audit_csv():
     rows = audit.recent(get_db(), limit=1_000_000, **_audit_filters())
     audit_event("audit_exported", None, f"{len(rows)} rows")
     return csv_response(list(audit.CSV_COLUMNS), audit.csv_cells(rows),
-                        f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}.csv")
+                        f"storageweb-audit-{utcnow():%Y%m%d-%H%M}.csv")
 
 
 @admin_bp.route("/audit/purge", methods=["POST"])

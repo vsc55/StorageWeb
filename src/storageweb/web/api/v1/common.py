@@ -6,15 +6,12 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, g, request, url_for
 
-from ....core import backends, storage
+from ....core import backends
 from ....core import uploads as uploads_core
-from ....core.permissions import PERMISSION_LABELS
-from ....core.security import PathError
 from ....clock import iso_from_ts
 from ....i18n import _
-from ...context import settings
 from ...downloads import etag
-from ...guards import deny, missing_reason, require_available, require_write, root_perms  # noqa: F401 (require_write: lo usan los módulos)
+from ...guards import rel_or_404, require_perms, require_write, root_or_404, stat_or_502  # noqa: F401 (require_write: lo usan los módulos)
 from .. import json_api, uploads
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -44,37 +41,12 @@ def _upload_error(exc: uploads_core.UploadError):
 # --------------------------------------------------------------------------- utilidades
 
 def _root(name: str) -> dict:
-    try:
-        return require_available(storage.find_root(g.user, settings(), name))
-    except storage.RootNotFound:
-        abort(404, description=_("Folder not found"))
+    return root_or_404(name, _("Folder not found"))
 
 
-def _rel(sub: str) -> str:
-    try:
-        rel = backends.clean_rel(sub)
-    except PathError:
-        abort(404)
-    if storage.is_hidden(settings(), rel):
-        abort(404)            # oculto para todos (storage.hidden): como si no existiera
-    return rel
-
-
-def _stat(root: dict, rel: str):
-    try:
-        return root["backend"].stat(rel)
-    except backends.BackendError as exc:
-        abort(502, description=exc.message)
-
-
-def _require(root: dict, *perms: str) -> None:
-    missing = [p for p in perms if p not in root_perms(root)]
-    if not missing:
-        return
-    if root["read_only"]:
-        deny(403, missing_reason(root, missing), _("This folder is read-only."))
-    deny(403, missing_reason(root, missing),
-         _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[missing[0]]).lower()))
+_rel = rel_or_404           # (guards: los mismos que la web, la unidad de red y los trabajos)
+_stat = stat_or_502
+_require = require_perms
 
 
 def _existing(root_name: str, sub: str):

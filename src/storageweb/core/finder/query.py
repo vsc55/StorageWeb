@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
+from ...clock import utcnow
 from ...i18n import _, _l
 from ...text import fold
 from .. import preview
@@ -162,7 +163,7 @@ class Query:
         """Si la entrada (``name``, ``is_dir``, ``bytes``, ``ts``) cumple la consulta: ``True``/``False`` o ``None`` si
         hace falta su contenido para saberlo y ``text`` es ``None`` (sin leer). ``text = ""``: no tiene texto o no se
         puede leer."""
-        now = now or datetime.now(timezone.utc)
+        now = now or utcnow()
         positive, negative = [], []
         for term in self.filters:
             (negative if term.negate else positive).append(term)
@@ -237,7 +238,7 @@ def parse(text: str, *, match: str = "all", inside: bool = False, zone=None, now
     para las pruebas. Lo que no se entiende va a ``problems`` (un texto por filtro) y no filtra."""
     text = (text or "").strip()
     query = Query(text=text, match=match if match in MATCHES else "all", inside=inside)
-    now = now or datetime.now(timezone.utc)
+    now = now or utcnow()
     zone = zone or timezone.utc
     for m in _TOKEN.finditer(text):
         raw = m.group(0)

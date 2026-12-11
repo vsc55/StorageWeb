@@ -21,7 +21,6 @@ import shutil
 import sqlite3
 import tarfile
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 from ... import __version__
@@ -29,7 +28,7 @@ from ...db import available_migrations, connect, init_db, schema_version
 from ...db.connection import integrity_ok
 from ...i18n import _
 from ...settings import secretbox
-from ...clock import file_stamp, now_iso
+from ...clock import file_stamp, now_iso, utcnow
 
 FORMAT = 1
 PREFIX = "storageweb-backup-"
@@ -109,7 +108,7 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
             data = json.dumps(manifest, indent=2).encode("utf-8")
             info = tarfile.TarInfo("manifest.json")
             info.size = len(data)
-            info.mtime = int(datetime.now(timezone.utc).timestamp())
+            info.mtime = int(utcnow().timestamp())
             tar.addfile(info, io.BytesIO(data))
             tar.add(db_copy, arcname="storageweb.db")
             for path, name in extra:

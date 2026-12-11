@@ -15,10 +15,10 @@ Cada comprobación deja una fila (:func:`record`) con sus cifras y, por bibliote
 Puro salvo :func:`record` y la lectura: nunca sale a internet."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from sqlite3 import Connection
 
-from ...clock import utcnow
+from ...clock import parse_iso, utcnow
 from ...db.repositories import advisory_checks as repo
 from ...i18n import format_day
 
@@ -32,12 +32,7 @@ EVENT_GROUPS = {"first": "", "vuln_new": "vulns", "vuln_fixed": "vulns", "update
                 "removed": "updates", "published": "versions", "ready": "versions"}
 
 
-def _when(iso: str) -> datetime | None:
-    try:
-        when = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+_when = parse_iso
 
 
 def _worst(vulns: list[dict]) -> str:

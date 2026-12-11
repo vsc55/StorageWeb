@@ -35,7 +35,8 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import audit_path, deny, missing_reason, require_available, require_unblocked, root_perms, transfer_guard
+from ..guards import (audit_path, deny, require_perms, require_unblocked, root_or_404, root_perms, stat_or_502,
+                      transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -81,11 +82,8 @@ def _split(sub: str) -> tuple[str, str]:
     return root_name, rel
 
 
-def _root(name: str) -> dict:
-    try:
-        return require_available(storage.find_root(g.user, settings(), name))
-    except storage.RootNotFound:
-        abort(404)
+_root = root_or_404       # (guards: los mismos que la web, la API y los trabajos)
+_stat = stat_or_502
 
 
 def _perms(root: dict) -> frozenset[str]:
@@ -93,15 +91,7 @@ def _perms(root: dict) -> frozenset[str]:
 
 
 def _require(root: dict, *needed: str) -> None:
-    if not set(needed) <= _perms(root):
-        deny(403, missing_reason(root, needed))  # el cliente sabe si es solo lectura, su token o su rol
-
-
-def _stat(root: dict, rel: str):
-    try:
-        return root["backend"].stat(rel)
-    except backends.BackendError:
-        abort(502)
+    require_perms(root, *needed, explain=False)  # el cliente sabe si es solo lectura, su token o su rol
 
 
 def _audit(action: str, root: dict, rel: str, detail: str = "webdav") -> None:

@@ -17,7 +17,9 @@ import os
 import platform
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+
+from .clock import parse_iso, utcnow
 
 _VERSION_RE = re.compile(
     r"^\s*v?(?:(?P<epoch>\d+)!)?(?P<release>\d+(?:\.\d+)*)"
@@ -173,30 +175,18 @@ def marker_applies(marker: str, env: dict[str, str] | None = None) -> bool:
 def days_since(published: str, now: datetime | None = None) -> int | None:
     """Días enteros desde ``published`` (ISO 8601, como la dan PyPI y npm: ``2026-11-04T09:12:30.5Z``); ``None`` si
     no se sabe leer."""
-    text = str(published or "").strip()
-    if not text:
+    when = parse_iso(published)
+    if when is None:
         return None
-    try:
-        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
-    return max(0, ((now or datetime.now(timezone.utc)) - when).days)
+    return max(0, ((now or utcnow()) - when).days)
 
 
 def settles_on(published: str, min_days: int) -> str:
     """El día (ISO, «2026-12-11») en que una versión publicada en ``published`` cumple ``min_days`` días; «» si no se
     sabe leer la fecha."""
-    text = str(published or "").strip()
-    try:
-        when = datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
-    except ValueError:
-        when = None
+    when = parse_iso(published)
     if when is None:
         return ""
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
     return (when + timedelta(days=max(0, int(min_days)))).date().isoformat()
 
 

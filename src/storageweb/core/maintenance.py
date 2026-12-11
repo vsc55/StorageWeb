@@ -16,12 +16,12 @@ from calendar import monthrange
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from sqlite3 import Connection
 
 from . import state as state_core
 from .. import registry
-from ..clock import now_iso, utcnow, zone_of
+from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.connection import db_size, row_counts
 from ..db.connection import vacuum as compact
 from ..db.repositories import maintenance_runs as runs_repo
@@ -230,15 +230,7 @@ def server_tz_label() -> str:
     return f"UTC{offset[:3]}:{offset[3:]}" + (f" ({name})" if name and len(name) <= 6 else "")
 
 
-def _when(iso: str | None) -> datetime | None:
-    """Una fecha guardada (ISO) como ``datetime`` con zona (las de antes sin zona, UTC); ``None`` si no hay."""
-    if not iso:
-        return None
-    try:
-        found = datetime.fromisoformat(iso)
-    except ValueError:
-        return None
-    return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+_when = parse_iso          # una fecha guardada (ISO) con zona (sin zona, UTC); None si no hay
 
 
 @dataclass

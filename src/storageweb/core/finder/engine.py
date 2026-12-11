@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from ... import patterns
+from ...clock import utcnow
 from ...i18n import format_datetime, format_size
 from ...text import fold
 from .. import backends, storage, trash
@@ -55,7 +56,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
     result = Result()
     if query.empty:
         return result
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     deadline = time.monotonic() + seconds
     needles = query.words()
 

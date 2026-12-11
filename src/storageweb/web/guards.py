@@ -15,8 +15,9 @@ from urllib.parse import urlsplit
 from flask import Response, abort, g, jsonify, redirect, request, session, url_for
 
 from .. import changes, providers
-from ..core import accounts, backups, ipban, mfa, recent, storage, tokens
-from ..core.permissions import effective_for_root, is_admin, permissions_for, without_admin
+from ..core import accounts, backends, backups, ipban, mfa, recent, storage, tokens
+from ..core.permissions import PERMISSION_LABELS, effective_for_root, is_admin, permissions_for, without_admin
+from ..core.security import PathError
 from ..core import audit
 from ..core import sessions
 from ..core import people
@@ -54,6 +55,50 @@ def require_available(root: dict) -> dict:
     if getattr(root["backend"], "paused", False):
         deny(503, "location_maintenance", root["backend"].message)
     return root
+
+
+def root_or_404(name, description: str | None = None) -> dict:
+    """La carpeta ``name`` que ve el usuario de la petición (y disponible: :func:`require_available`), o 404 con el
+    motivo de storage o, sin él, ``description``. La usan la web, la API, la unidad de red y los trabajos."""
+    try:
+        return require_available(storage.find_root(g.user, settings(), str(name or "")))
+    except storage.RootNotFound as exc:
+        abort(404, description=str(exc) or description)
+
+
+def rel_or_404(sub) -> str:
+    """La ruta ``sub`` limpia (``backends.clean_rel``), o 404 si no es segura o está oculta para todos
+    (``storage.hidden``: como si no existiera)."""
+    try:
+        rel = backends.clean_rel(sub)
+    except PathError:
+        abort(404)
+    if storage.is_hidden(settings(), rel):
+        abort(404)
+    return rel
+
+
+def stat_or_502(root: dict, rel: str):
+    """``backend.stat`` (``None`` si no existe), o 502 con el motivo si no se llega a su ubicación."""
+    try:
+        return root["backend"].stat(rel)
+    except backends.BackendError as exc:
+        abort(502, description=exc.message)
+
+
+def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
+    """403 si el usuario de la petición no tiene todos los ``perms`` en ``root``, con el motivo en
+    :data:`REASON_HEADER` (:func:`missing_reason`) y, con ``explain``, el texto para la persona (solo lectura, o lo
+    que no puede hacer). La unidad de red no lo pone: el cliente lo dice con el motivo."""
+    missing = [p for p in perms if p not in root_perms(root)]
+    if not missing:
+        return
+    reason = missing_reason(root, missing)    # read_only, token_read_only, no_permission
+    if not explain:
+        deny(403, reason)
+    if root["read_only"] and any(p != "download" for p in missing):
+        deny(403, reason, _("This folder is read-only."))
+    deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[missing[0]]).lower()))
 
 
 def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool = False) -> None:

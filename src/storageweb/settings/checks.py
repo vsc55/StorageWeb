@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import re
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import timezone
 
+from ..clock import parse_iso
 from ..i18n import _
 
 # A una hora (``maintenance.schedule_at``): «[DÍAS ]HORAS». Sin días, todos los días; «1,3,5», esos días de la semana
@@ -105,12 +106,9 @@ def iso_datetime(value, path: str) -> str:
     text = str(value or "").strip()
     if not text:
         return ""
-    try:
-        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ConfigError(_("%(field)s must be a date like 2027-11-13", field=path), path) from exc
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+    parsed = parse_iso(text)
+    if parsed is None:
+        raise ConfigError(_("%(field)s must be a date like 2027-11-13", field=path), path)
     return parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 

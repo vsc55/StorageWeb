@@ -27,9 +27,10 @@ import re
 import time
 import urllib.parse
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from ... import httpclient
+from ...clock import parse_iso, utcnow
 from ...i18n import _
 from .common import ADMIN_ROLE, APP_ROLE_MAPPINGS, MS_LOGIN, NONE_ROLE, USER_ROLE
 from . import oauth2
@@ -269,7 +270,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
 
 def _secret_end(months: int) -> datetime:
     """Cuándo caduca un secreto nuevo (su ``secret_months``; las directivas del tenant pueden pedir menos)."""
-    return (datetime.now(timezone.utc) + timedelta(days=30 * int(months or SECRET_MONTHS))).replace(microsecond=0)
+    return (utcnow() + timedelta(days=30 * int(months or SECRET_MONTHS))).replace(microsecond=0)
 
 
 SP_TAGS = ["WindowsAzureActiveDirectoryIntegratedApp"]    # que se vea como aplicación empresarial integrada
@@ -589,7 +590,7 @@ def _application(access_token: str, client_id: str,
 def rotate_secret(access_token: str, client_id: str, *, secret_months: int = SECRET_MONTHS) -> dict:
     """Crea un secreto nuevo en la aplicación existente. El anterior sigue valiendo hasta que caduque."""
     app = _application(access_token, client_id)
-    name = f"{app.get('displayName') or 'StorageWeb'} {datetime.now(timezone.utc):%Y-%m-%d}"
+    name = f"{app.get('displayName') or 'StorageWeb'} {utcnow():%Y-%m-%d}"
     return _add_secret(access_token, app["id"], name, secret_months)
 
 
@@ -782,7 +783,7 @@ def _new_signing_certificate(access_token: str, sp_id: str, name: str, months: i
     huella SHA-1 (hexadecimal, minúsculas: la del que está en uso)."""
     months = cert_months(months)
     days = 30 * months if months < SAML_CERT_MONTHS else 365 * 3 - 1
-    end = (datetime.now(timezone.utc) + timedelta(days=days)).replace(microsecond=0)
+    end = (utcnow() + timedelta(days=days)).replace(microsecond=0)
     cert = _graph_settled("POST", f"/servicePrincipals/{sp_id}/addTokenSigningCertificate", access_token,
                           {"displayName": f"CN={name}"[:256], "endDateTime": end.isoformat()})
     thumbprint = cert.get("thumbprint") or next(iter(_key_thumbprints(cert)), "")
@@ -885,7 +886,7 @@ def renew_saml_certificate(access_token: str, client_id: str, *, months: int = S
     sp_id = _find_sp(access_token, client_id)
     if not sp_id:
         raise RegisterError(_("The application %(client)s has no enterprise application.", client=client_id))
-    name = f"{app.get('displayName') or 'StorageWeb'} {datetime.now(timezone.utc):%Y-%m-%d}"
+    name = f"{app.get('displayName') or 'StorageWeb'} {utcnow():%Y-%m-%d}"
     cert = _new_signing_certificate(access_token, sp_id, name, months)
     return {"cert_expires": cert["expires"], "cert_thumbprint": cert["thumbprint"], "tenant_id": tenant_id,
             "metadata_url": saml_metadata_url(tenant_id, client_id)}
@@ -921,16 +922,12 @@ def _signing_ok(sp: dict) -> bool:
     active = (sp.get("preferredTokenSigningKeyThumbprint") or "").strip().lower()
     if not active:
         return False
-    soon = datetime.now(timezone.utc) + timedelta(days=CERT_SOON_DAYS)
+    soon = utcnow() + timedelta(days=CERT_SOON_DAYS)
     for key in sp.get("keyCredentials") or []:
         if (key.get("usage") or "").lower() not in ("sign", "verify"):
             continue
-        end = key.get("endDateTime") or ""
-        try:
-            ends = datetime.fromisoformat(end.replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        if active in _key_thumbprints(key) and ends > soon:
+        ends = parse_iso(key.get("endDateTime"))
+        if ends is not None and active in _key_thumbprints(key) and ends > soon:
             return True
     return False
 
@@ -984,7 +981,7 @@ def repair_saml_app(access_token: str, client_id: str, *, entity_id: str, acs_ur
 
     def certificate():
         if not _signing_ok(sp):
-            name = f"{app.get('displayName') or 'StorageWeb'} {datetime.now(timezone.utc):%Y-%m-%d}"
+            name = f"{app.get('displayName') or 'StorageWeb'} {utcnow():%Y-%m-%d}"
             in_use["thumbprint"] = _new_signing_certificate(access_token, sp_id, name, cert_months)["thumbprint"]
             fixed.append(_("a new signing certificate"))
 

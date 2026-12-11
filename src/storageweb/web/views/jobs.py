@@ -21,18 +21,14 @@ from ...core.security import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav
-from ..guards import client_ip, login_required, require_available, root_perms
+from ..guards import client_ip, login_required, root_or_404, root_perms
 from ...core import files as files_core
 from .files import _require, _transfer_perms
 
 bp = Blueprint("jobs", __name__)
 
 
-def _root(name: str) -> dict:
-    try:
-        return require_available(storage.find_root(g.user, settings(), str(name or "")))
-    except storage.RootNotFound as exc:
-        abort(404, description=str(exc) or None)
+_root = root_or_404       # (guards)
 
 
 def _dir(root: dict, raw: str) -> str:

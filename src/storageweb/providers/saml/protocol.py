@@ -13,17 +13,17 @@ from __future__ import annotations
 
 import base64
 import binascii
-import re
 import secrets
 import threading
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zlib
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from xml.sax.saxutils import escape, quoteattr
 
 from ... import xmlsafe
+from ...clock import parse_iso, utcnow
 from ..base import SSOError
 from .metadata import POST, IdP, in_use
 
@@ -49,24 +49,14 @@ def available() -> str | None:
     return None
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
+_now = utcnow
 
 
 def _instant(when: datetime) -> str:
     return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _parse_instant(text: str | None) -> datetime | None:
-    if not text:
-        return None
-    # Con más de 6 decimales (AD FS manda 7) fromisoformat no puede
-    text = re.sub(r"(\.\d{6})\d+", r"\1", text.strip()).replace("Z", "+00:00")
-    try:
-        found = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    return found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+_parse_instant = parse_iso      # con «Z» y 7 decimales (AD FS), que fromisoformat no lee
 
 
 # --------------------------------------------------------------------------- el certificado de StorageWeb

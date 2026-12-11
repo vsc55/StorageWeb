@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from sqlite3 import Connection
 
 from .. import changes, providers
@@ -22,7 +22,7 @@ from . import people
 from ..i18n import _, format_number, ngettext
 from . import advisories, maintenance
 from .permissions import ADMIN, default_role
-from ..clock import iso_ago
+from ..clock import iso_ago, utcnow
 
 STATES = ("bad", "warn", "ok", "info")      # también el orden en la página: lo grave, arriba
 
@@ -324,7 +324,7 @@ def _libraries(ctx: Context) -> dict:
                       ngettext("%(num)s known vulnerability on %(date)s. Update those libraries.",
                                "%(num)s known vulnerabilities on %(date)s. Update those libraries.", total,
                                date=when) + " " + auto, "vulnerabilities", "advisories")
-    stale = when < (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
+    stale = when < (utcnow() - timedelta(days=30)).date().isoformat()
     return result("libraries", "warn" if stale and not minutes else "ok", _("Vulnerabilities in the libraries"),
                   _("None known on %(date)s.", date=when) + " " + auto, "vulnerabilities", "advisories")
 

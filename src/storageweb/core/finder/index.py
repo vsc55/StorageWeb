@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from sqlite3 import Connection
 
 from ... import changes, patterns
@@ -705,7 +705,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
     live_text = query.wants_text and text_allowed(cfg, root) and not with_text
     biggest = int(cfg["storage"].get("search_content_max_mb") or 20) * 1024 * 1024
     where, args = _prefilter(query, with_text)
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     needles = query.words()
     offset = 0
     while True:

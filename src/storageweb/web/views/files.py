@@ -28,10 +28,8 @@ from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, next_url, page_of
-from ..guards import (audit_event, audit_path, client_ip, deny, login_required, missing_reason, require_available,
-                      require_unblocked,
-                      require_write,
-                      root_perms, safe_next, transfer_guard, wants_json)
+from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, require_perms, require_unblocked,
+                      require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -47,41 +45,16 @@ def _read_tokens_only_read():
         require_write()
 
 
-def _root(name: str) -> dict:
-    try:
-        return require_available(storage.find_root(g.user, settings(), name))
-    except storage.RootNotFound as exc:
-        abort(404, description=str(exc) or None)
-
-
-def _rel(sub: str) -> str:
-    try:
-        rel = backends.clean_rel(sub)
-    except PathError:
-        abort(404)
-    if storage.is_hidden(settings(), rel):
-        abort(404)  # oculto para todos (storage.hidden): como si no existiera
-    return rel
-
-
-def _stat(root: dict, rel: str):
-    try:
-        return root["backend"].stat(rel)
-    except backends.BackendError as exc:
-        abort(502, description=exc.message)
+# La carpeta, la ruta, el elemento y los permisos de una petición: los mismos que la API, la unidad de red y los
+# trabajos (guards)
+_root = root_or_404
+_rel = rel_or_404
+_stat = stat_or_502
+_require = require_perms
 
 
 def _perms(root: dict) -> frozenset[str]:
     return root_perms(root)
-
-
-def _require(root: dict, perm: str) -> None:
-    if perm in _perms(root):
-        return
-    reason = missing_reason(root, (perm,))    # en X-StorageWeb-Reason, como en la unidad de red (read_only…)
-    if root["read_only"] and perm != "download":
-        deny(403, reason, _("This folder is read-only."))
-    deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[perm]).lower()))
 
 
 _audit = audit_path

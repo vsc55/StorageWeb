@@ -3,13 +3,13 @@ aquí, los filtros del registro (los mismos en la página y en la exportación),
 de antes (``/admin/audit``), que lleva a la página con los mismos filtros."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 
 from flask import abort, redirect, request, url_for
 from ... import downloads
 from ...forms import query_arg
 
 from .... import audit_levels
+from ....clock import utcnow
 from ....core import audit, people
 from ....core.audit import page as audit_page
 from ....i18n import _, _l, ngettext
@@ -173,7 +173,7 @@ def audit_export():
     audit_event("audit_exported", None, f"{fmt} {len(rows)} rows")
     cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
     return downloads.table_response(fmt, audit.CSV_COLUMNS, cells,
-                                    f"storageweb-audit-{datetime.now(timezone.utc):%Y%m%d-%H%M}")
+                                    f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")
 
 
 search.action("audit", _l("Export the audit log (CSV)"), "admin.audit_export", words="auditoría exportar csv",
