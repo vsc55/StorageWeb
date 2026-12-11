@@ -5,7 +5,8 @@
    y roles, admin/group-picker.js) y Avanzado. Sus campos se llaman <clave>_<campo> y los lee
    web/views/settings/oidc.parse; la lista entera es un ajuste (auth.oidc.providers): si está fijada en config.json o el
    entorno, todo desactivado. «Probar la conexión» (admin/oidc.js) usa lo escrito, sin guardar #}
-{% from "admin/settings/_macros.html" import err_class, field_error, info_tip with context %}
+{% from "admin/settings/_macros.html" import err_class, info_tip with context %}
+{% from "admin/settings/auth/_item_fields.html" import item_field, item_switch, item_head with context %}
 {% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
 {% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
@@ -17,34 +18,15 @@
 {% set D = o.defaults %}
 {#- Cada campo y sí/no, con su marca de «cambiado» si no es el de serie (``D``: auth/_item_marks.html) #}
 {% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='', tip='') -%}
-<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{%- set lk = off or item_off(base ~ '.' ~ name) %}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></span>
-  <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
-  {% if help or tip %}<small class="muted">{{ help or tip }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{{ item_field(k, base, D, off, name, label, value, type, cls, placeholder, extra, help or tip) }}
 {%- endmacro %}
 {% macro switch(name, label, on, help='') -%}
-{%- set lk = off or item_off(base ~ '.' ~ name) %}
-<label class="check"><input{{ lk }} type="checkbox" name="{{ k }}_{{ name }}" data-switch{% if on %} checked{% endif %}>
-  <span>{{ label }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span>{{ item_bar(name, on, D) }}<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, on, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span></label>
+{{ item_switch(k, base, D, off, name, label, on, help) }}
 {%- endmacro %}
 <div class="stack entra-page oidc-page">
-  <section class="provider-card{% if s.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ k }}">
-    <div class="provider-head">
-      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ o.preset.icon }}"></use></svg></span>
-      <div class="provider-text">
-        <strong id="p-{{ k }}">{{ s.label }}<a class="provider-rename" href="#f-{{ k }}-label" data-rename-field="{{ k }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if o.preset.beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
-        <span class="muted small">{{ o.preset.label }} · {{ "OpenID Connect" if s.openid else "OAuth2" }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(k, 0)) }}</span>
-      </div>
-      {#- Con algún campo fijado en config.json o el entorno no se quita desde la web: su candado #}
-      {#- Probar una entrada con su proveedor (la pestaña Probar SSO, con este elegido) #}
-      <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
-      {% if is_locked(base) %}{{ item_badge(base) }}{% elif not oidc_locked %}<button class="btn btn-small btn-danger" type="submit" form="oidc-remove-{{ s.uid }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
-      {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ k }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ k }}_enabled"{% if s.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
-      {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
-      <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
-    </div>
-    {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
-    {% if oidc_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
-  </section>
+  {% call item_head(k, s, base, off, o.preset.icon, o.preset.label ~ ' · ' ~ ('OpenID Connect' if s.openid else 'OAuth2'), 'oidc-remove-' ~ s.uid, oidc_locked, beta=o.preset.beta) %}
+  {% if oidc_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
+  {% endcall %}
   <div class="js-tabs" data-tabs-row>
     <fieldset class="tab-panel">
       <legend>{{ _("State") }}</legend>

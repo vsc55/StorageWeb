@@ -11,19 +11,17 @@ revisión periódica (``directory_sync``) y *Probar*. Lo de hablar con el direct
 from __future__ import annotations
 
 import copy
-import re
 
 from ...i18n import _, _l
 from ...settings import checks
 from ...settings.auth_methods import AuthConfig
-from ...settings.defaults import ROLES
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import DirectoryPerson, DirectoryUser, GroupDirectory, Identity, PasswordCheck, AuthMethod, USERNAME_RE
+from ..base import (USERNAME_RE, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, ListMethod, PasswordCheck,
+                    check_items, find_item, groups_allowed, username_from)
 from . import client, presets
 
 PREFIX = "ldap-"
-UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SECURITY = ("ldaps", "starttls", "none")
 GROUP_MODES = ("memberof", "search")
 
@@ -78,57 +76,39 @@ def new_item(**values) -> dict:
 
 
 def _validate(section: dict, cfg: dict) -> None:
-    items = section.get("providers")
-    path = "auth.ldap.providers"
-    if not isinstance(items, list):
-        raise ConfigError(_("%(field)s must be a list", field=path), path)
-    seen: set[str] = set()
-    out = []
-    for n, raw in enumerate(items):
-        if not isinstance(raw, dict):
-            raise ConfigError(_("Each LDAP directory must be an object"), path)
-        item = new_item(**{k: v for k, v in raw.items() if k in ITEM})
-        item["uid"] = str(item["uid"] or "").strip().lower()
-        if not UID_RE.match(item["uid"]):
-            raise ConfigError(_("Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in "
-                                "config.json or the environment, write one)", num=n + 1), path)
-        if item["uid"] in seen:
-            raise ConfigError(_("Two LDAP directories have the uid «%(uid)s»", uid=item["uid"]), path)
-        seen.add(item["uid"])
-        base = f"{path}.{item['uid']}"
-        item["label"] = str(item["label"] or "").strip()[:60] or item["uid"]
-        item["preset"] = item["preset"] if item["preset"] in presets.PRESETS else "generic"
-        for name in FLAGS:
-            item[name] = bool(item[name])
-        for name in TEXTS:
-            item[name] = str(item[name] or "").strip()
-        item["bind_password"] = str(item["bind_password"] or "")
-        item["security"] = checks.one_of(item["security"], SECURITY, f"{base}.security")
-        item["groups"] = checks.one_of(item["groups"], GROUP_MODES, f"{base}.groups")
-        item["port"] = checks.int_range(item["port"] or 0, 0, 65535, f"{base}.port")
-        item["timeout"] = checks.int_range(item["timeout"], 1, 60, f"{base}.timeout")
-        for name in ("user_filter", "user_bind"):
+    # Lo común (uid, nombre, plantilla, quién entra y con qué rol), en providers.base; los grupos llegan en minúsculas
+    # (client.groups): los permitidos y las claves de los roles, también
+    check_items(section, "auth.ldap.providers", presets=presets.PRESETS,
+                build=lambda raw: new_item(**{k: v for k, v in raw.items() if k in ITEM}),
+                each=_("Each LDAP directory must be an object"),
+                twice=lambda uid: _("Two LDAP directories have the uid «%(uid)s»", uid=uid), check=_check, lower=True)
+
+
+def _check(item: dict, base: str) -> None:
+    """Lo propio de un directorio (``check_items`` ya hizo lo común)."""
+    for name in FLAGS:
+        item[name] = bool(item[name])
+    for name in TEXTS:
+        item[name] = str(item[name] or "").strip()
+    item["bind_password"] = str(item["bind_password"] or "")
+    item["security"] = checks.one_of(item["security"], SECURITY, f"{base}.security")
+    item["groups"] = checks.one_of(item["groups"], GROUP_MODES, f"{base}.groups")
+    item["port"] = checks.int_range(item["port"] or 0, 0, 65535, f"{base}.port")
+    item["timeout"] = checks.int_range(item["timeout"], 1, 60, f"{base}.timeout")
+    for name in ("user_filter", "user_bind"):
+        where = f"{base}.{name}"
+        if item[name] and "{username}" not in item[name]:
+            raise ConfigError(_("%(field)s must contain {username} (where the name typed goes)", field=where),
+                              where)
+    for name in ("user_filter", "group_filter"):
+        where = f"{base}.{name}"
+        if item[name] and not (item[name].startswith("(") and item[name].endswith(")")):
+            raise ConfigError(_("%(field)s must be an LDAP filter in parentheses", field=where), where)
+    if item["enabled"]:
+        for name in ("server", "base_dn", "user_filter", "username_attribute"):
             where = f"{base}.{name}"
-            if item[name] and "{username}" not in item[name]:
-                raise ConfigError(_("%(field)s must contain {username} (where the name typed goes)", field=where),
-                                  where)
-        for name in ("user_filter", "group_filter"):
-            where = f"{base}.{name}"
-            if item[name] and not (item[name].startswith("(") and item[name].endswith(")")):
-                raise ConfigError(_("%(field)s must be an LDAP filter in parentheses", field=where), where)
-        if item["enabled"]:
-            for name in ("server", "base_dn", "user_filter", "username_attribute"):
-                where = f"{base}.{name}"
-                if not item[name]:
-                    raise ConfigError(_("%(field)s is required", field=where), where)
-        # Los grupos llegan en minúsculas (client.groups): las claves, también
-        item["allowed_groups"] = checks.str_list(item["allowed_groups"], f"{base}.allowed_groups", lower=True)
-        if item["default_role"] and not checks.role_key(item["default_role"]):
-            checks.one_of(item["default_role"], ROLES, f"{base}.default_role")
-        item["role_mappings"] = {str(k).lower(): v for k, v in
-                                 checks.role_mappings(item["role_mappings"], f"{base}.role_mappings").items()}
-        out.append(item)
-    section["providers"] = out
+            if not item[name]:
+                raise ConfigError(_("%(field)s is required", field=where), where)
 
 
 # Qué es cada campo de un directorio (su ⓘ en la web; los comunes, settings/auth_methods.COMMON_ITEM_DOCS)
@@ -216,18 +196,13 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    if not key.startswith(PREFIX):
-        return None
-    wanted = key[len(PREFIX):]
-    return next((i for i in ((cfg.get("auth") or {}).get("ldap") or {}).get("providers") or []
-                 if isinstance(i, dict) and str(i.get("uid") or "").lower() == wanted), None)
+    """El elemento de ``auth.ldap.providers`` de la forma de entrar ``key`` (``ldap-<uid>``)."""
+    return find_item(cfg, "ldap", key)
 
 
 def _username(section: dict, entry: client.Entry) -> str:
-    raw = entry.first(section.get("username_attribute") or "").lower()
-    if section.get("strip_domain"):
-        raw = raw.split("@")[0]
-    return raw if USERNAME_RE.match(raw or "") else ""
+    raw = username_from(section, entry.first(section.get("username_attribute") or ""))
+    return raw if USERNAME_RE.match(raw) else ""
 
 
 def _seen(section: dict, entry: client.Entry) -> dict:
@@ -251,12 +226,7 @@ def identity_of(section: dict, entry: client.Entry, groups: list[str]) -> Identi
                     seen=_seen(section, entry))
 
 
-def _allowed(section: dict, groups) -> bool:
-    allowed = set(section.get("allowed_groups") or [])
-    return not allowed or bool(allowed & set(groups or []))
-
-
-class LDAPMethod(AuthMethod):
+class LDAPMethod(ListMethod):
     """Un directorio LDAP o Active Directory. Sin ``key`` de clase: los hace :func:`providers.sync` con
     :meth:`from_item`."""
 
@@ -275,21 +245,13 @@ class LDAPMethod(AuthMethod):
 
     @classmethod
     def from_item(cls, item: dict) -> LDAPMethod:
-        method = cls()
-        method.key = PREFIX + str(item.get("uid") or "").lower() if item.get("uid") else ""
-        method.label = str(item.get("label") or item.get("uid") or "")
-        method.preset = presets.get(str(item.get("preset") or ""))
-        method.icon = method.preset.icon
+        method = cls.from_list_item(item, presets)
         method.description = method.preset.label
         method.provisions = bool(item.get("auto_provision", True))
         return method
 
-    def section(self, cfg: dict) -> dict:
-        found = find(cfg, self.key)
-        return found if found is not None else new_item(uid=self.key[len(PREFIX):], label=str(self.label))
-
-    def enabled(self, cfg: dict) -> bool:
-        return bool(self.section(cfg).get("enabled"))
+    def blank_item(self) -> dict:
+        return new_item(uid=self.uid(), label=str(self.label))
 
     def unavailable(self) -> str | None:
         if client.available() is not None:
@@ -315,7 +277,7 @@ class LDAPMethod(AuthMethod):
             return PasswordCheck(False, "other_person", groups=identity.groups)
         if not client.enabled(found.entry):
             return PasswordCheck(False, "disabled_in_directory", groups=identity.groups)
-        if not _allowed(section, identity.groups):
+        if not groups_allowed(section, identity.groups):
             return PasswordCheck(False, "not_allowed", groups=identity.groups)
         return PasswordCheck(True, identity=identity, groups=identity.groups)
 
@@ -363,7 +325,7 @@ class LDAPMethod(AuthMethod):
             except client.LDAPUnavailable:
                 groups = None
         detail = " · ".join(x for x in (entry.first("title"), entry.first("department")) if x)
-        warning = "" if groups is None or _allowed(section, groups) else _(
+        warning = "" if groups is None or groups_allowed(section, groups) else _(
             "It is in none of the groups allowed to sign in.")
         return DirectoryPerson(external_id=client.entry_id(section, entry), username=username,
                                display_name=entry.first(section.get("name_attribute") or ""),
@@ -434,7 +396,7 @@ class LDAPMethod(AuthMethod):
             if entry is None:
                 return DirectoryUser(exists=False)
             groups = client.groups(conn, section, entry, user["username"])
-            return DirectoryUser(exists=True, enabled=client.enabled(entry), allowed=_allowed(section, groups),
+            return DirectoryUser(exists=True, enabled=client.enabled(entry), allowed=groups_allowed(section, groups),
                                  groups=groups)
         except client.LDAPUnavailable:
             return None

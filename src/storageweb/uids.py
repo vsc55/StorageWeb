@@ -24,6 +24,13 @@ ACTORS = {"system": ACTOR_SYSTEM, "cli": ACTOR_CLI}      # quien firma sin ser u
 BUILTIN = frozenset({GROUP_ADMINS, *ACTORS.values()})
 
 _RESERVED = re.compile(r"^00000000-0000-[15]000-8000-[0-9a-f]{12}$")
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def is_uuid(value: str | None) -> bool:
+    """Si ``value`` tiene la forma de un UUID en minúsculas (los uid de StorageWeb, los Object ID y tenants de Entra
+    ID): quien lo recibe de fuera lo pasa antes a minúsculas."""
+    return bool(value) and bool(_UUID.match(str(value)))
 
 
 def new() -> str:

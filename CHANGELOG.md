@@ -58,6 +58,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **En Microsoft Entra ID, un «Rol de las cuentas nuevas» con solo espacios daba error al guardar** («Rol no válido»): ahora cuenta como vacío (el general), como en OpenID Connect, SAML y LDAP. Los cuatro leen ahora quién entra y con qué rol con la misma función (`auth_forms.access_fields`).
 - **Las ayudas de algunos campos de los proveedores de inicio de sesión no se veían** (OpenID Connect: el emisor y los claims de usuario y grupos; SAML: los atributos, el tenant, la aplicación y los metadatos): el macro de sus campos las recibía y no las pintaba. Ahora salen debajo del campo, como las demás.
 - **En la ficha de una ubicación, cambiar solo una opción (*Búsqueda*) no contaba como cambio:** ni se marcaba la ficha ni se avisaba al salir sin guardar. Los formularios con su propia barra de guardar (fichas y ubicaciones) comparan ahora qué opción está marcada (`SW.formState`, el mismo cálculo que los ajustes).
 - **Entra ID rechaza al entrar un nombre de usuario que StorageWeb no admite**, como ya hacían OpenID Connect, SAML y LDAP, en vez de fallar después al crear la cuenta con otro mensaje. El patrón del nombre de usuario está ahora en un solo sitio (`providers.USERNAME_RE`).

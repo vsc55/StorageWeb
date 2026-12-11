@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import threading
 import time
 
@@ -22,6 +21,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
+from ... import uids
 from ...i18n import _
 from ...text import b64url_decode
 from ..base import AuthDenied
@@ -39,7 +39,6 @@ KEYS_TIMEOUT = 5             # segundos: mientras se piden, las demás peticione
 CONSUMERS = "9188040d-6c67-4c5b-b112-36a304b66dad"   # el tenant de las cuentas personales de Microsoft
 
 _log = logging.getLogger(__name__)
-_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _lock = threading.Lock()
 _fetching = threading.Lock()                      # una sola descarga de claves a la vez
 _keys: dict[str, tuple[float, dict]] = {}        # dirección → (cuándo se pidieron, {kid: jwk})
@@ -125,7 +124,7 @@ def _public_key(jwk: dict):
 def _tenant_allowed(tenant: str, tid: str) -> bool:
     """Si una cuenta del tenant ``tid`` (un GUID) puede entrar con ``tenant_id`` = ``tenant``. Como las direcciones
     de la web: ``organizations`` sin las cuentas personales, ``consumers`` solo ellas, ``common`` todas."""
-    if not _GUID.match(tid):
+    if not uids.is_uuid(tid):
         return False
     if tenant == "organizations":
         return tid != CONSUMERS

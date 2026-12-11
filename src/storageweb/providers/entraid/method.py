@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import re
 
+from ... import uids
 from ...clock import days_until
 from ...i18n import _, _l, format_datetime, ngettext
 from ...settings import checks
@@ -13,14 +13,13 @@ from ...settings.defaults import ROLES, SECRET_MONTHS_MAX
 from ...settings.errors import ConfigError
 from ...settings.auth_methods import add_item_fields
 from ...settings.fields import Field
-from ..base import (USERNAME_RE, AuthDenied, AuthMethod, seen_claims, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
-                    Notice)
+from ..base import (USERNAME_RE, AuthDenied, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, ListMethod,
+                    LoginButton, Notice, seen_claims, username_from)
 from . import access_token, directory
 from .common import APP_ROLE_MAPPINGS, MULTI_TENANT, MS_LOGIN
 from .oauth2 import GRANTED_KEY
 from .sso import SSO_PROVIDERS, get_sso_provider
 
-GUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _log = logging.getLogger(__name__)
 
 
@@ -133,7 +132,7 @@ class EntraDirectory(GroupDirectory):
 
     def is_role(self, ref: str) -> bool:
         # Los grupos llegan siempre por su Object ID (un GUID); un App Role, por su valor («storageweb.admin»)
-        return not GUID_RE.match(str(ref).lower())
+        return not uids.is_uuid(str(ref).lower())
 
     def clear_cache(self) -> None:
         directory.clear_cache()
@@ -162,12 +161,6 @@ def groups_overage(claims: dict) -> bool:
 # El claim del token que da el nombre de usuario (su username_claim) → el campo de Graph que lleva lo mismo
 _CLAIM_FIELDS = {"preferred_username": "userPrincipalName", "upn": "userPrincipalName", "unique_name": "userPrincipalName",
                  "email": "mail"}
-
-
-def username_from(section: dict, value: str) -> str:
-    """El nombre de usuario como lo da el inicio de sesión: en minúsculas y sin el dominio si ``strip_domain``."""
-    raw = str(value or "").strip().lower()
-    return raw.split("@")[0] if section.get("strip_domain") else raw
 
 
 def person_from_graph(section: dict, user: dict) -> DirectoryPerson | None:
@@ -245,7 +238,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
                     links_by_name=tenant not in MULTI_TENANT, two_step=two_step_of(claims))
 
 
-class EntraMethod(AuthMethod):
+class EntraMethod(ListMethod):
     """Un Microsoft Entra ID: un proveedor de la lista OAuth2 / OIDC (``auth.oidc.providers``) con la plantilla
     «entraid». Puede haber varios, uno por tenant, cada uno con su clave (``oidc-<uid>``), su pestaña
     (``auth/oidc_entraid.html``, con sus asistentes: registrar, probar, reparar, renovar el secreto) y sus cuentas. Sin
@@ -269,22 +262,14 @@ class EntraMethod(AuthMethod):
 
     @classmethod
     def from_item(cls, item: dict) -> EntraMethod:
-        from ..oidc import method as oidc  # noqa: PLC0415 (oidc no sabe de Entra ID: él lo registra)
-        method = cls()
-        method.key = oidc.PREFIX + str(item.get("uid") or "").lower() if item.get("uid") else ""
-        method.label = str(item.get("label") or item.get("uid") or "")
+        method = cls.from_list_item(item)          # su logotipo es siempre el de Microsoft (icon), no el de su plantilla
         method.secret_anchor = f"f-{method.key}-secret_expires"
         method.notice_key = f":{method.key}"
         return method
 
-    def section(self, cfg: dict) -> dict:
-        from ..oidc import method as oidc  # noqa: PLC0415
-        found = oidc.find(cfg, self.key)
-        return found if found is not None else oidc.new_item(uid=self.key[len(oidc.PREFIX):], label=str(self.label),
-                                                             preset="entraid")
-
-    def enabled(self, cfg: dict) -> bool:
-        return bool(self.section(cfg).get("enabled"))
+    def blank_item(self) -> dict:
+        from ..oidc import method as oidc  # noqa: PLC0415 (oidc no sabe de Entra ID: él lo registra)
+        return oidc.new_item(uid=self.uid(), label=str(self.label), preset="entraid")
 
     def login_button(self, section: dict) -> LoginButton:
         """Con su nombre («Iniciar sesión con Fabrikam»), con el logotipo de Microsoft: puede haber varios."""
@@ -415,7 +400,7 @@ class EntraMethod(AuthMethod):
         groups = None
         if state["groups"] is not None:
             # Los App Roles no se pueden leer sin más permisos: se conservan los del último inicio de sesión
-            app_roles = {g for g in (user["external_groups"] or "").split(",") if g and not GUID_RE.match(g)}
+            app_roles = {g for g in (user["external_groups"] or "").split(",") if g and not uids.is_uuid(g)}
             groups = sorted(set(state["groups"]) | app_roles)
         allowed = {x.lower() for x in section["allowed_groups"]}
         return DirectoryUser(exists=True, enabled=True, groups=groups,

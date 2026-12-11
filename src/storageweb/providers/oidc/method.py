@@ -15,16 +15,15 @@ from dataclasses import dataclass, field
 from ...i18n import _, _l
 from ...settings import checks
 from ...settings.auth_methods import AuthConfig
-from ...settings.defaults import ROLES
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import AuthDenied, AuthMethod, Identity, LoginButton, SSOError, seen_claims, USERNAME_RE
+from ..base import (USERNAME_RE, AuthDenied, AuthMethod, Identity, ListMethod, LoginButton, SSOError, check_items,
+                    find_item, groups_allowed, seen_claims, username_from)
 from . import client, presets
 
 PREFIX = "oidc-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se
 # escribe uno): su clave (oidc-<uid>), sus direcciones, el origen de sus cuentas. Nunca un nombre (el suyo es label)
-UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # RFC 8176: los «amr» que son más de una contraseña
 MFA_AMR = {"mfa", "otp", "hwk", "sms", "sc", "fpt", "face", "iris", "retina", "vbm", "tel"}
 PROMPTS = ("", "login", "consent", "select_account")
@@ -102,57 +101,45 @@ def _url(value, path: str, *, required: bool = False) -> str:
     return text
 
 
+def _build(raw: dict) -> dict:
+    """Un proveedor completo con lo dado: sus campos, los de su clase (por su plantilla) si tiene."""
+    kind = kind_of(raw)
+    known = {*ITEM, *(kind.defaults if kind else ())}
+    return new_item(**{k: v for k, v in raw.items() if k in known})
+
+
 def _validate(section: dict, cfg: dict) -> None:
-    items = section.get("providers")
-    if not isinstance(items, list):
-        raise ConfigError(_("%(field)s must be a list", field="auth.oidc.providers"), "auth.oidc.providers")
-    seen: set[str] = set()
-    out = []
-    for n, raw in enumerate(items):
-        path = "auth.oidc.providers"
-        if not isinstance(raw, dict):
-            raise ConfigError(_("Each OAuth2 / OIDC provider must be an object"), path)
-        kind = kind_of(raw)
-        known = {*ITEM, *(kind.defaults if kind else ())}
-        item = new_item(**{k: v for k, v in raw.items() if k in known})
-        item["uid"] = str(item["uid"] or "").strip().lower()
-        if not UID_RE.match(item["uid"]):
-            raise ConfigError(_("Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in "
-                                "config.json or the environment, write one)", num=n + 1), path)
-        if item["uid"] in seen:
-            raise ConfigError(_("Two OAuth2 / OIDC providers have the uid «%(uid)s»", uid=item["uid"]), path)
-        seen.add(item["uid"])
-        item["label"] = str(item["label"] or "").strip()[:60] or item["uid"]
-        item["preset"] = item["preset"] if item["preset"] in presets.PRESETS else "generic"
-        item["enabled"] = bool(item["enabled"])
-        # Entra ID no lo necesita: sale de su tenant
-        item["issuer"] = _url(item["issuer"], f"{path}.{item['uid']}.issuer", required=kind is None)
-        for name in URL_FIELDS:
-            item[name] = _url(item[name], f"{path}.{item['uid']}.{name}")
-        for name in ("client_id", "client_secret", "button_label", "username_claim", "email_claim", "name_claim",
-                     "groups_claim"):
-            item[name] = str(item[name] or "").strip()
-        item["username_claim"] = item["username_claim"] or "preferred_username"
-        item["scopes"] = checks.str_list(item["scopes"], f"{path}.{item['uid']}.scopes")
-        item["allowed_groups"] = checks.str_list(item["allowed_groups"], f"{path}.{item['uid']}.allowed_groups")
-        if item["default_role"] and not checks.role_key(item["default_role"]):
-            checks.one_of(item["default_role"], ROLES, f"{path}.{item['uid']}.default_role")
-        item["role_mappings"] = checks.role_mappings(item["role_mappings"], f"{path}.{item['uid']}.role_mappings")
-        for name in ("strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "single_logout", "openid",
-                     "diagnostics"):
-            item[name] = bool(item[name])
-        checks.one_of(item["prompt"] or "", PROMPTS, f"{path}.{item['uid']}.prompt")
-        item["timeout_seconds"] = checks.int_range(item["timeout_seconds"], 1, 120, f"{path}.{item['uid']}.timeout_seconds")
-        if not item["openid"] and not (item["authorize_url"] and item["token_url"] and item["userinfo_url"]):
-            raise ConfigError(_("%(name)s is only OAuth2: it needs its authorize, token and userinfo addresses",
-                                name=item["label"]), f"{path}.{item['uid']}.authorize_url")
-        if kind is not None:
-            kind.validate(item, f"{path}.{item['uid']}")
-        elif item["enabled"] and not item["client_id"]:
-            raise ConfigError(_("%(name)s is on but has no client ID", name=item["label"]),
-                              f"{path}.{item['uid']}.client_id")
-        out.append(item)
-    section["providers"] = out
+    # Lo común (uid, nombre, plantilla, quién entra y con qué rol), en providers.base
+    check_items(section, "auth.oidc.providers", presets=presets.PRESETS, build=_build,
+                each=_("Each OAuth2 / OIDC provider must be an object"),
+                twice=lambda uid: _("Two OAuth2 / OIDC providers have the uid «%(uid)s»", uid=uid), check=_check)
+
+
+def _check(item: dict, base: str) -> None:
+    """Lo propio de un proveedor OAuth2 / OIDC (``check_items`` ya hizo lo común) y, al final, lo de su clase."""
+    kind = kind_of(item)
+    item["enabled"] = bool(item["enabled"])
+    # Entra ID no lo necesita: sale de su tenant
+    item["issuer"] = _url(item["issuer"], f"{base}.issuer", required=kind is None)
+    for name in URL_FIELDS:
+        item[name] = _url(item[name], f"{base}.{name}")
+    for name in ("client_id", "client_secret", "button_label", "username_claim", "email_claim", "name_claim",
+                 "groups_claim"):
+        item[name] = str(item[name] or "").strip()
+    item["username_claim"] = item["username_claim"] or "preferred_username"
+    item["scopes"] = checks.str_list(item["scopes"], f"{base}.scopes")
+    for name in ("strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "single_logout", "openid",
+                 "diagnostics"):
+        item[name] = bool(item[name])
+    checks.one_of(item["prompt"] or "", PROMPTS, f"{base}.prompt")
+    item["timeout_seconds"] = checks.int_range(item["timeout_seconds"], 1, 120, f"{base}.timeout_seconds")
+    if not item["openid"] and not (item["authorize_url"] and item["token_url"] and item["userinfo_url"]):
+        raise ConfigError(_("%(name)s is only OAuth2: it needs its authorize, token and userinfo addresses",
+                            name=item["label"]), f"{base}.authorize_url")
+    if kind is not None:
+        kind.validate(item, base)
+    elif item["enabled"] and not item["client_id"]:
+        raise ConfigError(_("%(name)s is on but has no client ID", name=item["label"]), f"{base}.client_id")
 
 
 # Qué es cada campo de un proveedor (su ⓘ en la web; los comunes, settings/auth_methods.COMMON_ITEM_DOCS)
@@ -228,11 +215,7 @@ CONFIG = AuthConfig(
 
 def find(cfg: dict, key: str) -> dict | None:
     """El elemento de ``auth.oidc.providers`` de la forma de entrar ``key`` (``oidc-<uid>``)."""
-    if not key.startswith(PREFIX):
-        return None
-    wanted = key[len(PREFIX):]
-    return next((i for i in ((cfg.get("auth") or {}).get("oidc") or {}).get("providers") or []
-                 if isinstance(i, dict) and str(i.get("uid") or "").lower() == wanted), None)
+    return find_item(cfg, "oidc", key)
 
 
 def _claim(claims: dict, name: str) -> str:
@@ -252,14 +235,12 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
     """Los claims de la persona → :class:`Identity`. :class:`AuthDenied` si falta su identificador o su nombre, o no
     está en ningún grupo permitido."""
     sub = _claim(claims, "sub") or _claim(claims, "id")
-    raw = (_claim(claims, section["username_claim"]) or _claim(claims, section.get("email_claim") or "email")).lower()
-    if section.get("strip_domain"):
-        raw = raw.split("@")[0]
+    raw = username_from(section, _claim(claims, section["username_claim"])
+                        or _claim(claims, section.get("email_claim") or "email"))
     if not sub or not raw or not USERNAME_RE.match(raw):
         raise AuthDenied(_("The provider did not send a valid identifier or user name."), "claims")
     groups = groups_of(claims, section.get("groups_claim") or "")
-    allowed = {g.lower() for g in section.get("allowed_groups") or []}
-    if allowed and not allowed & {g.lower() for g in groups}:
+    if not groups_allowed(section, groups):
         raise AuthDenied(_("Your account is not in any group allowed to use this application."), "not_allowed")
     name = _claim(claims, section.get("name_claim") or "name") or " ".join(
         x for x in (_claim(claims, "given_name"), _claim(claims, "family_name")) if x)
@@ -270,7 +251,7 @@ def identity_from_claims(section: dict, claims: dict) -> Identity:
                     session_id=_claim(claims, "sid") or None, two_step=two_step)
 
 
-class OIDCMethod(AuthMethod):
+class OIDCMethod(ListMethod):
     """Un proveedor OAuth2 / OIDC. Sin ``key`` de clase: los hace :func:`providers.sync` con :meth:`from_item`."""
 
     config = CONFIG
@@ -291,11 +272,7 @@ class OIDCMethod(AuthMethod):
         kind = kind_of(item)
         if kind is not None and cls is OIDCMethod:
             return kind.method.from_item(item)
-        method = cls()
-        method.key = PREFIX + str(item.get("uid") or "").lower() if item.get("uid") else ""
-        method.label = str(item.get("label") or item.get("uid") or "")
-        method.preset = presets.get(str(item.get("preset") or ""))
-        method.icon = method.preset.icon           # su logotipo: en Formas de entrar, su pestaña y su botón
+        method = cls.from_list_item(item, presets)     # con su logotipo: en Formas de entrar, su pestaña y su botón
         method.description = method.preset.description if method.preset.key != "generic" else _l("OpenID Connect")
         method.issuer = str(item.get("issuer") or "")
         method.overrides = tuple(str(item.get(k) or "") for k in URL_FIELDS)
@@ -311,12 +288,8 @@ class OIDCMethod(AuthMethod):
         found.update(client.origin(doc.get(k, "")) for k in ("authorize", "logout"))
         return tuple(sorted(o for o in found if o))
 
-    def section(self, cfg: dict) -> dict:
-        found = find(cfg, self.key)
-        return found if found is not None else new_item(uid=self.key[len(PREFIX):], label=str(self.label))
-
-    def enabled(self, cfg: dict) -> bool:
-        return bool(self.section(cfg).get("enabled"))
+    def blank_item(self) -> dict:
+        return new_item(uid=self.uid(), label=str(self.label))
 
     def claim_uses(self, section: dict) -> dict[str, str]:
         return {use: section.get(f"{use}_claim") or "" for use in ("username", "email", "name", "groups")}

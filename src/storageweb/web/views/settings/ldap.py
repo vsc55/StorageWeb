@@ -9,34 +9,29 @@ from flask import jsonify, render_template, request, session
 
 from .... import providers, uids
 from ....clock import now_iso
-from ....core import groups as group_core
-from ....core import people
 from ....i18n import _
 from ....providers.ldap import client
 from ....providers.ldap import method as ldap
 from ....providers.ldap import presets
-from ...context import get_db, runtime, settings
+from ...context import runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
-from .common import action_done, checked, save_partial, split_list, to_section
+from .common import action_done, checked, save_partial, to_section
 
 PATH = "auth.ldap.providers"
 NUMBERS = ("port", "timeout")           # los valida el cargador (fuera de rango: el error, junto al campo)
 
 
 def _items(cfg: dict) -> list[dict]:
-    return [dict(i) for i in cfg["auth"]["ldap"]["providers"]]
+    return auth_forms.family_items(cfg, "ldap")
 
 
 def _locked() -> bool:
-    """La lista entera, fijada en config.json o el entorno (con algo que no es una lista). Lo normal es que se fije
-    campo a campo (settings/items.py): :func:`_item_locked`."""
-    return PATH in runtime().locked()
+    return auth_forms.family_locked("ldap")
 
 
 def _item_locked(pid: str) -> str | None:
-    path = f"{PATH}.{pid}"
-    return runtime().lock_message(path) if runtime().lock_of(path) else None
+    return auth_forms.item_locked("ldap", pid)
 
 
 @auth_forms.family_parser("ldap")
@@ -65,10 +60,7 @@ def parse(cfg: dict) -> dict:
         elif checked(f"{key}_bind_password_clear"):
             item["bind_password"] = ""
         item["label"] = (item.get("label") or "")[:60] or item["uid"]
-        item["allowed_groups"] = split_list(f.get(f"{key}_allowed_groups", ""))
-        item["role_mappings"] = auth_forms.role_mappings_from_form(key, f"{PATH}.{item['uid']}.role_mappings")
-        role = f.get(f"{key}_default_role", "").strip()
-        item["default_role"] = auth_forms.existing_role(role, f"{PATH}.{item['uid']}.default_role") if role else ""
+        item.update(auth_forms.access_fields(key, f"{PATH}.{item['uid']}"))     # quién entra y con qué rol
         out.append(item)
     return {"providers": out}
 
@@ -141,24 +133,8 @@ def _typed(f) -> dict:
 @admin_required
 def ldap_remove(pid: str):
     """Quita un directorio; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    key = ldap.PREFIX + pid
-    items = _items(settings())
-    if not any(i["uid"] == pid for i in items):
-        return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    if _locked() or _item_locked(pid):
-        return action_done("auth", f"p-{key}", _item_locked(pid) or runtime().lock_message(PATH), ok=False)
-    accounts_n = people.count_by_source(get_db()).get(key, 0)
-    groups_n = len(group_core.list_all(get_db(), source=key))
-    if accounts_n or groups_n:
-        return action_done("auth", f"p-{key}", _("It cannot be removed while it has accounts (%(accounts)s) or groups "
-                                                 "(%(groups)s): delete them or turn it off instead.",
-                                                 accounts=accounts_n, groups=groups_n), ok=False)
-    _draft, error = save_partial(lambda: {"auth": {"ldap": {"providers": [i for i in items if i["uid"] != pid]}}})
-    if error is not None:
-        return action_done("auth", f"p-{key}", str(error), ok=False)
-    audit_event("ldap_provider_removed", None, key)
-    session.pop(_check_key(key), None)
-    return to_section("auth", "ways-title")
+    return auth_forms.remove_provider("ldap", pid, "ldap_provider_removed",
+                                      after=lambda key: session.pop(_check_key(key), None))
 
 
 def _run_check(section: dict) -> list[dict]:

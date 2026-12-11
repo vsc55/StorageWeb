@@ -9,7 +9,6 @@ la de vuelta (ACS, HTTP-POST) ``/auth/saml-<uid>/callback``. Lo del protocolo, e
 from __future__ import annotations
 
 import copy
-import re
 import secrets
 import threading
 import time
@@ -17,17 +16,16 @@ import time
 from ...i18n import _, _l, format_datetime, ngettext
 from ...settings import checks
 from ...settings.auth_methods import AuthConfig
-from ...settings.defaults import ROLES
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import AuthDenied, AuthMethod, Identity, LoginButton, Notice, SSOError, USERNAME_RE
+from ..base import (USERNAME_RE, AuthDenied, Identity, ListMethod, LoginButton, Notice, SSOError, check_items,
+                    find_item, groups_allowed, username_from)
 from ..oidc import presets
 from . import metadata, protocol
 
 PREFIX = "saml-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se
 # escribe uno): su clave (saml-<uid>), sus direcciones, el origen de sus cuentas. Nunca un nombre (el suyo es label)
-UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 FLOW_MAX_AGE = 600
 CERT_WARN_DAYS = 30
 
@@ -74,57 +72,40 @@ def new_item(**values) -> dict:
 
 
 def _validate(section: dict, cfg: dict) -> None:
-    items = section.get("providers")
-    if not isinstance(items, list):
-        raise ConfigError(_("%(field)s must be a list", field="auth.saml.providers"), "auth.saml.providers")
-    seen: set[str] = set()
-    out = []
-    for n, raw in enumerate(items):
-        path = "auth.saml.providers"
-        if not isinstance(raw, dict):
-            raise ConfigError(_("Each SAML provider must be an object"), path)
-        item = new_item(**{k: v for k, v in raw.items() if k in ITEM})
-        item["uid"] = str(item["uid"] or "").strip().lower()
-        if not UID_RE.match(item["uid"]):
-            raise ConfigError(_("Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in "
-                                "config.json or the environment, write one)", num=n + 1), path)
-        if item["uid"] in seen:
-            raise ConfigError(_("Two SAML providers have the uid «%(uid)s»", uid=item["uid"]), path)
-        seen.add(item["uid"])
-        base = f"{path}.{item['uid']}"
-        item["label"] = str(item["label"] or "").strip()[:60] or item["uid"]
-        item["preset"] = item["preset"] if item["preset"] in presets.PRESETS else "generic"
-        for name in ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "sign_requests",
-                     "force_authn", "desktop_sign_in", "diagnostics"):
-            item[name] = bool(item[name])
-        for name in ("metadata_url", "metadata_xml", "metadata_at", "username_attribute", "email_attribute",
-                     "name_attribute", "groups_attribute", "roles_attribute", "name_id_format", "sp_key", "sp_cert",
-                     "button_label", "entra_tenant_id", "entra_app_id"):
-            item[name] = str(item[name] or "").strip()
-        item["entra_cert_thumbprint"] = str(item["entra_cert_thumbprint"] or "").strip().lower()
-        where = f"{base}.metadata_url"
-        if item["metadata_url"] and not item["metadata_url"].lower().startswith("https://"):
-            raise ConfigError(_("%(field)s must be an https:// address", field=where), where)
-        if item["metadata_xml"]:
-            try:
-                metadata.parse(item["metadata_xml"])
-            except metadata.MetadataError as exc:
-                raise ConfigError(_("%(name)s: %(error)s", name=item["label"], error=exc.message),
-                                  f"{base}.metadata_xml") from exc
-        elif item["enabled"]:
-            raise ConfigError(_("%(name)s is on but has no metadata of its provider", name=item["label"]),
-                              f"{base}.metadata_xml")
-        if item["sign_requests"] and not (item["sp_key"] and item["sp_cert"]):
-            raise ConfigError(_("%(name)s signs its requests but has no key: give it one (sp_key, sp_cert)",
-                                name=item["label"]), f"{base}.sign_requests")
-        item["cert_months"] = checks.int_range(item["cert_months"], 1, 36, f"{base}.cert_months")
-        item["cert_warn_days"] = checks.int_range(item["cert_warn_days"], 1, 365, f"{base}.cert_warn_days")
-        item["allowed_groups"] = checks.str_list(item["allowed_groups"], f"{base}.allowed_groups")
-        if item["default_role"] and not checks.role_key(item["default_role"]):
-            checks.one_of(item["default_role"], ROLES, f"{base}.default_role")
-        item["role_mappings"] = checks.role_mappings(item["role_mappings"], f"{base}.role_mappings")
-        out.append(item)
-    section["providers"] = out
+    # Lo común (uid, nombre, plantilla, quién entra y con qué rol), en providers.base
+    check_items(section, "auth.saml.providers", presets=presets.PRESETS,
+                build=lambda raw: new_item(**{k: v for k, v in raw.items() if k in ITEM}),
+                each=_("Each SAML provider must be an object"),
+                twice=lambda uid: _("Two SAML providers have the uid «%(uid)s»", uid=uid), check=_check)
+
+
+def _check(item: dict, base: str) -> None:
+    """Lo propio de un proveedor SAML (``check_items`` ya hizo lo común)."""
+    for name in ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "auto_login", "sign_requests",
+                 "force_authn", "desktop_sign_in", "diagnostics"):
+        item[name] = bool(item[name])
+    for name in ("metadata_url", "metadata_xml", "metadata_at", "username_attribute", "email_attribute",
+                 "name_attribute", "groups_attribute", "roles_attribute", "name_id_format", "sp_key", "sp_cert",
+                 "button_label", "entra_tenant_id", "entra_app_id"):
+        item[name] = str(item[name] or "").strip()
+    item["entra_cert_thumbprint"] = str(item["entra_cert_thumbprint"] or "").strip().lower()
+    where = f"{base}.metadata_url"
+    if item["metadata_url"] and not item["metadata_url"].lower().startswith("https://"):
+        raise ConfigError(_("%(field)s must be an https:// address", field=where), where)
+    if item["metadata_xml"]:
+        try:
+            metadata.parse(item["metadata_xml"])
+        except metadata.MetadataError as exc:
+            raise ConfigError(_("%(name)s: %(error)s", name=item["label"], error=exc.message),
+                              f"{base}.metadata_xml") from exc
+    elif item["enabled"]:
+        raise ConfigError(_("%(name)s is on but has no metadata of its provider", name=item["label"]),
+                          f"{base}.metadata_xml")
+    if item["sign_requests"] and not (item["sp_key"] and item["sp_cert"]):
+        raise ConfigError(_("%(name)s signs its requests but has no key: give it one (sp_key, sp_cert)",
+                            name=item["label"]), f"{base}.sign_requests")
+    item["cert_months"] = checks.int_range(item["cert_months"], 1, 36, f"{base}.cert_months")
+    item["cert_warn_days"] = checks.int_range(item["cert_warn_days"], 1, 365, f"{base}.cert_warn_days")
 
 
 # Qué es cada campo de un proveedor SAML (su ⓘ en la web; los comunes, settings/auth_methods.COMMON_ITEM_DOCS)
@@ -208,11 +189,8 @@ CONFIG = AuthConfig(
 
 
 def find(cfg: dict, key: str) -> dict | None:
-    if not key.startswith(PREFIX):
-        return None
-    wanted = key[len(PREFIX):]
-    return next((i for i in ((cfg.get("auth") or {}).get("saml") or {}).get("providers") or []
-                 if isinstance(i, dict) and str(i.get("uid") or "").lower() == wanted), None)
+    """El elemento de ``auth.saml.providers`` de la forma de entrar ``key`` (``saml-<uid>``)."""
+    return find_item(cfg, "saml", key)
 
 
 def _first(attributes: dict, name: str) -> str:
@@ -224,9 +202,7 @@ def identity_from(section: dict, found: dict) -> Identity:
     """Lo que dijo la respuesta → :class:`Identity`. :class:`AuthDenied` si falta el nombre o no está en ningún grupo
     permitido."""
     attributes = found["attributes"]
-    raw = (_first(attributes, section.get("username_attribute") or "") or found["name_id"]).lower()
-    if section.get("strip_domain"):
-        raw = raw.split("@")[0]
+    raw = username_from(section, _first(attributes, section.get("username_attribute") or "") or found["name_id"])
     if not raw or not USERNAME_RE.match(raw):
         raise AuthDenied(_("The provider did not send a valid identifier or user name."), "claims")
     # El NameID es su identidad, salvo uno transitorio (cambia en cada entrada): entonces, el nombre
@@ -235,8 +211,7 @@ def identity_from(section: dict, found: dict) -> Identity:
     # grupos y roles y los grupos permitidos, todos son grupos
     groups = sorted({g for name in (section.get("groups_attribute"), section.get("roles_attribute")) if name
                      for g in attributes.get(name, []) if g})
-    allowed = {g.lower() for g in section.get("allowed_groups") or []}
-    if allowed and not allowed & {g.lower() for g in groups}:
+    if not groups_allowed(section, groups):
         raise AuthDenied(_("Your account is not in any group allowed to use this application."), "not_allowed")
     seen = {name: values[:5] for name, values in attributes.items()}
     if found["name_id"]:
@@ -252,7 +227,7 @@ _lock = threading.Lock()
 _pending: dict[str, tuple[float, dict]] = {}    # RelayState → (hasta cuándo, el inicio de sesión que espera)
 
 
-class SAMLMethod(AuthMethod):
+class SAMLMethod(ListMethod):
     """Un proveedor SAML 2.0. Sin ``key`` de clase: los hace :func:`providers.sync` con :meth:`from_item`."""
 
     config = CONFIG
@@ -270,11 +245,7 @@ class SAMLMethod(AuthMethod):
 
     @classmethod
     def from_item(cls, item: dict) -> SAMLMethod:
-        method = cls()
-        method.key = PREFIX + str(item.get("uid") or "").lower() if item.get("uid") else ""
-        method.label = str(item.get("label") or item.get("uid") or "")
-        method.preset = presets.get(str(item.get("preset") or ""))
-        method.icon = method.preset.icon
+        method = cls.from_list_item(item, presets)
         method.description = _l("SAML 2.0")
         method.secret_anchor = f"f-{method.key}-certificate"
         method.idp = metadata.idp_of(str(item.get("metadata_xml") or ""))
@@ -286,12 +257,8 @@ class SAMLMethod(AuthMethod):
         idp = getattr(self, "idp", None)
         return tuple(o for o in {origin(idp.sso_redirect), origin(idp.slo)} if o) if idp else ()
 
-    def section(self, cfg: dict) -> dict:
-        found = find(cfg, self.key)
-        return found if found is not None else new_item(uid=self.key[len(PREFIX):], label=str(self.label))
-
-    def enabled(self, cfg: dict) -> bool:
-        return bool(self.section(cfg).get("enabled"))
+    def blank_item(self) -> dict:
+        return new_item(uid=self.uid(), label=str(self.label))
 
     def unavailable(self) -> str | None:
         if protocol.available() is not None:
@@ -422,14 +389,11 @@ class SAMLMethod(AuthMethod):
         from ..entraid import access_token  # noqa: PLC0415
         claims = access_token.verify(self._entra_app(section), token)
         upn = str(claims.get("preferred_username") or claims.get("upn") or "").strip()
-        raw = upn.lower()
-        if section.get("strip_domain"):
-            raw = raw.split("@")[0]
+        raw = username_from(section, upn)
         if not raw or not USERNAME_RE.match(raw):
             raise AuthDenied(_("The Microsoft account did not return a valid identifier."), "claims")
         groups = sorted({str(g) for g in [*(claims.get("groups") or []), *(claims.get("roles") or [])] if g})
-        allowed = {g.lower() for g in section.get("allowed_groups") or []}
-        if allowed and not allowed & {g.lower() for g in groups}:
+        if not groups_allowed(section, groups):
             raise AuthDenied(_("Your account is not in any group allowed to use this application."), "not_allowed")
         # El correo no viene en el token de acceso: se queda el que dejó la entrada web
         return Identity(username=raw, external_id=upn, display_name=claims.get("name") or None, email=None,

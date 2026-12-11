@@ -41,7 +41,6 @@ _log = logging.getLogger(__name__)
 SHARE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
 # una ubicación borrada y otra nueva no comparten nada (su estado, sus avisos, su papelera)
-LOCATION_UID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Límites de los ajustes numéricos de storage: (mínimo, máximo)
@@ -234,7 +233,7 @@ def _locations(items) -> list[dict]:
         if not isinstance(item, dict):
             raise ConfigError(_("storage.locations must be a list of objects"), "storage.locations")
         uid = str(item.get("uid", "")).strip().lower()
-        if not LOCATION_UID_RE.match(uid):
+        if not uids.is_uuid(uid):
             raise ConfigError(_("Invalid storage location uid %(uid)s: it must be a UUID (for example "
                                 "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19)", uid=repr(uid)), "storage.locations")
         if uid in seen:

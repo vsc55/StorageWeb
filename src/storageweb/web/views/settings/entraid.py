@@ -29,7 +29,7 @@ from ....providers.entraid.sso import SSO_PROVIDERS
 from ....settings import ConfigError
 from ..auth import redirect_uri as sso_redirect_uri
 from . import auth_forms, device_flow
-from .common import action_done, checked, form_int, save_partial, split_list
+from .common import action_done, checked, form_int, save_partial
 from ....clock import now_iso
 
 
@@ -162,14 +162,12 @@ def _add_role_mappings(result: dict, t: Target) -> None:
         f"{app_role} → {role_label(settings(), role)}" for app_role, role in missing.items())))
 
 
-def _role_mappings(t: Target) -> dict:
-    found = _read_role_mappings(t)
-    return {group: _existing_role(role, t.path("role_mappings")) for group, role in found.items()}
-
-
-def _read_role_mappings(t: Target) -> dict:
+def _access(t: Target) -> dict:
+    """Quién entra y con qué rol (lo común: ``auth_forms.access_fields``). Los roles por grupo pueden llegar también
+    como texto, «grupo = rol» por línea, en ``<clave>_role_mappings``."""
+    found = auth_forms.access_fields(t.key, f"auth.oidc.providers.{t.pid}")
     f = request.form
-    if t.form("role_mappings") in f:  # formato de texto «grupo = rol», una línea por mapeo
+    if t.form("role_mappings") in f:
         mappings = {}
         for n, line in enumerate(f.get(t.form("role_mappings"), "").splitlines(), 1):
             line = line.strip()
@@ -179,11 +177,9 @@ def _read_role_mappings(t: Target) -> dict:
             if not sep or not key.strip():
                 raise ConfigError(_("Role mapping, line %(line)s: use the format «group = role»", line=n),
                                   t.path("role_mappings"))
-            mappings[key.strip()] = role.strip()
-        return mappings
-    prefix = f"{t.key}_"                 # las filas de la tabla: <clave>_mapping_group / _role
-    return {grp.strip(): role for grp, role in zip(f.getlist(f"{prefix}mapping_group"), f.getlist(f"{prefix}mapping_role"))
-            if grp.strip()}
+            mappings[key.strip()] = _existing_role(role.strip(), t.path("role_mappings"))
+        found["role_mappings"] = mappings
+    return found
 
 
 def _secret_months(t: Target) -> int:
@@ -202,11 +198,8 @@ def form_fields(t: Target) -> dict:
         "button_label": f.get(t.form("button_label"), "").strip(),
         "username_claim": f.get(t.form("username_claim"), "").strip() or "preferred_username",
         "strip_domain": checked(t.form("strip_domain")),
-        "allowed_groups": split_list(f.get(t.form("allowed_groups"), "")),
+        **_access(t),                                       # grupos permitidos, rol de las nuevas y por grupo
         "auto_provision": checked(t.form("auto_provision")),
-        "default_role": _existing_role(f.get(t.form("default_role"), ""), t.path("default_role"))
-        if f.get(t.form("default_role")) else "",
-        "role_mappings": _role_mappings(t),
         "sync_role_on_login": checked(t.form("sync_role_on_login")),
         "single_logout": checked(t.form("single_logout")),
         "auto_login": checked(t.form("auto_login")),

@@ -1,0 +1,63 @@
+{# Las piezas de la ficha de un proveedor de una lista (LDAP, OIDC, Entra ID, SAML): su cabecera y sus campos, con sus
+   marcas de «cambiado» (auth/_item_marks.html) y su error. Cada ficha las envuelve con lo suyo: ``k`` (la clave del
+   método: el prefijo de sus campos en el formulario), ``base`` (la ruta de sus ajustes: auth.<familia>.providers.<uid>),
+   ``D`` (sus valores de serie, ya como texto del formulario) y ``off`` (« disabled» si la lista entera se fija fuera).
+   Importar «with context». #}
+{% from "admin/settings/_macros.html" import err_class, field_error with context %}
+{% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
+
+{#- Su ↺, su candado y su ⓘ #}
+{% macro _actions(k, base, D, lk, name, value) -%}
+<span class="mod-actions">{{ item_reset(k ~ '_' ~ name, name, value, D, lk) }}{{ item_badge(base ~ '.' ~ name) }}{{ item_info(base ~ '.' ~ name) }}</span>
+{%- endmacro %}
+
+{#- Un campo de texto (o del ``type`` dado), con su nota debajo (``help``) y su error #}
+{% macro item_field(k, base, D, off, name, label, value='', type='text', cls='', placeholder='', extra='', help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{{ _actions(k, base, D, lk, name, value) }}</span>
+  <input{{ lk }} type="{{ type }}" name="{{ k }}_{{ name }}" value="{{ value }}"{% if cls %} class="{{ cls }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{{ extra|safe }}>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+
+{#- Uno de varios (``options``: pares valor, texto) #}
+{% macro item_choice(k, base, D, off, name, label, value, options, help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="{{ err_class(base ~ '.' ~ name) }}"><span class="label-row"><span class="label">{{ label }}</span>{{ item_bar(name, value, D) }}{{ _actions(k, base, D, lk, name, value) }}</span>
+  <select{{ lk }} name="{{ k }}_{{ name }}">{% for v, text in options %}<option value="{{ v }}"{% if v == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}{{ field_error(base ~ '.' ~ name) }}</label>
+{%- endmacro %}
+
+{#- Un sí/no, dibujado como interruptor (data-switch: una fila con interruptor, como los ajustes, sin serlo uno a uno) #}
+{% macro item_switch(k, base, D, off, name, label, on, help='') -%}
+{%- set lk = off or item_off(base ~ '.' ~ name) %}
+<label class="check"><input{{ lk }} type="checkbox" name="{{ k }}_{{ name }}" data-switch{% if on %} checked{% endif %}>
+  <span>{{ label }}{% if help %}<small class="muted">{{ help }}</small>{% endif %}</span>{{ item_bar(name, on, D) }}{{ _actions(k, base, D, lk, name, on) }}</label>
+{%- endmacro %}
+
+{#- La cabecera de su tarjeta: su logotipo (``icon``, con su clase ``icon_cls``), su nombre (con «Cambiar el nombre» y,
+    con una plantilla en pruebas, «Beta»), ``subtitle`` (plantilla · protocolo · cuentas), «Probar» (``test``: ``sso``
+    = la pestaña Probar SSO; ``account`` = Probar → Una cuenta), Quitar (el formulario ``remove_form``; con algún campo
+    fijado fuera de la web, su candado; nada con la lista entera fijada: ``locked``) y Activado. Lo de ``caller()``
+    (avisos de la tarjeta) va debajo de sus errores #}
+{% macro item_head(k, s, base, off, icon, subtitle, remove_form, locked, test='sso', beta=false, card_cls='', icon_cls='provider-brand') -%}
+<section class="provider-card{{ card_cls }}{% if s.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ k }}">
+  <div class="provider-head">
+    <span class="provider-icon {{ icon_cls }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+    <div class="provider-text">
+      <strong id="p-{{ k }}">{{ s.label }}<a class="provider-rename" href="#f-{{ k }}-label" data-rename-field="{{ k }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
+      <span class="muted small">{{ subtitle }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(k, 0)) }}</span>
+    </div>
+    {%- if test == 'account' %}
+    <a class="btn btn-small" href="#p-test-account" data-test-method="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>
+    {%- else %}
+    <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ k }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
+    {%- endif %}
+    {% if is_locked(base) %}{{ item_badge(base) }}{% elif not locked %}<button class="btn btn-small btn-danger" type="submit" form="{{ remove_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
+    {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ k }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ k }}_enabled"{% if s.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+    {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
+    <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
+  </div>
+  {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
+  {%- if caller %}{{ caller() }}{% endif %}
+</section>
+{%- endmacro %}

@@ -9,13 +9,11 @@ from __future__ import annotations
 from flask import jsonify, redirect, render_template, request, url_for
 
 from .... import providers, uids
-from ....core import groups as group_core
-from ....core import people
 from ....i18n import _
 from ....providers.oidc import client, presets
 from ....providers.oidc import method as oidc
 from ....settings.errors import ConfigError
-from ...context import external_url, get_db, runtime, settings
+from ...context import external_url, runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
 from .common import action_done, checked, save_partial, split_list, to_section
@@ -28,20 +26,15 @@ FLAGS = ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "aut
 
 
 def _items(cfg: dict) -> list[dict]:
-    """Los proveedores de los ajustes efectivos (los secretos, descifrados)."""
-    return [dict(i) for i in cfg["auth"]["oidc"]["providers"]]
+    return auth_forms.family_items(cfg, "oidc")
 
 
 def _locked() -> bool:
-    """La lista entera, fijada en config.json o el entorno (con algo que no es una lista: no valdría). Lo normal es
-    que se fije campo a campo de cada proveedor (settings/items.py): eso lo dice :func:`_item_locked`."""
-    return PATH in runtime().locked()
+    return auth_forms.family_locked("oidc")
 
 
 def _item_locked(pid: str) -> str | None:
-    """Por qué no se puede quitar el proveedor ``pid`` (algún campo suyo, fijado fuera de la web), o ``None``."""
-    path = f"{PATH}.{pid}"
-    return runtime().lock_message(path) if runtime().lock_of(path) else None
+    return auth_forms.item_locked("oidc", pid)
 
 
 @auth_forms.family_parser("oidc")
@@ -70,10 +63,7 @@ def parse(cfg: dict) -> dict:
         elif checked(f"{key}_client_secret_clear"):
             item["client_secret"] = ""
         item["scopes"] = split_list(f.get(f"{key}_scopes", "").replace(" ", ","))
-        item["allowed_groups"] = split_list(f.get(f"{key}_allowed_groups", ""))
-        item["role_mappings"] = auth_forms.role_mappings_from_form(key, f"{PATH}.{item['uid']}.role_mappings")
-        role = f.get(f"{key}_default_role", "").strip()
-        item["default_role"] = auth_forms.existing_role(role, f"{PATH}.{item['uid']}.default_role") if role else ""
+        item.update(auth_forms.access_fields(key, f"{PATH}.{item['uid']}"))     # quién entra y con qué rol
         try:
             item["timeout_seconds"] = int(f.get(f"{key}_timeout_seconds") or 15)
         except ValueError as exc:
@@ -174,24 +164,7 @@ def oidc_add():
 def oidc_remove(pid: str):
     """Quita un proveedor. No si hay cuentas o grupos suyos (se quedarían sin forma de entrar ni nombre): primero se
     borran o se pasan a otra forma de entrar, o se apaga."""
-    key = oidc.PREFIX + pid
-    cfg = settings()
-    items = _items(cfg)
-    if not any(i["uid"] == pid for i in items):
-        return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    if _locked() or _item_locked(pid):
-        return action_done("auth", f"p-{key}", _item_locked(pid) or runtime().lock_message(PATH), ok=False)
-    accounts = people.count_by_source(get_db()).get(key, 0)
-    groups = len(group_core.list_all(get_db(), source=key))
-    if accounts or groups:
-        return action_done("auth", f"p-{key}", _("It cannot be removed while it has accounts (%(accounts)s) or groups "
-                                                 "(%(groups)s): delete them or turn it off instead.",
-                                                 accounts=accounts, groups=groups), ok=False)
-    _draft, error = save_partial(lambda: {"auth": {"oidc": {"providers": [i for i in items if i["uid"] != pid]}}})
-    if error is not None:
-        return action_done("auth", f"p-{key}", str(error), ok=False)
-    audit_event("oidc_provider_removed", None, key)
-    return to_section("auth", "ways-title")
+    return auth_forms.remove_provider("oidc", pid, "oidc_provider_removed")
 
 
 @bp.post("/auth/oidc/check")

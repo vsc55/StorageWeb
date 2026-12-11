@@ -13,8 +13,6 @@ from flask import redirect, request, url_for
 
 from .... import providers, uids
 from ....clock import now_iso
-from ....core import groups as group_core
-from ....core import people
 from ....i18n import _, format_date, ngettext
 from ....providers.entraid import register as entra_register
 from ....providers.oidc import presets
@@ -22,10 +20,10 @@ from ....providers.saml import metadata as saml_metadata_mod
 from ....providers.saml import method as saml
 from ....providers.saml import protocol
 
-from ...context import external_url, get_db, runtime, settings
+from ...context import external_url, runtime, settings
 from ...guards import admin_required, audit_event
 from . import auth_forms, bp
-from .common import action_done, checked, save_partial, split_list, to_section
+from .common import action_done, checked, save_partial, to_section
 
 PATH = "auth.saml.providers"
 TEXT_FIELDS = ("label", "metadata_url", "username_attribute", "email_attribute", "name_attribute", "groups_attribute",
@@ -36,19 +34,15 @@ FLAGS = ("enabled", "strip_domain", "auto_provision", "sync_role_on_login", "aut
 
 
 def _items(cfg: dict) -> list[dict]:
-    return [dict(i) for i in cfg["auth"]["saml"]["providers"]]
+    return auth_forms.family_items(cfg, "saml")
 
 
 def _locked() -> bool:
-    """La lista entera, fijada en config.json o el entorno (con algo que no es una lista: no valdría). Lo normal es
-    que se fije campo a campo de cada proveedor (settings/items.py): eso lo dice :func:`_item_locked`."""
-    return PATH in runtime().locked()
+    return auth_forms.family_locked("saml")
 
 
 def _item_locked(pid: str) -> str | None:
-    """Por qué no se puede quitar el proveedor ``pid`` (algún campo suyo, fijado fuera de la web), o ``None``."""
-    path = f"{PATH}.{pid}"
-    return runtime().lock_message(path) if runtime().lock_of(path) else None
+    return auth_forms.item_locked("saml", pid)
 
 
 @auth_forms.family_parser("saml")
@@ -75,10 +69,7 @@ def parse(cfg: dict) -> dict:
         for name in FLAGS:
             item[name] = checked(f"{key}_{name}")
         item["label"] = item["label"][:60] or item["uid"]
-        item["allowed_groups"] = split_list(f.get(f"{key}_allowed_groups", ""))
-        item["role_mappings"] = auth_forms.role_mappings_from_form(key, f"{PATH}.{item['uid']}.role_mappings")
-        role = f.get(f"{key}_default_role", "").strip()
-        item["default_role"] = auth_forms.existing_role(role, f"{PATH}.{item['uid']}.default_role") if role else ""
+        item.update(auth_forms.access_fields(key, f"{PATH}.{item['uid']}"))     # quién entra y con qué rol
         out.append(item)
     return {"providers": out}
 
@@ -255,20 +246,4 @@ def metadata_news(before, after, uploaded: bool = False) -> str:
 @admin_required
 def saml_remove(pid: str):
     """Quita un proveedor SAML; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    key = saml.PREFIX + pid
-    items = _items(settings())
-    if not any(i["uid"] == pid for i in items):
-        return action_done("auth", "", _("That provider no longer exists."), ok=False)
-    if _locked() or _item_locked(pid):
-        return action_done("auth", f"p-{key}", _item_locked(pid) or runtime().lock_message(PATH), ok=False)
-    accounts_n = people.count_by_source(get_db()).get(key, 0)
-    groups_n = len(group_core.list_all(get_db(), source=key))
-    if accounts_n or groups_n:
-        return action_done("auth", f"p-{key}", _("It cannot be removed while it has accounts (%(accounts)s) or groups "
-                                                 "(%(groups)s): delete them or turn it off instead.",
-                                                 accounts=accounts_n, groups=groups_n), ok=False)
-    _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": [i for i in items if i["uid"] != pid]}}})
-    if error is not None:
-        return action_done("auth", f"p-{key}", str(error), ok=False)
-    audit_event("saml_provider_removed", None, key)
-    return to_section("auth", "ways-title")
+    return auth_forms.remove_provider("saml", pid, "saml_provider_removed")
