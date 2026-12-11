@@ -133,14 +133,7 @@ def _remove_quietly(backend, rel: str) -> None:
         _log.warning("Could not clean %s after a failed move to the trash", rel, exc_info=True)
 
 
-def kind_of(name: str, is_dir: bool) -> str:
-    """El tipo para la columna Tipo: ``""`` en una carpeta (la plantilla dice «Carpeta») o la extensión en mayúsculas
-    («PDF»), como el explorador; ``""`` también sin extensión o con una muy larga."""
-    if is_dir:
-        return ""
-    from pathlib import PurePosixPath  # noqa: PLC0415
-    ext = PurePosixPath(name).suffix.lstrip(".").upper()
-    return ext if len(ext) <= 8 else ""
+kind_of = storage.ext_of            # la columna Tipo, como en el explorador
 
 
 def _inner(row, sub: str = "") -> str:

@@ -14,7 +14,7 @@ from .. import providers
 from ..providers import local
 from ..settings import env_name, location_types
 from . import guards, js_messages, nav
-from .context import admin_alerts, boot_config, get_db, people_for, person, runtime, settings
+from .context import admin_alerts, boot_config, get_db, people_for, person, person_name, runtime, settings
 from .guards import csrf_token
 from .views.profile import THEME_ICONS, THEME_LABELS, THEMES, current_theme
 
@@ -89,6 +89,7 @@ def init_templating(app: Flask) -> None:
     # Quién es la persona de una fila guardada (core/people: su nombre visible de ahora; la cuenta, en su title), y
     # buscar las de toda una lista de una vez antes de pintarla
     app.jinja_env.globals["person"] = person
+    app.jinja_env.globals["person_name"] = person_name      # solo su nombre, como texto
     app.jinja_env.filters["shown_name"] = people.shown_name   # el nombre con el que se enseña una cuenta
     app.jinja_env.globals["people_for"] = people_for
     # Las secciones de la web que se cambian sin recargarla (static/js/softnav.js): base.html, en .app-main y en la

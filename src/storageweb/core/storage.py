@@ -6,7 +6,7 @@ trabaja con rutas relativas a la raíz y no sabe dónde están los archivos.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Callable
 
 from .. import patterns
@@ -356,6 +356,15 @@ def mtime_text(ts: float) -> str:
     return format_datetime(datetime.fromtimestamp(ts, timezone.utc)) if ts else ""
 
 
+def ext_of(name: str, is_dir: bool = False) -> str:
+    """El tipo para la columna Tipo (el explorador, la papelera): la extensión en mayúsculas («PDF»); ``""`` en una
+    carpeta (la plantilla dice «Carpeta»), sin extensión o con una muy larga (más de 8)."""
+    if is_dir:
+        return ""
+    ext = PurePosixPath(name).suffix.lstrip(".").upper()
+    return ext if len(ext) <= 8 else ""
+
+
 def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    ids: bool = False) -> list[dict]:
@@ -374,11 +383,10 @@ def list_directory(root: dict, rel: str, show_hidden: bool, sort: str = "name",
             continue
         if hidden and hidden(f"{base_rel}/{entry.name}".lstrip("/"), entry.is_dir):
             continue
-        ext = "" if entry.is_dir else Path(entry.name).suffix.lstrip(".").upper()
         entries.append({
             "name": entry.name,
             "is_dir": entry.is_dir,
-            "ext": ext if len(ext) <= 8 else "",
+            "ext": ext_of(entry.name, entry.is_dir),
             "bytes": 0 if entry.is_dir else entry.size,
             "ts": entry.mtime,
             "size": "" if entry.is_dir else format_size(entry.size),

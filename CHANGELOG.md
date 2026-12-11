@@ -58,6 +58,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **En almacenamientos remotos (SFTP, WebDAV, S3…), la búsqueda por contenido, el visor y las miniaturas podían leer solo un trozo del principio de un archivo:** pedían los bytes una vez y se quedaban con lo que llegara, y un lector remoto puede dar menos de lo pedido (una miniatura salía rota y en la búsqueda no se encontraba lo de más adelante). Ahora leen hasta tenerlo todo, como ya hacía el visor al pasar de un trozo a otro (`backends.read_at`).
 - **«Añadir SSO» enseñaba una dirección de vuelta (y, con SAML, un Entity ID) que no era la que tendría el proveedor:** salía de su nombre («…/auth/oidc-google/callback»), pero al añadirlo recibe un uid al azar. Ahora la página elige ese uid antes (se guarda en la sesión y es el mismo hasta que se use, aunque añadirlo falle) y enseña las direcciones de verdad, las que hay que registrar en el proveedor.
 - **En Microsoft Entra ID, un «Rol de las cuentas nuevas» con solo espacios daba error al guardar** («Rol no válido»): ahora cuenta como vacío (el general), como en OpenID Connect, SAML y LDAP. Los cuatro leen ahora quién entra y con qué rol con la misma función (`auth_forms.access_fields`).
 - **Las ayudas de algunos campos de los proveedores de inicio de sesión no se veían** (OpenID Connect: el emisor y los claims de usuario y grupos; SAML: los atributos, el tenant, la aplicación y los metadatos): el macro de sus campos las recibía y no las pintaba. Ahora salen debajo del campo, como las demás.

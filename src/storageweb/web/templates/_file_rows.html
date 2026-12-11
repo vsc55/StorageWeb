@@ -28,7 +28,7 @@
     {% if (can_download or can_rename) and not is_blocked %}draggable="true"{% endif %}
     data-kind="{{ _('Folder') if e.is_dir else (_('%(ext)s file', ext=e.ext) if e.ext else _('File')) }}"
     data-size="{{ e.size or '—' }}" data-mtime="{{ e.mtime }}"{% if thumb_href %} data-thumb="{{ thumb_href }}"{% endif %}
-    {%- if author %} data-by="{{ (person(author.username, uid=author.user_uid) or {}).name or author.username }}" data-by-label="{{ author_labels[author.action] }}" data-by-when="{{ author.ts|datetime }}"{% endif %}>
+    {%- if author %} data-by="{{ person_name(author.username, uid=author.user_uid) }}" data-by-label="{{ author_labels[author.action] }}" data-by-when="{{ author.ts|datetime }}"{% endif %}>
   <td class="col-check"><input type="checkbox" class="row-check" aria-label="{{ _('Select %(name)s', name=e.name) }}"></td>
   {# Las columnas visibles, en el orden de la persona, Nombre incluida (``columns``: core/browse.browse_layout) #}
   {% for key in columns or ('name', 'size', 'mtime') %}
@@ -45,7 +45,7 @@
   {%- elif key == 'size' %}<td class="num">{{ e.size }}</td>
   {%- elif key == 'mtime' %}<td class="col-date">{{ e.mtime }}</td>
   {%- elif key == 'type' %}<td class="muted">{{ _('Folder') if e.is_dir else (e.ext or _('File')) }}</td>
-  {%- elif key in ('added_by', 'edited_by') %}{% set a = f.added if key == 'added_by' else f.edited %}<td>{% if a %}{{ (person(a.username, uid=a.user_uid) or {}).name or a.username }}{% endif %}</td>
+  {%- elif key in ('added_by', 'edited_by') %}{% set a = f.added if key == 'added_by' else f.edited %}<td>{% if a %}{{ person_name(a.username, uid=a.user_uid) }}{% endif %}</td>
   {%- elif key in ('added_at', 'edited_at') %}{% set a = f.added if key == 'added_at' else f.edited %}<td class="col-date">{% if a %}{{ a.ts|datetime }}{% endif %}</td>
   {%- elif key == 'downloads' %}<td class="num">{{ f.downloads or '' }}</td>
   {%- elif key == 'links' %}<td>{% if f.links %}<button type="button" class="col-mark link-count" data-links-at="{{ url_for('links.at', root=root.name, path=e.rel) }}"

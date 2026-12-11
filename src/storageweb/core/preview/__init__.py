@@ -300,37 +300,12 @@ def line_at(backend, rel: str, offset: int) -> int | None:
     return count + 1
 
 
-def _read_at(backend, rel: str, start: int, limit: int) -> bytes:
-    local = backend.local_path(rel)
-    if local is not None:
-        with open(local, "rb") as fh:
-            fh.seek(start)
-            return fh.read(limit)
-    fh, _size, _mtime = backend.open(rel)
-    try:
-        if start:
-            fh.seek(start)
-        data = bytearray()
-        while len(data) < limit:      # un lector remoto puede dar menos de lo pedido en cada lectura
-            piece = fh.read(limit - len(data))
-            if not piece:
-                break
-            data += piece
-        return bytes(data)
-    finally:
-        fh.close()
+_read_at = backends.read_at
 
 
 def _read(backend, rel: str, limit: int) -> bytes:
-    local = backend.local_path(rel)
-    if local is not None:
-        with open(local, "rb") as fh:
-            return fh.read(limit + 1)
-    fh, _size, _mtime = backend.open(rel)
-    try:
-        return fh.read(limit + 1)
-    finally:
-        fh.close()
+    """El principio de un archivo: un byte más que ``limit``, para saber si pasa de él."""
+    return backends.read_at(backend, rel, 0, limit + 1)
 
 
 # El nivel en mayúsculas como palabra (ERROR), o en cualquier forma entre corchetes o como level=…

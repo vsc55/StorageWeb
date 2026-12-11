@@ -24,18 +24,10 @@ ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla po
 
 def vulnerabilities_context() -> dict:
     """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
-    from datetime import datetime  # noqa: PLC0415
-
-    from ....clock import utcnow  # noqa: PLC0415
-    from ....i18n import format_duration  # noqa: PLC0415
+    from ....i18n import duration_since  # noqa: PLC0415
     # Con lo de cada una: si su versión nueva ya se puede poner o espera al plazo (cambia con los días)
     last = advisories.with_ripeness(maintenance_state().get(advisories.STATE_KEY))
-    ago = ""
-    if last and last.get("at"):
-        try:
-            ago = format_duration(max(0, int((utcnow() - datetime.fromisoformat(last["at"])).total_seconds())))
-        except (TypeError, ValueError):
-            ago = ""
+    ago = duration_since(last.get("at")) if last else ""
     # Cada cuánto se comprueba sola (la tarea de mantenimiento) y cuándo toca: el menú del botón
     from ...context import settings  # noqa: PLC0415
     from .maintenance import how_often, next_text  # noqa: PLC0415

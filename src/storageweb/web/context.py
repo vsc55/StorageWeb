@@ -36,6 +36,13 @@ def person(name: str | None = None, uid: str | None = None, id: int | None = Non
     return found.get(name, uid=uid, id=id)
 
 
+def person_name(name: str | None = None, uid: str | None = None, id: int | None = None, empty: str = "") -> str:
+    """Solo el nombre, como texto (un atributo, un título): el visible de ahora de :func:`person`, el guardado si no se
+    encuentra o ``empty`` sin ninguno."""
+    found = person(name, uid=uid, id=id)
+    return (found.name if found is not None else "") or (name if isinstance(name, str) else "") or empty
+
+
 def people_for(rows, uid: str | None = None, id: str | None = None) -> str:
     """Busca de una vez a las personas de una lista (``uid``/``id``: la columna de su cuenta) antes de pintarla fila a
     fila con ``person``. Devuelve «» para poder llamarla desde una plantilla."""

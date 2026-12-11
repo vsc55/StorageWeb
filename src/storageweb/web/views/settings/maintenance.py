@@ -19,7 +19,7 @@ from babel.lists import format_list
 
 from flask import abort, flash, jsonify, request
 
-from ....clock import utcnow
+from ....clock import parse_iso, utcnow
 from ....core import jobs, maintenance, people
 from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
@@ -260,10 +260,8 @@ GROUPS = {"access": _l("Sessions and access"), "files": _l("Files"), "trash": _l
 def _ago(iso: str | None) -> str:
     if not iso:
         return _("Never")
-    try:
-        return format_age((utcnow() - datetime.fromisoformat(iso)).total_seconds())
-    except ValueError:
-        return ""
+    when = parse_iso(iso)
+    return "" if when is None else format_age((utcnow() - when).total_seconds())
 
 
 def _next_at(t, cfg: dict, last: str | None, running: bool) -> str:

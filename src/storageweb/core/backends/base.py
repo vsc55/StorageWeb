@@ -508,6 +508,31 @@ def _check_transfer(src: Backend, src_rel: str, dst: Backend, dst_rel: str) -> t
     return src_rel, dst_rel, entry
 
 
+def read_at(backend: Backend, rel: str, start: int = 0, limit: int | None = None) -> bytes:
+    """Hasta ``limit`` bytes (sin él, hasta el final) del archivo ``rel`` desde ``start``: del disco directamente y, de
+    un almacenamiento remoto, leyendo hasta tenerlos (su lector puede dar menos de lo pedido en cada lectura)."""
+    local = backend.local_path(rel)
+    if local is not None:
+        with open(local, "rb") as fh:
+            fh.seek(start)
+            return fh.read() if limit is None else fh.read(limit)
+    fh, _size, _mtime = backend.open(rel)
+    try:
+        if start:
+            fh.seek(start)
+        if limit is None:
+            return fh.read()
+        data = bytearray()
+        while len(data) < limit:
+            piece = fh.read(limit - len(data))
+            if not piece:
+                break
+            data += piece
+        return bytes(data)
+    finally:
+        fh.close()
+
+
 def download_to(backend: Backend, rel: str, path: Path) -> None:
     """Copia el archivo ``rel`` de ``backend`` a ``path`` (local), por trozos de 1 MB."""
     fh, _size, _mtime = backend.open(rel)

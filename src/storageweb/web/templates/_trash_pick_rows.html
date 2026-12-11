@@ -7,7 +7,7 @@
 {% for e in entries %}
 <tr tabindex="0" data-uid="{{ current.uid }}" data-sub="{{ e.sub }}" data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}"
     data-size="{{ e.size|filesize if not e.is_dir else '—' }}" data-where="{{ current.folder_label }}{% if current.where %} / {{ current.where }}{% endif %} / {{ current.name }}{% if '/' in e.sub %} / {{ e.sub.rsplit('/', 1)[0] }}{% endif %}"
-    data-by="{{ (person(current.deleted_by, id=current.deleted_by_id) or {}).name or '—' }}" data-when="{{ current.deleted_at|datetime }}" data-expires="{{ current.expires|datetime if current.expires else '' }}"
+    data-by="{{ person_name(current.deleted_by, id=current.deleted_by_id, empty='—') }}" data-when="{{ current.deleted_at|datetime }}" data-expires="{{ current.expires|datetime if current.expires else '' }}"
     {% if e.is_dir %}data-open="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=current.uid, p=e.sub) }}"{% endif %}>
   <td class="name"><span class="name-cell">{{ entry_icon(e.is_dir) }}<span>{{ e.name }}</span></span></td>
   <td class="muted">{{ _("Folder") if e.is_dir else (e.ext or _("File")) }}</td>
@@ -20,7 +20,7 @@
 {% for i in entries %}
 <tr tabindex="0" data-uid="{{ i.uid }}" data-sub="" data-name="{{ i.name }}" data-dir="{{ '1' if i.is_dir else '0' }}"
     data-size="{{ size_text(i.size, i.size_complete) }}" data-where="{{ i.folder_label }}{% if i.where %} / {{ i.where }}{% endif %}"
-    data-by="{{ (person(i.deleted_by, id=i.deleted_by_id) or {}).name or '—' }}" data-when="{{ i.deleted_at|datetime }}" data-expires="{{ i.expires|datetime if i.expires else '' }}"
+    data-by="{{ person_name(i.deleted_by, id=i.deleted_by_id, empty='—') }}" data-when="{{ i.deleted_at|datetime }}" data-expires="{{ i.expires|datetime if i.expires else '' }}"
     {% if i.is_dir %}data-open="{{ url_for('trash.index', view='explorer', folder=explore_folder, item=i.uid) }}"{% endif %}>
   <td class="name"><span class="name-cell">{{ entry_icon(i.is_dir) }}<span>{{ i.name }}</span></span></td>
   <td class="muted">{{ _("Folder") if i.is_dir else (i.ext or _("File")) }}</td>

@@ -159,15 +159,9 @@ def get(cfg: dict, root: dict, rel: str, entry) -> Path:
 
 def _read(root: dict, rel: str, limit: int) -> bytes:
     try:
-        fh, _size, _mtime = root["backend"].open(rel)
+        data = backends.read_at(root["backend"], rel, 0, limit + 1 if limit else None)
     except (OSError, backends.BackendError) as exc:
         raise ThumbnailError(getattr(exc, "message", "") or _("The image cannot be read.")) from exc
-    try:
-        data = fh.read(limit + 1) if limit else fh.read()
-    except (OSError, backends.BackendError) as exc:
-        raise ThumbnailError(_("The image cannot be read.")) from exc
-    finally:
-        fh.close()
     if limit and len(data) > limit:
         raise ThumbnailError(_("The image is too large for a thumbnail."))
     return data

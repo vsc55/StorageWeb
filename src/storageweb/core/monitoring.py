@@ -12,10 +12,9 @@ import ipaddress
 import logging
 import threading
 import time
-from datetime import datetime
 from sqlite3 import Connection
 
-from ..clock import iso_from_ts
+from ..clock import iso_from_ts, parse_iso
 from ..i18n import N_, _l
 from .. import __version__, metrics
 from ..db.connection import db_size
@@ -109,10 +108,8 @@ def _refresh(conn: Connection, cfg: dict, run) -> None:
 # --------------------------------------------------------------------------- lectura
 
 def _ts(iso: str | None) -> float | None:
-    try:
-        return datetime.fromisoformat(iso).timestamp() if iso else None
-    except (TypeError, ValueError):
-        return None
+    when = parse_iso(iso)
+    return None if when is None else when.timestamp()
 
 
 def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:

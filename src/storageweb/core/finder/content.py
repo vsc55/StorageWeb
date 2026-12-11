@@ -77,16 +77,7 @@ def text_of(backend, rel: str, name: str, size: int, max_bytes: int) -> str:
         return ""
 
 
-def _read(backend, rel: str, limit: int) -> bytes:
-    local = backend.local_path(rel)
-    if local is not None:
-        with open(local, "rb") as fh:
-            return fh.read(limit + 1)
-    fh, _size, _mtime = backend.open(rel)
-    try:
-        return fh.read(limit + 1)
-    finally:
-        fh.close()
+_read = preview._read                # el principio del archivo (un byte más que el límite)
 
 
 def _xml_text(data: bytes) -> str:

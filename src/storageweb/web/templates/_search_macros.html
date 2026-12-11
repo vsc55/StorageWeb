@@ -131,7 +131,7 @@
     <div class="dup-copy">
       {{ copy_where(c) }}
       <span class="muted">{{ c.mtime }}</span>
-      <span class="muted">{% if c.by %}{{ (person(c.by.username, uid=c.by.user_uid) or {}).name or c.by.username }}{% endif %}</span>
+      <span class="muted">{% if c.by %}{{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</span>
       <span class="dup-copy-end">{% if c.oldest %}<span class="chip dup-chip is-oldest">{{ _("The oldest") }}</span>{% else %}<a href="{{ c.folder_url }}">{{ _("Open folder") }}</a>{% endif %}</span>
     </div>
     {% endfor %}

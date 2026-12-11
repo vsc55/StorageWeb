@@ -135,12 +135,8 @@ def sort_entries(entries: list[dict], sort: str = "name", descending: bool = Fal
 
 def _days_until(iso: str) -> int:
     """Días enteros que faltan hasta ``iso`` (0 = hoy o ya pasó)."""
-    from datetime import datetime  # noqa: PLC0415
-    from ...clock import utcnow  # noqa: PLC0415
-    try:
-        return max((datetime.fromisoformat(iso) - utcnow()).days, 0)
-    except ValueError:
-        return 0
+    from ...clock import days_until  # noqa: PLC0415
+    return max(days_until(iso) or 0, 0)
 
 
 def folder_label(cfg: dict, row, user=None) -> str:
@@ -154,12 +150,10 @@ def folder_label(cfg: dict, row, user=None) -> str:
 
 
 def _plus_days(iso: str, days: int) -> str:
-    from datetime import datetime, timedelta  # noqa: PLC0415
-    from ...clock import iso as to_iso  # noqa: PLC0415
-    try:
-        return to_iso(datetime.fromisoformat(iso) + timedelta(days=days))
-    except ValueError:
-        return iso
+    from datetime import timedelta  # noqa: PLC0415
+    from ...clock import iso as to_iso, parse_iso  # noqa: PLC0415
+    when = parse_iso(iso)
+    return iso if when is None else to_iso(when + timedelta(days=days))
 
 
 def find(conn: Connection, cfg: dict, user, uid: str):

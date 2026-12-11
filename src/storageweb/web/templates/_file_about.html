@@ -31,7 +31,7 @@
           {% elif e.kind == 'copied' %}<span class="muted" title="{{ e.from_root }}:/{{ e.rel_from }}">{{ _("from «%(name)s»", name=e.rel_from.rsplit('/', 1)[-1]) }}</span>
           {% elif e.kind == 'moved' %}<span class="muted">{{ _("from %(folder)s", folder=folder_of(e.rel_from)) }}</span>
           {% elif e.kind == 'upload' %}<span class="muted">{{ _("to %(folder)s", folder=folder_of(e.rel_to)) }}</span>{% endif %}
-          <br><small class="muted">{{ e.ts|datetime }} · {% if e.username %}{{ (person(e.username, uid=e.user_uid) or {}).name or e.username }}{% else %}{{ _("outside StorageWeb") }}{% endif %}</small></span></li>
+          <br><small class="muted">{{ e.ts|datetime }} · {% if e.username %}{{ person_name(e.username, uid=e.user_uid) }}{% else %}{{ _("outside StorageWeb") }}{% endif %}</small></span></li>
       {% endfor %}
     </ul>
   </details>

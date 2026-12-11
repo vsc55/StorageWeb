@@ -18,7 +18,7 @@
       <input type="radio" name="keep" value="{{ c.target }}" {% if c.oldest %}checked{% endif %}>
       <span class="dedupe-copy-text">
         {{ copy_where(c) }}
-        <small class="muted">{{ c.mtime }}{% if c.by %} · {{ (person(c.by.username, uid=c.by.user_uid) or {}).name or c.by.username }}{% endif %}</small>
+        <small class="muted">{{ c.mtime }}{% if c.by %} · {{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</small>
         <small class="muted">{% set facts = [] %}
           {%- if c.links %}{% set facts = facts + [ngettext("%(num)d share link", "%(num)d share links", c.links)] %}{% endif %}
           {%- if c.downloads %}{% set facts = facts + [ngettext("%(num)d download", "%(num)d downloads", c.downloads)] %}{% endif %}

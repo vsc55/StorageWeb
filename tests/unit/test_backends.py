@@ -288,3 +288,44 @@ def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
     backends.close_client(mine)
     assert closed == [mine]                                                   # la otra sigue con el suyo abierto
     backends.close_client(types.ModuleType("smbclient"))                       # un módulo: no se toca
+
+
+class _Trickle:
+    """Un lector remoto que da un byte en cada lectura (lo que puede hacer SFTP o una respuesta HTTP por trozos)."""
+
+    def __init__(self, data: bytes):
+        self.data, self.pos = data, 0
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            piece, self.pos = self.data[self.pos:], len(self.data)
+            return piece
+        piece = self.data[self.pos:self.pos + min(size, 1)]
+        self.pos += len(piece)
+        return piece
+
+    def seek(self, pos):
+        self.pos = pos
+
+    def close(self):
+        pass
+
+
+class _RemoteFile:
+    def __init__(self, data: bytes):
+        self.data = data
+
+    def local_path(self, rel):
+        return None
+
+    def open(self, rel):
+        return _Trickle(self.data), len(self.data), 0
+
+
+def test_read_at_keeps_reading_a_remote_file_until_it_has_enough(tmp_path):
+    remote = _RemoteFile(b"0123456789")
+    assert backends.read_at(remote, "a.txt", 0, 4) == b"0123"          # antes: solo b"0" (una lectura)
+    assert backends.read_at(remote, "a.txt", 6, 100) == b"6789"
+    assert backends.read_at(remote, "a.txt") == b"0123456789"
+    (tmp_path / "b.txt").write_bytes(b"abcdef")
+    assert backends.read_at(LocalBackend(tmp_path, tmp_path), "b.txt", 2, 3) == b"cde"
