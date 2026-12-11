@@ -17,7 +17,7 @@ from ...i18n import _
 from ..context import external_url, get_db, settings, vscode_link
 from ..guards import audit_event, login_required
 from .files import _viewable as viewable
-from .finder import _place_token, history_view
+from .finder.search import _place_token, history_view
 
 bp = Blueprint("home", __name__)
 

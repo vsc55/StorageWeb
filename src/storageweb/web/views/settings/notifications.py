@@ -2,10 +2,8 @@
 qué se avisa y a dónde (la matriz), los avisos personales que se ofrecen y el historial de envíos. Las reglas, en
 ``core/notify/``.
 
-Microsoft 365 se prepara desde aquí con el código de dispositivo, como el registro de Entra ID del inicio de sesión:
-*Registrar la aplicación en Entra ID* (un administrador; crea la aplicación con ``Mail.Send`` y guarda tenant, cliente
-y secreto) o *Iniciar sesión con la cuenta* (la cuenta que enviará; se guarda su token cifrado). Los flujos a medias
-viven en la memoria del proceso; la sesión solo lleva una clave aleatoria.
+Las rutas de Microsoft 365 (registrar, renovar, reparar, conectar la cuenta…) están en ``notifications_m365.py`` y
+las de Telegram (probar, buscar chats) en ``notifications_telegram.py``; aquí, la página, su contexto y las direcciones.
 """
 from __future__ import annotations
 
@@ -13,7 +11,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, g, jsonify, request, session, url_for
+from flask import abort, current_app, flash, g, jsonify, request, session
 
 from ....clock import iso_ago, iso_from_ts
 from ....core import notify
@@ -21,18 +19,16 @@ from ....core.accounts import directory
 from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
 from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
-from ....i18n import LOCALES, _, _l, format_datetime, locale_display_name
+from ....i18n import LOCALES, _, _l, locale_display_name
 from ....providers.entraid import check as entra_check
-from ....providers.entraid import mail as graph_mail
 from ....providers.entraid import register as entra_register
 from ....providers import telegram
 from ....settings import ConfigError
-from ....text import fold
 from ....settings.defaults import SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS
-from ...context import get_db, invalidate_settings, maintenance_state, runtime, settings
-from ...guards import admin_required, audit_event, wants_json
+from ...context import get_db, maintenance_state, runtime, settings
+from ...guards import admin_required, audit_event
 from . import bp, device_flow
-from .common import action_done, checked, form_int, save_partial, to_section
+from .common import action_done, checked, form_int
 
 HISTORY_ROWS = 100
 STATE_LABELS = {"pending": _l("Pending"), "sent": _l("Sent"), "failed": _l("Failed"), "skipped": _l("Not sent")}
@@ -271,7 +267,7 @@ def notifications_addresses():
     return jsonify(items=[{"value": a["email"], "name": a["name"], "source": a["source"]} for a in found])
 
 
-# --------------------------------------------------------------------------- Telegram
+# --------------------------------------------------------------------------- Telegram (sus rutas: notifications_telegram.py)
 
 def _telegram_card() -> dict:
     """La última prueba de conexión de Telegram (en la sesión), como la de Microsoft 365."""
@@ -279,111 +275,9 @@ def _telegram_card() -> dict:
     return {"telegram_check": found, "telegram_check_ok": entra_check.summary(found["results"]) if found else None}
 
 
-@bp.route("/notifications/telegram/check", methods=["POST"])
-@admin_required
-def notifications_telegram_check():
-    """*Probar conexión*, sin enviar nada: el bot y si puede escribir en cada chat (``providers/telegram``)."""
-    bot = settings()["notifications"]["telegram"]
-    if not bot["token"]:
-        return action_done("notifications", "notify-telegram", _("Save the token of the bot first."), False)
-    results = telegram.check(bot["token"], bot["chats"])
-    session["telegram_check"] = {"results": results, "at": iso_from_ts(time.time())}
-    ok = entra_check.summary(results)
-    audit_event("notification_test", "telegram:check", "ok" if ok else "error: " + "; ".join(
-        r["message"] for r in results if r["ok"] is False)[:280])
-    return action_done("notifications", "notify-telegram", checks=results)
+# --------------------------------------------------------------------------- Microsoft 365 (sus rutas: notifications_m365.py)
 
-
-@bp.route("/notifications/telegram/check/hide", methods=["POST"])
-@admin_required
-def notifications_telegram_check_hide():
-    session.pop("telegram_check", None)
-    return action_done("notifications", "notify-telegram")
-
-
-@bp.route("/notifications/telegram/suggest", methods=["POST"])
-@admin_required
-def notifications_telegram_suggest():
-    """Sugerencias para «Chats» mientras se escribe (``admin/suggest.js``): los chats que han escrito al bot hace poco
-    cuyo nombre o número coincide con ``q`` (en el cuerpo, nunca en la URL). Sin token guardado o si Telegram no
-    contesta, ninguna: se puede escribir a mano."""
-    text = fold(str((request.get_json(silent=True) or {}).get("q") or "")[:100])
-    token = settings()["notifications"]["telegram"]["token"]
-    if not token or not text:
-        return jsonify(items=[])
-    try:
-        found = telegram.recent_chats(token)
-    except telegram.TelegramError:
-        return jsonify(items=[])
-    return jsonify(items=[{"value": c["id"], "name": c["name"] or c["id"], "source": telegram.kind_label(c["kind"])}
-                          for c in found if text in fold(c["name"] or "") or text in c["id"]])
-
-
-@bp.route("/notifications/telegram/chats", methods=["POST"])
-@admin_required
-def notifications_telegram_chats():
-    """Los chats que han escrito al bot hace poco (con el token guardado), para copiar su número."""
-    token = settings()["notifications"]["telegram"]["token"]
-    if not token:
-        return action_done("notifications", "notify-telegram", _("Save the token of the bot first."), False)
-    try:
-        found = telegram.chats(token)
-    except telegram.TelegramError as exc:
-        return action_done("notifications", "notify-telegram", _("Telegram did not answer: %(error)s", error=exc),
-                           False)
-    session["telegram_chats"] = found
-    return action_done("notifications", "notify-telegram", "" if found else _(
-        "No one has written to the bot yet: send it a message (or add it to the group and write there) and look "
-        "again."))
-
-
-# --------------------------------------------------------------------------- Microsoft 365
-
-# Los inicios de sesión con código de dispositivo, con los de Entra ID del inicio de sesión: device_flow.py (y su modal)
-FLOW_TITLES = {"register": _l("Register the application in Entra ID"), "rotate": _l("Renew the client secret"),
-               "repair": _l("Repair the application in Entra ID"), "connect": _l("Sign in with the account that sends")}
-ADMIN_WHO = _l("Sign in with an account that can register applications and grant admin consent (Application "
-               "Administrator or Global Administrator), and accept.")
-ACCOUNT_WHO = _l("Sign in with the account (or shared mailbox with a password) the notifications will be sent as, and "
-                 "accept.")
 BACK = ("notifications", "notify-email")
-SWAP_STATE = "#notify-email-state, #m365-check-slot, #m365-account, #m365-sender"    # lo que cambia al renovar, reparar o conectar
-
-
-def _flow() -> tuple[str | None, dict | None]:
-    return device_flow.current("notifications")
-
-
-def _start(kind: str, options: dict | None = None, **client):
-    """Pide un código de dispositivo: el modal sale en la pestaña Correo, adonde se vuelve. ``client``: el cliente,
-    la autoridad y los permisos de iniciar sesión con la cuenta (si no, los de un administrador)."""
-    options = options or {}
-    needs_secret = options.get("new_secret") or (kind == "register" and not options.get("delegated_only"))
-    writes = (FLOW_WRITES["register_user"] if kind == "register" and options.get("delegated_only") else
-              FLOW_WRITES[kind]) + (SECRET_WRITES if needs_secret else ())
-    back = url_for("settings.section", name=BACK[0]) + "#" + BACK[1]
-    for path in writes:
-        if runtime().lock_of(path):
-            return device_flow.refused(runtime().lock_message(path), back)
-    return device_flow.begin(
-        "notifications", kind, options, back, where="notifications-",
-        target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
-        title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
-        poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)
-
-
-@bp.route("/notifications/m365/register", methods=["POST"])
-@admin_required
-def notifications_m365_register():
-    """Un administrador inicia sesión y StorageWeb crea la aplicación de Entra ID que envía el correo, con el nombre y
-    los permisos elegidos en el primer paso del modal: los de enviar como un buzón (y los de una cuenta) o, con
-    «solo con una cuenta», solo los delegados y sin secreto."""
-    name = request.form.get("app_name", "").strip()[:120] or default_app_name()
-    # De la entrada oculta del primer paso o, sin JavaScript, del botón que lo envía (de «Aplicación» o de «Cuenta»)
-    delegated = "on" in request.form.getlist("delegated_only")
-    months, keep = device_flow.secret_months("notifications.email.graph_secret_months")
-    return _start("register", {"name": name, "delegated_only": delegated, "secret_months": months,
-                               "keep_months": keep and not delegated})
 
 
 def _topics() -> dict:
@@ -414,258 +308,3 @@ def default_app_name() -> str:
     return _("%(app)s notifications", app=settings()["app_name"])
 
 
-def _admin_flow(kind: str, options: dict):
-    """Renovar o reparar: un administrador inicia sesión (como al registrar) sobre la aplicación configurada."""
-    client = settings()["notifications"]["email"]["graph_client_id"]
-    if not client:
-        return device_flow.refused(_("Write the Application (client) ID first, or register the application."),
-                                   url_for("settings.section", name=BACK[0]) + "#" + BACK[1])
-    return _start(kind, {**options, "app": client})
-
-
-@bp.route("/notifications/m365/rotate", methods=["POST"])
-@admin_required
-def notifications_m365_rotate():
-    """Crea un secreto nuevo en la aplicación de correo y lo guarda (el anterior vale hasta que caduque)."""
-    return _admin_flow("rotate", {})
-
-
-@bp.route("/notifications/m365/repair", methods=["POST"])
-@admin_required
-def notifications_m365_repair():
-    """Revisa la aplicación de correo y arregla lo que falte (permisos, consentimiento, cliente público y, si la
-    comprobación dijo que el secreto no vale, uno nuevo)."""
-    results = (session.get("m365_check") or {}).get("results") or []
-    wanted = entra_check.repairs(results) or {}
-    return _admin_flow("repair", {"new_secret": bool(wanted.get("new_secret") or request.form.get("new_secret"))})
-
-
-@bp.route("/notifications/m365/connect", methods=["POST"])
-@admin_required
-def notifications_m365_connect():
-    """Inicia sesión la cuenta que enviará el correo (con la aplicación configurada, si la hay)."""
-    client_id, authority = m365.device_client(settings()["notifications"]["email"])
-    return _start("connect", scopes=graph_mail.USER_SCOPES, client_id=client_id, authority=authority)
-
-
-@bp.route("/notifications/m365/cancel", methods=["POST"])
-@admin_required
-def notifications_m365_cancel():
-    key, flow = _flow()
-    device_flow.drop(key)
-    if flow:
-        audit_event("entra_flow_cancelled", None, f"notifications-{flow['kind']}")
-    return device_flow.cancelled(url_for("settings.section", name=BACK[0]) + "#" + BACK[1])
-
-
-@bp.route("/notifications/m365/disconnect", methods=["POST"])
-@admin_required
-def notifications_m365_disconnect():
-    found = m365.account(get_db())
-    m365.disconnect(get_db(), g.user["username"])
-    audit_event("mail_account_disconnected", (found or {}).get("account"))
-    return action_done("notifications", "notify-email", _(
-        "The account was disconnected: StorageWeb no longer keeps its token. Email by Microsoft 365 with the account "
-        "stops until someone signs in again."))
-
-
-@bp.route("/notifications/m365/unlink", methods=["POST"])
-@admin_required
-def notifications_m365_unlink():
-    """Deja de usar una aplicación de Entra ID del correo; sigue en Entra ID (se borra allí, si ya no se quiere).
-
-    * ``which=app`` (modo aplicación): borra tenant, cliente y secreto; si el correo estaba encendido con ese modo, se
-      apaga (no podría enviar).
-    * si no (modo cuenta): la aplicación propia de iniciar sesión (``graph_user_client_id``); vuelve el cliente
-      público de Microsoft y la cuenta conectada se desconecta (su token es de esa aplicación)."""
-    if request.form.get("which") == "app":
-        return _unlink_app()
-    client = settings()["notifications"]["email"]["graph_user_client_id"]
-    if runtime().lock_of("notifications.email.graph_user_client_id"):
-        return action_done("notifications", "notify-email",
-                           runtime().lock_message("notifications.email.graph_user_client_id"), False)
-    found = m365.account(get_db())
-    if found:
-        m365.disconnect(get_db(), g.user["username"])
-        audit_event("mail_account_disconnected", found.get("account"))
-    _draft, error = save_partial(lambda: {"notifications": {"email": {"graph_user_client_id": "",
-                                                                      "graph_user_tenant": "",
-                                                                      "graph_user_app_name": ""}}}, strict=True)
-    if error:
-        return action_done("notifications", "notify-email", str(error), False)
-    m365.forget_tokens()
-    audit_event("mail_app_unlinked", client or None)
-    return action_done("notifications", "notify-email", _(
-        "It signs in with the public client of Microsoft again. The application is still in Entra ID: delete it there "
-        "if you no longer need it."))
-
-
-APP_FIELDS = ("graph_tenant", "graph_client_id", "graph_client_secret", "graph_secret_expires")
-
-
-def _unlink_app():
-    mail = settings()["notifications"]["email"]
-    client = mail["graph_client_id"]
-    for key in APP_FIELDS:
-        if runtime().lock_of(f"notifications.email.{key}"):
-            return action_done("notifications", "notify-email",
-                               runtime().lock_message(f"notifications.email.{key}"), False)
-    turn_off = mail["enabled"] and mail["method"] == "graph" and mail["graph_auth"] != "user"
-    fields = {"graph_tenant": "", "graph_client_id": "", "graph_secret_expires": "",
-              **({"enabled": False} if turn_off else {})}
-    _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
-    if error:
-        return action_done("notifications", "notify-email", str(error), False)
-    # Un secreto en blanco es «conservar»: se quita como su «Eliminar» (vuelve al de serie, vacío)
-    runtime().reset_path(get_db(), "notifications.email.graph_client_secret", g.user["username"])
-    invalidate_settings()
-    m365.forget_tokens()
-    session.pop("m365_check", None)
-    audit_event("mail_app_unlinked", client or None, "app")
-    return action_done("notifications", "notify-email", _(
-        "The application was unlinked: StorageWeb no longer uses it to send email.") + (
-        " " + _("Email was on with it: it is off now.") if turn_off else "") + " " + _(
-        "It is still in Entra ID: delete it there if you no longer need it."))
-
-
-@bp.route("/notifications/m365/poll", methods=["POST"])
-@admin_required
-def notifications_m365_poll():
-    """Si ya se inició sesión, termina: registra la aplicación o guarda la cuenta. JSON para el JavaScript de la
-    página; sin él (el botón «Ya he iniciado sesión»), vuelve a la página."""
-    as_json = wants_json()
-    back = url_for("settings.section", name=BACK[0]) + "#" + BACK[1]
-
-    def answer(status: str, message: str = "", interval: int | None = None, steps: list[dict] | None = None):
-        # La comprobación de después, también en el modal; no tras registrar la aplicación de solo iniciar sesión:
-        # aún no hay cuenta conectada (es el paso siguiente), y la prueba solo diría eso
-        only_sign_in = flow and flow.get("kind") == "register" and (flow.get("options") or {}).get("delegated_only")
-        checks = _run_check() if steps and not only_sign_in else None
-        # Renovar, reparar o conectar la cuenta: al cerrar, solo el estado y la prueba (registrar cambia los campos)
-        swap = None if flow and flow.get("kind") == "register" else SWAP_STATE
-        return device_flow.answer(as_json, status, message, back, interval, steps, checks, swap,
-                                  url_for("settings.notifications_m365_check"))
-
-    key, flow = _flow()
-    if not flow:
-        return answer("expired", device_flow.missing_message())
-    got = device_flow.poll(key, flow)
-    if (waiting := device_flow.unfinished(got, flow, as_json, answer, f"notifications-{flow['kind']}:")) is not None:
-        return waiting
-    body = got["body"]
-    if flow["kind"] == "register":
-        status, message, steps = _finish_register(body["access_token"], flow["options"])
-        return answer(status, message, steps=steps)
-    if flow["kind"] in ("rotate", "repair"):
-        status, message, steps = _finish_app(flow["kind"], body["access_token"], flow["options"])
-        return answer(status, message, steps=steps)
-    status, message, steps = _finish_connect(body, flow)
-    return answer(status, message, steps=steps)
-
-
-def _months() -> int:
-    return int(settings()["notifications"]["email"].get("graph_secret_months") or 24)
-
-
-_SAVE_SECRET = device_flow.saver({"client_secret": "notifications.email.graph_client_secret",
-                                   "secret_expires": "notifications.email.graph_secret_expires"})
-
-
-def _save_secret(secret: dict):
-    error = device_flow.save_secret("notifications", _SAVE_SECRET, secret)
-    if error is None:
-        m365.forget_tokens()
-    return error
-
-
-def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[dict] | None]:
-    """Renovar o reparar: lo hecho, para el modal (``(estado, aviso, pasos)``); la comprobación la añade ``answer``."""
-    client = options["app"]
-    mail = settings()["notifications"]["email"]
-    try:
-        if kind == "rotate":
-            result = entra_register.rotate_secret(token, client, secret_months=_months())
-            result.update(fixed=[_("New client secret created")], warnings=[],
-                          steps=[{"key": "secret", "ok": True, "message": _("New client secret created")}])
-        else:
-            result = entra_register.repair_mail_app(token, client, new_secret=bool(options.get("new_secret")),
-                                                    delegated_only=mail["graph_auth"] == "user",
-                                                    current_secret=mail.get("graph_client_secret", ""),
-                                                    secret_months=_months())
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", client, f"notifications-{kind}:{exc}"[:200])
-        return "error", (_("The secret could not be renewed: %(error)s", error=exc) if kind == "rotate"
-                         else _("The application could not be repaired: %(error)s", error=exc)), None
-    steps = list(result.get("steps") or [])
-    if result.get("client_secret"):
-        error = _save_secret(result)
-        if error:
-            return "error", str(error), None
-        steps.append(device_flow.saved_step())
-    elif result.get("secret_expires"):
-        steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires"])
-    device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
-    m365.forget_tokens()
-    audit_event("entra_secret_rotated" if kind == "rotate" else "entra_app_repaired", client,
-                ("notifications " + "; ".join(result["fixed"]))[:200])
-    if kind == "rotate":
-        text = _("New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete "
-                 "it in Entra ID when you no longer need it.", date=format_datetime(result["secret_expires"]))
-    elif result["fixed"]:
-        text = _("Application repaired: %(list)s.", list="; ".join(result["fixed"]))
-    else:
-        text = _("The application was already right: nothing to repair.")
-    if result["warnings"]:
-        text += " " + " ".join(result["warnings"])
-    return "complete", text, steps
-
-
-def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | None]:
-    name, delegated = options.get("name") or default_app_name(), bool(options.get("delegated_only"))
-    try:
-        result = entra_register.register_mail_app(token, name=name, delegated_only=delegated,
-                                                  secret_months=options.get("secret_months") or _months())
-    except entra_register.RegisterError as exc:
-        audit_event("entra_app_register_failed", None, f"notifications:{exc}"[:200])
-        return "error", _("The application could not be registered: %(error)s", error=exc), None
-    # Cada modo, la suya: la de solo iniciar sesión (modo cuenta) no pisa la del modo aplicación, ni al revés
-    fields = ({"method": "graph", "graph_auth": "user", "graph_user_tenant": result["tenant_id"],
-               "graph_user_client_id": result["client_id"], "graph_user_app_name": name[:120]} if delegated else
-              {"method": "graph", "graph_auth": "app", "graph_tenant": result["tenant_id"],
-               "graph_client_id": result["client_id"]})
-    if not delegated:
-        fields.update(graph_client_secret=result["client_secret"], graph_secret_expires=result["secret_expires"])
-    if options.get("keep_months"):           # la duración elegida en el primer paso, para los secretos de después
-        fields["graph_secret_months"] = options["secret_months"]
-    _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
-    if error:
-        return "error", str(error), None
-    device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens
-    m365.forget_tokens()
-    audit_event("entra_app_registered", result["client_id"], "notifications delegated" if delegated else "notifications")
-    if delegated:
-        text = _("Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "
-                 "(«Sign in with the account»), turn the channel on and send a test.", name=name)
-    else:
-        text = _("Application «%(name)s» registered in Entra ID and saved. Write the mailbox it sends as in «Sender "
-                 "address», turn the channel on and send a test (a new secret can take a minute to work).", name=name)
-    if result["warnings"]:
-        text += " " + " ".join(result["warnings"])
-    return "complete", text, [*(result.get("steps") or []), device_flow.saved_step()]
-
-
-def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None]:
-    try:
-        found = m365.connect(get_db(), runtime().secrets_key, body, flow["client_id"], flow["authority"],
-                             g.user["username"])
-    except notify.NotifyError as exc:
-        return "error", str(exc), None
-    _draft, error = save_partial(lambda: {"notifications": {"email": {"method": "graph", "graph_auth": "user"}}},
-                                 strict=True)
-    if error:
-        return "error", str(error), None
-    audit_event("mail_account_connected", found["account"] or None, flow["client_id"])
-    return "complete", _("Signed in as %(account)s: the notifications are sent as this account. Turn the channel on "
-                         "and send a test.", account=found["account"] or "?"), [
-        {"key": "account", "ok": True, "message": _("Signed in as %(account)s", account=found["account"] or "?")},
-        {"key": "token", "ok": True, "message": _("Its token, saved encrypted")}, device_flow.saved_step()]

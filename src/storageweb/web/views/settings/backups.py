@@ -7,7 +7,7 @@ from pathlib import Path
 
 from flask import abort, flash, g, redirect, render_template, request, send_file, url_for
 
-from .... import providers, siem
+from .... import providers
 from ....core import backends, backups, ipban, monitoring, quota
 from ....core.backups import archive
 from ....core.backups import offsite
@@ -21,7 +21,7 @@ from ...forms import uploaded
 from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
 from ... import search
 from . import bp
-from .common import action_done, to_section
+from .common import to_section
 
 
 @bp.route("/maintenance/backups", methods=["POST"])
@@ -44,20 +44,6 @@ def _offsite_result(error: str | None) -> None:
         flash(_("It could not be sent outside the server: %(error)s", error=error), "error")
     elif offsite.enabled(settings()):
         flash(_("Also sent to %(where)s.", where=offsite.where(settings())), "info")
-
-
-@bp.route("/maintenance/audit-forward/test", methods=["POST"])
-@admin_required
-def audit_forward_test():
-    """Envía un evento de prueba al syslog o al fichero de ``audit.*`` (los ajustes guardados), sin la cola."""
-    options = settings()["audit"]
-    if not (options["syslog"] or options["file"]):
-        return action_done("audit", "siem-title", _("Set a syslog address or a file first."), False)
-    error = siem.FORWARDER.test(options)
-    audit_event("audit_forward_test", options["syslog"] or options["file"], error or "ok")
-    if error:
-        return action_done("audit", "siem-title", _("The test event could not be sent: %(error)s", error=error), False)
-    return action_done("audit", "siem-title", _("Test event sent. Look for «audit_forward_test» in the SIEM or in the file."))
 
 
 @bp.route("/maintenance/backups/<name>/offsite", methods=["POST"])

@@ -12,11 +12,13 @@ from ....core import audit, maintenance, people
 from ....core.audit import page as audit_page
 from ....i18n import _, _l
 from ... import live, search
-from ...context import get_db
+from ...context import get_db, settings
 from ...forms import choice, page_of, per_page, remembered
-from ...guards import admin_required
+from ...guards import admin_required, audit_event
 from ..admin.audit import detail_names, export_options, log_filters
 from . import bp
+from .common import action_done
+
 
 # Los formatos del SIEM: el ejemplo de cada uno (la pestaña SIEM lo enseña según el elegido)
 SAMPLE = {"ts": "2026-12-06T21:21:04+00:00", "level": "critical", "user": None, "user_uid": None,
@@ -170,3 +172,17 @@ def audit_would_remove():
 
 search.action("audit", _l("Clean the audit log now"), "settings.section", {"name": "audit"}, "audit-settings",
               words="auditoría limpiar retención borrar purge", order=91)
+
+
+@bp.route("/maintenance/audit-forward/test", methods=["POST"])
+@admin_required
+def audit_forward_test():
+    """Envía un evento de prueba al syslog o al fichero de ``audit.*`` (los ajustes guardados), sin la cola."""
+    options = settings()["audit"]
+    if not (options["syslog"] or options["file"]):
+        return action_done("audit", "siem-title", _("Set a syslog address or a file first."), False)
+    error = siem.FORWARDER.test(options)
+    audit_event("audit_forward_test", options["syslog"] or options["file"], error or "ok")
+    if error:
+        return action_done("audit", "siem-title", _("The test event could not be sent: %(error)s", error=error), False)
+    return action_done("audit", "siem-title", _("Test event sent. Look for «audit_forward_test» in the SIEM or in the file."))

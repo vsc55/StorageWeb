@@ -27,7 +27,7 @@ from flask import Blueprint
 
 bp = Blueprint("settings", __name__, url_prefix="/admin/settings")
 
-from . import apps, audit, backups, signin, branding, browse, entraid, entraid_saml, field_info, forms, integrity, ips, maintenance, notifications, ldap, oidc, passwords, saml, search, security_status, sessions, system, vulnerabilities  # noqa: E402,F401,E501  (registran sus rutas)
+from . import apps, audit, backups, signin, branding, browse, entraid, entraid_saml, field_info, forms, integrity, ips, maintenance, notifications, notifications_m365, notifications_telegram, ldap, oidc, passwords, saml, search, security_status, sessions, system, vulnerabilities  # noqa: E402,F401,E501  (registran sus rutas)
 from .common import save_partial  # noqa: E402,F401
 
 

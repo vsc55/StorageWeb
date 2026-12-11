@@ -21,11 +21,10 @@ from ...core import audit
 from ...core import sessions
 from ...core import people
 from ...i18n import _
-from ...i18n import normalize as normalize_locale
 from ...providers import SSOError
 from ...settings import runtime_view
 from ..context import external_url, get_db, login_limiter, settings, throttle_action, throttle_message
-from ..guards import audit_event, client_ip, end_session, safe_next, start_session, to_login
+from ..guards import client_ip, end_session, safe_next, start_session, to_login
 from . import mfa as mfa_views
 from .settings.common import save_partial
 
@@ -91,18 +90,6 @@ def login():
     return render_template("login.html", form_enabled=form_enabled, sso_buttons=buttons, next_url=next_url,
                            local_open=tried, username=(request.form.get("username") or "").strip() if tried else "",
                            passwordless=form_enabled and mfa.passwordless_on(cfg))
-
-
-@bp.route("/locale", methods=["POST"])
-def change_locale():
-    """Cambia el idioma: se guarda en la sesión y, si hay usuario, en su cuenta."""
-    locale = normalize_locale(request.form.get("locale"))
-    if locale:
-        session["locale"] = locale
-        if g.get("user") is not None:
-            people.update(get_db(), g.user["id"], locale=locale)
-        audit_event("preference_changed", None, f"locale={locale}")
-    return redirect(safe_next(request.form.get("next")))
 
 
 @bp.route("/logout", methods=["POST"])
@@ -203,7 +190,6 @@ def _recall_test(args) -> dict:
     with _TESTS_LOCK:
         found = _TESTS.pop(key, None) if key else None
     return found[1] if found and found[0] >= time.time() else {}
-
 
 
 def _browser_mark(relay: str) -> str:
@@ -314,3 +300,7 @@ def sso_frontchannel_logout(method: str):
     response = current_app.response_class("", mimetype="text/plain")
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+# Cambiar el idioma (auth.change_locale): no es entrar ni salir, en su propio módulo
+from . import locale as locale_routes  # noqa: E402,F401

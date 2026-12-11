@@ -1,0 +1,113 @@
+"""La pestaña Duplicados de Buscar (core/finder/duplicates.py): ``GET /search/duplicates`` (filtros, cifras, una fila
+por archivo repetido), ``/search/duplicates/export`` (CSV o JSON) y ``/search/duplicates/resolve`` (la ventana
+«Quedarme con una» de un grupo, ``?key=``; la tarea, ``POST /jobs`` dedupe). Lo que comparte con la consulta
+``duplicados:`` de la página Buscar está en ``search.py``.
+"""
+from __future__ import annotations
+
+from flask import abort, g, redirect, render_template, request, url_for
+
+from ....core import storage
+from ....core.finder import duplicates as finder_dups
+from ....core.finder import query as finder_query
+from ....i18n import _, _l, format_size
+from ... import downloads
+from ...context import get_db, settings
+from ...forms import page_of, per_page, query_arg
+from ...guards import login_required
+from ..files import _audit, bp
+from .search import _blocked_oldest, _facts_of, _group_view, _here, _summary_view, _tabs
+
+
+MIN_SIZES = (("", 0), ("100KB", 100 * 1024), ("1MB", 1024 ** 2), ("10MB", 10 * 1024 ** 2), ("100MB", 100 * 1024 ** 2))
+
+
+def _dup_filters(cfg: dict, roots: list[dict]) -> dict:
+    sizes = dict(MIN_SIZES)
+    size = request.args.get("min", "")
+    sort = request.args.get("sort", "extra")
+    sort = sort if sort in finder_dups.SORTS else "extra"
+    order = request.args.get("order", "")
+    order = order if order in ("asc", "desc") else ("desc" if sort in finder_dups.SORT_DESC else "asc")
+    return {"name": query_arg("q"), "root": request.args.get("root", ""), "kind": request.args.get("kind", ""),
+            "min": size if size in sizes else "", "min_bytes": sizes.get(size, 0),
+            "same": request.args.get("same") == "1", "sort": sort, "order": order}
+
+
+def _dup_found(cfg: dict, roots: list[dict], f: dict) -> list[finder_dups.Group]:
+    return finder_dups.groups(get_db(), cfg, roots, name=f["name"], root=f["root"],
+                              kind=f["kind"] if f["kind"] in finder_query.KINDS else "",
+                              min_size=f["min_bytes"], same_folder=f["same"], sort=f["sort"],
+                              descending=f["order"] == "desc")
+
+
+@bp.get("/search/duplicates")
+@login_required
+def search_duplicates():
+    """Buscar → Duplicados (H2): las cifras, los filtros y una fila por archivo repetido (sus copias, al desplegarla),
+    con «Dejar la más antigua» para los elegidos."""
+    cfg = settings()
+    if not finder_dups.available(cfg):
+        return redirect(url_for("files.search"))
+    roots = storage.available_roots(g.user, cfg)
+    finder_dups.freshen(get_db(), cfg, roots)
+    f = _dup_filters(cfg, roots)
+    found = _dup_found(cfg, roots, f)
+    size, sizes = per_page("search_duplicates")
+    page, pages = page_of(len(found), size)
+    shown = found[(page - 1) * size:page * size]
+    facts, blocked = _facts_of(shown), _blocked_oldest(shown)
+    keep = {k: v for k, v in (("q", f["name"]), ("root", f["root"]), ("kind", f["kind"]), ("min", f["min"]),
+                              ("same", "1" if f["same"] else ""), ("sort", f["sort"] if f["sort"] != "extra" else ""),
+                              ("order", f["order"] if (f["sort"], f["order"]) != ("extra", "desc") else ""))}
+    keep = {k: v for k, v in keep.items() if v}
+    export_options = downloads.export_options("files.search_duplicates_export",
+                                              _l("For programs: every copy with all its data"), **keep)
+    return render_template("search_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
+                           export_options=export_options,
+                           groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
+                           summary=_summary_view(found),
+                           coverage=finder_dups.coverage(get_db(), cfg, roots),
+                           page=page, pages=pages, total=len(found), size=size, sizes=sizes,
+                           roots=[{"name": r["name"], "label": r.get("label") or r["name"]}
+                                  for r in finder_dups.places_of(cfg, roots).values()],
+                           kinds=[(k, str(v)) for k, v in finder_query.KIND_LABELS.items() if k not in ("folder", "file")],
+                           min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
+
+
+DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified", "oldest", "hash_kind",
+                     "hash")
+
+
+@bp.get("/search/duplicates/export")
+@login_required
+def search_duplicates_export():
+    """Lo de la pestaña Duplicados, con sus filtros, en CSV o JSON (``?format=``): una fila por copia."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in downloads.EXPORT_FORMATS:
+        abort(404)
+    cfg = settings()
+    roots = storage.available_roots(g.user, cfg)
+    found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
+    rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
+             "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
+    _audit("download", {"name": "*"}, "", f"duplicates.{fmt}")
+    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
+
+
+@bp.get("/search/duplicates/resolve")
+@login_required
+def search_duplicates_resolve():
+    """La ventana «Quedarme con una» de un grupo (H4): cuál se queda, qué se sabe de cada copia (enlaces, descargas,
+    favoritos) y qué pasa con las otras. La tarea la empieza su formulario con ``POST /jobs`` (``dedupe``)."""
+    cfg = settings()
+    roots = storage.available_roots(g.user, cfg)
+    group = finder_dups.find(get_db(), cfg, roots, request.args.get("key", ""))
+    if group is None:
+        abort(404)
+    from ....core import favorites  # noqa: PLC0415
+    view = _group_view(group, _facts_of([group]))
+    for c in view["copies"]:
+        c["favorites"] = favorites.count_at(get_db(), g.user, c["root"], c["rel"])
+    return render_template("_dedupe_modal.html", group=view,
+                           shortcut_ok=bool(cfg.get("network", {}).get("public_url")))

@@ -1,0 +1,87 @@
+"""El editor de textos (``/edit/<root>/<path>``, ``files.edit``): permiso ``edit``, solo los textos enteros en UTF-8
+que abre el visor; guarda con concurrencia optimista (la versión en un campo oculto: si cambió, 409 y el texto se
+conserva), por ``backend.store`` y con la cuota comprobada (static/js/editor.js).
+
+Es una ruta del blueprint ``files``: ``files.py`` importa este módulo al final; lo que comparte con el visor
+(leer el texto, el nombre del lenguaje, la vuelta) viene de ``viewer.py``.
+"""
+from __future__ import annotations
+
+from flask import current_app, flash, redirect, render_template, request, url_for
+
+from ...core import backends, preview, quota, storage
+from ...i18n import _
+from ..context import settings
+from ..downloads import etag
+from ..guards import login_required
+from .files import _audit, _file, bp
+from .viewer import _editable, _lang_label, _read_text, _reason
+
+
+@bp.route("/edit/<root>/<path:sub>", methods=["GET", "POST"])
+@login_required
+def edit(root, sub):
+    """Editar un archivo de texto en el navegador (permiso ``edit``; nunca en una carpeta de solo lectura ni con
+    un token de lectura). Se guarda solo si nadie lo cambió desde que se abrió (su ETag, como WebDAV); si cambió,
+    se avisa y se conserva lo escrito. Se guarda en UTF-8 con los finales de línea, el salto final y el BOM del
+    original."""
+    r, rel, entry = _file(root, sub, "edit")
+    options = settings()["preview"]
+    name = backends.name_of(rel)
+    view_url = url_for("files.view", root=root, sub=rel)
+    if preview.kind_of(name, options) not in preview.TEXT_KINDS:     # no se abre, o no es texto (una imagen…)
+        return redirect(view_url)
+    limit = options["max_mb"] * 1024 * 1024
+    content = _read_text(r, rel, entry, limit)
+    if not _editable(content):
+        flash(_("This file cannot be edited here: it is too large, it is not text or it is not in UTF-8."), "error")
+        return redirect(view_url)
+    version = etag(entry)
+    text, conflict, status = content.text, False, 200
+    if request.method == "POST":
+        text = request.form.get("text", "")
+        if request.form.get("version") != version:
+            conflict, status = True, 409   # otro lo cambió (la web, la unidad de red, VS Code) desde que se abrió
+        else:
+            # Los finales de línea, los del original salvo que se cambien en la barra de estado (LF / CRLF)
+            crlf = {"crlf": True, "lf": False}.get(request.form.get("eol", ""), content.crlf)
+            data = preview.encode_text(text, crlf=crlf, final_newline=content.final_newline, bom=content.bom)
+            error = _save_text(r, rel, data, entry.size, limit)
+            if error is None:
+                _audit("edit", r, rel, str(len(data)))
+                flash(_("Changes saved."), "info")
+                return redirect(view_url)
+            flash(error, "error")
+            status = 400
+    parent = backends.parent_rel(rel)
+    lang = (preview.language_of(name) if options["highlight"] and entry.size <= preview.EDITOR_HIGHLIGHT_MAX_BYTES
+            else "")
+    return render_template(
+        "edit.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), text=text,
+        version=version, conflict=conflict, view_url=view_url, crlf=content.crlf, lang=lang,
+        lang_label=_lang_label(name),
+        needs_extra=lang in preview.EXTRA_LANGUAGES, is_markdown=preview.kind_of(name, options) == "markdown",
+        comment=preview.COMMENTS.get(preview.language_of(name), ("", ""))), status
+
+
+def _save_text(root: dict, rel: str, data: bytes, old_size: int, limit: int) -> str | None:
+    """Escribe el archivo editado (por un temporal, como las subidas). El motivo si no se pudo; si no, ``None``."""
+    if len(data) > limit:
+        return _("It is too large to save from here (more than %(num)s MB).", num=limit // (1024 * 1024))
+    try:
+        quota.check(root, settings(), len(data), freed=old_size)   # se sustituye: libera lo que ocupaba
+    except quota.QuotaExceeded as exc:
+        _audit("quota_exceeded", root, rel, f"edit:{len(data)}")
+        return exc.message
+    backend = root["backend"]
+    tmp = backend.staging_file(backends.parent_rel(rel))
+    try:
+        tmp.write_bytes(data)
+        backend.store(tmp, rel)
+    except (OSError, backends.BackendError) as exc:
+        current_app.logger.exception("Error saving %s:/%s", root["name"], rel)
+        return _reason(exc) or _("write error")
+    finally:
+        tmp.unlink(missing_ok=True)
+    quota.record(root, len(data) - old_size)
+    return None

@@ -1,6 +1,6 @@
 """La página Buscar (``/search``) y lo que usa su JavaScript: empezar una búsqueda en segundo plano, preguntar qué
-lleva, pararla y el panel de un resultado. Mismo blueprint que el explorador (``files``); este módulo lo importa
-``files`` al final, como el visor.
+lleva, pararla y el panel de un resultado. Mismo blueprint que el explorador (``files``). Sus pestañas Historial y
+Duplicados y el panel de detalles del explorador, en sus propios módulos (``__init__.py``).
 
 Rutas (todas de la persona con sesión; con un token o pidiendo JSON, ``/search`` contesta en JSON en el momento):
 
@@ -9,14 +9,6 @@ Rutas (todas de la persona con sesión; con un token o pidiendo JSON, ``/search`
     GET  /search/runs/<id>?after=N     lo nuevo desde el resultado N, y cómo va
     POST /search/runs/<id>/cancel      pararla
     GET  /search/peek                  el panel de un resultado (sus líneas con lo que coincide)
-    GET  /search/duplicates            la pestaña Duplicados (filtros, cifras, una fila por archivo repetido)
-    GET  /search/duplicates.csv        lo mismo, en CSV
-    GET  /search/duplicates/resolve    la ventana «Quedarme con una» de un grupo (?key=; la tarea: POST /jobs dedupe)
-    GET  /search/history               la pestaña Historial (?q= filtra)
-    POST /search/history/pin           fijar o soltar una búsqueda del historial
-    GET  /search/about                 lo que el panel de detalles del explorador cuenta de un archivo: sus copias, su
-                                       historia y su huella (calculada al momento si no la tiene y es pequeña)
-    POST /search/about                 lo mismo, calculando su huella aunque tarde («Calcular la huella»)
 
 La consulta va siempre como texto en ``q`` (:mod:`storageweb.core.finder.query`): las fichas de filtro, los filtros
 del panel y las condiciones de la búsqueda avanzada escriben ``q`` y vuelven aquí (sin JavaScript, igual)."""
@@ -26,21 +18,20 @@ import threading
 
 from flask import abort, current_app, g, jsonify, redirect, render_template, request, url_for
 
-from ...clock import zone_of
-from ...core import backends, finder, integrity, preview, storage, trash
-from ...core.preview import thumbnails
-from ...core import recent as recent_core
-from ...core.finder import content as finder_content
-from ...core.finder import duplicates as finder_dups
-from ...core.finder import query as finder_query
-from ...i18n import _, _l, format_datetime, format_number, format_size, get_locale
-from ...text import fold
-from ..context import boot_config, get_db, settings
-from .. import downloads
-from ..forms import page_of, per_page, query_arg
-from ..guards import login_required, root_perms, wants_json
-from .files import _audit, _entry_json, _perms, _rel, _root, _viewable, bp
-from .viewer import view_url
+from ....clock import zone_of
+from ....core import backends, finder, integrity, preview, storage, trash
+from ....core.preview import thumbnails
+from ....core import recent as recent_core
+from ....core.finder import content as finder_content
+from ....core.finder import duplicates as finder_dups
+from ....core.finder import query as finder_query
+from ....i18n import _, format_datetime, format_number, format_size, get_locale
+from ....text import fold
+from ...context import boot_config, get_db, settings
+from ...forms import query_arg
+from ...guards import login_required, root_perms, wants_json
+from ..files import _audit, _entry_json, _perms, _rel, _root, _viewable, bp
+from ..viewer import view_url
 
 
 # --------------------------------------------------------------------------- la consulta
@@ -309,7 +300,7 @@ def search_cancel(run_id: str):
     return jsonify(ok=True)
 
 
-# --------------------------------------------------------------------------- el historial
+# --------------------------------------------------------------------------- el historial (sus rutas: history.py)
 
 def history_view(items: list[dict]) -> list[dict]:
     """El historial listo para pintar (``_search_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
@@ -326,48 +317,6 @@ def history_view(items: list[dict]) -> list[dict]:
                     "when": (format_datetime(h["at"], "HH:mm") if day == today
                              else recent_core.day_label(day, today) if day else "")})
     return out
-
-
-def _yes(value) -> bool:
-    return value is True or str(value or "").lower() in ("1", "true", "on")
-
-
-def _history_args() -> tuple[str, str, bool]:
-    data = request.get_json(silent=True) or request.form
-    return str(data.get("q") or ""), str(data.get("match") or "all"), _yes(data.get("inside"))
-
-
-def _history_done(ok: bool, message: str = ""):
-    """La respuesta de quitar, fijar o borrar: JSON para el JavaScript (``message``: su aviso); sin él, de vuelta al
-    Historial."""
-    if wants_json():
-        return jsonify(ok=ok, **({"message": message} if message and ok else {}))
-    return redirect(url_for("files.search_history"))
-
-
-@bp.post("/search/history/forget")
-@login_required
-def search_history_forget():
-    """Quitar una búsqueda del historial (la X), también si está fijada."""
-    return _history_done(finder.history.forget(get_db(), g.user, *_history_args()))
-
-
-@bp.post("/search/history/pin")
-@login_required
-def search_history_pin():
-    """Fijar una búsqueda del historial (``on=1``) o soltarla: las fijadas van arriba y no se borran con el resto."""
-    data = request.get_json(silent=True) or request.form
-    on = _yes(data.get("on"))
-    return _history_done(finder.history.pin(get_db(), g.user, *_history_args(), on=on),
-                         _("Pinned: it stays on top.") if on else _("Unpinned."))
-
-
-@bp.post("/search/history/clear")
-@login_required
-def search_history_clear():
-    """Borrar el historial de búsquedas, menos las fijadas."""
-    finder.history.clear(get_db(), g.user)
-    return _history_done(True, _("History cleared. The pinned searches stay."))
 
 
 # --------------------------------------------------------------------------- el panel de un resultado
@@ -440,10 +389,9 @@ def search_peek():
                            hits=sum(1 for ln in lines if ln.get("hit")))
 
 
-# --------------------------------------------------------------------------- duplicados
+# --------------------------------------------------------------------------- duplicados (la pestaña: duplicates.py)
 
 DUP_QUERY_GROUPS = 20               # grupos que enseña la consulta «duplicados:» (el resto, en la pestaña Duplicados)
-MIN_SIZES = (("", 0), ("100KB", 100 * 1024), ("1MB", 1024 ** 2), ("10MB", 10 * 1024 ** 2), ("100MB", 100 * 1024 ** 2))
 
 
 def _tabs(active: str) -> list[dict]:
@@ -500,7 +448,7 @@ def _here() -> str:
 
 def _facts_of(groups: list[finder_dups.Group]) -> dict:
     """Quién subió cada copia, sus enlaces y descargas (``browse_core.facts``, por carpeta: cuatro consultas cada una)."""
-    from ...core import browse as browse_core  # noqa: PLC0415
+    from ....core import browse as browse_core  # noqa: PLC0415
     by_root: dict[str, tuple[dict, list[str]]] = {}
     for group in groups:
         for c in group.copies:
@@ -550,150 +498,3 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
                                                for k in ("file", "folder")}})
 
 
-def _dup_filters(cfg: dict, roots: list[dict]) -> dict:
-    sizes = dict(MIN_SIZES)
-    size = request.args.get("min", "")
-    sort = request.args.get("sort", "extra")
-    sort = sort if sort in finder_dups.SORTS else "extra"
-    order = request.args.get("order", "")
-    order = order if order in ("asc", "desc") else ("desc" if sort in finder_dups.SORT_DESC else "asc")
-    return {"name": query_arg("q"), "root": request.args.get("root", ""), "kind": request.args.get("kind", ""),
-            "min": size if size in sizes else "", "min_bytes": sizes.get(size, 0),
-            "same": request.args.get("same") == "1", "sort": sort, "order": order}
-
-
-def _dup_found(cfg: dict, roots: list[dict], f: dict) -> list[finder_dups.Group]:
-    return finder_dups.groups(get_db(), cfg, roots, name=f["name"], root=f["root"],
-                              kind=f["kind"] if f["kind"] in finder_query.KINDS else "",
-                              min_size=f["min_bytes"], same_folder=f["same"], sort=f["sort"],
-                              descending=f["order"] == "desc")
-
-
-@bp.get("/search/duplicates")
-@login_required
-def search_duplicates():
-    """Buscar → Duplicados (H2): las cifras, los filtros y una fila por archivo repetido (sus copias, al desplegarla),
-    con «Dejar la más antigua» para los elegidos."""
-    cfg = settings()
-    if not finder_dups.available(cfg):
-        return redirect(url_for("files.search"))
-    roots = storage.available_roots(g.user, cfg)
-    finder_dups.freshen(get_db(), cfg, roots)
-    f = _dup_filters(cfg, roots)
-    found = _dup_found(cfg, roots, f)
-    size, sizes = per_page("search_duplicates")
-    page, pages = page_of(len(found), size)
-    shown = found[(page - 1) * size:page * size]
-    facts, blocked = _facts_of(shown), _blocked_oldest(shown)
-    keep = {k: v for k, v in (("q", f["name"]), ("root", f["root"]), ("kind", f["kind"]), ("min", f["min"]),
-                              ("same", "1" if f["same"] else ""), ("sort", f["sort"] if f["sort"] != "extra" else ""),
-                              ("order", f["order"] if (f["sort"], f["order"]) != ("extra", "desc") else ""))}
-    keep = {k: v for k, v in keep.items() if v}
-    export_options = downloads.export_options("files.search_duplicates_export",
-                                              _l("For programs: every copy with all its data"), **keep)
-    return render_template("search_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
-                           export_options=export_options,
-                           groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
-                           summary=_summary_view(found),
-                           coverage=finder_dups.coverage(get_db(), cfg, roots),
-                           page=page, pages=pages, total=len(found), size=size, sizes=sizes,
-                           roots=[{"name": r["name"], "label": r.get("label") or r["name"]}
-                                  for r in finder_dups.places_of(cfg, roots).values()],
-                           kinds=[(k, str(v)) for k, v in finder_query.KIND_LABELS.items() if k not in ("folder", "file")],
-                           min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
-
-
-DUPLICATE_COLUMNS = ("file", "bytes", "copies", "extra_bytes", "folder", "path", "modified", "oldest", "hash_kind",
-                     "hash")
-
-
-@bp.get("/search/duplicates/export")
-@login_required
-def search_duplicates_export():
-    """Lo de la pestaña Duplicados, con sus filtros, en CSV o JSON (``?format=``): una fila por copia."""
-    fmt = request.args.get("format", "csv")
-    if fmt not in downloads.EXPORT_FORMATS:
-        abort(404)
-    cfg = settings()
-    roots = storage.available_roots(g.user, cfg)
-    found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
-    rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
-             "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
-    _audit("download", {"name": "*"}, "", f"duplicates.{fmt}")
-    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
-
-
-@bp.get("/search/duplicates/resolve")
-@login_required
-def search_duplicates_resolve():
-    """La ventana «Quedarme con una» de un grupo (H4): cuál se queda, qué se sabe de cada copia (enlaces, descargas,
-    favoritos) y qué pasa con las otras. La tarea la empieza su formulario con ``POST /jobs`` (``dedupe``)."""
-    cfg = settings()
-    roots = storage.available_roots(g.user, cfg)
-    group = finder_dups.find(get_db(), cfg, roots, request.args.get("key", ""))
-    if group is None:
-        abort(404)
-    from ...core import favorites  # noqa: PLC0415
-    view = _group_view(group, _facts_of([group]))
-    for c in view["copies"]:
-        c["favorites"] = favorites.count_at(get_db(), g.user, c["root"], c["rel"])
-    return render_template("_dedupe_modal.html", group=view,
-                           shortcut_ok=bool(cfg.get("network", {}).get("public_url")))
-
-
-@bp.get("/search/history")
-@login_required
-def search_history():
-    """Buscar → Historial: arriba las fijadas; debajo, las últimas por día (una línea de tiempo), con fijar, quitar y
-    borrar las no fijadas."""
-    items = history_view(finder.history.entries(g.user))
-    q = query_arg()
-    shown = [h for h in items if fold(q) in h["fold"]] if q else items
-    days: list[dict] = []
-    for h in shown:
-        if h["pinned"]:
-            continue
-        if not days or days[-1]["day"] != h["day"]:
-            days.append({"day": h["day"], "label": h["day_label"], "items": []})
-        days[-1]["items"].append(h)
-    loose = sum(1 for h in items if not h["pinned"])
-    return render_template("search_history.html", tabs=_tabs("history"), q=q, total=len(items), loose=loose,
-                           most=finder.history.MAX, pinned=[h for h in shown if h["pinned"]], days=days)
-
-
-@bp.route("/search/about", methods=["GET", "POST"])
-@login_required
-def search_about():
-    """Lo que el panel de detalles del explorador cuenta de un archivo (H3): sus copias idénticas, su historia
-    (movido, renombrado, copiado, subido, editado: con quién) y su huella, que se guarda en el índice. Si no la
-    tiene, se calcula ya cuando es pequeña y del disco del servidor; con ``POST`` («Calcular la huella»), aunque sea
-    grande o de una ubicación externa (descargarlo). Un trozo de HTML; vacío si no hay nada."""
-    cfg = settings()
-    r = _root(request.values.get("root", ""))
-    rel = backends.clean_rel(request.values.get("path", "") or "")
-    if not rel or storage.is_hidden(cfg, rel):
-        abort(404)
-    if _blocked_of([(r, rel)]) and not integrity.can_analyse(cfg, g.user):
-        return ""          # en cuarentena: nada (sus copias e historia, solo para quien puede analizarlo)
-    roots = storage.available_roots(g.user, cfg)
-    finder_dups.freshen(get_db(), cfg, roots)
-    can_read = "download" in _perms(r)
-    if can_read:
-        finder.index.fingerprint_now(get_db(), cfg, r, rel, force=request.method == "POST")
-    group = finder_dups.copies_of(get_db(), cfg, roots, r, rel)
-    others = []
-    if group is not None:
-        others = [{"where": c.where, "remote": bool(c.root.get("location")),
-                   "url": url_for("files.browse", root=c.root["name"], sub=c.folder, focus=c.name)}
-                  for c in group.copies if not (c.root["name"] == r["name"] and c.rel == rel)]
-    events = finder_dups.history(get_db(), r, rel)
-    fingerprint = finder_dups.fingerprint(get_db(), r, rel)
-    return render_template("_file_about.html", others=others, place=r.get("label") or r["name"],
-                           extra=format_size(group.extra) if group is not None else "",
-                           dups_url=url_for("files.search_duplicates", q=backends.name_of(rel)) if others else "",
-                           events=events, fingerprint=fingerprint,
-                           # Sin huella aún (grande o externa): el botón que la calcula (con el índice y si se puede leer)
-                           compute_url=url_for("files.search_about") if (fingerprint is None and can_read
-                                                                         and finder_dups.available(cfg)) else "",
-                           root_name=r["name"], rel=rel, remote=bool(r.get("location")),
-                           follows_id=bool(r["backend"].kind in ("local", "smb")))

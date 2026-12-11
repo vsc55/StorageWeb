@@ -1,9 +1,9 @@
-"""Resumen de la administración y buscador (Ctrl+K).
+"""Resumen de la administración (el buscador Ctrl+K está en ``search.py``; plegar el menú de las zonas, en
+``zone_nav.py``).
 
     GET  /admin/[?view=zones|pending|trends|space|security][&days=7|30]   el Resumen, en la vista elegida
     POST /admin/alerts/<key>/snooze          posponer un aviso (``days``: 1, 7 o 30) para quien lo pide
     POST /admin/alerts/<key>/wake            dejar de posponerlo
-    GET  /admin/search                       el buscador (JSON para el diálogo o una página sin JavaScript)
 
 Cinco vistas (``core.overview.VIEWS``), la elegida se recuerda en la sesión (``forms.remembered``): *Por zonas* (la
 de serie: el estado de cada zona), *Pendientes* (los avisos como tareas, con «Posponer»), *Tendencias* (la actividad
@@ -12,7 +12,7 @@ comprobación de *Estado de la seguridad* y quién intenta entrar). Cada vista c
 """
 from __future__ import annotations
 
-from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from .... import providers
 from ....clock import iso_ago, utcnow
@@ -29,7 +29,6 @@ from ....core import sessions as sessions_core
 from ....i18n import _, _l
 from ....settings import PERMISSIONS
 from ... import nav
-from ... import search as admin_search
 from ...background import scheduler_status
 from ...context import admin_alerts, admin_alerts_snoozed, boot_config, get_db, maintenance_state, settings
 from ...forms import remembered
@@ -198,24 +197,4 @@ def alert_wake(key: str):
         audit_event("alert_unsnoozed", key)
     return redirect(url_for("admin.index", view="pending"))
 
-
-@bp.route("/search")
-@admin_required
-def search():
-    """Buscador de la administración: JSON para el diálogo (Ctrl+K) o una página de resultados sin JavaScript."""
-    query = request.args.get("q", "").strip()
-    results = admin_search.find(query, get_db(), settings())
-    if request.args.get("format") == "json":
-        return jsonify(query=query, results=results)
-    return render_template("admin/search.html", query=query, results=results)
-
-
-@bp.post("/zone-nav")
-@admin_required
-def zone_nav():
-    """Plegar o desplegar el menú de la zona (``{"folded": true}``: icono y nombre corto; admin/zone-nav.js). Se guarda
-    en la cuenta (users.ui «zone_nav»), para todas las zonas y la próxima vez."""
-    folded = bool((request.get_json(silent=True) or {}).get("folded"))
-    people.set_ui(get_db(), g.user, "zone_nav", "short" if folded else None)
-    return jsonify(ok=True, folded=folded)
 

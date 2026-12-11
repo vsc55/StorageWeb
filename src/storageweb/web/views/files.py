@@ -27,7 +27,7 @@ from ..context import boot_config, get_db, people_for, person, settings, vscode_
 from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
-from ..forms import choice, flash_outcome, next_url, page_of
+from ..forms import choice, flash_outcome, page_of
 from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, require_perms, require_unblocked,
                       require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
 from ...clock import iso_from_ts
@@ -334,36 +334,7 @@ def download(root, sub):
     return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
 
 
-# --------------------------------------------------------------------------- favoritos y recientes
-
-@bp.route("/favorites", methods=["POST"])
-@login_required
-def favorite_toggle():
-    """Marca o quita la estrella de una carpeta o un archivo (formulario o JSON desde el panel de detalle).
-    ``action=remove`` (la X de la lista de favoritos) solo lo quita, aunque lo que señalaba ya no exista."""
-    if request.form.get("action") == "remove":
-        try:
-            rel = backends.clean_rel(request.form.get("path", ""))
-        except PathError:
-            abort(404)
-        favorites.remove(get_db(), g.user, request.form.get("root", ""), rel)
-        _audit("favorite_removed", {"name": request.form.get("root", "")}, rel, "list")
-        if wants_json():
-            return jsonify(favorite=False)
-        return redirect(next_url(url_for("files.index")))
-    r = _root(request.form.get("root", ""))
-    rel = _rel(request.form.get("path", ""))
-    entry = _stat(r, rel) if rel else None
-    if rel and entry is None:
-        abort(404)
-    if entry is not None and not entry.is_dir:
-        require_unblocked(r, rel)              # en cuarentena (Integridad): ni a favoritos (quitarlo, por la X, sí)
-    on = favorites.toggle(get_db(), g.user, r["name"], rel, True if not rel else entry.is_dir)
-    _audit("favorite_added" if on else "favorite_removed", r, rel)
-    if wants_json():
-        return jsonify(favorite=on)
-    return redirect(next_url(url_for("files.browse", root=r["name"], sub=rel if not entry or entry.is_dir
-                                 else backends.parent_rel(rel))))
+# --------------------------------------------------------------------------- subir, crear, renombrar, eliminar
 
 
 @bp.route("/upload/<root>/", defaults={"sub": ""}, methods=["POST"])
@@ -631,8 +602,14 @@ def zip_selection():
     return _zip_response(items)
 
 
-# El visor y el editor (files.view, files.edit…): mismas rutas de este blueprint, en su propio módulo
+# El visor, el editor y las miniaturas (files.view, files.edit, files.thumbnail…): rutas de este blueprint, cada
+# página en su propio módulo
 from . import viewer  # noqa: E402,F401
+from . import editor  # noqa: E402,F401
+# (con otro nombre: favorites y thumbnails, aquí, son los del núcleo)
+from . import thumbnails as thumbnail_routes  # noqa: E402,F401
+# Los favoritos (files.favorite_toggle)
+from . import favorites as favorite_routes  # noqa: E402,F401
 # La página Buscar (files.search, la búsqueda en segundo plano, el panel de un resultado)
 from . import finder  # noqa: E402,F401
 # Recientes (files.recent, quitar y vaciar la lista)

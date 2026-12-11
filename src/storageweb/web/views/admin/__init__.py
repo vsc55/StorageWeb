@@ -1,12 +1,14 @@
 """Administración (solo rol admin): un blueprint, un módulo por tema.
 
-* ``overview`` — Resumen (avisos, tarjetas por zona, tareas frecuentes) y buscador (Ctrl+K)
+* ``overview`` — Resumen (avisos, tarjetas por zona, tareas frecuentes)
+* ``search``   — el buscador (Ctrl+K)
+* ``zone_nav`` — plegar o desplegar el menú de las zonas
 * ``users``    — usuarios: lista y paneles, ficha, acciones en bloque
 * ``audit``    — auditoría y exportación CSV
 * ``browse``   — el selector de rutas de los campos (Examinar y autocompletado)
 
-Los ajustes están en ``views/settings/``, los grupos en ``views/groups.py`` y las carpetas
-compartidas en ``views/access.py``.
+Los ajustes están en ``views/settings/``, los grupos en ``views/groups.py`` (la matriz de acceso, en
+``views/matrix.py``) y las carpetas compartidas en ``views/access.py``.
 """
 from __future__ import annotations
 
@@ -25,4 +27,4 @@ def _labels():
             "PERMISSION_LABELS": PERMISSION_LABELS, "ROLES": ROLES}
 
 
-from . import audit, browse, overview, users  # noqa: E402,F401  (registran sus rutas)
+from . import audit, browse, overview, search, users, zone_nav  # noqa: E402,F401  (registran sus rutas)
