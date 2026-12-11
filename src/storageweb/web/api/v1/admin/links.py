@@ -5,7 +5,7 @@
     DELETE /api/v1/admin/links/{uid}                dejar de compartirlo (queda «revocado», con su historial)
     GET    /api/v1/admin/links/{uid}/activity       lo que ha pasado con él
 
-Los propios de cada persona, con su dirección, están en ``/api/v1/links`` (``mine.py``). Un administrador nunca ve
+Los propios de cada persona, con su dirección, están en ``/api/v1/links`` (``v1/links.py``). Un administrador nunca ve
 la dirección de un enlace ajeno: la tiene su dueño (como en la web). Mismas funciones (``core/links``) y auditoría.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from .....core import people
 from .....i18n import _
 from ....context import get_db
 from ....guards import audit_event, client_ip
-from ..mine import _activity, _link
+from ..links import _activity, _link
 from .common import admin_bp
 
 

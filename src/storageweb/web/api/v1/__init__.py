@@ -1,12 +1,26 @@
-"""API REST versionada (``/api/v1``). Dos blueprints y un módulo por tema, cada uno con la lista de sus rutas:
+"""API REST versionada (``/api/v1``). Dos blueprints y un módulo por recurso (el primer tramo de su dirección),
+cada uno con la lista de sus rutas:
 
     common.py     el blueprint ``api_v1``, quién entra y lo común (sin rutas)
-    files.py      /roots, /files…, /content…, /transfers, /zip…, /search, /uploads…   los archivos
-    mine.py       /trash…, /links…, /jobs…                                           lo de cada persona
-    admin/        /admin/…   la administración (blueprint ``api_v1_admin``, token de alcance administración)
+    roots.py      /roots          mis carpetas de StorageWeb
+    files.py      /files…         archivos y carpetas: ver, crear, subir, renombrar, mover, eliminar
+    content.py    /content…       el contenido de un archivo: descargar y escribir
+    transfers.py  /transfers      mover o copiar varios
+    zip.py        /zip…           descargar en ZIP
+    search.py     /search         buscar
+    uploads.py    /uploads…       subidas por partes
+    trash.py      /trash…         la papelera de cada persona
+    links.py      /links…         sus enlaces para compartir
+    jobs.py       /jobs…          sus tareas en segundo plano
+    admin/        /admin/…        la administración (blueprint ``api_v1_admin``, token de alcance administración)
+
+Se entra con un token (``Authorization: Bearer``) o con la sesión de la web y ``X-CSRF-Token``. Todo responde JSON
+(salvo las descargas), también los errores (``{"error"}``, y ``X-StorageWeb-Reason`` si el motivo es de los
+conocidos). Las rutas de la web (``/f/…``, ``/download/…``) siguen siendo de la web.
 
 Ver web/api/openapi.yaml (un test exige que describa exactamente estas rutas), docs/uso/api.md y la ADR 0020.
 """
 from .common import bp
-from . import files, mine  # noqa: F401,E402 (registran sus rutas en bp)
+from . import (content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401,E402
+               zip)  # (registran sus rutas en bp)
 from .admin import admin_bp  # noqa: E402

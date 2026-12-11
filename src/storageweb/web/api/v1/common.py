@@ -1,7 +1,8 @@
 """Lo común de la API REST versionada (``/api/v1``): el blueprint ``api_v1``, la autenticación, los errores en JSON y
 cómo se describen las carpetas, los archivos y las rutas que llegan en una petición.
 
-No tiene rutas: están en ``files.py`` y ``mine.py`` (y la administración, con su propio blueprint, en ``admin/``)."""
+No tiene rutas: están en ``files.py``, ``trash.py``, ``links.py`` y ``jobs.py`` (y la administración, con su
+propio blueprint, en ``admin/``)."""
 from __future__ import annotations
 
 from flask import Blueprint, abort, g, request, url_for
@@ -11,7 +12,8 @@ from ....core import uploads as uploads_core
 from ....clock import iso_from_ts
 from ....i18n import _
 from ...downloads import etag
-from ...guards import rel_or_404, require_perms, require_write, root_or_404, stat_or_502  # noqa: F401 (require_write: lo usan los módulos)
+from ...guards import (rel_or_404, require_perms, require_write, root_or_404,  # noqa: F401 (require_write: los módulos)
+                       stat_or_502)
 from .. import json_api, uploads
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")

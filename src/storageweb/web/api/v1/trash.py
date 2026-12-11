@@ -1,32 +1,24 @@
-"""API v1: lo de cada persona. Su papelera, sus enlaces para compartir y sus tareas en segundo plano.
+"""API v1: la papelera de cada persona (lo que ve en *Papelera*: lo suyo y, en las carpetas compartidas con el permiso
+«Ver la papelera», lo que se borró allí).
 
     GET    /api/v1/trash[?folder=&q=&sort=&order=&limit=&offset=]   lo que hay en la papelera (y de qué carpetas)
     GET    /api/v1/trash/{uid}[?path=]          un elemento; si es una carpeta, lo que tiene dentro
     GET    /api/v1/trash/{uid}/content[?path=]  descargarlo sin restaurarlo (una carpeta, en ZIP)
     POST   /api/v1/trash/{uid}/restore          restaurarlo ({path, mode} o {path, destination})
     DELETE /api/v1/trash/{uid}[?path=]          eliminarlo para siempre
-    POST   /api/v1/trash/empty                  vaciarla ({folder}): una tarea en segundo plano
-    GET    /api/v1/links[?state=]               mis enlaces
-    POST   /api/v1/links                        crear uno ({root, path, mode, days, password, max_downloads, note})
-    GET    /api/v1/links/{uid}                  uno mío (con su dirección)
-    DELETE /api/v1/links/{uid}                  dejar de compartirlo
-    GET    /api/v1/links/{uid}/activity         lo que ha pasado con él
-    GET    /api/v1/jobs                         mis tareas en segundo plano
-    GET    /api/v1/jobs/{job_id}                cómo va una
-    POST   /api/v1/jobs/{job_id}/cancel         cancelarla
+    POST   /api/v1/trash/empty                  vaciarla ({folder}): una tarea en segundo plano (jobs.py)
 
 Lo que cambia algo pide un token de escritura (o la sesión de la web). Las mismas comprobaciones, pasos y auditoría
-que la web (``web/views/trash.py``, ``web/views/links.py``, ``web/views/jobs.py``). Los enlaces de todos, para un
-administrador, en ``/api/v1/admin/links`` (``admin/links.py``).
+que la web (``web/views/trash.py``).
 """
 from __future__ import annotations
 
 from flask import abort, g, request
 
-from ....core import backends, jobs, links, storage, trash
+from ....core import backends, jobs, trash
 from ....core.permissions import PERMISSION_LABELS
 from ....i18n import _
-from ...context import external_url, get_db, runtime, settings
+from ...context import get_db, settings
 from ...downloads import send_entry, zip_response
 from ...guards import audit_event, client_ip, deny, root_perms
 from .common import _int_arg, _json, _place, bp, require_write
@@ -35,7 +27,7 @@ MAX_TRASH_PAGE = 1000
 TRASH_SORTS = ("name", "deleted", "size", "type", "where", "by")  # los de la papelera (repo.SORTS)
 
 
-# --------------------------------------------------------------------------- papelera
+
 
 def _require_see() -> None:
     if not trash.can_see(settings(), g.user):
@@ -172,127 +164,3 @@ def trash_empty():
     except jobs.JobError as exc:
         return {"error": exc.message}, exc.status
     return view_of(job), 202
-
-
-# --------------------------------------------------------------------------- enlaces para compartir
-
-def _link(row, *, with_url: bool = False) -> dict:
-    """Un enlace para la API; con ``with_url``, su dirección (solo a su dueño y si no está revocado)."""
-    out = {"uid": row["uid"], "root": row["root"], "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
-           "mode": row["mode"], "state": links.state(row), "created_at": row["created_at"],
-           "expires_at": row["expires_at"], "max_downloads": row["max_downloads"], "downloads": row["downloads"],
-           "uploads": row["uploads"], "password": bool(row["password_hash"]), "note": row["note"] or "",
-           "last_used_at": row["last_used_at"]}
-    if "owner" in row.keys():
-        out["owner"] = row["owner"]
-    if with_url and row["user_id"] == g.user["id"] and out["state"] != "revoked":
-        token = links.token_of(row, runtime().secrets_key)
-        out["url"] = external_url("links.public", token=token) if token else None
-    return out
-
-
-def _own_link(uid: str):
-    """El enlace ``uid`` si es de quien pregunta; si no, 404 (no se dice si existe). Los de otros, un administrador
-    en ``/api/v1/admin/links``."""
-    row = links.get(get_db(), uid)
-    if row is None or row["user_id"] != g.user["id"]:
-        abort(404)
-    return row
-
-
-def _activity(uid: str) -> dict:
-    """El resumen y los eventos de un enlace (también para ``admin/links.py``)."""
-    summary = links.activity(get_db(), [uid]).get(uid, {})
-    return {"summary": dict(summary), "events": [
-        {"at": e["at"], "event": e["event"], "path": e["path"], "ip": e["ip"], "user_agent": e["user_agent"],
-         "detail": e["detail"]} for e in links.events(get_db(), uid)]}
-
-
-@bp.route("/links")
-def links_list():
-    items = [_link(r) for r in links.for_user(get_db(), g.user)]
-    state = request.args.get("state", "")
-    if state:
-        items = [i for i in items if i["state"] == state]
-    return {"links": items}
-
-
-@bp.route("/links", methods=["POST"])
-def links_create():
-    """Un enlace nuevo. La dirección (con su secreto) va en ``url``."""
-    require_write()
-    data = _json()
-    cfg = settings()
-    try:
-        root = storage.find_root(g.user, cfg, str(data.get("root") or ""))
-    except storage.RootNotFound:
-        abort(404, description=_("Folder not found"))
-    days, limit = data.get("days"), data.get("max_downloads")
-    if (days is not None and not isinstance(days, int)) or (limit is not None and not isinstance(limit, int)):
-        abort(400, description=_("Write whole numbers for the days and the downloads."))
-    try:
-        row, token = links.create(get_db(), cfg, runtime().secrets_key, g.user, root, str(data.get("path") or ""),
-                                  mode=str(data.get("mode") or "download"), days=days,
-                                  password=str(data.get("password") or ""), max_downloads=limit,
-                                  note=str(data.get("note") or ""))
-    except links.LinkError as exc:
-        abort(400, description=exc.message)
-    detail = ", ".join(filter(None, [row["mode"], f"{days}d" if days else None,
-                                     "password" if row["password_hash"] else None,
-                                     f"max={row['max_downloads']}" if row["max_downloads"] else None, "api"]))
-    audit_event("link_created", f"{row['root']}:/{row['rel']}", detail)
-    links.record(get_db(), row, "created", ip=client_ip(), user_agent=request.user_agent.string,
-                 detail=f"{g.user['username']}: {detail}")
-    return {**_link(row), "url": external_url("links.public", token=token)}, 201
-
-
-@bp.route("/links/<uid>")
-def links_get(uid: str):
-    return _link(_own_link(uid), with_url=True)
-
-
-@bp.route("/links/<uid>", methods=["DELETE"])
-def links_revoke(uid: str):
-    """Dejar de compartir: el enlace y su historial se quedan (``revoked``)."""
-    require_write()
-    _own_link(uid)
-    row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
-    if row is None:
-        abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", f"{row['root']}:/{row['rel']}", f"owner={row['owner']} api")
-    return "", 204
-
-
-@bp.route("/links/<uid>/activity")
-def links_activity(uid: str):
-    _own_link(uid)
-    return _activity(uid)
-
-
-# --------------------------------------------------------------------------- tareas en segundo plano
-
-def _job(job_id: str):
-    job = jobs.get(job_id, g.user["id"])
-    if job is None:
-        abort(404)
-    return job
-
-
-@bp.route("/jobs")
-def jobs_list():
-    from ...views.jobs import view_of  # noqa: PLC0415
-    return {"jobs": [view_of(j) for j in jobs.for_user(g.user["id"])]}
-
-
-@bp.route("/jobs/<job_id>")
-def jobs_get(job_id: str):
-    from ...views.jobs import view_of  # noqa: PLC0415
-    return view_of(_job(job_id))
-
-
-@bp.route("/jobs/<job_id>/cancel", methods=["POST"])
-def jobs_cancel(job_id: str):
-    from ...views.jobs import view_of  # noqa: PLC0415
-    require_write()
-    _job(job_id)
-    return view_of(jobs.cancel(job_id, g.user["id"]))
