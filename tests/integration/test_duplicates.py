@@ -224,7 +224,7 @@ def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_a
     assert last_audit(app, "copy")["target"] == "home:/tools (1).zip"
     assert last_audit(app, "copy")["detail"] == "home:/tools.zip"
     tab = visible(client.get("/search/duplicates").get_data(as_text=True))
-    assert "tools.zip" in tab and "vacio" not in tab
+    assert "tools.zip" in tab and "vacio.txt" not in tab and "vacio2.txt" not in tab
     page = client.get("/f/home/").get_data(as_text=True)
     assert 'data-name="tools (1).zip"' in page and 'data-by-label="Creado por"' in page
     about = visible(client.get("/search/about?root=home&path=tools (1).zip").get_data(as_text=True))

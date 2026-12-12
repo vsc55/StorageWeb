@@ -5,11 +5,29 @@
 //   const page = await launch(browser, { lang: "es-ES" });
 //   await page.go(url); const n = await page.evaluate("document.title"); await page.close();
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PREFIX = "storageweb-cdp-";
+const STALE_HOURS = 6;
+
+// Los perfiles que dejó una ejecución cortada (el proceso de Node murió antes de close: un test parado, Ctrl+C):
+// cada uno pesaba cientos de MB y se iban acumulando en la carpeta temporal. Solo los de hace horas: uno reciente
+// puede ser de otra ejecución en marcha
+function sweepStale() {
+  const limit = Date.now() - STALE_HOURS * 3600 * 1000;
+  let names = [];
+  try { names = readdirSync(tmpdir()).filter((n) => n.startsWith(PREFIX)); } catch { return; }
+  for (const name of names) {
+    const dir = path.join(tmpdir(), name);
+    try {
+      if (statSync(dir).mtimeMs < limit) rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    } catch { /* en uso o ya borrado */ }
+  }
+}
 
 /**
  * Arranca el navegador sin ventana y abre una conexión con su página.
@@ -19,10 +37,18 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function launch(browser, options = {}) {
   // Antes de crear el perfil temporal: con una ruta equivocada, el perfil se quedaba en la carpeta temporal
   if (!existsSync(browser)) throw new Error(`No se encuentra el navegador: ${browser}`);
-  const profile = mkdtempSync(path.join(tmpdir(), "storageweb-cdp-"));
+  // Un perfil nuevo en cada arranque, a propósito: cada fichero de pruebas empieza sin cookies, sesión ni lo guardado en
+  // localStorage, y dos ejecuciones a la vez (tests y capturas) no chocan (el navegador no abre dos sobre el mismo
+  // perfil). Se borra al cerrar
+  sweepStale();
+  const profile = mkdtempSync(path.join(tmpdir(), PREFIX));
   const args = [
     "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--disable-sync",
+    // Sin descargas propias del navegador (componentes, modelos, informes de fallos): llenaban el perfil temporal
+    // (Edge, unos 450 MB por arranque) y no hacen falta para probar la aplicación
+    "--disable-component-update", "--disable-background-networking", "--disable-breakpad",
+    "--disable-crash-reporter",
     ...(options.scrollbars ? [] : ["--hide-scrollbars"]),     // scrollbars: true, para capturas que las enseñen
     // Siempre del mismo tamaño: sin esto, en Windows la ventana sin pantalla sale a veces más pequeña y lo que se
     // coloca según el sitio que queda (listas emergentes, el alto de la papelera) cambia de una vez a otra
@@ -41,11 +67,21 @@ export async function launch(browser, options = {}) {
   let failed = null;
   proc.on("error", (err) => { failed = err; });
   let ws;
+  const exited = new Promise((resolve) => {
+    if (proc.exitCode !== null) resolve();
+    else proc.once("exit", resolve);
+  });
   const close = async () => {
     try { ws?.close(); } catch { /* ya cerrado */ }
     proc.kill();
-    await sleep(500);
-    try { rmSync(profile, { recursive: true, force: true }); } catch { /* el navegador puede tardar en soltarla */ }
+    // Se espera a que salga (como mucho 5 s) y se reintenta el borrado: en Windows sus procesos hijos sueltan el perfil
+    // un poco después, y con medio segundo fijo el borrado fallaba sin decir nada y el perfil se quedaba
+    await Promise.race([exited, sleep(5000)]);
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (err) {
+      console.warn(`No se pudo borrar el perfil temporal ${profile}: ${err.message}`);
+    }
   };
   try {
     // El navegador escribe el puerto elegido en DevToolsActivePort (puerto y, en la segunda línea, la ruta del

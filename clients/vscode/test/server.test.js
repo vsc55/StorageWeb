@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { test } = require("node:test");
+const { after, test } = require("node:test");
 
 const { DavClient } = require("../src/dav");
 const { DEFAULT_EXCLUDES, excluder } = require("../src/glob");
@@ -16,9 +16,17 @@ const { SyncEngine } = require("../src/sync");
 const URL = process.env.STORAGEWEB_TEST_URL;
 const skip = !URL && "sin servidor (STORAGEWEB_TEST_URL)";
 
+// Lo que cada «equipo» deja en la carpeta temporal (su carpeta y su estado al lado): se borra al terminar, también si
+// un test falla; antes se quedaba una carpeta y un .state.json por equipo y ejecución
+const made = [];
+after(async () => {
+  await Promise.all(made.map((p) => fs.rm(p, { recursive: true, force: true }).catch(() => undefined)));
+});
+
 async function machine(name) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), `sw-${name}-`));
   const stateFile = path.join(dir, "..", `${path.basename(dir)}.state.json`);
+  made.push(dir, stateFile);
   const client = new DavClient(URL, process.env.STORAGEWEB_TEST_USER, process.env.STORAGEWEB_TEST_TOKEN);
   const skipFn = excluder([...DEFAULT_EXCLUDES]);
   const engine = new SyncEngine({

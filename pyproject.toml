@@ -57,3 +57,6 @@ storageweb = ["web/templates/*.html", "web/templates/**/*.html", "web/static/**/
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-ra"
+# Las carpetas tmp_path de los tests que pasan se borran al terminar; solo se guardan las de los que fallan (para
+# mirarlas). Antes se quedaban las de todos los tests de las tres últimas ejecuciones: ~1 GB por suite completa
+tmp_path_retention_policy = "failed"
