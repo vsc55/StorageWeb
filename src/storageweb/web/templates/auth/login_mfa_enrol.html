@@ -18,4 +18,4 @@
 {% include "auth/_mfa_setup.html" %}
 {{ post_button(url_for('mfa.login_cancel'), _("Back to sign-in"), btn='btn btn-ghost', icon='back') }}
 {% endblock %}
-{% block scripts %}{% if passkeys_on %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if passkeys_on %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% endblock %}

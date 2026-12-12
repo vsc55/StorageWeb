@@ -1,0 +1,74 @@
+/* Los enlaces para compartir de un archivo: sus pantallas, el código QR y sus avisos */
+/* Las filas que llevan a la pantalla de cada enlace */
+.links-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.links-rows > li { border-bottom: 1px solid var(--line); }
+.link-pick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; background: none; color: inherit;
+             font: inherit; text-align: left; cursor: pointer; }
+.link-pick:hover, .link-pick.is-on { background: var(--bg-hover); }
+.link-pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.link-pick-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-pick > .icon { color: var(--muted); flex: none; }
+/* Cifras, barras, pestañas, filas con su barra y la línea de tiempo */
+/* El código QR (una imagen: se copia o se guarda) con «Descargar QR»; en «Cambiar el enlace», al lado del formulario */
+.links-qr-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.links-qr-card img { width: 200px; height: 200px; border-radius: 10px; background: #fff; padding: 8px; box-sizing: border-box; }
+.links-qr-body { width: auto; padding: 12px; }
+.links-edit-body { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 20px; align-items: start; }
+@media (max-width: 640px) { .links-edit-body { grid-template-columns: minmax(0, 1fr); } }
+.links-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex: none; }
+.links-tabs [role=tab] { padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.links-tabs [role=tab] span { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px;
+                             padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--bg-hover); color: var(--muted);
+                             font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: 1px; }
+.links-tabs [role=tab][aria-selected=true] span { background: var(--primary-soft); color: var(--primary-ink); }
+.links-tabs [role=tab][aria-selected=true] { color: var(--fg); border-bottom-color: var(--primary); font-weight: 600; }
+.links-lists { flex: 1; min-height: 0; }
+.links-screens.links-lists > [data-screen] { gap: 0; }
+.links-empty { margin: 12px 0 0; }
+.links-bars-box { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.links-bars-head { display: flex; justify-content: space-between; }
+.links-bars { height: 64px; display: flex; align-items: flex-end; gap: 4px; }
+.links-day { flex: 1; height: 100%; display: flex; align-items: flex-end; gap: 2px; }
+.links-bar { flex: 1; height: 4%; border-radius: 3px 3px 0 0; }
+.links-bar.is-visits, .links-key.is-visits { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+.links-bar.is-downloads, .links-key.is-downloads { background: var(--primary); }
+.links-legend { display: inline-flex; align-items: center; gap: 6px; }
+.links-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 6px; }
+.links-act-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px 16px; }
+/* El aviso de un enlace: una raya a la izquierda con el color y el trazo de lo que apremia (7 días o menos punteada y
+   amarilla, 5 o menos discontinua y naranja, 2 o menos continua y roja; sin descargas, continua y roja: se distinguen
+   también sin ver los colores) y un bloque por día de lo que dura. El texto, un poco más oscuro (o claro) para que se
+   lea en los dos temas */
+.links-modal { --u1: #eab308; --u2: var(--warn-bar); --u3: var(--danger); }
+.link-pick.links-act-row { position: relative; }
+.link-pick.is-u1::before, .link-pick.is-u2::before, .link-pick.is-u3::before, .link-pick.is-bad::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; }
+.link-pick.is-u1::before { background: radial-gradient(circle, var(--u1) 1.5px, transparent 1.8px) 0 0 / 3px 10px repeat-y; }
+.link-pick.is-u2::before { background: repeating-linear-gradient(to bottom, var(--u2) 0 8px, transparent 8px 12px); }
+.link-pick.is-u3::before, .link-pick.is-bad::before { background: var(--u3); border-radius: 2px; }
+.links-u1 { color: color-mix(in srgb, var(--u1) 70%, var(--fg)); }
+.links-u2 { color: color-mix(in srgb, var(--u2) 80%, var(--fg)); }
+.links-u3 { color: var(--u3); }
+.links-life { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.links-days { display: flex; gap: 3px; flex: none; }
+.links-days > span { width: 20px; height: 5px; border-radius: 2px; background: var(--line); }
+.links-days.is-many > span { width: 10px; }
+.links-days > span.is-left { background: var(--primary); }
+.links-days.is-u1 > span.is-left { background: var(--u1); }
+.links-days.is-u2 > span.is-left { background: var(--u2); }
+.links-days.is-u3 > span.is-left { background: var(--u3); }
+.links-spark { display: flex; align-items: center; gap: 8px; }
+.links-spark .links-meter { flex: 1; }
+.links-timeline { list-style: none; margin: 0 0 0 6px; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.links-timeline li { position: relative; }
+.links-timeline li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%;
+                             background: var(--muted); border: 2px solid var(--bg); }
+.links-timeline li.is-download::before, .links-timeline li.is-zip::before { background: var(--primary); }
+.links-timeline li.is-created::before { background: var(--ok-dot); }
+.links-timeline li.is-refused::before, .links-timeline li.is-password_failed::before, .links-timeline li.is-revoked::before { background: var(--danger); }
+.links-timeline-head { display: flex; justify-content: space-between; gap: 8px; }
+@media (max-width: 720px) {
+  .links-tiles-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .links-act-row { grid-template-columns: minmax(0, 1fr) 90px 16px; }
+  .links-act-row .links-spark { display: none; }
+}

@@ -529,7 +529,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .share-swatch-icon .icon { width: 26px; height: 26px; }
 .share-look-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 @media (max-width: 1100px) { .share-look-cols { grid-template-columns: minmax(0, 1fr); } }
-/* Las miniaturas del fondo como en la página: el dibujo sobre el fondo oscuro y con su velo (files.css, .share-stage) */
+/* Las miniaturas del fondo como en la página: el dibujo sobre el fondo oscuro y con su velo (css/files/, .share-stage) */
 .share-swatch { position: relative; overflow: hidden; background: #0c1222; }
 .share-swatch::after { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .45); }
 /* El texto de la página de un enlace (branding.share_layout): cada opción con un esquema de cómo queda */

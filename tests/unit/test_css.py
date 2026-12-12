@@ -1,5 +1,5 @@
 """Las hojas de estilo: cada una de static/css/ está enlazada en base.html (ninguna se queda sin cargar ni se enlaza una
-que no existe), y las de administración (css/admin/) van todas y en su orden: a igual especificidad gana la regla de
+que no existe), y las de archivos (css/files/) y administración (css/admin/) van todas y en su orden: a igual especificidad gana la regla de
 después, así que el orden es parte del diseño."""
 from __future__ import annotations
 
@@ -24,10 +24,14 @@ def test_every_stylesheet_is_linked_and_exists():
     assert len(linked) == len(set(linked)), "una hoja enlazada dos veces"
 
 
-def test_admin_stylesheets_in_their_order_after_the_others():
+def test_stylesheets_in_their_order():
+    """base y layout; luego las de archivos (css/files/) y las de administración (css/admin/), cada carpeta por su
+    número, seguidas y sin huecos: a igual especificidad gana la regla de después."""
     linked = _linked()
+    files = [name for name in linked if name.startswith("files/")]
     admin = [name for name in linked if name.startswith("admin/")]
-    assert admin == sorted(admin), "las de css/admin/, por su número"
-    assert linked[:3] == ["base.css", "layout.css", "files.css"] and linked[3:] == admin
-    numbers = [int(Path(name).name.split("-")[0]) for name in admin]
-    assert numbers == list(range(1, len(admin) + 1)), "numeradas seguidas, sin huecos ni repetidas"
+    assert linked == ["base.css", "layout.css", *files, *admin]
+    for group, where in ((files, "css/files/"), (admin, "css/admin/")):
+        assert group == sorted(group), f"las de {where}, por su número"
+        numbers = [int(Path(name).name.split("-")[0]) for name in group]
+        assert numbers == list(range(1, len(group) + 1)), f"{where}: numeradas seguidas, sin huecos ni repetidas"

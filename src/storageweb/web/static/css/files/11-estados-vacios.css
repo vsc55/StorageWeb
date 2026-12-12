@@ -1,0 +1,26 @@
+/* Los estados vacíos (_ui.empty_state) */
+/* Estado vacío (_ui.empty_state: la papelera, una carpeta): el dibujo, el título, una frase y lo que se puede hacer */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  margin: 0 auto; max-width: 440px; padding: 7vh 16px 24px; }
+.empty-state h2 { margin: 6px 0 0; font-size: 20px; }
+.empty-state p { margin: 0 0 6px; line-height: 1.5; }
+.empty-art { width: 160px; height: 160px; color: var(--primary); }
+.empty-halo { fill: var(--primary-soft); }
+.empty-ring { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 6; }
+.empty-shape path, .empty-shape circle, .empty-shape rect { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.empty-shape .empty-fill { fill: var(--primary-soft); }   /* lo que tapa lo de detrás (la lupa de «lost») */
+.empty-spark path { fill: none; stroke: var(--warn-bar); stroke-width: 3; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .empty-spark { animation: empty-twinkle 2.4s ease-in-out infinite; }
+  @keyframes empty-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+}
+/* Compacto: dentro de una tarjeta o una pestaña */
+.empty-state.is-compact { padding: 12px 16px 16px; gap: 6px; }
+.empty-state.is-compact .empty-art { width: 104px; height: 104px; }
+.empty-state.is-compact h2 { font-size: 16px; }
+/* Dentro de la tabla del explorador: sin el fondo de fila al pasar por encima */
+.files tr.row-empty:hover { background: transparent; }
+.files tr.row-empty td { border-bottom: 0; }
+/* En una lista (ul/ol) vacía: sin la raya ni el fondo de una línea */
+li.list-empty { display: block; border: 0; padding: 0; background: none; list-style: none; }
+

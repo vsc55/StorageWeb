@@ -1,6 +1,6 @@
 {# Vista Explorador (B) de la papelera: a la izquierda las carpetas de StorageWeb (con lo que ocupa su papelera frente
    a su límite), en el centro lo de la elegida o lo de dentro de una carpeta borrada, y a la derecha el detalle de lo
-   elegido (static/js/trash.js lo rellena) con Restaurar, Restaurar en otra carpeta… y Eliminar para siempre #}
+   elegido (static/js/files/trash.js lo rellena) con Restaurar, Restaurar en otra carpeta… y Eliminar para siempre #}
 {% from "files/_trash_macros.html" import sort_attr with context %}
 <div class="trash-explorer">
   <aside class="trash-side" aria-label="{{ _('Folders') }}">
@@ -72,7 +72,7 @@
     </div>
   </aside>
 </div>
-{# Restaurar en otra carpeta: el destino (static/js/trash.js lo rellena con las carpetas de la persona) #}
+{# Restaurar en otra carpeta: el destino (static/js/files/trash.js lo rellena con las carpetas de la persona) #}
 <dialog id="trash-dest" class="sw-modal pick-dialog" aria-labelledby="trash-dest-title">
   <form method="post" id="trash-dest-form">
     <h2 id="trash-dest-title" class="pick-title"></h2>

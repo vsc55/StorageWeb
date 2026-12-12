@@ -1,0 +1,40 @@
+/* Marcas del explorador: subidas a medias, recientes y en cuarentena (Integridad) */
+/* El explorador: «Continuar» una subida a medias (elegir otra vez el archivo) */
+.upload-resume { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
+.upload-resume > .icon { color: var(--primary); }
+.upload-resume > span { flex: 1; min-width: 220px; }
+@media (max-width: 1000px) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-span-2 { grid-column: 1 / -1; }
+  .home-dev, .home-connect, .home-tidy { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .home-grid { grid-template-columns: 1fr; }
+  .home-head h1 { font-size: 22px; }
+}
+/* Junto al nombre, un indicador (el texto, al pasar el ratón y para los lectores de pantalla): «Reciente»
+   (modificado en las últimas storage.recent_hours), un punto verde; y, en Recientes, «Modificado después» (alguien
+   lo cambió tras usarlo la persona), el icono de sincronizar. Colores de al menos 3:1 en los dos temas */
+.mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
+.mark-recent { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-fg); }
+.mark-blocked { color: var(--danger); }
+/* En cuarentena (Integridad): la fila sin enlaces ni acciones, el nombre apagado y el candado donde irían los botones */
+.file-row.is-blocked .name-cell > span:not(.mark):not(.ext) { color: var(--muted); }
+.file-row.is-blocked .row-blocked { display: inline-flex; color: var(--danger); padding: 0 6px; cursor: help; }
+/* El panel de uno en cuarentena: el candado en grande y el porqué; sin acciones ni copias (app.js, files/about.js) */
+.details-quarantine { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; padding: 18px 16px;
+  text-align: center; border: 1px solid var(--danger-line); border-radius: 12px; background: var(--err-bg); }
+.details-quarantine .quarantine-icon { width: 44px; height: 44px; color: var(--danger); stroke-width: 1.6; }
+.details-quarantine b { color: var(--danger); font-size: 15px; }
+.details-quarantine p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--fg); }
+.details-body.is-quarantined .details-actions, .details-body.is-quarantined .details-about { display: none; }
+.details-quarantine .quarantine-analyse { display: none; font-weight: 600; }
+/* Quien puede analizarlo: también Descargar (lo apunta la auditoría) y las copias idénticas */
+.details-body.is-quarantined.can-analyse .details-actions { display: flex; }
+.details-body.is-quarantined.can-analyse .details-actions > :not(#details-download) { display: none; }
+.details-body.is-quarantined.can-analyse .details-about:not([hidden]) { display: block; }
+.details-body.can-analyse .details-quarantine .quarantine-analyse { display: block; }
+.mark-changed { color: var(--primary); }
+.mark-changed .icon { width: 14px; height: 14px; stroke-width: 2.2; }
+

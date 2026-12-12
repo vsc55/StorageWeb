@@ -1,0 +1,212 @@
+/* El visor (texto, Markdown, imágenes, PDF, vídeo, audio), el editor de texto y los diagramas */
+/* --- visor de texto y Markdown (view.html) --- */
+.viewer { display: flex; flex-direction: column; min-height: 100%; }
+.viewer-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 28px 12px;
+               border-bottom: 1px solid var(--line-soft); background: var(--bg-soft); }
+.viewer-who { flex: 999 1 420px; min-width: 0; display: flex; gap: 12px; align-items: center; }
+.viewer-back { flex: 0 0 auto; width: 36px; height: 36px; }
+.viewer-title { min-width: 0; }
+.viewer-title h1 { margin: 2px 0 0; font-size: 18px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.viewer-title h1 span { overflow-wrap: anywhere; }
+.viewer-title p { margin: 2px 0 0; }
+.viewer-crumbs { display: flex; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 13px; }
+.viewer-crumbs a { color: var(--muted); }
+.viewer-crumbs a:hover { color: var(--fg); }
+.viewer-actions { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.viewer-actions .btn-icon { width: 36px; height: 36px; }
+.viewer-mode .segment { font-size: 13px; padding: 5px 14px; text-decoration: none; }
+.viewer-wrap { cursor: pointer; }
+.viewer-wrap input { margin: 0; accent-color: var(--primary); }
+.viewer-js { display: none; }
+.js .viewer-js { display: inline-flex; }
+
+.viewer-empty { max-width: 520px; margin: 48px auto; display: flex; flex-direction: column; align-items: center; gap: 12px;
+                text-align: center; color: var(--muted); }
+.viewer-empty p { margin: 0; color: var(--fg); }
+
+/* Imágenes, PDF, vídeo y audio: centrados y sin salirse de la ventana (la cabecera ocupa unos 90px) */
+.viewer-media { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                gap: 16px; padding: 20px 28px 32px; min-height: 0; }
+.viewer-media video { max-width: 100%; max-height: calc(100vh - 170px); background: #000; border-radius: 6px; }
+.viewer-media audio { width: min(640px, 100%); }
+.viewer-pdf { width: 100%; height: calc(100vh - 150px); min-height: 360px; border: 1px solid var(--line-soft);
+              border-radius: 6px; background: var(--bg-soft); }
+.viewer-media-pdf { padding-top: 12px; padding-bottom: 12px; }
+.viewer-image { padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.viewer-image img { display: block; max-width: 100%; max-height: calc(100vh - 170px); object-fit: contain;
+                    border-radius: 4px;
+                    /* Cuadros detrás: se ve dónde una imagen es transparente */
+                    background: repeating-conic-gradient(var(--bg-hover) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
+.viewer-image.is-zoomed { cursor: zoom-out; overflow: auto; max-height: none; }
+.viewer-image.is-zoomed img { max-width: none; max-height: none; }
+.viewer-media-image:has(.is-zoomed) { align-items: flex-start; justify-content: flex-start; overflow: auto; }
+
+.viewer-code { padding: 20px 28px 48px; display: flex; flex-direction: column; gap: 10px; }
+.viewer-code > p { margin: 0; }
+/* Con sitio (ni un móvil ni una ventana muy baja), el texto ocupa lo que queda libre de la página y se desplaza él solo,
+   también a los lados: la barra horizontal queda siempre a la vista, sin ir al final de la página */
+@media (min-width: 761px) and (min-height: 520px) {
+  .app:has(.viewer-scroll) { height: 100vh; height: 100dvh; min-height: 0; }
+  .app:has(.viewer-scroll) .app-main { min-height: 0; overflow: hidden; }
+  .viewer:has(.viewer-scroll) { flex: 1 1 auto; min-height: 0; }
+  .viewer-code { flex: 1 1 auto; min-height: 0; padding-bottom: 14px; }
+  .viewer-scroll { flex: 0 1 auto; min-height: 0; }   /* un texto corto, su alto; uno largo, el que queda */
+}
+.viewer-note { display: flex; gap: 10px; align-items: flex-start; background: var(--primary-soft); color: var(--fg); }
+/* El texto, en su caja con barras (.viewer-scroll): la lista crece hasta la línea más larga (max-content) y la caja se
+   desplaza, así el fondo y el resaltado llegan hasta el final de cada línea */
+.viewer-scroll { border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-soft); overflow: auto; }
+.code-lines { --gutter-bg: color-mix(in srgb, var(--fg) 5%, var(--bg-soft));
+              margin: 0; padding: 0; list-style: none; counter-reset: line; width: max-content; min-width: 100%;
+              font-family: var(--font-code);
+              font-size: 13px; line-height: 1.7; }
+.code-lines.is-wrapped { width: auto; }
+.code-lines li { counter-increment: line; display: grid; grid-template-columns: calc(4.5em + 10px) minmax(0, 1fr);
+                 column-gap: 14px; min-height: 1.7em; padding-right: 16px; white-space: pre; }
+/* La columna de los números, de otro color y con una raya, para distinguirla del texto; se queda a la vista al
+   desplazarse a los lados (sticky). La primera y la última línea alargan su número hasta el borde (el aire de arriba
+   y de abajo). Al pasar el ratón, la línea entera se resalta y su número se ve más */
+.code-lines li::before { content: counter(line); position: sticky; left: 0; padding-right: 10px; text-align: right;
+                         color: color-mix(in srgb, var(--muted) 75%, transparent); background: var(--gutter-bg);
+                         box-shadow: 1px 0 0 var(--line-soft); }
+.code-lines li:first-child { padding-top: 10px; }
+.code-lines li:first-child::before { margin-top: -10px; padding-top: 10px; }
+.code-lines li:last-child { padding-bottom: 10px; }
+.code-lines li:last-child::before { margin-bottom: -10px; padding-bottom: 10px; }
+.code-lines li:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.code-lines li:hover::before { color: var(--fg); background: color-mix(in srgb, var(--primary) 18%, var(--gutter-bg)); }
+.code-lines.is-wrapped li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-lines li.lvl-warn { color: #b54708; }
+.code-lines li.lvl-error { color: var(--danger); }
+[data-theme="dark"] .code-lines li.lvl-warn { color: #f2c14e; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] .code-lines li.lvl-warn { color: #f2c14e; } }
+
+.viewer-body { display: flex; flex-wrap: wrap; gap: 24px 40px; padding: 28px 28px 64px; align-items: flex-start; }
+.viewer-toc { flex: 1 1 200px; max-width: 260px; padding: 4px 0 0 16px; border-left: 1px solid var(--line-soft);
+              position: sticky; top: 16px; }
+.viewer-toc nav, .viewer-toc-small nav { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.viewer-toc a, .viewer-toc-small a { color: var(--muted); }
+.viewer-toc a:hover, .viewer-toc-small a:hover { color: var(--fg); }
+.viewer-toc .toc-3, .viewer-toc-small .toc-3 { padding-left: 12px; }
+.viewer-toc-small { display: none; flex: 1 1 100%; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg-soft); }
+.viewer-toc-small summary { padding: 10px 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.viewer-toc-small nav { padding: 0 12px 12px; }
+
+/* Markdown renderizado (core/preview/markdown.py) */
+.md { flex: 999 1 560px; min-width: 0; max-width: 860px; font-size: 15px; line-height: 1.65; overflow-wrap: break-word; }
+.md > :first-child { margin-top: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 28px 0 12px; line-height: 1.25; scroll-margin-top: 16px; }
+.md h1 { font-size: 30px; }
+.md h2 { font-size: 21px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.md h3 { font-size: 17px; }
+.md h4, .md h5, .md h6 { font-size: 15px; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md .md-table { margin: 0 0 16px; }
+.md ul, .md ol { padding-left: 24px; }
+.md li > ul, .md li > ol { margin: 4px 0; }
+.md li.task { list-style: none; margin-left: -20px; }
+.md li.task input { margin: 0 6px 0 0; vertical-align: -1px; }
+.md code { padding: 1px 6px; border-radius: 5px; background: var(--surface-head); font-size: 13px;
+           font-family: var(--font-code); }
+.md pre { padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-soft);
+          overflow-x: auto; line-height: 1.6; }
+.md pre code { padding: 0; background: none; }
+.md blockquote { padding: 10px 16px; border-left: 3px solid var(--primary); background: var(--primary-soft);
+                 border-radius: 0 8px 8px 0; }
+.md blockquote > :last-child { margin-bottom: 0; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.md img { max-width: 100%; height: auto; border-radius: 6px; }
+.md .md-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.md table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.md th, .md td { padding: 8px 14px; text-align: left; vertical-align: top; }
+.md th { background: var(--surface-head); font-weight: 600; }
+.md tr + tr td, .md tbody tr:first-child td { border-top: 1px solid var(--line-soft); }
+.md .al-center { text-align: center; }
+.md .al-right { text-align: right; }
+.md .md-blocked { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; border: 1px dashed var(--line);
+                  border-radius: 8px; color: var(--muted); font-size: 13px; }
+.md .md-blocked-url { color: var(--fg); overflow-wrap: anywhere; }
+/* Editor de texto (edit.html): ocupa la ventana entera y el cuadro, lo que queda. Con colores, el código
+   coloreado (.editor-colors) va debajo del cuadro, con la misma letra, márgenes y desplazamiento (editor.js), y
+   el texto del cuadro se vuelve transparente cuando ya están pintados (.is-colored) */
+.viewer.editor { height: 100vh; height: 100dvh; min-height: 420px; }
+.editor-body { flex: 1 1 auto; min-height: 0; padding-bottom: 20px; }
+.editor-body .flash p { margin: 0; }
+.editor-body .flash p + p { margin-top: 6px; }
+/* Un solo cuadro (.editor-box): barra de herramientas arriba, texto y barra de estado abajo */
+.editor-box { flex: 1 1 auto; min-height: 280px; display: flex; flex-direction: column; border: 1px solid var(--line-soft);
+              border-radius: 10px; background: var(--bg-soft); overflow: hidden; }
+.editor-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px;
+                  background: var(--surface-head); border-bottom: 1px solid var(--line-soft); }
+.editor-chip { font-size: 12px; font-weight: 600; color: var(--primary-ink); background: var(--primary-soft);
+               border-radius: 999px; padding: 2px 10px; margin-right: 6px; white-space: nowrap; }
+.editor-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; min-width: 30px;
+               padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit;
+               font-size: 13px; cursor: pointer; }
+.editor-tool:hover { background: var(--bg-hover); }
+.editor-tool:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.editor-tool-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.editor-tool-spacer { flex: 1 1 auto; }
+html:not(.js) .editor-tool, html:not(.js) .editor-tool-sep { display: none; }   /* sin JavaScript no hacen nada */
+/* --gutter: el ancho de los números de línea (editor.js lo ajusta a las cifras); el texto empieza después */
+.editor-wrap { position: relative; flex: 1 1 auto; min-height: 200px; --gutter: 4.4ch;
+               font-family: var(--font-code);
+               font-size: 13px; }
+.editor-gutter { position: absolute; top: 0; bottom: 0; left: 0; width: var(--gutter); overflow: hidden;
+                 border-right: 1px solid var(--line-soft); background: var(--surface-head); pointer-events: none; }
+.editor-lines { padding: 12px 10px 40px 0; text-align: right; white-space: pre; line-height: 1.7; color: var(--muted);
+                opacity: .75; font-variant-numeric: tabular-nums; position: relative; }
+.editor-current { position: absolute; left: 0; right: 0; top: 12px; background: var(--primary-soft); }
+html:not(.js) .editor-gutter, .editor-wrap.no-numbers .editor-gutter { display: none; }
+html:not(.js) .editor-wrap, .editor-wrap.no-numbers { --gutter: 0px !important; }
+.editor-status button[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
+.editor-status { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 4px 12px; font-size: 12px;
+                 color: var(--muted); background: var(--surface-head); border-top: 1px solid var(--line-soft);
+                 font-variant-numeric: tabular-nums; }
+.editor-status-right { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.editor-status button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 5px; border-radius: 4px;
+                        cursor: pointer; }
+.editor-status button:hover { background: var(--bg-hover); color: var(--fg); }
+html:not(.js) .editor-status button { pointer-events: none; }
+.editor-text, .editor-colors { position: absolute; top: 0; right: 0; bottom: 0; left: var(--gutter); margin: 0; padding: 12px 16px; border: 0; tab-size: 4;
+               white-space: pre; overflow-wrap: normal; word-break: normal; letter-spacing: normal;
+               font-family: var(--font-code);
+               font-size: 13px; line-height: 1.7; }
+.editor-text { resize: none; background: transparent; color: var(--fg); overflow: auto;
+               outline: none; }
+/* Debajo: sin barras ni ratón; más margen abajo y a la derecha para llegar tan lejos como el cuadro con sus barras */
+.editor-colors { overflow: hidden; pointer-events: none; color: var(--fg); padding-bottom: 40px; padding-right: 40px;
+                 visibility: hidden; }
+.editor-colors code { font: inherit; background: none; padding: 0; }
+.editor-wrap.is-colored .editor-colors { visibility: visible; }
+.editor-wrap.is-colored .editor-text { color: transparent; caret-color: var(--fg); }
+.editor-wrap.is-colored .editor-text::selection { color: transparent; background: rgba(37, 99, 235, .28); }
+.editor-state { color: #b54708; font-weight: 600; }
+[data-theme="dark"] .editor-state { color: #f2c14e; }
+@media (prefers-color-scheme: dark) { [data-theme="system"] .editor-state { color: #f2c14e; } }
+
+@media (max-width: 900px) {
+  .viewer-toc { display: none; }
+  .viewer-toc-small { display: block; }
+}
+@media (max-width: 720px) {
+  .viewer-head, .viewer-code, .viewer-body, .viewer-media { padding-left: 16px; padding-right: 16px; }
+  .viewer-actions { justify-content: flex-start; }
+  .viewer-mode { flex: 1 1 auto; }
+  .viewer-mode .segment { flex: 1 1 0; }
+  .md h1 { font-size: 24px; }
+}
+
+/* Diagramas Mermaid de los .md: cada uno en un marco aislado (viewer.js); sin JavaScript, el código */
+.md .md-diagram { margin: 0 0 16px; }
+/* Invisible (pero con su anchura, para que Mermaid mida) hasta que avisa de que lo ha dibujado */
+.md .md-diagram-frame { display: block; width: 100%; height: 0; border: 0; background: transparent; visibility: hidden; }
+.md .md-diagram.is-drawn .md-diagram-frame { visibility: visible; }
+.md .md-diagram.is-drawn pre { display: none; }
+.md .md-diagram-error { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+
+/* Texto grande (un log) por trozos: qué parte se ve y cómo moverse; sin números de línea (no se sabe cuáles son) */
+.viewer-window { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
+                 padding: 10px 14px; border-radius: var(--radius); background: var(--primary-soft); color: var(--fg); }
+.viewer-window-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn.is-disabled { opacity: .45; pointer-events: none; }

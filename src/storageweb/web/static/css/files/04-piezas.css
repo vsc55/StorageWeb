@@ -1,0 +1,44 @@
+/* Piezas comunes de las páginas de archivos */
+/* Piezas comunes */
+.links-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0;
+              color: var(--primary-ink); font: inherit; cursor: pointer; }
+.links-title { margin: 0; font-size: 18px; }
+.links-subtitle { margin: 4px 0 0; }
+.links-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.links-sub { margin: 6px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.links-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+.links-foot.is-end { justify-content: flex-end; }
+.links-foot form { margin: 0; }
+.links-foot-end { display: flex; gap: 14px; align-items: center; }
+.links-icons { display: flex; align-items: center; gap: 2px; flex: none; }
+.links-icons form { margin: 0; }
+.links-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; flex: none; }
+.links-pill.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.links-pill.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.links-pill.is-bad { background: var(--err-bg); color: var(--danger); }
+.links-tone.is-warn { color: var(--warn-bar); }
+.links-tone.is-bad { color: var(--danger); }
+.links-tiles { display: grid; gap: 10px; }
+.links-tiles-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.links-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); min-width: 0; }
+.links-tiles-5 > div { border: 0; background: var(--bg-soft); }
+.links-tiles b { font-size: 20px; overflow-wrap: anywhere; }
+.links-tiles small { font-size: 13px; font-weight: 400; }
+.links-tiles > div.is-warn { background: color-mix(in srgb, var(--warn-bar) 12%, var(--bg-soft)); }
+.links-tiles > div.is-warn b { color: var(--warn-bar); }
+.links-meter { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.links-meter > span { display: block; height: 100%; width: 0; background: var(--primary); }
+.links-detail { display: flex; flex-direction: column; gap: 12px; }
+.links-fields { display: flex; flex-direction: column; gap: 14px; }
+.links-pw { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.links-pw legend { padding: 0; margin-bottom: 6px; font-size: 13px; }
+.links-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.links-seg label { flex-direction: row; justify-content: center; align-items: center; gap: 0; height: 36px; cursor: pointer; margin: 0; }
+.links-seg label + label { border-left: 1px solid var(--line); }
+.links-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.links-seg label:has(input:checked) { background: var(--primary-soft); color: var(--primary-ink); }
+.links-seg label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
+.links-pw-new { display: none; }
+.links-pw:has(input[value=set]:checked) .links-pw-new { display: block; }
+.links-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popover-body.is-fixed { position: fixed; right: auto; z-index: 40; }

@@ -48,4 +48,4 @@
 <p class="muted">{{ _("No sign-in method is enabled. Check config.json.") }}</p>
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if passwordless %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if passwordless %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}{% endblock %}

@@ -351,7 +351,7 @@
   }
 
   // ------------------------------------------------------------------ anchos
-  // SW.columnWidths(table, opts): el borde de cada cabecera (.col-resize, css en files.css) se arrastra para cambiar su
+  // SW.columnWidths(table, opts): el borde de cada cabecera (.col-resize, css en css/files/) se arrastra para cambiar su
   // ancho y, con doble clic, se pone el justo para lo más largo de esa columna (cabecera y filas). Lo comparten las
   // tablas data-resize (abajo) y el explorador de archivos (files/columns.js, que guarda los anchos en la cuenta).
   // opts: set(th, ancho) lo aplica; start(th)/end(th) al empezar y al acabar (end también tras el doble clic); min y

@@ -1,5 +1,6 @@
 // Formularios de la administración (todas sus páginas): filas editables, barra de guardar con borradores,
-// Restablecer y pestañas. Las listas de etiquetas (data-list) van aparte, en admin/tag-list.js.
+// Restablecer y pestañas. Las listas de etiquetas (data-list) van aparte, en admin/tag-list.js, y las piezas sueltas
+// (el <label> de cada campo, soltar ficheros, data-needs, el contador, data-set-field) en admin/forms/.
 (function () {
   "use strict";
   var t = window.SW.t;
@@ -561,105 +562,6 @@
   });
   renderBars();
 
-  // Un <label> sin «for» se asocia con su primer control, y ⓘ y ↺ (la macro origin, en la línea del título) van antes
-  // que el campo: el label sería de ese botón (pulsar el nombre lo dispararía y el campo se quedaría sin nombre).
-  // Se le dice cuál es su campo y el campo toma de nombre el título, sin los botones
-  var labelSeq = 0;
-  window.SW.component("label .mod-actions", function (actions) {
-    var label = actions.closest("label");
-    if (!label || label.htmlFor) return;
-    // Un sí/no (fila con interruptor, css/admin/06-ajustes.css): las plantillas lo escriben con el texto suelto o en un
-    // <span> con la ayuda dentro; se deja siempre igual —el texto y la ayuda en un bloque y ⓘ ↺ en su hueco, antes del
-    // interruptor— para que no queden a media fila ni bajen de línea
-    if (label.matches("label.check") && label.querySelector(":scope > input[type=checkbox]:is([data-field], [data-mirror])")) {
-      var text = label.querySelector(":scope > span:not(.mod-actions):not(.mod-bar):not(.sr-only):not(.field-anchor)");
-      if (!text) {
-        text = window.SW.el("span");
-        Array.prototype.slice.call(label.childNodes).forEach(function (node) {
-          if (node.nodeType === 1 && node.matches("input, .mod-actions, .mod-bar, .sr-only, .field-anchor")) return;
-          text.appendChild(node);
-        });
-        label.appendChild(text);
-      }
-      text.classList.add("check-text");
-      label.appendChild(actions);
-    }
-    var control = Array.prototype.filter.call(label.querySelectorAll("input, select, textarea"), function (el) {
-      return !el.closest(".mod-actions") && el.type !== "hidden";
-    })[0];
-    if (!control) return;
-    if (!control.id) control.id = "sw-field-" + (++labelSeq);
-    label.htmlFor = control.id;
-    var row = actions.closest(".label-row") || actions.parentNode;
-    if (!control.hasAttribute("aria-label") && !control.hasAttribute("aria-labelledby")) {
-      var copy = row.cloneNode(true);
-      copy.querySelectorAll(".mod-actions, .sr-only, small").forEach(function (el) { el.remove(); });
-      var name = copy.textContent.replace(/\s+/g, " ").trim();
-      if (name) control.setAttribute("aria-label", name);
-    }
-  });
-
-  // Un sí/no que depende de otro (data-needs="<name de la casilla de la que depende>"): con la otra apagada, su fila se
-  // atenúa, dice por qué y no se puede cambiar. No se desactiva (disabled): una casilla desactivada no se envía y al
-  // guardar se apagaría sin querer
-  // Subir un fichero soltándolo o eligiéndolo ([data-dropzone]: un <label> con su <input type=file form="…">; el logo y
-  // las fotos de Apariencia, la lista de contraseñas comunes): se envía su formulario en cuanto hay fichero, así que
-  // el botón de enviar de ese formulario ([data-dropzone-submit], el de sin JavaScript) se esconde
-  window.SW.component("[data-dropzone]", function (zone, scope) {
-    var input = zone.querySelector("input[type=file]");
-    if (!input || input.disabled) return;
-    var formId = input.getAttribute("form");
-    if (formId) {
-      document.querySelectorAll("[data-dropzone-submit]").forEach(function (b) {
-        if (b.getAttribute("form") === formId) b.hidden = true;
-      });
-    }
-    function send() {
-      if (input.files && input.files.length && input.form) input.form.requestSubmit();
-    }
-    scope.on(input, "change", send);
-    scope.on(zone, "dragover", function (e) { e.preventDefault(); zone.classList.add("is-over"); });
-    scope.on(zone, "dragleave", function () { zone.classList.remove("is-over"); });
-    scope.on(zone, "drop", function (e) {
-      e.preventDefault();
-      zone.classList.remove("is-over");
-      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
-      input.files = e.dataTransfer.files;
-      send();
-    });
-  });
-
-  window.SW.component("input[type=checkbox][data-needs]", function (box, scope) {
-    var form = box.form || box.closest("form");
-    var main = form && form.querySelector('input[type=checkbox][name="' + box.getAttribute("data-needs") + '"]');
-    var row = box.closest("label");
-    if (!main || !row) return;
-    var note = null;
-    var mainName = function () {
-      var label = main.closest("label");
-      var copy = label ? label.cloneNode(true) : null;
-      if (!copy) return "";
-      copy.querySelectorAll(".mod-actions, .sr-only, small, .muted, .needs-note").forEach(function (el) { el.remove(); });
-      return copy.textContent.replace(/\s+/g, " ").trim();
-    };
-    function update() {
-      var off = !main.checked;
-      row.classList.toggle("is-needs-off", off);
-      box.setAttribute("aria-disabled", off ? "true" : "false");
-      if (off && !note) {
-        note = window.SW.el("span", "needs-note");
-        note.textContent = t("Needs «%(name)s».", { name: mainName() });
-        (row.querySelector(":scope > span") || row).appendChild(note);
-      } else if (!off && note) { note.remove(); note = null; }
-    }
-    // Sin cambiar mientras la otra está apagada (ratón y teclado)
-    scope.on(box, "click", function (e) { if (row.classList.contains("is-needs-off")) e.preventDefault(); });
-    scope.on(main, "change", update);
-    scope.on(form, "reset", function () { setTimeout(update, 0); });
-    scope.on(form, "change", update);      // también ↺ y los borradores, que avisan desde el formulario
-    update();
-  });
-
   // Restablecer un campo: pone su valor predeterminado en el formulario (se aplica al guardar). Si no
   // encuentra los controles (logo) o es un secreto, el botón envía el formulario de restablecer del servidor.
   window.SW.pageOn(document, "click", function (e) {
@@ -743,52 +645,6 @@
     btn.setAttribute("data-sw-reset-pending", "");
     if (form) form.dispatchEvent(new Event("change", { bubbles: true }));
   }
-
-  // Un contador: − y + alrededor de un campo numérico (<span class="stepper js-stepper"><input type="number" min max>),
-  // dentro de sus límites; cambia el campo como si se hubiera escrito (la barra de guardar lo ve). Bloqueado, sin botones
-  window.SW.component(".js-stepper", function (box, scope) {
-    var input = box.querySelector("input[type=number]");
-    if (!input) return;
-    var make = function (delta, icon, label) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "stepper-btn";
-      b.setAttribute("aria-label", label);
-      b.disabled = input.disabled;
-      b.appendChild(window.SW.icon(icon, "icon-sm"));
-      scope.on(b, "click", function () {
-        var min = input.min === "" ? -Infinity : Number(input.min);
-        var max = input.max === "" ? Infinity : Number(input.max);
-        var next = Math.min(max, Math.max(min, (Number(input.value) || 0) + delta));
-        if (String(next) === input.value) return;
-        input.value = String(next);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-      return b;
-    };
-    box.insertBefore(make(-1, "minus", t("One less")), input);
-    box.appendChild(make(1, "plus", t("One more")));
-    return function () { box.querySelectorAll(".stepper-btn").forEach(function (b) { b.remove(); }); };
-  });
-
-  // Un botón que pone un valor en un campo del mismo formulario, como si se hubiera escrito (la barra de guardar lo
-  // ve; se aplica al guardar): <button type="button" data-set-field="nombre" data-set-value="2"> (Red y HTTPS → Comprobar:
-  // «Usar 2» en los proxies encadenados). Un campo bloqueado (config.json o el entorno) no se toca
-  window.SW.component("[data-set-field]", function (button, scope) {
-    scope.on(button, "click", function () {
-      var form = button.closest("form");
-      var field = form && form.elements[button.dataset.setField];
-      if (!field || field.disabled) return;
-      // Una casilla (un sí/no de un proveedor: su ↺ al de serie): «true»/«false»
-      if (field.type === "checkbox") field.checked = button.dataset.setValue === "true";
-      else field.value = button.dataset.setValue;
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.dispatchEvent(new Event("change", { bubbles: true }));
-      button.disabled = true;
-      window.SW.notify(t("Changed: save to keep it"), "info");
-    });
-  });
 
   // Pestañas a partir de fieldsets: <div class="js-tabs"><fieldset class="tab-panel"><legend>… Un componente: también
   // las que lleguen después sin recargar

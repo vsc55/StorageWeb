@@ -27,7 +27,7 @@
 th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; color: var(--fg); }
 th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color: var(--fg); }
 
-/* Anchos que se arrastran (tables.js, table[data-resize]; el borde es .col-resize de files.css): con alguno cambiado, fijos,
+/* Anchos que se arrastran (tables.js, table[data-resize]; el borde es .col-resize de css/files/): con alguno cambiado, fijos,
    y la última columna con lo que sobra; lo que no cabe en una celda, con puntos suspensivos */
 table[data-resize].is-sized { table-layout: fixed; width: 100%; }
 /* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */

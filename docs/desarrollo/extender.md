@@ -74,7 +74,7 @@ La web no se recarga: se navega cambiando solo el contenido, las tablas cambian 
 
 ## Estilos (CSS)
 
-Las hojas se cargan todas en `templates/base.html` y **en este orden**: `base.css` → `layout.css` → `files.css` → `css/admin/NN-tema.css` (tablas, formularios, pestañas, ajustes, personas, grupos, Entra ID, Resumen, mantenimiento, contraseñas, notificaciones…). No hay hojas por página: la navegación sin recargar no cambia el `<head>`, así que una hoja que solo cargara una página faltaría al llegar a ella sin recargar.
+Las hojas se cargan todas en `templates/base.html` y **en este orden**: `base.css` → `layout.css` → `css/files/NN-tema.css` → `css/admin/NN-tema.css` (tablas, formularios, pestañas, ajustes, personas, grupos, Entra ID, Resumen, mantenimiento, contraseñas, notificaciones…). No hay hojas por página: la navegación sin recargar no cambia el `<head>`, así que una hoja que solo cargara una página faltaría al llegar a ella sin recargar.
 
 - Una regla nueva va **en el fichero de su tema**; un tema nuevo es un fichero numerado después del último, enlazado en `base.html`. `tests/unit/test_css.py` comprueba que cada hoja está enlazada, en orden y sin huecos.
 - **El orden importa:** a igual especificidad gana la regla de después. Por eso, mover reglas de un fichero a otro puede cambiar algo sin que nada falle: un margen que pisa a otro, un color que deja de aplicarse.

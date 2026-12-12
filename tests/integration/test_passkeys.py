@@ -48,7 +48,7 @@ def logged_in(app, username: str = "ana"):
 def test_add_from_my_profile_then_sign_in_with_it(pk_app):
     client, token = logged_in(pk_app)
     page = client.get("/profile/security").get_data(as_text=True)
-    assert 'data-passkey="create"' in page and "/static/js/passkeys.js" in page
+    assert 'data-passkey="create"' in page and "/static/js/auth/passkeys.js" in page
     opts = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).get_json()
     assert opts["rp"]["id"] == "panel.example.com" and opts["exclude"] == []
     assert wa.b64u_decode(opts["user"]["id"]).decode() == get_user(pk_app)["uid"]     # el uid, no el nombre

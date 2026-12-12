@@ -9,7 +9,7 @@
 
 **Por trozos** (puede haber millones): cada página pinta ``storage.page_size`` filas, ordenadas (``?sort=&order=``,
 carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?rows=1`` devuelve
-solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/trash.js`` las añada. Lo de dentro
+solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/files/trash.js`` las añada. Lo de dentro
 de una carpeta borrada se lista entero del almacenamiento (como el explorador) y se pinta por trozos igual.
 
 ``?folder=`` = de una carpeta (``home:<dueño>`` o la compartida). ``POST /trash/<uid>/restore`` (``mode`` = ``keep`` o

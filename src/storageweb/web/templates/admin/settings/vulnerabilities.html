@@ -67,4 +67,6 @@
   </fieldset>
 </div>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/advisories.js') }}"></script>{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/advisories.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/advisories/check.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/advisories/events.js') }}"></script>{% endblock %}

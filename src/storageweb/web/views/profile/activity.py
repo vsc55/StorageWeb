@@ -21,7 +21,7 @@ def _activity_filters() -> tuple[str, str, str]:
 
 
 def _activity_detail(items: list[dict]) -> dict:
-    """Lo que enseña el diálogo de cada entrada (static/js/activity.js), por su id."""
+    """Lo que enseña el diálogo de cada entrada (static/js/profile/activity.js), por su id."""
     detail = {}
     for e in items:
         # Lo borrado ya no está en esa carpeta: abrirla no lleva a nada (si está en la papelera, el botón de la papelera)
@@ -83,7 +83,7 @@ def activity_context(user, cfg) -> dict:
 @login_required
 def activity_view():
     """«Mi actividad»: lo de la persona, sacado de la auditoría (core/activity). Con ``?part=1&offset=N``, solo el
-    trozo siguiente de la línea de tiempo («Mostrar más», static/js/activity.js)."""
+    trozo siguiente de la línea de tiempo («Mostrar más», static/js/profile/activity.js)."""
     if request.args.get("part"):
         cfg = settings()
         if not cfg["audit"]["own_activity"]:

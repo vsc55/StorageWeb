@@ -1,0 +1,75 @@
+/* Las carpetas grandes, los favoritos, las columnas a gusto de cada persona y la columna «Compartido» */
+/* Carpetas que no caben en la página (browse.html, listing-foot): estado, paginador y «Cargar más» */
+.listing-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+                padding: 10px 16px 4px; }
+.listing-foot p { margin: 0; }
+.listing-pager { display: flex; align-items: center; gap: 8px; }
+.listing-foot .load-more { margin: 0 auto; }
+.listing-foot [hidden] { display: none; }
+.code-lines.no-numbers li { grid-template-columns: minmax(0, 1fr); padding-left: 16px; }
+.code-lines.no-numbers li::before { content: none; }
+/* Por partes que se añaden solas (viewer.js): sin Anterior/Siguiente mientras tanto; «Cargando…» arriba y abajo */
+.viewer.is-continuous .viewer-part-step { display: none; }
+.viewer-more { padding: 8px 16px; text-align: center; }
+.viewer-wrap.is-off { opacity: .55; cursor: not-allowed; }
+
+/* «Subir carpeta» solo con JavaScript (sin él, el formulario clásico sube archivos sueltos) */
+.js-upload-folder { display: none; }
+.js .js-upload-folder { display: inline-flex; }
+
+/* Favoritos: la estrella (rellena si está marcada) y los accesos de la página Recientes */
+.fav-toggle .icon, #details-fav .icon { fill: none; }
+.fav-toggle.is-on .icon, #details-fav.is-on .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
+/* Las columnas opcionales del explorador (Columnas): enlaces activos, favorito; el botón, en la barra */
+.col-mark { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.col-mark.is-fav .icon { fill: var(--star-fill); stroke: var(--star-stroke); }
+.col-mark[hidden] { display: none; }
+/* Las columnas a gusto de cada persona (static/js/files/columns.js): el ancho de cada cabecera (data-width, por JS:
+   la CSP no deja style= en el HTML), el borde que se arrastra, dónde caería una columna que se mueve y el menú */
+#file-table.is-sized { table-layout: fixed; width: 100%; }
+#file-table.is-sized .col-check { width: 48px; }
+#file-table.is-sized td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#file-table.is-sized td.col-check { text-overflow: clip; }
+#file-table .col-filler { padding: 0; }                /* la de sacrificio: sin ancho, lo que sobra */
+#file-table.is-sized .name-cell { min-width: 0; }
+#file-table th[data-col] .sort-link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-resize { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 2;
+              touch-action: none; }
+/* El separador entre columnas: una raya fina en medio del borde que se arrastra; al pasar por encima, más fuerte */
+.col-resize::after { content: ""; position: absolute; left: 3px; top: 22%; bottom: 22%; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.col-resize:hover::after, .is-resizing .col-resize:active::after { top: 0; bottom: 0; background: var(--primary); }
+th.col-filler .col-resize, th:last-child .col-resize { display: none; }
+.is-resizing, .is-resizing * { cursor: col-resize; user-select: none; }
+#file-table th.col-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
+#file-table th.col-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
+#file-table th[draggable=true] { cursor: grab; }
+#file-table th[draggable=true] .sort-link { cursor: pointer; }
+.browse-columns-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.browse-columns-list li { display: flex; align-items: center; padding: 2px 4px; border-radius: 6px; }
+.browse-columns-list li:hover { background: var(--bg-hover); }
+.browse-columns-list li .check { flex: 1; margin: 0; }
+.browse-columns .table-columns-body { min-width: 290px; }
+/* Una fila que acaba de llegar sin recargar (static/js/files/live-merge.js): se ilumina y se apaga sola */
+#file-table tr.is-new > td { animation: sw-row-new 4s ease-out; }
+@keyframes sw-row-new { from { background: color-mix(in srgb, var(--primary) 22%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { #file-table tr.is-new > td { animation: none; background: var(--primary-soft); } }
+/* La columna «Compartido»: el número abre la ventana de sus enlaces (static/js/files/link-list.js, _links_at.html) */
+button.link-count { border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; color: var(--primary-ink); }
+button.link-count:hover { background: var(--primary-soft); }
+/* El marco (link-list.js): alto y ancho fijos por forma, cabecera quieta y dentro solo se desplaza .links-scroll */
+.links-modal { width: min(860px, calc(100vw - 32px)); height: min(740px, calc(100vh - 32px)); max-height: none; overflow: hidden; }
+.links-frame { height: 100%; box-sizing: border-box; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+.links-frame-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.links-frame-tools { display: flex; gap: 4px; flex: none; }
+.links-frame-title h2 { margin: 0; font-size: 18px; }
+.links-frame-title p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.links-modal-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.links-modal-content > .links-screens { flex: 1; min-height: 0; }
+.links-screens { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.links-screens > [data-screen] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.links-screens > [data-screen][hidden] { display: none; }
+/* la barra, sin pisar lo de la derecha; y 5 px alrededor (compensados con el margen) para que el anillo de foco de un
+   campo, que sale 4 px por fuera, no lo corte el desplazamiento */
+.links-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 5px 10px 5px 5px; margin: -5px 0 -5px -5px; }
+/* Sus formularios no son el de los avisos (.sw-modal form: relleno y columna) */
+.links-modal form { display: block; padding: 0; gap: 0; }

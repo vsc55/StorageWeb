@@ -1,0 +1,118 @@
+/* Compartir un enlace y la página pública de un enlace */
+/* Compartir enlace (js/files/share.js) y la página pública de un enlace (share.html) */
+.share-form { min-width: min(560px, 80vw); }
+.share-form label[hidden] { display: none; }
+.share-done .copy-row input { min-width: 0; flex: 1 1 auto; }
+.link-filter { flex-wrap: wrap; align-self: flex-start; margin-bottom: 12px; }
+.card > .link-filter { margin-bottom: 0; }
+.link-filter .segment { text-decoration: none; padding: 5px 12px; font-size: 13px; }
+/* Un enlace para compartir, visto por alguien de fuera (share.html, diseño P6): la imagen de inicio de sesión del
+   servidor de fondo, el saludo a la izquierda y la tarjeta a la derecha; en el móvil, uno debajo del otro */
+.share-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.share-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 40px;
+  padding: 40px clamp(20px, 6vw, 80px); overflow: hidden; background: #0c1222; color: #fff; }
+/* Las capas, en orden: la imagen (0), el velo (1: el ::before va antes que la imagen en el documento, sin z-index la
+   imagen lo taparía) y el texto y la tarjeta (2) */
+.share-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+.share-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(8, 12, 22, .45); pointer-events: none; }
+.share-hello, .share-card, .share-below { position: relative; z-index: 2; }
+/* El texto (branding.share_layout): brand = la marca y tres razones; who = quién y qué, en grande; none = nada a la
+   izquierda, la tarjeta en el centro y el aviso de privacidad debajo */
+/* Diseño A2: aire dentro del panel; en La marca, el logo a la izquierda del título (como el avatar en «Quién lo comparte») */
+.share-hello { max-width: 460px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; }
+/* Cómo se separa el texto del fondo (branding.share_panel), para que se lea sobre cualquier imagen */
+/* card: gemela de la tarjeta (su fondo, borde y sombra; y sus colores, también en el tema claro) */
+.share-stage.panel-card .share-hello { padding: 36px 40px; border-radius: 18px; color: var(--fg); text-shadow: none;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: color-mix(in srgb, var(--surface) 95%, transparent);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.share-stage.panel-card .share-hello .share-lead, .share-stage.panel-card .share-points li > span { color: var(--muted); }
+.share-stage.panel-card .share-points b { color: var(--fg); }
+.share-stage.panel-card .share-points .icon { color: var(--primary); }
+/* band: una franja oscura a toda la altura, a la izquierda */
+.share-stage.panel-band .share-hello { align-self: stretch; justify-content: center; width: 470px; max-width: 46%; box-sizing: border-box;
+  margin: -40px 0 -40px calc(-1 * clamp(20px, 6vw, 80px)); padding: 32px 44px 32px clamp(20px, 6vw, 80px);
+  background: rgba(12, 16, 26, .9); border-right: 1px solid rgba(255, 255, 255, .07); }
+/* fade: sin panel; la imagen se oscurece hacia la izquierda */
+.share-stage.panel-fade::before { background: linear-gradient(90deg, rgba(8, 12, 22, .94) 0%, rgba(8, 12, 22, .82) 34%, rgba(8, 12, 22, .45) 62%); }
+/* veil: sin panel; toda la imagen más apagada */
+.share-stage.panel-veil::before { background: rgba(8, 12, 22, .74); }
+/* blur: desenfoca lo de detrás, con borde y sombra (su contorno se ve aunque el fondo sea liso) */
+.share-stage.panel-blur .share-hello { padding: 36px 40px; border-radius: 18px; background: rgba(10, 14, 24, .72);
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.share-stage.panel-fade .share-hello, .share-stage.panel-veil .share-hello { text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.share-hello h2 { margin: 0; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.share-hello-head { display: flex; align-items: flex-start; gap: 16px; }
+.share-brand-mark { flex: none; width: 46px; height: 46px; border-radius: 13px; }
+.share-brand-mark svg, .share-brand-mark img { width: 24px; height: 24px; }
+.share-points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.share-points li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.5; }
+.share-points li > span { color: rgba(255, 255, 255, .82); font-size: 13px; }
+.share-points b { display: block; color: #fff; font-size: 14px; margin-bottom: 2px; }
+.share-points .icon { flex: none; margin-top: 2px; color: #a9c4ff; }
+.share-hello-who { display: flex; align-items: center; gap: 14px; }
+.share-hello-who > span:last-child { display: flex; flex-direction: column; }
+.share-hello-who b { font-size: 16px; }
+.share-who-sub { color: rgba(255, 255, 255, .82); font-size: 14px; }
+.share-stage.panel-card .share-who-sub { color: var(--muted); }
+.share-stage.is-who .share-hello h2 { font-size: 30px; line-height: 1.25; }
+.share-lead { margin: 0; color: rgba(255, 255, 255, .82); font-size: 14px; line-height: 1.5; }
+.share-private { margin: 0; display: flex; gap: 8px; color: rgba(255, 255, 255, .75); font-size: 12px; line-height: 1.5; }
+.share-private .icon { flex: none; margin-top: 2px; }
+.share-stage.is-none { flex-direction: column; justify-content: center; gap: 14px; }
+.share-below { max-width: 440px; padding: 10px 14px; border-radius: 12px; background: rgba(10, 14, 24, .58);
+  -webkit-backdrop-filter: blur(12px) saturate(.8); backdrop-filter: blur(12px) saturate(.8); }
+.share-card { width: min(440px, 100%); box-sizing: border-box; padding: 24px; border-radius: 18px; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: color-mix(in srgb, var(--surface) 95%, transparent);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45); display: flex; flex-direction: column; gap: 16px; }
+.share-stage.is-wide .share-hello { max-width: 320px; }
+.share-stage.is-wide .share-card { width: min(720px, 100%); }
+.share-card h1 { margin: 0; font-size: 19px; word-break: break-word; }
+.share-card p { margin: 0; }
+.share-head { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.share-file-icon { position: relative; flex: none; width: 52px; height: 52px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--bg-soft); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.share-file-icon .icon { width: 28px; height: 28px; }
+.share-ext { position: absolute; bottom: -6px; right: -8px; padding: 1px 6px; border-radius: 6px; background: var(--primary);
+  color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; }
+.share-main-btn { width: 100%; justify-content: center; padding: 11px 18px; font-size: 14px; }
+.share-bars { display: flex; flex-direction: column; gap: 12px; }
+.share-bar-row { display: flex; flex-direction: column; gap: 6px; }
+.share-bar-text { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.share-bar-text > span { flex: 1; }
+.share-bar-icon.is-time { color: var(--ok-fg); }
+.share-bar-icon.is-downloads { color: var(--primary); }
+.share-meter { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.share-meter > span { display: block; height: 100%; width: 0; }
+.share-meter.is-time > span { background: var(--ok-fg); }
+.share-meter.is-downloads > span { background: var(--primary); }
+.share-sep { width: 100%; height: 1px; border: 0; margin: 0; background: var(--line); }
+.share-who { display: flex; align-items: center; gap: 10px; }
+.share-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.share-avatar.is-big { width: 46px; height: 46px; font-size: 17px; text-shadow: none; }
+.share-who-text { display: flex; flex-direction: column; gap: 1px; }
+.share-note { margin: 0; display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--bg-soft);
+  border: 1px solid var(--line); line-height: 1.5; white-space: pre-wrap; }
+.share-note .icon { flex: none; color: var(--muted); margin-top: 2px; }
+.share-hash { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-soft); }
+.share-hash-head { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.share-hash-head .btn { margin-left: auto; }
+.share-hash code { font-size: 11.5px; overflow-wrap: anywhere; line-height: 1.5; }
+.share-password { display: flex; flex-direction: column; gap: 10px; }
+.share-upload { display: flex; flex-direction: column; gap: 10px; }
+.share-crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.share-crumbs h1 { display: inline; }
+.share-list { max-height: 46vh; }
+@media (max-width: 900px) {
+  .share-stage, .share-stage.is-wide { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 18px 14px; }
+  .share-hello, .share-stage.panel-band .share-hello { gap: 8px; max-width: none; width: auto; margin: 0; padding: 14px 16px; border-radius: 14px; }
+  .share-stage.panel-fade::before { background: rgba(8, 12, 22, .7); }
+  .share-hello h2 { font-size: 18px; }
+  .share-stage.is-who .share-hello h2 { font-size: 22px; }
+  .share-lead, .share-points, .share-brand-mark { display: none; }
+  .share-stage.is-none { justify-content: flex-start; }
+  .share-card, .share-stage.is-wide .share-card { width: 100%; padding: 18px; }
+}
+
+

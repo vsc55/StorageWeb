@@ -136,6 +136,40 @@
     }
   };
 
+  // Una ventana propia (<dialog class="sw-modal …">) para lo que no cabe en SW.confirm / SW.show: un formulario que
+  // llega del servidor, una lista con sus botones… ``opts``: ``cls`` (clases de más), ``label`` (el id de su título,
+  // para aria-labelledby), ``html`` (HTML de la propia app) o ``content`` (un elemento), ``focus`` (a dónde vuelve el
+  // foco al cerrarla), ``onClose(valor)`` y ``open: false`` (no abrirla aún). Se añade a la página, se prepara
+  // (SW.wire) y se quita sola al irse sin recargar; Esc y los botones [data-close] de dentro la cierran. Devuelve
+  // ``{dialog, close}``: close(valor) la cierra y la quita (una vez) y avisa a ``onClose``.
+  window.SW.dialog = function (opts) {
+    var dialog = window.SW.el("dialog", "sw-modal" + (opts.cls ? " " + opts.cls : ""));
+    if (opts.label) dialog.setAttribute("aria-labelledby", opts.label);
+    if (opts.html != null) {
+      var tpl = document.createElement("template");
+      tpl.innerHTML = opts.html;
+      dialog.appendChild(tpl.content);
+    } else if (opts.content) dialog.appendChild(opts.content);
+    document.body.appendChild(dialog);
+    var closed = false;
+    function close(value) {
+      if (closed) return;
+      closed = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (opts.focus && opts.focus.isConnected) opts.focus.focus();
+      if (opts.onClose) opts.onClose(value);
+    }
+    dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });   // Esc
+    dialog.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("[data-close]")) close();
+    });
+    window.SW.onLeave(function () { close(); });     // al irse sin recargar
+    window.SW.wire(dialog);
+    if (opts.open !== false) dialog.showModal();
+    return { dialog: dialog, close: close };
+  };
+
   // El token CSRF de la página (<meta name="csrf-token">) y fetch a la propia aplicación: con la sesión, el token en
   // la cabecera (el servidor solo contesta a ciertas peticiones del JavaScript de la propia página) y pidiendo JSON.
   // ``options.headers`` se suman a esas (y las cambian: p. ej. otro Accept)

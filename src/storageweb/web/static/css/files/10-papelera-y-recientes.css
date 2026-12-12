@@ -1,0 +1,102 @@
+/* La papelera y Recientes: la cabecera de las listas, el filtro de fechas, las filas y el calendario */
+/* ------------------------------------------------------------------ Papelera (trash.html: Lista, Explorador y Por
+   operaciones; static/js/files/trash.js) */
+/* La cabecera de las páginas de listas (Recientes, la papelera): el título con su icono y una frase, las vistas a la
+   derecha; debajo, la barra (fechas · buscador · Buscar · Quitar filtros … y a la derecha Limpiar/Vaciar) y los
+   filtros en pastillas con cuántos hay de cada uno */
+.list-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.list-head h1 { margin: 0; display: flex; align-items: center; gap: 10px; }
+.list-head h1 .icon { width: 24px; height: 24px; color: var(--primary); flex: none; }
+.list-head p { margin: 6px 0 0; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 12px; }
+.filter-bar form { margin: 0; }
+.filter-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 360px; }
+.filter-search .filter { flex: 0 1 320px; }
+.filter-bar-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px; border: 1px solid var(--line);
+               border-radius: 999px; color: var(--fg); font-size: 13px; text-decoration: none; }
+.filter-chip:hover { text-decoration: none; background: var(--bg-hover); }
+.filter-chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.filter-chip-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.filter-chip.active .filter-chip-n { color: inherit; }
+/* El filtro de fechas (_date_filter.html): «Entre fechas…» enseña desde y hasta (sin JavaScript también: es CSS) */
+.date-filter-range { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+form:has(select[name=when] option[value=custom]:checked) .date-filter-range { display: inline-flex; }
+.date-filter-range label { flex-direction: row; align-items: center; gap: 6px; }
+.recent-group { margin: 0 0 18px; }
+.recent-more { display: flex; justify-content: center; margin: 4px 0 18px; }
+.recent-group-title { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }   /* «Hoy», «Miércoles»: tal cual, sin mayúsculas */
+/* Una fila: icono · nombre (con su carpeta debajo) · qué · cuándo · Ir/Restaurar y quitar */
+.recent-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.recent-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 160px 110px auto; align-items: center; gap: 12px;
+              padding: 8px 12px; border-top: 1px solid var(--line-soft); }
+.recent-row:first-child { border-top: 0; }
+.recent-row.is-trashed .recent-main, .recent-row.is-trashed .recent-icon { opacity: .6; }
+.recent-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.recent-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.recent-name > a, .recent-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-where a { color: inherit; }
+.recent-time { text-align: right; font-variant-numeric: tabular-nums; }
+.recent-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.recent-actions form { margin: 0; }
+@media (max-width: 760px) {
+  .recent-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .recent-what, .recent-time { display: none; }
+}
+/* Por carpeta: su cabecera (nombre, dónde, cuántos, cuándo) y sus archivos */
+.recent-folder { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.recent-folder .recent-list { border: 0; border-radius: 0; }
+.recent-folder-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface-head); }
+.recent-folder-head h2 { margin: 0; font-size: 15px; }
+.recent-folder-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+/* En frases: una línea de tiempo; un aviso debajo si cambió después o está en la papelera */
+.recent-story { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.recent-event { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.recent-event::before { content: ""; position: absolute; left: -25px; top: 6px; width: 10px; height: 10px; border-radius: 50%;
+                        background: var(--primary); border: 2px solid var(--bg); }
+.recent-event.is-trashed::before { background: var(--pending); }
+.recent-sentence { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; line-height: 1.5; }
+.recent-sentence-name { font-weight: 600; }
+.recent-sentence-time { margin-left: auto; }
+.recent-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; font-size: 13px;
+               border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.recent-note > span { flex: 1 1 240px; }
+.recent-note.is-warn { border-color: var(--pending); background: var(--bg-soft); color: var(--fg); }
+.recent-note form { margin: 0; }
+/* Calendario: el mes a la izquierda (más oscuro, más usado) y el día elegido a la derecha */
+.recent-calendar { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.recent-month { flex: 0 1 320px; padding: 14px; }
+.recent-month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.recent-month-head h2 { margin: 0; font-size: 15px; }
+.recent-month-head .is-disabled { opacity: .4; pointer-events: none; }
+.recent-weekdays, .recent-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.recent-weekdays { margin-bottom: 4px; text-align: center; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.recent-day { display: grid; place-items: center; height: 38px; border-radius: 8px; border: 1px solid transparent; font-size: 12px;
+              color: var(--fg); text-decoration: none; font-variant-numeric: tabular-nums; }
+.recent-day:hover { text-decoration: none; border-color: var(--line); }
+.recent-day.is-out { visibility: hidden; }
+.recent-day.is-today { font-weight: 700; }
+.recent-day.is-selected { border-color: var(--fg); }
+.recent-day.level-0, .recent-day-swatch.level-0 { background: var(--bg-soft); }
+.recent-day.level-1, .recent-day-swatch.level-1 { background: var(--primary-soft); }
+.recent-day.level-2, .recent-day-swatch.level-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--primary-fg); }
+.recent-day.level-3, .recent-day-swatch.level-3 { background: var(--primary); color: var(--primary-fg); }
+.recent-legend { display: flex; align-items: center; gap: 5px; margin: 12px 0 4px; }
+.recent-day-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.recent-day-list { flex: 999 1 420px; min-width: 0; }
+.recent-day-list h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: baseline; gap: 10px; }
+.chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.trash-toggle { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 4px;
+  display: inline-flex; }
+.trash-toggle:hover, .trash-toggle:focus-visible { background: var(--bg-hover); color: var(--fg); }
+.trash-toggle-gap { display: inline-block; width: 20px; flex: none; }
+.trash-child td.name { padding-left: calc(10px + var(--depth, 1) * 22px); }
+.trash-child.depth-1 { --depth: 1; } .trash-child.depth-2 { --depth: 2; } .trash-child.depth-3 { --depth: 3; }
+.trash-child.depth-4 { --depth: 4; } .trash-child.depth-5 { --depth: 5; } .trash-child.depth-6 { --depth: 6; }
+.trash-child td { background: var(--bg-soft); }
+.trash-time { white-space: nowrap; }
+.trash-expiry { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; background: var(--bg-hover);
+  color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trash-expiry.is-soon { background: var(--err-bg); color: var(--danger); }

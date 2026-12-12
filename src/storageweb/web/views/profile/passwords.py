@@ -1,4 +1,4 @@
-"""El medidor de las contraseñas nuevas (``static/js/password-meter.js``): las reglas mientras se escribe y lo fuerte
+"""El medidor de las contraseñas nuevas (``static/js/auth/password-meter.js``): las reglas mientras se escribe y lo fuerte
 que es (:func:`password_check`), y generar una que las cumpla (:func:`password_generate`). Lo usan todos los
 formularios de contraseña nueva: *Mi perfil* y los de administración para otra cuenta (``_forms.html``)."""
 from __future__ import annotations
@@ -29,7 +29,7 @@ def _password_owner() -> str:
 @bp.route("/profile/password/check", methods=["POST"])
 @login_required
 def password_check():
-    """El medidor de las páginas de contraseña nueva (static/js/password-meter.js): la fortaleza (0–4) y cada regla de
+    """El medidor de las páginas de contraseña nueva (static/js/auth/password-meter.js): la fortaleza (0–4) y cada regla de
     las que se aplicarán al guardar, para lo escrito. La de las filtraciones no (iría a internet en cada tecla): se
     dice que se comprueba al guardar. No guarda nada ni la apunta en ningún sitio."""
     password = request.form.get("password", "")[:local.MAX_PASSWORD_LENGTH * 8]

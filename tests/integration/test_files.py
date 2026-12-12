@@ -578,12 +578,12 @@ def test_the_browser_page_loads_the_upload_script_only_where_one_can_upload(make
     app = make_app({"permissions": {"user": {"upload": True}}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     page = client.get("/f/home/").get_data(as_text=True)
-    for script in ("js/app.js", "js/files/upload.js", "js/files/transfer.js", "js/files/listing.js"):
+    for script in ("js/files/app.js", "js/files/upload.js", "js/files/transfer.js", "js/files/listing.js"):
         assert script in page, script
     app = make_app({"permissions": {"user": {"upload": False}}})
     client, _ = signed_in(app, "luis", csrf_url=None)
     page = client.get("/f/home/").get_data(as_text=True)
-    assert "js/app.js" in page and "js/files/upload.js" not in page
+    assert "js/files/app.js" in page and "js/files/upload.js" not in page
 
 
 def test_files_in_the_rail_goes_back_to_the_last_folder(logged, home):

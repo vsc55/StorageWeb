@@ -1,6 +1,6 @@
 """El editor de textos (``/edit/<root>/<path>``, ``files.edit``): permiso ``edit``, solo los textos enteros en UTF-8
 que abre el visor; guarda con concurrencia optimista (la versión en un campo oculto: si cambió, 409 y el texto se
-conserva), por ``backend.store`` y con la cuota comprobada (static/js/editor.js).
+conserva), por ``backend.store`` y con la cuota comprobada (static/js/files/editor.js).
 
 Es una ruta del blueprint ``files``: ``files.py`` importa este módulo al final; lo que comparte con el visor
 (leer el texto, el nombre del lenguaje, la vuelta) viene de ``viewer.py``.

@@ -16,9 +16,7 @@
 
   function open(button) {
     // El marco de los diseños: «Enlaces para compartir», el archivo y dónde está, y la ✕; cada forma, su ancho y su
-    // alto fijos (files.css): dentro solo se desplaza su lista (.links-scroll)
-    var dialog = document.createElement("dialog");
-    dialog.className = "sw-modal links-modal";
+    // alto fijos (css/files/): dentro solo se desplaza su lista (.links-scroll)
     var body = SW.el("div", "links-frame");
     var head = SW.el("div", "links-frame-head");
     var heading = SW.el("div", "links-frame-title");
@@ -43,12 +41,13 @@
     tools.appendChild(close);
     head.appendChild(heading);
     head.appendChild(tools);
-    dialog.setAttribute("aria-labelledby", title.id);
     var content = SW.el("div", "links-modal-content");
     body.appendChild(head);
     body.appendChild(content);
-    dialog.appendChild(body);
-    document.body.appendChild(dialog);
+    // Esc, irse sin recargar y la ✕ la cierran (SW.dialog); con ella, la pregunta periódica
+    var modal = SW.dialog({ cls: "links-modal", label: title.id, content: body, open: false,
+                            onClose: function () { clearInterval(timer); } });
+    var dialog = modal.dialog;
 
     function url() { return button.dataset.linksAt; }
 
@@ -127,11 +126,7 @@
 
     function changed() { if (SW.live) SW.live.ask(); }      // la columna, al día detrás de la ventana (live-merge.js)
 
-    function finish() {
-      clearInterval(timer);
-      if (dialog.open) dialog.close();
-      dialog.remove();
-    }
+    function finish() { modal.close(); }
 
     // Un menú (el código QR) dentro de lo que se desplaza se recortaría: se pone fijo en la pantalla
     content.addEventListener("toggle", function (e) {
@@ -186,8 +181,6 @@
       });
     });
     close.addEventListener("click", finish);
-    dialog.addEventListener("cancel", function (e) { e.preventDefault(); finish(); });     // Esc
-    SW.onLeave(function () { clearInterval(timer); if (dialog.isConnected) dialog.remove(); });
     load().then(function () {
       if (!dialog.isConnected) return;
       dialog.showModal();

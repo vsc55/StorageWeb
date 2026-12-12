@@ -1,4 +1,4 @@
-// Passkeys en un navegador de verdad: static/js/passkeys.js con navigator.credentials y un autenticador virtual
+// Passkeys en un navegador de verdad: static/js/auth/passkeys.js con navigator.credentials y un autenticador virtual
 // (CDP WebAuthn), de añadirla en Mi perfil a entrar con ella. En http://localhost (STORAGEWEB_TEST_LOCALHOST_URL),
 // que es lo que el servidor tiene en network.public_url: el único origen sin HTTPS donde el navegador las admite.
 import assert from "node:assert/strict";

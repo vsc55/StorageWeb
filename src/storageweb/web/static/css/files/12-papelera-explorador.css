@@ -1,0 +1,58 @@
+/* La papelera: «Mostrar más», el explorador y su resumen en la administración */
+/* Al final de cada trozo: «Mostrar más» (trash.js las pide al verla al bajar) */
+.trash-more td { text-align: center; padding: 8px; }
+.trash-more[data-loading] .trash-more-btn { opacity: .6; pointer-events: none; }
+
+/* Explorador: carpetas · contenido · detalle */
+.trash-explorer { display: grid; grid-template-columns: 220px minmax(0, 1fr) 270px; border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden; min-height: 380px; background: var(--surface); }
+.trash-explorer > * { min-width: 0; }
+.trash-side { background: var(--bg-soft); border-right: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.trash-side-item { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
+  padding: 7px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; font-size: 13px; }
+.trash-side-item:hover { background: var(--bg-hover); }
+.trash-side-item.is-on { background: var(--primary-soft); color: var(--primary-ink); }
+.trash-side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-meter { grid-column: 2 / 4; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.trash-meter-bar { display: block; height: 100%; width: 0; background: var(--primary); }
+.trash-meter-bar.is-warn { background: var(--warn-bar); }
+.trash-side p { margin: 8px 6px 0; }
+.trash-center { display: flex; flex-direction: column; min-height: 0; }
+.trash-center-head { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 44px;
+  border-bottom: 1px solid var(--line); flex: none; }
+.trash-center-head .breadcrumbs { flex: 1; min-width: 0; padding: 0; }
+.trash-tools .table-tools { margin: 0; padding: 0; }
+/* Encima de la tabla de la Lista: las carpetas y, a la derecha, Recargar y Columnas */
+.trash-over { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
+.trash-over .filter-chips { margin: 0; }
+.trash-tools { margin-left: auto; }
+
+/* La lista con su propio scroll y la cabecera fija; dentro de la caja, sin el borde redondeado de las tablas */
+.trash-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+.page .trash-explorer .files { border: 0; border-radius: 0; background: transparent; }
+/* La lista, igual: una caja con su borde, su scroll y la cabecera fija */
+.trash-list-scroll { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.page .trash-list-scroll .files { border: 0; border-radius: 0; background: transparent; margin: 0; }
+.page .trash-list-scroll .files th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.page .trash-explorer .files th { position: sticky; top: 0; z-index: 1; }
+.trash-side, .trash-detail { overflow-y: auto; }
+.trash-pick tbody tr { cursor: pointer; }
+.trash-pick tbody tr.is-selected { background: var(--primary-soft); }
+.trash-hint { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line-soft); flex: none; }
+.trash-detail { border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.trash-detail > div { display: flex; flex-direction: column; gap: 10px; }
+.trash-detail h2 { margin: 0; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
+.trash-detail-icon { display: flex; justify-content: center; padding-top: 6px; }
+.trash-detail .kv dd { overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .trash-explorer { grid-template-columns: minmax(0, 1fr); }
+  .trash-side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .trash-detail { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* Sistema → Papelera → Lo que hay: el resumen */
+.trash-stats .stat-value { font-size: 20px; }
+.trash-limit { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.trash-limit .trash-meter { flex: 1; }
+

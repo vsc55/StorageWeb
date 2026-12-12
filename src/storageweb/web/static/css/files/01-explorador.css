@@ -1,0 +1,175 @@
+/* El explorador de archivos: sus tres columnas, el tamaño de la ventana, mover y copiar, el espacio y la cuota */
+/* --- explorador: tres columnas --- */
+.explorer { display: flex; flex: 1 1 auto; min-height: 0; }
+.tree { flex: 0 0 260px; background: var(--bg-soft); border-right: 1px solid var(--line); padding: 16px 10px;
+        overflow-y: auto; }
+.panel-title { margin: 0 8px 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+               color: var(--muted); }
+.tree-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.tree-item { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; color: var(--fg); }
+.tree-item:hover { text-decoration: none; background: var(--bg-hover); }
+.tree-item.active { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
+.tree-item.on-path { font-weight: 600; }  /* carpetas por encima de la actual */
+.tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-item.level-1 { padding-left: 28px; } .tree-item.level-2 { padding-left: 44px; }
+.tree-item.level-3 { padding-left: 60px; } .tree-item.level-4 { padding-left: 76px; }
+.tree-item.level-5 { padding-left: 92px; } .tree-item.level-6 { padding-left: 108px; }
+
+.listing { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.listing-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px;
+                   border-bottom: 1px solid var(--line); }
+.breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; min-width: 0; }
+.breadcrumbs .sep { color: var(--muted); }
+.toolbar-spacer { flex: 1 1 20px; }
+.filter { flex-direction: row; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 0 8px; background: var(--bg); min-height: var(--control-h); }
+.filter input { border: 0; padding: 6px 0; min-width: 160px; min-height: 0; background: transparent; }
+.filter input:focus-visible { outline: none; }
+.filter:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+.popover { position: relative; }
+.popover-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 280px; background: var(--bg);
+                border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column;
+                gap: 10px; box-shadow: 0 10px 30px rgba(16, 24, 40, .15); }
+/* Sin JavaScript el menú se alinea con el borde derecho del botón; common.js le pone popover-start (hacia la
+   derecha) cuando cabe en la pantalla */
+.popover-body.popover-start { left: 0; right: auto; }
+/* Menú «Nuevo…» con una entrada por tipo (p. ej. Almacenamiento externo) */
+.popover-body.add-menu-list { gap: 0; padding: 6px; width: min(280px, calc(100vw - 32px)); max-height: 70vh;
+                              overflow-y: auto; }
+.add-menu-list .menu-item { padding: 7px 10px; }
+.add-menu-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.3; }
+/* Lo elegido (browse.html): siempre una línea. Sin sitio para los textos (la barra es un contenedor: su ancho, no el
+   de la ventana, porque el panel de detalle le quita sitio), solo los iconos */
+.selection-bar { container-type: inline-size; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
+                 padding: 5px 12px; min-width: 0; background: var(--primary-soft); color: var(--primary-ink);
+                 border-bottom: 1px solid var(--line); }
+.selection-bar[hidden] { display: none; }
+.selection-bar strong { margin: 0 10px 0 2px; white-space: nowrap; font-size: 13px; }
+.selection-bar .btn { color: var(--primary-ink); white-space: nowrap; flex: none; }
+.selection-bar .btn-danger { color: var(--danger); }
+.selection-bar .sel-actions { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.selection-bar .sel-delete { margin-left: auto; }
+@container (max-width: 760px) {
+  .selection-bar .sel-actions .btn > span, .selection-bar .sel-delete > span { display: none; }
+  .selection-bar .sel-actions .btn, .selection-bar .sel-delete { padding-left: 8px; padding-right: 8px; }
+}
+.upload-panel { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.progress { position: relative; height: 22px; background: var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.progress .bar { height: 100%; width: 0; background: var(--primary); transition: width .2s; }
+.progress .label { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 22px; }
+.upload-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* position: lo absoluto de dentro (los textos solo para lectores de pantalla de cada fila) se queda en la caja: si
+   no, las filas que no se ven estiran la página y sale scroll */
+.table-scroll { overflow-x: auto; flex: 1 1 auto; position: relative; }
+.files { width: 100%; border-collapse: collapse; }
+.files th, .files td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+.files th { font-size: 12px; color: var(--muted); font-weight: 600; border-bottom-color: var(--line); position: sticky; top: 0;
+            background: var(--bg); }
+.files .num { text-align: right; white-space: nowrap; }
+.files .col-date { white-space: nowrap; color: var(--muted); }
+.files td.num { color: var(--muted); }
+.files .col-check { width: 36px; padding-left: 16px; }
+.files .name { word-break: break-word; }
+.files .actions, .files .row-actions { white-space: nowrap; text-align: right; }
+.sort-link { color: inherit; text-decoration: none; }
+.sort-link:hover { color: var(--fg); text-decoration: none; }   /* el título de la columna: sin subrayar */
+.name-cell { display: flex; align-items: center; gap: 10px; }
+.name-cell a { color: var(--fg); }
+.ext { font-size: 10px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.file-row { cursor: default; }
+.file-row:hover { background: var(--bg-soft); }
+.file-row.selected { background: var(--primary-soft); }
+/* «Subir» de la página pública de un enlace compartido (share.html), que no tiene árbol de carpetas */
+.row-up a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.empty { text-align: center; padding: 28px 10px; }
+/* En el explorador, con JavaScript, las acciones se hacen desde la barra de selección y el panel de detalle (solo
+   ahí: en Recientes, la papelera… los botones de cada fila son la única forma de hacerlo) */
+.js #file-table .row-actions { display: none; }
+.dropzone { margin: 12px 16px 16px; border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center;
+            color: var(--muted); }
+.dropzone.over { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+.details { flex: 0 0 300px; border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column;
+           gap: 14px; overflow-y: auto; }
+.details h2 { margin: 0; font-size: 16px; font-weight: 600; word-break: break-word; }
+.details-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 24px; }
+.details-empty p { margin: 0; }
+.details-body { display: flex; flex-direction: column; gap: 14px; }
+.details-preview { height: 140px; border-radius: 12px; background: var(--bg-soft); display: flex; align-items: center;
+                   justify-content: center; color: var(--muted); }
+.details-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* --- pantallas anchas: el explorador ocupa la ventana y cada columna se desplaza por su lado (el árbol, la lista
+   —sin la barra de herramientas, que se queda arriba— y el panel de detalle); en las estrechas, la página entera --- */
+.listing-scroll { display: flex; flex-direction: column; }
+@media (min-width: 1101px) {
+  .app:has(.explorer) { height: 100vh; height: 100dvh; min-height: 0; }
+  .app:has(.explorer) .app-main { min-height: 0; overflow: hidden; }
+  .explorer > .tree, .explorer > .listing, .explorer > .details { min-height: 0; }
+  .listing-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* La tabla no es su propia caja de desplazamiento: así su cabecera (sticky) se queda arriba de la lista al bajar */
+  .listing-scroll > .table-scroll { overflow: visible; flex: 0 0 auto; }
+}
+
+/* --- pantallas medianas: el panel de detalle baja bajo la lista --- */
+@media (max-width: 1100px) {
+  .explorer { flex-wrap: wrap; }
+  .listing { flex: 1 1 calc(100% - 260px); }
+  .details { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; }
+  .details-body { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .details-preview { height: 96px; width: 96px; }
+  .details-actions { flex-direction: row; flex-wrap: wrap; }
+  .details-actions .btn-block { width: auto; }
+}
+
+/* --- móvil --- */
+@media (max-width: 720px) {
+  .tree { flex: 1 1 100%; max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .listing { flex: 1 1 100%; }
+  .files .col-date { display: none; }
+  .filter input { min-width: 0; width: 120px; }
+}
+
+/* Buscar: el formulario del filtro no añade caja propia (Intro → buscar en todas las carpetas) */
+.filter-form { display: contents; }
+
+/* Arrastrar filas a una carpeta (mover; con Ctrl, copiar) */
+.file-row[draggable="true"] { cursor: default; }
+.file-row.drop-target td, .tree-item.drop-target { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+
+/* Elegir la carpeta de destino de mover o copiar */
+.pick-dialog { width: min(520px, calc(100vw - 32px)); }
+.pick-title { margin: 0; font-size: 17px; }
+.pick-path { display: flex; flex-direction: column; gap: 8px; }
+.pick-path select { width: 100%; }
+.pick-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; min-height: 22px; }
+.pick-crumbs button { background: none; border: 0; padding: 2px 4px; border-radius: 6px; color: var(--primary); cursor: pointer; }
+.pick-crumbs button:hover { background: var(--bg-hover); }
+.pick-crumbs .sep { color: var(--muted); }
+.pick-list { list-style: none; margin: 0; padding: 4px; max-height: 300px; min-height: 120px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.pick-list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
+.pick-list button:hover, .pick-list button:focus-visible { background: var(--bg-hover); }
+.pick-list .muted { padding: 8px; }
+
+/* Página de búsqueda */
+.search-form { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; flex-wrap: wrap; }
+.search-form .filter { flex: 1 1 320px; max-width: 640px; }
+.search-form .filter input { width: 100%; }
+
+/* Espacio del almacenamiento (panel de detalle) */
+.space-info { width: 100%; max-width: 240px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 6px; }
+.space-info p { margin: 0; }
+.space-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.space-bar > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 3px; }
+.space-bar.space-warn > span { background: var(--warn-bar); }
+.space-bar.space-danger > span { background: var(--danger); }
+
+/* Cuota: aviso encima de la lista cuando está casi llena o superada (solo avisa) */
+.quota-notice { margin: 8px 16px 0; padding: 8px 12px; border-radius: var(--radius); font-size: 13px;
+  background: var(--surface-head); border-left: 4px solid var(--warn-bar); }
+.quota-notice.quota-over { border-left-color: var(--danger); background: var(--err-bg); }
+.quota-info + .space-info { margin-top: 10px; }
+

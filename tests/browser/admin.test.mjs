@@ -1129,7 +1129,7 @@ test("contraseñas: «Cambiar la programación…» del desplegable de Vulnerabi
   noErrors(page);
 });
 
-test("apariencia: las zonas de soltar el logo y las fotos (data-dropzone de admin/forms.js) esconden su botón Subir", async () => {
+test("apariencia: las zonas de soltar el logo y las fotos (data-dropzone de admin/forms/dropzone.js) esconden su botón Subir", async () => {
   await page.go(`${BASE}/admin/settings/appearance`);
   for (const form of ["logo-upload", "login-image-upload", "share-image-upload"]) {
     assert.ok(await page.evaluate(`document.querySelector('[data-dropzone-submit][form=${form}]').hidden`), form);

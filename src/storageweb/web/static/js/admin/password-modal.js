@@ -23,33 +23,21 @@
   }, true);
 
   function open(html, link) {
-    var dialog = window.SW.el("dialog", "sw-modal is-wide password-modal");
-    var tpl = document.createElement("template");
-    tpl.innerHTML = html;
-    dialog.appendChild(tpl.content);
+    var modal = window.SW.dialog({ cls: "is-wide password-modal", html: html, focus: link, open: false });
+    var dialog = modal.dialog, close = modal.close;
     var form = dialog.querySelector("form");
-    if (!form) { location.href = link.href; return; }
+    if (!form) { close(); location.href = link.href; return; }
     var error = dialog.querySelector(".js-password-error");
     var submit = form.querySelector("[type=submit]");
     var title = dialog.querySelector(".sw-modal-title");
     if (title) { title.id = "password-modal-title"; dialog.setAttribute("aria-labelledby", title.id); }
-    document.body.appendChild(dialog);
-    window.SW.onLeave(function () { if (dialog.open) dialog.close(); dialog.remove(); });   // al irse sin recargar
-    window.SW.wire(dialog);
 
-    function close() {
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      link.focus();
-    }
     function fail(message) {
       error.textContent = message;
       error.hidden = false;
       submit.disabled = false;
       form.querySelector("input[type=password]").focus();
     }
-    dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });   // Esc
-    dialog.querySelector("[data-close]").addEventListener("click", close);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       submit.disabled = true;

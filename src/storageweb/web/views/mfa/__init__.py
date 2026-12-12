@@ -8,7 +8,7 @@ nada. Al verificar se vuelve a leer la cuenta (entre la contraseña y el código
 Los intentos fallidos cuentan en el mismo limitador que las contraseñas, y la contraseña correcta NO lo reinicia
 mientras falte el código: si no, quien tenga la contraseña podría probar códigos sin fin volviendo a escribirla.
 
-**Passkeys.** Las ceremonias van por JSON (``static/js/passkeys.js`` las traduce a ``navigator.credentials``): el
+**Passkeys.** Las ceremonias van por JSON (``static/js/auth/passkeys.js`` las traduce a ``navigator.credentials``): el
 servidor emite un challenge, lo guarda en la cookie firmada con su propósito, la cuenta y su caducidad, y lo gasta al
 primer intento, valga o no: lo quita de la cookie y lo apunta como gastado en el servidor
 (:func:`core.mfa.spend_challenge`), porque reenviar la cookie de antes devolvería el challenge. El RP ID y el origen salen de ``network.public_url`` (:func:`core.mfa.passkey_scope`),

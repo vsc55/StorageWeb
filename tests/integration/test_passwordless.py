@@ -67,7 +67,7 @@ def test_off_by_default(make_app):
 def test_sign_in_with_the_passkey_only(pl_app):
     priv = _with_passkey(pl_app)
     page = pl_app.test_client().get("/login").get_data(as_text=True)
-    assert 'data-for="passwordless"' in page and "/static/js/passkeys.js" in page and "Entrar con una passkey" in page
+    assert 'data-for="passwordless"' in page and "/static/js/auth/passkeys.js" in page and "Entrar con una passkey" in page
     client, resp, _body = _attempt(pl_app, priv)
     assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/f/home/")
     assert client.get("/f/home/").status_code == 200                       # con sesión, sin código de nada

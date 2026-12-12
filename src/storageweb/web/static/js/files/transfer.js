@@ -57,21 +57,12 @@
       var list = data.conflicts;
       var each = {};
       var at = 0;
-      var dialog = window.SW.el("dialog", "sw-modal is-wide conflict-modal");
-      dialog.setAttribute("aria-labelledby", "conflict-title");
       var box = window.SW.el("div", "conflict-box");
-      dialog.appendChild(box);
-      document.body.appendChild(dialog);
-      window.SW.onLeave(function () { if (dialog.open) dialog.close(); dialog.remove(); });
-
-      var answered = false;
-      function finish(value) {
-        if (answered) return;
-        answered = true;
-        if (dialog.open) dialog.close();
-        dialog.remove();
-        resolve(value);
-      }
+      // Esc o irse sin recargar = cancelar (null); la promesa se resuelve una sola vez
+      var modal = window.SW.dialog({ cls: "is-wide conflict-modal", label: "conflict-title", content: box, open: false,
+                                     onClose: function (value) { resolve(value === undefined ? null : value); } });
+      var dialog = modal.dialog;
+      function finish(value) { modal.close(value); }
       // Reemplazarse a sí mismo (copiar en su misma carpeta) no tiene sentido; sin poder borrar ahí, tampoco
       function canReplace(c) { return data.can_replace && !c.itself; }
       function choose(value, all) {
@@ -171,7 +162,6 @@
         keep.focus();
       }
 
-      dialog.addEventListener("cancel", function (e) { e.preventDefault(); finish(null); });   // Esc
       render();
       dialog.showModal();
       box.querySelector(".btn-primary").focus();

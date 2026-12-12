@@ -186,7 +186,7 @@
     </p>
     {% endif %}
     {# Lo elegido, en una sola línea: la × y el recuento a la izquierda, las acciones y Eliminar al final. Si no caben
-       (ventana estrecha, el panel de detalle abierto), solo los iconos (su nombre en title y aria-label): files.css #}
+       (ventana estrecha, el panel de detalle abierto), solo los iconos (su nombre en title y aria-label): css/files/ #}
     <div id="selection-bar" class="selection-bar" hidden>
       <button type="button" class="btn btn-ghost btn-small btn-icon sel-clear" data-action="clear" title="{{ _('Clear selection') }}" aria-label="{{ _('Clear selection') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
       <strong id="selection-count"></strong>
@@ -348,7 +348,7 @@
 {% endblock %}
 {# El núcleo primero (app.js crea SW.files); los módulos de js/files/ lo usan. Subir, solo si se puede (con
    «perms» y no con can_upload: un {% set %} de otro bloque no se ve aquí) #}
-{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/files/app.js') }}"></script>
 {% if 'upload' in perms %}<script src="{{ url_for('static', filename='js/files/upload.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/files/transfer.js') }}"></script>
 <script src="{{ url_for('static', filename='js/files/listing.js') }}"></script>

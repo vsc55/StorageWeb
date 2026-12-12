@@ -119,8 +119,7 @@
   }
 
   function showHistory(data) {
-    var el = SW.el("dialog", "sw-modal job-modal history-modal");
-    el.setAttribute("aria-labelledby", "history-modal-title");
+    var box = document.createDocumentFragment();
     var top = SW.el("div", "jm-top");
     var title = SW.el("h2", "jm-title", SW.t("History of «%(name)s»", { name: data.label }));
     title.id = "history-modal-title";
@@ -130,16 +129,12 @@
     var actions = SW.el("div", "jm-actions");
     var close = SW.el("button", "btn btn-primary", SW.t("Close"));
     close.type = "button";
+    close.setAttribute("data-close", "");          // SW.dialog la cierra (también con Esc y al irse)
     actions.appendChild(close);
     foot.appendChild(actions);
-    el.appendChild(top);
-    el.appendChild(foot);
-    document.body.appendChild(el);
-    function done() { if (el.open) el.close(); if (el.parentNode) el.parentNode.removeChild(el); }
-    close.addEventListener("click", done);
-    el.addEventListener("cancel", function (e) { e.preventDefault(); done(); });
-    SW.onLeave(done);
-    el.showModal();
+    box.appendChild(top);
+    box.appendChild(foot);
+    SW.dialog({ cls: "job-modal history-modal", label: "history-modal-title", content: box });
   }
 
   // La lista de tareas: elegir (el número del botón), el historial de una tarea y desplegar sus cifras

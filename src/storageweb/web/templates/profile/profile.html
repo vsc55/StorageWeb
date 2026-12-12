@@ -433,7 +433,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}
-{% if section == 'security' %}<script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>{% endif %}
-{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile-telegram.js') }}"></script>{% endif %}
-{% if section == 'activity' %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/auth/passkeys.js') }}"></script>{% endif %}
+{% if section == 'security' %}<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endif %}
+{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile/telegram.js') }}"></script>{% endif %}
+{% if section == 'activity' %}<script src="{{ url_for('static', filename='js/profile/activity.js') }}"></script>{% endif %}{% endblock %}

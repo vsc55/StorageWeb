@@ -1,5 +1,5 @@
 /* StorageWeb — base: tema (colores), elementos, iconos y controles. Se cargan en orden:
-   base.css → layout.css → files.css → css/admin/*.css (por su número) */
+   base.css → layout.css → css/files/*.css → css/admin/*.css (por su número) */
 
 /* Tema: <html data-theme="system|light|dark">. "system" sigue a prefers-color-scheme. */
 :root, [data-theme="light"] {

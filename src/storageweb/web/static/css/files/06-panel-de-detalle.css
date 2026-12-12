@@ -1,0 +1,16 @@
+/* El panel de detalles plegado y la X de cada favorito */
+/* El panel de detalles, plegado (el botón de la barra) */
+.explorer.details-off > .details { display: none; }
+.details-toggle[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.fav-list { margin-bottom: 6px; }
+/* La X de cada favorito: a la derecha, al pasar el ratón por la fila o con el foco dentro */
+.fav-list li { position: relative; }
+.fav-list .tree-item { padding-right: 30px; }
+.fav-remove { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); margin: 0; opacity: 0; }
+.fav-list li:hover .fav-remove, .fav-remove:focus-within { opacity: 1; }
+.fav-remove-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+                     padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+.fav-remove-button:hover { background: var(--bg-hover); color: var(--danger); }
+.fav-remove-button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover: none) { .fav-remove { opacity: 1; } }   /* en pantallas táctiles, siempre a la vista */
+

@@ -40,23 +40,12 @@
   }, true);
 
   function open(html, button) {
-    var dialog = window.SW.el("dialog", "sw-modal is-wide dedupe-modal");
-    dialog.setAttribute("aria-labelledby", "dedupe-title");
-    var tpl = document.createElement("template");
-    tpl.innerHTML = html;
-    dialog.appendChild(tpl.content);
+    var modal = window.SW.dialog({ cls: "is-wide dedupe-modal", label: "dedupe-title", html: html, focus: button,
+                                   open: false });
+    var dialog = modal.dialog, close = modal.close;
     var form = dialog.querySelector("form");
-    if (!form) return;
+    if (!form) { close(); return; }
     var submit = form.querySelector("[data-dedupe-submit]");
-    document.body.appendChild(dialog);
-    window.SW.onLeave(function () { if (dialog.open) dialog.close(); dialog.remove(); });   // al irse sin recargar
-    window.SW.wire(dialog);
-
-    function close() {
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      button.focus();
-    }
     // Cada copia dice qué le pasará: la elegida se queda, las demás van a la papelera (las de solo lectura, no)
     function update() {
       var drops = 0;
@@ -72,7 +61,6 @@
       submit.disabled = drops === 0;
     }
     form.addEventListener("change", update);
-    dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });   // Esc
     dialog.querySelectorAll("[data-dedupe-close]").forEach(function (b) { b.addEventListener("click", close); });
     // jobs.js recoge el formulario al llegar el envío al documento; la ventana se cierra después
     form.addEventListener("submit", function () { setTimeout(close, 0); });

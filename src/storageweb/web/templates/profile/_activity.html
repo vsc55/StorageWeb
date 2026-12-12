@@ -1,6 +1,6 @@
 {# Mi perfil → Mi actividad (views/profile._activity_context, core/activity): arriba la semana (cifras y un gráfico
    por día) y el estado de la cuenta; los filtros (tipo, buscar, periodo), la vista (tabla o línea de tiempo por días,
-   que junta lo seguido) y Exportar; el detalle de cada entrada en un diálogo (static/js/activity.js). Lo de un
+   que junta lo seguido) y Exportar; el detalle de cada entrada en un diálogo (static/js/profile/activity.js). Lo de un
    administrador sale sin su nombre. Se pone al día sola (live.js) #}
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu with context %}
@@ -52,7 +52,7 @@
                                    _("What you do will appear here: uploading, downloading, sharing…") if activity_counts['all'] == 0 and not activity_query else _("Try another kind, another period or another search."), compact=True) }}</div>
   {% elif activity_view == 'timeline' %}
   {# Línea de tiempo: por días, lo seguido junto («Subiste 14 archivos»); sin páginas: «Mostrar más» añade el trozo
-     siguiente (profile/_activity_timeline.html, static/js/activity.js) #}
+     siguiente (profile/_activity_timeline.html, static/js/profile/activity.js) #}
   <div class="act-timeline" id="act-timeline" data-more-list>
     {% include "profile/_activity_timeline.html" %}
   </div>
@@ -81,7 +81,7 @@
   {% endif %}
   {% if retention_days %}<p class="muted small">{{ ngettext("It is kept %(num)s day.", "It is kept %(num)s days.", retention_days) }}</p>{% endif %}
 
-  {# El detalle de una entrada (lo rellena static/js/activity.js) #}
+  {# El detalle de una entrada (lo rellena static/js/profile/activity.js) #}
   {% if activity_view != 'timeline' %}<script type="application/json" class="act-data" id="activity-data" data-reload-part>{{ activity_detail|tojson }}</script>{% endif %}
   <dialog class="sw-modal act-detail" id="activity-detail" aria-labelledby="act-detail-title">
     <div class="act-detail-body">
