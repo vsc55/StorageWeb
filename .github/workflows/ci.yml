@@ -137,7 +137,7 @@ jobs:
       - name: Contra un StorageWeb real (dos equipos sincronizando)
         run: |
           python tools/deps.py sync
-          python -m pytest -q tests/integration/test_vscode_extension.py -rs
+          python -m pytest -q tests/integration/api/test_vscode_extension.py -rs
       - name: Empaquetar el .vsix
         run: |
           python tools/build_vsix.py --out dist

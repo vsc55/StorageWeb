@@ -142,7 +142,7 @@
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a></li>
       {% endfor %}
     </ul>
-    {% if notify_people.none_count > notify_people.none|length %}<p class="muted small">{{ _("And %(num)s more.", num=notify_people.none_count - notify_people.none|length) }}</p>{% endif %}
+    {% if notify_people.none_count > notify_people.none|length %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", notify_people.none_count - notify_people.none|length) }}</p>{% endif %}
   </div>
   <div class="sw-modal-actions device-modal-actions">
     <button class="btn" type="button" data-close-dialog>{{ _("Close") }}</button>

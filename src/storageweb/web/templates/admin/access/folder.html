@@ -26,7 +26,7 @@
     <details class="who-more"><summary><span class="who-stack" aria-hidden="true">{% for u in e.people[:4] %}<span class="avatar avatar-user">{{ u|initials }}</span>{% endfor %}</span>
       {{ ngettext("%(num)s person", "%(num)s people", e.people|length) }}</summary>
       <ul class="who-list">{% for u in e.people[:60] %}<li>{{ u|shown_name }}</li>{% endfor %}
-        {% if e.people|length > 60 %}<li class="muted">{{ _("and %(num)s more", num=e.people|length - 60) }}</li>{% endif %}</ul></details>
+        {% if e.people|length > 60 %}<li class="muted">{{ ngettext("and %(num)s more", "and %(num)s more", e.people|length - 60) }}</li>{% endif %}</ul></details>
     {%- else %}<span class="muted small">{{ _("nobody") }}</span>{% endif %}</td>
   <td><select name="entry_level" aria-label="{{ _('Permission for %(name)s', name=e.label) }}">
       {% for lv in ('write', 'read') %}<option value="{{ lv }}" {% if e.level == lv %}selected{% endif %}>{{ LEVEL_LABELS[lv] }}</option>{% endfor %}

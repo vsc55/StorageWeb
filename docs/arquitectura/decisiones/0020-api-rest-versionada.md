@@ -95,8 +95,8 @@ compartidas sí, por `/admin/shares`) y el perfil propio (contraseña, verificac
 - Los scripts tienen un contrato estable, con la especificación OpenAPI para generar clientes.
 - Hay dos formas de llegar a lo mismo (la web y la API). Se mantienen porque las dos usan los mismos pasos del núcleo,
   y dos tests lo vigilan: `tests/unit/test_docs.py` exige que `openapi.yaml` describa exactamente las rutas de
-  `/api/v1` (y `/api/v1/admin`), y `tests/integration/test_api_v1.py` las usa como lo haría un script.
+  `/api/v1` (y `/api/v1/admin`), y `tests/integration/api/test_api_v1.py` las usa como lo haría un script.
 - Una ruta nueva para programas va en `/api/v1` (y en `openapi.yaml`), no en las de la web; una página nueva de la
   administración, con su operación en `/api/v1/admin` si tiene sentido automatizarla.
-- `tests/integration/test_api_v1_admin.py` prueba las reglas del alcance de administración (apagado, quién lo crea,
+- `tests/integration/api/test_api_v1_admin.py` prueba las reglas del alcance de administración (apagado, quién lo crea,
   la verificación, los 30 días, las redes, el aviso) y cada recurso.

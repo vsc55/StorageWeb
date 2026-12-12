@@ -1,5 +1,5 @@
 """Buscar Node.js y el navegador (Edge o Chrome) de este equipo, para lo que se lanza con Node: las capturas de la
-documentación (tools/screenshots/demo.py) y los tests de la extensión de VS Code y del navegador.
+documentación (tools/screenshots/demo) y los tests de la extensión de VS Code y del navegador.
 
 Node: ``STORAGEWEB_NODE``, el del PATH o los sitios de siempre en Windows. El navegador lo busca ``findBrowser`` de
 tools/cdp.mjs (``STORAGEWEB_BROWSER`` o las rutas habituales), para no tener la lista dos veces.

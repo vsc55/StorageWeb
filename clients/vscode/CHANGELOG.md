@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.7.9
+
+- Por dentro: el código de la extensión, repartido en un archivo por tema (entrar, el panel de servidores, una carpeta sincronizada, vincular, su estado guardado…). Nada cambia para quien la usa.
+
 ## 0.7.8
 
 - **Archivos bloqueados por Integridad:** si un archivo cambió fuera de StorageWeb o ya no coincide con su huella, el servidor lo bloquea (423 `integrity_blocked`) hasta que un administrador lo revise; la extensión lo dice así en lugar de un error genérico.

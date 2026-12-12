@@ -47,7 +47,7 @@
       <thead><tr><th>{{ _("Chat") }}</th><th>{{ _("Number") }}</th><th><span class="sr-only">{{ _("Chats") }}</span></th></tr></thead>
       <tbody>
       {% for chat in new_chats %}
-        <tr><td>{{ chat.name or '—' }} <small class="muted">{{ telegram_kinds.get(chat.kind, chat.kind) }}</small></td><td class="mono">{{ chat.id }}</td>
+        <tr><td>{{ chat.name or '—' }} <small class="muted">{{ telegram_kind(chat.kind) }}</small></td><td class="mono">{{ chat.id }}</td>
           <td class="num"><button class="btn btn-small js-add-chat" type="button" data-chat="{{ chat.id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add to «Chats»") }}</button></td></tr>
       {% endfor %}
       </tbody>

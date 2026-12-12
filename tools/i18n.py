@@ -38,14 +38,35 @@ def po_path(locale: str) -> Path:
     return LOCALE_DIR / locale / "LC_MESSAGES" / "messages.po"
 
 
-def extract() -> Catalog:
-    catalog = Catalog(project="StorageWeb", charset="utf-8", fuzzy=False)
+def _occurrences():
+    """Cada texto marcado en el código: (ubicación, mensaje —un str o, con ngettext, (singular, plural)—, comentarios,
+    contexto)."""
     for filename, lineno, message, comments, context in extract_from_dir(
             str(PKG), METHOD_MAP, OPTIONS_MAP, keywords=KEYWORDS, comment_tags=("TRANSLATORS:",),
             strip_comment_tags=True):
-        location = ("storageweb/" + filename.replace("\\", "/"), lineno)
+        yield ("storageweb/" + filename.replace("\\", "/"), lineno), message, comments, context
+
+
+def extract() -> Catalog:
+    catalog = Catalog(project="StorageWeb", charset="utf-8", fuzzy=False)
+    for location, message, comments, context in _occurrences():
         catalog.add(message, None, [location], auto_comments=comments, context=context)
     return catalog
+
+
+def singular_clashes() -> list[str]:
+    """Textos que se usan sueltos (``_()``) y también como singular de un plural (``ngettext``). En el catálogo son una
+    sola entrada, la de plural, que ``_()`` no encuentra: se vería en inglés aunque todo parezca traducido. Se arregla
+    usando ``ngettext`` también donde iba suelto (con el número, o 1) u otro texto."""
+    single, plural = {}, set()
+    for location, message, _comments, context in _occurrences():
+        if isinstance(message, tuple):
+            plural.add((message[0], context))
+        else:
+            single.setdefault((message, context), []).append(location)
+    return [f"suelto y singular de un plural (usa ngettext): {msgid!r} en "
+            + ", ".join(f"{path}:{line}" for path, line in single[(msgid, ctx)])
+            for msgid, ctx in sorted(plural & set(single), key=lambda k: k[0])]
 
 
 def _write(path: Path, catalog: Catalog) -> None:
@@ -82,7 +103,7 @@ def _translated(message) -> bool:
 
 def check() -> list[str]:
     """Devuelve la lista de problemas (vacía si todo está bien)."""
-    problems = []
+    problems = singular_clashes()
     template_ids = {m.id for m in extract() if m.id}
     for locale in TARGETS:
         if not po_path(locale).exists():

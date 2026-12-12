@@ -1,20 +1,12 @@
 // Tests en un navegador de verdad: lo que hace un usuario en el explorador, el visor y el editor. Lo lanza
-// tests/integration/test_browser.py contra un servidor real con sus datos (STORAGEWEB_TEST_URL). Cualquier error
+// tests/integration/web/test_browser.py contra un servidor real con sus datos (STORAGEWEB_TEST_URL). Cualquier error
 // de la consola (JavaScript o la CSP) hace fallar el test.
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { test } from "node:test";
 
-import { noErrors, openBrowser } from "./common.mjs";
+import { BASE, noErrors, PASSWORD, signedIn } from "./common.mjs";
 
-const BASE = process.env.STORAGEWEB_TEST_URL;
-const PASSWORD = process.env.STORAGEWEB_TEST_PASSWORD;
-let page;
-
-before(async () => {
-  page = await openBrowser();
-  await page.login(BASE, "ana", PASSWORD);
-});
-after(async () => { await page?.close(); });
+const page = signedIn("ana");
 
 const rows = () => page.evaluate("document.querySelectorAll('tr.file-row').length");
 

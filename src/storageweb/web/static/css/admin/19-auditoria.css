@@ -48,7 +48,7 @@
 /* Los <details> (Fechas, Qué): sin el margen de «fieldset details», a la altura de los demás botones */
 .audit-filters details.popover { margin-top: 0; }
 .audit-more-count { font-weight: 600; }
-/* El hueco entre filtros, paginador y tabla ya lo da .stack: sin el margen propio de .pager (08-personas.css) */
+/* El hueco entre filtros, paginador y tabla ya lo da .stack: sin el margen propio de .pager (12-personas.css) */
 #audit-log > .pager { margin: 0; }
 /* El formulario de Ajustes y SIEM va detrás de las pestañas: sin cambios (barra de guardar escondida) no ocupa ni
    suma el hueco de la página debajo del registro */

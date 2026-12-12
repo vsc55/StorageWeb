@@ -3,7 +3,7 @@
 No hay un vector publicado de una ceremonia entera (como los códigos que trae el RFC 6238), así que los tests la
 construyen. Este es el constructor, y vive fuera de los ficheros de tests porque lo usan dos:
 :mod:`tests.unit.test_mfa_webauthn`, que toma una ceremonia que SÍ verificaría y rompe una sola cosa cada vez, y
-:mod:`tests.integration.test_passkeys`, que pasa una entera por HTTP para demostrar que las rutas la llevan.
+:mod:`tests.integration.auth.test_passkeys`, que pasa una entera por HTTP para demostrar que las rutas la llevan.
 
 Una copia en cada uno serían dos codificadores CBOR que pueden no estar de acuerdo en qué es una ceremonia válida, y el
 día que discreparan uno de los dos estaría probando algo de sí mismo. Basado en el de ServiceSentry (mismo autor).

@@ -1,5 +1,5 @@
 """Seguridad → Aplicaciones y API (la sección ``clients``): lo que pasa ahora (*Ahora*, solo datos), los ajustes de
-la API y de la unidad de red (el formulario de ``forms._clients``) y las aplicaciones conectadas (VS Code). Las
+la API y de la unidad de red (el formulario de ``security_forms._clients``) y las aplicaciones conectadas (VS Code). Las
 acciones (probar la unidad de red, desconectar un equipo) contestan sin recargar (``action_done``)."""
 from __future__ import annotations
 

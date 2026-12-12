@@ -1,7 +1,7 @@
 """Seguridad → Integridad (diseños I1 + I4 + Evolución + I5): lo que la página enseña además de sus campos —las cifras,
 la tarea, lo que hay que revisar, el aviso de cambio masivo y la evolución— y sus acciones: «Es correcto» (uno, o
 todos los de una carpeta), poner en revisión una carpeta y poner en solo lectura la de un cambio masivo. Los campos los lee
-``forms._integrity``. Las acciones responden sin recargar (``action_done``)."""
+``security_forms._integrity``. Las acciones responden sin recargar (``action_done``)."""
 from __future__ import annotations
 
 import hashlib
@@ -30,7 +30,7 @@ RANGES = (7, 30, 90)
 # La lista (con la columna Gravedad), agrupada por tipo (de lo más grave a lo menos) o por carpetas (diseño C2: el árbol
 # de las que tienen algo y los archivos de la elegida, como el explorador)
 VIEWS = ("list", "groups", "folders")
-# Cada tipo, su icono (y su color, por la clase is-<tipo> de la ficha: css/admin/06-ajustes.css)
+# Cada tipo, su icono (y su color, por la clase is-<tipo> de la ficha: css/admin/10-ajustes-buscador.css)
 KIND_ICONS = {"mass": "alert", "mismatch": "file-broken", "modified": "rename", "created": "plus", "review": "eye",
               "removed": "delete"}
 

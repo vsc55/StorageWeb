@@ -70,7 +70,7 @@ La web no se recarga: se navega cambiando solo el contenido, las tablas cambian 
 - **Uno por raíz** cuando la pieza es única en su página (`#editor-form`, `#home`, `#file-table`); **uno por elemento** cuando aparece en cualquier sitio (`input[data-suggest]`, `[data-list]`, `.pw-meter`). Un temporizador que va con un aviso (una comprobación que se repite sola) es un componente de ese aviso: se va con él.
 - Cambiar una parte de la página por otra traída del servidor siempre con `SW.swap(viejo, nuevo)`: la prepara y la anuncia (`sw:content`).
 - Un `SW.guardUnload` (avisar antes de irse con cambios) comprueba que su formulario sigue en la página (`form.isConnected`).
-- **Comprobación:** `SW.component.pending()` lista lo que coincide con un componente y no está preparado (tiene que salir vacío) y `SW.component.list()`, los registrados. El test de navegador «componentes» (`tests/browser/admin.test.mjs`) recorre páginas, cambia contenido sin recargar y lo comprueba, y también que al ir y volver no se acumulan.
+- **Comprobación:** `SW.component.pending()` lista lo que coincide con un componente y no está preparado (tiene que salir vacío) y `SW.component.list()`, los registrados. El test de navegador «componentes» (`tests/browser/admin-navegacion.test.mjs`) recorre páginas, cambia contenido sin recargar y lo comprueba, y también que al ir y volver no se acumulan.
 
 ## Estilos (CSS)
 
@@ -82,8 +82,8 @@ Las hojas se cargan todas en `templates/base.html` y **en este orden**: `base.cs
 **Comprobar que un cambio de CSS no cambia nada** (mover o reordenar reglas, partir un fichero): saca dos tandas de las capturas de la demo, antes y después, con el estilo calculado de cada elemento, y compáralas.
 
 ```bash
-python tools/screenshots/demo.py --out antes --format png --styles      # antes del cambio
-python tools/screenshots/demo.py --out despues --format png --styles    # después
+python tools/screenshots/demo --out antes --format png --styles      # antes del cambio
+python tools/screenshots/demo --out despues --format png --styles    # después
 python tools/screenshots/compare_css.py antes despues
 ```
 
@@ -248,7 +248,7 @@ Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…
 
 1. Función `cmd_<nombre>(cfg, conn, args)` en el módulo de su grupo en `cli/` (`users.py`, `config.py`, `security.py`, `backup.py` o uno nuevo) con el decorador `@command("nombre", _l("Ayuda"), argumentos, order=…)` de `cli/common.py`. `argumentos(parser)` añade sus opciones; con `needs_db=False` la función recibe solo `args` y devuelve el código de salida. `cli/__init__.py` descubre los comandos solo.
 2. Todos los textos con `_("…")` (también la ayuda de cada argumento), porque de ahí sale la [referencia](../referencia/cli.md). Después ejecuta `python tools/i18n.py update` y traduce.
-3. Test en `tests/integration/test_cli.py` y `python tools/gen_docs.py`.
+3. Test en `tests/integration/system/test_cli.py` y `python tools/gen_docs.py`.
 
 ## Añadir un aviso al Resumen
 

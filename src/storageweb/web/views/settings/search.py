@@ -1,6 +1,6 @@
 """Sistema → Buscador: lo que la página enseña además de sus campos —el estado del índice con su % y sus cifras y, en
 *Detalles*, cada carpeta con lo suyo y qué se busca en ella; las huellas (diseño H5: con huella, duplicados, movidos
-sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee ``forms._search``."""
+sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee ``system_forms._search``."""
 from __future__ import annotations
 
 from flask import url_for

@@ -150,7 +150,7 @@ def test_a_key_for_another_issuer_is_not_valid_here(monkeypatch):
 
 def test_the_registration_exposes_the_api_once(monkeypatch):
     calls = []
-    monkeypatch.setattr(register, "_graph", lambda method, path, tok, body=None, ok=None: calls.append((method, body)) or {})
+    monkeypatch.setattr(register.http, "_graph", lambda method, path, tok, body=None, ok=None: calls.append((method, body)) or {})
     app = {"id": "obj-1", "appId": CLIENT_ID}
     done = register.expose_desktop_api("tok", app)
     assert len(done) == 3 and [c[0] for c in calls] == ["PATCH"] * 3

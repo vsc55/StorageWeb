@@ -1,7 +1,7 @@
-"""El informe de la prueba del navegador (tests/integration/test_browser.py): cuando falla, dice qué escenarios."""
+"""El informe de la prueba del navegador (tests/integration/web/test_browser.py): cuando falla, dice qué escenarios."""
 from __future__ import annotations
 
-from tests.integration.test_browser import failures
+from tests.integration.web.test_browser import failures
 
 TAP = """TAP version 13
 # Subtest: uno

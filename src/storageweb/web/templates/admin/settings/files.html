@@ -21,7 +21,7 @@
       <input{{ lock('storage.upload_stale_hours') }} type="number" name="upload_stale_hours" value="{{ st.upload_stale_hours }}" min="1" max="720">
       <small class="muted">{{ _("A large upload that stops (closed browser, lost connection) can be resumed until then; after that its part is deleted. From 1 to 720.") }}</small>
       {{ field_error('storage.upload_stale_hours') }}</label>
-    {# Los sí/no, al final: filas con interruptor (css/admin/06-ajustes.css) #}
+    {# Los sí/no, al final: filas con interruptor (css/admin/08-ajustes-campos.css) #}
     <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
   </div>
   </fieldset>

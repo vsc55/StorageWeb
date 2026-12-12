@@ -1,6 +1,6 @@
 """Seguridad → Bloqueos (la sección ``security``): lo que ha pasado (*Ahora*, solo datos), las direcciones bloqueadas y
 las permitidas (bloquear, permitir y quitar: acciones al momento, sin recargar, ``action_done``) y las reglas (el
-formulario de ``forms._security``)."""
+formulario de ``security_forms._security``)."""
 from __future__ import annotations
 
 from flask import abort, g, jsonify, render_template, request

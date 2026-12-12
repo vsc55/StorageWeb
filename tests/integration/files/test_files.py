@@ -133,7 +133,7 @@ def test_delete_file_and_folder(logged, home):
     (home / "dir" / "sub" / "x").write_text("x")
     client.post("/delete/home/a.txt", data={"_csrf": token})
     client.post("/delete/home/dir", data={"_csrf": token})
-    assert [p.name for p in home.iterdir()] == [".sw-trash"]           # a la papelera (tests/integration/test_trash.py)
+    assert [p.name for p in home.iterdir()] == [".sw-trash"]           # a la papelera (tests/integration/files/test_trash.py)
 
 
 def test_cannot_delete_root(logged, home):

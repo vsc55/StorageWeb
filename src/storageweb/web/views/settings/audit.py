@@ -1,6 +1,6 @@
 """Seguridad → Auditoría (la sección ``audit``): el registro (filtros, frases, por páginas, ordenable), el *Resumen*
 (solo datos), los ajustes (retención, niveles, Mi actividad) y el envío a un SIEM; los ajustes, con la barra de guardar
-(``forms._audit``). Se pone al día sola con cada entrada (static/js/live.js)."""
+(``security_forms._audit``). Se pone al día sola con cada entrada (static/js/live.js)."""
 from __future__ import annotations
 
 import re

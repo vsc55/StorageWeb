@@ -3,7 +3,7 @@
    X; las de añadir, con borde de puntos y su ventana), las condiciones, el progreso y, en una rejilla, el panel de
    filtros (opcional, a la izquierda), los resultados y el panel del resultado elegido (a la derecha) */
 .finder-page { display: flex; flex-direction: column; gap: 12px; }
-/* el hueco entre bloques ya lo da la página: sin el margen de .pager-top/.pager (css/admin/08-personas.css, que va
+/* el hueco entre bloques ya lo da la página: sin el margen de .pager-top/.pager (css/admin/12-personas.css, que va
    después y con la misma especificidad: por eso las dos clases) */
 .finder-page > .pager.pager-top, .finder-page > .pager.pager-bottom { margin: 0; }
 .finder-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

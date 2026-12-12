@@ -65,7 +65,7 @@ flowchart LR
 - **Un único usuario de servicio** escribe todos los archivos. El aislamiento entre usuarios lo garantiza la aplicación, no el sistema operativo ([ADR 0009](decisiones/0009-usuario-de-servicio.md)).
 - **Bloqueo de intentos en memoria:** se pierde al reiniciar. Es aceptable para una instancia única.
 - **Las ubicaciones de almacenamiento las configura un admin:** su dirección (endpoint S3, URL WebDAV, servidor SFTP/FTP/SMB) puede apuntar a cualquier equipo de la red. Un admin ya tiene control total de la instalación, así que no se limita; quien tenga el rol admin debe ser de confianza.
-- **`tests/integration/test_path_security.py`** ataca todas las operaciones (navegar, descargar, subir, subir por partes, crear carpeta, renombrar, borrar) en disco y en cada tipo remoto con rutas y nombres maliciosos, y comprueba que nada fuera de la raíz se lee ni cambia.
+- **`tests/integration/files/test_path_security.py`** ataca todas las operaciones (navegar, descargar, subir, subir por partes, crear carpeta, renombrar, borrar) en disco y en cada tipo remoto con rutas y nombres maliciosos, y comprueba que nada fuera de la raíz se lee ni cambia.
 
 ## Limitaciones conocidas
 

@@ -9,7 +9,7 @@
   window.SW.component("label .mod-actions", function (actions) {
     var label = actions.closest("label");
     if (!label || label.htmlFor) return;
-    // Un sí/no (fila con interruptor, css/admin/06-ajustes.css): las plantillas lo escriben con el texto suelto o en un
+    // Un sí/no (fila con interruptor, css/admin/08-ajustes-campos.css): las plantillas lo escriben con el texto suelto o en un
     // <span> con la ayuda dentro; se deja siempre igual —el texto y la ayuda en un bloque y ⓘ ↺ en su hueco, antes del
     // interruptor— para que no queden a media fila ni bajen de línea
     if (label.matches("label.check") && label.querySelector(":scope > input[type=checkbox]:is([data-field], [data-mirror])")) {

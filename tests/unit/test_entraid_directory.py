@@ -36,7 +36,7 @@ def graph(monkeypatch):
         tokens.append(data)
         return {"access_token": "app-token"}
 
-    monkeypatch.setattr(er, "_request", fake)
+    monkeypatch.setattr(er.http, "_request", fake)
     monkeypatch.setattr(ed, "_request", fake)
     monkeypatch.setattr(oauth2, "_http_post", token_post)
     ed.clear_cache()

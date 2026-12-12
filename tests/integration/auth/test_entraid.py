@@ -760,7 +760,7 @@ def test_entra_secret_lifetime_and_warning(monkeypatch):
             return {"secretText": "s", "endDateTime": sent["end"]}
         return {"value": [{"id": "obj", "displayName": "X"}]}
 
-    monkeypatch.setattr(er, "_graph", fake_graph)
+    monkeypatch.setattr(er.http, "_graph", fake_graph)
     er.rotate_secret("tok", "c1", secret_months=6)
     days = (datetime.fromisoformat(sent["end"]) - datetime.now(timezone.utc)).days
     assert 178 <= days <= 180                                                  # 6 meses, no 24

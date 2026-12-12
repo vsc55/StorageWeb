@@ -323,7 +323,7 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .signin-methods-head .card-title { margin: 0; }
 /* El nombre se lleva lo que sobra (y se corta con «…»); las demás columnas, lo que miden. En pantallas no muy anchas
    (el menú de zona y las pestañas le quitan sitio), «Última» se va: ya está en Ahora. Con una consulta de ancho de
-   pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 20-notificaciones.css) */
+   pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 24-notificaciones.css) */
 .signin-methods-box { width: 100%; overflow-x: auto; }
 .signin-methods { width: 100%; border-collapse: collapse; font-size: 13px; }
 .signin-methods th, .signin-methods td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft);

@@ -181,7 +181,7 @@ def context(cfg: dict) -> dict:
         **history_labels(),
         "m365_account": m365.account(get_db()), **_m365_card(saved["email"]),
         "m365_app_name": default_app_name(), "m365_months": saved["email"]["graph_secret_months"],
-        "telegram_found": session.pop("telegram_chats", None), "telegram_kinds": telegram.KINDS,
+        "telegram_found": session.pop("telegram_chats", None), "telegram_kind": telegram.kind_label,
         "telegram_topic_groups": [(g, GROUPS[g]) for g in TELEGRAM_TOPIC_GROUPS],
         **_telegram_card(),
     }

@@ -8,7 +8,7 @@ import yaml
 
 from tests.helpers import load_tool, signed_in, update_settings
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SPEC = ROOT / "src" / "storageweb" / "web" / "api" / "openapi.yaml"
 
 

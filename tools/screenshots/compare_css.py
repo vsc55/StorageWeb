@@ -1,4 +1,4 @@
-"""Compara dos tandas de capturas de la demo (demo.py --out X --format png --styles): para cada página, si la
+"""Compara dos tandas de capturas de la demo (tools/screenshots/demo --out X --format png --styles): para cada página, si la
 captura es la misma píxel a píxel y qué elementos tienen otro estilo calculado (y qué propiedades). Para comprobar que
 un cambio de CSS que no debería verse (mover reglas de sitio, partir un fichero) no cambia nada.
 

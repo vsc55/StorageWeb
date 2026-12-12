@@ -1,7 +1,7 @@
 {% extends "admin/settings/_layout.html" %}
 {% block section %}
 {# Seguridad → Vulnerabilidades: la banda con el estado y «Comprobar ahora», fija arriba (_advisories_band.html, con su
-   barra de progreso en admin/advisories.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
+   barra de progreso en admin/advisories/check.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
    core/advisories/history.py), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% set adv = advisories %}
@@ -68,5 +68,7 @@
 </div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/advisories.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/advisories/graph.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/advisories/full.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/advisories/check.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/advisories/events.js') }}"></script>{% endblock %}

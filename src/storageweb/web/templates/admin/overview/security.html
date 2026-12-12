@@ -53,7 +53,7 @@
   <section class="ov-card" aria-labelledby="se-api">
     <h2 class="ov-h3" id="se-api">{{ _("Applications and API") }}</h2>
     <dl class="ov-kv">
-      <dt>{{ _("API tokens") }}</dt><dd>{{ _("%(num)s valid", num=tiles.tokens.value) if api.tokens else _("off") }}</dd>
+      <dt>{{ _("API tokens") }}</dt><dd>{{ ngettext("%(num)s valid", "%(num)s valid", tiles.tokens.value) if api.tokens else _("off") }}</dd>
       <dt>{{ _("Administration tokens") }}</dt><dd>{{ _("on") if api.admin_tokens else _("off") }}</dd>
       <dt>{{ _("API explorer") }}</dt><dd>{{ _("on") if api.explorer else _("off") }}</dd>
       <dt>{{ _("Network drive") }}</dt><dd>{% if not api.webdav %}{{ _("off") }}{% elif api.webdav_passwords %}{{ _("tokens or password") }}{% else %}{{ _("tokens only") }}{% endif %}</dd>

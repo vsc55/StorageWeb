@@ -8,7 +8,7 @@ conectada y adaptarlo a las notificaciones es de ``core/notify/m365``.
 * :func:`device_client` — con qué cliente y autoridad inicia sesión la cuenta (código de dispositivo).
 * :func:`app_checks` — la comprobación de la aplicación sin enviar nada (con las piezas de la prueba de Entra ID).
 
-Las peticiones son las de Entra ID (``register._request``, sobre :mod:`storageweb.httpclient`); un fallo es
+Las peticiones son las de Entra ID (``register.http._request``, sobre :mod:`storageweb.httpclient`); un fallo es
 :class:`MailError`, con el motivo."""
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class MailError(Exception):
 
 def _call(method: str, url: str, **kwargs) -> tuple[int, dict]:
     try:
-        return register._request(method, url, timeout=TIMEOUT, **kwargs)  # noqa: SLF001 (las peticiones de Entra ID)
+        return register.http._request(method, url, timeout=TIMEOUT, **kwargs)  # noqa: SLF001 (las peticiones de Entra ID)
     except register.RegisterError as exc:
         raise MailError(str(exc)) from exc
 

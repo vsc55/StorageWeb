@@ -335,7 +335,7 @@
   foot.appendChild(adder);
   foot.after(note);
   box.classList.add("is-joined");
-  if (plain) box.classList.add("is-plain");            // por nombre: sin la columna Tipo (css/admin/12-grupos-y-roles.css)
+  if (plain) box.classList.add("is-plain");            // por nombre: sin la columna Tipo (css/admin/16-grupos-y-roles.css)
   // Los títulos de los dos campos sobran (los dicen «Quién puede entrar» y las columnas), pero no lo que llevan: el
   // ancla del buscador (#f-…), «modificado» o el candado de config.json, y su Restablecer (forms.js busca la etiqueta
   // justo antes del botón: van juntos, en su orden). Los de los grupos permitidos, junto a «Quién puede entrar»; los

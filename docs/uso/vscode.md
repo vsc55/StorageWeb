@@ -265,7 +265,7 @@ La lógica está en módulos sin VS Code que se prueban con Node:
 Pruebas:
 - `test/extension.test.js` carga la extensión con un `vscode` simulado (`test/vscode-mock.js`) y comprueba que cada comando del `package.json` existe.
 - `test/robust.test.js` cubre los casos que salieron usándola: archivos que el servidor no lista, bucles, cancelar, exclusiones y archivos ocultos.
-- `tests/integration/test_vscode_extension.py` arranca un StorageWeb de verdad (con `storage.hidden`) y ejecuta todo contra él, sin omitir nada:
+- `tests/integration/api/test_vscode_extension.py` arranca un StorageWeb de verdad (con `storage.hidden`) y ejecuta todo contra él, sin omitir nada:
   - **dos equipos** sincronizando la misma carpeta;
   - los paneles y `storageweb://`;
   - el bucle;

@@ -31,7 +31,7 @@ def _clean():
 # --------------------------------------------------------------------------- Microsoft 365
 
 class FakeMicrosoft:
-    """Lo que contestarían Entra ID y Graph a las peticiones de Entra ID (``register._request``)."""
+    """Lo que contestarían Entra ID y Graph a las peticiones de Entra ID (``register.http._request``)."""
 
     def __init__(self):
         self.calls = []
@@ -48,12 +48,12 @@ class FakeMicrosoft:
 
 @pytest.fixture
 def microsoft(monkeypatch):
-    """Entra ID y Graph simulados: las peticiones (``register._request``, las de ``providers/entraid/mail``) y el token
+    """Entra ID y Graph simulados: las peticiones (``register.http._request``, las de ``providers/entraid/mail``) y el token
     de aplicación (el de ``directory.app_token``, el mismo del directorio)."""
     from storageweb.providers.entraid import directory, register
     fake = FakeMicrosoft()
     fake.app_tokens = []
-    monkeypatch.setattr(register, "_request", fake)
+    monkeypatch.setattr(register.http, "_request", fake)
     monkeypatch.setattr(directory, "app_token", lambda cfg: fake.app_tokens.append(cfg) or "app-token")
     return fake
 
@@ -158,7 +158,7 @@ def test_repair_the_mail_app_fixes_only_what_is_missing(monkeypatch):
         if "/appRoleAssignments" in url:
             return 400, {"error": {"message": "Permission being assigned already exists on the object"}}
         return 204, {}
-    monkeypatch.setattr(register, "_request", fake)
+    monkeypatch.setattr(register.http, "_request", fake)
     result = register.repair_mail_app("token", "cid")
     patches = [(url, body) for method, url, body in calls if method == "PATCH"]
     resources = next(b for u, b in patches if "requiredResourceAccess" in (b or {}))["requiredResourceAccess"][0]
@@ -185,7 +185,7 @@ def test_a_mail_app_only_for_an_account_has_no_application_permission_nor_secret
         if method == "GET" and "/oauth2PermissionGrants?" in url:
             return 200, {"value": []}
         return 201, {}
-    monkeypatch.setattr(register, "_request", fake)
+    monkeypatch.setattr(register.http, "_request", fake)
     result = register.register_mail_app(make_jwt(tid="t1"), name="Avisos", delegated_only=True)
     created = calls[0][2]["requiredResourceAccess"][0]["resourceAccess"]
     assert {(a["id"], a["type"]) for a in created} == set(register.MAIL_DELEGATED)

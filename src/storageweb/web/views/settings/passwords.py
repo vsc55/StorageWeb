@@ -1,6 +1,6 @@
 """Seguridad → Contraseñas: la lista de contraseñas comunes (subir una o volver a la de serie; acciones sin recargar:
 ``action_done``; descargarla de las direcciones guardadas es la tarea de mantenimiento ``password_list``, que la
-página lanza con su barra de progreso: ``POST /jobs`` o, sin JavaScript, ``settings.maintenance_run``). Las reglas se guardan con el formulario de la página (``forms._passwords``); la lista la
+página lanza con su barra de progreso: ``POST /jobs`` o, sin JavaScript, ``settings.maintenance_run``). Las reglas se guardan con el formulario de la página (``security_forms._passwords``); la lista la
 lleva ``core/passwords``. Y el probador: qué reglas cumple una contraseña escrita, sin guardar nada."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ....settings import ConfigError, loader
 from ...context import boot_config, runtime, settings
 from ...forms import uploaded
 from ...guards import admin_required, audit_event
-from . import bp, forms
+from . import bp, security_forms
 from .common import action_done
 
 
@@ -48,7 +48,7 @@ def _page_rules() -> dict:
     formulario, las guardadas. Validadas como al guardar (:class:`ConfigError` si algo no vale)."""
     sec = copy.deepcopy(settings()["security"])
     if request.form.get("from_page") == "1":
-        for key, value in forms._passwords()["security"].items():
+        for key, value in security_forms._passwords()["security"].items():
             if not runtime().lock_of(f"security.{key}"):
                 sec[key] = value
         loader.password_settings(sec)

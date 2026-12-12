@@ -1,4 +1,4 @@
-// Contra un StorageWeb de verdad (lo arranca tests/integration/test_vscode_extension.py y pasa la
+// Contra un StorageWeb de verdad (lo arranca tests/integration/api/test_vscode_extension.py y pasa la
 // dirección y el token en STORAGEWEB_TEST_URL / STORAGEWEB_TEST_USER / STORAGEWEB_TEST_TOKEN).
 // Dos «equipos» (dos carpetas locales) sincronizan la misma carpeta del servidor.
 "use strict";

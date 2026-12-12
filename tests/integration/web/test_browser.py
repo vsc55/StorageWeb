@@ -87,7 +87,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(advisories.job, "check", _slow_check)
     # Entra ID con el directorio simulado: Personas → Importar busca mientras se escribe
     from storageweb.providers.entraid import directory as entra_directory
-    from tests.integration.test_entraid_import import JUAN, PEDRO
+    from tests.integration.auth.test_entraid_import import JUAN, PEDRO
     people = {"oid-juan": JUAN, "oid-pedro": PEDRO}
     monkeypatch.setattr(entra_directory, "search_users", lambda ecfg, text, limit=25: [
         u for u in people.values() if u["displayName"].lower().startswith(text.lower())])
@@ -98,7 +98,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entra_directory, "list_users", lambda ecfg, skiptoken="", page_size=50: (
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
-    # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin.test.mjs): un grupo y los App Roles
+    # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-inicio-sesion.test.mjs): un grupo y los App Roles
     sistemas = {"id": "11111111-1111-1111-1111-111111111111", "name": "Sistemas", "description": "", "kind": "security"}
     monkeypatch.setattr(entra_directory, "search_groups", lambda ecfg, text, limit=20: [
         sistemas] if "sistemas".startswith(text.strip().lower()) else [])
@@ -107,7 +107,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entra_directory, "app_roles", lambda ecfg: [
         {"value": "Auditores", "name": "Auditores", "description": "Solo la auditoría"},
         {"value": "StorageWeb.Admin", "name": "StorageWeb Admin", "description": "Todo"}])
-    # El inicio de sesión con Microsoft en el modal común (tests/browser/admin.test.mjs): un código que nunca se canjea
+    # El inicio de sesión con Microsoft en el modal común (tests/browser/admin-notificaciones.test.mjs): un código que nunca se canjea
     from storageweb.providers.entraid import register as entra_register
     monkeypatch.setattr(entra_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CTHMX4422", "verification_uri": "https://microsoft.com/devicelogin",
@@ -122,7 +122,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     add_user(app, "root", role="admin")
     add_user(app, "pepa")      # la de las passkeys (tests/browser/passkeys.test.mjs)
     add_user(app, "luis", email="luis@example.com", display_name="Luis Gil")   # el del modal de contraseña y el
-                                                                               # buscador de direcciones (admin.test.mjs)
+                                                                               # buscador de direcciones (admin-*.test.mjs)
     # «Mi actividad» (tests/browser/user.test.mjs): más de una página para pasar de página y abrir el detalle
     with app.app_context():
         from storageweb.db.repositories import audit
@@ -141,7 +141,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         time.sleep(0.25)
         return real_delete(*args, **kwargs)
     monkeypatch.setattr(trash_core, "delete_item", slow_delete)
-    # «Ejecutar ahora» Comprobar la papelera (tests/browser/admin.test.mjs): unos pasos lentos tras la de verdad,
+    # «Ejecutar ahora» Comprobar la papelera (tests/browser/admin-mantenimiento.test.mjs): unos pasos lentos tras la de verdad,
     # para ver la barra, dejarla en segundo plano y volver a abrirla desde el aviso de la esquina
     from storageweb.core.trash import checking as trash_checking
     real_check = trash_checking.check

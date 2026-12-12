@@ -16,7 +16,7 @@
         {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small>
       {{ field_error('storage.home_location') }}</label>
     {# Una plantilla por sitio: la del disco del servidor y la de dentro de la ubicación; se ve la de lo elegido arriba
-       (06-ajustes.css, :has). Las dos se guardan: cambiar de sitio no pierde la otra #}
+       (08-ajustes-campos.css, :has). Las dos se guardan: cambiar de sitio no pierde la otra #}
     <label class="span2 home-for-disk{{ err_class('storage.home_template') }}"><span class="label-row">{{ _("Personal folder template") }} {{ origin('storage.home_template') }}</span>
       <input{{ lock('storage.home_template') }} type="text" name="home_template" value="{{ st.home_template }}" class="mono">
       <small class="muted">{{ _("Path on the disk of the server. Must contain {username}, which is replaced by the user name.") }}</small>

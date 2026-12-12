@@ -32,23 +32,27 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/04-formularios.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/05-pestanas.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/06-ajustes.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/07-zonas.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/08-personas.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/09-grupos.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/10-roles.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/11-paneles.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/12-grupos-y-roles.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/13-resumen.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/14-buscador.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/15-auditoria.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/16-vulnerabilidades.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/17-mantenimiento.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/18-seguridad.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/19-contrasenas.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/20-notificaciones.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/21-codigo-microsoft.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/22-ubicaciones.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/23-actividad.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/07-ajustes-red.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/08-ajustes-campos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/09-ajustes-apariencia.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/10-ajustes-buscador.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/11-zonas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/12-personas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/13-grupos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/14-roles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/15-paneles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/16-grupos-y-roles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/17-resumen.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/18-buscador.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/19-auditoria.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/20-vulnerabilidades.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/21-mantenimiento.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/22-seguridad.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/23-contrasenas.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/24-notificaciones.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/25-codigo-microsoft.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/26-ubicaciones.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/27-actividad.css') }}">
   {% if brand.color %}<link rel="stylesheet" href="{{ url_for('brand.stylesheet', v=brand.version) }}">{% endif %}
   {% if brand.logo %}<link rel="icon" href="{{ url_for('brand.logo', v=brand.version) }}">
   {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('brand.favicon', v=brand.version) }}">{% endif %}
@@ -250,6 +254,15 @@
 {# Solo con «serve --dev»: lo que sabe el servidor de esta página, en la consola (static/js/debug.js) #}
 <script type="application/json" id="sw-debug">{{ debug|tojson }}</script>
 <script src="{{ url_for('static', filename='js/debug.js') }}"></script>
+{# El panel, por piezas y en este orden (comparten SW.debugParts; main.js, el último) #}
+<script src="{{ url_for('static', filename='js/debug/panel.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/inspect.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/tools.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/values.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/live.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/report.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/groups.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug/main.js') }}"></script>
 {% endif %}
 {# El último: la página ya tiene sus estilos y sus scripts ejecutados; se enseña #}
 <script src="{{ url_for('static', filename='js/ready.js') }}"></script>

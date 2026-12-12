@@ -1,5 +1,5 @@
 """Las tablas que van por páginas se ordenan en el servidor (?sort=&order=, las cabeceras de tables.js): Usuarios y
-Auditoría. Las demás se ordenan en el navegador (tests/browser/admin.test.mjs)."""
+Auditoría. Las demás se ordenan en el navegador (tests/browser/admin-navegacion.test.mjs)."""
 from __future__ import annotations
 
 import re

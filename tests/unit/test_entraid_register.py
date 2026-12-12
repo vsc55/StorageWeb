@@ -30,8 +30,8 @@ def graph(monkeypatch):
     answers[("POST", "/servicePrincipals")] = (201, {"id": "sp-1"})
     answers[("GET", "/servicePrincipals?")] = (200, {"value": [{"id": "graph-sp"}]})
     answers[("POST", "/oauth2PermissionGrants")] = (201, {})
-    monkeypatch.setattr(er, "_request", fake)
-    monkeypatch.setattr(er.time, "sleep", lambda s: None)
+    monkeypatch.setattr(er.http, "_request", fake)
+    monkeypatch.setattr(er.steps.time, "sleep", lambda s: None)
     return calls, answers
 
 
@@ -90,7 +90,7 @@ def test_device_start_and_poll(monkeypatch):
             return 200, {"device_code": "dc", "user_code": "ABCD-1234", "verification_uri": "https://microsoft.com/devicelogin"}
         return 400, {"error": "authorization_pending"}
 
-    monkeypatch.setattr(er, "_request", fake)
+    monkeypatch.setattr(er.http, "_request", fake)
     assert er.device_start()["user_code"] == "ABCD-1234"
     assert "Application.ReadWrite.All" in sent[0][1]["scope"] and sent[0][1]["client_id"] == er.DEVICE_CLIENT_ID
     assert er.device_poll("dc") == {"error": "authorization_pending"}
@@ -132,7 +132,7 @@ def test_failure_after_creating_the_app_names_it(graph, monkeypatch):
             raise er.RegisterError("boom")
         return original(method, path, token, body, ok)
 
-    monkeypatch.setattr(er, "_graph", failing)
+    monkeypatch.setattr(er.http, "_graph", failing)
     with pytest.raises(er.RegisterError) as exc:
         er.register_app(make_jwt(tid="t", oid="o"), name="StorageWeb", redirect_uri=f"https://x/auth/{ENTRA_KEY}/callback")
     assert "boom" in str(exc.value) and "Entra" in str(exc.value)
@@ -273,8 +273,8 @@ def saml_graph(monkeypatch):
     answers[("POST", "/servicePrincipals/sp-1/addTokenSigningCertificate")] = (200, {
         "thumbprint": "AB12", "endDateTime": "2029-12-01T00:00:00Z"})
     answers[("POST", "/servicePrincipals/sp-1/appRoleAssignedTo")] = (201, {})
-    monkeypatch.setattr(er, "_request", fake)
-    monkeypatch.setattr(er.time, "sleep", lambda s: None)
+    monkeypatch.setattr(er.http, "_request", fake)
+    monkeypatch.setattr(er.saml_app.time, "sleep", lambda s: None)
     return calls, answers
 
 

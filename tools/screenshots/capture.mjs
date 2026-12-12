@@ -3,7 +3,7 @@
 //
 //   node capture.mjs <plan.json> <ruta del navegador>
 //
-// Lo lanza tools/screenshots/demo.py, que prepara la demo y el plan: dirección base, contraseña, carpeta de
+// Lo lanza tools/screenshots/demo, que prepara la demo y el plan: dirección base, contraseña, carpeta de
 // salida y la lista de capturas ({file, path, as, js, scheme, width, height, mobile, wait}). Con "format": "png", sin
 // pérdida; con "styles", también el estilo calculado de cada elemento y de sus ::before/::after, junto a la captura
 // (<fichero>.styles.json): lo compara tools/screenshots/compare_css.py tras un cambio de CSS.

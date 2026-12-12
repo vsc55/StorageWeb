@@ -18,7 +18,7 @@ import threading
 import time
 
 from ...httpclient import HTTPFailure, request
-from ...i18n import _, _l
+from ...i18n import _, _l, ngettext
 
 API = "https://api.telegram.org"
 LINKS = "https://t.me"        # los enlaces a un bot o un chat
@@ -29,7 +29,9 @@ INFO_SECONDS = 3600         # el bot (getMe) y si un chat es un grupo con temas 
 # negativo, las del final (y olvida las anteriores, que nada más lee)
 UPDATES = "getUpdates?offset=-100&limit=100"
 # Qué es cada chat (``type`` de la API)
-KINDS = {"private": _l("person"), "group": _l("group"), "supergroup": _l("group"), "channel": _l("channel")}
+# («person» es también el singular de «person/people»: una sola entrada en el catálogo, la de plural, que solo encuentra
+# ngettext; por eso se traduce al enseñarlo, en kind_label)
+KINDS = {"private": "person", "group": _l("group"), "supergroup": _l("group"), "channel": _l("channel")}
 
 _recent: dict[str, tuple[float, list[dict]]] = {}
 _info: dict[tuple[str, str], tuple[float, dict]] = {}       # (huella del token, qué) → (cuándo, lo que dijo)
@@ -91,6 +93,8 @@ def _name(chat: dict) -> str:
 
 def kind_label(kind: str) -> str:
     """Qué es un chat, para enseñarlo (persona, grupo, canal)."""
+    if kind == "private":
+        return ngettext("person", "people", 1)
     return str(KINDS[kind]) if kind in KINDS else kind
 
 

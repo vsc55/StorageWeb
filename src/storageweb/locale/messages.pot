@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 23:53+0100\n"
+"POT-Creation-Date: 2026-12-12 12:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1226,7 +1226,7 @@ msgstr ""
 msgid "Sign-ins"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/web/views/settings/forms.py
+#: storageweb/core/activity.py storageweb/web/views/settings/security_forms.py
 msgid "Failed attempts"
 msgstr ""
 
@@ -3564,7 +3564,7 @@ msgstr ""
 msgid "Up to date"
 msgstr ""
 
-#: storageweb/core/audit/__init__.py storageweb/web/views/settings/forms.py
+#: storageweb/core/audit/__init__.py storageweb/web/views/settings/security_forms.py
 msgid "Audit retention"
 msgstr ""
 
@@ -6482,295 +6482,313 @@ msgstr ""
 msgid "Warn before the secret expires (days)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid ""
-"Administrator of %(name)s: everything, including the administration (people, access, security and"
-" system)."
+#: storageweb/providers/entraid/register/device.py
+msgid "Microsoft did not return a sign-in code."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid ""
-"User of %(name)s: their own files and the shared folders they are given, with the permissions of "
-"the User role."
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder."
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Application ID URI set: %(uri)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "API permission access_as_user added"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Visual Studio Code authorized to use the API"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/http.py
 #, python-format
 msgid "Could not contact Microsoft: %(error)s"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-msgid "Microsoft did not return a sign-in code."
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Could not determine the tenant of the account that signed in."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
 #, python-format
-msgid "%(what)s: %(error)s"
+msgid "Application «%(name)s» created in Entra ID"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-msgid "the saved secret is not among the secrets of the application"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid ""
-"The application %(client)s was created in Entra ID, but setting it up failed: %(error)s. Delete "
-"it in the Entra admin center (App registrations) and try again."
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Application created in Entra ID"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Client secret created"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/settings/auth_methods.py
-#: storageweb/web/templates/admin/settings/auth/_state_cards.html
-msgid "Sign in from VS Code with the Windows account"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Sign-in from VS Code with the Windows account could not be prepared: %(error)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Enterprise application created"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py storageweb/web/views/settings/entraid.py
 #, python-format
-msgid "The service principal could not be created: %(error)s"
+msgid "Application permission %(perm)s granted"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-#: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
-msgid "Only assigned users can sign in"
+#: storageweb/providers/entraid/register/mail_app.py
+msgid "Admin consent granted to send as the signed-in account"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Could not require assignment: %(error)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Admin consent granted for signing in"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 #, python-format
 msgid ""
 "Admin consent could not be granted (%(error)s): grant it in the portal, API permissions → Grant "
 "admin consent."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/web/views/settings/entraid.py
-#, python-format
-msgid "Application permission %(perm)s granted"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "%(perm)s could not be granted: %(error)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "You were assigned the %(role)s role"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "You could not be assigned the %(role)s role: %(error)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Application «%(name)s» created in Entra ID"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Admin consent granted to send as the signed-in account"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Missing Microsoft Graph permissions added to the application"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/web/templates/admin/roles/list.html
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py storageweb/web/templates/admin/roles/list.html
 msgid "Permissions"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
 msgid "Public client flows allowed (to sign in with the account)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
 msgid "Public client flows"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Enterprise application (service principal) created"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Admin consent"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/web/views/settings/entraid.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py storageweb/web/views/settings/entraid.py
 #: storageweb/web/views/settings/notifications_m365.py
 msgid "New client secret created"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/settings/fields/system.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 msgid "Client secret"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/mail_app.py
+#: storageweb/providers/entraid/register/signin_app.py
 msgid "Expiry of the client secret"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "The application %(client)s does not exist in the tenant of the account that signed in."
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Redirect URI added: %(uri)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Redirect URI"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "Front-channel logout URL set: %(uri)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Front-channel logout URL"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "App roles added: %(list)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-#, python-format
-msgid "App roles described: %(list)s"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "App roles"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Optional claims added to the ID token (email, sid)"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Optional claims"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
-msgid "Enterprise application"
-msgstr ""
-
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Entra ID did not return the thumbprint of the new certificate."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Entra ID did not return the new application."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Application created in Entra ID"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Single sign-on with SAML"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
+#: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
+msgid "Only assigned users can sign in"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Its identifier (Entity ID) and return address (ACS)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 #, python-format
 msgid "App Roles %(roles)s"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "The user's groups are sent"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py storageweb/web/views/settings/entraid_saml.py
+#: storageweb/providers/entraid/register/saml_app.py storageweb/web/views/settings/entraid_saml.py
 msgid "Signing certificate created"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py storageweb/settings/auth_methods.py
+#: storageweb/web/templates/admin/settings/auth/_state_cards.html
+msgid "Sign in from VS Code with the Windows account"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "Sign-in from VS Code with the Windows account could not be prepared: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "You were assigned the %(role)s role"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "You could not be assigned the %(role)s role: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/saml_app.py
 #, python-format
 msgid "The application %(client)s has no enterprise application."
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "single sign-on with SAML"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "its identifier (Entity ID)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "its return address (ACS)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "a new signing certificate"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Its identifier (Entity ID)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Its return address (ACS)"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "App Roles of StorageWeb"
 msgstr ""
 
-#: storageweb/providers/entraid/register.py
+#: storageweb/providers/entraid/register/saml_app.py
 msgid "Signing certificate"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid ""
+"Administrator of %(name)s: everything, including the administration (people, access, security and"
+" system)."
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid ""
+"User of %(name)s: their own files and the shared folders they are given, with the permissions of "
+"the User role."
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "No permissions in %(name)s: can sign in, but sees no files until given a role or a shared folder."
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "Application ID URI set: %(uri)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "API permission access_as_user added"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Visual Studio Code authorized to use the API"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "The service principal could not be created: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "Could not require assignment: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Admin consent granted for signing in"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "%(perm)s could not be granted: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "Redirect URI added: %(uri)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Redirect URI"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "Front-channel logout URL set: %(uri)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Front-channel logout URL"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "App roles added: %(list)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+#, python-format
+msgid "App roles described: %(list)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "App roles"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Optional claims added to the ID token (email, sid)"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Optional claims"
+msgstr ""
+
+#: storageweb/providers/entraid/register/signin_app.py
+msgid "Enterprise application"
+msgstr ""
+
+#: storageweb/providers/entraid/register/steps.py
+#, python-format
+msgid "%(what)s: %(error)s"
+msgstr ""
+
+#: storageweb/providers/entraid/register/steps.py
+msgid "the saved secret is not among the secrets of the application"
+msgstr ""
+
+#: storageweb/providers/entraid/register/steps.py
+#, python-format
+msgid ""
+"The application %(client)s was created in Entra ID, but setting it up failed: %(error)s. Delete "
+"it in the Entra admin center (App registrations) and try again."
+msgstr ""
+
+#: storageweb/providers/entraid/register/steps.py
+#, python-format
+msgid "The application %(client)s does not exist in the tenant of the account that signed in."
 msgstr ""
 
 #: storageweb/providers/ldap/method.py
@@ -7566,15 +7584,15 @@ msgid ""
 msgstr ""
 
 #: storageweb/providers/telegram/__init__.py
+msgid "channel"
+msgstr ""
+
+#: storageweb/providers/telegram/__init__.py
 #: storageweb/web/templates/admin/settings/auth/_two_step.html
 msgid "person"
 msgid_plural "people"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/providers/telegram/__init__.py
-msgid "channel"
-msgstr ""
 
 #: storageweb/providers/telegram/__init__.py
 #, python-format
@@ -7881,12 +7899,12 @@ msgid "Create the personal folder on first access"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Warn from (percent of the quota)"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/quotas.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Quota of personal folders (MB)"
 msgstr ""
 
@@ -7903,12 +7921,12 @@ msgid "Where personal folders live"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Days a link lasts by default"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Days a link can last at most"
 msgstr ""
 
@@ -7917,12 +7935,12 @@ msgid "Require a password for every link"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Keep removed or expired links (days)"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/sharing.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/access_forms.py
 msgid "Keep the history of the links (days)"
 msgstr ""
 
@@ -7966,35 +7984,35 @@ msgstr ""
 
 #: storageweb/settings/fields/security.py
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Mass change: files"
 msgstr ""
 
 #: storageweb/settings/fields/security.py
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Mass change: in minutes"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/vulnerabilities.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Recommend versions published at least (days)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/vulnerabilities.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Keep the history of checks (days)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Full round in (days)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Each run, at most (minutes)"
 msgstr ""
 
@@ -8020,7 +8038,7 @@ msgid "Longest wait between attempts on one account (seconds)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Lockout minutes"
 msgstr ""
 
@@ -8029,7 +8047,7 @@ msgid "Block addresses with many offenses"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Offenses"
 msgstr ""
 
@@ -8046,7 +8064,7 @@ msgid "Longer blocks for repeat offenders"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Different names that do not exist"
 msgstr ""
 
@@ -8055,7 +8073,7 @@ msgid "Trap names"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/security.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "A shared address: people who signed in from it (7 days)"
 msgstr ""
 
@@ -8082,12 +8100,12 @@ msgid "Networks allowed for administration tokens"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Longest API token lifetime (days)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Warn about tokens unused for (days)"
 msgstr ""
 
@@ -8096,7 +8114,7 @@ msgid "What personal tokens can ask for"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Tokens per person, at most"
 msgstr ""
 
@@ -8142,7 +8160,7 @@ msgid "Reject common passwords"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Different characters at least"
 msgstr ""
 
@@ -8167,7 +8185,7 @@ msgid "Download the list from"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/security_forms.py
 msgid "Minimum password length"
 msgstr ""
 
@@ -8239,7 +8257,7 @@ msgstr ""
 
 #: storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/appearance/_tables_and_lists.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "«Per page» by default"
 msgstr ""
 
@@ -8249,7 +8267,7 @@ msgid "Name users type in the browser"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/network.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Chained proxies"
 msgstr ""
 
@@ -8270,15 +8288,15 @@ msgstr ""
 msgid "Show hidden files on the web"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Search: at most (results)"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Search: at most (seconds)"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Search: at most (folders looked at)"
 msgstr ""
 
@@ -8298,7 +8316,7 @@ msgstr ""
 msgid "Use the one of the service"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Minimum size (MB)"
 msgstr ""
 
@@ -8306,30 +8324,30 @@ msgstr ""
 msgid "Search inside the files too"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Search inside files of at most (MB)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Discard unfinished uploads after (hours)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Keep open pages up to date (every … seconds)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/files.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Look for changes made outside StorageWeb (every … seconds)"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Mark files modified in the last (hours)"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/forms.py
+#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
 msgid "Items shown at once"
 msgstr ""
 
@@ -8383,17 +8401,17 @@ msgid "The trash counts for the quota"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Keep deleted items (days)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Largest trash (percent)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/trash.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Largest trash (MB)"
 msgstr ""
 
@@ -8418,12 +8436,12 @@ msgid "Thumbnails in the file browser"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Thumbnails: largest image (MB)"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Thumbnails: space for the cache (MB)"
 msgstr ""
 
@@ -8440,7 +8458,7 @@ msgid "Play audio"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Largest file to view (MB)"
 msgstr ""
 
@@ -8453,7 +8471,7 @@ msgid "Never open in the viewer"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Backups to keep"
 msgstr ""
 
@@ -8478,7 +8496,7 @@ msgid "At what time each task runs"
 msgstr ""
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/views/settings/forms.py
+#: storageweb/web/views/settings/system_forms.py
 msgid "Backups to keep in the location"
 msgstr ""
 
@@ -16880,7 +16898,7 @@ msgstr ""
 msgid "A search stops at the first one it reaches and says so."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/search.html storageweb/web/views/settings/forms.py
+#: storageweb/web/templates/admin/settings/search.html storageweb/web/views/settings/security_forms.py
 msgid "Seconds"
 msgstr ""
 
@@ -28876,18 +28894,6 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
-msgid "Maximum size per file"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
-msgid "Window"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
-msgid "Block duration"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
 msgid "Settings saved and applied."
 msgstr ""
 
@@ -29658,6 +29664,14 @@ msgstr ""
 msgid "The search index is being emptied in the background."
 msgstr ""
 
+#: storageweb/web/views/settings/security_forms.py
+msgid "Window"
+msgstr ""
+
+#: storageweb/web/views/settings/security_forms.py
+msgid "Block duration"
+msgstr ""
+
 #: storageweb/web/views/settings/sessions.py
 msgid "Select at least one session."
 msgstr ""
@@ -29775,6 +29789,10 @@ msgstr[1] ""
 
 #: storageweb/web/views/settings/system.py
 msgid "Everything at its default value"
+msgstr ""
+
+#: storageweb/web/views/settings/system_forms.py
+msgid "Maximum size per file"
 msgstr ""
 
 #: storageweb/web/views/settings/vulnerabilities.py
