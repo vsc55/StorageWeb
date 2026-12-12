@@ -4,11 +4,14 @@
 const vscode = require("vscode");
 const { methodPin, parseSyncLink, secureServer } = require("./connect");
 const { DavClient } = require("./dav");
+const { describe } = require("./messages");
 const { hostOf, normalizeUrl } = require("./servers");
 const t = vscode.l10n.t;
+const exclusive = require("./exclusive");
 const common = require("./common");
 const folderState = require("./folder-state");
 const linking = require("./link");
+const serverSettings = require("./server-settings");
 const signin = require("./signin");
 const startup = require("./startup");
 
@@ -23,12 +26,38 @@ function serverChanged(id) {
 }
 
 /**
+ * Lo que falla de una dirección escrita (para `validateInput`): que no lo sea o que la organización no permita ese
+ * servidor (policy.js, `AllowedServers`). `null`: vale. @param {string} value
+ */
+function addressProblem(value) {
+  const url = normalizeUrl(value);
+  if (!url) return t("For example https://files.company.com");
+  if (!common.policies.serverAllowed(url)) {
+    return t("Your organization only allows these servers: {0}", common.policies.allowedText());
+  }
+  return null;
+}
+
+/** Si la organización permite ese servidor; si no, lo dice. @param {string} url */
+function allowedOrSay(url) {
+  if (common.policies.serverAllowed(url)) return true;
+  vscode.window.showErrorMessage(t("StorageWeb: your organization does not allow the server {0}. Allowed: {1}", url,
+    common.policies.allowedText()));
+  return false;
+}
+
+/**
  * Un servidor por http que no es este equipo: el token iría sin cifrar en cada petición y cualquiera en la red
- * (la wifi de una cafetería, un proxy) lo leería y entraría en los archivos. Se pregunta antes de usarlo.
+ * (la wifi de una cafetería, un proxy) lo leería y entraría en los archivos. Se pregunta antes de usarlo; si la
+ * organización no lo permite (`AllowInsecureServers`), no se usa.
  * @param {string} url @returns {Promise<boolean>}
  */
 async function acceptInsecure(url) {
   if (secureServer(url)) return true;
+  if (!common.policies.insecureAllowed()) {
+    vscode.window.showErrorMessage(t("StorageWeb: {0} does not use HTTPS and your organization only allows servers with HTTPS.", url));
+    return false;
+  }
   const use = t("Use it anyway");
   const pick = await vscode.window.showWarningMessage(
     t("{0} does not use HTTPS: the API token would travel unencrypted and anyone on the network could read it and use your files. Use HTTPS unless it is a test server.", url),
@@ -44,7 +73,7 @@ async function acceptInsecure(url) {
  */
 async function connectFromLink(query) {
   const url = normalizeUrl(new URLSearchParams(query || "").get("server") || "");
-  if (!url) return undefined;
+  if (!url || !allowedOrSay(url)) return undefined;
   const existing = common.store.list().find((p) => p.url === url);
   if (existing) {
     vscode.window.showInformationMessage(t("StorageWeb: {0} is already added.", common.store.title(existing)));
@@ -61,30 +90,112 @@ async function connectFromLink(query) {
 async function syncFromLink(query) {
   const link = parseSyncLink(query);
   const url = link && normalizeUrl(link.server);
-  if (!link || !url) return;
+  if (!link || !url || !allowedOrSay(url)) return;
   const profile = common.store.list().find((p) => p.url === url) || await addServerCommand(url);
   if (profile) await linking.syncWithLocalCommand({ profile, path: link.folder });
 }
 
-/** @param {string} [prefill] la dirección ya puesta (desde un enlace de StorageWeb), para confirmarla */
+/**
+ * Añadir un servidor: se escribe su dirección (`prefill`: ya puesta, desde un enlace de StorageWeb, para
+ * confirmarla) o, si es uno de los que pone la organización (un nodo `managed` del panel, policy.js), sin escribir
+ * nada: solo iniciar sesión.
+ * @param {string | {kind: "managed", server: import("./policy").ManagedServer}} [prefill]
+ */
 async function addServerCommand(prefill) {
-  const title = t("StorageWeb: add server");
-  const url = await vscode.window.showInputBox({
+  const managed = prefill && typeof prefill === "object" && prefill.kind === "managed" ? prefill.server : undefined;
+  const title = managed ? t("StorageWeb: sign in to {0}", managed.label || hostOf(managed.url)) : t("StorageWeb: add server");
+  const url = managed ? managed.url : await vscode.window.showInputBox({
     title, prompt: t("Address of StorageWeb"), value: typeof prefill === "string" ? prefill : "https://",
-    ignoreFocusOut: true,
-    validateInput: (v) => (normalizeUrl(v) ? null : t("For example https://files.company.com")),
+    ignoreFocusOut: true, validateInput: addressProblem,
   });
   if (!url) return undefined;
   const cleanUrl = /** @type {string} */ (normalizeUrl(url));
-  if (!(await acceptInsecure(cleanUrl))) return undefined;
+  if (!allowedOrSay(cleanUrl) || !(await acceptInsecure(cleanUrl))) return undefined;
   const credentials = await signin.askCredentials(cleanUrl, title);
   if (!credentials) return undefined;
   const { username, token } = credentials;
-  if (!(await signin.checkAccess(new DavClient(cleanUrl, username, token)))) return undefined;
-  const profile = await common.store.add({ url: cleanUrl, username }, token);
+  const client = new DavClient(cleanUrl, username, token);
+  if (!(await signin.checkAccess(client))) return undefined;
+  return addChecked(cleanUrl, username, token, client);
+}
+
+/**
+ * Lo que dice un servidor antes de añadirlo (su identificador y si pide estar solo); `null` si no lo sabe dar (uno
+ * anterior: entonces su identificador, de sus respuestas). @param {DavClient} client
+ * @returns {Promise<import("./dav").ClientSettings | null>}
+ */
+async function settingsOf(client) {
+  try {
+    return await serverSettings.request(client);
+  } catch {
+    await client.identify();
+    return null;
+  }
+}
+
+/**
+ * Añade un servidor con el que ya se ha entrado, si no choca con los que hay: uno que pide estar solo no se añade si
+ * hay otros que no permite, y no se añade ninguno que no permita alguno de los que ya hay (exclusive.js; si una
+ * directiva dice qué servidores se usan, manda ella). Si choca, lo dice y no guarda nada.
+ * @param {string} url (normalizada) @param {string} username @param {string} token @param {DavClient} client
+ */
+async function addChecked(url, username, token, client) {
+  const got = await settingsOf(client);
+  const candidate = { url, label: hostOf(url), id: (got && got.serverId) || client.serverId || "",
+    exclusive: Boolean(got && got.servers.exclusive), allowed: got ? got.servers.allowed : [] };
+  const why = exclusive.refusal(common.policies, common.knownServers(), candidate);
+  if (why) {
+    const others = why.clashes.map((k) => k.label || k.url).join(", ");
+    common.showError(new Error(why.by === candidate
+      ? t("{0} can only be used alone (or with the servers it allows), and there are others here: {1}. Remove them first.", hostOf(url), others)
+      : t("{0} can only be used alone (or with the servers it allows): {1} cannot be added.", why.by.label || why.by.url, hostOf(url))));
+    return undefined;
+  }
+  // El nombre que le da la organización, si es uno de los suyos (y no tenía ya otro)
+  const label = (common.policies.managed(url) || { label: "" }).label;
+  const profile = await common.store.add({ url, username, ...(label && !common.store.find(url, username) ? { label } : {}) }, token);
+  await serverSettings.remember(url, got, client.serverId);
   serverChanged(profile.id);
-  common.log(t("Server added: {0} ({1})", cleanUrl, username));
+  common.log(t("Server added: {0} ({1})", url, username));
   return profile;
+}
+
+/** Servidores de la organización con los que ya se intentó entrar solo en esta sesión (no se repite cada vez). */
+const autoTried = new Set();
+
+/**
+ * Los servidores que pone la organización (policy.js `Servers`) y aún no están: se añaden solos si se puede entrar con
+ * la cuenta de Windows sin preguntar nada (signin.signInSilently); si no, se quedan en el panel para entrar con un clic.
+ * Como al añadirlos a mano, solo si no chocan con los que hay (addChecked).
+ */
+async function autoAddManaged() {
+  if (!common.policies.signIn("windows")) return;
+  for (const server of common.policies.servers()) {
+    if (autoTried.has(server.url) || common.store.list().some((p) => p.url === server.url)) continue;
+    autoTried.add(server.url);
+    if (!secureServer(server.url) || !common.policies.serverAllowed(server.url)) continue;
+    let method;
+    try {
+      method = await signin.windowsMethod(server.url);
+    } catch (err) {
+      common.debug(`${server.url}: cannot ask how to sign in (${err instanceof Error ? err.message : err})`);
+      continue;
+    }
+    if (!method) continue;
+    const got = await signin.signInSilently(server.url, method);
+    if (!got) {
+      common.debug(`${server.url}: no automatic sign-in with the Windows account: it is in the Servers panel, one click away`);
+      continue;
+    }
+    const client = new DavClient(server.url, got.username, got.token);
+    try {
+      await client.roots();
+    } catch (err) {
+      common.warn(t("{0}: signed in, but it does not answer: {1}", hostOf(server.url), describe(err)));
+      continue;
+    }
+    await addChecked(server.url, got.username, got.token, client);
+  }
 }
 
 /** El servidor de un nodo del panel o, desde la paleta, el que se elija. */
@@ -94,18 +205,24 @@ async function profileArg(/** @type {any} */ node, allowAdd = false) {
 }
 
 async function pickProfile(allowAdd = false) {
-  const all = common.store.list();
-  if (!all.length) {
+  // Los que la organización no permite no se ofrecen; los que pone y aún no están, para iniciar sesión
+  const all = common.store.list().filter((p) => !common.serverBlock(p.url));
+  const pending = common.policies.servers().filter((m) => !all.some((p) => p.url === m.url));
+  if (!all.length && !pending.length) {
     if (allowAdd) return addServerCommand();
     vscode.window.showInformationMessage(t("Add a StorageWeb server first."), t("Add server…"))
       .then((c) => c && vscode.commands.executeCommand("storageweb.addServer"));
     return undefined;
   }
-  /** @type {(vscode.QuickPickItem & {id?: string})[]} */
+  /** @type {(vscode.QuickPickItem & {id?: string, managed?: import("./policy").ManagedServer})[]} */
   const items = all.map((p) => ({ label: `$(server) ${common.store.title(p)}`, description: p.username, detail: p.url, id: p.id }));
+  for (const m of pending) {
+    items.push({ label: `$(sign-in) ${m.label || hostOf(m.url)}`, description: t("sign in"), detail: m.url, managed: m });
+  }
   if (allowAdd) items.push({ label: `$(add) ${t("Add server…")}` });
   const choice = await vscode.window.showQuickPick(items, { placeHolder: t("StorageWeb server"), ignoreFocusOut: true });
   if (!choice) return undefined;
+  if (choice.managed) return addServerCommand({ kind: "managed", server: choice.managed });
   return choice.id ? common.store.get(choice.id) : addServerCommand();
 }
 
@@ -153,8 +270,11 @@ async function signInAgain(profile) {
   if (windows && !pinned) {
     got = await signin.chooseCredentials(profile.url, t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username),
       profile.username, windows, true, false);
-  } else if (!windows) {
+  } else if (!windows && common.policies.signIn("browser")) {
     got = signin.sameAccount(await signin.signInWithBrowser(profile.url), profile.username);
+  } else if (!windows) {  // la organización no permite el navegador: las formas que queden
+    got = await signin.chooseCredentials(profile.url, t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username),
+      profile.username, undefined, false, false);
   } else {
     const result = await signin.signInWithWindows(profile.url, windows);
     got = "failed" in result
@@ -199,7 +319,7 @@ async function editServerCommand(/** @type {any} */ node) {
     return;
   }
   const url = await vscode.window.showInputBox({ prompt: t("Address of StorageWeb"), value: profile.url,
-    ignoreFocusOut: true, validateInput: (v) => (normalizeUrl(v) ? null : t("For example https://files.company.com")) });
+    ignoreFocusOut: true, validateInput: addressProblem });
   const cleanUrl = url && normalizeUrl(url);
   if (!cleanUrl || cleanUrl === profile.url) return;
   if (!(await acceptInsecure(cleanUrl))) return;
@@ -242,7 +362,10 @@ async function removeServerCommand(/** @type {any} */ node) {
 }
 
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
+exports.addChecked = addChecked;
+exports.autoAddManaged = autoAddManaged;
 exports.addServerCommand = addServerCommand;
+exports.allowedOrSay = allowedOrSay;
 exports.connectFromLink = connectFromLink;
 exports.editServerCommand = editServerCommand;
 exports.pickProfile = pickProfile;

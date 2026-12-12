@@ -8,12 +8,12 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "storageweb" / "web"
 CSS = WEB / "static" / "css"
-NOT_LINKED = {"debug.css"}          # la carga debug.js, solo en desarrollo
+NOT_LINKED = {"debug.css"}          # la carga debug.js, solo en desarrollo (su dirección va en data-css de su <script>)
 
 
 def _linked() -> list[str]:
     html = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
-    return re.findall(r"filename='css/([^']+\.css)'", html)
+    return [name for name in re.findall(r"filename='css/([^']+\.css)'", html) if name not in NOT_LINKED]
 
 
 def test_every_stylesheet_is_linked_and_exists():

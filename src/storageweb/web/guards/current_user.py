@@ -19,7 +19,7 @@ from ...core import accounts, audit, ipban, mfa, people, sessions, tokens
 from ...core.permissions import without_admin
 from ...i18n import _
 from ..context import get_db, login_limiter, settings, static_request
-from .common import client_ip, deny
+from .common import client_agent, client_ip, deny
 from .login_session import clear_session
 
 
@@ -110,7 +110,7 @@ def _load_token_user(plain: str) -> None:
     if not cfg["security"]["api_tokens"]:
         deny(401, "tokens_disabled", _("API tokens are disabled."))
     found, why = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
-                              agent=request.headers.get("User-Agent"))
+                              agent=client_agent())
     if not found:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
@@ -193,7 +193,7 @@ def _load_dav_user(header: str) -> None:
             g.deny_reason = "tokens_disabled"
             return
         found, why = tokens.check(get_db(), password, ip, cfg["security"]["api_token_max_days"],
-                                  agent=request.headers.get("User-Agent"))
+                                  agent=client_agent())
         if found and found[0]["username"].lower() == username.lower():
             user, token = found
             if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):

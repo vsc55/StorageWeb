@@ -73,10 +73,10 @@
   <input type="number" name="max_downloads" min="1" value="{{ l.max_downloads or '' }}" placeholder="{{ _('No limit') }}"></label>
 <fieldset class="links-pw">
   <legend>{{ _("Password") }}</legend>
-  <div class="links-seg" role="radiogroup" aria-label="{{ _('Password') }}">
-    <label><input type="radio" name="pw" value="keep" checked> {{ _("Keep") if l.password_hash else _("None") }}</label>
-    <label><input type="radio" name="pw" value="set"> {{ _("Change") if l.password_hash else _("Set one") }}</label>
-    {% if l.password_hash and not require_password %}<label><input type="radio" name="pw" value="clear"> {{ _("Remove") }}</label>{% endif %}
+  <div class="segmented is-radio is-fill" role="radiogroup" aria-label="{{ _('Password') }}">
+    <label class="segment"><input type="radio" name="pw" value="keep" checked>{{ _("Keep") if l.password_hash else _("None") }}</label>
+    <label class="segment"><input type="radio" name="pw" value="set">{{ _("Change") if l.password_hash else _("Set one") }}</label>
+    {% if l.password_hash and not require_password %}<label class="segment"><input type="radio" name="pw" value="clear">{{ _("Remove") }}</label>{% endif %}
   </div>
   <input type="text" name="password" class="is-masked links-pw-new" autocomplete="off" spellcheck="false" minlength="{{ password_min }}"
          data-lpignore="true" data-1p-ignore data-bwignore placeholder="{{ _('The new password') }}" aria-label="{{ _('The new password') }}">

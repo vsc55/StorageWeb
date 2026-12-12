@@ -118,6 +118,10 @@ ZONES: tuple[Zone, ...] = (
         _settings("clients", _l("Applications and API"),
                   hint=_l("API tokens, the network drive (WebDAV) and connected applications such as VS Code"),
                   words="tokens api webdav unidad red rclone scripts aplicaciones network drive"),
+        _settings("vscode", _l("VS Code"),
+                  hint=_l("What the server sets in the VS Code extension of whoever synchronizes with it"),
+                  words="vscode visual studio code extensión sincronizar ajustes exclusiones conflictos fijar "
+                        "extension sync settings"),
         _settings("audit", _l("Audit"), hint=_l("Who did what and when, how long it is kept and sending it to a SIEM"),
                   also=("admin.audit_log", "admin.audit_export", "admin.audit_purge"),
                   words="auditoría registro eventos log retención nivel debug siem syslog wazuh splunk sentinel "
@@ -185,6 +189,7 @@ HELP = {
     "passwords": "administracion/seguridad/contrasenas.md",
     "security": "administracion/seguridad/intentos.md",
     "clients": "administracion/seguridad/aplicaciones.md",
+    "vscode": "administracion/seguridad/vscode.md",
     "audit": "administracion/seguridad/auditoria.md",
     "general": "administracion/sistema/general.md",
     "appearance": "administracion/sistema/apariencia.md",

@@ -23,4 +23,5 @@
   página donde se cambia.
 - **Últimos sucesos de seguridad**, al lado: lo último de la auditoría con nivel *warning* o más grave (contraseñas y
   códigos equivocados, bloqueos, IPs bloqueadas, accesos denegados, lo que *Integridad* puso en cuarentena…), cada uno
-  en una frase, con desde dónde y un punto rojo si es un error o algo crítico; con un enlace a la auditoría filtrada.
+  en una frase, con desde dónde, en una cronología por días como las de *Ahora* (rojo si es un error o algo crítico);
+  con un enlace a la auditoría filtrada.

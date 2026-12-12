@@ -1,0 +1,193 @@
+{% extends "admin/settings/_layout.html" %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% block section %}
+{# Seguridad → VS Code (vscode.defaults, vscode.locked, vscode.groups), dos pestañas a la izquierda, como
+   las demás páginas (la primera, Ahora: solo datos, vscode/_now.html):
+   - Ajustes: arriba, quién manda (la organización, este servidor, cada persona) en el perfil elegido («Ajustes para»:
+     todo el mundo o un grupo de la lista, ?p=); debajo, la tabla de los ajustes y, a la derecha, el elegido (?s=;
+     admin/vscode-settings.js cambia de uno a otro sin recargar).
+   - Servidores: si la extensión lo usa solo o solo con otros (por su identificador), con su propio formulario.
+   - Conexión: la extensión para descargar, conectar desde el navegador, la cuenta del equipo, los equipos conectados
+     y las plantillas de directivas de la organización.
+   - Grupos: los grupos con ajustes propios, por prioridad (añadir, subir, bajar, quitar: sin recargar). Su botón
+     «Ajustes» lleva a ?p=<grupo>#f-vscode-groups: el ancla abre la pestaña Ajustes.
+   Los ajustes, su forma y sus textos vienen de la propia extensión (settings/vscode_client.py); lo que se enseña lo
+   prepara views/settings/vscode.context #}
+{% include "admin/settings/vscode/_band.html" %}
+{#- Se pone al día sola (static/js/live.js), como Aplicaciones y API; a medias de algo (escribiendo, un cambio sin
+   guardar, una ventana abierta), avisa con «Actualizar» #}
+{% include "_live.html" %}
+<div class="js-tabs">
+<fieldset class="tab-panel">
+<legend>{{ _("Now") }}</legend>
+{% include "admin/settings/vscode/_now.html" %}
+</fieldset>
+<fieldset class="tab-panel">
+<legend>{{ _("Settings") }}</legend>
+{% set path = 'vscode.groups' if vscode_group else 'vscode.locked' %}
+{% set off = ' disabled' if is_locked(path) or (not vscode_group and is_locked('vscode.defaults')) else '' %}
+{% set c = vscode_count %}
+<div class="vsc-chain" id="vsc-chain" role="list" aria-label="{{ _('What wins, from more to less') }}">
+  <div class="vsc-tier" role="listitem">
+    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+    <span class="vsc-tier-text"><strong>{{ _("Policy of the organization") }}</strong>
+      <small class="muted">{{ _("Group policy, Intune or a file on each computer: it wins over everything") }}</small></span>
+    <span class="vsc-tier-num" aria-hidden="true">—</span>
+  </div>
+  <svg class="icon vsc-tier-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+  <div class="vsc-tier is-this" role="listitem">
+    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg></span>
+    <span class="vsc-tier-text"><strong>{{ _("This server") }}</strong>
+      <small class="muted">{{ _("Requires %(locked)s · proposes %(proposed)s", locked=c.locked, proposed=c.default) }}</small></span>
+    <span class="vsc-tier-num" data-vsc-count="server">{{ c.locked + c.default }}</span>
+  </div>
+  <svg class="icon vsc-tier-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+  <div class="vsc-tier" role="listitem">
+    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
+    <span class="vsc-tier-text"><strong>{{ _("Each person") }}</strong>
+      <small class="muted">{% if vscode_group %}{{ _("What this group leaves to each person") }}{% else %}{{ _("The rest, in their VS Code") }}{% endif %}</small></span>
+    <span class="vsc-tier-num" data-vsc-count="free">{{ c.free }}</span>
+  </div>
+</div>
+
+{# Para quién son los ajustes de abajo: todo el mundo o un grupo de la lista (se añaden y ordenan en Grupos). El
+   desplegable va con su propio formulario GET (form=), fuera del de los ajustes; con un grupo, su «Hereda de Todos»
+   al lado: un ajuste más de este formulario (barra de guardar y deshacer, como los demás). Sin herencia, la nota del
+   panel dice por qué y «Como para todos» no se ofrece (CSS, también antes de guardar) #}
+<form method="get" id="vsc-picker-form"></form>
+{{ form_start() }}
+  <input type="hidden" name="vscode_part" value="settings">
+  <input type="hidden" name="vscode_profile" value="{{ vscode_group }}">
+  <div class="vsc-picker" id="vsc-picker">
+    <label for="vsc-profile">{{ _("Settings for") }}</label>
+    <select id="vsc-profile" name="p" form="vsc-picker-form" class="js-autosubmit">
+      <option value="">{{ _("Everyone") }}</option>
+      {%- for p in vscode_profiles %}<option value="{{ p.uid }}"{% if p.uid == vscode_group %} selected{% endif %}>{{ p.priority }} · {{ p.label }}{% if not p.inherit %} · {{ _("does not inherit") }}{% endif %}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn" type="submit" form="vsc-picker-form">{{ _("Show") }}</button></noscript>
+    {%- if vscode_group %}
+    <span class="muted vsc-if-inherit">{{ _("What this group does not say, as for everyone.") }}</span>
+    <span class="muted vsc-if-not-inherit">{{ _("This group does not inherit from everyone: what it does not say, each person decides.") }}</span>
+    <label class="check"><input type="checkbox" name="vscode_inherit" data-switch{{ ' disabled' if is_locked('vscode.groups') else '' }}{% if vscode_group_inherit %} checked{% endif %}><span>{{ _("Inherits from everyone") }}</span></label>
+    {%- else %}
+    <span class="muted">{{ _("What no group says.") }}
+      {%- if vscode_not_inheriting %} {{ ngettext("Does not inherit from everyone: %(names)s.", "Do not inherit from everyone: %(names)s.", vscode_not_inheriting|length, names=vscode_not_inheriting|join(", ")) }}{% endif %}</span>
+    {%- endif %}
+  </div>
+  {% if not vscode_known %}<p class="info-note is-warn">{{ _("This installation does not include the VS Code extension, so it cannot list its settings: they can still be set in config.json (vscode.defaults, vscode.locked, vscode.groups) and the extension checks them when it receives them.") }}</p>{% endif %}
+  <div class="vsc-layout" id="vsc-layout" data-vscode-settings>
+    <section class="card vsc-list" aria-labelledby="vsc-list-title">
+      <h2 class="card-title" id="vsc-list-title">{% if vscode_group %}{{ _("Settings of the extension for «%(name)s»", name=vscode_group_label) }}{% else %}{{ _("Settings of the extension") }}{% endif %} {{ origin(path) }}</h2>
+      <div class="vsc-filter" role="group" aria-label="{{ _('Show') }}">
+        <button type="button" class="chip is-on" data-vsc-filter="all" aria-pressed="true">{{ _("All") }} · {{ vscode_total }}</button>
+        <button type="button" class="chip" data-vsc-filter="default" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }} · <span data-vsc-count="default">{{ c.default }}</span></button>
+        <button type="button" class="chip" data-vsc-filter="locked" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }} · <span data-vsc-count="locked">{{ c.locked }}</span></button>
+      </div>
+      {{ field_error('vscode.defaults') }}{{ field_error('vscode.locked') }}{{ field_error('vscode.groups') }}
+      <div class="table-scroll">
+        <table class="files vsc-table" data-plain>
+          <thead><tr><th scope="col">{{ _("Setting") }}</th><th scope="col">{{ _("Topic") }}</th><th scope="col">{{ _("Default") }}</th><th scope="col">{{ _("In VS Code") }}</th></tr></thead>
+          <tbody>
+          {%- for it in vscode_items %}
+            <tr data-vsc-row="{{ it.key }}" data-mode="{{ it.mode }}"{% if it.key == vscode_selected %} class="is-current" aria-current="true"{% endif %}>
+              <td><a href="?p={{ vscode_group }}&amp;s={{ it.key }}" data-vsc-pick="{{ it.key }}" class="vsc-name">{{ it.title }}</a><code class="muted">storageweb.{{ it.key }}</code></td>
+              <td class="muted">{{ it.group }}</td>
+              <td class="muted">{{ it.default_shown }}</td>
+              <td><span class="vsc-state" data-vsc-state>
+                {%- if it.mode == 'locked' %}<span class="chip chip-sync"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }}: {{ it.shown }}</span>
+                {%- elif it.mode == 'default' %}<span class="chip chip-proposed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }}: {{ it.shown }}</span>
+                {%- elif it.mode == 'inherit' %}<span class="chip" title="{{ _('As for everyone') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Everyone") }}</span>
+                {%- else %}<span class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Each person") }}</span>{% endif -%}
+              </span></td>
+            </tr>
+          {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="card vsc-panel" aria-label="{{ _('The chosen setting') }}">
+      {%- for it in vscode_items %}
+      <div class="vsc-editor" data-vsc-editor="{{ it.key }}"{% if it.key != vscode_selected %} hidden{% endif %}>
+        <div>
+          <div class="vsc-editor-group muted">{{ it.group }}</div>
+          <h2 class="vsc-editor-title">{{ it.title }}</h2>
+          <code class="muted">storageweb.{{ it.key }}</code>
+        </div>
+        <div class="vsc-desc muted">{{ it.description_html }}</div>
+        <fieldset class="vsc-who choices is-compact">
+          <legend>{{ _("Who decides") }}</legend>
+          {%- if vscode_group %}
+          <p class="vsc-no-inherit vsc-if-not-inherit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>{{ _("«%(name)s» does not inherit from everyone: what it does not say, each person decides.", name=vscode_group_label) }}</p>
+          <label class="choice vsc-if-inherit"><input type="radio" name="vscode_{{ it.key }}_mode" value="inherit"{{ off }}{% if it.mode == 'inherit' %} checked{% endif %}>
+            <span class="choice-text"><span class="choice-title">{{ _("As for everyone") }}</span><small>{% if it.everyone_mode == 'locked' %}{{ _("required: %(value)s", value=it.everyone_shown) }}{% elif it.everyone_mode == 'default' %}{{ _("proposed: %(value)s", value=it.everyone_shown) }}{% else %}{{ _("each person") }}{% endif %}</small></span></label>
+          {%- endif %}
+          <label class="choice"><input type="radio" name="vscode_{{ it.key }}_mode" value="free"{{ off }}{% if it.mode == 'free' %} checked{% endif %}>
+            <span class="choice-text"><span class="choice-title">{{ _("Each person, in VS Code") }}</span><small>{{ _("default: %(value)s", value=it.default_shown) }}</small></span></label>
+          <label class="choice"><input type="radio" name="vscode_{{ it.key }}_mode" value="default"{{ off }}{% if it.mode == 'default' %} checked{% endif %}>
+            <span class="choice-text"><span class="choice-title">{{ _("The server proposes it") }}</span><small>{{ _("each person can change it") }}</small></span></label>
+          <label class="choice"><input type="radio" name="vscode_{{ it.key }}_mode" value="locked"{{ off }}{% if it.mode == 'locked' %} checked{% endif %}>
+            <span class="choice-text"><span class="choice-title">{{ _("The server requires it") }}</span><small>{{ _("theirs is not used") }}</small></span></label>
+          {#- Un sí/no, con el interruptor de los ajustes (data-switch: la fila entera); lo demás, su campo a la derecha #}
+          {%- if it.type == 'boolean' %}
+          <div class="vsc-value-row is-switch">
+            <label class="check"><input type="checkbox" name="vscode_{{ it.key }}" data-vsc-value data-switch{{ off }}{% if it.value %} checked{% endif %}><span>{{ _("Value") }}</span></label>
+          </div>
+          {%- else %}
+          <div class="vsc-value-row{% if it.type == 'array' %} is-wide{% endif %}">
+            <span class="vsc-value-label">{{ _("Value") }}</span>
+            <span class="vsc-value">
+              {%- if it.type in ('number', 'integer') %}
+              <input type="number" name="vscode_{{ it.key }}" data-vsc-value value="{{ it.value }}" aria-label="{{ it.title }}"{{ off }}{% if it.minimum is not none %} min="{{ it.minimum }}"{% endif %}{% if it.maximum is not none %} max="{{ it.maximum }}"{% endif %}>
+              {%- elif it.choices %}
+              <select name="vscode_{{ it.key }}" data-vsc-value aria-label="{{ it.title }}"{{ off }}>
+                {%- for value, label in it.choices %}<option value="{{ value }}"{% if value == it.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              {%- elif it.type == 'array' %}
+              <textarea name="vscode_{{ it.key }}" data-vsc-value rows="4" aria-label="{{ it.title }}" placeholder="{{ _('One per line') }}"{{ off }}>{{ (it.value or [])|join('\n') }}</textarea>
+              {%- else %}
+              <input type="text" name="vscode_{{ it.key }}" data-vsc-value value="{{ it.value or '' }}" aria-label="{{ it.title }}"{{ off }}>
+              {%- endif %}
+            </span>
+          </div>
+          {%- endif %}
+        </fieldset>
+        <div class="vsc-steps">
+          <strong>{{ _("What wins, from more to less") }}</strong>
+          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+            <span><strong>{{ _("Policy of the organization") }}</strong><small class="muted">{{ _("If it sets it on a computer, it wins over this page there") }}</small></span></div>
+          <div class="vsc-step{% if it.mode == 'locked' %} is-server{% endif %}"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+            <span><strong>{{ _("What the server requires") }}</strong><small class="muted">{% if it.mode == 'locked' %}{{ it.shown }}{% else %}{{ _("Nothing") }}{% endif %}</small></span></div>
+          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg></span>
+            <span><strong>{{ _("What the person sets") }}</strong><small class="muted">
+            {%- if it.mode == 'locked' and it.type == 'array' %}{{ _("Theirs are added after these") }}
+            {%- elif it.mode == 'locked' %}{{ _("Not used in these folders") }}
+            {%- else %}{{ _("Wins if they set it in their VS Code") }}{% endif %}</small></span></div>
+          <div class="vsc-step{% if it.mode == 'default' %} is-server{% endif %}"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg></span>
+            <span><strong>{{ _("What the server proposes") }}</strong><small class="muted">{% if it.mode == 'default' %}{{ it.shown }}{% else %}{{ _("Nothing") }}{% endif %}</small></span></div>
+          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-package"></use></svg></span>
+            <span><strong>{{ _("The default of the extension") }}</strong><small class="muted">{{ it.default_shown }}</small></span></div>
+        </div>
+      </div>
+      {%- endfor %}
+    </aside>
+  </div>
+  {{ save_bar() }}
+</form>
+</fieldset>
+<fieldset class="tab-panel">
+<legend>{{ _("Groups") }}</legend>
+{% include "admin/settings/vscode/_groups.html" %}
+</fieldset>
+<fieldset class="tab-panel">
+<legend>{{ _("Servers") }}</legend>
+{% include "admin/settings/vscode/_servers.html" %}
+</fieldset>
+{#- Un punto en la pestaña mientras hay equipos conectados ahora (core/apps.ONLINE_MINUTES) #}
+<fieldset class="tab-panel"{% if vscode_devices.online %} data-tab-state="ok" data-tab-state-text="{{ ngettext('%(num)s connected now', '%(num)s connected now', vscode_devices.online) }}"{% endif %}>
+<legend>{{ _("Connection") }}</legend>
+{% include "admin/settings/vscode/_connect.html" %}
+</fieldset>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/tag-list.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/vscode-settings.js') }}"></script>{% endblock %}

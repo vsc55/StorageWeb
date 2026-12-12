@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 12:19+0100\n"
+"POT-Creation-Date: 2026-12-12 22:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -803,11 +803,11 @@ msgstr "sí"
 msgid "(template)"
 msgstr "(plantilla)"
 
-#: storageweb/core/activity.py storageweb/core/audit/page.py
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/periods.py
 #: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
-#: storageweb/web/templates/files/recent.html storageweb/web/templates/files/trash.html
-#: storageweb/web/templates/links/_at_activity.html
+#: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
+#: storageweb/web/templates/files/trash.html storageweb/web/templates/links/_at_activity.html
 msgid "All"
 msgstr "Todos"
 
@@ -830,18 +830,18 @@ msgid "Account and security"
 msgstr "Cuenta y seguridad"
 
 #: storageweb/core/activity.py storageweb/core/recent.py storageweb/web/templates/_date_filter.html
-#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/_timeline.html
 #: storageweb/web/templates/admin/settings/auth/_state_cards.html storageweb/web/views/finder/search.py
 msgid "Today"
 msgstr "Hoy"
 
 #: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/ipban/page.py
-#: storageweb/web/templates/admin/settings/integrity/_watch.html
+#: storageweb/core/periods.py storageweb/web/templates/admin/settings/integrity/_watch.html
 msgid "7 days"
 msgstr "7 días"
 
 #: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/ipban/page.py
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/core/periods.py storageweb/web/templates/admin/settings/sessions.html
 msgid "30 days"
 msgstr "30 días"
 
@@ -1081,7 +1081,7 @@ msgstr "Unidad de red"
 msgid "API"
 msgstr "API"
 
-#: storageweb/core/activity.py storageweb/core/apps.py
+#: storageweb/core/activity.py storageweb/core/apps.py storageweb/web/nav.py
 msgid "VS Code"
 msgstr "VS Code"
 
@@ -1218,7 +1218,7 @@ msgstr[0] "Alguien descargó %(num)s archivo con tus enlaces"
 msgstr[1] "Alguien descargó %(num)s archivos con tus enlaces"
 
 #: storageweb/core/activity.py storageweb/core/recent.py
-#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/_timeline.html
 msgid "Yesterday"
 msgstr "Ayer"
 
@@ -1277,8 +1277,7 @@ msgstr[1] "%(num)s ajustes están bloqueados"
 msgid "See which ones"
 msgstr "Ver cuáles"
 
-#: storageweb/core/apps.py storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/home.html
+#: storageweb/core/apps.py storageweb/web/templates/home.html
 msgid "Visual Studio Code"
 msgstr "Visual Studio Code"
 
@@ -1305,6 +1304,25 @@ msgstr "Un navegador"
 #: storageweb/core/apps.py
 msgid "Another program"
 msgstr "Otro programa"
+
+#: storageweb/core/apps.py storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/files/_file_about.html storageweb/web/templates/files/_recent_macros.html
+#: storageweb/web/templates/files/recent.html
+msgid "Uploaded"
+msgstr "Subido"
+
+#: storageweb/core/apps.py
+msgid "Downloaded"
+msgstr "Bajado"
+
+#: storageweb/core/apps.py storageweb/core/links.py storageweb/web/templates/files/_search_rows.html
+#: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
+msgid "Deleted"
+msgstr "Borrado"
+
+#: storageweb/core/apps.py storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Other"
+msgstr "Otras"
 
 #: storageweb/core/apps.py storageweb/core/network.py
 #: storageweb/web/templates/admin/settings/system/_network.html
@@ -1489,6 +1507,55 @@ msgstr "Sin panel: toda la imagen más apagada, para que el texto se lea solo."
 #: storageweb/core/branding.py
 msgid "The image behind the text is blurred, with a thin border and a shadow."
 msgstr "Desenfoca la imagen detrás del texto, con un borde fino y sombra."
+
+#: storageweb/core/branding.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
+msgid "Label"
+msgstr "Etiqueta"
+
+#: storageweb/core/branding.py
+msgid "Dot"
+msgstr "Punto"
+
+#: storageweb/core/branding.py
+msgid "Pencil"
+msgstr "Lápiz"
+
+#: storageweb/core/branding.py
+msgid "Dot by the name"
+msgstr "Punto junto al nombre"
+
+#: storageweb/core/branding.py
+msgid "Folded corner"
+msgstr "Esquina doblada"
+
+#: storageweb/core/branding.py
+msgid "Undo"
+msgstr "Deshacer"
+
+#: storageweb/core/branding.py
+msgid "The label «unsaved» above the field."
+msgstr "La etiqueta «sin guardar» encima del campo."
+
+#: storageweb/core/branding.py
+msgid "A small dot on the corner of the field."
+msgstr "Un punto pequeño en la esquina del campo."
+
+#: storageweb/core/branding.py
+msgid "A pencil on the corner of the field."
+msgstr "Un lápiz en la esquina del campo."
+
+#: storageweb/core/branding.py
+msgid "A dot before the name of the field: its corner stays free."
+msgstr "Un punto delante del nombre del campo: su esquina queda libre."
+
+#: storageweb/core/branding.py
+msgid "The corner of the field folded, like a cell with a note."
+msgstr "La esquina del campo doblada, como una celda con una nota."
+
+#: storageweb/core/branding.py
+msgid "A ↶ button on the corner that puts that field back as it was saved."
+msgstr "Un botón ↶ en la esquina que devuelve ese campo a como estaba guardado."
 
 #: storageweb/core/branding.py
 msgid "The image must be a PNG, JPEG, WebP or SVG file."
@@ -2048,8 +2115,9 @@ msgid "That link does not exist or is not yours."
 msgstr "Ese enlace no existe o no es tuyo."
 
 #: storageweb/core/links.py storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
 msgid "Active"
 msgstr "Activo"
 
@@ -2065,12 +2133,8 @@ msgstr "Caducado"
 msgid "No downloads left"
 msgstr "Sin descargas"
 
-#: storageweb/core/links.py storageweb/web/templates/files/_search_rows.html
-#: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
-msgid "Deleted"
-msgstr "Borrado"
-
 #: storageweb/core/links.py storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/_file_about.html
 msgid "Created"
 msgstr "Creado"
@@ -2645,6 +2709,10 @@ msgstr "StorageWeb"
 msgid "%(name)s (deleted account)"
 msgstr "%(name)s (cuenta eliminada)"
 
+#: storageweb/core/audit/page.py storageweb/core/ipban/page.py storageweb/core/periods.py
+msgid "24 hours"
+msgstr "24 horas"
+
 #: storageweb/core/permissions.py
 msgid "Administrator"
 msgstr "Administrador"
@@ -3187,7 +3255,6 @@ msgstr "Lectura y escritura"
 #: storageweb/core/locations/modes.py storageweb/core/shares.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/files/_dedupe_modal.html
 msgid "Read only"
@@ -3480,13 +3547,15 @@ msgstr "Próximamente"
 msgid "Not available here"
 msgstr "No disponible aquí"
 
-#: storageweb/core/accounts/page.py storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/core/accounts/page.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/settings/auth/_item_marks.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/views/settings/vscode.py
 msgid "Off"
 msgstr "Desactivada"
 
@@ -3698,10 +3767,6 @@ msgstr "intentos fallidos, bloqueos, accesos denegados, integridad"
 msgid "people, groups, roles, settings, backups"
 msgstr "personas, grupos, roles, ajustes, copias"
 
-#: storageweb/core/audit/page.py storageweb/core/ipban/page.py
-msgid "24 hours"
-msgstr "24 horas"
-
 #: storageweb/core/audit/page.py
 msgid "Information +"
 msgstr "Información +"
@@ -3820,6 +3885,10 @@ msgstr "dejó de compartir %(target)s"
 #, python-format
 msgid "failed sign-in as %(target)s"
 msgstr "intento fallido de entrar como %(target)s"
+
+#: storageweb/core/audit/page.py
+msgid "tested the connection with Entra ID"
+msgstr "probó la conexión con Entra ID"
 
 #: storageweb/core/audit/page.py
 #, python-format
@@ -4705,6 +4774,7 @@ msgid "Still to check in this round (up to 1000)"
 msgstr "Quedan por comprobar en esta vuelta (hasta 1000)"
 
 #: storageweb/core/finder/query.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/files/search.html
 msgid "Extension"
 msgstr "Extensión"
@@ -5853,11 +5923,11 @@ msgid "Link"
 msgstr "Enlace"
 
 #: storageweb/core/notify/render.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/sharing.html storageweb/web/templates/auth/connect.html
-#: storageweb/web/templates/home.html storageweb/web/templates/links/_macros.html
-#: storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
+#: storageweb/web/templates/links/_macros.html storageweb/web/templates/profile/profile.html
 msgid "Expires"
 msgstr "Caduca"
 
@@ -5918,11 +5988,12 @@ msgstr "Notificación de prueba"
 msgid "File"
 msgstr "Archivo"
 
-#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/core/notify/render.py storageweb/web/templates/auth/connect.html
 msgid "Token"
 msgstr "Token"
 
-#: storageweb/core/notify/render.py storageweb/web/templates/profile/_activity.html
+#: storageweb/core/notify/render.py storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/profile/_activity.html
 msgid "IP address"
 msgstr "Dirección IP"
 
@@ -8135,6 +8206,95 @@ msgstr "Hay un secreto cifrado pero no hay clave de los secretos (%(file)s o %(e
 msgid "A secret cannot be decrypted with this secrets key (was it changed?)."
 msgstr "Un secreto no se puede descifrar con esta clave de los secretos (¿se ha cambiado?)."
 
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be true or false"
+msgstr "%(field)s.%(key)s tiene que ser true o false"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be a number"
+msgstr "%(field)s.%(key)s tiene que ser un número"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be a whole number"
+msgstr "%(field)s.%(key)s tiene que ser un número entero"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be at least %(min)s"
+msgstr "%(field)s.%(key)s tiene que ser como poco %(min)s"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be at most %(max)s"
+msgstr "%(field)s.%(key)s tiene que ser como mucho %(max)s"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be a text"
+msgstr "%(field)s.%(key)s tiene que ser un texto"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be one of: %(values)s"
+msgstr "%(field)s.%(key)s tiene que ser uno de estos: %(values)s"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s must be a list of texts"
+msgstr "%(field)s.%(key)s tiene que ser una lista de textos"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s.%(key)s cannot be set"
+msgstr "%(field)s.%(key)s no se puede fijar"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s must be an object: setting → value"
+msgstr "%(field)s tiene que ser un objeto: ajuste → valor"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "%(field)s: «%(key)s» is not a setting of the extension that the server can set"
+msgstr "%(field)s: «%(key)s» no es un ajuste de la extensión que pueda fijar el servidor"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "vscode: «%(key)s» cannot be proposed and required at the same time"
+msgstr "vscode: «%(key)s» no se puede proponer y obligar a la vez"
+
+#: storageweb/settings/vscode_client.py
+msgid "vscode.groups must be a list"
+msgstr "vscode.groups tiene que ser una lista"
+
+#: storageweb/settings/vscode_client.py
+msgid "vscode.groups: each one needs the uid of its group (group)"
+msgstr "vscode.groups: cada uno necesita el uid de su grupo (group)"
+
+#: storageweb/settings/vscode_client.py
+#, python-format
+msgid "vscode.groups: the group %(uid)s is twice"
+msgstr "vscode.groups: el grupo %(uid)s está dos veces"
+
+#: storageweb/settings/vscode_client.py
+msgid "vscode.groups: free must be a list of settings"
+msgstr "vscode.groups: free tiene que ser una lista de ajustes"
+
+#: storageweb/settings/vscode_client.py
+msgid "vscode.groups: a setting can only be proposed, required or free once per group"
+msgstr "vscode.groups: un ajuste solo puede estar una vez por grupo (propuesto, obligado o libre)"
+
+#: storageweb/settings/vscode_client.py
+msgid ""
+"vscode.allowed_servers: each one is the identifier of a server (8 to 64 letters, digits, «.», «_»"
+" or «-»)"
+msgstr ""
+"vscode.allowed_servers: cada uno es el identificador de un servidor (de 8 a 64 letras, cifras, "
+"«.», «_» o «-»)"
+
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/storage.html
 msgid "Template inside the location"
 msgstr "Plantilla dentro de la ubicación"
@@ -8206,6 +8366,26 @@ msgstr "vacío"
 #: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/security.html
 msgid "on"
 msgstr "activado"
+
+#: storageweb/settings/fields/security.py
+msgid "Proposed to the VS Code extension"
+msgstr "Lo que se propone a la extensión de VS Code"
+
+#: storageweb/settings/fields/security.py
+msgid "Required in the VS Code extension"
+msgstr "Lo que se obliga en la extensión de VS Code"
+
+#: storageweb/settings/fields/security.py
+msgid "Only this server in VS Code"
+msgstr "Solo este servidor en VS Code"
+
+#: storageweb/settings/fields/security.py
+msgid "Servers allowed together with this one"
+msgstr "Servidores permitidos junto a este"
+
+#: storageweb/settings/fields/security.py
+msgid "VS Code extension by group"
+msgstr "Extensión de VS Code por grupo"
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Replaced folders go to the trash"
@@ -8371,7 +8551,7 @@ msgstr "Tokens por persona, como mucho"
 msgid "Ask for the two-step verification to create one"
 msgstr "Pedir la verificación en dos pasos para crear uno"
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/settings/fields/security.py
 msgid "Connect from the browser"
 msgstr "Conectar desde el navegador"
 
@@ -8970,6 +9150,10 @@ msgid "Panel of the text of the shared link page"
 msgstr "Panel del texto de la página de un enlace compartido"
 
 #: storageweb/settings/fields/system.py
+msgid "Mark of unsaved changes"
+msgstr "Marca de los cambios sin guardar"
+
+#: storageweb/settings/fields/system.py
 msgid "Shared link page photo"
 msgstr "Foto de la página de un enlace compartido"
 
@@ -9319,6 +9503,11 @@ msgstr "branding.share_layout tiene que ser uno de: %(values)s"
 #, python-format
 msgid "branding.share_panel must be one of: %(values)s"
 msgstr "branding.share_panel tiene que ser uno de: %(values)s"
+
+#: storageweb/settings/loader/check_system.py
+#, python-format
+msgid "branding.unsaved_mark must be one of: %(values)s"
+msgstr "branding.unsaved_mark tiene que ser uno de: %(values)s"
 
 #: storageweb/settings/loader/check_system.py
 #, python-format
@@ -9706,6 +9895,7 @@ msgstr "Grupos del directorio"
 #: storageweb/web/templates/admin/groups/matrix.html
 #: storageweb/web/templates/admin/settings/auth/_group_roles.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/templates/files/search.html storageweb/web/views/settings/signin.py
 msgid "Group"
@@ -9789,10 +9979,6 @@ msgstr "Object ID"
 msgid "Only users in the rows with «Can sign in» get in."
 msgstr "Solo entran los usuarios de las filas con «Puede entrar»."
 
-#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
-msgid "Other"
-msgstr "Otras"
-
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/groups/panel.html
 #: storageweb/web/templates/admin/roles/list.html
@@ -9856,8 +10042,9 @@ msgstr "Todas las cuentas habilitadas"
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
-#: storageweb/web/templates/admin/users/form.html storageweb/web/templates/admin/users/list.html
-#: storageweb/web/views/groups.py storageweb/web/views/settings/signin.py
+#: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/admin/users/form.html
+#: storageweb/web/templates/admin/users/list.html storageweb/web/views/groups.py
+#: storageweb/web/views/settings/signin.py
 msgid "Groups"
 msgstr "Grupos"
 
@@ -10364,7 +10551,10 @@ msgstr "Ver todas las columnas"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
-#: storageweb/web/templates/admin/settings/passwords.html storageweb/web/templates/files/recent.html
+#: storageweb/web/templates/admin/settings/passwords.html
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/files/recent.html
 msgid "Show"
 msgstr "Mostrar"
 
@@ -10929,11 +11119,14 @@ msgid "Changed: save to keep it"
 msgstr "Cambiado: guarda para conservarlo"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/audit/_summary.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "now"
 msgstr "ahora"
 
@@ -11030,10 +11223,10 @@ msgstr "Copiar la dirección"
 msgid "Statistics of %(network)s"
 msgstr "Estadísticas de %(network)s"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/maintenance/_views.html
-#: storageweb/web/templates/admin/settings/search.html storageweb/web/templates/links/_at_activity.html
-#: storageweb/web/templates/links/_macros.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/search.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/_macros.html
 msgid "Change"
 msgstr "Cambiar"
 
@@ -11121,7 +11314,12 @@ msgstr "Cancelar"
 msgid "unsaved"
 msgstr "sin guardar"
 
+#: storageweb/web/js_messages.py
+msgid "Undo this change"
+msgstr "Deshacer este cambio"
+
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/_page.html
+#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 #: storageweb/web/templates/files/edit.html
 msgid "Unsaved changes"
 msgstr "Cambios sin guardar"
@@ -11393,6 +11591,48 @@ msgstr "documento, imagen…"
 msgid "Folder/subfolder"
 msgstr "Carpeta/subcarpeta"
 
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#: storageweb/web/templates/admin/settings/notifications/_personal.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/profile/profile.html storageweb/web/views/settings/vscode.py
+msgid "On"
+msgstr "Activada"
+
+#: storageweb/web/js_messages.py storageweb/web/views/settings/vscode.py
+msgid "(none)"
+msgstr "(ninguno)"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/vscode.html
+msgid "Each person"
+msgstr "Cada persona"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/vscode.html
+msgid "Required"
+msgstr "Obliga"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/vscode.html
+msgid "Proposed"
+msgstr "Propone"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/vscode.html
+msgid "As for everyone"
+msgstr "Como para todo el mundo"
+
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/matrix.html
+#: storageweb/web/templates/admin/settings/auth/_two_step.html
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Everyone"
+msgstr "Todos"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(value)s is not a server identifier (8 to 64 letters, digits, «.», «_» or «-»)"
+msgstr "%(value)s no es un identificador de servidor (de 8 a 64 letras, cifras, «.», «_» o «-»)"
+
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/index.html
 #: storageweb/web/templates/base.html
 msgid "Overview"
@@ -11522,6 +11762,10 @@ msgid "API tokens, the network drive (WebDAV) and connected applications such as
 msgstr "Tokens de API, la unidad de red (WebDAV) y las aplicaciones conectadas como VS Code"
 
 #: storageweb/web/nav.py
+msgid "What the server sets in the VS Code extension of whoever synchronizes with it"
+msgstr "Lo que el servidor fija en la extensión de VS Code de quien sincroniza con él"
+
+#: storageweb/web/nav.py
 msgid "Audit"
 msgstr "Auditoría"
 
@@ -11634,6 +11878,7 @@ msgstr "Matriz"
 #: storageweb/web/templates/admin/settings/maintenance.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/templates/profile/profile.html
@@ -11676,7 +11921,6 @@ msgstr "Info"
 #: storageweb/web/search.py storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/locations/_views.html storageweb/web/templates/admin/roles/list.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
@@ -11685,6 +11929,7 @@ msgstr "Info"
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_import_results.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/templates/files/_trash_list.html storageweb/web/templates/files/browse.html
@@ -11701,6 +11946,8 @@ msgstr "Páginas"
 #: storageweb/web/templates/admin/settings/audit.html
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
 #: storageweb/web/templates/admin/settings/sharing.html
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 msgid "Settings"
 msgstr "Ajustes"
@@ -12069,8 +12316,7 @@ msgstr "Últimos 30 días"
 msgid "Between dates…"
 msgstr "Entre fechas…"
 
-#: storageweb/web/templates/_date_filter.html storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/audit/_log.html
+#: storageweb/web/templates/_date_filter.html storageweb/web/templates/admin/settings/audit/_log.html
 #: storageweb/web/templates/admin/settings/audit/_siem.html storageweb/web/templates/files/search.html
 #: storageweb/web/templates/profile/_activity.html
 msgid "From"
@@ -12080,6 +12326,22 @@ msgstr "Desde"
 #: storageweb/web/templates/files/search.html
 msgid "To"
 msgstr "Hasta"
+
+#: storageweb/web/templates/_forms.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#, python-format
+msgid "in %(num)s day"
+msgid_plural "in %(num)s days"
+msgstr[0] "en %(num)s día"
+msgstr[1] "en %(num)s días"
+
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/links/_filter.html storageweb/web/templates/links/_macros.html
+#: storageweb/web/templates/profile/profile.html
+msgid "never"
+msgstr "nunca"
 
 #: storageweb/web/templates/_forms.html
 msgid "New password"
@@ -12309,8 +12571,6 @@ msgstr "Volver al inicio"
 
 #: storageweb/web/templates/admin/locations/_status.html
 #: storageweb/web/templates/admin/locations/_views.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/auth/_ldap_check.html
 #: storageweb/web/templates/admin/settings/auth/_oidc_check.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
@@ -12319,6 +12579,8 @@ msgstr "Volver al inicio"
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_warnings.html
 #: storageweb/web/templates/admin/settings/security_status.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_at_activity.html storageweb/web/views/links/manage.py
@@ -12529,21 +12791,12 @@ msgstr "Crear otro"
 msgid "My script"
 msgstr "Mi script"
 
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/auth/connect.html
-#: storageweb/web/templates/home.html storageweb/web/templates/profile/profile.html
-msgid "Scope"
-msgstr "Alcance"
-
-#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
 #: storageweb/web/templates/profile/profile.html
-#, python-format
-msgid "in %(num)s day"
-msgid_plural "in %(num)s days"
-msgstr[0] "en %(num)s día"
-msgstr[1] "en %(num)s días"
+msgid "Scope"
+msgstr "Alcance"
 
 #: storageweb/web/templates/home.html storageweb/web/templates/profile/profile.html
 msgid "Create token"
@@ -12936,6 +13189,7 @@ msgstr "Guardar cambios"
 
 #: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/files/edit.html storageweb/web/templates/files/trash.html
 msgid "List"
 msgstr "Lista"
@@ -12984,6 +13238,8 @@ msgstr "Se cuenta al guardar"
 #: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/auth/local.html
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
 msgid "%(num)s person"
 msgid_plural "%(num)s people"
@@ -13021,11 +13277,6 @@ msgstr "No existe en el servidor."
 #, python-format
 msgid "The changes were not saved: %(error)s"
 msgstr "No se guardaron los cambios: %(error)s"
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/views/locations.py
-msgid "Label"
-msgstr "Etiqueta"
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Accounting"
@@ -13840,11 +14091,6 @@ msgid "The folder is open to all users: groups do not change anything."
 msgstr "La carpeta está abierta a todos los usuarios: los grupos no cambian nada."
 
 #: storageweb/web/templates/admin/groups/matrix.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-msgid "Everyone"
-msgstr "Todos"
-
-#: storageweb/web/templates/admin/groups/matrix.html
 #, python-format
 msgid "%(group)s in %(share)s"
 msgstr "%(group)s en %(share)s"
@@ -14195,7 +14441,7 @@ msgstr ""
 "cuotas) y su uso no se mide."
 
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/views/settings/search.py
+#: storageweb/web/templates/admin/settings/vscode.html storageweb/web/views/settings/search.py
 msgid "Nothing"
 msgstr "Nada"
 
@@ -14383,6 +14629,7 @@ msgid "Measure all"
 msgstr "Medir todo"
 
 #: storageweb/web/templates/admin/locations/explore.html
+#: storageweb/web/templates/admin/settings/_macros.html
 msgid "Refresh"
 msgstr "Actualizar"
 
@@ -14670,7 +14917,6 @@ msgstr "Posponer durante"
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/trends.html
-#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #: storageweb/web/views/links/manage.py storageweb/web/views/settings/maintenance.py
@@ -14698,6 +14944,7 @@ msgstr "No hay avisos. Si algo necesita tu atención, saldrá aquí."
 #: storageweb/web/templates/admin/settings/clients.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 #: storageweb/web/templates/admin/settings/security.html
+#: storageweb/web/templates/admin/settings/vscode.html
 msgid "Now"
 msgstr "Ahora"
 
@@ -15017,12 +15264,10 @@ msgstr[0] "%(num)s enlace activo"
 msgstr[1] "%(num)s enlaces activos"
 
 #: storageweb/web/templates/admin/overview/trends.html
+#: storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/audit/_log.html
-#: storageweb/web/templates/admin/settings/audit/_summary.html
-#: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #: storageweb/web/templates/profile/_activity.html
@@ -15030,7 +15275,6 @@ msgid "Period"
 msgstr "Periodo"
 
 #: storageweb/web/templates/admin/overview/trends.html
-#: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Sign-ins per day"
 msgstr "Entradas por día"
 
@@ -15038,11 +15282,6 @@ msgstr "Entradas por día"
 #, python-format
 msgid "%(change)s%% than the previous period"
 msgstr "%(change)s %% que el periodo anterior"
-
-#: storageweb/web/templates/admin/overview/trends.html storageweb/web/templates/files/_file_about.html
-#: storageweb/web/templates/files/_recent_macros.html storageweb/web/templates/files/recent.html
-msgid "Uploaded"
-msgstr "Subido"
 
 #: storageweb/web/templates/admin/overview/trends.html
 msgid "Uploaded per day"
@@ -15558,6 +15797,7 @@ msgstr "Qué es"
 
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
+#: storageweb/web/templates/admin/settings/vscode.html
 msgid "Default"
 msgstr "De serie"
 
@@ -16589,6 +16829,7 @@ msgstr "al guardar"
 
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
+#: storageweb/web/templates/admin/settings/vscode.html
 msgid "Setting"
 msgstr "Ajuste"
 
@@ -16596,6 +16837,7 @@ msgstr "Ajuste"
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
 #: storageweb/web/templates/admin/settings/network.html
 #: storageweb/web/templates/admin/settings/system/_origin_of_each_value.html
+#: storageweb/web/templates/admin/settings/vscode.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/files/search.html
 #: storageweb/web/views/settings/audit.py
 msgid "Value"
@@ -17936,6 +18178,14 @@ msgstr "Últimos sucesos de seguridad"
 msgid "See the audit log"
 msgstr "Ver la auditoría"
 
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/blocking/_warnings.html
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
+msgid "from %(ip)s"
+msgstr "desde %(ip)s"
+
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Nothing worth a warning in the audit log"
 msgstr "Nada que merezca un aviso en la auditoría"
@@ -18234,13 +18484,6 @@ msgstr "Permitir o prohibir tokens en Seguridad → Aplicaciones y API"
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile/profile.html
 msgid "Last used"
 msgstr "Último uso"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/auth/connect.html
-#: storageweb/web/templates/links/_filter.html storageweb/web/templates/links/_macros.html
-#: storageweb/web/templates/profile/profile.html
-msgid "never"
-msgstr "nunca"
 
 #: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
@@ -18546,6 +18789,200 @@ msgstr "Ahí se ve todo, se restaura o se elimina para siempre."
 #: storageweb/web/templates/admin/settings/trash.html
 msgid "The trash is empty."
 msgstr "La papelera está vacía."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What wins, from more to less"
+msgstr "Qué manda, de más a menos"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Policy of the organization"
+msgstr "Directiva de la organización"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Group policy, Intune or a file on each computer: it wins over everything"
+msgstr "Directiva de grupo, Intune o un archivo en cada equipo: manda sobre todo"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "This server"
+msgstr "Este servidor"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "Requires %(locked)s · proposes %(proposed)s"
+msgstr "Obliga %(locked)s · propone %(proposed)s"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What this group leaves to each person"
+msgstr "Lo que este grupo deja a cada persona"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "The rest, in their VS Code"
+msgstr "Lo demás, en su VS Code"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Settings for"
+msgstr "Ajustes para"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "does not inherit"
+msgstr "no hereda"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What this group does not say, as for everyone."
+msgstr "Lo que este grupo no dice, como para todo el mundo."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "This group does not inherit from everyone: what it does not say, each person decides."
+msgstr "Este grupo no hereda de Todos: lo que no diga, lo decide cada persona."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Inherits from everyone"
+msgstr "Hereda de Todos"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What no group says."
+msgstr "Lo que no diga ningún grupo."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "Does not inherit from everyone: %(names)s."
+msgid_plural "Do not inherit from everyone: %(names)s."
+msgstr[0] "No hereda de Todos: %(names)s."
+msgstr[1] "No heredan de Todos: %(names)s."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid ""
+"This installation does not include the VS Code extension, so it cannot list its settings: they "
+"can still be set in config.json (vscode.defaults, vscode.locked, vscode.groups) and the extension"
+" checks them when it receives them."
+msgstr ""
+"Esta instalación no trae la extensión de VS Code, así que no puede enumerar sus ajustes: se "
+"pueden fijar igual en config.json (vscode.defaults, vscode.locked, vscode.groups) y la extensión "
+"los comprueba al recibirlos."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "Settings of the extension for «%(name)s»"
+msgstr "Ajustes de la extensión para «%(name)s»"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Settings of the extension"
+msgstr "Ajustes de la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Topic"
+msgstr "Tema"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "In VS Code"
+msgstr "En VS Code"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "The chosen setting"
+msgstr "El ajuste elegido"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Who decides"
+msgstr "Quién decide"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "«%(name)s» does not inherit from everyone: what it does not say, each person decides."
+msgstr "«%(name)s» no hereda de Todos: lo que no diga, lo decide cada persona."
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "required: %(value)s"
+msgstr "obliga: %(value)s"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "proposed: %(value)s"
+msgstr "propone: %(value)s"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "each person"
+msgstr "cada persona"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Each person, in VS Code"
+msgstr "Cada persona, en VS Code"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#, python-format
+msgid "default: %(value)s"
+msgstr "de serie: %(value)s"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "The server proposes it"
+msgstr "Lo propone el servidor"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "each person can change it"
+msgstr "cada persona puede cambiarlo"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "The server requires it"
+msgstr "Lo obliga el servidor"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "theirs is not used"
+msgstr "el suyo no se usa"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "One per line"
+msgstr "Uno por línea"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "If it sets it on a computer, it wins over this page there"
+msgstr "Si lo fija en un equipo, allí manda sobre esta página"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What the server requires"
+msgstr "Lo que obliga el servidor"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What the person sets"
+msgstr "Lo que pone la persona"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Theirs are added after these"
+msgstr "Los suyos se suman después de estos"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Not used in these folders"
+msgstr "No se usa en estas carpetas"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Wins if they set it in their VS Code"
+msgstr "Manda si lo pone en su VS Code"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "What the server proposes"
+msgstr "Lo que propone el servidor"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "The default of the extension"
+msgstr "Lo de serie de la extensión"
+
+#: storageweb/web/templates/admin/settings/auth/ldap.html
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Servers"
+msgstr "Servidores"
+
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid "%(num)s connected now"
+msgid_plural "%(num)s connected now"
+msgstr[0] "%(num)s conectado ahora"
+msgstr[1] "%(num)s conectados ahora"
+
+#: storageweb/web/templates/admin/settings/auth/ldap.html
+#: storageweb/web/templates/admin/settings/vscode.html
+msgid "Connection"
+msgstr "Conexión"
 
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #, python-format
@@ -19023,6 +19460,14 @@ msgid "Your own main color"
 msgstr "Tu propio color principal"
 
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
+msgid ""
+"How the forms of the administration mark a field changed and not saved yet: always with the amber"
+" outline, and besides…"
+msgstr ""
+"Cómo marcan los formularios de la administración un campo cambiado y aún sin guardar: siempre con"
+" el contorno ámbar y, además…"
+
+#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 msgid "In the side bar, the sign-in page and the browser tab."
 msgstr "En la barra lateral, la entrada y la pestaña del navegador."
 
@@ -19131,7 +19576,9 @@ msgid "Administration API"
 msgstr "API de administración"
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/templates/admin/settings/apps/_now.html storageweb/web/templates/links/activity.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#: storageweb/web/templates/links/activity.html
 #, python-format
 msgid "expires %(when)s"
 msgstr "caduca el %(when)s"
@@ -19180,94 +19627,16 @@ msgid "For programs nobody watches, better a read token with a short expiry."
 msgstr "Para programas que nadie vigila, mejor un token de lectura y caducidad corta."
 
 #: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "The StorageWeb Sync extension: folders kept in sync and the files of the server inside the editor."
-msgstr ""
-"La extensión StorageWeb Sync: carpetas sincronizadas y los archivos del servidor dentro del "
-"editor."
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#, python-format
-msgid "Download the extension (%(version)s)"
-msgstr "Descargar la extensión (%(version)s)"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "Download the extension"
-msgstr "Descargar la extensión"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
 msgid ""
-"The extension opens this web, the person signs in and goes back with a read and write token. Off,"
-" it connects with a token made by hand."
+"Visual Studio Code has its own page: the extension to download, connecting from the browser, the "
+"connected computers and what each server proposes or requires."
 msgstr ""
-"La extensión abre esta web, la persona inicia sesión y vuelve con un token de lectura y "
-"escritura. Apagado, se conecta con un token hecho a mano."
+"Visual Studio Code tiene su propia página: la extensión para descargar, conectar desde el "
+"navegador, los equipos conectados y lo que cada servidor propone u obliga."
 
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "Sign in with the computer's account"
-msgstr "Entrar con la cuenta del equipo"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid ""
-"Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, "
-"in the card of its method."
-msgstr ""
-"Sin navegador, con la cuenta de Microsoft del equipo (Windows). Se cambia en Inicio de sesión, en"
-" la tarjeta de su método."
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/auth/_item_marks.html
-#: storageweb/web/templates/admin/settings/auth/_two_step.html
-#: storageweb/web/templates/admin/settings/auth/_ways.html
-#: storageweb/web/templates/admin/settings/blocking/_warnings.html
-#: storageweb/web/templates/admin/settings/notifications/_personal.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
-#: storageweb/web/templates/profile/profile.html
-msgid "On"
-msgstr "Activada"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "Computer"
-msgstr "Equipo"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "How it connected"
-msgstr "Cómo se conectó"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "Last use"
-msgstr "Último uso"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "(no name)"
-msgstr "(sin nombre)"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "computer's account"
-msgstr "cuenta del equipo"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "browser"
-msgstr "navegador"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "Disconnect"
-msgstr "Desconectar"
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#, python-format
-msgid "Disconnect «%(name)s»? Its token stops working and the extension asks to sign in again."
-msgstr "¿Desconectar «%(name)s»? Su token deja de valer y la extensión pedirá entrar otra vez."
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-msgid "No computer has VS Code connected."
-msgstr "Ningún equipo tiene VS Code conectado."
-
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-msgid "The guide for people"
-msgstr "La guía para la gente"
+#: storageweb/web/templates/admin/settings/apps/_apps.html storageweb/web/views/settings/common.py
+msgid "VS Code extension"
+msgstr "Extensión de VS Code"
 
 #: storageweb/web/templates/admin/settings/apps/_apps.html
 msgid "What they need"
@@ -19328,6 +19697,7 @@ msgstr[0] "%(num)s de administración"
 msgstr[1] "%(num)s de administración"
 
 #: storageweb/web/templates/admin/settings/apps/_band.html
+#: storageweb/web/templates/admin/settings/vscode/_band.html
 #, python-format
 msgid "%(num)s computer with VS Code"
 msgid_plural "%(num)s computers with VS Code"
@@ -19428,6 +19798,11 @@ msgstr ""
 "cliente."
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "The guide for people"
+msgstr "La guía para la gente"
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Windows, macOS, Linux or rclone, with the user name and an API token as the password."
 msgstr "Windows, macOS, Linux o rclone, con el nombre de usuario y un token de API como contraseña."
 
@@ -19477,6 +19852,7 @@ msgid "For administration"
 msgstr "De administración"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
 #: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
 msgid "never expires"
 msgstr "no caduca"
@@ -19490,6 +19866,7 @@ msgid "turned off"
 msgstr "apagados"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "Expiring in 30 days"
 msgstr "Caducan en 30 días"
 
@@ -19520,15 +19897,23 @@ msgid "all in use"
 msgstr "todos en uso"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Use"
+msgstr "Uso"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "Operations by programs and way"
+msgstr "Operaciones de los programas por vía"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
-msgid "Use per day · %(num)s days"
-msgstr "Uso por día · %(num)s días"
+msgid "week of %(date)s"
+msgstr "semana del %(date)s"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "Operations by programs per day and way"
-msgstr "Operaciones de los programas por día y por vía"
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
 msgid "%(num)s operation"
 msgid_plural "%(num)s operations"
@@ -19538,6 +19923,7 @@ msgstr[1] "%(num)s operaciones"
 #: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #: storageweb/web/templates/files/_trash_macros.html storageweb/web/templates/links/_at_activity.html
@@ -19549,14 +19935,8 @@ msgid "What people connect with"
 msgstr "Con qué se conectan"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-#, python-format
-msgid "%(num)s days"
-msgstr "%(num)s días"
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "Nobody used a token this week."
-msgstr "Nadie ha usado un token esta semana."
+msgid "Nobody used a token in this period."
+msgstr "Nadie usó un token en este periodo."
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid ""
@@ -19567,21 +19947,52 @@ msgstr ""
 "cuenta en la unidad de red no cuenta)."
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "Tokens used lately"
-msgstr "Tokens usados últimamente"
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Latest activity"
+msgstr "Última actividad"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "All of them in People → Sessions and tokens"
 msgstr "Todos en Personas → Sesiones y tokens"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/auth/_test.html
-msgid "With"
-msgstr "Con"
+msgid "network drive with the account password"
+msgstr "unidad de red con la contraseña de la cuenta"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "No token has been used yet"
-msgstr "Aún no se ha usado ningún token"
+msgid "token created from the browser"
+msgstr "token creado desde el navegador"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "token created with the computer's account"
+msgstr "token creado con la cuenta del equipo"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "token created"
+msgstr "token creado"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "its token was renewed: the copy before no longer works"
+msgstr "se renovó su token: la copia de antes ya no vale"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "token revoked: it no longer works"
+msgstr "token revocado: ya no vale"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Nothing in this period"
+msgstr "Nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "What the programs do appears here as it happens."
+msgstr "Lo que hacen los programas aparece aquí según pasa."
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "What VS Code does, in its page"
+msgstr "Lo de VS Code, en su página"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid ""
@@ -20022,6 +20433,7 @@ msgid "Entries"
 msgstr "Entradas"
 
 #: storageweb/web/templates/admin/settings/audit/_summary.html
+#: storageweb/web/templates/admin/settings/auth/_now.html
 #, python-format
 msgid "in %(period)s"
 msgstr "en %(period)s"
@@ -20414,9 +20826,8 @@ msgid "It finds no groups with the group filter (its base DN or the filter)"
 msgstr "No encuentra grupos con el filtro de grupos (su DN base o el filtro)"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
-#, python-format
-msgid "in 24 h · %(num)s in 14 days"
-msgstr "en 24 h · %(num)s en 14 días"
+msgid "since the audit log starts"
+msgstr "desde que empieza la auditoría"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Failed ones"
@@ -20474,8 +20885,8 @@ msgid "%(num)s (without a password)"
 msgstr "%(num)s (sin contraseña)"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "Who signed in during the last 30 days (audit log)."
-msgstr "Quién entró en los últimos 30 días (auditoría)."
+msgid "Who signed in during the period (audit log)."
+msgstr "Quién entró en el periodo (auditoría)."
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "Latest sign-ins"
@@ -20521,12 +20932,6 @@ msgstr[1] "%(name)s falló %(num)s veces"
 #, python-format
 msgid "Failed attempt as %(name)s"
 msgstr "Intento fallido como %(name)s"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-#: storageweb/web/templates/admin/settings/blocking/_warnings.html
-#, python-format
-msgid "from %(ip)s"
-msgstr "desde %(ip)s"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #, python-format
@@ -20692,6 +21097,10 @@ msgstr ""
 "La extensión de StorageWeb para VS Code entra con la cuenta de Windows (equipos unidos a Entra "
 "ID), sin navegador. La aplicación de Entra ID tiene que exponer su API a VS Code: el registro "
 "automático lo hace, y «Reparar la aplicación» lo añade a una que ya exista."
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
+msgid "With"
+msgstr "Con"
 
 #: storageweb/web/templates/admin/settings/auth/_test.html
 msgid "As on the sign-in page"
@@ -21290,16 +21699,8 @@ msgid "The directories are set in config.json or the environment: they are chang
 msgstr "Los directorios se fijan en config.json o en el entorno: se cambian allí."
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
-msgid "Connection"
-msgstr "Conexión"
-
-#: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "The server"
 msgstr "El servidor"
-
-#: storageweb/web/templates/admin/settings/auth/ldap.html
-msgid "Servers"
-msgstr "Servidores"
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 msgid "One or several, separated by spaces: the first one that answers."
@@ -22426,6 +22827,7 @@ msgid "From which addresses"
 msgstr "Desde qué direcciones"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/vscode/_device.html
 #, python-format
 msgid "%(num)s address"
 msgid_plural "%(num)s addresses"
@@ -23978,6 +24380,10 @@ msgid "Sign in with the account"
 msgstr "Iniciar sesión con la cuenta"
 
 #: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "Disconnect"
+msgstr "Desconectar"
+
+#: storageweb/web/templates/admin/settings/notifications/_email.html
 msgid "Sender and recipients"
 msgstr "Remitente y destinatarios"
 
@@ -24757,6 +25163,615 @@ msgid_plural "%(num)s fields"
 msgstr[0] "%(num)s campo"
 msgstr[1] "%(num)s campos"
 
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "Network drive off: the extension cannot synchronize"
+msgstr "Unidad de red apagada: la extensión no puede sincronizar"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "This server manages the extension"
+msgstr "Este servidor gestiona la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "Each person decides in their VS Code"
+msgstr "Cada persona decide en su VS Code"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+#, python-format
+msgid "%(num)s setting proposed"
+msgid_plural "%(num)s settings proposed"
+msgstr[0] "%(num)s ajuste propuesto"
+msgstr[1] "%(num)s ajustes propuestos"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+#, python-format
+msgid "%(num)s setting required"
+msgid_plural "%(num)s settings required"
+msgstr[0] "%(num)s ajuste obligado"
+msgstr[1] "%(num)s ajustes obligados"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+#, python-format
+msgid "%(num)s group with its own settings"
+msgid_plural "%(num)s groups with their own settings"
+msgstr[0] "%(num)s grupo con ajustes propios"
+msgstr[1] "%(num)s grupos con ajustes propios"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "only with this server"
+msgstr "solo con este servidor"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+#, python-format
+msgid "this server and %(num)s listed one"
+msgid_plural "this server and %(num)s listed ones"
+msgstr[0] "este servidor y %(num)s de la lista"
+msgstr[1] "este servidor y %(num)s de la lista"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "together with any other server"
+msgstr "junto a cualquier otro servidor"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "Turn it on in Applications and API"
+msgstr "Enciéndela en Aplicaciones y API"
+
+#: storageweb/web/templates/admin/settings/vscode/_band.html
+msgid "this installation does not include the extension: its settings cannot be listed"
+msgstr "esta instalación no trae la extensión: no se pueden listar sus ajustes"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "How they connect"
+msgstr "Cómo se conectan"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "They connect with:"
+msgstr "Se conectan con:"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid ""
+"The extension opens this web, the person signs in and goes back with a read and write token. Off,"
+" it connects with a token made by hand."
+msgstr ""
+"La extensión abre esta web, la persona inicia sesión y vuelve con un token de lectura y "
+"escritura. Apagado, se conecta con un token hecho a mano."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "The browser"
+msgstr "El navegador"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid ""
+"Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, "
+"in the card of its method."
+msgstr ""
+"Sin navegador, con la cuenta de Microsoft del equipo (Windows). Se cambia en Inicio de sesión, en"
+" la tarjeta de su método."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "The computer's account"
+msgstr "La cuenta del equipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid "On · %(num)s provider"
+msgid_plural "On · %(num)s providers"
+msgstr[0] "Activada · %(num)s proveedor"
+msgstr[1] "Activada · %(num)s proveedores"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Each person creates it in My profile → API tokens and pastes it in VS Code."
+msgstr "Cada persona lo crea en Mi perfil → Tokens de API y lo pega en VS Code."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "A token made by hand"
+msgstr "Un token hecho a mano"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "always"
+msgstr "siempre"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid "Download the extension (%(version)s)"
+msgstr "Descargar la extensión (%(version)s)"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Download the extension"
+msgstr "Descargar la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Connected computers"
+msgstr "Equipos conectados"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid ""
+"Each one is a token of its person: revoking it makes the extension of that computer ask to sign "
+"in again."
+msgstr ""
+"Cada uno es un token de su persona: revocarlo hace que la extensión de ese equipo pida iniciar "
+"sesión otra vez."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "By person"
+msgstr "Por persona"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Look for a computer or a person"
+msgstr "Buscar un equipo o una persona"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Connected now"
+msgstr "Conectado ahora"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Inactive"
+msgstr "Inactivo"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Never used"
+msgstr "Nunca usado"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Show its file: addresses, what it did, folders and its token"
+msgstr "Ver su ficha: direcciones, lo que hizo, carpetas y su token"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "(no name)"
+msgstr "(sin nombre)"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "computer's account"
+msgstr "cuenta del equipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "browser"
+msgstr "navegador"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "token made by hand"
+msgstr "token hecho a mano"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "The extension says it from version 0.8.1"
+msgstr "La extensión lo dice desde la versión 0.8.1"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Revoke the token"
+msgstr "Revocar el token"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid ""
+"Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that "
+"computer asks to sign in again (a token made by hand has to be made again). What it did stays in "
+"the audit log."
+msgstr ""
+"¿Revocar el token «%(name)s»? Se borra y deja de valer para siempre: la extensión de ese equipo "
+"pedirá iniciar sesión otra vez (si es uno hecho a mano, habrá que crear otro). Lo que hizo sigue "
+"en la auditoría."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid "Revoke the token of %(device)s"
+msgstr "Revocar el token de %(device)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Computer"
+msgstr "Equipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "%(num)s computer"
+msgid_plural "%(num)s computers"
+msgstr[0] "%(num)s equipo"
+msgstr[1] "%(num)s equipos"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "No computer matches."
+msgstr "Ningún equipo coincide."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Try another name, or clear the search."
+msgstr "Prueba con otro nombre o borra la búsqueda."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "No computer has VS Code connected."
+msgstr "Ningún equipo tiene VS Code conectado."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "They appear here when someone connects the extension to this server."
+msgstr "Aparecen aquí cuando alguien conecta la extensión a este servidor."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Policies of the organization"
+msgstr "Directivas de la organización"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Windows (ADMX) · macOS and Linux (JSON)"
+msgstr "Windows (ADMX) · macOS y Linux (JSON)"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Download the templates"
+msgstr "Descargar las plantillas"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "What the organization sets on its computers wins over this page and over each person."
+msgstr "Lo que la organización fija en sus equipos manda sobre esta página y sobre cada persona."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Windows"
+msgstr "Windows"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Group policy or Intune: the .admx template and its language files (.adml), in the download."
+msgstr "Directiva de grupo o Intune: la plantilla .admx y sus archivos de idioma (.adml), en la descarga."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "macOS and Linux"
+msgstr "macOS y Linux"
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid ""
+"A JSON file in a fixed place of each computer (the reference says where). The download has an "
+"example: each name in it is a policy that wins, so only the ones to set go in."
+msgstr ""
+"Un archivo JSON en un sitio fijo de cada equipo (la referencia dice dónde). La descarga trae un "
+"ejemplo: cada nombre que lleva es una directiva que manda, así que solo se ponen los que se "
+"quieran fijar."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "This installation does not include the extension, so it cannot offer the templates."
+msgstr "Esta instalación no trae la extensión, así que no puede ofrecer las plantillas."
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Every policy, in the reference"
+msgstr "Todas las directivas, en la referencia"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "It connected"
+msgstr "Se conectó"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Token renewed"
+msgstr "Token renovado"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Token revoked"
+msgstr "Token revocado"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "from the browser"
+msgstr "desde el navegador"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "with the computer's account"
+msgstr "con la cuenta del equipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#, python-format
+msgid "From %(first)s to %(last)s"
+msgstr "Del %(first)s al %(last)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#, python-format
+msgid "%(num)s time"
+msgid_plural "%(num)s times"
+msgstr[0] "%(num)s vez"
+msgstr[1] "%(num)s veces"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#, python-format
+msgid "last %(time)s ago"
+msgstr "la última, hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "It has not done anything yet."
+msgstr "Aún no ha hecho nada."
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#, python-format
+msgid "In the last %(num)s day"
+msgid_plural "In the last %(num)s days"
+msgstr[0] "En el último día"
+msgstr[1] "En los últimos %(num)s días"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+#, python-format
+msgid "Uploaded %(size)s"
+msgstr "Subido %(size)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Folders it uses most"
+msgstr "Carpetas que más usa"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Nothing in these days."
+msgstr "Nada en estos días."
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Its token"
+msgstr "Su token"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "Last files"
+msgstr "Últimos archivos"
+
+#: storageweb/web/templates/admin/settings/vscode/_device.html
+msgid "All it did, in the audit log"
+msgstr "Todo lo que hizo, en la auditoría"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#, python-format
+msgid "Requires %(num)s"
+msgstr "Obliga %(num)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#, python-format
+msgid "Proposes %(num)s"
+msgstr "Propone %(num)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#, python-format
+msgid "Each person %(num)s"
+msgstr "Cada persona %(num)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "The rest: each person"
+msgstr "Lo demás: cada persona"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "the rest, the default of the extension"
+msgstr "lo demás, lo de serie de la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "the rest, as for everyone"
+msgstr "lo demás, como para todos"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Groups with their own settings"
+msgstr "Grupos con ajustes propios"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Here some groups can get settings different from everyone else's."
+msgstr "Aquí puedes dar a algunos grupos ajustes distintos de los del resto."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid ""
+"For each setting, a person gets what the first of their groups in this list says, from top to "
+"bottom. If none of their groups says anything, what «Everyone» says."
+msgstr ""
+"En cada ajuste, a una persona le llega lo que diga el primero de sus grupos en esta lista, de "
+"arriba abajo. Si ninguno de sus grupos dice nada, lo que diga «Todos»."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Drag a group up or down to change which one wins when someone is in several."
+msgstr "Arrastra un grupo hacia arriba o hacia abajo para cambiar cuál gana cuando alguien está en varios."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid ""
+"«Inherits from everyone» on: what the group does not say is taken from «Everyone». Off: what it "
+"does not say, each person chooses in their VS Code."
+msgstr ""
+"«Hereda de Todos» encendido: lo que el grupo no diga se toma de «Todos». Apagado: lo que no diga "
+"lo elige cada persona en su VS Code."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Choose a group…"
+msgstr "Elige un grupo…"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Add a group"
+msgstr "Añadir un grupo"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Groups by priority"
+msgstr "Grupos por prioridad"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#, python-format
+msgid "Change the priority of «%(name)s»: drag it, or ↑ ↓"
+msgstr "Cambiar la prioridad de «%(name)s»: arrástralo, o ↑ ↓"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Drag to change the priority (or ↑ ↓)"
+msgstr "Arrastra para cambiar la prioridad (o ↑ ↓)"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "It no longer exists: remove it"
+msgstr "Ya no existe: quítalo"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+#, python-format
+msgid "Remove «%(name)s» from the list? Its people get what everyone gets."
+msgstr "¿Quitar «%(name)s» de la lista? Sus personas tendrán lo de todo el mundo."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "Remove this group"
+msgstr "Quitar este grupo"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "No group has its own settings: everyone gets the same."
+msgstr "Ningún grupo tiene ajustes propios: todo el mundo recibe lo mismo."
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "The last"
+msgstr "El último"
+
+#: storageweb/web/templates/admin/settings/vscode/_groups.html
+msgid "always the last"
+msgstr "siempre la última"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "browser %(b)s · computer's account %(c)s · token %(t)s"
+msgstr "navegador %(b)s · cuenta del equipo %(c)s · token %(t)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "computers that used it in %(period)s"
+msgstr "equipos que la usaron en %(period)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "computers that have used it"
+msgstr "equipos que la han usado"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Operations"
+msgstr "Operaciones"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "uploaded %(up)s · downloaded %(down)s · deleted %(del)s"
+msgstr "subidas %(up)s · bajadas %(down)s · borrados %(del)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "they will ask to sign in again"
+msgstr "pedirán iniciar sesión otra vez"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "What the extension did"
+msgstr "Lo que hizo la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Operations of the VS Code extension by type"
+msgstr "Operaciones de la extensión de VS Code por tipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "What they connect with"
+msgstr "Con qué se conectan"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "Extension %(version)s"
+msgstr "Extensión %(version)s"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "No computer has said its version yet."
+msgstr "Ningún equipo ha dicho aún su versión."
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "What the extension says of itself on each request (from version 0.8.1)."
+msgstr "Lo que la extensión dice de sí misma en cada petición (desde la versión 0.8.1)."
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Every computer, in Connection"
+msgstr "Todos los equipos, en Conexión"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "connected with the computer's account"
+msgstr "se conectó con la cuenta del equipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "connected from the browser"
+msgstr "se conectó desde el navegador"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "its token was created"
+msgstr "se creó su token"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "What the extension does appears here as it happens."
+msgstr "Lo que hace la extensión aparece aquí según pasa."
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid ""
+"Only data: the tokens of the extension and the audit log (what it did; listing folders is not "
+"recorded). Nothing here changes anything."
+msgstr ""
+"Solo datos: los tokens de la extensión y la auditoría (lo que hizo; listar carpetas no se "
+"apunta). Nada de aquí cambia nada."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "Together with other servers"
+msgstr "Junto a otros servidores"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid ""
+"Whether the VS Code extension can use this server together with other StorageWeb servers. A "
+"policy of the organization that says which servers are used (Servers, AllowedServers) wins over "
+"this."
+msgstr ""
+"Si la extensión de VS Code puede usar este servidor junto a otros servidores de StorageWeb. Una "
+"directiva de la organización que diga qué servidores se usan (Servers, AllowedServers) manda "
+"sobre esto."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "With any other server"
+msgstr "Con cualquier otro servidor"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "as before"
+msgstr "como hasta ahora"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "Only this server"
+msgstr "Solo este servidor"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "no other one can be added"
+msgstr "no se puede añadir ningún otro"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "This server and the ones listed"
+msgstr "Este servidor y los de la lista"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "by their identifier"
+msgstr "por su identificador"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "Identifiers of the allowed servers"
+msgstr "Identificadores de los servidores permitidos"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "Write an identifier and press Enter"
+msgstr "Escribe un identificador y pulsa Intro"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid ""
+"The identifier of each server is on this same tab of its administration (or in the X-StorageWeb-"
+"Server header of its answers). Never its address or its IP: the identifier is the same even if "
+"they change."
+msgstr ""
+"El identificador de cada servidor está en esta misma pestaña de su administración (o en la "
+"cabecera X-StorageWeb-Server de sus respuestas). Nunca su dirección ni su IP: el identificador es"
+" el mismo aunque cambien."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "The identifier of this server"
+msgstr "El identificador de este servidor"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "Give it to the administrators of the other servers that must allow this one."
+msgstr "Dáselo a quien administre los otros servidores que tengan que permitir este."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "What the extension does"
+msgstr "Qué hace la extensión"
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid ""
+"It does not let this server be added if there are others that it does not allow, nor add others "
+"afterwards."
+msgstr "No deja añadir este servidor si hay otros que no permite, ni añadir otros después."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid ""
+"If one arrives another way (the settings of a project), this server is disabled in that extension"
+" until it is alone or only with the allowed ones."
+msgstr ""
+"Si llega uno de otra forma (los ajustes de un proyecto), este servidor queda desactivado en esa "
+"extensión hasta que se quede solo o solo con los permitidos."
+
+#: storageweb/web/templates/admin/settings/vscode/_servers.html
+msgid "If two servers ask to be alone, both are disabled until only one is left."
+msgstr "Si dos servidores piden estar solos, los dos quedan desactivados hasta que quede uno."
+
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 msgid "Checking in the background…"
 msgstr "Comprobando en segundo plano…"
@@ -25219,6 +26234,11 @@ msgstr "la próxima, lista el %(day)s"
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 msgid "Time to update"
 msgstr "Tiempo hasta actualizar"
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
+#, python-format
+msgid "%(num)s days"
+msgstr "%(num)s días"
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 #, python-format
@@ -25911,6 +26931,11 @@ msgstr "%(app)s no se ha conectado. Puedes cerrar esta pestaña."
 
 #: storageweb/web/templates/auth/connect.html
 #, python-format
+msgid "%(app)s keeps waiting until you cancel it there. To tell it now, use the button."
+msgstr "%(app)s sigue esperando hasta que lo canceles allí. Para avisarle ahora, usa el botón."
+
+#: storageweb/web/templates/auth/connect.html
+#, python-format
 msgid "Back to %(app)s"
 msgstr "Volver a %(app)s"
 
@@ -25932,6 +26957,35 @@ msgid ""
 msgstr ""
 "Recibe un token de API: puede hacer con tus archivos lo mismo que tú (nunca la administración). "
 "Permítelo solo si lo has empezado tú desde %(app)s."
+
+#: storageweb/web/templates/auth/connect.html
+msgid "A new token for this computer"
+msgstr "Un token nuevo para este equipo"
+
+#: storageweb/web/templates/auth/connect.html
+msgid "It appears in My profile → API tokens with the name of this computer."
+msgstr "Aparece en Mi perfil → Tokens de API con el nombre de este equipo."
+
+#: storageweb/web/templates/auth/connect.html
+msgid "Reuse one of my tokens"
+msgstr "Reutilizar uno de mis tokens"
+
+#: storageweb/web/templates/auth/connect.html
+msgid ""
+"It keeps its name, scope and history and gets a new value: wherever it was used before, it stops "
+"working."
+msgstr ""
+"Conserva su nombre, su alcance y su historia y recibe un valor nuevo: donde se usaba antes, deja "
+"de valer."
+
+#: storageweb/web/templates/auth/connect.html
+#, python-format
+msgid "used %(time)s ago"
+msgstr "usado hace %(time)s"
+
+#: storageweb/web/templates/auth/connect.html storageweb/web/templates/profile/profile.html
+msgid "never used"
+msgstr "sin usar"
 
 #: storageweb/web/templates/auth/connect.html
 msgid "Allow"
@@ -28161,10 +29215,6 @@ msgid "last used %(date)s"
 msgstr "último uso el %(date)s"
 
 #: storageweb/web/templates/profile/profile.html
-msgid "never used"
-msgstr "sin usar"
-
-#: storageweb/web/templates/profile/profile.html
 #, python-format
 msgid "Remove the passkey «%(name)s»? It will no longer let you sign in."
 msgstr "¿Quitar la passkey «%(name)s»? Ya no te dejará entrar."
@@ -28476,6 +29526,10 @@ msgstr "La sesión de inicio expiró. Inténtalo de nuevo."
 #, python-format
 msgid "Could not sign in with %(method)s."
 msgstr "No se pudo iniciar sesión con %(method)s."
+
+#: storageweb/web/views/connect.py
+msgid "That token cannot be reused: choose another one."
+msgstr "Ese token no se puede reutilizar: elige otro."
 
 #: storageweb/web/views/dav.py
 msgid "This is a WebDAV folder of StorageWeb: connect it as a network drive or with a WebDAV client."
@@ -29392,11 +30446,6 @@ msgid "The network drive does not answer: %(error)s"
 msgstr "La unidad de red no contesta: %(error)s"
 
 #: storageweb/web/views/settings/apps.py
-#, python-format
-msgid "«%(name)s» disconnected: it asks to sign in again."
-msgstr "«%(name)s» desconectado: pedirá entrar otra vez."
-
-#: storageweb/web/views/settings/apps.py
 msgid "Test the network drive"
 msgstr "Probar la unidad de red"
 
@@ -29621,10 +30670,6 @@ msgstr ""
 #: storageweb/web/views/settings/common.py
 msgid "Notifications (email, Teams, Telegram)"
 msgstr "Avisos (correo, Teams, Telegram)"
-
-#: storageweb/web/views/settings/common.py
-msgid "VS Code extension"
-msgstr "Extensión de VS Code"
 
 #: storageweb/web/views/settings/common.py
 #, python-format
@@ -29978,6 +31023,15 @@ msgid ""
 msgstr ""
 "Cómo entran los programas: los tokens de API, la API de administración, la unidad de red (WebDAV)"
 " y las aplicaciones conectadas como Visual Studio Code."
+
+#: storageweb/web/views/settings/forms.py
+msgid ""
+"What the server sets in the Visual Studio Code extension of whoever synchronizes with it, for "
+"those folders: it wins over what each person has; a policy of their organization wins over it."
+msgstr ""
+"Lo que el servidor fija en la extensión de Visual Studio Code de quien sincroniza con él, para "
+"esas carpetas: manda sobre lo que tenga cada persona; una directiva de su organización manda "
+"sobre él."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -30961,6 +32015,24 @@ msgstr "Todo con su valor predeterminado"
 #: storageweb/web/views/settings/system_forms.py
 msgid "Maximum size per file"
 msgstr "Tamaño máximo por archivo"
+
+#: storageweb/web/views/settings/vscode.py
+#, python-format
+msgid "Deleted group (%(uid)s)"
+msgstr "Grupo borrado (%(uid)s)"
+
+#: storageweb/web/views/settings/vscode.py
+msgid "Group added: choose it in Settings to give it its own settings."
+msgstr "Grupo añadido: elígelo en Ajustes para darle sus propios ajustes."
+
+#: storageweb/web/views/settings/vscode.py
+msgid "Group removed: its people get what everyone gets."
+msgstr "Grupo quitado: sus personas tienen lo de todo el mundo."
+
+#: storageweb/web/views/settings/vscode.py
+#, python-format
+msgid "Token «%(name)s» revoked: the extension of that computer asks to sign in again."
+msgstr "Token «%(name)s» revocado: la extensión de ese equipo pedirá iniciar sesión otra vez."
 
 #: storageweb/web/views/settings/vulnerabilities.py
 msgid "A check is already running."

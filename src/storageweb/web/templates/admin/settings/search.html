@@ -193,7 +193,7 @@
   <div class="search-row">
     <section class="brand-zone search-card" aria-labelledby="sz-engine">
       <header class="brand-zone-head"><h3 id="sz-engine">{{ _("Engine") }} {{ origin('storage.search_engine') }}</h3></header>
-      <span class="segmented seg-radio {{ err_class('storage.search_engine') }}" role="radiogroup" aria-labelledby="sz-engine">
+      <span class="segmented is-radio {{ err_class('storage.search_engine') }}" role="radiogroup" aria-labelledby="sz-engine">
         {% for value, label in [('live', _("At the moment")), ('index', _("With an index"))] %}
         <label class="segment"><input{{ lock('storage.search_engine') }} type="radio" name="search_engine" value="{{ value }}" {% if st.search_engine == value %}checked{% endif %}>{{ label }}</label>
         {% endfor %}

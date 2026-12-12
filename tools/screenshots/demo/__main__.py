@@ -107,7 +107,7 @@ AUDIT += [(m, "root", "login_failed", None, "203.0.113.90", None) for m in (60, 
 AUDIT += [(d * 1440 + 120 + n * 7, "elena.navarro", "download", f"marketing:/Fotos/IMG_{d:02d}{n}.jpg", "203.0.113.44",
            "webdav token=Unidad de red casa") for d in range(30) for n in range((d * 7) % 9 + 2)]
 AUDIT += [(d * 1440 + 300 + n * 11, "ana.garcia", "upload", f"home:/Proyectos/web/src/app{n}.js", "192.0.2.15",
-           "webdav token=Visual Studio Code (PORTATIL-ANA)") for d in range(0, 30, 2) for n in range((d * 5) % 7 + 1)]
+           "webdav app=vscode token=Visual Studio Code (PORTATIL-ANA)") for d in range(0, 30, 2) for n in range((d * 5) % 7 + 1)]
 AUDIT += [(d * 1440 + 180, "luis.martin", "upload", f"proyectos:/Copias/noche-{d:02d}.zip", "198.51.100.120",
            "token=Copias nocturnas") for d in range(30)]
 

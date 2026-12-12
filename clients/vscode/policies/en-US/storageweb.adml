@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/policy-templates.js: no lo edites a mano. -->
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>StorageWeb</displayName>
+  <description>Policies of the StorageWeb extension for Visual Studio Code.</description>
+  <resources>
+    <stringTable>
+      <string id="supported">StorageWeb for Visual Studio Code 0.8.0 or later</string>
+      <string id="category_storageweb">StorageWeb</string>
+      <string id="category_vscode">Visual Studio Code extension</string>
+      <string id="category_servers">Servers and sign-in</string>
+      <string id="category_group_sync">Synchronize</string>
+      <string id="category_group_exclude">What is not synchronized</string>
+      <string id="category_group_conflicts">Conflicts</string>
+      <string id="category_group_ask">Ask first</string>
+      <string id="category_group_remote">Files of the server</string>
+      <string id="category_group_log">Log</string>
+      <string id="Servers">Servers</string>
+      <string id="Servers_explain">Servers that appear in the Servers panel of every person, ready to sign in without typing the address. One per line: the address and, optionally after a space, the name shown. For example: https://files.company.com Company files</string>
+      <string id="AllowedServers">Allowed servers</string>
+      <string id="AllowedServers_explain">Only these servers can be added and synchronized: the others are shown as blocked and their folders are not synchronized. One per line: an address (https://files.company.com, and what hangs from it) or a host name (files.company.com, files.company.com:8443, or *.company.com for any subdomain). The servers of «Servers» are always allowed. Not configured: any server.</string>
+      <string id="AllowInsecureServers">Allow servers without HTTPS</string>
+      <string id="AllowInsecureServers_explain">Disabled: servers without HTTPS cannot be used (this computer, localhost, can). Enabled or not configured: they can be used after a warning, because the token would travel unencrypted.</string>
+      <string id="SignInWindows">Sign in with the Windows account</string>
+      <string id="SignInWindows_explain">Disabled: signing in with the Windows account (Microsoft Entra ID) is not offered. Enabled or not configured: it is offered when the server allows it. If the three ways to sign in are disabled, none of the three policies is applied.</string>
+      <string id="SignInBrowser">Sign in with the browser</string>
+      <string id="SignInBrowser_explain">Disabled: signing in with the browser is not offered. Enabled or not configured: it is offered. If the three ways to sign in are disabled, none of the three policies is applied.</string>
+      <string id="SignInToken">Sign in with a user name and an API token</string>
+      <string id="SignInToken_explain">Disabled: pasting a user name and an API token is not offered. Enabled or not configured: it is offered. If the three ways to sign in are disabled, none of the three policies is applied.</string>
+      <string id="AutoSync">Synchronize on every change</string>
+      <string id="AutoSync_explain">Upload the changes when saving, creating, renaming or deleting files. Disabled: only the periodic and manual synchronizations.
+
+Overrides the setting «storageweb.autoSync» of each person, who cannot change it.</string>
+      <string id="PollSeconds">Seconds between full synchronizations</string>
+      <string id="PollSeconds_explain">Seconds between full synchronizations (to bring the changes made on the server).
+
+Overrides the setting «storageweb.pollSeconds» of each person, who cannot change it.</string>
+      <string id="Exclude">What is not synchronized</string>
+      <string id="Exclude_explain">More patterns that are not synchronized (besides .git, node_modules, .venv, __pycache__ and temporary files), only on this computer. For example dist/** or **/*.log. To share them with the other computers, use the .storagewebignore file of the folder.
+
+Added to the setting «storageweb.exclude» of each person: first these, then theirs.</string>
+      <string id="UseGitignore">Use the .gitignore file</string>
+      <string id="UseGitignore_explain">Do not synchronize what the .gitignore at the root of the folder ignores (lines with ! are not supported).
+
+Overrides the setting «storageweb.useGitignore» of each person, who cannot change it.</string>
+      <string id="ConflictWinner">Which version keeps the name in a conflict</string>
+      <string id="ConflictWinner_0">newest: The newest one, by date</string>
+      <string id="ConflictWinner_1">local: This computer's version</string>
+      <string id="ConflictWinner_2">server: The server's version</string>
+      <string id="ConflictWinner_explain">In a conflict (a file changed here and on the server), which version keeps the name. The other one is always kept as a conflict copy: nothing is lost.
+
+Values:
+newest: The newest one, by date
+local: This computer's version
+server: The server's version
+
+Overrides the setting «storageweb.conflictWinner» of each person, who cannot change it.</string>
+      <string id="ConfirmConflictsOver">Ask when there are more conflicts than</string>
+      <string id="ConfirmConflictsOver_explain">Ask which version wins when one synchronization would create more than this many conflicts (typical of a first synchronization or of a lost record).
+
+Overrides the setting «storageweb.confirmConflictsOver» of each person, who cannot change it.</string>
+      <string id="UploadConflictCopies">Upload the conflict copies</string>
+      <string id="UploadConflictCopies_explain">Upload the conflict copies to the server. Off: they stay only on this computer (neither uploaded nor deleted on the server).
+
+Overrides the setting «storageweb.uploadConflictCopies» of each person, who cannot change it.</string>
+      <string id="ConfirmDeletesOver">Ask before deleting more than this many files</string>
+      <string id="ConfirmDeletesOver_explain">Ask before deleting more than this many files in one synchronization (in case a folder was emptied by mistake).
+
+Overrides the setting «storageweb.confirmDeletesOver» of each person, who cannot change it.</string>
+      <string id="PreviewOnResume">Preview when resuming a paused folder</string>
+      <string id="PreviewOnResume_0">risky: Only if it would delete files, create conflicts or make many changes</string>
+      <string id="PreviewOnResume_1">always: Always, if there is anything to do</string>
+      <string id="PreviewOnResume_2">never: Never</string>
+      <string id="PreviewOnResume_explain">When resuming a paused folder, say first what the synchronization will do (and for how long it was paused).
+
+Values:
+risky: Only if it would delete files, create conflicts or make many changes
+always: Always, if there is anything to do
+never: Never
+
+Overrides the setting «storageweb.previewOnResume» of each person, who cannot change it.</string>
+      <string id="RefreshSeconds">Seconds between checks of the server files that are open</string>
+      <string id="RefreshSeconds_explain">Seconds between checks of the server files open in the editor or shown in the Explorer (storageweb://): if someone changed them on the server, the editor reloads them (if they have no unsaved changes). 0 = never; at least 5. Only while the window is active.
+
+Overrides the setting «storageweb.refreshSeconds» of each person, who cannot change it.</string>
+      <string id="LogLevel">Log level</string>
+      <string id="LogLevel_0">error: Only what failed.</string>
+      <string id="LogLevel_1">warn: Also what could not be done (not allowed, too large, hidden on the server…).</string>
+      <string id="LogLevel_2">info: Also every file uploaded, downloaded or deleted and every conflict (by default).</string>
+      <string id="LogLevel_3">debug: Also how each pass goes: why it starts, its phases with how long they took, the plan, the summary and the changes seen in the folder.</string>
+      <string id="LogLevel_4">trace: Also every request to the server: method, address, answer, how long it took and the size (never the token).</string>
+      <string id="LogLevel_explain">How much the StorageWeb log (Output panel, Show log) writes down. Changing it applies at once.
+
+Values:
+error: Only what failed.
+warn: Also what could not be done (not allowed, too large, hidden on the server…).
+info: Also every file uploaded, downloaded or deleted and every conflict (by default).
+debug: Also how each pass goes: why it starts, its phases with how long they took, the plan, the summary and the changes seen in the folder.
+trace: Also every request to the server: method, address, answer, how long it took and the size (never the token).
+
+Overrides the setting «storageweb.logLevel» of each person, who cannot change it.</string>
+      <string id="LogFile">Log file</string>
+      <string id="LogFile_explain">Optional: also write the log to this file (the same lines and level as the Output panel, with the full date). Empty: only the panel. ~ is your home folder. Over 10 MB it becomes &lt;name&gt;.1 and a new one starts.
+
+Overrides the setting «storageweb.logFile» of each person, who cannot change it.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Servers">
+        <multiTextBox refId="Servers">Servers</multiTextBox>
+      </presentation>
+      <presentation id="AllowedServers">
+        <multiTextBox refId="AllowedServers">Allowed servers</multiTextBox>
+      </presentation>
+      <presentation id="PollSeconds">
+        <decimalTextBox refId="PollSeconds" defaultValue="60">Seconds between full synchronizations</decimalTextBox>
+      </presentation>
+      <presentation id="Exclude">
+        <multiTextBox refId="Exclude">What is not synchronized</multiTextBox>
+      </presentation>
+      <presentation id="ConflictWinner">
+        <dropdownList refId="ConflictWinner" noSort="true" defaultItem="0">Which version keeps the name in a conflict</dropdownList>
+      </presentation>
+      <presentation id="ConfirmConflictsOver">
+        <decimalTextBox refId="ConfirmConflictsOver" defaultValue="3">Ask when there are more conflicts than</decimalTextBox>
+      </presentation>
+      <presentation id="ConfirmDeletesOver">
+        <decimalTextBox refId="ConfirmDeletesOver" defaultValue="10">Ask before deleting more than this many files</decimalTextBox>
+      </presentation>
+      <presentation id="PreviewOnResume">
+        <dropdownList refId="PreviewOnResume" noSort="true" defaultItem="0">Preview when resuming a paused folder</dropdownList>
+      </presentation>
+      <presentation id="RefreshSeconds">
+        <decimalTextBox refId="RefreshSeconds" defaultValue="30">Seconds between checks of the server files that are open</decimalTextBox>
+      </presentation>
+      <presentation id="LogLevel">
+        <dropdownList refId="LogLevel" noSort="true" defaultItem="2">Log level</dropdownList>
+      </presentation>
+      <presentation id="LogFile">
+        <textBox refId="LogFile"><label>Log file</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

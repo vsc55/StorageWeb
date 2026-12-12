@@ -8,6 +8,7 @@ const t = vscode.l10n.t;
 const common = require("./common");
 const folderSync = require("./folder-sync");
 const linking = require("./link");
+const serverSettings = require("./server-settings");
 const statusView = require("./status");
 
 async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
@@ -22,6 +23,19 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
   stopOld();
   const bind = common.binding(folder);
   if (!bind) {
+    statusView.updateStatus();
+    return;
+  }
+  if (common.logs("debug")) {
+    // Con qué se vincula y sus ajustes (nunca el token), para buscar un problema
+    // (los que valen: con lo que fija la organización)
+    common.debug(`${folder.name}: starting: ${folder.uri.fsPath} ⇄ ${bind.server}/f/${bind.remoteFolder} as ${bind.username}` +
+      `${statusView.isPaused(folder) ? " (paused)" : ""}; settings ${JSON.stringify(common.effectiveSettings(folder.uri))}`);
+  }
+  if (!common.policies.serverAllowed(bind.server)) {
+    // Una carpeta vinculada (quizá por unos ajustes que venían con el proyecto) a un servidor que la organización no
+    // permite: ni se le pregunta
+    common.warn(t("{0}: not synchronized: your organization does not allow the server {1}.", folder.name, bind.server));
     statusView.updateStatus();
     return;
   }
@@ -41,6 +55,16 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
   if (!token) {
     common.log(t("{0}: linked to {1} but there is no token on this computer: run «StorageWeb: Link folder».",
       folder.name, bind.server));
+    statusView.updateStatus();
+    return;
+  }
+  // Lo que dice su servidor (una vez por servidor en la sesión; si no contesta, lo de la última vez)
+  await serverSettings.ensure(bind, token);
+  if (common.starts.get(key) !== generation) return;
+  stopOld();
+  if (common.serverBlock(bind.server)) {
+    // Pide usarse solo y hay otros servidores que no permite (exclusive.js): desactivado hasta que se quede solo
+    common.warn(t("{0}: not synchronized: {1}", folder.name, common.blockText(bind.server)));
     statusView.updateStatus();
     return;
   }

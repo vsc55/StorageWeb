@@ -8,7 +8,9 @@
 // por línea (pattern, url, word) solo se añaden con Intro. data-list="telegram-chat": chats de Telegram (un
 // número o @canal). data-list="network":
 // direcciones IP o redes (los proxies de confianza de Red y HTTPS). data-list="group": nombres de grupo del sistema
-// (los de PAM, en minúsculas). data-list="email":
+// (los de PAM, en minúsculas). data-list="server-id": identificadores de servidores de StorageWeb (8 a 64 letras,
+// cifras, «.», «_» o «-», tal cual: la regla de server.instance_id, settings/checks.SERVER_ID_RE), uno por línea:
+// los que se permiten junto a este en Seguridad → VS Code. data-list="email":
 // direcciones de correo; con data-suggest (admin/suggest.js), lo que se
 // escribe se busca y elegir una sugerencia la añade (input.swAdd; input.swHas: si ya está). Un <select
 // data-options-from="nombre de la lista"> tiene como opciones las de la lista, al día: si se quita la elegida, pasa
@@ -30,8 +32,9 @@
   var TELEGRAM_CHAT = /^(-?\d{1,20}|@[a-z][a-z0-9_]{3,31})$/;  // data-list="telegram-chat" (ya en minúsculas)
   // data-list="network": una IP o una red (10.0.0.1, 10.0.0.0/8, ::1, fc00::/7); el servidor la valida del todo
   var NETWORK_ITEM = /^((\d{1,3}\.){3}\d{1,3}|[0-9a-f.]*:[0-9a-f:.]*)(\/\d{1,3})?$/;
-  var URL_ITEM = /^https:\/\/[^\s/]+\S*$/i;                 // data-list="url" (el servidor la valida del todo)
-  var LINE_LISTS = ["pattern", "url", "word"];               // un elemento por línea, tal cual: solo Intro los añade
+  var URL_ITEM = /^https:\/\/[^\s/]+\S*$/i;
+  var SERVER_ID_ITEM = /^[A-Za-z0-9._-]{8,64}$/;          // data-list="server-id" (el servidor la valida igual)                 // data-list="url" (el servidor la valida del todo)
+  var LINE_LISTS = ["pattern", "url", "word", "server-id"];               // un elemento por línea, tal cual: solo Intro los añade
   // Los elementos de una lista escrita (separados por comas o espacios), en minúsculas y sin repetir; ``keepDot``:
   // sin quitar el punto del principio (las extensiones se guardan sin él; la comparación del diálogo, tal cual)
   function listItems(text, keepDot) {
@@ -138,6 +141,7 @@
     var pattern = source.dataset.list === "pattern";
     var url = source.dataset.list === "url";
     var word = source.dataset.list === "word";
+    var serverId = source.dataset.list === "server-id";
     var lines = LINE_LISTS.indexOf(source.dataset.list) >= 0;     // uno por línea, tal cual: solo Intro los añade
     var items_ = function (text) { return itemsOf(source, text); };
     var box = document.createElement("div");
@@ -227,16 +231,17 @@
       var exact = false;
       Array.prototype.forEach.call(list.children, function (tag) {
         var text = tag.dataset.value;
-        // En una de correos lo escrito es un nombre que se busca (admin/suggest.js): las demás no se esconden
+        // En una de correos lo escrito es un nombre que se busca (admin/suggest.js), y en una de identificadores de
+        // servidores uno nuevo nunca coincide con los que están: en las dos, las demás no se esconden
         var found = lines ? text.toLowerCase().indexOf(q.toLowerCase()) >= 0 : text.indexOf(q) >= 0;
-        tag.hidden = !email && Boolean(q) && !found;
+        tag.hidden = !email && !serverId && Boolean(q) && !found;
         var same = lines ? text.toLowerCase() === q.toLowerCase() : text === q;
         tag.classList.toggle("is-match", Boolean(q) && same);
         if (!tag.hidden) shown++;
         if (q && same) exact = true;
       });
       // En una lista de correos, lo que no es una dirección es un nombre que se busca (admin/suggest.js): sin pista
-      hint.hidden = !q || (shown > 0 && !exact) || (email && !exact && !EMAIL_ITEM.test(q));
+      hint.hidden = !q || (shown > 0 && !exact) || (email && !exact && !EMAIL_ITEM.test(q)) || (serverId && !exact);
       hint.textContent = exact ? t("It is already in the list.") : t("None matches: press Enter to add it.");
     };
     // Los desplegables que toman sus opciones de esta lista
@@ -276,6 +281,7 @@
         if (pattern) return x.length <= 300;
         if (url) return URL_ITEM.test(x) && x.length <= 2000;
         if (word) return x.length >= 4 && x.length <= 200;
+        if (serverId) return SERVER_ID_ITEM.test(x);
         return telegramChat ? TELEGRAM_CHAT.test(x) : LIST_ITEM.test(x);
       };
       var bad = typed.filter(function (x) { return !valid(x); });
@@ -287,6 +293,7 @@
           : group ? t("%(value)s is not a group name", { value: bad[0] })
           : url ? t("%(value)s is not an https:// address", { value: bad[0] })
           : word ? t("«%(value)s» is too short: 4 characters at least", { value: bad[0] })
+          : serverId ? t("%(value)s is not a server identifier (8 to 64 letters, digits, «.», «_» or «-»)", { value: bad[0] })
           : t("%(value)s is not a file extension", { value: bad[0] }));
         input.reportValidity();
         return;

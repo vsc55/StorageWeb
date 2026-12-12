@@ -50,7 +50,7 @@ Pulsa el icono de StorageWeb en la barra de actividad (a la izquierda). Tiene do
 En el panel, sección *Servidores*, botón **+** (*Añadir servidor…*). Escribe la dirección de StorageWeb (`https://archivos.empresa.es`) y elige cómo entrar:
 
 - **Entrar con tu cuenta de Windows (Microsoft Entra ID)**, la primera opción si tu StorageWeb lo tiene activado: sin navegador y sin escribir nada (ver [Entrar con la cuenta de Windows](#entrar-con-la-cuenta-de-windows)).
-- **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con *Entrar directamente con Microsoft*, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*.
+- **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con *Entrar directamente con Microsoft*, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Si pulsas **Cancelar**, el navegador no intenta abrir VS Code: cierra la pestaña y cancela en VS Code la notificación que espera (o usa el botón de la página para avisarle). Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*. Si ya tienes tokens, puedes elegir **Reutilizar uno de mis tokens** en vez de uno nuevo: se queda su nombre, su alcance y su historia y recibe otro valor (se *rota*), así que donde se usaba antes deja de valer. El servidor solo guarda la huella de cada token, nunca el token, por eso no puede darte el mismo valor.
 - **Usuario y token de API**, como antes: crea el token en StorageWeb, *Mi perfil → Tokens de API*, con alcance **lectura y escritura** (o **solo lectura** si solo vas a mirar y descargar), y escribe tu usuario y el token.
 
 Desde el navegador también se puede empezar al revés: el botón **Abrir en VS Code** del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) abre VS Code con la dirección de este servidor ya puesta (`vscode://storageweb.storageweb-sync/connect?server=…`, desde la extensión 0.7.3) y sigue como *Iniciar sesión en el navegador*; si ese servidor ya está añadido, solo lo dice.
@@ -208,6 +208,22 @@ StorageWeb dice a la extensión por qué deniega algo (cabecera `X-StorageWeb-Re
 
 Con los archivos del servidor abiertos directamente (`storageweb://`), al abrir o guardar sale el mismo motivo («No permitido: la carpeta es de solo lectura para ti», «El token de API ha caducado…»). Si el servidor rechaza las credenciales, la cuenta o la IP, la extensión deja de comprobar si esos archivos cambian (seguir preguntando solo sumaría intentos fallidos) y lo avisa una vez; vuelve a comprobarlos al cambiar el token o en cuanto algo funciona otra vez.
 
+## El registro: buscar un problema
+
+La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida* (*Ver el registro*: en el panel *Sincronización*, con clic derecho sobre una carpeta o en el menú de la barra de estado). Cuánto apunta lo dice el ajuste `storageweb.logLevel`; cambiarlo se aplica al momento, sin recargar. Cada línea lleva la hora y su nivel (`[12:03:41] [debug] …`).
+
+| Nivel | Qué apunta |
+|---|---|
+| `error` | Lo que falló, con el código HTTP y el motivo del servidor (`[HTTP 403 read_only home/proyecto/a.txt]`) |
+| `warn` | También lo que no se pudo hacer: sin permiso, demasiado grande, oculto en el servidor… |
+| `info` (de serie) | También cada archivo subido (`↑`), bajado (`↓`) o borrado (`✕`), cada conflicto (`⚠`) y cuánto tardó cada pasada de más de 10 s |
+| `debug` | También cómo va cada pasada: las versiones (extensión, VS Code, sistema), con qué se vincula cada carpeta y sus ajustes, por qué empieza cada pasada (al arrancar, la vuelta periódica, a mano), lo que tardó leer esta carpeta y el servidor y con cuántos archivos, el plan (cuántas subidas, bajadas, borrados, conflictos), el resumen al acabar, cada cambio que ve en la carpeta y, en un error, dónde saltó |
+| `trace` | También cada petición al servidor: método, dirección, respuesta, lo que tardó, lo enviado y recibido, sus condiciones (`If-Match`…), el `ETag` y el motivo de un rechazo |
+
+**En un archivo** (opcional): con `storageweb.logFile` (p. ej. `~/storageweb.log`), las mismas líneas y el mismo nivel se escriben también en ese archivo, con la fecha entera, para seguirlo fuera de VS Code o adjuntarlo. Se escribe por tandas (no frena la sincronización ni con `trace`) y, al pasar de 10 MB, pasa a `<nombre>.1` (sustituye al anterior) y se empieza otro: nunca ocupa más de unos 20 MB. Si no se puede escribir, el registro lo dice una vez.
+
+**Cuando algo falla**, pon `storageweb.logLevel` en `trace`, repite lo que fallaba (*Sincronizar ahora*) y copia el registro (o el archivo). **El token nunca aparece**: ni en la traza de las peticiones ni en los ajustes que se apuntan. Después, vuelve a `info`: `trace` escribe una línea por cada petición.
+
 ## Ajustes
 
 | Ajuste | Por defecto | |
@@ -223,8 +239,44 @@ Con los archivos del servidor abiertos directamente (`storageweb://`), al abrir 
 | `storageweb.confirmConflictsOver` | `3` | Preguntar qué versión manda cuando una sincronización fuera a crear más conflictos que estos |
 | `storageweb.uploadConflictCopies` | `true` | Subir las copias de conflicto; desactivado, se quedan solo en este equipo |
 | `storageweb.previewOnResume` | `risky` | Al reanudar, decir antes lo que va a hacer: `risky` (si borra, crea conflictos o hace muchos cambios), `always` o `never` |
+| `storageweb.logLevel` | `info` | Cuánto apunta el registro: `error`, `warn`, `info`, `debug` o `trace` (ver [El registro](#el-registro-buscar-un-problema)) |
+| `storageweb.logFile` | *(vacío)* | Opcional: escribir el registro también en este archivo (`~` = tu carpeta personal); vacío, solo el panel *Salida* |
 
 La **lista de servidores** se guarda en este equipo (en los datos de la extensión, no en los ajustes) y el **token** de cada uno en el almacén de secretos de VS Code (el del sistema operativo), nunca en los ajustes ni en el proyecto. *Quitar servidor* o *StorageWeb: Olvidar el token* lo quitan de este equipo; para anularlo del todo, revócalo en *Mi perfil*. Las carpetas que ya sincronizabas con la versión 0.1 aparecen solas en *Servidores*.
+
+## Directivas de la organización
+
+Un administrador puede fijar la extensión en todos los equipos de la organización: qué servidores aparecen ya puestos, cuáles se permiten, cómo se entra y cualquiera de los ajustes de arriba (salvo la vinculación de cada carpeta). Lo que fija una directiva **manda sobre el ajuste de la persona**, que no puede cambiarlo desde VS Code (si lo intenta, la extensión le dice que no se usa); las listas, como las exclusiones, **se suman**: primero las de la organización y luego las suyas. La lista completa, con qué se escribe en cada una, está en la [referencia de directivas](../referencia/vscode-directivas.md).
+
+**Windows (directiva de grupo o Intune):**
+
+1. Copia `clients/vscode/policies/storageweb.admx` a `C:\Windows\PolicyDefinitions` (o al almacén central del dominio, `\\<dominio>\SYSVOL\<dominio>\Policies\PolicyDefinitions`) y cada `storageweb.adml` a la carpeta de su idioma (`es-ES`, `en-US`). En Intune: *Dispositivos → Configuración → Importar ADMX* (antes, `storageweb.admx` con su `.adml`).
+2. En el editor de directivas aparecen en *Plantillas administrativas → StorageWeb → Extensión de Visual Studio Code*, tanto en *Configuración del equipo* como en *Configuración de usuario*; si una está en las dos, manda la del equipo.
+3. La extensión las lee del registro (`HKLM` y `HKCU\Software\Policies\StorageWeb\VSCode`) al arrancar, al volver a la ventana (como mucho una vez por minuto) y cada 10 minutos, y aplica lo que cambie sin reiniciar VS Code.
+
+**macOS y Linux:** un archivo JSON con los mismos nombres, por ejemplo en `/etc/storageweb/vscode-policy.json`:
+
+```json
+{
+  "Servers": ["https://archivos.empresa.es  Archivos de la empresa"],
+  "AllowedServers": ["*.empresa.es"],
+  "AllowInsecureServers": false,
+  "SignInToken": false,
+  "LogLevel": "debug"
+}
+```
+
+**Cómo se nota en VS Code:**
+
+- Los servidores de `Servers` que la persona aún no tiene se añaden **solos** si puede entrar con su cuenta de Windows sin que se le pregunte nada (el servidor lo admite y VS Code ya tiene la sesión de Microsoft); si no, aparecen en el panel *Servidores* con *iniciar sesión*: un clic y entra, sin escribir la dirección.
+- Con `Servers` o `AllowedServers`, lo que un servidor pida sobre otros servidores (*solo este servidor*) no cuenta: manda la directiva.
+- Con `AllowedServers`, *Añadir servidor* no acepta otros (lo dice mientras se escribe), los que ya tenía aparecen **bloqueados** y las carpetas vinculadas a ellos no se sincronizan (en el panel *Sincronización*, «tu organización no permite este servidor»). Así unos ajustes que lleguen con un proyecto (`.vscode/settings.json`) no pueden mandar los archivos a otro servidor.
+- `SignInWindows`, `SignInBrowser` y `SignInToken` deshabilitadas quitan esa forma de entrar de las que se ofrecen.
+- *StorageWeb: Ver las directivas de la organización* (también en el menú `…` del panel *Servidores*) las vuelve a leer y enseña cuáles se aplican, de dónde vienen y las que se ignoraron por no valer; el registro lo apunta igual.
+
+**Lo que propone y obliga el servidor:** el administrador de StorageWeb también puede, en [*Seguridad → VS Code*](../administracion/seguridad/vscode.md), **proponer** los ajustes de cada carpeta (cada cuánto, qué no se sincroniza, los conflictos…) —son tus valores de serie: si pones el tuyo, vale el tuyo— u **obligarlos** —vale el suyo, pongas lo que pongas—, para las carpetas que sincronizan con su servidor, a todo el mundo o por grupos. De más a menos manda la directiva de la organización, lo que obliga el servidor, lo que pones tú, lo que propone el servidor y lo de serie; las exclusiones obligadas se suman a las tuyas. La extensión los pide al arrancar cada carpeta y cada 10 minutos (sin red, valen los de la última vez) y *Ver las directivas de la organización* también los enseña. Un servidor nunca fija lo que es de todo VS Code (el registro). Lo único que puede decir sobre otros servidores es que se le use **solo** (o solo con los que permite, por su identificador), si la organización no dice qué servidores se usan: entonces no se deja añadir junto a otros y, si llega junto a ellos de otra forma, queda desactivado hasta que se quede solo; si dos lo piden, los dos.
+
+Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan del `package.json` de la extensión (`node clients/vscode/tools/policy-templates.js`): un ajuste nuevo es una directiva nueva, sin tocarlas a mano.
 
 ## Seguridad
 

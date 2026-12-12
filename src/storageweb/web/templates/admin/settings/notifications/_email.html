@@ -68,14 +68,17 @@
             <strong>{{ _("Which application signs in") }}</strong>
             {# Dos opciones, parte del formulario: elegir el cliente público y guardar deja de usar la aplicación propia
                (vacía graph_user_client_id; la cuenta conectada se desconecta: notifications.after_save). La propia hay que
-               registrarla: su botón se activa al elegirla (admin/notifications.js) #}
-            <label class="notify-choice">
-              <span class="notify-choice-title"><input type="radio" name="email_signin_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>{{ _("The public client of Microsoft") }} <span class="pill tone-ok">{{ _("Recommended") }}</span></span>
-              <span class="muted small">{{ _("«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to consent to it.") }}</span>
+               registrarla: su botón (o sus datos, ya registrada) se ven dentro de su fila al elegirla (.choice.has-more) #}
+            <div class="choices">
+            <label class="choice"><input type="radio" name="email_signin_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+              <span class="choice-text"><span class="choice-title">{{ _("The public client of Microsoft") }} <span class="pill tone-ok">{{ _("Recommended") }}</span></span>
+              <small>{{ _("«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to consent to it.") }}</small></span>
             </label>
-            <label class="notify-choice">
-              <span class="notify-choice-title"><input type="radio" name="email_signin_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>{{ _("An own application") }}</span>
-              <span class="muted small">{{ _("Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow the client of Microsoft or you want the consent to show the name of your organization.") }}</span>
+            <div class="choice has-more">
+              <label class="choice-row"><input type="radio" name="email_signin_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>
+                <span class="choice-text"><span class="choice-title">{{ _("An own application") }}</span>
+                <small>{{ _("Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow the client of Microsoft or you want the consent to show the name of your organization.") }}</small></span></label>
+              {% if own_app or not app_locked %}<div class="choice-more">{% endif %}
               {% if own_app %}
               <dl class="notify-app-facts small">
                 {% if nt.email.graph_user_app_name %}<div><dt>{{ _("Name") }}</dt><dd>{{ nt.email.graph_user_app_name }}</dd></div>{% endif %}
@@ -84,8 +87,10 @@
               {% elif not app_locked %}
               <span><button class="btn btn-small" type="submit" form="m365-register-setup-form" data-device-setup="m365-register-setup" data-setup-delegated="1" name="delegated_only" value="on" data-choice-action><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register it in Entra ID") }}</button></span>
               {% endif %}
+              {% if own_app or not app_locked %}</div>{% endif %}
               {% if error_field == 'notifications.email.signin_app' %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
-            </label>
+            </div>
+            </div>
           </div>
         </div>
         <div class="notify-step">
@@ -184,19 +189,19 @@
         <button class="btn notify-only-graph-app{% if m365_secret_days is not none and m365_secret_days <= m365_warn_days %} btn-primary{% endif %}" type="submit" form="m365-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Renew secret") }}</button>
         <button class="btn notify-only-graph-app{% if m365_repairable %} btn-primary{% endif %}" type="submit" form="m365-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing: Mail.Send with admin consent, sending as the signed-in account and, if needed, a new secret. What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>
         {% if m365_portal %}<a class="btn notify-only-graph-app" href="{{ m365_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
-        {% if not is_locked('notifications.email.graph_client_id') %}<button class="btn notify-only-graph-app" type="submit" form="m365-unlink-app-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+        {% if not is_locked('notifications.email.graph_client_id') %}<button class="btn btn-danger notify-only-graph-app" type="submit" form="m365-unlink-app-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
         {% endif %}
         {# Microsoft 365 con una cuenta #}
         <button class="btn notify-only-graph-user{% if not m365_account %} btn-primary{% endif %}" type="submit" form="m365-connect-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{% if m365_account %}{{ _("Sign in with another account") }}{% else %}{{ _("Sign in with the account") }}{% endif %}</button>
         {% if m365_account %}
         <button class="btn notify-only-graph-user" type="submit" form="m365-check-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
-        <button class="btn notify-only-graph-user" type="submit" form="m365-disconnect-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Disconnect") }}</button>
+        <button class="btn btn-danger notify-only-graph-user" type="submit" form="m365-disconnect-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Disconnect") }}</button>
         {% endif %}
         {# Con una aplicación vuestra para iniciar sesión: dejar de usarla (vuelve al cliente público de Microsoft; la
            aplicación sigue en Entra ID, que se abre al lado por si se quiere borrar allí) #}
         {% if nt.email.graph_user_client_id %}
         {% if m365_user_portal %}<a class="btn notify-only-graph-user" href="{{ m365_user_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
-        {% if not is_locked('notifications.email.graph_user_client_id') %}<button class="btn notify-only-graph-user" type="submit" form="m365-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+        {% if not is_locked('notifications.email.graph_user_client_id') %}<button class="btn btn-danger notify-only-graph-user" type="submit" form="m365-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
         {% endif %}
       </div>
       <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }}

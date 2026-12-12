@@ -486,3 +486,15 @@ test("el avance: lee esta carpeta, el servidor, y aplica cada acción con su tot
   await engine.push(["a.txt"]);
   assert.deepEqual(seen.map((p) => [p.phase, p.done, p.total, p.kind]), [["apply", 1, 1, "upload"]]);
 });
+
+test("debug: cada fase con lo que tardó y cuántos, el plan y el resumen de la pasada", async () => {
+  const lines = [];
+  const { local, remote, engine } = setup({ debug: (m) => lines.push(m) });
+  local.set("a.txt", "local");
+  remote.set("c.txt", "remoto");
+  await engine.run();
+  assert.match(lines.find((l) => l.startsWith("this folder:")), /^this folder: 1 files in \d+ ms$/);
+  assert.match(lines.find((l) => l.startsWith("server:")), /^server: 1 files in \d+ ms$/);
+  assert.equal(lines.find((l) => l.startsWith("plan:")), "plan: 1 upload, 1 download");
+  assert.match(lines.find((l) => l.startsWith("pass done")), /^pass done in \d+ ms: 1 up, 1 down, 0 deleted here, 0 deleted on the server, 0 conflicts, 0 errors$/);
+});

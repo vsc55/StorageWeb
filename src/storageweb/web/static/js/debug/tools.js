@@ -407,6 +407,97 @@
     return box;
   }
 
+  // ------------------------------------------------------------------ estáticos: ¿tiene la página los de ahora?
+  // Los .js y .css de /static/…?v=… cargados, comparados con la versión de ahora (/_dev/static-versions, la misma del
+  // ?v= de url_for). Los de base.html (fuera de #page-scripts) y las hojas de estilo se cargan al abrir la web: la
+  // navegación suave no los cambia, uno viejo sigue hasta recargar (F5). Los de la página (#page-scripts) se vuelven a
+  // pedir en cada página (aunque lo que ya preparó uno de antes, sus componentes, siga en memoria).
+  D.statics = null;
+  var staticsKey = "";
+  function loadedStatics() {
+    var out = [], seen = {};
+    function add(url, kind, where) {
+      var u;
+      try { u = new URL(url, location.href); } catch (e) { return; }
+      var at = u.pathname.indexOf("/static/");
+      if (u.origin !== location.origin || at < 0) return;
+      var file = u.pathname.slice(at + "/static/".length);
+      if (seen[file]) return;
+      seen[file] = 1;
+      out.push({ file: file, loaded: u.searchParams.get("v") || "", kind: kind, where: where });
+    }
+    Array.prototype.forEach.call(document.scripts, function (s) {
+      if (s.src) add(s.src, "js", s.closest("#page-scripts") ? "página" : "base");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel="stylesheet"][href]'), function (l) { add(l.href, "css", "base"); });
+    return out;
+  }
+  // Compara (al abrir la web y tras cada navegación parcial que cambie lo cargado; ``force``: siempre)
+  function checkStatics(force) {
+    var loaded = loadedStatics();
+    var key = loaded.map(function (r) { return r.file + "?" + r.loaded; }).join(" ");
+    if (!force && key === staticsKey && D.statics) return Promise.resolve(D.statics);
+    staticsKey = key;
+    return D.devGet("/_dev/static-versions").then(function (d) {
+      var now = d.versions || {};
+      var rows = loaded.map(function (r) {
+        var server = Object.prototype.hasOwnProperty.call(now, r.file) ? now[r.file] : null;
+        r.server = server;
+        r.state = server === null ? "missing" : (!r.loaded ? "sin versión" : (r.loaded === server ? "ok" : "old"));
+        return r;
+      });
+      D.statics = { rows: rows, at: new Date(),
+                    old: rows.filter(function (r) { return r.state === "old"; }),
+                    missing: rows.filter(function (r) { return r.state === "missing"; }) };
+      if (D.statics.old.length) console.log("%c⚠ estáticos antiguos%c " + D.statics.old.map(function (r) { return r.file; }).join(", "),
+                                            "color:#f79009;" + D.BOLD, "");
+      if (D.pillNode) D.pill();
+      if (D.panel && !D.panel.hidden) D.renderPanel();
+      return D.statics;
+    }).catch(function () { D.statics = { rows: [], old: [], missing: [], error: true }; return D.statics; });
+  }
+  var STATE_TEXT = { ok: "al día", old: "ANTIGUA", missing: "no está en el servidor", "sin versión": "sin versión" };
+  function staticsTab() {
+    var box = D.el("div");
+    var bar = D.el("div", "sw-dev-bar");
+    bar.appendChild(D.button("Volver a comparar", function () { checkStatics(true); }));
+    bar.appendChild(D.button("Recargar sin caché", function () {
+      // Lo que se pueda vaciar desde aquí (Cache Storage); la caché HTTP del navegador no: la recarga pide de nuevo
+      // los estáticos con la versión de ahora (una dirección nueva, que no está guardada)
+      var done = window.caches && caches.keys ? caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }) : Promise.resolve();
+      done.catch(function () { /* nada */ }).then(function () { location.reload(); });
+    }));
+    box.appendChild(bar);
+    if (!D.statics) {
+      checkStatics(true);
+      box.appendChild(D.el("p", "sw-dev-empty", "Comparando…"));
+      return box;
+    }
+    if (D.statics.error) { box.appendChild(D.el("p", "sw-dev-empty", "No se pudo preguntar al servidor (/_dev/static-versions).")); return box; }
+    var rows = D.statics.rows, ok = rows.filter(function (r) { return r.state === "ok"; }).length;
+    var old = D.statics.old.length, missing = D.statics.missing.length;
+    box.appendChild(D.el("p", "sw-dev-note" + (old ? " is-warn" : ""),
+      ok + " al día · " + old + (old === 1 ? " antiguo" : " antiguos") + (missing ? " · " + missing + " no están en el servidor" : "") +
+      " · comparado a las " + D.statics.at.toLocaleTimeString()));
+    if (old) {
+      var base = D.statics.old.some(function (r) { return r.where === "base"; });
+      box.appendChild(D.el("p", "sw-dev-note is-warn", base
+        ? "Hay estáticos de base.html (o estilos) antiguos: la navegación suave no los cambia. Recarga la web (F5, o Ctrl+F5 si sigue)."
+        : "Hay scripts de la página antiguos: vuelve a entrar en la página o recárgala."));
+    }
+    // Primero lo que no está al día
+    var order = { old: 0, missing: 1, "sin versión": 2, ok: 3 };
+    box.appendChild(D.table(rows.slice().sort(function (a, b) { return order[a.state] - order[b.state] || (a.file < b.file ? -1 : 1); })
+      .map(function (r) {
+        return { archivo: r.file, tipo: r.kind, "cargado en": r.where === "base" ? "base (al abrir la web)" : "esta página",
+                 cargada: r.loaded || "—", servidor: r.server || "—", estado: STATE_TEXT[r.state] || r.state,
+                 _warn: r.state === "old" || r.state === "missing", _dim: r.state === "ok" };
+      })));
+    return box;
+  }
+
   // ------------------------------------------------------------------ el plan de las consultas (¿usa un índice?)
   var plans = {};
   D.planShown = null;
@@ -591,7 +682,7 @@
   }
 
   // Lo de aquí que usan los otros archivos (por D, al llamarlo)
-  Object.assign(D, { backgroundTab, badCount, cachesTab, checkAllPlans, compared, consoleTab, curlOf, fullScans,
+  Object.assign(D, { backgroundTab, badCount, cachesTab, checkAllPlans, checkStatics, compared, consoleTab, curlOf, fullScans,
     headersOf, loadBackground, loadOutbox, outboxTab, planCell, planNode, plans, profileTab, proxyTab, reloadCss,
-    serverErrors, simulateTab, traceNode, viewAs, viewTab });
+    serverErrors, simulateTab, staticsTab, traceNode, viewAs, viewTab });
 })();

@@ -9,10 +9,9 @@ from sqlite3 import Connection
 from ... import providers
 from ...clock import iso, utcnow, zone_of
 from ...i18n import _, _l
-from .. import audit, mfa, people
+from .. import audit, mfa, people, periods
 
-PERIODS = (7, 14, 30)              # *Ahora*: entradas por día de los últimos 7, 14 o 30 días
-DAYS = 14                          # las cifras de cada forma de entrar
+DAYS = 14                          # las cifras de cada forma de entrar (el periodo de *Ahora*: core/periods)
 LATEST = 8                         # *Ahora*: las últimas entradas
 SIGNED_IN = "login"
 FAILED = ("login_failed", "login_blocked", "mfa_failed")
@@ -33,35 +32,44 @@ def passkey_only(detail: str | None) -> bool:
     return "passkey-only" in (detail or "")
 
 
-def overview(conn: Connection, cfg: dict, days: int = DAYS) -> dict:
-    """*Ahora* y las cifras de cada forma de entrar: entradas y fallidas (24 h y ``days``), por día y método
-    (columnas), cuántas personas por método (30 días), la última entrada de cada método y las últimas entradas."""
-    days = days if days in PERIODS else DAYS
+def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict:
+    """*Ahora* (del periodo elegido, :mod:`periods`: entradas y fallidas, por hora, día o semana y método — las
+    columnas —, cuántas personas por método y las últimas entradas) y las cifras de cada forma de entrar, que no
+    dependen de él (24 h y :data:`DAYS` días, la última entrada de cada método)."""
     zone = zone_of(cfg)
     now = utcnow()
-    span = max(days, 30, DAYS)
-    rows = audit.recent(conn, limit=100000, actions=(SIGNED_IN, *FAILED), since=iso(now - timedelta(days=span)))
+    frame = periods.frame(period, zone, now=now)
+    since_30 = iso(now - timedelta(days=max(30, DAYS)))
+    since = None if frame.since is None else min(frame.since, since_30)
+    rows = audit.recent(conn, limit=100000, actions=(SIGNED_IN, *FAILED), since=since)
+    if frame.period == "all" and rows:
+        frame = periods.frame(period, zone, oldest=rows[-1]["ts"], now=now)
     keys = [m.key for m in providers.methods()]
-    first = now.astimezone(zone).date() - timedelta(days=days - 1)
-    per_day = {first + timedelta(days=n): {**{k: 0 for k in keys}, "failed": 0} for n in range(days)}
+    counts = [{**{k: 0 for k in keys}, "failed": 0} for _ in frame.starts]
     since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=DAYS))
-    found = {"in_24h": 0, "failed_24h": 0, "in_days": 0, "failed_days": 0}
-    by_method = {k: {"entries": 0, "failed": 0, "people": set(), "passkey_only": set(), "last": None} for k in keys}
-    latest = []
+    found = {"in_24h": 0, "failed_24h": 0, "in_days": 0, "failed_days": 0, "in_period": 0, "failed_period": 0}
+    by_method = {k: {"entries": 0, "failed": 0, "people": set(), "passkey_only": set(), "last": None,
+                     "period_people": set()} for k in keys}
+    latest, in_period = [], []
     for row in rows:                                    # lo más reciente primero
         ts, ok = row["ts"], row["action"] == SIGNED_IN
-        day = datetime.fromisoformat(ts).astimezone(zone).date()
         method = method_of(row["detail"]) if ok else ""
-        if day in per_day:
+        at = frame.place(ts)
+        if at is not None:
             if ok:
-                per_day[day][method] = per_day[day].get(method, 0) + 1
+                counts[at][method] = counts[at].get(method, 0) + 1
             else:
-                per_day[day]["failed"] += 1
+                counts[at]["failed"] += 1
+        if frame.since is None or ts >= frame.since:
+            in_period.append(row)
+            found["in_period" if ok else "failed_period"] += 1
+            if ok and method in by_method:
+                by_method[method]["period_people"].add(row["username"])
         if ts >= since_24h:
             found["in_24h" if ok else "failed_24h"] += 1
         if ts >= since_days:
             found["in_days" if ok else "failed_days"] += 1
-        if ok and method in by_method:
+        if ok and method in by_method and ts >= since_30:     # (Formas de entrar: 30 días, sea cual sea el periodo)
             item = by_method[method]
             item["people"].add(row["username"])
             if passkey_only(row["detail"]):
@@ -72,19 +80,18 @@ def overview(conn: Connection, cfg: dict, days: int = DAYS) -> dict:
                 item["last"] = row
         if len(latest) < LATEST:
             latest.append(row)
-    bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=iso(now - timedelta(days=span)))
-    timeline = _timeline(rows, bans, zone, now)
-    top = max((sum(v.values()) for v in per_day.values()), default=0) or 1
-    columns = [{"day": d, "parts": v, "total": sum(v.values()), "h": round(sum(v.values()) * 100 / top)}
-               for d, v in per_day.items()]
+    bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
+    timeline = _timeline(in_period, bans, zone, now)
+    columns = frame.columns(counts)
     totals = {k: sum(c["parts"].get(k, 0) for c in columns) for k in (*keys, "failed")}
-    return {"days": days, "columns": columns, "totals": totals, "latest": latest, "timeline": timeline, **found,
-            "methods": {k: {**v, "people": len(v["people"]), "passkey_only": len(v["passkey_only"])}
-                        for k, v in by_method.items()}}
+    return {"period": frame.period, "step": frame.step, "columns": columns, "totals": totals, "latest": latest,
+            "timeline": timeline, **found,
+            "methods": {k: {**v, "people": len(v["people"]), "passkey_only": len(v["passkey_only"]),
+                            "period_people": len(v["period_people"])} for k, v in by_method.items()}}
 
 
 def _timeline(rows, bans, zone, now) -> list[dict]:
-    """*Últimas entradas* por día (lo más reciente primero): ``[{"day", "items"}]``. Cada elemento, una entrada o
+    """*Últimas entradas* por día (lo más reciente primero, :func:`periods.by_day`): ``[{"day", "items"}]``. Cada elemento, una entrada o
     varios fallos seguidos (misma cuenta y dirección, cada uno a menos de :data:`RUN_GAP` del siguiente) juntos:
     ``kind`` (``ok``, ``passkey``, ``failed``), ``first``/``last`` (ISO), ``count``, ``row`` (el último) y, de los
     fallos, cómo acabó: ``banned`` (la fecha en que se bloqueó su dirección), ``locked`` (la cuenta quedó frenada) y
@@ -127,14 +134,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
             if item["ip"] and ban["target"] == item["ip"] and start <= when <= end + OUTCOME_WITHIN:
                 item["banned"] = ban["ts"]
                 break
-    today = now.astimezone(zone).date()
-    days: list[dict] = []
-    for item in items:
-        day = datetime.fromisoformat(item["last"]).astimezone(zone).date()
-        if not days or days[-1]["day"] != day:
-            days.append({"day": day, "today": day == today, "yesterday": day == today - timedelta(days=1), "items": []})
-        days[-1]["items"].append(item)
-    return days
+    return periods.by_day(items, zone, now)
 
 
 def _two_step(detail: str | None, password_methods: set[str], sso_methods: set[str]) -> str | None:

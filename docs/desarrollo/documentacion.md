@@ -42,6 +42,8 @@ python tools/gen_docs.py           # regenerar
 python tools/gen_docs.py --check   # lo que ejecuta el CI: falla si algo está desactualizado
 ```
 
+`referencia/vscode-directivas.md` la genera, con las plantillas de directivas de Windows de la extensión, `node clients/vscode/tools/policy-templates.js` desde su `package.json` (cada ajuste) y `src/policy.js` (las directivas que no son un ajuste); `clients/vscode/test/policy.test.js` falla si está desactualizada.
+
 Además, `tests/unit/test_docs.py` comprueba lo siguiente:
 
 - que todas las opciones de configuración tienen descripción;

@@ -14,7 +14,6 @@
   var editing = false;
   var changed = false;
   var reset = false;          // «Restablecer» sin nada después: se guarda como «las de serie» (cambian solas)
-  var dragged = null;
 
   function widgets() { return Array.prototype.slice.call(grid.querySelectorAll(".home-w")); }
   function shown() { return widgets().filter(function (w) { return !w.hidden; }); }
@@ -205,32 +204,11 @@
     }
   });
 
-  // Arrastrar (solo al personalizar): se suelta delante o detrás de la pieza que hay debajo, según la mitad
-  grid.addEventListener("dragstart", function (e) {
-    var w = e.target.closest && e.target.closest(".home-w");
-    if (!editing || !w) return;
-    dragged = w;
-    w.classList.add("is-dragging");
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", w.dataset.key);
-  });
-  grid.addEventListener("dragover", function (e) {
-    if (!dragged) return;
-    var over = e.target.closest(".home-w");
-    e.preventDefault();
-    if (!over || over === dragged) return;
-    var box = over.getBoundingClientRect();
-    var after = (e.clientY - box.top) > box.height / 2 ||
-      ((e.clientY - box.top) > box.height / 4 && (e.clientX - box.left) > box.width / 2);
-    grid.insertBefore(dragged, after ? over.nextSibling : over);
-  });
-  grid.addEventListener("drop", function (e) { if (dragged) e.preventDefault(); });
-  grid.addEventListener("dragend", function () {
-    if (!dragged) return;
-    dragged.classList.remove("is-dragging");
-    dragged = null;
-    touched();
-  });
+  // Arrastrar (solo al personalizar; la pieza común, common.js): se mueve delante o detrás de la pieza que hay debajo,
+  // según su mitad, mientras se arrastra
+  window.SW.reorder(grid, { on: scope.on, items: ".home-w", axis: "grid", live: true,
+                             enabled: function () { return editing; },
+                             key: function (w) { return w.dataset.key; }, moved: touched });
 
   // Irse con cambios sin «Listo»: se guardan igual (no hay nada que perder)
   scope.later(function () { if (changed) save(); });

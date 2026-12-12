@@ -40,8 +40,8 @@
 .col-resize:hover::after, .is-resizing .col-resize:active::after { top: 0; bottom: 0; background: var(--primary); }
 th.col-filler .col-resize, th:last-child .col-resize { display: none; }
 .is-resizing, .is-resizing * { cursor: col-resize; user-select: none; }
-#file-table th.col-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
-#file-table th.col-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
+#file-table th.is-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
+#file-table th.is-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
 #file-table th[draggable=true] { cursor: grab; }
 #file-table th[draggable=true] .sort-link { cursor: pointer; }
 .browse-columns-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }

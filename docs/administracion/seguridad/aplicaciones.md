@@ -12,16 +12,22 @@ cómo se crean, en [*Mi perfil → Tokens de API*](../../uso/api.md).
 
 ## Ahora
 
-Solo datos, nada se cambia:
+Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días —de serie—, 30 días o todo, como en
+[Bloqueos](intentos.md)): el gráfico, con qué se conectan y la cronología son de ese periodo; las cifras, de ahora. A la izquierda,
+**Actualizar** vuelve a pedir los datos sin recargar la página.
 
 - **Cifras:** tokens vigentes (de lectura y de lectura y escritura), los de **administración** (quién y cuándo caduca,
   en naranja mientras haya uno), los que **caducan en 30 días** y los que **nadie usa** desde hace
   `security.api_token_unused_days` días (mejor revocarlos).
-- **Uso por día** (30 días) en columnas apiladas por vía: **API** (cualquier token), **unidad de red** y **VS Code**
-  (los tokens de la extensión). Sale de la [auditoría](../../referencia/auditoria.md): lo que hicieron los programas
-  (subir, descargar, mover, borrar…). Listar carpetas por la unidad de red no se apunta, así que no cuenta.
-- **Tokens usados últimamente:** cuál, de quién, su alcance, con qué programa, cuándo y desde qué dirección.
-- **Con qué se conectan** (7 días): cuántas personas por programa (el Explorador de Windows, el Finder, rclone,
+- **Uso** (por horas en 24 horas, por días o, en periodos muy largos, por semanas) en columnas apiladas por vía:
+  **API** (cualquier token), **unidad de red** y **VS Code** (los tokens de la extensión). Sale de la
+  [auditoría](../../referencia/auditoria.md): lo que hicieron los programas (subir, descargar, mover, borrar…). Listar
+  carpetas por la unidad de red no se apunta, así que no cuenta.
+- **Última actividad**, una cronología por días como la de [Inicio de sesión](inicio-sesion.md): quién, con qué token
+  (o la unidad de red con la contraseña de la cuenta), con qué programa, por qué vía, qué hizo (lo seguido del mismo
+  token, junto) y desde qué dirección; también los tokens creados, renovados y revocados. Sin la extensión de VS Code,
+  que tiene la suya, con sus equipos, en [VS Code](vscode.md) (el gráfico sí la cuenta).
+- **Con qué se conectan** (en el periodo): cuántas personas por programa (el Explorador de Windows, el Finder, rclone,
   VS Code, un script…). Se sabe por el último programa con el que se usó cada token (su `User-Agent`); la contraseña de
   una cuenta en la unidad de red no cuenta.
 
@@ -69,22 +75,13 @@ Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
 
 ## Aplicaciones
 
-- **Visual Studio Code:** descargar la extensión (la que trae el servidor) y:
-    - **Conectar desde el navegador** (`security.app_connect`, encendido de serie): la extensión abre esta web, la
-      persona inicia sesión y vuelve con un token. Apagado, `/connect/vscode` da 404 y se conecta con un token hecho a
-      mano.
-    - **Entrar con la cuenta del equipo** (solo lectura aquí): sin navegador, con la cuenta de Microsoft de Windows. Se
-      enciende en *Inicio de sesión*, en la tarjeta de su método ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `auth.entraid.desktop_sign_in`).
-    - **Los equipos conectados:** cada uno con su persona, cómo se conectó (navegador o cuenta del equipo), cuándo se
-      usó y cuándo caduca, y **Desconectar** (su token deja de valer y la extensión pide entrar otra vez; auditoría
-      `api_token_revoked`).
+- **Visual Studio Code** tiene su propia página, [VS Code](vscode.md): la extensión para descargar,
+  conectar desde el navegador, los equipos conectados, las plantillas de directivas y lo que cada servidor propone u
+  obliga. Aquí, solo el camino.
 - **Lo que necesitan:** la dirección pública (`network.public_url`: los enlaces «Abrir en VS Code» y las passkeys),
   HTTPS (las aplicaciones envían su token en cada petición; este mismo equipo vale sin él para probar), los tokens de
   API y la unidad de red. Lo que falte pone el punto naranja en la pestaña y lleva a su página.
 - **Otros programas:** la dirección para Cyberduck o WinSCP y un ejemplo de `curl` contra la API, listos para copiar.
 
-Más detalles para quien la usa, en [Visual Studio Code](../../uso/vscode.md).
 
-![Seguridad → Aplicaciones y API, pestaña Aplicaciones: VS Code con los equipos conectados, lo que necesitan y otros programas](../../img/admin/aplicaciones-equipos.webp)
-
-![Seguridad → Aplicaciones y API, pestaña Ahora: las cifras de los tokens, el uso por día y con qué se conectan](../../img/admin/aplicaciones.webp)
+![Seguridad → Aplicaciones y API, pestaña Ahora: el periodo, las cifras de los tokens, el uso, con qué se conectan y la última actividad](../../img/admin/aplicaciones.webp)

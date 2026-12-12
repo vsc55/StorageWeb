@@ -26,7 +26,7 @@ class FolderSync {
   constructor(folder, bind, token) {
     this.folder = folder;
     this.bind = bind;
-    const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
+    const cfg = common.config(folder.uri);
     const skip = excludes.exclusions(folder);
     this.skip = skip;
     this.client = new DavClient(bind.server, bind.username, token);
@@ -49,7 +49,9 @@ class FolderSync {
       remoteRoot: bind.remoteFolder,
       store: { load: () => this.loadState(), save: (s) => this.saveState(s) },
       skip,
-      log: (m) => common.log(`${folder.name}: ${m}`),
+      // Lo que no se pudo hacer (empieza por «! »), como aviso; lo demás (lo subido, bajado, borrado), info
+      log: (m) => (m.startsWith("! ") ? common.warn(`${folder.name}: ${m.slice(2)}`) : common.log(`${folder.name}: ${m}`)),
+      debug: (m) => common.debug(`${folder.name}: ${m}`),
       conflictLabel: t("conflict"),
       conflictWinner: /** @type {any} */ (["newest", "local", "server"].includes(cfg.get("conflictWinner"))
         ? cfg.get("conflictWinner") : "newest"),
@@ -158,7 +160,7 @@ class FolderSync {
    * si hay borrados, conflictos o muchos cambios. `false`: Cancelar (se queda en pausa).
    */
   async confirmResume() {
-    const mode = vscode.workspace.getConfiguration(common.SECTION, this.folder.uri).get("previewOnResume") || "risky";
+    const mode = common.config(this.folder.uri).get("previewOnResume") || "risky";
     if (mode === "never") return true;
     const p = await this.engine.preview();
     const total = p.upload.length + p.download.length + p.deleteLocal.length + p.deleteRemote.length
@@ -185,7 +187,7 @@ class FolderSync {
     const queue = (/** @type {vscode.Uri} */ uri) => this.changed(uri);
     this.disposables.push(watcher, watcher.onDidCreate(queue), watcher.onDidChange(queue), watcher.onDidDelete(queue));
     this.timer = setInterval(() => this.tick(), Math.min(this.pollSeconds, 30) * 1000);
-    this.sync();
+    this.sync("start");
   }
 
   /**
@@ -195,7 +197,7 @@ class FolderSync {
   tick() {
     if (this.stopped || this.busy || this.queuedSync) return;
     if (Date.now() - this.lastEnd < Math.max(this.pollSeconds * 1000, this.lastDuration * 3)) return;
-    this.sync();
+    this.sync("periodic");
   }
 
   /** Deja de vigilar y de sincronizar sola (lo que esté en marcha sigue; ver stop). */
@@ -225,12 +227,15 @@ class FolderSync {
   changed(uri) {
     const rel = path.relative(this.folder.uri.fsPath, uri.fsPath).split(path.sep).join("/");
     if (!rel || rel.startsWith("..")) return;
-    if (rel === common.IGNORE_FILE || (rel === ".gitignore" && vscode.workspace.getConfiguration(common.SECTION, this.folder.uri)
-      .get("useGitignore") !== false)) {
+    if (rel === common.IGNORE_FILE || (rel === ".gitignore" && common.config(this.folder.uri).get("useGitignore") !== false)) {
       clearTimeout(this.reload);  // cambiaron las exclusiones: se vuelve a empezar con las nuevas
       this.reload = setTimeout(() => startup.startFolder(this.folder), 1500);
     }
-    if (!this.autoSync || this.skip(rel)) return;
+    if (!this.autoSync || this.skip(rel)) {
+      common.trace(`${this.folder.name}: change ignored: ${rel}${this.autoSync ? " (excluded)" : " (no automatic sync)"}`);
+      return;
+    }
+    common.debug(`${this.folder.name}: changed here: ${rel}`);
     this.pending.add(rel);
     clearTimeout(this.debounce);
     this.debounce = setTimeout(() => this.push(), 1500);
@@ -329,9 +334,16 @@ class FolderSync {
     }
   }
 
-  /** Sincronización completa (también desde el comando y el temporizador). Si ya hay una en cola, esa. */
-  sync() {
-    if (this.queuedSync) return this.queue;
+  /**
+   * Sincronización completa (también desde el comando y el temporizador). Si ya hay una en cola, esa.
+   * @param {string} [reason]  por qué empieza (el registro, nivel debug): start, periodic, requested…
+   */
+  sync(reason = "requested") {
+    if (this.queuedSync) {
+      common.debug(`${this.folder.name}: pass requested (${reason}): one is already queued`);
+      return this.queue;
+    }
+    common.debug(`${this.folder.name}: pass queued (${reason})${this.busy ? ", after the one running" : ""}`);
     this.queuedSync = true;
     return this.serial(async () => {
       this.queuedSync = false;
@@ -436,7 +448,10 @@ class FolderSync {
   fail(err) {
     const message = err instanceof Error ? err.message : String(err);
     this.error = message;
-    common.log(`${this.folder.name}: ${message}`);
+    // Para buscar el problema: el código HTTP y el motivo del servidor y, en debug, dónde saltó
+    const http = err instanceof DavError ? ` [HTTP ${err.status}${err.code ? ` ${err.code}` : ""}${err.path ? ` ${err.path}` : ""}]` : "";
+    common.logError(`${this.folder.name}: ${message}${http}`);
+    if (err instanceof Error && err.stack) common.debug(`${this.folder.name}: ${err.stack}`);
     if (err instanceof RemoteRootMissing) {
       // Se borró o ya no hay acceso: en pausa (nada se borra aquí) hasta que la persona pida sincronizar
       this.halt();

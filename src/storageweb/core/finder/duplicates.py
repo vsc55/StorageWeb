@@ -316,7 +316,7 @@ def fingerprint(conn: Connection, root: dict, rel: str, entry=None) -> dict | No
 def _path_of(detail: str | None) -> tuple[str, str] | None:
     """``(raíz, ruta)`` del detalle de un ``copy`` (de dónde viene) o un ``move`` (a dónde fue): ``<raíz>:/<ruta>``,
     por la unidad de red con ``webdav:`` delante."""
-    text = (detail or "").removeprefix("webdav:").split(" token=")[0]
+    text = (detail or "").removeprefix("webdav:").split(" token=")[0].removesuffix(f" {audit.EXTENSION_MARK}")
     root_name, sep, path = text.partition(":/")
     return (root_name, path) if sep else None
 

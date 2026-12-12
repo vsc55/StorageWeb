@@ -102,6 +102,12 @@
     SW.leavePage();                           // lo de la página que se va (escuchas, observadores…)
     if (SW.closeMenus) SW.closeMenus();       // el menú de la cuenta u otro que estuviera abierto
     document.title = doc.title;
+    // Lo que la página entera lleva en <html> y puede cambiar con un ajuste (la marca de «sin guardar», de Sistema →
+    // Apariencia): como lo trae la nueva, sin esperar a recargar
+    ["data-unsaved-mark"].forEach(function (name) {
+      var value = doc.documentElement.getAttribute(name);
+      if (value !== null) document.documentElement.setAttribute(name, value);
+    });
     syncRail(doc);
     var node = document.importNode(fresh, true);
     // Transparente hasta que sus scripts la montan (pestañas, barra de guardar…): si no, se ve un momento a medias.

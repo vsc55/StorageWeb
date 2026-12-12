@@ -382,6 +382,19 @@ def test_nothing_without_dev(make_app):
     client = app.test_client()
     assert "X-SW-Debug" not in client.get("/login").headers
     assert client.get("/_dev/requests").status_code == 404
+    assert client.get("/_dev/static-versions").status_code == 404
+
+
+def test_static_versions_are_those_of_url_for(dev_app):
+    """La pestaña Estáticos compara lo cargado con /_dev/static-versions: la versión de ahora de cada .js y .css, la
+    misma del ?v= que pone url_for('static', …)."""
+    from flask import url_for
+    from urllib.parse import parse_qs, urlsplit
+    found = dev_app.test_client().get("/_dev/static-versions", environ_base=LOCAL).get_json()["versions"]
+    with dev_app.test_request_context():
+        for name in ("js/live.js", "css/base.css", "js/debug/tools.js"):
+            assert found[name] == parse_qs(urlsplit(url_for("static", filename=name)).query)["v"][0], name
+    assert not any(name.endswith((".html", ".json", ".png")) for name in found)       # solo js y css
 
 
 def test_simulated_reverse_proxies(dev_app):

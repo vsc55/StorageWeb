@@ -1,0 +1,42 @@
+{# Seguridad → VS Code, pestaña Servidores: si la extensión usa este servidor solo (vscode.exclusive) o solo
+   con otros, por su identificador (vscode.allowed_servers; nunca su dirección ni su IP). Su propio formulario
+   (vscode_part=servers: no toca los ajustes de la pestaña Ajustes). Una directiva de la organización que diga qué
+   servidores se usan manda sobre esto (lo decide la extensión) #}
+{% from "_forms.html" import copy_field with context %}
+{% set off = ' disabled' if is_locked('vscode.exclusive') else '' %}
+{{ form_start() }}
+  <input type="hidden" name="vscode_part" value="servers">
+  <section class="card vsc-servers" aria-labelledby="vsc-servers-title">
+    <h2 class="card-title" id="vsc-servers-title">{{ _("Together with other servers") }} {{ origin('vscode.exclusive') }}</h2>
+    <p class="muted">{{ _("Whether the VS Code extension can use this server together with other StorageWeb servers. A policy of the organization that says which servers are used (Servers, AllowedServers) wins over this.") }}</p>
+    <fieldset class="vsc-who choices{{ err_class('vscode.allowed_servers') }}">
+      <legend class="sr-only">{{ _("Together with other servers") }}</legend>
+      <label class="choice"><input type="radio" name="vscode_exclusive" value="any"{{ off }}{% if vscode_exclusive == 'any' %} checked{% endif %}>
+        <span class="choice-text"><span class="choice-title">{{ _("With any other server") }}</span><small>{{ _("as before") }}</small></span></label>
+      <label class="choice"><input type="radio" name="vscode_exclusive" value="only"{{ off }}{% if vscode_exclusive == 'only' %} checked{% endif %}>
+        <span class="choice-text"><span class="choice-title">{{ _("Only this server") }}</span><small>{{ _("no other one can be added") }}</small></span></label>
+      <div class="choice has-more">
+        <label class="choice-row"><input type="radio" name="vscode_exclusive" value="list"{{ off }}{% if vscode_exclusive == 'list' %} checked{% endif %}>
+          <span class="choice-text"><span class="choice-title">{{ _("This server and the ones listed") }}</span><small>{{ _("by their identifier") }}</small></span></label>
+        <div class="choice-more vsc-ids"><div class="label-row"><label for="vsc-allowed-servers">{{ _("Identifiers of the allowed servers") }}</label> {{ origin('vscode.allowed_servers') }}</div>
+          <textarea id="vsc-allowed-servers" name="vscode_allowed_servers" rows="4" data-list="server-id" placeholder="{{ _('Write an identifier and press Enter') }}"{{ ' disabled' if is_locked('vscode.allowed_servers') else '' }}>{{ cfg.vscode.allowed_servers|join('\n') }}</textarea>
+          <small class="muted">{{ _("The identifier of each server is on this same tab of its administration (or in the X-StorageWeb-Server header of its answers). Never its address or its IP: the identifier is the same even if they change.") }}</small>
+          {{ field_error('vscode.allowed_servers') }}</div>
+      </div>
+    </fieldset>
+    <div class="vsc-own-id">
+      <span class="label-row">{{ _("The identifier of this server") }}</span>
+      {{ copy_field("vsc-server-id", vscode_server_id, _("The identifier of this server")) }}
+      <small class="muted">{{ _("Give it to the administrators of the other servers that must allow this one.") }}</small>
+    </div>
+    <div class="vsc-rules muted">
+      <strong>{{ _("What the extension does") }}</strong>
+      <ul>
+        <li>{{ _("It does not let this server be added if there are others that it does not allow, nor add others afterwards.") }}</li>
+        <li>{{ _("If one arrives another way (the settings of a project), this server is disabled in that extension until it is alone or only with the allowed ones.") }}</li>
+        <li>{{ _("If two servers ask to be alone, both are disabled until only one is left.") }}</li>
+      </ul>
+    </div>
+  </section>
+  {{ save_bar() }}
+</form>

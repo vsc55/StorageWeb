@@ -352,6 +352,56 @@ paths:
                   roots: {type: array, items: {$ref: "#/components/schemas/Root"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
+  /api/v1/clients/{client}/settings:
+    parameters:
+      - name: client
+        in: path
+        required: true
+        description: "La aplicación: `vscode` (la extensión de Visual Studio Code)."
+        schema: {type: string, enum: [vscode]}
+    get:
+      operationId: clientSettings
+      tags: [Servicio]
+      x-scope: read
+      summary: Lo que el servidor propone y obliga a una aplicación
+      description: |
+        Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
+        servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.defaults`, `vscode.locked`) y, por
+        encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `defaults` es
+        lo que propone (el valor de serie: el de la persona manda sobre él) y `locked` lo que obliga. Solo los ajustes
+        de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
+        minutos; `revision` cambia cuando cambian.
+      responses:
+        "200":
+          description: Lo que propone y obliga (vacíos = nada)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [client, server_id, defaults, locked, servers, revision]
+                properties:
+                  client: {type: string, example: vscode}
+                  server_id: {type: string, description: "El identificador de este servidor (`X-StorageWeb-Server`).", example: 9f2c41d0a7b84e3c}
+                  servers:
+                    type: object
+                    description: "Si se usa solo (`vscode.exclusive`): la extensión no lo usa junto a otros servidores salvo los de `allowed` (sus identificadores), si una directiva de la organización no dice qué servidores se usan."
+                    properties:
+                      exclusive: {type: boolean}
+                      allowed: {type: array, items: {type: string}}
+                  defaults:
+                    type: object
+                    additionalProperties: true
+                    description: Lo que propone, ajuste de la extensión (sin `storageweb.`) → su valor.
+                    example: {pollSeconds: 120}
+                  locked:
+                    type: object
+                    additionalProperties: true
+                    description: Lo que obliga, igual.
+                    example: {exclude: ["*.tmp"]}
+                  revision: {type: string, description: "Huella de lo que propone y obliga.", example: 3f2a9c0d1e4b5a67}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
   /api/v1/files/{root}/{path}:
     parameters:
       - $ref: "#/components/parameters/Root"

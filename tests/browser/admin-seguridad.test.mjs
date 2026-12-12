@@ -124,3 +124,50 @@ test("aplicaciones y API: probar la unidad de red contesta en su sitio, sin reca
   await page.waitFor("document.querySelector('input[name=webdav_networks]').value === '10.0.0.0/8'");
   noErrors(page);
 });
+
+// Espera a que ``expr`` se cumpla por la puesta al día de live.js; si no, enseña por qué (su estado y lo último)
+async function untilLive(expr) {
+  try { await page.waitFor(expr, 20000); }
+  catch (err) {
+    console.log("live.js:", await page.evaluate("JSON.stringify({state: SW.live.state(), log: SW.live.log().slice(-3)})"));
+    throw err;
+  }
+}
+
+const connectToken = (name) => page.evaluate(`fetch('/profile/tokens', { method: 'POST', credentials: 'same-origin',
+  redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams({ _csrf: SW.csrf, name: 'Visual Studio Code (${name})', scope: 'write', days: '30' })
+}).then((r) => r.status)`);
+
+test("vs code: la última actividad de Ahora y los equipos se ponen al día solos, sin recargar ni avisar", async () => {
+  await page.go(`${BASE}/admin/settings/vscode`);
+  await page.waitFor("!!document.getElementById('live-config') && !!document.getElementById('vsc-now')");
+  await page.evaluate("window.__misma = 1");
+  // Un equipo que se conecta por detrás (un token de la extensión): su alta entra en la cronología sola. La fila
+  // del ajuste que se ve al lado (Ajustes) y sus casillas marcadas no son «elementos elegidos» que lo frenen
+  await connectToken("EQUIPO-VIVO");
+  await untilLive("/EQUIPO-VIVO/.test(document.getElementById('vsc-now')?.textContent || '')");
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso: no había nada a medias");
+  // Lo mismo con la pestaña Conexión abierta: el equipo nuevo entra en la lista
+  await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.trim() === 'Conexión').click()");
+  await connectToken("OTRO-VIVO");
+  await untilLive("/OTRO-VIVO/.test(document.getElementById('vsc-devices')?.textContent || '')");
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso en Conexión");
+  // Su ficha: al pulsar el nombre se abre debajo (sin recargar) y otra vez se cierra
+  const nameButton = "[...document.querySelectorAll('#vsc-devices tr')].find((r) => /OTRO-VIVO/.test(r.textContent)).querySelector('button[data-vsc-device]')";
+  await page.evaluate(`${nameButton}.click()`);
+  await page.waitFor("!!document.querySelector('#vsc-devices tr.vsc-device-detail .vsc-detail')");
+  assert.match(await page.evaluate("document.querySelector('tr.vsc-device-detail').textContent"), /Su token/);
+  assert.equal(await page.evaluate(`${nameButton}.getAttribute('aria-expanded')`), "true");
+  await page.evaluate(`${nameButton}.click()`);
+  await page.waitFor("!document.querySelector('#vsc-devices tr.vsc-device-detail')");
+  // Revocar pregunta antes (el formulario oculto lleva js-confirm); al cancelar, el equipo sigue ahí
+  await page.evaluate("[...document.querySelectorAll('#vsc-devices tr')].find((r) => /OTRO-VIVO/.test(r.textContent)).querySelector('button[formaction*=revoke]').click()");
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
+  assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent"), /Revocar el token/);
+  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] button')].find((b) => /Cancelar/.test(b.textContent)).click()");
+  await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
+  assert.match(await page.evaluate("document.getElementById('vsc-devices').textContent"), /OTRO-VIVO/);
+  noErrors(page);
+});

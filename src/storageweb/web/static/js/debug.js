@@ -14,12 +14,14 @@
   try { D.info = JSON.parse(node.textContent); } catch (e) { return; }
   // Sus estilos (la píldora y el panel), junto a este script: así solo llegan en desarrollo
   // La píldora no sale hasta que llegan (sin ellos sería un botón más al final de la página: un momento de scroll)
-  var here = document.currentScript && document.currentScript.src;
+  // Con su versión (?v=, data-css de base.html: url_for como todo): sin ella, el navegador podía quedarse con una vieja
+  var here = document.currentScript;
+  var cssUrl = here && here.getAttribute("data-css");
   var styled = new Promise(function (resolve) {
-    if (!here) { resolve(); return; }
+    if (!cssUrl) { resolve(); return; }
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = here.replace(/js\/debug\.js(\?.*)?$/, "css/debug.css");
+    css.href = cssUrl;
     css.onload = css.onerror = function () { resolve(); };
     css.setAttribute("data-sw-late", "");      // la espera esto mismo; ready.js no la cuenta (aún está llegando)
     document.head.appendChild(css);

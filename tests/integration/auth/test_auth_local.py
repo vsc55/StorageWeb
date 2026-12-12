@@ -83,6 +83,23 @@ def test_choose_sign_in_illustration(app, admin):
     assert len(seen) > 1 and seen <= {"classic", "sync", "waves", "mosaic", "layers"}
 
 
+def test_choose_the_mark_of_unsaved_changes(app, admin):
+    """Apariencia → Tema y marca: cómo marcan los formularios un campo cambiado sin guardar (branding.unsaved_mark). De
+    serie la etiqueta; lo elegido llega a cada página en <html data-unsaved-mark> (css/admin/04-formularios.css)."""
+    from tests.helpers import page_form, stored_settings
+    client, _token = admin
+    page = client.get("/admin/settings/appearance").get_data(as_text=True)
+    assert page.count('name="unsaved_mark"') == 6 and 'data-unsaved-mark="label"' in page
+    assert 'name="unsaved_mark" value="label" data-field="branding.unsaved_mark" checked' in page
+    form = page_form(client, "/admin/settings/appearance")
+    assert client.post("/admin/settings/appearance", data={**form, "unsaved_mark": "undo"}).status_code == 302
+    assert stored_settings(app)["branding"]["unsaved_mark"] == "undo"
+    assert 'data-unsaved-mark="undo"' in client.get("/admin/settings/general").get_data(as_text=True)
+    html = client.post("/admin/settings/appearance", data={**form, "unsaved_mark": "otra"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "branding.unsaved_mark" in html and stored_settings(app)["branding"]["unsaved_mark"] == "undo"
+
+
 def test_choose_the_look_of_the_shared_link_page(app, admin):
     """Apariencia → Página de un enlace compartido: su texto y su fondo (como la entrada, aleatoria, uno o varios de
     los dibujos o su foto propia)."""

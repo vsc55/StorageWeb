@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const http = require("node:http");
 const { test } = require("node:test");
 
-const { DavClient, DavError } = require("../src/dav");
+const { AGENT_HEADER, DavClient, DavError, setAgent } = require("../src/dav");
 
 /** Un cliente cuyo `fetch` responde lo que diga `answer(method, url)`. */
 function clientWith(answer) {
@@ -81,4 +81,53 @@ test("el servidor corta la conexión a mitad de la descarga (fetch de verdad)", 
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("la traza (setTrace): cada petición con su respuesta, sus condiciones y su ETag, nunca el token", async () => {
+  const { setTrace } = require("../src/dav");
+  const lines = [];
+  setTrace((line) => lines.push(line));
+  try {
+    const { client } = clientWith((method) => method === "PUT"
+      ? new Response("", { status: 201, headers: { ETag: '"v2"' } })
+      : new Response("403 Forbidden", { status: 403, headers: { "X-StorageWeb-Reason": "read_only" } }));
+    await client.put("home/a.txt", Buffer.from("hola"), { ifMatch: "v1" });
+    await assert.rejects(client.remove("home/b.txt"));
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /^PUT https:\/\/files\.example\.com\/dav\/home\/a\.txt → 201 \(\d+ ms, 4 B sent, .*If-Match: "v1", ETag: "v2"\)$/);
+    assert.match(lines[1], /^DELETE .*\/dav\/home\/b\.txt → 403 \(.*reason: read_only\)$/);
+    assert.ok(lines.every((l) => !l.includes("sw_x") && !/authorization|basic /i.test(l)));
+  } finally {
+    setTrace(null);
+  }
+});
+
+test("lo que fija el servidor (clientSettings): la API con el token como Bearer, también con subruta; 404 = nada", async () => {
+  const seen = [];
+  const fetch = async (url, init) => {
+    seen.push([String(url), init.headers.Authorization]);
+    return new Response(JSON.stringify({ client: "vscode", server_id: "srv-0001-a", defaults: { pollSeconds: 120 }, locked: {},
+      servers: { exclusive: true, allowed: ["srv-0002-b"] }, revision: "abc" }),
+      { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const client = new DavClient("https://files.example.com/sw", "ana", "sw_x", { fetch: /** @type {any} */ (fetch) });
+  assert.deepEqual(await client.clientSettings(), { serverId: "srv-0001-a", defaults: { pollSeconds: 120 }, locked: {},
+    revision: "abc", servers: { exclusive: true, allowed: ["srv-0002-b"] } });
+  assert.equal(client.serverId, "srv-0001-a");
+  assert.deepEqual(seen, [["https://files.example.com/sw/api/v1/clients/vscode/settings", "Bearer sw_x"]]);
+  const old = clientWith(() => new Response("", { status: 404 }));
+  assert.equal(await old.client.clientSettings(), null);
+  const off = clientWith(() => new Response("", { status: 401, headers: { "X-StorageWeb-Reason": "tokens_disabled" } }));
+  await assert.rejects(off.client.clientSettings(), (err) => err instanceof DavError && err.code === "tokens_disabled");
+});
+
+test("se presenta en el User-Agent y en su cabecera (otras extensiones cambian el User-Agent del fetch)", async () => {
+  const seen = [];
+  setAgent("StorageWeb-Sync/9.9.9 (Code 1.99; PC-ANA)");
+  const fetch = async (url, init) => { seen.push(init.headers); return new Response("", { status: 200 }); };
+  const client = new DavClient("http://127.0.0.1:1/", "ana", "sw_x", { fetch });
+  await client.request("OPTIONS", "/");
+  assert.equal(seen[0]["User-Agent"], "StorageWeb-Sync/9.9.9 (Code 1.99; PC-ANA)");
+  assert.equal(seen[0][AGENT_HEADER], "StorageWeb-Sync/9.9.9 (Code 1.99; PC-ANA)");
+  setAgent("");
 });

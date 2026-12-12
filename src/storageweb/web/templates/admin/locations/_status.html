@@ -149,12 +149,12 @@
   <form method="post" action="{{ url_for('locations.mode', uid=uid) }}" data-quiet data-quiet-swap="{{ swap }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
     <p class="sw-modal-title" id="mode-{{ uid }}-title">{{ _("State of «%(label)s»", label=label) }}</p>
-    <div class="loc-mode-choices">
+    <div class="choices">
       {%- for key, title, text in [('active', _("In service"), _("Everything works as usual.")),
                                     ('read_only', _("Read only"), _("Its folders can be seen and downloaded, but nothing is written: to migrate or copy the data without changes.")),
                                     ('maintenance', _("Under maintenance"), _("Its folders do not open and StorageWeb does not connect to it at all: tasks skip it and programs retry later."))] %}
-      <label class="loc-mode-choice"><input type="radio" name="mode" value="{{ key }}"{% if key == current %} checked{% endif %}>
-        <span><strong>{{ title }}</strong><small class="muted">{{ text }}</small></span></label>
+      <label class="choice"><input type="radio" name="mode" value="{{ key }}"{% if key == current %} checked{% endif %}>
+        <span class="choice-text"><span class="choice-title">{{ title }}</span><small>{{ text }}</small></span></label>
       {%- endfor %}
     </div>
     <label>{{ _("Message for the people (optional)") }}

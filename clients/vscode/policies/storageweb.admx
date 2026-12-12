@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/policy-templates.js: no lo edites a mano. -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="storageweb" namespace="StorageWeb.Policies.VSCode" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_EXTENSION" displayName="$(string.supported)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="StorageWeb" displayName="$(string.category_storageweb)" />
+    <category name="StorageWebVSCode" displayName="$(string.category_vscode)">
+      <parentCategory ref="StorageWeb" />
+    </category>
+    <category name="StorageWebVSCode_servers" displayName="$(string.category_servers)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_sync" displayName="$(string.category_group_sync)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_exclude" displayName="$(string.category_group_exclude)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_conflicts" displayName="$(string.category_group_conflicts)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_ask" displayName="$(string.category_group_ask)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_remote" displayName="$(string.category_group_remote)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+    <category name="StorageWebVSCode_group_log" displayName="$(string.category_group_log)">
+      <parentCategory ref="StorageWebVSCode" />
+    </category>
+  </categories>
+  <policies>
+    <policy name="Servers" class="Both" displayName="$(string.Servers)" explainText="$(string.Servers_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.Servers)">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <multiText id="Servers" valueName="Servers" />
+      </elements>
+    </policy>
+    <policy name="AllowedServers" class="Both" displayName="$(string.AllowedServers)" explainText="$(string.AllowedServers_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.AllowedServers)">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <multiText id="AllowedServers" valueName="AllowedServers" />
+      </elements>
+    </policy>
+    <policy name="AllowInsecureServers" class="Both" displayName="$(string.AllowInsecureServers)" explainText="$(string.AllowInsecureServers_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="AllowInsecureServers">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="SignInWindows" class="Both" displayName="$(string.SignInWindows)" explainText="$(string.SignInWindows_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="SignInWindows">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="SignInBrowser" class="Both" displayName="$(string.SignInBrowser)" explainText="$(string.SignInBrowser_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="SignInBrowser">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="SignInToken" class="Both" displayName="$(string.SignInToken)" explainText="$(string.SignInToken_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="SignInToken">
+      <parentCategory ref="StorageWebVSCode_servers" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AutoSync" class="Both" displayName="$(string.AutoSync)" explainText="$(string.AutoSync_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="AutoSync">
+      <parentCategory ref="StorageWebVSCode_group_sync" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="PollSeconds" class="Both" displayName="$(string.PollSeconds)" explainText="$(string.PollSeconds_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.PollSeconds)">
+      <parentCategory ref="StorageWebVSCode_group_sync" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <decimal id="PollSeconds" valueName="PollSeconds" minValue="15" maxValue="2147483647" />
+      </elements>
+    </policy>
+    <policy name="Exclude" class="Both" displayName="$(string.Exclude)" explainText="$(string.Exclude_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.Exclude)">
+      <parentCategory ref="StorageWebVSCode_group_exclude" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <multiText id="Exclude" valueName="Exclude" />
+      </elements>
+    </policy>
+    <policy name="UseGitignore" class="Both" displayName="$(string.UseGitignore)" explainText="$(string.UseGitignore_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="UseGitignore">
+      <parentCategory ref="StorageWebVSCode_group_exclude" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="ConflictWinner" class="Both" displayName="$(string.ConflictWinner)" explainText="$(string.ConflictWinner_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.ConflictWinner)">
+      <parentCategory ref="StorageWebVSCode_group_conflicts" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <enum id="ConflictWinner" valueName="ConflictWinner">
+          <item displayName="$(string.ConflictWinner_0)"><value><string>newest</string></value></item>
+          <item displayName="$(string.ConflictWinner_1)"><value><string>local</string></value></item>
+          <item displayName="$(string.ConflictWinner_2)"><value><string>server</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="ConfirmConflictsOver" class="Both" displayName="$(string.ConfirmConflictsOver)" explainText="$(string.ConfirmConflictsOver_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.ConfirmConflictsOver)">
+      <parentCategory ref="StorageWebVSCode_group_conflicts" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <decimal id="ConfirmConflictsOver" valueName="ConfirmConflictsOver" minValue="0" maxValue="2147483647" />
+      </elements>
+    </policy>
+    <policy name="UploadConflictCopies" class="Both" displayName="$(string.UploadConflictCopies)" explainText="$(string.UploadConflictCopies_explain)" key="Software\Policies\StorageWeb\VSCode" valueName="UploadConflictCopies">
+      <parentCategory ref="StorageWebVSCode_group_conflicts" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="ConfirmDeletesOver" class="Both" displayName="$(string.ConfirmDeletesOver)" explainText="$(string.ConfirmDeletesOver_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.ConfirmDeletesOver)">
+      <parentCategory ref="StorageWebVSCode_group_ask" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <decimal id="ConfirmDeletesOver" valueName="ConfirmDeletesOver" minValue="0" maxValue="2147483647" />
+      </elements>
+    </policy>
+    <policy name="PreviewOnResume" class="Both" displayName="$(string.PreviewOnResume)" explainText="$(string.PreviewOnResume_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.PreviewOnResume)">
+      <parentCategory ref="StorageWebVSCode_group_ask" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <enum id="PreviewOnResume" valueName="PreviewOnResume">
+          <item displayName="$(string.PreviewOnResume_0)"><value><string>risky</string></value></item>
+          <item displayName="$(string.PreviewOnResume_1)"><value><string>always</string></value></item>
+          <item displayName="$(string.PreviewOnResume_2)"><value><string>never</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="RefreshSeconds" class="Both" displayName="$(string.RefreshSeconds)" explainText="$(string.RefreshSeconds_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.RefreshSeconds)">
+      <parentCategory ref="StorageWebVSCode_group_remote" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <decimal id="RefreshSeconds" valueName="RefreshSeconds" minValue="0" maxValue="2147483647" />
+      </elements>
+    </policy>
+    <policy name="LogLevel" class="Both" displayName="$(string.LogLevel)" explainText="$(string.LogLevel_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.LogLevel)">
+      <parentCategory ref="StorageWebVSCode_group_log" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <enum id="LogLevel" valueName="LogLevel">
+          <item displayName="$(string.LogLevel_0)"><value><string>error</string></value></item>
+          <item displayName="$(string.LogLevel_1)"><value><string>warn</string></value></item>
+          <item displayName="$(string.LogLevel_2)"><value><string>info</string></value></item>
+          <item displayName="$(string.LogLevel_3)"><value><string>debug</string></value></item>
+          <item displayName="$(string.LogLevel_4)"><value><string>trace</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="LogFile" class="Both" displayName="$(string.LogFile)" explainText="$(string.LogFile_explain)" key="Software\Policies\StorageWeb\VSCode" presentation="$(presentation.LogFile)">
+      <parentCategory ref="StorageWebVSCode_group_log" />
+      <supportedOn ref="SUPPORTED_EXTENSION" />
+      <elements>
+        <text id="LogFile" valueName="LogFile" expandable="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

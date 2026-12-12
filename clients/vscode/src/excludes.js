@@ -11,12 +11,13 @@ const linking = require("./link");
 const startup = require("./startup");
 
 /**
- * Lo que no se sincroniza en una carpeta: lo de siempre (.git, node_modules, .venv…), `storageweb.exclude`,
- * el `.storagewebignore` de la carpeta y, si `storageweb.useGitignore`, su `.gitignore`.
+ * Lo que no se sincroniza en una carpeta: lo de siempre (.git, node_modules, .venv…), `storageweb.exclude` (con lo
+ * que añada la organización, policy.js), el `.storagewebignore` de la carpeta y, si `storageweb.useGitignore`, su
+ * `.gitignore`.
  * @param {vscode.WorkspaceFolder} folder
  */
 function exclusions(folder) {
-  const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
+  const cfg = common.config(folder.uri);
   const patterns = [...DEFAULT_EXCLUDES, ".vscode/settings.json", ...(cfg.get("exclude") || [])];
   const files = [common.IGNORE_FILE, ...(cfg.get("useGitignore") !== false ? [".gitignore"] : [])];
   for (const name of files) {

@@ -15,9 +15,10 @@ function syncInfos() {
     if (!bind) continue;
     const s = common.running.get(folder.uri.toString());
     /** @type {import("./views").SyncInfo["state"]} */
-    const state = isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
+    const blockedWhy = common.blockText(bind.server);
+    const state = blockedWhy ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
       : s.lastSync ? "ok" : "waiting";
-    infos.push({ folder, ...bind, state, error: s && s.error, lastSync: s && s.lastSync,
+    infos.push({ folder, ...bind, state, error: blockedWhy || (s && s.error), lastSync: s && s.lastSync,
                  progress: s && s.busy ? s.progress : null });
   }
   return infos;
@@ -26,7 +27,24 @@ function syncInfos() {
 function updateStatus() {
   if (common.syncTree) common.syncTree.refresh();
   const all = [...common.running.values()];
-  const paused = (vscode.workspace.workspaceFolders || []).filter((f) => common.binding(f) && isPaused(f));
+  const paused = (vscode.workspace.workspaceFolders || []).filter((/** @type {vscode.WorkspaceFolder} */ f) => {
+    const bind = common.binding(f);
+    return bind && isPaused(f) && !common.serverBlock(bind.server);
+  });
+  // Vinculadas a un servidor que la organización no permite (policy.js): no se sincronizan
+  const blocked = (vscode.workspace.workspaceFolders || []).filter((/** @type {vscode.WorkspaceFolder} */ f) => {
+    const bind = common.binding(f);
+    return bind && common.serverBlock(bind.server);
+  });
+  if (!all.length && blocked.length) {
+    common.status.text = "$(circle-slash) StorageWeb";
+    common.status.tooltip = blocked.map((f) => {
+      const bind = common.binding(f);
+      return `${f.name} — ${bind ? common.blockText(bind.server) : ""}`;
+    }).join("\n");
+    common.status.show();
+    return;
+  }
   if (!all.length && paused.length) {
     common.status.text = "$(debug-pause) StorageWeb";
     common.status.tooltip = t("Synchronization paused: {0}", paused.map((f) => f.name).join(", "));
@@ -51,6 +69,10 @@ function updateStatus() {
     return `${s.folder.name} ⇄ ${where} — ${s.error ? t("error: {0}", s.error) : when}`;
   });
   for (const f of paused) lines.push(`${f.name} — ${t("paused")}`);
+  for (const f of blocked) {
+    const bind = common.binding(f);
+    lines.push(`${f.name} — ${bind ? common.blockText(bind.server) : ""}`);
+  }
   common.status.tooltip = lines.join("\n");
   common.status.show();
 }

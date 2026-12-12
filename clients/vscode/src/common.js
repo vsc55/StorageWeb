@@ -3,6 +3,9 @@
 // Lo que comparten las piezas de la extensión: constantes, el estado del proceso (contexto, panel, barra,
 // servidores, carpetas en marcha) y los avisos de una vez.
 const vscode = require("vscode");
+const exclusive = require("./exclusive");
+const logfile = require("./logfile");
+const policy = require("./policy");
 const { describe } = require("./messages");
 const { normalizeUrl } = require("./servers");
 const t = vscode.l10n.t;
@@ -23,6 +26,16 @@ const MAX_NAMES = 5;
 
 // El estado del proceso: lo asigna activate (extension.js) en este mismo objeto, y todas las piezas lo leen
 // de aquí (common.ctx, common.store…)
+/** @type {import("./policy").Policies} las directivas de la organización (policy.js; las lee policy-watch.js) */
+exports.policies = new policy.Policies();
+/**
+ * Lo que dice un servidor (server-settings.js): lo que propone y obliga a sus carpetas (ya validado), su huella, su
+ * identificador y si pide usarse solo (con los que permite, por su identificador).
+ * @typedef {{layer: import("./policy").ServerLayer, revision: string, serverId: string,
+ *            servers: {exclusive: boolean, allowed: string[]}}} ServerInfo
+ */
+/** @type {Map<string, ServerInfo>} dirección del servidor → lo que dice */
+exports.serverSettings = new Map();
 /** @type {vscode.OutputChannel} */
 exports.output = /** @type {any} */ (undefined);
 /** @type {vscode.StatusBarItem} */
@@ -58,8 +71,170 @@ const clients = new Map();
  */
 const signIns = new Map();
 
+/**
+ * El registro «StorageWeb» del panel Salida, por niveles, según el ajuste ``storageweb.logLevel`` (de serie ``info``;
+ * cambiarlo se aplica al momento, ``applyLogSettings``; con ``storageweb.logFile``, también en ese archivo, logfile.js): ``logError`` y ``warn`` lo que falló o no se pudo hacer, ``log``
+ * lo de siempre (lo subido, bajado, borrado, los conflictos), ``debug`` cómo va cada pasada (por qué empieza, sus fases
+ * con lo que tardaron, el plan, el resumen, los cambios vistos) y ``trace`` cada petición al servidor. Cada línea, con
+ * su hora y su nivel.
+ */
+/** @type {Record<string, number>} */
+const LOG_LEVELS = { error: 0, warn: 1, info: 2, debug: 3, trace: 4 };
+let logLevel = LOG_LEVELS.info;
+
+/** @type {import("./logfile").LogFile | null} el archivo de ``storageweb.logFile``, si hay */
+let logFile = null;
+
+/**
+ * Los ajustes del registro: el nivel (``storageweb.logLevel``; uno que no existe, ``info``) y el archivo
+ * (``storageweb.logFile``, opcional: vacío, solo el panel). Cambiar de archivo escribe antes lo pendiente en el otro.
+ */
+function applyLogSettings() {
+  const cfg = config();
+  const wanted = String(cfg.get("logLevel") || "info");
+  logLevel = Object.prototype.hasOwnProperty.call(LOG_LEVELS, wanted) ? LOG_LEVELS[wanted] : LOG_LEVELS.info;
+  const target = logfile.expand(String(cfg.get("logFile") || ""));
+  if ((logFile && logFile.file) === (target || undefined)) return;
+  if (logFile) logFile.flush();
+  logFile = target ? new logfile.LogFile(target, {
+    onError: (why) => exports.output && exports.output.appendLine(
+      `[${new Date().toLocaleTimeString()}] [error] cannot write the log file ${target}: ${why}`),
+  }) : null;
+}
+
+/** Escribe ya lo pendiente del archivo de registro (al cerrar la extensión). */
+function flushLog() {
+  return logFile ? logFile.flush() : Promise.resolve();
+}
+
+/** Si se apunta lo de ese nivel (para no componer lo que no se va a ver). @param {string} level */
+function logs(level) {
+  return LOG_LEVELS[level] <= logLevel;
+}
+
+/** @param {string} level @param {string} message */
+function write(level, message) {
+  if (!logs(level) || !exports.output) return;
+  exports.output.appendLine(`[${new Date().toLocaleTimeString()}] [${level}] ${message}`);
+  // En el archivo, con la fecha entera (puede abarcar días y equipos): «2026-12-12T13:05:41.120Z [debug] …»
+  if (logFile) logFile.write(`${new Date().toISOString()} [${level}] ${message}`);
+}
+
+/** @param {string} message */
 function log(message) {
-  exports.output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
+  write("info", message);
+}
+
+/** @param {string} message */
+function warn(message) {
+  write("warn", message);
+}
+
+/** @param {string} message */
+function logError(message) {
+  write("error", message);
+}
+
+/** @param {string} message */
+function debug(message) {
+  write("debug", message);
+}
+
+/** @param {string} message */
+function trace(message) {
+  write("trace", message);
+}
+
+/**
+ * Lo que propone y obliga el servidor de una carpeta (el de su `storageweb.server`), o `undefined`.
+ * @param {vscode.WorkspaceConfiguration} cfg @returns {import("./policy").ServerLayer | undefined}
+ */
+function serverLayerOf(cfg) {
+  const url = normalizeUrl(String(cfg.get("server") || ""));
+  const found = url ? exports.serverSettings.get(url) : undefined;
+  return found ? found.layer : undefined;
+}
+
+/**
+ * Los servidores que se usan en esta extensión: los añadidos y los de las carpetas vinculadas, con lo que se sabe de
+ * cada uno (su identificador y si pide estar solo; sin preguntarle aún, nada). @returns {import("./exclusive").KnownServer[]}
+ */
+function knownServers() {
+  /** @type {Map<string, import("./exclusive").KnownServer>} */
+  const found = new Map();
+  const add = (/** @type {string} */ raw, /** @type {string} */ label) => {
+    const url = normalizeUrl(raw);
+    if (!url || found.has(url)) return;
+    const info = exports.serverSettings.get(url);
+    found.set(url, { url, label, id: info ? info.serverId : "", exclusive: Boolean(info && info.servers.exclusive),
+      allowed: info ? info.servers.allowed : [] });
+  };
+  if (exports.store) for (const p of exports.store.list()) add(p.url, exports.store.title(p));
+  for (const folder of vscode.workspace.workspaceFolders || []) {
+    const bind = binding(folder);
+    if (bind) add(bind.server, bind.server);
+  }
+  return [...found.values()];
+}
+
+/**
+ * Por qué no se usa un servidor, o `null` si se usa: la organización no lo permite (`policy`) o pide estar solo y hay
+ * otros que no permite (`exclusive`, con quién choca). @param {string} url
+ * @returns {{reason: "policy"} | {reason: "exclusive", with: string[]} | null}
+ */
+function serverBlock(url) {
+  if (!exports.policies.serverAllowed(url)) return { reason: "policy" };
+  const clean = normalizeUrl(url);
+  const clash = clean ? exclusive.disabled(exports.policies, knownServers()).get(clean) : undefined;
+  return clash ? { reason: "exclusive", with: clash.map((k) => k.label || k.url) } : null;
+}
+
+/** Por qué no se usa un servidor, en una frase (vacía si se usa). @param {string} url */
+function blockText(url) {
+  const block = serverBlock(url);
+  if (!block) return "";
+  if (block.reason === "policy") return t("your organization does not allow this server");
+  return t("disabled: this server asks to be used alone, and there are others ({0})", block.with.join(", "));
+}
+
+/**
+ * Si la persona puso ese ajuste (en sus ajustes, los del espacio de trabajo o los de la carpeta), no el de serie: lo
+ * que propone el servidor solo vale si no lo puso. @param {vscode.WorkspaceConfiguration} cfg @param {string} key
+ */
+function ownSet(cfg, key) {
+  if (typeof cfg.inspect !== "function") return cfg.get(key) !== undefined;
+  const seen = /** @type {any} */ (cfg.inspect(key));
+  return Boolean(seen) && [seen.globalValue, seen.workspaceValue, seen.workspaceFolderValue,
+    seen.globalLanguageValue, seen.workspaceLanguageValue, seen.workspaceFolderLanguageValue].some((v) => v !== undefined);
+}
+
+/**
+ * Los ajustes de la extensión (de una carpeta, si se da) como valen, de más a menos: lo que fija la organización
+ * (policy.js), lo que obliga el servidor de la carpeta (server-settings.js), lo que puso la persona, lo que propone el
+ * servidor y lo de serie. Las exclusiones se suman. Toda lectura de un ajuste pasa por aquí (las escrituras, por
+ * `vscode.workspace.getConfiguration`). @param {vscode.Uri} [uri]
+ */
+function config(uri) {
+  const cfg = vscode.workspace.getConfiguration(SECTION, uri);
+  const server = uri ? serverLayerOf(cfg) : undefined;
+  return {
+    /** @param {string} key @returns {any} */
+    get: (key) => exports.policies.effective(key, cfg.get(key), server, ownSet(cfg, key)),
+  };
+}
+
+/**
+ * Todos los ajustes de una carpeta como valen (para saber si cambió algo y para el registro).
+ * @param {vscode.Uri} [uri] @returns {Record<string, unknown>}
+ */
+function effectiveSettings(uri) {
+  const cfg = vscode.workspace.getConfiguration(SECTION, uri);
+  const own = JSON.parse(JSON.stringify(cfg) || "{}");
+  const server = uri ? serverLayerOf(cfg) : undefined;
+  for (const def of policy.POLICIES) {
+    if (def.setting) own[def.setting] = exports.policies.effective(def.setting, own[def.setting], server, ownSet(cfg, def.setting));
+  }
+  return own;
 }
 
 /** @param {vscode.WorkspaceFolder} folder */
@@ -152,7 +327,20 @@ exports.askDeletes = askDeletes;
 exports.binding = binding;
 exports.clearNotices = clearNotices;
 exports.clients = clients;
+exports.config = config;
+exports.effectiveSettings = effectiveSettings;
+exports.knownServers = knownServers;
+exports.serverBlock = serverBlock;
+exports.blockText = blockText;
+exports.serverLayerOf = serverLayerOf;
 exports.log = log;
+exports.warn = warn;
+exports.logError = logError;
+exports.debug = debug;
+exports.trace = trace;
+exports.logs = logs;
+exports.applyLogSettings = applyLogSettings;
+exports.flushLog = flushLog;
 exports.notifyOnce = notifyOnce;
 exports.resumed = resumed;
 exports.running = running;

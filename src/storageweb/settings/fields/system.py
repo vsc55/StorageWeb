@@ -768,6 +768,14 @@ FIELDS: dict[str, Field] = {
         label=_l("Panel of the text of the shared link page"),
         page="appearance",
         words="enlace compartir página pública texto panel fondo velo desenfoque franja share link panel"),
+    "branding.unsaved_mark": Field(
+        doc=("Cómo se marca en los formularios de la administración un campo **cambiado y sin guardar**. Siempre con "
+             "el contorno ámbar y, además: `label` (la etiqueta «sin guardar» encima), `dot` (un punto en la esquina), "
+             "`pencil` (un lápiz en la esquina), `name` (un punto junto a su nombre), `corner` (la esquina doblada) o "
+             "`undo` (un botón ↶ en la esquina que devuelve ese campo a lo guardado)."),
+        label=_l("Mark of unsaved changes"),
+        page="appearance",
+        words="sin guardar cambios cambiado marca formulario contorno punto lápiz deshacer unsaved changes dirty mark"),
     "branding.share_image": Field(
         doc=("Foto propia del fondo de la página de un enlace para compartir: la rellena la subida desde *Sistema → "
              "Apariencia* (`share.jpg`, `share.webp`…). Sale si `branding.share_art` incluye `photo`."),

@@ -35,9 +35,9 @@
       <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
       <div class="lang-cards {{ err_class('default_locale') }}" role="radiogroup" aria-labelledby="gen-locale">
         {% for lang in languages %}
-        <label class="lang-card">
+        <label class="choice-card lang-card">
           <input{{ lock('default_locale') }} type="radio" name="default_locale" value="{{ lang.code }}" {% if cfg.default_locale == lang.code %}checked{% endif %}>
-          <span class="lang-card-head"><span class="lang-code">{{ lang.code|upper }}</span><b lang="{{ lang.code }}">{{ lang.native }}</b><span class="lang-tick" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-check"></use></svg></span></span>
+          <span class="lang-card-head"><span class="lang-code">{{ lang.code|upper }}</span><b lang="{{ lang.code }}">{{ lang.native }}</b></span>
           {% if lang.here != lang.native %}<small class="muted">{{ lang.here }}</small>{% endif %}
           <small class="lang-sample" lang="{{ lang.code }}">{% for word in lang.samples %}«{{ word }}»{% if not loop.last %}, {% endif %}{% endfor %}</small>
         </label>

@@ -82,13 +82,6 @@
 .notify-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 13px; font-weight: 700; }
 .notify-step-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
-.notify-choice { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: 10px; }
-.notify-choice { cursor: pointer; color: var(--fg); font-size: 14px; }
-.notify-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-.notify-choice:not(:has(input:checked)):hover { border-color: var(--muted); background: var(--bg-hover); }
-.notify-choice input[type=radio] { margin: 0; accent-color: var(--primary); }
-.notify-choice-title { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 /* La aplicación propia elegida: su nombre y su identificador, cada uno con su etiqueta */
 .notify-app-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 2px 0 0; }
 .notify-app-facts > div { display: flex; gap: 6px; }

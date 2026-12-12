@@ -132,7 +132,7 @@ def token_create():
         flash(str(exc), "error")
     else:
         session["new_token"] = plain  # se muestra una sola vez
-        _audit("api_token_created", request.form.get("name", "").strip())
+        _audit("api_token_created", target=request.form.get("name", "").strip())
     return redirect(back)
 
 
@@ -179,7 +179,7 @@ def token_rotate(token_id: int):
         abort(404)
     session["new_token"] = plain  # se muestra una sola vez
     token = tokens.get(get_db(), _token_id)
-    _audit("api_token_rotated", token["name"])
+    _audit("api_token_rotated", target=token["name"])
     flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["name"]), "info")
     return redirect(section_url("tokens"))
 

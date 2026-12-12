@@ -12,7 +12,7 @@ import time
 from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import providers
-from ....core import accounts
+from ....core import accounts, periods
 from ....core.accounts import page as auth_page
 from ....core.accounts import signin_state
 from ....core.permissions import default_role
@@ -28,8 +28,8 @@ def context(cfg: dict, ctx: dict) -> dict:
     """Lo de la página que se suma al contexto de los métodos (``ctx``: el de auth_forms, con ``entra_items``: lo de
     la pestaña de cada Entra ID, también los días de su secreto)."""
     conn = get_db()
-    days = int(remembered("lperiod", "signin_period", tuple(str(p) for p in auth_page.PERIODS), str(auth_page.DAYS)))
-    data = auth_page.overview(conn, cfg, days)
+    # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
+    data = auth_page.overview(conn, cfg, remembered("lperiod", "signin_period", list(periods.PERIODS), periods.DEFAULT))
     factors = auth_page.two_step(conn, cfg)
     accounts = auth_page.accounts(conn)
     ways = auth_page.ways(cfg, data, accounts)
@@ -40,7 +40,7 @@ def context(cfg: dict, ctx: dict) -> dict:
             "signin_default_order": [r["key"] for g in auth_page.ways(_without_order(cfg), data, accounts)
                                      for r in g["rows"]],
             "signin_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entra_items") or {})),
-            "signin_periods": auth_page.PERIODS, "method_of": auth_page.method_of,
+            "period_labels": periods.LABELS, "method_of": auth_page.method_of,
             "failure_reason": auth_page.failure_reason, "default_role_key": default_role(cfg),
             "signin_testable": providers.testable(), "signin_group_roles": group_roles(cfg),
             "sso_testable": [m for m in providers.methods() if m.sso and not m.unavailable()],

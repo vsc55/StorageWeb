@@ -28,7 +28,11 @@
     if (dragging) return "arrastrando";
     if (document.querySelector("dialog[open]")) return "una ventana abierta";
     if (SW.pageDirty && SW.pageDirty()) return "subiendo o con cambios sin guardar";
-    if (main.querySelector("table.files tbody input[type=checkbox]:checked, tr.is-selected, input.bulk-check:checked")) return "elementos elegidos";
+    // Elegidos: lo marcado por la persona (distinto de como vino), no las casillas de un ajuste guardado que vienen
+    // marcadas del servidor (la tabla de ajustes de VS Code)
+    var picked = Array.prototype.some.call(main.querySelectorAll("table.files tbody input[type=checkbox]:checked, input.bulk-check:checked"),
+      function (box) { return box.checked !== box.defaultChecked; });
+    if (picked || main.querySelector("tr.is-selected")) return "elementos elegidos";
     if (main.querySelector("details.popover[open]")) return "un desplegable abierto";
     // Una lista que no enseña lo último (otra página, otro orden: data-live-hold, p. ej. el registro de la auditoría):
     // cambiarle las filas debajo movería lo que se está leyendo; mejor avisar, con su texto
@@ -125,9 +129,9 @@
       if (!why) { entry.result = "actualizada"; update(); return; }
       entry.result = "aviso";
       entry.busy = why;
-      showNotice();
+      showNotice(why);
     }
-    function showNotice() {
+    function showNotice(why) {
       if (notice) return;
       notice = document.createElement("div");
       notice.className = "live-notice";
@@ -140,6 +144,13 @@
       b.textContent = t("Update");
       b.addEventListener("click", update);
       notice.appendChild(b);
+      // En desarrollo (serve --dev: #sw-debug), por qué no se puso al día sola (texto del panel DEV, sin traducir)
+      if (why && document.getElementById("sw-debug")) {
+        var dev = document.createElement("small");
+        dev.className = "live-notice-why";
+        dev.textContent = "DEV · no se actualizó sola: " + why;
+        notice.appendChild(dev);
+      }
       var close = document.createElement("button");
       close.type = "button";
       close.className = "live-notice-close";

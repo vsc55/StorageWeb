@@ -100,12 +100,13 @@
         <label class="check"><input type="checkbox" name="inside" value="1" {% if query.inside %}checked{% endif %}><span class="check-text">{{ _("Look for the words inside the files too") }}</span></label>
         {% endif %}
         <fieldset class="finder-pop-field"><legend>{{ _("Results that meet") }}</legend>
-          <label class="radio"><input type="radio" name="match" value="all" {% if query.match != 'any' %}checked{% endif %}>{{ _("all the filters") }}</label>
-          <label class="radio"><input type="radio" name="match" value="any" {% if query.match == 'any' %}checked{% endif %}>{{ _("any filter") }}</label></fieldset>
-        <fieldset class="finder-pop-field"><legend>{{ _("Trash") }}</legend>
-          <label class="radio"><input type="radio" name="add_trash" value="si" {% if query.trash == 'with' %}checked{% endif %}>{{ _("Include what is in the trash") }}</label>
-          <label class="radio"><input type="radio" name="add_trash" value="no" {% if query.trash == 'without' %}checked{% endif %}>{{ _("Leave the trash out") }}</label>
-          <label class="radio"><input type="radio" name="add_trash" value="solo" {% if query.trash == 'only' %}checked{% endif %}>{{ _("Only the trash") }}</label></fieldset>
+          <span class="segmented is-radio is-fill" role="radiogroup" aria-label="{{ _('Results that meet') }}">
+            <label class="segment"><input type="radio" name="match" value="all" {% if query.match != 'any' %}checked{% endif %}>{{ _("all the filters") }}</label>
+            <label class="segment"><input type="radio" name="match" value="any" {% if query.match == 'any' %}checked{% endif %}>{{ _("any filter") }}</label></span></fieldset>
+        <fieldset class="finder-pop-field choices"><legend>{{ _("Trash") }}</legend>
+          <label class="choice"><input type="radio" name="add_trash" value="si" {% if query.trash == 'with' %}checked{% endif %}><span class="choice-text">{{ _("Include what is in the trash") }}</span></label>
+          <label class="choice"><input type="radio" name="add_trash" value="no" {% if query.trash == 'without' %}checked{% endif %}><span class="choice-text">{{ _("Leave the trash out") }}</span></label>
+          <label class="choice"><input type="radio" name="add_trash" value="solo" {% if query.trash == 'only' %}checked{% endif %}><span class="choice-text">{{ _("Only the trash") }}</span></label></fieldset>
         <div class="finder-pop-actions"><button class="btn btn-primary btn-small" type="submit">{{ _("Apply") }}</button></div>
       </form>
     </details>
@@ -127,7 +128,7 @@
     {% if query.inside %}<input type="hidden" name="inside" value="1">{% endif %}
     {% for t in query.terms if t.key == 'trash' %}<input type="hidden" name="add_trash" value="{{ t.raw.split(':', 1)[1] }}">{% endfor %}
     <div class="finder-adv-head"><b>{{ _("Find what meets") }}</b>
-      <span class="segmented finder-match" role="radiogroup" aria-label="{{ _('Results that meet') }}">
+      <span class="segmented is-radio finder-match" role="radiogroup" aria-label="{{ _('Results that meet') }}">
         <label class="segment"><input type="radio" name="match" value="all" {% if query.match != 'any' %}checked{% endif %}>{{ _("all") }}</label>
         <label class="segment"><input type="radio" name="match" value="any" {% if query.match == 'any' %}checked{% endif %}>{{ _("any") }}</label></span>
       <span class="muted small">{{ _("of these conditions") }}</span></div>

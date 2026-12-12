@@ -3,15 +3,11 @@
    unidad de red, código de dos pasos, contraseña de un enlace, formulario rechazado), con una marca roja donde se
    bloqueó una dirección; con qué nombres se intentó entrar (y si la cuenta existe), las cuentas que el servidor frena
    ahora, las direcciones con más fallos y de dónde vienen. core/ipban/page.activity y el limitador de intentos (memoria) #}
+{% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column %}
 {% set b = blocking %}
 <div id="blk-now" class="stack">
-  <div class="blk-now-head">
-    <span class="muted small">{{ _("Period") }}</span>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in blk_labels.periods.items() %}<a class="segment{% if b.period == key %} active{% endif %}" href="{{ url_for('settings.section', name='security', period=key) }}" data-soft-parts="#blk-now"{% if b.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
-    </span>
-  </div>
+  {{ period_head('security', 'period', blk_labels.periods, b.period, '#blk-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Blocked now"), b.bans, href="#ip-rules", state='warn' if b.pending else None, icon='ban') -%}
       {{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}

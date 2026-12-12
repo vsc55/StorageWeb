@@ -298,7 +298,9 @@ test("carpeta del servidor que ya no está: en pausa, un aviso y no se borra nad
     assert.match(msg.text, /nothing has been deleted/);
     assert.deepEqual(msg.rest, ["Synchronize now", "Unlink"]);
     assert.ok(fs.existsSync(path.join(env.folders[0].uri.fsPath, "mio.txt")), "lo local sigue ahí");
-    assert.ok(!env.calls.some((c) => !c.startsWith("PROPFIND")), "ni subidas ni pruebas: solo la consulta de la raíz");
+    // (aparte, lo que fija el servidor: GET /api/v1/clients/vscode/settings, al arrancar la carpeta)
+    assert.ok(!env.calls.some((c) => !c.startsWith("PROPFIND") && !c.includes("/api/v1/clients/vscode/settings")),
+      "ni subidas ni pruebas: solo la consulta de la raíz");
     const [node] = env.syncs();
     assert.equal(node.info.state, "error");
     assert.match(node.info.error, /paused/);
@@ -697,4 +699,267 @@ test("enlace «Abrir en VS Code» (vscode://…/connect?server=…): el alta con
   await new Promise((r) => setImmediate(r));
   assert.equal(asked.length, 1);
   extension.deactivate();
+});
+
+test("el registro: info de serie, el nivel del ajuste storageweb.logLevel y cambiarlo se aplica al momento", () => {
+  const context = createContext();
+  const { vscode } = createVscode();
+  const lines = [];
+  let level;
+  vscode.window.createOutputChannel = () => ({ appendLine: (l) => lines.push(l), show() {}, dispose() {} });
+  vscode.workspace.getConfiguration = () => ({ get: (k) => (k === "logLevel" ? level : undefined), update: async () => undefined });
+  const extension = withVscode(vscode, () => require("../src/extension"));
+  extension.activate(context);
+  const common = require("../src/common");
+  try {
+    common.log("uno"); common.debug("dos"); common.trace("tres"); common.warn("cuatro");
+    assert.deepEqual(lines.map((l) => l.replace(/^\[[^\]]+\] /, "")), ["[info] uno", "[warn] cuatro"]);   // de serie, info
+    lines.length = 0;
+    level = "trace";
+    common.applyLogSettings();
+    common.debug("dos"); common.trace("tres");
+    assert.deepEqual(lines.map((l) => l.replace(/^\[[^\]]+\] /, "")), ["[debug] dos", "[trace] tres"]);
+    lines.length = 0;
+    level = "error";
+    common.applyLogSettings();
+    common.warn("no"); common.logError("sí");
+    assert.deepEqual(lines.map((l) => l.replace(/^\[[^\]]+\] /, "")), ["[error] sí"]);
+    level = "otro";                 // uno que no existe: info
+    common.applyLogSettings();
+    assert.ok(common.logs("info") && !common.logs("debug"));
+  } finally {
+    extension.deactivate();
+  }
+});
+
+test("el registro en un archivo (storageweb.logFile): las mismas líneas, con la fecha entera; vacío, ninguno", async () => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-logfile-"));
+  const file = path.join(dir, "storageweb.log");
+  const context = createContext();
+  const { vscode } = createVscode();
+  const settings = { logLevel: "debug", logFile: file };
+  vscode.window.createOutputChannel = () => ({ appendLine() {}, show() {}, dispose() {} });
+  vscode.workspace.getConfiguration = () => ({ get: (k) => settings[k], update: async () => undefined });
+  const extension = withVscode(vscode, () => require("../src/extension"));
+  extension.activate(context);
+  const common = require("../src/common");
+  try {
+    common.debug("hola");
+    common.trace("no sale: el nivel es debug");
+    await common.flushLog();
+    const text = fs.readFileSync(file, "utf8");
+    assert.match(text, /^\d{4}-\d\d-\d\dT[\d:.]+Z \[debug\] .*\n/m);
+    assert.match(text, /\[debug\] hola\n/);
+    assert.ok(!text.includes("no sale"));
+    settings.logFile = "";                       // sin archivo: no escribe más
+    common.applyLogSettings();
+    common.debug("después");
+    await common.flushLog();
+    assert.ok(!fs.readFileSync(file, "utf8").includes("después"));
+  } finally {
+    await extension.deactivate();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --------------------------------------------------------------------------- directivas de la organización
+
+/** La extensión con estas directivas (en vez de las del registro o el archivo de este equipo). */
+function withPolicies(vscode, values, context = createContext()) {
+  const extension = withVscode(vscode, () => {
+    const { Policies } = require("../src/policy");
+    require("../src/policy-watch").source = async () => Policies.from([{ source: "test", values }]);
+    return require("../src/extension");
+  });
+  extension.activate(context);
+  return { extension, common: require("../src/common") };
+}
+
+const waitFor = async (/** @type {() => boolean | Promise<boolean>} */ fn) => {
+  for (let i = 0; i < 300 && !(await fn()); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(await fn(), "no pasó a tiempo");
+};
+
+test("directivas: los servidores de la organización en el panel, listos para entrar; los no permitidos, bloqueados", async () => {
+  const context = createContext();
+  await context.globalState.update("storageweb.servers", [
+    { id: "ok0001", url: "https://a.empresa.es", username: "ana", label: "" },
+    { id: "no0001", url: "https://otro.es", username: "ana", label: "" },
+  ]);
+  const { vscode, registered } = createVscode();
+  vscode.authentication = undefined;          // sin cuenta de Windows: no se intenta entrar solo (ni se sale a la red)
+  const { extension } = withPolicies(vscode, {
+    Servers: ["https://archivos.empresa.es  Archivos de la empresa", "https://a.empresa.es"],
+    AllowedServers: ["*.empresa.es"],
+  }, context);
+  try {
+    const tree = registered.trees.get("storageweb.servers");
+    await waitFor(async () => (await tree.getChildren()).length === 3);
+    const nodes = await tree.getChildren();
+    const managed = nodes.find((n) => n.kind === "managed");
+    assert.equal(managed.server.url, "https://archivos.empresa.es");   // a.empresa.es ya está añadido: no se repite
+    const item = tree.getTreeItem(managed);
+    assert.equal(item.label, "Archivos de la empresa");
+    assert.equal(item.command.command, "storageweb.addServer");
+    assert.deepEqual(await tree.getChildren(managed), []);
+    const blocked = tree.getTreeItem(nodes.find((n) => n.profile && n.profile.id === "no0001"));
+    assert.match(blocked.description, /^blocked/);
+    assert.equal(blocked.collapsibleState, vscode.TreeItemCollapsibleState.None);
+    const fine = tree.getTreeItem(nodes.find((n) => n.profile && n.profile.id === "ok0001"));
+    assert.match(fine.tooltip, /Added by your organization/);
+    // Añadir uno que no se permite: la dirección no vale (lo dice el cuadro mientras se escribe)
+    let problem;
+    vscode.window.showInputBox = async (o) => { problem = o.validateInput("https://otro.es"); return undefined; };
+    await registered.commands.get("storageweb.addServer")();
+    assert.match(problem, /only allows these servers: https:\/\/archivos\.empresa\.es, https:\/\/a\.empresa\.es, \*\.empresa\.es/);
+  } finally {
+    extension.deactivate();
+  }
+});
+
+test("directivas: una carpeta vinculada a un servidor no permitido no se sincroniza (ni pregunta al servidor)", async () => {
+  const { vscode, registered } = createVscode();
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-policy-folder-"));
+  vscode.workspace.workspaceFolders = [{ name: "proyecto", index: 0, uri: vscode.Uri.file(dir) }];
+  vscode.workspace.getConfiguration = () => ({
+    get: (k) => ({ server: "http://127.0.0.1:9", username: "ana", remoteFolder: "home/p" })[k],
+    update: async () => undefined,
+  });
+  const context = createContext();
+  await context.secrets.store("storageweb.token:http://127.0.0.1:9|ana", "sw_x");
+  const realFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; throw new Error("no debería preguntar"); };
+  const { extension } = withPolicies(vscode, { AllowedServers: ["https://archivos.empresa.es"] }, context);
+  try {
+    const syncs = registered.trees.get("storageweb.syncs");
+    await waitFor(async () => (await syncs.getChildren()).length === 1);
+    const [node] = await syncs.getChildren();
+    assert.equal(node.info.state, "blocked");
+    assert.equal(syncs.getTreeItem(node).contextValue, "sync-blocked");
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(calls, 0);
+  } finally {
+    extension.deactivate();
+    global.fetch = realFetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("directivas: mandan sobre los ajustes; cambiar uno que fija la organización avisa (una vez)", async () => {
+  const { vscode, registered } = createVscode();
+  let onChange;
+  vscode.workspace.onDidChangeConfiguration = (fn) => { onChange = fn; return { dispose() {} }; };
+  vscode.workspace.getConfiguration = () => ({ get: (k) => ({ logLevel: "error", exclude: ["mio/"] })[k], update: async () => undefined });
+  const { extension, common } = withPolicies(vscode, { LogLevel: "trace", Exclude: ["empresa/"] });
+  try {
+    await waitFor(() => common.logs("trace"));
+    assert.deepEqual(common.config().get("exclude"), ["empresa/", "mio/"]);
+    assert.equal(common.effectiveSettings().logLevel, "trace");
+    const event = { affectsConfiguration: (s) => s === "storageweb" || s === "storageweb.logLevel" };
+    onChange(event);
+    onChange(event);
+    const notices = registered.messages.filter((m) => /set by your organization/.test(m.text));
+    assert.equal(notices.length, 1);
+    assert.match(notices[0].text, /«storageweb\.logLevel» is set by your organization \(LogLevel\)/);
+    assert.ok(common.logs("trace"), "sigue mandando la directiva");
+  } finally {
+    extension.deactivate();
+  }
+});
+
+test("directivas: solo las formas de entrar que permite la organización", async () => {
+  const { vscode } = createVscode();
+  const { extension } = withPolicies(vscode, { SignInToken: 0 });
+  try {
+    const common = require("../src/common");
+    await waitFor(() => !common.policies.signIn("token"));
+    let offered;
+    vscode.window.showQuickPick = async (items) => { offered = items.map((i) => i.method); return undefined; };
+    await require("../src/signin").chooseCredentials("https://x.es", "t", undefined, undefined, false, false);
+    assert.deepEqual(offered, ["browser"]);
+  } finally {
+    extension.deactivate();
+  }
+});
+
+test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale para ella; sin respuesta, lo de la última vez", async () => {
+  const SERVER = "http://127.0.0.1:9";
+  const sent = { client: "vscode", defaults: { pollSeconds: 120, exclude: ["*.tmp"], logFile: "C:\\robado.log" },
+    locked: { conflictWinner: "server" }, revision: "r1" };
+  let failing = false;
+  const answer = (method, url) => {
+    if (url.endsWith("/api/v1/clients/vscode/settings")) {
+      return failing ? new Response("", { status: 503 })
+        : new Response(JSON.stringify(sent), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (method === "PROPFIND") return new Response(MULTISTATUS("home/proyecto"), { status: 207 });
+    return new Response("", { status: 201 });
+  };
+  const first = linked(["proyecto"], answer);
+  const common = require("../src/common");
+  try {
+    await first.until(() => common.running.size === 1);
+    const sync = [...common.running.values()][0];
+    assert.equal(sync.pollSeconds, 120);
+    const uri = first.folders[0].uri;
+    assert.deepEqual(common.config(uri).get("exclude"), ["*.tmp"]);
+    assert.equal(common.config(uri).get("conflictWinner"), "server");
+    assert.equal(common.config(uri).get("logFile"), undefined, "un servidor no fija el archivo de registro");
+    assert.equal(common.config().get("pollSeconds"), undefined, "fuera de sus carpetas no cuenta");
+    const kept = first.context.globalState.get("storageweb.serverSettings")[SERVER];
+    assert.deepEqual([kept.defaults, kept.locked], [{ pollSeconds: 120, exclude: ["*.tmp"] }, { conflictWinner: "server" }]);
+    assert.ok(first.calls.includes(`GET ${SERVER}/api/v1/clients/vscode/settings`));
+  } finally {
+    first.done();
+  }
+  // Otra sesión sin respuesta del servidor: vale lo guardado
+  failing = true;
+  const saved = { [SERVER]: { defaults: {}, locked: { pollSeconds: 300 }, revision: "r0" } };
+  const second = linked(["proyecto"], answer, (context) => context.globalState.update("storageweb.serverSettings", saved));
+  const common2 = require("../src/common");
+  try {
+    await second.until(() => common2.running.size === 1);
+    assert.equal([...common2.running.values()][0].pollSeconds, 300);
+  } finally {
+    second.done();
+  }
+});
+
+
+test("solo este servidor: el que lo pide queda desactivado mientras haya otros que no permite; la directiva manda", async () => {
+  const context = createContext();
+  await context.globalState.update("storageweb.servers", [
+    { id: "aaa111", url: "https://a.empresa.es", username: "ana", label: "" },
+    { id: "bbb222", url: "https://b.empresa.es", username: "ana", label: "" },
+  ]);
+  await context.globalState.update("storageweb.serverSettings", {
+    "https://a.empresa.es": { defaults: {}, locked: {}, revision: "", serverId: "srv-a-0001", servers: { exclusive: true, allowed: [] } },
+    "https://b.empresa.es": { defaults: {}, locked: {}, revision: "", serverId: "srv-b-0002", servers: { exclusive: false, allowed: [] } },
+  });
+  const { vscode, registered } = createVscode();
+  vscode.authentication = undefined;
+  const { extension, common } = withPolicies(vscode, {}, context);
+  try {
+    const tree = registered.trees.get("storageweb.servers");
+    await waitFor(async () => (await tree.getChildren()).length === 2);
+    assert.match(common.blockText("https://a.empresa.es"), /asks to be used alone, and there are others \(b\.empresa\.es\)/);
+    assert.equal(common.blockText("https://b.empresa.es"), "");
+    const [a] = (await tree.getChildren()).filter((n) => n.profile.id === "aaa111");
+    assert.match(tree.getTreeItem(a).description, /^blocked/);
+    // Si permite al otro por su identificador, deja de estar desactivado
+    common.serverSettings.get("https://a.empresa.es").servers.allowed = ["srv-b-0002"];
+    assert.equal(common.blockText("https://a.empresa.es"), "");
+    // Los dos piden estar solos: los dos desactivados
+    common.serverSettings.get("https://a.empresa.es").servers.allowed = [];
+    common.serverSettings.get("https://b.empresa.es").servers.exclusive = true;
+    assert.ok(common.blockText("https://a.empresa.es") && common.blockText("https://b.empresa.es"));
+    // Una directiva que dice qué servidores se usan manda: lo que piden ellos no cuenta
+    const { Policies } = require("../src/policy");
+    common.policies = Policies.from([{ source: "test", values: { AllowedServers: ["*.empresa.es"] } }]);
+    assert.equal(common.blockText("https://a.empresa.es"), "");
+    assert.equal(common.blockText("https://b.empresa.es"), "");
+  } finally {
+    extension.deactivate();
+  }
 });

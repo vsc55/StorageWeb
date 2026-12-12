@@ -2,11 +2,11 @@
 """
 from __future__ import annotations
 
-import re
 
 from ...i18n import _
 from ..defaults import DEFAULTS
 from ..errors import ConfigError
+from .. import checks
 from .secret_keys import _check_secret_key
 from .values import _int_range, _positive_int, _resolve
 
@@ -16,7 +16,7 @@ def _startup(cfg, base_dir) -> None:
     config.json)."""
     cfg["server"]["max_upload_mb"] = _positive_int(cfg["server"]["max_upload_mb"], "server.max_upload_mb")
     instance = str(cfg["server"].get("instance_id") or "").strip()
-    if instance and not re.fullmatch(r"[A-Za-z0-9._-]{8,64}", instance):
+    if instance and not checks.SERVER_ID_RE.fullmatch(instance):
         raise ConfigError(_("server.instance_id must have between 8 and 64 letters, digits, «.», «_» or «-»"),
                           "server.instance_id")
     cfg["server"]["instance_id"] = instance

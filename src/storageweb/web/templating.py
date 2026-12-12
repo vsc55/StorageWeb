@@ -163,6 +163,8 @@ def init_templating(app: Flask) -> None:
                 "current_locale": i18n.get_locale(),
                 "available_locales": [(code, i18n.locale_display_name(code)) for code in i18n.LOCALES],
                 "current_theme": current_theme(),
+                # Cómo marcan los formularios un campo cambiado sin guardar (css/admin/04-formularios.css, admin/forms.js)
+                "unsaved_mark": settings()["branding"].get("unsaved_mark") or "label",
                 "available_themes": [(code, THEME_LABELS[code], THEME_ICONS[code]) for code in THEMES],
                 "js_messages": js_messages.catalog,
                 "brand": _brand(), **_admin_nav(user)}

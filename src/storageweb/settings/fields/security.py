@@ -8,6 +8,48 @@ from .model import Field
 
 
 FIELDS: dict[str, Field] = {
+    "vscode.defaults": Field(
+        doc=("Lo que el servidor **propone** a la extensión de Visual Studio Code de quien sincroniza con él, para esas "
+             "carpetas: un objeto *ajuste → valor* (`pollSeconds`, `exclude`, `conflictWinner`…, los de cada carpeta de "
+             "la extensión; la lista, con su forma, en la página). Es su valor de serie: quien lo cambie en su VS Code "
+             "usa el suyo. Vacío: el de serie de la extensión."),
+        label=_l("Proposed to the VS Code extension"),
+        page="vscode",
+        words="vscode visual studio code extensión proponer valores de serie sincronizar ajustes"),
+    "vscode.locked": Field(
+        doc=("Lo que el servidor **obliga** a la extensión de Visual Studio Code de quien sincroniza con él, para esas "
+             "carpetas: un objeto *ajuste → valor*, como `vscode.defaults`, pero el de cada persona no se usa (una "
+             "directiva de su organización manda sobre él; las listas, como `exclude`, se suman). Un ajuste no puede "
+             "estar en los dos."),
+        label=_l("Required in the VS Code extension"),
+        page="vscode",
+        words="vscode visual studio code extensión obligar bloquear fijar sincronizar ajustes"),
+    "vscode.exclusive": Field(
+        doc=("**Solo este servidor**: la extensión de VS Code no deja usarlo junto a otros servidores, salvo los de "
+             "`vscode.allowed_servers`. No deja añadirlo si ya hay otros, ni añadir otros después; si llegan de otra forma "
+             "(los ajustes de un proyecto), este servidor queda desactivado en esa extensión hasta que se quede solo o "
+             "solo con los permitidos. Si dos lo piden, los dos quedan desactivados hasta que quede uno. Una directiva "
+             "de la organización que diga qué servidores se usan (`Servers`, `AllowedServers`) manda sobre esto."),
+        label=_l("Only this server in VS Code"),
+        page="vscode",
+        words="vscode exclusivo solo este servidor otros servidores bloquear"),
+    "vscode.allowed_servers": Field(
+        doc=("Con `vscode.exclusive`, los servidores que sí se pueden usar junto a este, por su **identificador** "
+             "(`X-StorageWeb-Server`, el `server.instance_id` de cada uno: el de este sale en la página), nunca por su "
+             "dirección o su IP."),
+        label=_l("Servers allowed together with this one"),
+        page="vscode",
+        words="vscode servidores permitidos identificador id instancia"),
+    "vscode.groups": Field(
+        doc=("Lo que se propone u obliga a **algunos grupos**, por encima de lo de todo el mundo: una lista por "
+             "prioridad (si alguien está en varios, manda el de más arriba que diga algo de ese ajuste), cada uno "
+             "`{\"group\": \"<uid del grupo>\", \"defaults\": {…}, \"locked\": {…}, \"free\": [\"<ajuste>\"…]}` "
+             "(`free`: lo deja a cada persona aunque a todo el mundo se le proponga u obligue). Lo que un grupo no "
+             "dice, como para todo el mundo; con `\"inherit\": false`, lo decide cada persona (y, por prioridad, ese "
+             "grupo gana en todo a los de debajo)."),
+        label=_l("VS Code extension by group"),
+        page="vscode",
+        words="vscode visual studio code extensión grupos perfiles prioridad"),
     "trash.replaced_folders": Field(
         doc=("Una **carpeta sustituida** al mover o copiar encima de ella por la unidad de red o VS Code (*Reemplazar*, "
              "`Overwrite: T`) va a la papelera, con todo lo que tenía dentro. Apagado, se elimina para siempre. Los "
@@ -259,7 +301,7 @@ FIELDS: dict[str, Field] = {
              "404 y la aplicación se conecta con un token hecho a mano. Entrar con la cuenta de Windows es aparte "
              "(`desktop_sign_in` de un Entra ID en `auth.oidc.providers`)."),
         label=_l("Connect from the browser"),
-        page="clients",
+        page="vscode",
         words="conectar aplicación navegador vscode visual studio code connect"),
     "security.webdav_read_only": Field(
         doc=("La unidad de red **solo para ver y descargar**: subir, crear carpetas, renombrar, mover, copiar y borrar "

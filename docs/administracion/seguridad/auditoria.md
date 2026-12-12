@@ -56,7 +56,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
 
 ![Seguridad → Auditoría, pestaña Resumen: por niveles en el tiempo, lo importante y lo más frecuente](../../img/admin/auditoria-resumen.webp)
 
-Solo datos, del periodo elegido: **24 horas** (por horas), **7 días** o **30 días** (por días), **6 meses** (por
+Solo datos, del periodo elegido (a su izquierda, **Actualizar** vuelve a pedir los datos sin recargar): **24 horas** (por horas), **7 días** o **30 días** (por días), **6 meses** (por
 semanas), **1 año** o **todo** (por meses). Cuántas entradas, avisos o más, personas y direcciones; un gráfico de
 columnas por nivel (información, aviso, error o más); **lo importante** (los últimos avisos y errores, cada uno en una
 frase); y las acciones **más frecuentes**, **quién hace más** (con su nombre) y **desde dónde** (las direcciones, con las

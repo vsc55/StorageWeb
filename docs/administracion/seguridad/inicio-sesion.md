@@ -13,14 +13,16 @@ naranja si tiene algo que mirar), incluidas las que llegarán, atenuadas; al fin
 
 ![Seguridad → Inicio de sesión, pestaña Ahora: cifras, entradas por día y forma de entrar y las últimas entradas](../../img/admin/inicio-sesion.webp)
 
-Solo datos, de la [auditoría](auditoria.md):
+Solo datos, de la [auditoría](auditoria.md), del **periodo** elegido arriba (24 horas, 7 días, 30 días o todo, como en
+*Bloqueos*; se recuerda y cambiarlo renueva solo esta pestaña; a su izquierda, **Actualizar** vuelve a pedir los datos):
 
-- **Cuatro cifras:** entradas (24 horas y 14 días), fallidas, cuántas cuentas con contraseña tienen la verificación en
-  dos pasos y cuántas llaves de acceso hay.
-- **Entradas por día** de los últimos 7, 14 o 30 días, en columnas apiladas por forma de entrar, y las fallidas.
-- **Cómo entra la gente:** cuántas personas entraron por cada forma en los últimos 30 días (y cuántas solo con una llave
-  de acceso, sin contraseña).
-- **Últimas entradas**, una línea de tiempo por día (*Hoy*, *Ayer*, la fecha): quién, cuándo, por dónde y desde qué
+- **Cuatro cifras:** entradas y fallidas en el periodo, cuántas cuentas con contraseña tienen la verificación en dos
+  pasos y cuántas llaves de acceso hay.
+- **Entradas**, en columnas apiladas por forma de entrar, y las fallidas: por horas en 24 horas, por días en 7 y 30
+  días y, con todo, por días o, si hay mucho, por semanas.
+- **Cómo entra la gente:** cuántas personas entraron por cada forma en el periodo (y cuántas solo con una llave de
+  acceso, sin contraseña).
+- **Últimas entradas**, a la derecha del gráfico y de *Cómo entra la gente*: una línea de tiempo por día (*Hoy*, *Ayer*, la fecha): quién, cuándo, por dónde y desde qué
   dirección, con un icono por tipo (entrar, con una llave de acceso, un fallo, una dirección bloqueada). Las entradas
   por un método de contraseña (local, PAM) dicen si pasaron la verificación en dos pasos o no; las de Entra ID
   también, por lo que dice Microsoft al entrar (su claim `amr`, que incluye desde junio de 2026), y si no lo dice, que

@@ -22,6 +22,7 @@
         "  .untranslated()  los textos sin traducir · .a11y() lo básico de accesibilidad\n" +
         "  .pick()          elegir un elemento: de qué plantilla sale y de dónde su estilo\n" +
         "  .css()           recargar el CSS sin recargar la página (Ctrl+Mayús+S)\n" +
+        "  .statics()       ¿tiene la página los .js y .css de ahora? (antiguos primero)\n" +
         "  .tab('sql')      abrir una herramienta del panel (.tabs(): todas); Ctrl+Mayús+F, el buscador\n" +
         "  .as('role:user') ver como un rol (o 'user:<uid>'); .as('off') para volver\n" +
         "  .clock(7)        adelantar el reloj 7 días (0: la hora real) · .simulate({delay_ms, status, times})\n" +
@@ -33,6 +34,9 @@
     requests: function () { console.table(D.requests); return D.requests; },
     errors: function () { console.table(D.errors); return D.errors; },
     navigations: function () { console.table(D.navigations); return D.navigations; },
+    statics: function () {
+      return D.checkStatics(true).then(function (s) { console.table(s.rows); return s; });
+    },
     data: function () { var d = D.pageData(); console.log(d); return d; },
     store: function () { var s = D.storeKeys(); console.table(s); return s; },
     sql: function () { var q = D.server().sql || []; console.table(q); return q; },
@@ -66,11 +70,13 @@
     var fresh = document.getElementById("sw-debug");
     try { if (fresh) { D.info = JSON.parse(fresh.textContent); SW.debug.info = D.info; } } catch (e) { /* el de antes */ }
     D.pill();
+    D.checkStatics();        // solo si cambió lo cargado (otros scripts de la página)
   });
 
   function start() {
     D.report();
     D.pill();
+    D.checkStatics(true);    // ¿tiene la página los estáticos de ahora? (pestaña Estáticos)
   }
   if (document.readyState === "complete") setTimeout(start, 0);
   else window.addEventListener("load", function () { setTimeout(start, 0); });

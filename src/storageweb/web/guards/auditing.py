@@ -6,18 +6,23 @@ from __future__ import annotations
 from flask import g, request
 
 from ... import changes
-from ...core import audit, recent, storage
+from ...core import apps, audit, recent, storage
 from ..context import get_db
-from .common import client_ip
+from .common import client_agent, client_ip
 
 
 def with_token(detail: str | None) -> str | None:
     """El detalle de la auditoría con el token de la petición al final (``… token=<nombre>``), si se hizo con
-    uno: distingue VS Code («Visual Studio Code (equipo)»), un script o la unidad de red de cada equipo."""
+    uno: distingue VS Code («Visual Studio Code (equipo)»), un script o la unidad de red de cada equipo. Si lo hizo la
+    extensión de VS Code, antes su marca (``app=vscode``, :data:`apps.EXTENSION_MARK`): sigue siendo suya aunque el
+    token deje de existir o sea uno hecho a mano."""
     token = g.get("api_token")
     if token is None:
         return detail
-    return f"{detail} token={token['name']}" if detail else f"token={token['name']}"
+    tail = f"token={token['name']}"
+    if apps.is_extension_agent(client_agent()):
+        tail = f"{apps.EXTENSION_MARK} {tail}"
+    return f"{detail} {tail}" if detail else tail
 
 
 def audit_event(action: str, target: str | None = None, detail: str | None = None, *, username: str | None = None,

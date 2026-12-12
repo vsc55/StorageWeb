@@ -1,6 +1,6 @@
 // Sistema → Apariencia → Explorador (web/views/settings/browse.py), maestro y detalle. Cada tabla de columnas (la de
-// lo de serie y la de una persona) es la forma de editarlas: cada columna con su casilla (se ve o no), su ancho y ↑ ↓
-// para su orden; lo que se guarda son dos campos ocultos («type, size, mtime» y «name:420, mtime:170»,
+// lo de serie y la de una persona) es la forma de editarlas: cada columna con su casilla (se ve o no), su ancho y su
+// sitio (se arrastra por su asa, SW.reorder); lo que se guarda son dos campos ocultos («type, size, mtime» y «name:420, mtime:170»,
 // data-browse-columns/-widths), así que en lo de serie Restablecer (↺), Descartar y los borradores de admin/forms.js
 // van como en cualquier ajuste: cuando cambian por debajo, la tabla se repinta. Elegir en la lista de la izquierda
 // cambia lo de la derecha sin recargar (?person=<uid>: la lista y la persona se piden de nuevo; lo de serie, que son
@@ -123,68 +123,28 @@
         return;
       }
     });
-    // Con el teclado, el asa: Alt+↑ / Alt+↓ mueve la fila entre las que se ven
-    scope.on(table, "keydown", function (e) {
-      var grip = e.target.closest && e.target.closest("[data-grip]");
-      if (!grip || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-      var row = grip.closest("tr");
-      var list = shownRows(), at = list.indexOf(row), to = at + (e.key === "ArrowUp" ? -1 : 1);
-      if (at < 0 || to < 0 || to >= list.length) return;
-      e.preventDefault();
-      shownZone.insertBefore(row, to > at ? list[to].nextSibling : list[to]);
-      changed();
-      grip.focus();
-    });
-
-    // Arrastrar: dentro de las que se ven, delante o detrás de la fila sobre la que se suelta; a la otra zona, a su
-    // sitio de serie. La raya de dónde caerá, con .is-drop-before / .is-drop-after (o la zona vacía, .is-drop)
-    var dragging = null;
-    function clearMarks() {
-      table.querySelectorAll(".is-drop-before, .is-drop-after, .is-drop").forEach(function (el) {
-        el.classList.remove("is-drop-before", "is-drop-after", "is-drop");
-      });
-    }
-    function target(e) {
-      var zone = e.target.closest && e.target.closest("tbody[data-zone]");
-      if (!zone || !table.contains(zone)) return null;
-      var over = e.target.closest("tr[data-col]");
-      if (zone === hiddenZone && dragging && dragging.hasAttribute("data-keep")) return null;     // Nombre siempre se ve
-      if (over && (over === dragging || over.parentNode !== zone)) over = null;
-      var after = over ? e.clientY > over.getBoundingClientRect().top + over.getBoundingClientRect().height / 2 : false;
-      return { zone: zone, over: over, after: after };
-    }
-    scope.on(table, "dragstart", function (e) {
-      var row = e.target.closest && e.target.closest("tr[draggable=true]");
-      if (!row || e.target.closest("input, button:not([data-grip])")) { if (row) e.preventDefault(); return; }
-      dragging = row;
-      row.classList.add("is-dragging");
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", row.dataset.col);
-    });
-    scope.on(table, "dragover", function (e) {
-      if (!dragging) return;
-      var at = target(e);
-      clearMarks();
-      if (!at) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      if (at.zone === shownZone && at.over) at.over.classList.add(at.after ? "is-drop-after" : "is-drop-before");
-      else at.zone.classList.add("is-drop");
-    });
-    scope.on(table, "drop", function (e) {
-      if (!dragging) return;
-      var at = target(e);
-      clearMarks();
-      if (!at) return;
-      e.preventDefault();
-      if (at.zone === shownZone) put(dragging, shownZone, at.over ? (at.after ? at.over.nextSibling : at.over) : null);
-      else put(dragging, hiddenZone);
-      changed();
-    });
-    scope.on(table, "dragend", function () {
-      if (dragging) dragging.classList.remove("is-dragging");
-      dragging = null;
-      clearMarks();
+    // Arrastrar (la pieza común, common.js): dentro de las que se ven, delante o detrás de la fila sobre la que se
+    // suelta; a la otra zona, a su sitio de serie (la zona vacía se marca con .is-drop). Con el teclado, el asa: ↑ ↓
+    // la mueve entre las que se ven
+    SW.reorder(table, {
+      on: scope.on, items: "tr[data-col]", handle: "[data-grip]", anywhere: true,
+      key: function (row) { return row.dataset.col; },
+      spot: function (e, dragging) {
+        var zone = e.target.closest && e.target.closest("tbody[data-zone]");
+        if (!zone || !table.contains(zone)) return null;
+        if (zone === hiddenZone && dragging.hasAttribute("data-keep")) return null;     // Nombre siempre se ve
+        var over = e.target.closest("tr[data-col]");
+        if (over && (over === dragging || over.parentNode !== zone)) over = null;
+        if (zone !== shownZone || !over) return { zone: zone };
+        var box = over.getBoundingClientRect();
+        return { zone: zone, over: over, after: e.clientY > box.top + box.height / 2 };
+      },
+      place: function (row, at) {
+        if (at.zone === hiddenZone) put(row, hiddenZone);
+        else put(row, shownZone, at.over ? (at.after ? at.over.nextSibling : at.over) : null);
+      },
+      siblings: function (row) { return isShown(row) ? shownRows() : []; },
+      moved: changed,
     });
     scope.later(function () { delete columns.swRenderTags; delete widths.swRenderTags; });
     render();

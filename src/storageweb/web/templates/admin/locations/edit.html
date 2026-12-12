@@ -72,7 +72,7 @@
                                             ('names', _("Names only"), 'file', _("Name, size and date: it only lists folders.")),
                                             ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost).")),
                                             ('hash', _("Inside and fingerprint"), 'fingerprint', _("Also the fingerprint of those that share their size with another: finds duplicates."))] %}
-        <label class="theme-card mode-card search-engine-card">
+        <label class="choice-card theme-card mode-card search-engine-card">
           <input type="radio" name="search" value="{{ value }}" data-field="storage.locations[].search" {% if (loc.search or 'names') == value %}checked{% endif %}>
           <span class="mode-card-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg> {{ label }}</b><small class="muted">{{ note }}</small></span>
         </label>

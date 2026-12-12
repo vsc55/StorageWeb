@@ -3,6 +3,7 @@ cada uno con la lista de sus rutas:
 
     common.py     el blueprint ``api_v1``, quién entra y lo común (sin rutas)
     roots.py      /roots          mis carpetas de StorageWeb
+    clients.py    /clients…       lo que el servidor fija a las aplicaciones (la extensión de VS Code)
     files.py      /files…         archivos y carpetas: ver, crear, subir, renombrar, mover, eliminar
     content.py    /content…       el contenido de un archivo: descargar y escribir
     transfers.py  /transfers      mover o copiar varios
@@ -21,6 +22,6 @@ conocidos). Las rutas de la web (``/f/…``, ``/download/…``) siguen siendo de
 Ver web/api/openapi.yaml (un test exige que describa exactamente estas rutas), docs/uso/api.md y la ADR 0020.
 """
 from .common import bp
-from . import (content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401,E402
+from . import (clients, content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401,E402
                zip)  # (registran sus rutas en bp)
 from .admin import admin_bp  # noqa: E402

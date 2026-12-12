@@ -1,0 +1,17 @@
+{# Seguridad → VS Code: la banda de arriba (views/settings/vscode.band). Naranja si la extensión no
+   puede sincronizar o no viene con esta instalación; verde si el servidor dice algo; gris si lo deja todo a cada
+   persona. Y lo de ahora en una línea. La renuevan las acciones de Grupos (data-quiet-swap) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set b = vscode_band %}
+{% call status_band('vsc-band', b.tone) %}
+    <strong>{% if not b.webdav %}{{ _("Network drive off: the extension cannot synchronize") }}
+      {%- elif b.says %}{{ _("This server manages the extension") }}
+      {%- else %}{{ _("Each person decides in their VS Code") }}{% endif %}</strong>
+    <span class="muted"> · {{ ngettext("%(num)s setting proposed", "%(num)s settings proposed", b.proposed) }}
+      · {{ ngettext("%(num)s setting required", "%(num)s settings required", b.required) }}
+      {%- if b.groups %} · {{ ngettext("%(num)s group with its own settings", "%(num)s groups with their own settings", b.groups) }}{% endif %}
+      · {% if b.exclusive == 'only' %}{{ _("only with this server") }}{% elif b.exclusive == 'list' %}{{ ngettext("this server and %(num)s listed one", "this server and %(num)s listed ones", b.allowed) }}{% else %}{{ _("together with any other server") }}{% endif %}
+      · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", b.devices) }}
+      {%- if not b.webdav %} · <a href="{{ url_for('settings.section', name='clients') }}">{{ _("Turn it on in Applications and API") }} →</a>{% endif %}
+      {%- if not b.known %} · {{ _("this installation does not include the extension: its settings cannot be listed") }}{% endif %}</span>
+{% endcall %}

@@ -2,7 +2,7 @@
 {% from "_space.html" import quota_meter, space_meter with context %}
 {% from "auth/_passkeys.html" import passkey_create, passkey_get with context %}
 {% from "_ui.html" import empty_state with context %}
-{% from "_forms.html" import post_button, copy_field, new_password_fields with context %}
+{% from "_forms.html" import post_button, copy_field, new_password_fields, expiry_options with context %}
 {% block title %}{{ section_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py SECTIONS) #}
@@ -150,7 +150,7 @@
           </div>
           {% if mfa_unlocked %}
           {% if mfa.totp %}
-          {{ post_button(url_for('mfa.totp_remove'), _("Remove"),
+          {{ post_button(url_for('mfa.totp_remove'), _("Remove"), btn='btn btn-danger',
                          confirm=_('Remove the authenticator app? The codes it shows will stop working.'), icon='x') }}
           {% else %}
           {{ post_button(url_for('mfa.begin'), _("Set up"), icon='settings') }}
@@ -213,7 +213,7 @@
         <div class="profile-block-head">
           <h2 class="card-title">{{ _("Open sessions") }} <span class="muted">· {{ my_sessions|length }}</span></h2>
           {% if my_sessions|length > 1 %}
-          {{ post_button(url_for('profile.sessions_close_others'), _("Close the other sessions"), btn='link-btn small') }}
+          {{ post_button(url_for('profile.sessions_close_others'), _("Close the other sessions"), btn='link-btn small text-danger') }}
           {% endif %}
         </div>
         <ul class="profile-list">
@@ -272,7 +272,7 @@
         {% if personal_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required></label>
         {%- elif admin_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="{{ _('only for administration') }}"></label>{% endif %}
         <label>{{ _("Expires") }}<select name="days">
-          {% for d in EXPIRY_DAYS %}<option value="{{ d }}" {% if d == 90 or (90 not in EXPIRY_DAYS and loop.last) %}selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", d) if d else _("never") }}</option>{% endfor %}
+          {{ expiry_options(EXPIRY_DAYS) }}
         </select></label>
         <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
       {% if personal_token_proof %}<p class="muted small profile-form-note">{% if admin_token_code %}{{ _("To create or rotate a token, write a code from your authenticator app (or a recovery code): set by the administrator.") }}{% else %}{{ _("To create or rotate a token, confirm it is you with your passkey first in Security: set by the administrator.") }}{% endif %}</p>{% endif %}

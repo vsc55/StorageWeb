@@ -54,7 +54,9 @@
 .fi-note { margin: 0; }
 .fi-tabs { align-self: flex-start; }
 .fi-code { position: relative; }
-.fi-code pre.code { margin: 0; padding-right: 40px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+/* Cada línea, tal cual (sin partirla para que quepa: una línea de compose.yaml o del entorno partida parece otra);
+   las largas se desplazan */
+.fi-code pre.code { margin: 0; padding-right: 40px; white-space: pre; overflow-x: auto; font-size: 12px; }
 .fi-code .mod-reset { position: absolute; top: 6px; right: 6px; }
 .fi-tab { display: flex; flex-direction: column; gap: 6px; }
 .fi-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
@@ -97,6 +99,64 @@ label.check > input[type=checkbox]:is([data-field], [data-switch]):checked {
 label.check > input[type=checkbox]:is([data-field], [data-switch]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 label.check > input[type=checkbox]:is([data-field], [data-switch]):disabled { cursor: not-allowed; opacity: .5; }
 label.check:has(> input[type=checkbox]:is([data-field], [data-switch]):disabled) { cursor: default; }
+/* Elegir una de varias (radios de verdad, dibujados con CSS: teclado, formulario y lectores los ven igual). Tres formas:
+   - Lista (.choices > .choice, la de siempre): filas como las sí/no, unidas; la elegida, teñida de azul con ✓ a la
+     derecha; las demás, sin marca. Una opción que trae campos suyos (.choice.has-more: label.choice-row + .choice-more)
+     los enseña dentro de su fila solo elegida (ocultos siguen yendo con el formulario).
+   - Botones (.segmented.is-radio > .segment): dos a cuatro opciones de pocas palabras; la elegida, rellena.
+   - Tarjetas (.choice-card): opciones con icono o dibujo; la elegida, borde y fondo azules y ✓ en la esquina. */
+.choices { display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choices > legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.choice { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 11px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--switch-row, var(--bg-soft)); color: var(--fg); font-size: 14px; font-weight: 400;
+  text-align: left; position: relative; }
+label.choice, .choice-row { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 0; font-weight: 400;
+  cursor: pointer; }
+.choices > .choice + .choice { margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.choices > .choice:has(+ .choice) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.choice:not(:has(input[type=radio]:checked)):hover { background: var(--bg-hover); }
+.choice:has(> input[type=radio]:checked), .choice:has(> .choice-row > input[type=radio]:checked) {
+  z-index: 1; border-color: var(--primary); background: var(--primary-soft); }
+.choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.choice-text > small { display: block; color: var(--muted); font-size: 12.5px; }
+.choice-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.choice:has(input[type=radio]:checked) .choice-title { color: var(--primary-ink); font-weight: 500; }
+.choice-side { flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.choice:not(:has(> .choice-row input[type=radio]:checked)) > .choice-more { display: none; }
+.choice-more { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* Compacta: en un panel estrecho (el ajuste elegido de la extensión de VS Code) */
+.choices.is-compact .choice { padding: 7px 12px; font-size: 13px; gap: 8px; }
+.choices.is-compact .choice-text > small { font-size: 12px; }
+.choices.is-compact :is(.choice, .choice-card) input[type=radio] { width: 16px; height: 16px; background-size: 16px; }
+/* La marca: la casilla misma, sin dibujo hasta que se elige (✓ en un círculo azul); al pasar, un aro */
+:is(.choice, .choice-card) input[type=radio] { order: 3; flex: none; appearance: none; -webkit-appearance: none; width: 20px;
+  height: 20px; margin: 0 0 0 auto; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.choice:hover input[type=radio]:not(:checked), .choice-card:hover input[type=radio]:not(:checked) {
+  box-shadow: inset 0 0 0 1.5px var(--line); }
+:is(.choice, .choice-card) input[type=radio]:checked { background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.6 2.5L14 7.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+:is(.choice, .choice-card) input[type=radio]:focus-visible { outline: none; }
+.choice:has(input[type=radio]:focus-visible), .choice-card:has(input[type=radio]:focus-visible) {
+  outline: 2px solid var(--primary); outline-offset: 2px; }
+.choice:has(input[type=radio]:disabled), .choice-card:has(input[type=radio]:disabled) { opacity: .6; }
+:is(.choice, .choice-row, .choice-card):has(input[type=radio]:disabled), :is(.choice, .choice-card) input[type=radio]:disabled {
+  cursor: not-allowed; }
+/* Tarjetas: cada página pone su forma (ancho, dibujo); la marca, arriba a la derecha */
+.choice-card { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--switch-row, var(--bg-soft));
+  color: var(--fg); cursor: pointer; }
+.choice-card:not(:has(input[type=radio]:checked)):hover { border-color: var(--muted); }
+.choice-card:has(input[type=radio]:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.choice-card input[type=radio] { position: absolute; top: 8px; right: 8px; z-index: 1; }
+/* Botones: la elegida, rellena (como Lista | Paneles) */
+.segmented.is-radio { align-self: flex-start; width: max-content; max-width: 100%; flex-wrap: wrap;
+  background: var(--switch-row, var(--bg-soft)); }
+.segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
+.segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented.is-radio .segment:not(:has(input:checked)):hover { background: var(--bg-hover); }
+.segmented.is-radio .segment:has(input:checked) { background: var(--primary-solid); color: var(--primary-fg); font-weight: 500; }
+.segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.segmented.is-radio .segment:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.segmented.is-radio.is-fill { display: flex; width: auto; flex-wrap: nowrap; }
+.segmented.is-radio.is-fill .segment { flex: 1 1 0; }
 /* Depende de otro (data-needs, admin/forms.js): apagado el otro, atenuada, sin poder cambiarla y diciendo por qué */
 label.check.is-needs-off { opacity: .6; cursor: not-allowed; }
 label.check.is-needs-off > input { pointer-events: none; }

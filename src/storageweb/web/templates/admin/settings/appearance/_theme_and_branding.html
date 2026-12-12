@@ -6,7 +6,7 @@
     <small class="muted">{{ _("The one of whoever has not chosen one in their menu or profile, and the one of the sign-in page.") }}</small></header>
   <div class="theme-cards {{ err_class('default_theme') }}" role="radiogroup" aria-labelledby="bz-theme">
     {% for code, label, icon in available_themes %}
-    <label class="theme-card">
+    <label class="choice-card theme-card">
       <input{{ lock('default_theme') }} type="radio" name="default_theme" value="{{ code }}" {% if cfg.default_theme == code %}checked{% endif %}>
       <span class="theme-art is-{{ code }}" aria-hidden="true"><span class="ta-side"></span><span class="ta-main"><span class="ta-line"></span><span class="ta-card"></span><span class="ta-btn"></span></span></span>
       <span class="theme-card-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</span>
@@ -36,6 +36,20 @@
   </div>
   {{ field_error('branding.primary_color') }}
 </section>
+<section class="brand-zone" aria-labelledby="bz-unsaved">
+  <header class="brand-zone-head"><h3 id="bz-unsaved">{{ _("Unsaved changes") }} {{ origin('branding.unsaved_mark') }}</h3>
+    <small class="muted">{{ _("How the forms of the administration mark a field changed and not saved yet: always with the amber outline, and besides…") }}</small></header>
+  <div class="theme-cards {{ err_class('branding.unsaved_mark') }}" role="radiogroup" aria-labelledby="bz-unsaved">
+    {% for key, label, what in unsaved_marks %}
+    <label class="choice-card theme-card mode-card" title="{{ what }}">
+      <input{{ lock('branding.unsaved_mark') }} type="radio" name="unsaved_mark" value="{{ key }}" data-field="branding.unsaved_mark" {% if cfg.branding.unsaved_mark == key %}checked{% endif %}>
+      <span class="unsaved-art is-{{ key }}" aria-hidden="true"><span class="ua-name"></span><span class="ua-field"><i></i></span></span>
+      <span class="mode-card-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
+    </label>
+    {% endfor %}
+  </div>
+  {{ field_error('branding.unsaved_mark') }}
+</section>
 <div class="brand-zones-row">
   <section class="brand-zone" aria-labelledby="bz-logo">
     <header class="brand-zone-head"><h3 id="bz-logo">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
@@ -49,7 +63,7 @@
     </label>
     <div class="brand-zone-actions">
       <button{{ lock('branding.logo') }} class="btn btn-small" type="submit" form="logo-upload" data-dropzone-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
-      {% if brand.logo %}<button{{ lock('branding.logo') }} class="btn btn-small btn-ghost" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>{% endif %}
+      {% if brand.logo %}<button{{ lock('branding.logo') }} class="btn btn-small btn-ghost btn-danger" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>{% endif %}
     </div>
   </section>
   <section class="brand-zone art-field{{ err_class('branding.login_art') }}" aria-labelledby="art-title">
@@ -62,7 +76,7 @@
       <div class="art-custom-text">
         <strong>{{ _("Your own image") }}</strong> {{ origin('branding.login_image') }}
         <span class="muted small">{{ _("It is shown instead of the illustrations.") }}</span>
-        <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove it and use an illustration") }}</button>
+        <button{{ lock('branding.login_image') }} class="btn btn-small btn-danger" type="submit" form="login-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove it and use an illustration") }}</button>
       </div>
     </div>
     {% endif %}

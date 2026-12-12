@@ -134,6 +134,69 @@ function parseMultistatus(xml, base) {
   return entries;
 }
 
+/**
+ * A quién se cuenta cada petición (método, dirección, respuesta, lo que tardó y cuántos bytes), para el nivel *Trace*
+ * del registro de la extensión: lo fija ``setTrace`` al activarla. Nunca lleva la cabecera Authorization.
+ * @type {((line: string) => void) | null}
+ */
+let traceTo = null;
+
+/** @param {((line: string) => void) | null} fn */
+function setTrace(fn) {
+  traceTo = fn;
+}
+
+/**
+ * Cómo se presenta la extensión al servidor (en cada petición): «StorageWeb-Sync/<versión> (<editor>; <equipo>)».
+ * Así el servidor sabe qué tokens usa la extensión aunque se hicieran a mano (*Equipos conectados* de
+ * Seguridad → VS Code) y marca en su auditoría lo que hace. Va en el User-Agent y en una cabecera propia,
+ * ``AGENT_HEADER``: otras extensiones del mismo VS Code (comparten proceso) envuelven el fetch de todas y cambian el
+ * User-Agent. Lo fija ``setAgent`` al activarla; sin él, solo el nombre.
+ */
+const AGENT_HEADER = "X-StorageWeb-Agent";
+let agent = "StorageWeb-Sync";
+
+/** @param {string} text */
+function setAgent(text) {
+  agent = String(text || "").replace(/[\r\n]/g, " ").slice(0, 200) || "StorageWeb-Sync";
+}
+
+/** Las cabeceras con que se presenta la extensión. @returns {Record<string, string>} */
+function agentHeaders() {
+  return { "User-Agent": agent, [AGENT_HEADER]: agent };
+}
+
+/** Las cabeceras de la petición que explican su respuesta (nunca Authorization). */
+const TRACED_REQUEST = ["if-match", "if-none-match", "depth", "destination", "overwrite", "content-type"];
+
+/**
+ * Una petición en una línea, para la traza: método, dirección, respuesta, lo que tardó, lo enviado y recibido, sus
+ * condiciones y, de la respuesta, el ETag, el motivo de un rechazo (X-StorageWeb-Reason) y si estaba oculto.
+ * @param {string} method @param {string} url @param {{headers?: Record<string, string>, body?: any}} opts
+ * @param {Response} resp @param {number} ms
+ */
+function traceLine(method, url, opts, resp, ms) {
+  const parts = [`${ms} ms`];
+  const size = resp.headers.get("content-length");
+  if (size) parts.push(`${size} B received`);
+  if (opts.body && opts.body.length !== undefined) parts.push(`${opts.body.length} B sent`);
+  for (const [name, value] of Object.entries(opts.headers || {})) {
+    if (TRACED_REQUEST.includes(name.toLowerCase())) parts.push(`${name}: ${value}`);
+  }
+  const etag = resp.headers.get("etag");
+  if (etag) parts.push(`ETag: ${etag}`);
+  const reason = resp.headers.get(REASON_HEADER);
+  if (reason) parts.push(`reason: ${reason}`);
+  if (resp.headers.get(HIDDEN_HEADER) === "1") parts.push("hidden on the server");
+  return `${method} ${url} → ${resp.status} (${parts.join(", ")})`;
+}
+
+/**
+ * Lo que un servidor dice a la extensión (`clientSettings`).
+ * @typedef {{serverId: string, defaults: unknown, locked: unknown, revision: string,
+ *            servers: {exclusive: boolean, allowed: string[]}}} ClientSettings
+ */
+
 class DavClient {
   /**
    * @param {string} server  dirección de StorageWeb ("https://files.empresa.es")
@@ -146,6 +209,7 @@ class DavClient {
     this.base = url.pathname;  // "/dav/" (o "/archivos/dav/" con subruta)
     this.root = url.toString();
     this.auth = "Basic " + Buffer.from(`${username}:${token}`, "utf8").toString("base64");
+    this.bearer = `Bearer ${token}`;  // la API (/api/v1) solo acepta el token así
     this.fetch = options.fetch || fetch;
     this.timeoutMs = options.timeoutMs || 60000;
     /** El identificador del servidor (X-StorageWeb-Server), en cuanto contesta: el mismo aunque cambie su dirección */
@@ -179,20 +243,23 @@ class DavClient {
   async request(method, path, opts = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const started = Date.now();
     let resp;
     try {
       resp = await this.fetch(this.url(path), {
         method,
-        headers: { Authorization: this.auth, ...(opts.headers || {}) },
+        headers: { ...agentHeaders(), Authorization: this.auth, ...(opts.headers || {}) },
         body: opts.body,
         signal: controller.signal,
         redirect: "manual",
       });
     } catch (err) {
+      if (traceTo) traceTo(`${method} ${this.url(path)} → ${err instanceof Error ? err.message : String(err)} (${Date.now() - started} ms)`);
       throw new DavError(0, `Cannot connect to the server: ${err && err.message ? err.message : err}`);
     } finally {
       clearTimeout(timer);
     }
+    if (traceTo) traceTo(traceLine(method, this.url(path), opts, resp, Date.now() - started));
     const server = resp.headers.get(SERVER_HEADER);
     if (server) this.serverId = server.trim().slice(0, 64);
     const ok = opts.ok || [200, 201, 204, 207];
@@ -206,6 +273,45 @@ class DavClient {
       throw err;
     }
     return resp;
+  }
+
+  /**
+   * Lo que el servidor fija a esta aplicación (*Seguridad → VS Code*): `GET /api/v1/clients/<client>/settings`
+   * con el token. `{serverId, defaults, locked, servers, revision}` (su identificador, lo que propone y lo que obliga, y
+   * si pide usarse solo), o `null` si el servidor no lo sabe dar (uno anterior: 404). Sin validar: lo valida quien lo
+   * usa (policy.serverLayer, exclusive.js).
+   * @param {string} [client] @returns {Promise<ClientSettings | null>}
+   */
+  async clientSettings(client = "vscode") {
+    const url = new URL(`../api/v1/clients/${encodeURIComponent(client)}/settings`, this.root).toString();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const started = Date.now();
+    /** @type {{headers: Record<string, string>}} */
+    const opts = { headers: { ...agentHeaders(), Authorization: this.bearer, Accept: "application/json" } };
+    let resp;
+    try {
+      resp = await this.fetch(url, { method: "GET", ...opts, signal: controller.signal, redirect: "manual" });
+    } catch (err) {
+      if (traceTo) traceTo(`GET ${url} → ${err instanceof Error ? err.message : String(err)} (${Date.now() - started} ms)`);
+      throw new DavError(0, `Cannot connect to the server: ${err instanceof Error ? err.message : err}`);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (traceTo) traceTo(traceLine("GET", url, opts, resp, Date.now() - started));
+    if (resp.status === 404) return null;
+    if (resp.status !== 200) {
+      const code = (resp.headers.get(REASON_HEADER) || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 64);
+      throw new DavError(resp.status, `GET ${url}: HTTP ${resp.status}${code ? ` (${code})` : ""}`, false, "", code);
+    }
+    const body = /** @type {any} */ (await resp.json().catch(() => null));
+    if (!body || typeof body !== "object") throw new DavError(resp.status, `GET ${url}: not JSON`);
+    const servers = body.servers && typeof body.servers === "object" ? body.servers : {};
+    const id = String(body.server_id || resp.headers.get(SERVER_HEADER) || "").trim().slice(0, 64);
+    if (id) this.serverId = id;
+    return { serverId: id, defaults: body.defaults, locked: body.locked, revision: String(body.revision || ""),
+      servers: { exclusive: servers.exclusive === true,
+        allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String).filter(Boolean).slice(0, 200) : [] } };
   }
 
   /** Comprueba usuario y token. @returns {Promise<RemoteEntry[]>} las carpetas de /dav/ */
@@ -362,4 +468,4 @@ class DavClient {
   }
 }
 
-module.exports = { DavClient, DavError, REASON_HEADER, SERVER_HEADER, parseMultistatus, readBody };
+module.exports = { AGENT_HEADER, DavClient, DavError, REASON_HEADER, SERVER_HEADER, agentHeaders, parseMultistatus, readBody, setAgent, setTrace };

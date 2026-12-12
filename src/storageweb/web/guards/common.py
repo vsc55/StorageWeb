@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from flask import abort, g, request
 
-from ...core import ipban
+from ...core import apps, ipban
 
 
 def client_ip() -> str:
@@ -13,6 +13,17 @@ def client_ip() -> str:
     (``::ffff:a.b.c.d``: un servidor que escucha en ``::`` con doble pila) se da como IPv4, para que los bloqueos, las
     redes permitidas y los intentos fallidos escritos para ella la reconozcan (``ipban.canonical_ip``)."""
     return ipban.canonical_ip(request.remote_addr) or "-"
+
+
+# La extensión de VS Code se presenta también en una cabecera suya: el User-Agent lo cambian otras extensiones del
+# mismo VS Code (comparten proceso y algunas envuelven el fetch de todas, p. ej. AI Toolkit)
+AGENT_HEADER = "X-StorageWeb-Agent"
+
+
+def client_agent() -> str | None:
+    """Con qué programa pide: lo que dice la extensión de VS Code en :data:`AGENT_HEADER` o, si no, el User-Agent."""
+    own = request.headers.get(AGENT_HEADER, "")
+    return own[:200] if apps.is_extension_agent(own) else request.headers.get("User-Agent")
 
 
 # Por qué se deniega algo, para los programas (extensión de VS Code, scripts, unidad de red): un código fijo en esta

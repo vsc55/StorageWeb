@@ -175,12 +175,12 @@ def build(base: Path, port: int) -> Path:
         ana = users.get_by_id(conn, ids["ana.garcia"])
         # Aplicaciones y API: tokens con su último uso y el programa con que se usaron (api_tokens.last_agent)
         for who, name, scope, days, used, ip, agent in (
-                ("ana.garcia", "Visual Studio Code (PORTATIL-ANA)", "write", 90, 0.1, "192.0.2.15", "node"),
+                ("ana.garcia", "Visual Studio Code (PORTATIL-ANA)", "write", 90, 0.1, "192.0.2.15", "StorageWeb-Sync/0.8.1 (Visual Studio Code 1.107.0; PORTATIL-ANA)"),
                 ("ana.garcia", "Script de copias", "read", 90, 30, "192.0.2.15", "python-requests/2.32"),
                 ("luis.martin", "Copias nocturnas", "write", 365, 3, "198.51.100.120", "rclone/v1.68.1"),
                 ("elena.navarro", "Unidad de red casa", "read", 365, 2, "203.0.113.44",
                  "Microsoft-WebDAV-MiniRedir/10.0.22631"),
-                ("javier.moreno@ejemplo.com", "Visual Studio Code (MAC-JAVIER)", "write", 90, 26, "198.51.100.40", "node"),
+                ("javier.moreno@ejemplo.com", "Visual Studio Code (MAC-JAVIER)", "write", 90, 26, "198.51.100.40", "StorageWeb-Sync/0.8.0 (Cursor 2.2.0; MAC-JAVIER)"),
                 ("carlos.diaz", "Script viejo", "read", 0, 24 * 140, None, "curl/8.4.0")):
             _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), name=name, scope=scope, days=days)
             conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_agent = ?, created_at = ? WHERE id = ?",

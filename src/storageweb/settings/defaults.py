@@ -37,6 +37,10 @@ SHARE_LAYOUTS = ("brand", "who", "none")
 # lateral a toda la altura), fade (velo que oscurece hacia la izquierda), veil (velo más fuerte en toda la imagen) o
 # blur (desenfoque con borde y sombra)
 SHARE_PANELS = ("card", "band", "fade", "veil", "blur")
+# Cómo se marca en los formularios un campo cambiado sin guardar (branding.unsaved_mark): siempre con el contorno
+# ámbar, y además label (la etiqueta «sin guardar»), dot (un punto en la esquina), pencil (un lápiz en la esquina),
+# name (un punto junto a su nombre), corner (la esquina doblada) o undo (un botón ↶ que lo devuelve a lo guardado)
+UNSAVED_MARKS = ("label", "dot", "pencil", "name", "corner", "undo")
 
 # Secciones que se pueden editar desde la web (se guardan en SQLite y prevalecen sobre config.json).
 # El resto (server, data_dir, database, secret_key, session) solo se configura en config.json
@@ -59,7 +63,7 @@ PREVIEW_BLOCKED = ("asc", "env", "key", "pem", "ppk")
 
 RUNTIME_SECTIONS = ("app_name", "default_locale", "default_theme", "timezone", "tables", "branding", "network", "storage", "permissions", "auth", "security",
                     "maintenance", "metrics", "preview", "audit", "sharing", "trash", "notifications", "integrity",
-                    "advisories")
+                    "advisories", "vscode")
 
 # Campos secretos: nunca se muestran en la web; si se guardan vacíos se conserva el valor anterior.
 # Los de cada método de inicio de sesión los añade su proveedor (settings/auth_methods.py).
@@ -79,7 +83,8 @@ def is_secret(path: str) -> bool:
 # (Los de los métodos de inicio de sesión, como auth.pam.role_mappings, los añade su proveedor.)
 LEAF_PATHS: list[tuple[str, ...]] = [("storage", "group_quotas"), ("storage", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
-                                     ("notifications", "telegram", "topics")]
+                                     ("notifications", "telegram", "topics"), ("vscode", "defaults"),
+                                     ("vscode", "locked")]
 # Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notify/events.GROUPS)
 TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
 
@@ -512,6 +517,19 @@ DEFAULTS: dict = {
         "token": "",
         "allowed_networks": [],
     },
+    # Lo que el servidor propone (el valor de serie, que cada persona puede cambiar) y obliga a la extensión de VS Code
+    # de quien sincroniza con él, ajuste → valor (los de cada carpeta de la extensión, settings/vscode_client.py); lo
+    # que no está, lo decide cada persona. ``groups``: lo de algunos grupos, por prioridad (la de más arriba manda):
+    # [{group: uid, defaults, locked, free: [ajustes que deja a cada persona]}]
+    "vscode": {
+        "defaults": {},
+        "locked": {},
+        "groups": [],
+        # Solo este servidor: la extensión no deja usarlo junto a otros salvo los de ``allowed_servers`` (sus IDs,
+        # core/identity.py), si una directiva de la organización no dice qué servidores se usan
+        "exclusive": False,
+        "allowed_servers": [],
+    },
     "branding": {
         # Color principal (#rrggbb); vacío = el de serie
         "primary_color": "",
@@ -526,6 +544,8 @@ DEFAULTS: dict = {
         "share_art": [],
         "share_layout": "brand",
         "share_panel": "card",
+        # Cómo se marca un campo cambiado sin guardar (UNSAVED_MARKS)
+        "unsaved_mark": "label",
         # Lo pone la subida de la foto de la página de un enlace: share.jpg, share.webp…
         "share_image": "",
     },

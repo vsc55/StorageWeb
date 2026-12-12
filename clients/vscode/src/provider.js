@@ -29,9 +29,13 @@ function pathOf(uri) {
 }
 
 class StorageWebFs {
-  /** @param {import("./remotefs").RemoteFs} remote */
-  constructor(remote) {
+  /**
+   * @param {import("./remotefs").RemoteFs} remote
+   * @param {(key: string) => unknown} [setting] cómo leer un ajuste (la extensión pasa el que aplica las directivas)
+   */
+  constructor(remote, setting) {
     this.remote = remote;
+    this.setting = setting || ((/** @type {string} */ key) => vscode.workspace.getConfiguration("storageweb").get(key));
     /** @type {vscode.EventEmitter<vscode.FileChangeEvent[]>} */
     this.emitter = new vscode.EventEmitter();
     this.onDidChangeFile = this.emitter.event;
@@ -59,7 +63,7 @@ class StorageWebFs {
 
   /** Segundos entre comprobaciones (0 = no se comprueba; como poco, 5). */
   refreshSeconds() {
-    const value = vscode.workspace.getConfiguration("storageweb").get("refreshSeconds");
+    const value = this.setting("refreshSeconds");
     if (typeof value !== "number" || value < 0) return 30;
     return value === 0 ? 0 : Math.max(value, 5);
   }

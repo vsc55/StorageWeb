@@ -1,9 +1,15 @@
-{# Aplicaciones y API, pestaña Ahora: solo datos (core/apps.overview). Las cifras de los tokens (los de administración
-   y los que nadie usa, en naranja), el uso por día y por vía (API, unidad de red, VS Code: de la auditoría), los
-   tokens usados últimamente y con qué programa se conecta la gente (el último User-Agent de cada token) #}
-{% from "_ui.html" import stacked_column %}
+{# Aplicaciones y API, pestaña Ahora: solo datos (core/apps.overview). Las cifras de los tokens (de ahora: los de
+   administración y los que nadie usa, en naranja) y, del periodo elegido (24 horas, 7 días, 30 días o todo:
+   core/periods; cambiarlo renueva solo esta pestaña, #apps-now), el uso por vía (API, unidad de red, VS Code; por hora,
+   día o semana, de la auditoría), con qué programa se conecta la gente (el último User-Agent de cada token) y la
+   cronología: cada token (o la unidad de red con la contraseña de una cuenta) con lo que hizo seguido en una línea, y
+   cuándo se creó o se revocó cada token #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
 {% set a = apps %}
 <div class="stack" id="apps-now">
+  {{ period_head('clients', 'aperiod', period_labels, a.period, '#apps-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
     {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}
@@ -18,23 +24,29 @@
     {%- endcall %}
   </div>
 
-  <div class="apps-split">
+  {#- Como Inicio de sesión: a la izquierda el gráfico y con qué se conectan, uno encima de otro; a la derecha, sin
+      tarjeta, la cronología (al 50 %) #}
+  <div class="signin-cols">
+  <div class="stack">
   {# Columnas apiladas por vía: cada tramo su color (--series-N, en este orden); el desglose al pasar el ratón #}
     <figure class="mini-chart blk-chart">
-    <figcaption><strong>{{ _("Use per day · %(num)s days", num=a.columns|length) }}</strong><span class="mini-chart-now">{{ a.total|number }}</span></figcaption>
-    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Operations by programs per day and way') }}">
+    <figcaption><strong>{{ _("Use") }}</strong><span class="mini-chart-now">{{ a.total|number }}</span></figcaption>
+    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Operations by programs and way') }}">
       {%- for c in a.columns %}
-      {{ stacked_column(c, c.day|date ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), VIA_LABELS) }}
+      {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+      {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), VIA_LABELS) }}
       {%- endfor %}
     </div>
-    <div class="mini-chart-axis muted small"><span>{{ a.columns[0].day|date }}</span><span>{{ _("today") }}</span></div>
+    {%- if a.columns %}
+    <div class="mini-chart-axis muted small"><span>{{ (a.columns[0].start|time) if a.step == 'hour' else a.columns[0].start|date }}</span><span>{{ _("now") if a.step == 'hour' else _("today") }}</span></div>
+    {%- endif %}
     <ul class="blk-legend">
       {% for via, n in a.totals.items() %}<li class="is-{{ via }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ VIA_LABELS[via] }} <strong>{{ n|number }}</strong></li>{% endfor %}
     </ul>
   </figure>
 
     <section class="card stack" aria-labelledby="apps-clients-title">
-      <h3 class="card-title" id="apps-clients-title">{{ _("What people connect with") }} <span class="muted small">· {{ _("%(num)s days", num=7) }}</span></h3>
+      <h3 class="card-title" id="apps-clients-title">{{ _("What people connect with") }} <span class="muted small">· {{ period_labels[a.period] }}</span></h3>
       {% if a.clients %}
       <ul class="apps-clients">
         {% for c in a.clients %}
@@ -43,37 +55,35 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="muted small">{{ _("Nobody used a token this week.") }}</p>
+      {{ empty_state('key', _("Nobody used a token in this period."), None, compact=True) }}
       {% endif %}
       <p class="muted small">{{ _("By the program each token was used with last (only tokens: an account password on the network drive does not count).") }}</p>
     </section>
   </div>
-    <section class="card stack" aria-labelledby="apps-recent-title">
-      <div class="apps-card-head">
-        <h3 class="card-title" id="apps-recent-title">{{ _("Tokens used lately") }}</h3>
-        <a class="small" href="{{ url_for('settings.section', name='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
-      </div>
-      {% if a.recent %}
-      <div class="table-scroll">
-      <table class="files small" data-table="apps-recent">
-        <thead><tr><th>{{ _("Token") }}</th><th>{{ _("Scope") }}</th><th>{{ _("With") }}</th><th>{{ _("Last use") }}</th><th>{{ _("From") }}</th></tr></thead>
-        <tbody>
-          {% for t in a.recent %}
-          <tr>
-            <td><strong>{{ t.name }}</strong><div class="muted small">{{ who(person(t.username, uid=t.user_uid)) }}</div></td>
-            <td class="nowrap"><span class="badge{{ ' badge-admin' if t.scope == 'admin' else '' }}" title="{{ SCOPE_LABELS[t.scope] }}">{{ SCOPE_SHORT[t.scope] }}</span></td>
-            <td>{{ PROGRAM_LABELS[t.program] }}</td>
-            <td class="nowrap" title="{{ t.last_used_at|datetime }}">{{ _("%(time)s ago", time=t.last_used_at|ago) }}</td>
-            <td><code>{{ t.last_ip or '—' }}</code></td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      </div>
-      {% else %}
-      {{ empty_state('key', _("No token has been used yet"), None, compact=True) }}
-      {% endif %}
-    </section>
+  {#- La cronología, como «Últimas entradas» de Inicio de sesión: cada token (o la unidad de red con la contraseña de una
+      cuenta) con lo que hizo seguido en una línea, con qué programa y por dónde; y cuándo se creó o se revocó #}
+  <section class="stack" aria-labelledby="apps-recent-title">
+    <div class="sec-title-row">
+      <h3 class="sec-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
+      <a class="small" href="{{ url_for('settings.section', name='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
+    </div>
+    {% if a.timeline %}
+    {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, bad=("revoked",)) -%}
+      {%- set r = it.row %}
+      <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("network drive with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
+      {%- if it.program %} <span class="badge">{{ PROGRAM_LABELS[it.program] }}</span>{% endif %}
+      <span class="muted"> ·
+      {%- if it.kind == 'created' %} {{ _("token created from the browser") if it.how == 'connect' else (_("token created with the computer's account") if it.how == 'connect-desktop' else _("token created")) }}
+      {%- elif it.kind == 'rotated' %} {{ _("its token was renewed: the copy before no longer works") }}
+      {%- elif it.kind == 'revoked' %} {{ _("token revoked: it no longer works") }}
+      {%- else %} {{ VIA_LABELS[it.via] }} · {{ ops_text(it.ops, op_labels) }}{% if r['ip'] %} · {{ _("from %(ip)s", ip=r['ip']) }}{% endif %}{% endif %}</span>
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('key', _("Nothing in this period"), _("What the programs do appears here as it happens."), compact=True) }}
+    {% endif %}
+    <a class="small" href="{{ url_for('settings.section', name='vscode') }}">{{ _("What VS Code does, in its page") }} →</a>
+  </section>
+  </div>
   <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("Only data: the tokens and the audit log (what the programs did; listing folders through the network drive is not recorded). Nothing here changes anything.") }}</span></p>
 </div>

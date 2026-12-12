@@ -32,14 +32,16 @@ def token():
         return jsonify(error="tokens_disabled"), 403
     data = request.get_json(silent=True) or request.form
     try:
-        user, plain, name, days = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
-                                                 **tokens.policy(settings()))
+        user, plain, name, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
+                                                         **tokens.policy(settings()))
     except connect.ConnectError:
         ipban.offense(get_db(), settings(), client_ip(), "bad_token")
         return jsonify(error="invalid_grant"), 400
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_tokens_per_user)
         return jsonify(error="too_many_tokens", message=str(exc)), 409
-    audit.log(get_db(), "api_token_created", name, username=user["username"], ip=client_ip(), detail="connect")
+    # Uno suyo reutilizado: el mismo token con otro valor (rotado); si no, uno nuevo
+    audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", name, username=user["username"],
+              ip=client_ip(), detail="connect")
     response = jsonify(username=user["username"], token=plain, name=name, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -129,24 +131,34 @@ def authorize(client: str):
     if request.method == "POST":
         if request.form.get("action") != "allow":
             return render_template("auth/connect.html", app=app, done="denied",
-                                   target=connect.back_url(redirect_uri, error="access_denied", state=state))
+                                   target=connect.back_url(app, redirect_uri, error="access_denied", state=state))
         try:
             scope = request.form.get("scope", "write")
             # Solo los de una aplicación (lectura o escritura): otro (``admin``) no se pide desde aquí → 400
             # (connect.issue). Con la política de solo lectura, el de escritura baja a lectura
             if scope in tokens.APP_SCOPES and scope not in tokens.scopes_for(settings()["security"]["api_token_max_scope"]):
                 scope = "read"
-            max_days = settings()["security"]["api_token_max_days"]
+            security = settings()["security"]
+            max_days = security["api_token_max_days"]
             days = tokens.clamp_days(int(request.form.get("days", "365")), max_days)
+            # Reutilizar uno de los suyos (se rota al canjear el código): solo uno de los que se le ofrecen
+            reuse = 0
+            if request.form.get("token") == "reuse":
+                reuse = int(request.form.get("reuse_id", "0"))
+                if reuse not in {t["id"] for t in connect.reusable(get_db(), g.user, max_days,
+                                                                   security["api_token_max_scope"])}:
+                    raise connect.ConnectError(_("That token cannot be reused: choose another one."))
             code = connect.issue(g.user["id"], app, device, values["challenge"], scope=scope, days=days,
-                                 max_days=max_days)
+                                 max_days=max_days, reuse=reuse)
         except (ValueError, connect.ConnectError) as exc:
             abort(400, description=str(exc))
         audit_event("app_authorized", app.label, detail=device or None)
         return render_template("auth/connect.html", app=app, done="allowed",
-                               target=connect.back_url(redirect_uri, code=code, state=state))
+                               target=connect.back_url(app, redirect_uri, code=code, state=state))
     return render_template("auth/connect.html", app=app, done=None, device=device, client=client,
                            redirect_uri=redirect_uri, state=state, challenge=values.get("challenge"),
                            SCOPE_LABELS={k: tokens.SCOPE_LABELS[k]
                                          for k in tokens.scopes_for(settings()["security"]["api_token_max_scope"])},
-                           EXPIRY_DAYS=tokens.allowed_days(settings()["security"]["api_token_max_days"]))
+                           EXPIRY_DAYS=tokens.allowed_days(settings()["security"]["api_token_max_days"]),
+                           reusable=connect.reusable(get_db(), g.user, settings()["security"]["api_token_max_days"],
+                                                     settings()["security"]["api_token_max_scope"]))

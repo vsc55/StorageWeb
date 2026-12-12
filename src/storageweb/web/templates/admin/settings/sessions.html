@@ -64,7 +64,7 @@
                          next=request.path, title=_('Close all the sessions of %(name)s', name=s['username']), icon='logout') }}
           {% else %}
           {# La propia también se puede cerrar: es salir de la aplicación #}
-          {{ post_button(url_for('auth.logout'), _("Close (sign out)"), btn='btn btn-small',
+          {{ post_button(url_for('auth.logout'), _("Close (sign out)"), btn='btn btn-small btn-danger',
                          confirm=_('Close your own session? You will have to sign in again.'), icon='logout') }}
           {% endif %}
         </td>

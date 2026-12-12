@@ -375,6 +375,7 @@ JS_MESSAGES = [
     N_("Cancel"),
     N_("OK"),
     N_("unsaved"),
+    N_("Undo this change"),
     N_("Unsaved changes"),
     N_("Discard"),
     N_("Discard the unsaved changes of %(name)s?"),
@@ -443,6 +444,17 @@ JS_MESSAGES = [
     N_("a word or a phrase"),
     N_("document, image…"),
     N_("Folder/subfolder"),
+    # Seguridad → VS Code (admin/vscode-settings.js): lo que se enseña de cada ajuste en la tabla
+    N_("On"),
+    N_("Off"),
+    N_("(none)"),
+    N_("Each person"),
+    N_("Required"),
+    N_("Proposed"),
+    N_("As for everyone"),
+    N_("Everyone"),
+    # Los identificadores de servidores como etiquetas (admin/tag-list.js, data-list="server-id")
+    N_("%(value)s is not a server identifier (8 to 64 letters, digits, «.», «_» or «-»)"),
 ]
 
 

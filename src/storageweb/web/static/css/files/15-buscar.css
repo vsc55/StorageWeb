@@ -29,7 +29,8 @@
 .finder-chip-key { opacity: .8; }
 .finder-pop { display: flex; flex-direction: column; gap: 10px; width: 320px; padding: 14px; }
 .finder-pop label { display: flex; flex-direction: column; gap: 5px; margin: 0; font-size: 12.5px; }
-.finder-pop label.check, .finder-pop label.radio { flex-direction: row; align-items: center; gap: 8px; }
+.finder-pop label.check { flex-direction: row; align-items: center; gap: 8px; }
+.finder-pop label.choice { font-size: 12.5px; padding: 8px 10px; }
 .finder-pop-grid { display: flex; flex-wrap: wrap; gap: 6px; }
 .finder-pop-list { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; }
 .finder-pop-list .btn { justify-content: flex-start; }
@@ -45,8 +46,6 @@
 .finder-advanced { display: flex; flex-direction: column; gap: 10px; }
 .finder-advanced[hidden] { display: none; }
 .finder-adv-head, .finder-adv-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.finder-match .segment input { position: absolute; opacity: 0; pointer-events: none; }
-.finder-match .segment:has(input:checked) { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
 .finder-conds { display: flex; flex-direction: column; gap: 8px; }
 .finder-cond { display: grid; grid-template-columns: 170px 190px minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
 .finder-cond-help { margin: 0; }

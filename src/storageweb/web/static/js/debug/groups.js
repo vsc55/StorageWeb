@@ -94,6 +94,7 @@
     proxy: ["Proxy inverso", D.proxyTab],
     background: ["Segundo plano", D.backgroundTab],
     caches: ["Cachés", D.cachesTab],
+    statics: ["Estáticos", D.staticsTab],
     data: ["Datos", function () { return D.jsonView(D.pageData(), "data"); }],
     store: ["Almacenamiento", function () { return D.jsonView(D.storeValues(), "store"); }],
     sw: ["SW", function () { return D.table(D.helpers()); }],
@@ -149,6 +150,11 @@
     proxy: function () { return D.proxyState ? (D.proxyState.proxies || []).map(function (p, i) { return { orden: i + 1, nombre: p.name, ip: p.ip }; }) : []; },
     background: function () { return D.bg ? D.bg.tasks : []; },
     caches: function () { return D.caches || []; },
+    statics: function () {
+      return (D.statics ? D.statics.rows : []).map(function (r) {
+        return { archivo: r.file, "cargado en": r.where, cargada: r.loaded, servidor: r.server, estado: r.state };
+      });
+    },
     requests: function () { return D.requests; },
     live: function () { return (SW.live ? SW.live.log() : []).map(D.liveRow); },
     nav: function () { return D.navigations; },
@@ -164,7 +170,7 @@
     { key: "summary", label: "Resumen", tabs: ["summary"] },
     { key: "page", label: "Esta página", tabs: ["page", "styles", "components", "texts", "a11y", "data"] },
     { key: "server", label: "Servidor", tabs: ["sql", "console", "profile", "server", "session", "settings", "background", "caches"] },
-    { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "live", "store", "sw"] },
+    { key: "browser", label: "Navegador", tabs: ["requests", "nav", "errors", "live", "statics", "store", "sw"] },
     { key: "test", label: "Probar", tabs: ["view", "simulate", "proxy", "outbox"] },
   ];
   function groupOf(tab) {
@@ -182,6 +188,7 @@
     caches: "caché vaciar memoria", requests: "fetch petición curl red", nav: "navegación softnav historial",
     errors: "error fallo csp promesa excepción",
     live: "al día tiempo real vivo actualizar solo cambios changes vigilar recargar sondeo", store: "localstorage almacenamiento", sw: "ayudas sw funciones",
+    statics: "estáticos versión versiones js css script hoja estilo caché antiguo viejo cargado recargar f5 ctrl+f5",
     view: "persona rol idioma tema ancho móvil pseudo traducción", simulate: "lento lentitud error fallo reloj fecha días caducar cve vulnerabilidad vulnerabilidades seguridad osv pam sistema linux cuentas inicio sesión",
     proxy: "proxy inverso reverse nginx cdn balanceador traefik x-forwarded-for ip real saltos cabeceras behind_proxy",
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
@@ -217,6 +224,12 @@
                  sub: lastLive ? "hace " + D.secondsAgo(lastLive.at) + " s · " + D.liveResult(lastLive) : "todavía no ha preguntado",
                  tone: lastLive && lastLive.result === "error" ? "bad" : (ls.notice ? "warn" : null) };
       case "nav": return { value: D.navigations.length + " navegaciones", sub: "sin recargar" };
+      case "statics":
+        if (!D.statics) return { value: "—", sub: "comparando…" };
+        if (D.statics.error) return { value: "—", sub: "no se pudo comparar", tone: "warn" };
+        n = D.statics.old.length;
+        return { count: n || null, value: n ? n + (n === 1 ? " antiguo" : " antiguos") : "Al día",
+                 sub: D.statics.rows.length + " js y css cargados", tone: n ? "warn" : "ok" };
       case "errors":
         n = D.badCount();
         return { count: n || null, value: String(n), sub: s.error ? "error del servidor: " + s.error.type : (n ? "de JavaScript, CSP o red" : (D.errors.length ? D.errors.length + " de extensiones, no cuentan" : "ninguno")),
@@ -296,6 +309,7 @@
     if (key === "outbox") D.loadOutbox();
     if (key === "background") D.loadBackground();
     if (key === "caches") D.caches = null;
+    if (key === "statics") D.checkStatics(true);
     if (key === "errors") D.loadServer();
     if (!D.panel) buildPanel();
     D.panel.hidden = false;

@@ -19,12 +19,20 @@ const t = vscode.l10n.t;
 const progress = require("./progress");
 
 /**
+ * Las directivas de la organización que mira el panel (common.policies; aquí sin common, que pide VS Code entero).
+ * @typedef {{servers: () => import("./policy").ManagedServer[], managed: (url: string) => unknown,
+ *            blocked: (url: string) => string}} PanelPolicies `blocked`: por qué no se usa un servidor (vacío: se usa)
+ */
+
+/**
  * @typedef {import("./servers").ServerProfile} ServerProfile
  * @typedef {{kind: "server", profile: ServerProfile}} ServerNode
  * @typedef {{kind: "entry", profile: ServerProfile, path: string, name: string, label: string, isDir: boolean,
  *            size: number, mtime: number}} EntryNode
  * @typedef {{kind: "message", id: string, text: string, icon: string, command?: vscode.Command}} MessageNode
- * @typedef {ServerNode | EntryNode | MessageNode} Node
+ * @typedef {{kind: "managed", server: import("./policy").ManagedServer}} ManagedNode un servidor que pone la
+ *   organización y aún no está añadido: al pulsarlo, se inicia sesión
+ * @typedef {ServerNode | EntryNode | MessageNode | ManagedNode} Node
  */
 
 /** @param {number} bytes */
@@ -42,10 +50,12 @@ class ServersTree {
   /**
    * @param {import("./servers").ServerStore} store
    * @param {import("./remotefs").RemoteFs} remote
+   * @param {() => PanelPolicies} [policies] las directivas de la organización (de serie, ninguna)
    */
-  constructor(store, remote) {
+  constructor(store, remote, policies) {
     this.store = store;
     this.remote = remote;
+    this.policies = policies || (() => ({ servers: () => [], managed: () => undefined, blocked: () => "" }));
     /** @type {vscode.EventEmitter<Node | undefined>} */
     this.emitter = new vscode.EventEmitter();
     this.onDidChangeTreeData = this.emitter.event;
@@ -82,13 +92,33 @@ class ServersTree {
   /** @param {Node} node @returns {vscode.TreeItem} */
   getTreeItem(node) {
     if (node.kind === "server") {
-      const item = new vscode.TreeItem(this.store.title(node.profile), vscode.TreeItemCollapsibleState.Collapsed);
+      const policies = this.policies();
+      const why = policies.blocked(node.profile.url);
+      const allowed = !why;
+      const item = new vscode.TreeItem(this.store.title(node.profile), allowed ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None);
       item.id = `server:${node.profile.id}`;
       item.description = node.profile.label ? `${node.profile.username} · ${hostOf(node.profile.url)}`
         : node.profile.username;
       item.tooltip = `${node.profile.url}\n${t("User: {0}", node.profile.username)}`;
+      if (policies.managed(node.profile.url)) item.tooltip += `\n${t("Added by your organization")}`;
       item.iconPath = new vscode.ThemeIcon("server");
+      if (!allowed) {
+        item.description = `${t("blocked")} · ${item.description}`;
+        item.tooltip += `\n${why}`;
+        item.iconPath = new vscode.ThemeIcon("circle-slash");
+      }
       item.contextValue = "server";
+      return item;
+    }
+    if (node.kind === "managed") {
+      const item = new vscode.TreeItem(node.server.label || hostOf(node.server.url), vscode.TreeItemCollapsibleState.None);
+      item.id = `managed:${node.server.url}`;
+      item.description = t("sign in");
+      item.tooltip = `${node.server.url}\n${t("Added by your organization")}`;
+      item.iconPath = new vscode.ThemeIcon("sign-in");
+      item.contextValue = "managed";
+      item.command = { command: "storageweb.addServer", title: t("Sign in"), arguments: [node] };
       return item;
     }
     if (node.kind === "message") {
@@ -128,8 +158,17 @@ class ServersTree {
 
   /** @param {Node} [node] @returns {Promise<Node[]>} */
   async getChildren(node) {
-    if (!node) return this.store.list().map((profile) => ({ kind: "server", profile }));
-    if (node.kind === "message") return [];
+    if (!node) {
+      const profiles = this.store.list();
+      /** @type {Node[]} */
+      const nodes = profiles.map((profile) => ({ kind: "server", profile }));
+      // Los que pone la organización y aún no se añadieron, para iniciar sesión
+      for (const server of this.policies().servers()) {
+        if (!profiles.some((p) => p.url === server.url)) nodes.push({ kind: "managed", server });
+      }
+      return nodes;
+    }
+    if (node.kind === "message" || node.kind === "managed") return [];
     const profile = node.profile;
     const path = node.kind === "server" ? "" : node.path;
     this.nodes.set(node.kind === "server" ? `server:${profile.id}` : `${profile.id}:${path}`, node);
@@ -163,7 +202,7 @@ class ServersTree {
 
 /**
  * @typedef {{folder: vscode.WorkspaceFolder, server: string, username: string, remoteFolder: string,
- *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused", error?: string, lastSync?: Date,
+ *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused" | "blocked", error?: string, lastSync?: Date,
  *            progress?: import("./progress").Progress | null}} SyncInfo
  * @typedef {{kind: "sync", info: SyncInfo}} SyncNode
  */
@@ -194,6 +233,7 @@ class SyncTree {
       waiting: t("not synchronized yet"),
       notoken: t("there is no token on this computer"),
       paused: t("paused"),
+      blocked: info.error || t("your organization does not allow this server"),
     }[info.state];
     // Sincronizando: lo que hace y cuántos lleva de cuántos en la línea; en la ventana flotante, también el archivo,
     // desde hace cuánto y cuánto queda (progress.js)
@@ -207,10 +247,13 @@ class SyncTree {
       waiting: new vscode.ThemeIcon("clock"),
       notoken: new vscode.ThemeIcon("key"),
       paused: new vscode.ThemeIcon("debug-pause"),
+      blocked: new vscode.ThemeIcon("circle-slash", new vscode.ThemeColor("problemsWarningIcon.foreground")),
     }[info.state];
     if (info.state === "paused") item.description = `${t("paused")} · ${item.description}`;
+    if (info.state === "blocked") item.description = `${t("blocked")} · ${item.description}`;
     if (shown) item.description = `${shown.line} · ${item.description}`;
-    item.contextValue = info.state === "notoken" ? "sync-notoken" : info.state === "paused" ? "sync-paused" : "sync";
+    item.contextValue = info.state === "notoken" ? "sync-notoken" : info.state === "paused" ? "sync-paused"
+      : info.state === "blocked" ? "sync-blocked" : "sync";
     return item;
   }
 

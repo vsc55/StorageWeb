@@ -34,7 +34,7 @@
           <section class="brand-zone" aria-labelledby="bx-cols">
           <header class="brand-zone-head"><h3 id="bx-cols">{{ _("Columns") }} {{ origin('storage.browse_columns') }}</h3>
             <small class="muted">{{ _("Drag them to put them in order or from one list to the other (or use their buttons). An empty width is StorageWeb's own (the grey number).") }}</small></header>
-          <div class="browse-defaults {{ err_class('storage.browse_columns') }} {{ err_class('storage.browse_widths') }}" data-browse-defaults>
+          <div class="browse-defaults {{ err_class('storage.browse_columns') }} {{ err_class('storage.browse_widths') }}" data-browse-defaults data-dirty-field>
             {{ browse_macros.table(browse, cols_locked, widths_locked, '', origin('storage.browse_widths')) }}
             <input type="text" hidden name="browse_columns" data-browse-columns{{ lock('storage.browse_columns') }}
                    value="{{ st.browse_columns if st.browse_columns is string else st.browse_columns|join(', ') }}">
@@ -67,7 +67,7 @@
           <section class="brand-zone" aria-labelledby="px-cols">
           <header class="brand-zone-head"><h3 id="px-cols">{{ _("Columns") }}</h3>
             <small class="muted">{{ _("An empty width follows the default (the grey number). They see the change the next time they open a folder.") }}</small></header>
-          <div class="browse-defaults" data-browse-defaults>
+          <div class="browse-defaults" data-browse-defaults data-dirty-field>
             {{ browse_macros.table(ed) }}
             {#- Con su uid en el nombre: un borrador de la página nunca va a parar a otra persona. Texto oculto, no
                 type=hidden: así guardan su valor de partida y «Descartar» los devuelve #}

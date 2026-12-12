@@ -163,6 +163,7 @@ SENTENCES = {
     "link_created": _l("shared %(target)s with a link"),
     "link_revoked": _l("stopped sharing %(target)s"),
     "login_failed": _l("failed sign-in as %(target)s"),
+    "entra_tested": _l("tested the connection with Entra ID"),
     "login_blocked": _l("sign-in blocked for %(target)s"),
     "login_wait": _l("sign-in slowed down for %(target)s"),
     "integrity_changed": _l("%(target)s changed outside StorageWeb"),

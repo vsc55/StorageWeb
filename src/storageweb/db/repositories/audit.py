@@ -333,15 +333,46 @@ def count_before(conn: Connection, before_iso: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM audit_log WHERE ts < ?", (before_iso,)).fetchone()[0]
 
 
+# Lo que hizo la extensión de VS Code lleva esta marca justo antes del token (``… app=vscode token=<nombre>``,
+# web/guards/auditing.with_token): sigue siendo suyo aunque el token se revoque o sea uno hecho a mano
+EXTENSION_MARK = "app=vscode"
+
+
 def via_per_day(conn: Connection, offset: str, since_iso: str) -> list:
     """Lo hecho por los programas desde una fecha, por día (``d``, en la zona de ``offset``) y por vía (``via``):
-    ``vscode`` (con un token de la extensión: «token=Visual Studio Code…»), ``webdav`` (la unidad de red) o ``api``
+    ``vscode`` (lo hizo la extensión: su marca o un token suyo, «token=Visual Studio Code…»), ``webdav`` (la unidad de red) o ``api``
     (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). Aplicaciones y API → Ahora."""
     return conn.execute(
-        "SELECT date(ts, ?) AS d, CASE WHEN detail LIKE '%token=Visual Studio Code%' THEN 'vscode' "
+        "SELECT date(ts, ?) AS d, CASE WHEN detail LIKE '%token=Visual Studio Code%' OR detail LIKE ? THEN 'vscode' "
         "WHEN detail LIKE 'webdav%' THEN 'webdav' ELSE 'api' END AS via, COUNT(*) AS n FROM audit_log "
         f"WHERE ts >= ? AND (detail LIKE 'webdav%' OR detail LIKE '%token=%') AND NOT ({_FAILED}) "
-        "GROUP BY d, via", (offset, since_iso)).fetchall()
+        "GROUP BY d, via", (offset, f"%{EXTENSION_MARK} token=%", since_iso)).fetchall()
+
+
+def program_activity(conn: Connection, since_iso: str | None, limit: int = 100000) -> list:
+    """Lo hecho por los programas (con un token: ``detail`` con «token=<nombre>»; o por la unidad de red con la
+    contraseña de la cuenta: «webdav…»), sin los intentos fallidos, y cuándo se crearon y se revocaron tokens, desde
+    una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de Aplicaciones y API y de Extensión de
+    VS Code (que se queda con los de la extensión)."""
+    where = "ts >= ? AND " if since_iso else ""
+    args = [since_iso] if since_iso else []
+    return conn.execute(
+        f"SELECT ts, action, target, detail, username, user_uid, ip FROM audit_log WHERE {where}"
+        f"(((detail LIKE '%token=%' OR detail LIKE 'webdav%') AND NOT ({_FAILED})) "
+        "OR action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked')) ORDER BY id DESC LIMIT ?",
+        (*args, limit)).fetchall()
+
+
+def token_history(conn: Connection, name: str, limit: int = 5000) -> list:
+    """Lo hecho con un token (``detail`` que acaba en «token=<nombre>»: la unidad de red, la API, la extensión) y
+    cuándo se creó, rotó o revocó, lo más reciente primero: la ficha de un equipo (*Seguridad → VS Code →
+    Conexión*). Con o sin la marca de la extensión delante del token."""
+    return conn.execute(
+        "SELECT ts, action, target, detail, username, user_uid, ip FROM audit_log "
+        "WHERE detail LIKE ? ESCAPE '\\' "
+        "OR (action IN ('api_token_created', 'api_token_rotated') AND target = ?) "
+        "OR (action = 'api_token_revoked' AND detail = ?) ORDER BY id DESC LIMIT ?",
+        ("%token=" + escape_like(name), name, name, limit)).fetchall()
 
 
 def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:

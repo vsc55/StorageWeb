@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..i18n import _, _l
-from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS, SHARE_LAYOUTS, SHARE_PANELS
+from ..settings.defaults import LOGIN_ART_CHOICES, LOGIN_ARTS, SHARE_LAYOUTS, SHARE_PANELS, UNSAVED_MARKS
 from ..fsutil import atomic_write
 
 # Nombre de cada opción de la ilustración del inicio de sesión, en el orden de LOGIN_ART_CHOICES
@@ -47,6 +47,18 @@ SHARE_PANEL_TEXTS = tuple(zip(SHARE_PANELS, (_l("Twin of the card"), _l("Side ba
     _l("No panel: the image gets darker towards the left, where the text is."),
     _l("No panel: the whole image is dimmed, so the text reads on its own."),
     _l("The image behind the text is blurred, with a thin border and a shadow."))))
+
+
+# Cómo se marca un campo cambiado sin guardar (branding.unsaved_mark): (clave, nombre, qué hace), en el orden de
+# UNSAVED_MARKS
+UNSAVED_MARK_TEXTS = tuple(zip(UNSAVED_MARKS, (_l("Label"), _l("Dot"), _l("Pencil"), _l("Dot by the name"),
+                                               _l("Folded corner"), _l("Undo")), (
+    _l("The label «unsaved» above the field."),
+    _l("A small dot on the corner of the field."),
+    _l("A pencil on the corner of the field."),
+    _l("A dot before the name of the field: its corner stays free."),
+    _l("The corner of the field folded, like a cell with a note."),
+    _l("A ↶ button on the corner that puts that field back as it was saved."))))
 
 
 def pick_share_art(cfg: dict) -> dict:

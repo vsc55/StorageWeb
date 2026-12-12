@@ -3,18 +3,6 @@
 // y el código de dispositivo, en el común: admin/device-flow.js.
 (function () {
   "use strict";
-  // Modo cuenta, paso 1: la tarjeta elegida es un ajuste (se guarda con el formulario); el botón de la aplicación
-  // propia ([data-choice-action]: registrarla) se activa con ella elegida. También al llegar sin recargar
-  function choice(card) {
-    var radio = card.querySelector("input[type=radio]");
-    var action = card.querySelector("[data-choice-action]");
-    if (radio && action) action.disabled = !radio.checked;
-  }
-  window.SW.component(".notify-choice", choice);
-  window.SW.pageOn(document, "change", function (e) {
-    if (e.target.name === "email_signin_app") document.querySelectorAll(".notify-choice").forEach(choice);
-  });
-
   // Añadir un chat encontrado (delegado: la lista llega sin recargar, admin/forms.js)
   window.SW.pageOn(document, "click", function (e) {
     var button = e.target.closest && e.target.closest(".js-add-chat");

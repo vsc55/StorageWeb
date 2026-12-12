@@ -18,7 +18,7 @@
   <p class="muted small">{{ _("1 · Which one? A template fills in what is known; each one says how it can connect.") }}</p>
   <div class="oidc-presets" role="radiogroup" aria-label="{{ _('Template') }}">
     {% for p in oidc_presets %}
-    <label class="oidc-preset">
+    <label class="choice-card oidc-preset">
       <input type="radio" name="preset" value="{{ p.key }}" form="oidc-add-form"{% if loop.last %} checked{% endif %}
              data-issuer="{{ p.issuer }}" data-hint="{{ p.issuer_hint }}" data-label="{{ p.label }}" data-kind="{{ p.kind }}"
              data-protocols="{{ p.protocols|join(' ') }}" data-saml-hint="{{ p.saml.metadata_hint if p.saml else '' }}"{% if not p.openid %} data-oauth2{% endif %}>

@@ -1,0 +1,8 @@
+{
+  "Servers": [
+    "https://archivos.empresa.es Archivos de la empresa"
+  ],
+  "AllowedServers": [
+    "*.empresa.es"
+  ]
+}

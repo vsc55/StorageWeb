@@ -185,6 +185,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
+| [Lo que el servidor propone y obliga a una aplicación](#clientSettings) | `GET /api/v1/clients/{client}/settings` | lectura | — |
 | [Estado del servicio](#health) | `GET /healthz` | no hace falta |  |
 | [Canjear la autorización de una aplicación](#connectToken) | `POST /connect/token` | no hace falta |  |
 
@@ -2093,6 +2094,29 @@ Cuerpo (`application/json`): datos binarios.
 ## Servicio
 
 Estado del servicio y conexión de aplicaciones.
+
+### Lo que el servidor propone y obliga a una aplicación {#clientSettings}
+
+`GET /api/v1/clients/{client}/settings`
+
+Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
+servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.defaults`, `vscode.locked`) y, por
+encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `defaults` es
+lo que propone (el valor de serie: el de la persona manda sobre él) y `locked` lo que obliga. Solo los ajustes
+de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
+minutos; `revision` cambia cuando cambian.
+
+Token: **lectura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `client` * | ruta | La aplicación: `vscode` (la extensión de Visual Studio Code). |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `servers`, `defaults`, `locked`, `revision` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
 
 ### Estado del servicio {#health}
 

@@ -25,7 +25,7 @@ from .common import network_context, save_partial, to_section
 
 SECTIONS = ("general", "appearance", "storage", "quotas", "security_status", "vulnerabilities", "integrity", "auth", "passwords",
             "security",
-            "clients",
+            "clients", "vscode",
             "sessions", "network",
             "sharing", "server_folders", "files", "search", "trash", "preview", "audit", "backups", "maintenance", "monitoring",
             "notifications", "system")
@@ -63,6 +63,8 @@ SECTION_DESCRIPTIONS = {
                           "checked with the button or automatically."),
     "clients": _l("How programs get in: API tokens, the administration API, the network drive (WebDAV) and connected "
                   "applications such as Visual Studio Code."),
+    "vscode": _l("What the server sets in the Visual Studio Code extension of whoever synchronizes with it, for "
+                 "those folders: it wins over what each person has; a policy of their organization wins over it."),
     "trash": _l("What is deleted goes to the trash of its folder and can be restored. How long it is kept, how much it "
                "can hold and whether it counts for the quota. Who sees it is the permission «See the trash» of the role."),
     "preview": _l("Which files open in the browser without downloading them, how large they can be and whether "
@@ -93,7 +95,7 @@ PARSERS = {**access_forms.PARSERS, **security_forms.PARSERS, **system_forms.PARS
 AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before, after),
               "appearance": lambda before, after: _appearance_saved(before, after)}
 # Lo que se conserva de la dirección al volver tras guardar (Apariencia → Explorador: la persona elegida)
-KEEP_ARGS = {"appearance": ("person",)}
+KEEP_ARGS = {"appearance": ("person",), "vscode": ("p", "s")}
 
 
 def _appearance_saved(before: dict, after: dict) -> None:
@@ -160,6 +162,7 @@ def _context(section: str, cfg: dict) -> dict:
         "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
         "share_layouts": branding.SHARE_LAYOUT_TEXTS,
+        "unsaved_marks": branding.UNSAVED_MARK_TEXTS,
         "share_panels": branding.SHARE_PANEL_TEXTS,
         "primary_colors": branding.PRIMARY_COLORS,
         "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
@@ -254,6 +257,9 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
     if section == "clients":
         from .apps import context as apps_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(apps_context(cfg))
+    if section == "vscode":
+        from .vscode import context as vscode_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(vscode_context(cfg))
     if section == "audit":
         from .audit import context as audit_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(audit_context(cfg))

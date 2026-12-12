@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 
-from ....core import advisories, maintenance, posture
+from ....clock import zone_of
+from ....core import advisories, maintenance, periods, posture
 from ....core.advisories.common import SEVERITY_LABELS
 from ....core import audit, people
 from ....core.audit import page as audit_page
@@ -75,10 +76,11 @@ def security_context(cfg: dict) -> dict:
     # Los sucesos, en una frase (como en el Resumen), con quién (su nombre de ahora) y desde dónde
     rows = audit.recent(conn, EVENTS_SHOWN, min_level="warning")
     found = people.of_rows(conn, rows, uid="user_uid")
-    events = [{**audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or ""} for r in rows]
+    events = [{**audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
+               "kind": r["level"] or "warning", "first": r["ts"], "last": r["ts"]} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
             "posture_groups": {st: [r for r in checks if r["state"] == st] for st in ("bad", "warn", "info", "ok")},
-            "events": events, "severity_names": SEVERITY_LABELS, "state_names": posture.STATE_LABELS,
+            "events": periods.by_day(events, zone_of(cfg)), "severity_names": SEVERITY_LABELS, "state_names": posture.STATE_LABELS,
             # Se pone al día sola: sucesos de aviso o más, ajustes, tokens y 2 pasos (core/posture._live), bloqueos e
             # intentos (core/ipban._live) y un resultado nuevo de vulnerabilidades (static/js/live.js)
             "live": live.config([changes.SECURITY, changes.BLOCKING, changes.ADVISORIES])}

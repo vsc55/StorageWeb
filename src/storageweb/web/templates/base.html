@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ current_locale }}" data-theme="{{ current_theme }}">
+<html lang="{{ current_locale }}" data-theme="{{ current_theme }}" data-unsaved-mark="{{ unsaved_mark }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -253,7 +253,7 @@
 {% if debug %}
 {# Solo con «serve --dev»: lo que sabe el servidor de esta página, en la consola (static/js/debug.js) #}
 <script type="application/json" id="sw-debug">{{ debug|tojson }}</script>
-<script src="{{ url_for('static', filename='js/debug.js') }}"></script>
+<script src="{{ url_for('static', filename='js/debug.js') }}" data-css="{{ url_for('static', filename='css/debug.css') }}"></script>
 {# El panel, por piezas y en este orden (comparten SW.debugParts; main.js, el último) #}
 <script src="{{ url_for('static', filename='js/debug/panel.js') }}"></script>
 <script src="{{ url_for('static', filename='js/debug/inspect.js') }}"></script>

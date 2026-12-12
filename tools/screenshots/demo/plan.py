@@ -251,8 +251,15 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
         {"file": "admin/aplicaciones.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1050},
-        {"file": "admin/aplicaciones-equipos.webp", "path": "/admin/settings/clients", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
+        {"file": "admin/vscode-ahora.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
+        {"file": "admin/vscode-conexion.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
+        # La ficha de un equipo, abierta (pulsar su nombre: admin/vscode-settings.js la pide y la pone debajo)
+        {"file": "admin/vscode-equipo.webp", "path": "/admin/settings/vscode?dview=list", "as": "ana.garcia", "height": 1000,
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click();"
+               "setTimeout(function(){var b=document.querySelector('button[data-vsc-device]');if(b)b.click();},300)",
+         "wait": 1500},
         # Seguridad → Auditoría: el registro y una captura por pestaña (Resumen, Ajustes, SIEM)
         # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)
         {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?level=warning&t=security&u=",

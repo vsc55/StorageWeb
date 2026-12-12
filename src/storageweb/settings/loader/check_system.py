@@ -8,7 +8,7 @@ import re
 from ...i18n import LOCALES, _
 from .. import checks
 from ..defaults import (DEFAULTS, GRAPH_AUTHS, LOGIN_ART_CHOICES, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX,
-    SHARE_ARTS, SHARE_LAYOUTS, SHARE_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES)
+    SHARE_ARTS, SHARE_LAYOUTS, SHARE_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES, UNSAVED_MARKS)
 from ..errors import ConfigError
 from .secret_keys import secretbox_like
 from .values import (_HOST_RE, _inside_location, _int_range, _networks, _non_negative_int, _positive_int, _schedule,
@@ -236,6 +236,10 @@ def _branding(cfg) -> None:
     if brand["share_panel"] not in SHARE_PANELS:
         raise ConfigError(_("branding.share_panel must be one of: %(values)s", values=", ".join(SHARE_PANELS)),
                           "branding.share_panel")
+    brand["unsaved_mark"] = str(brand.get("unsaved_mark") or "").strip() or DEFAULTS["branding"]["unsaved_mark"]
+    if brand["unsaved_mark"] not in UNSAVED_MARKS:
+        raise ConfigError(_("branding.unsaved_mark must be one of: %(values)s", values=", ".join(UNSAVED_MARKS)),
+                          "branding.unsaved_mark")
     for key, stem in (("logo", "logo"), ("login_image", "login"), ("share_image", "share")):
         brand[key] = str(brand.get(key) or "").strip()
         if brand[key] and not re.match(rf"^{stem}\.(png|jpg|jpeg|webp|svg)$", brand[key]):

@@ -104,20 +104,6 @@
     });
 
     // ---------------------------------------------------------------- orden: arrastrar una cabecera
-    var TYPE = "application/x-storageweb-column";
-    var moving = null;
-
-    function clearMarks() {
-      Array.prototype.forEach.call(document.querySelectorAll(".col-drop-before, .col-drop-after"), function (n) {
-        n.classList.remove("col-drop-before", "col-drop-after");
-      });
-    }
-
-    function after(el, e) {
-      var r = el.getBoundingClientRect();
-      return el.tagName === "LI" ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
-    }
-
     // Pone ``key`` delante (o detrás) de ``target`` en la lista del menú (la que lleva el orden de todas)
     function place(key, target, behind) {
       var li = list.querySelector('li[data-col="' + key + '"]');
@@ -138,34 +124,17 @@
       });
     }
 
-    scope.on(table.tHead, "dragstart", function (e) {
-      var th = e.target.closest && e.target.closest("th[data-col][draggable=true]");
-      if (!th) return;
-      moving = th.dataset.col;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData(TYPE, moving);
+    // Arrastrar una cabecera delante o detrás de otra (la pieza común, common.js; la raya, .is-drop-before/-after):
+    // se ordena el menú y se mueven las celdas de cada fila
+    SW.reorder(table.tHead, {
+      on: scope.on, items: "th[data-col][draggable=true]", axis: "x", type: "application/x-storageweb-column",
+      key: function (th) { return th.dataset.col; },
+      place: function (th, at) {
+        var from = th.cellIndex, to = at.over.cellIndex;
+        if (place(th.dataset.col, at.over.dataset.col, at.after)) moveCells(from, to, at.after);
+      },
+      moved: function () { save(null, false); },
     });
-    scope.on(table.tHead, "dragover", function (e) {
-      var th = moving && e.target.closest("th[data-col][draggable=true]");
-      clearMarks();
-      if (!th || th.dataset.col === moving) return;
-      e.preventDefault();
-      th.classList.add(after(th, e) ? "col-drop-after" : "col-drop-before");
-    });
-    scope.on(table.tHead, "drop", function (e) {
-      var th = moving && e.target.closest("th[data-col][draggable=true]");
-      clearMarks();
-      if (!th) return;
-      e.preventDefault();
-      var from = table.tHead.querySelector('th[data-col="' + moving + '"]');
-      var behind = after(th, e);
-      if (from && place(moving, th.dataset.col, behind)) {
-        moveCells(from.cellIndex, th.cellIndex, behind);
-        save(null, false);
-      }
-      moving = null;
-    });
-    scope.on(table.tHead, "dragend", function () { moving = null; clearMarks(); });
 
     // ---------------------------------------------------------------- el menú «Columnas»
     scope.on(list, "change", function (e) {

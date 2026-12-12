@@ -229,6 +229,8 @@
     var texts = D.untranslated().length;
     if (texts && D.info.locale !== "en") out.push({ text: texts + " textos sin traducir", tab: "texts" });
     if (SW.component && SW.component.pending && SW.component.pending().length) out.push({ text: SW.component.pending().length + " elementos sin preparar", tab: "components" });
+    var old = D.statics ? D.statics.old.length : 0;
+    if (old) out.push({ text: old + (old === 1 ? " estático antiguo" : " estáticos antiguos") + " cargado" + (old === 1 ? "" : "s") + " (recarga la web)", tab: "statics" });
     return out;
   }
   function warnings() { return warningItems().map(function (w) { return w.text; }); }

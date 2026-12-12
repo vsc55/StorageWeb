@@ -1,16 +1,9 @@
 /* Ajustes: Sistema → Buscador (el índice, huellas y duplicados), la ficha de una ubicación y Seguridad → Integridad. Parte de los estilos de administración: ver 06-ajustes.css */
 /* Sistema → Buscador (search.html): el índice arriba (su % en una barra, sus cifras y Detalles con cada carpeta) y
-   motor, contenido y límites en fila debajo. El motor, un selector de dos opciones con botones de radio de verdad
-   (.seg-radio) */
+   motor, contenido y límites en fila debajo */
 .search-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 16px; }
 @media (max-width: 1100px) { .search-row { grid-template-columns: minmax(0, 1fr); } }
 .search-card > label:not(.check) { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.seg-radio { align-self: flex-start; }
-.seg-radio .segment { position: relative; cursor: pointer; }
-.seg-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
-.seg-radio .segment:has(input:checked) { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
-.seg-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
-.seg-radio .segment:has(input:disabled) { opacity: .6; cursor: not-allowed; }
 .search-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .search-check { display: flex; gap: 8px; align-items: baseline; }
 .search-check > .icon { color: var(--ok-dot); flex: none; transform: translateY(2px); }

@@ -154,6 +154,14 @@ function conflictName(path, label = "conflict", date = new Date()) {
   return `${dir}${stem} (${label} ${stamp})${ext}`;
 }
 
+/** El plan en una línea: cuántas acciones de cada tipo («3 upload, 1 download»). @param {{type: string}[]} actions */
+function planText(actions) {
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const a of actions) counts[a.type] = (counts[a.type] || 0) + 1;
+  return Object.entries(counts).map(([type, n]) => `${n} ${type}`).join(", ");
+}
+
 /** Qué se le hace a un archivo, para el avance: subir, bajar, borrar u otra cosa (un conflicto, una copia).
  * @param {string} type @returns {"upload" | "download" | "delete" | "other"} */
 function kindOf(type) {
@@ -179,6 +187,8 @@ class SyncEngine {
    *              kind?: "upload" | "download" | "delete" | "other"}) => void} [opts.progress]
    *   el avance de la pasada (progress.js lo pone en palabras): leyendo esta carpeta o el servidor (`done`: cuántos
    *   van, sin total), comparando o aplicando (`done` de `total`, con el archivo de ahora y qué se le hace)
+   * @param {(msg: string) => void} [opts.debug]  cómo va la pasada, para buscar un problema (el nivel debug del
+   *   registro): lo que tardó cada fase y con cuántos, el plan, el resumen
    */
   constructor(opts) {
     this.local = opts.local;
@@ -191,6 +201,7 @@ class SyncEngine {
     this.conflictWinner = opts.conflictWinner || "server";
     this.uploadCopies = opts.uploadCopies !== false;
     this.report = opts.progress || (() => {});
+    this.debug = opts.debug || (() => {});
     /** @type {Set<string>} carpetas remotas que ya existen */
     this.remoteDirs = new Set();
     this.cancelled = false;
@@ -296,14 +307,19 @@ class SyncEngine {
    *   confirmConflicts?: (count: number, paths: string[]) => Promise<"local" | "server" | "newest" | null>}} [options]
    */
   async run(options = {}) {
+    const began = Date.now();
     const state = await this.store.load();
+    this.debug(`pass of ${this.root}: ${state.size} files known from the last one`);
     await this.checkRoot();
     const probe = options.checkLoop ? await this.checkLoop() : null;
     this.report({ phase: "local", done: 0, total: 0 });
+    let t0 = Date.now();
     const local = await this.local.scan((n) => this.report({ phase: "local", done: n, total: 0 }));
+    this.debug(`this folder: ${local.size} files in ${Date.now() - t0} ms`);
     for (const key of [...local.keys()]) if (key.split("/").pop().startsWith(PROBE_PREFIX)) local.delete(key);
     let remote;
     this.report({ phase: "remote", done: 0, total: 0 });
+    t0 = Date.now();
     try {
       remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir),
         (n) => this.report({ phase: "remote", done: n, total: 0 }));
@@ -311,6 +327,7 @@ class SyncEngine {
       await this.rootGone(err);  // desapareció justo ahora
       throw err;
     }
+    this.debug(`server: ${remote.size} files in ${Date.now() - t0} ms`);
     this.remoteDirs = new Set();
     for (const path of remote.keys()) {  // las carpetas de los archivos remotos ya existen: no hace falta crearlas
       const parts = path.split("/").slice(0, -1);
@@ -352,6 +369,7 @@ class SyncEngine {
       this.log(`! loop check skipped: ${probe.message}`);
     }
     actions = await this.settleConflicts(actions, remote, state, summary, options);
+    this.debug(`plan: ${planText(actions) || "nothing to do"}${held ? ` (${held} deletions on hold)` : ""}`);
     let done = 0, saved = Date.now();
     for (const action of actions) {
       if (this.cancelled) break;
@@ -389,6 +407,11 @@ class SyncEngine {
       }
     }
     await this.store.save(state);
+    this.debug(`pass done in ${Date.now() - began} ms: ${summary.uploaded} up, ${summary.downloaded} down, ` +
+      `${summary.deletedLocal} deleted here, ${summary.deletedRemote} deleted on the server, ` +
+      `${summary.conflicts.length} conflicts, ${summary.errors.length} errors` +
+      `${summary.fatal ? `; stopped: ${summary.fatal.message}` : ""}${summary.noSpace ? `; no space: ${summary.noSpace}` : ""}` +
+      `${this.cancelled ? "; cancelled" : ""}`);
     return summary;
   }
 
@@ -650,6 +673,7 @@ class SyncEngine {
    * @param {{denied?: string, notUploaded?: number, tooLarge?: string[], restored?: string[]}} [report]
    */
   async push(paths, report = {}) {
+    this.debug(`push of ${paths.length} changed here: ${paths.slice(0, 10).join(", ")}${paths.length > 10 ? ", …" : ""}`);
     const state = await this.store.load();
     const summary = { denied: "", notUploaded: 0, /** @type {string[]} */ tooLarge: [], /** @type {string[]} */ restored: [] };
     let clean = true;

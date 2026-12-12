@@ -65,12 +65,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .share-swatch::after { content: ""; position: absolute; inset: 0; background: rgba(8, 12, 22, .45); }
 /* El texto de la página de un enlace (branding.share_layout): cada opción con un esquema de cómo queda */
 .share-layouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.share-layout-option { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line);
-  border-radius: 10px; cursor: pointer; }
-.share-layout-option input { position: absolute; opacity: 0; }
-.share-layout-option:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.share-layout-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.share-layout-option:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.share-layout-option { display: flex; flex-direction: column; gap: 8px; padding: 10px; }   /* + .choice-card (08) */
 .share-layout-text { display: flex; flex-direction: column; gap: 2px; }
 .share-layout-sketch { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; padding: 8px 10px;
   border-radius: 8px; background: #0c1222; box-sizing: border-box; }
@@ -141,6 +136,27 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .mode-art.is-search .mode-art-foot { justify-content: flex-start; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px;
   color: var(--muted); }
 .mode-card-text { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+/* La marca de «sin guardar» (branding.unsaved_mark): un nombre y un campo con su contorno ámbar y el símbolo de cada una */
+.unsaved-art { display: flex; flex-direction: column; justify-content: center; gap: 7px; height: 72px; padding: 8px 16px 8px 18px;
+  box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.unsaved-art .ua-name { position: relative; width: 45%; height: 5px; border-radius: 2px; background: var(--line); }
+.unsaved-art .ua-field { position: relative; height: 22px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface);
+  outline: 2px solid var(--pending); outline-offset: 2px; }
+.unsaved-art .ua-field > i { position: absolute; }
+.unsaved-art.is-label .ua-field > i { top: -9px; right: 4px; width: 26px; height: 8px; border-radius: 4px; background: var(--pending); }
+.unsaved-art.is-dot .ua-field > i { top: -6px; right: -6px; width: 8px; height: 8px; border-radius: 50%; background: var(--pending);
+  box-shadow: 0 0 0 2px var(--bg); }
+.unsaved-art:is(.is-pencil, .is-undo) .ua-field > i { top: -9px; right: -9px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--pending); box-shadow: 0 0 0 2px var(--bg); }
+.unsaved-art:is(.is-pencil, .is-undo) .ua-field > i { display: flex; align-items: center; justify-content: center; color: #1b1300;
+  font-size: 10px; font-style: normal; font-weight: 700; line-height: 1; }
+.unsaved-art.is-pencil .ua-field > i::before { content: "✎"; }
+.unsaved-art.is-undo .ua-field > i::before { content: "↶"; }
+.unsaved-art.is-name .ua-field > i { display: none; }
+.unsaved-art.is-name .ua-name::before { content: ""; position: absolute; top: -1px; left: -11px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--pending); }
+.unsaved-art.is-corner .ua-field > i { top: -1px; right: -1px; width: 0; height: 0; border-radius: 0 4px 0 0;
+  border-top: 10px solid var(--pending); border-left: 10px solid transparent; }
 .theme-card:has(> input:checked) .mode-card-text b { font-weight: 600; }
 .sample-rows { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
 .sample-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line-soft); }
@@ -287,19 +303,10 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 /* El idioma por defecto: una tarjeta por idioma, con unos textos de la web en él */
 .lang-cards { display: flex; flex-direction: column; gap: 10px; }
 /* con su propio fondo (el de las cabeceras), que se distingan de la tarjeta; la elegida, en azul */
-.lang-card { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 12px 14px; border: 1px solid var(--line);
-  border-radius: 10px; cursor: pointer; background: var(--surface-head); }
-.lang-card > input { position: absolute; opacity: 0; }
-.lang-card:hover { border-color: var(--muted); }
-.lang-card:has(> input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-.lang-card:has(> input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.lang-card:has(> input:disabled) { opacity: .6; cursor: not-allowed; }
+.lang-card { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 12px 40px 12px 14px; }   /* + .choice-card (08) */
 .lang-card-head { display: flex; align-items: center; gap: 10px; }
 .lang-card-head > b { flex: 1; }
 .lang-code { padding: 2px 7px; border-radius: 6px; background: var(--surface); font-size: 11.5px; font-weight: 700; }
-.lang-tick { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
-  border: 1px solid var(--muted); box-sizing: border-box; color: transparent; }
-.lang-card:has(> input:checked) .lang-tick { border: 0; background: var(--primary); color: var(--primary-fg); }
 .lang-sample { padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); }
 /* La zona horaria: la hora de allí ahora y lo que mueve cambiarla */
 .tz-clock { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }

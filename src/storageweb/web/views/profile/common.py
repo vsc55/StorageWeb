@@ -41,8 +41,11 @@ def current_theme() -> str:
         or normalize_theme(session.get("theme")) or normalize_theme(settings().get("default_theme")) or "system"
 
 
-def _audit(action: str, detail: str | None = None) -> None:
-    audit.log(get_db(), action, g.user["username"], username=g.user["username"], ip=client_ip(), detail=detail)
+def _audit(action: str, detail: str | None = None, *, target: str | None = None) -> None:
+    """Una acción de la persona en su perfil: el objetivo es ella, salvo que la acción diga otro (``target``: el
+    nombre del token creado o rotado, como lo apunta /connect; docs/referencia/auditoria.md)."""
+    audit.log(get_db(), action, target or g.user["username"], username=g.user["username"], ip=client_ip(),
+              detail=detail)
 
 
 # Secciones de «Mi perfil» (submenú lateral, como las zonas de la administración): clave, título y descripción

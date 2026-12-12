@@ -231,12 +231,6 @@
 .loc-mode-text { overflow-wrap: anywhere; }
 .loc-mode-dialog .sw-modal-title { margin: 0; }
 .loc-mode-dialog label { display: flex; flex-direction: column; gap: 4px; }
-.loc-mode-choices { display: flex; flex-direction: column; gap: 8px; }
-.loc-mode-dialog .loc-mode-choice { flex-direction: row; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: 10px; cursor: pointer; }
-.loc-mode-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-.loc-mode-choice input { margin-top: 3px; }
-.loc-mode-choice > span { display: flex; flex-direction: column; gap: 2px; }
 /* La cabecera de la lista: «Probar todas» y «Nueva ubicación» */
 .loc-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Explorar una ubicación (admin/locations/explore.html): la raíz agrupada por para qué es cada carpeta, la tabla de

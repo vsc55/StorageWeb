@@ -1,5 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import stat_tile, empty_state, who with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% block section %}
 {# Seguridad → Estado de la seguridad (security_status.py): la barra con el estado de todo, las cifras, la lista de
    comprobación por grupos (core/posture.py: lo que está bien, plegado) y los últimos sucesos de seguridad. Solo lectura:
@@ -76,26 +77,19 @@
     {% endfor %}
   </section>
 
-  {# Los últimos sucesos de seguridad (aviso o peor), en una frase, como en el Resumen #}
+  {# Los últimos sucesos de seguridad (aviso o peor), en una frase, como en el Resumen; en una cronología por días como
+     las de los Ahora (admin/settings/_timeline.html, core/periods.by_day) #}
   <section class="sec-events" aria-labelledby="events-title">
     <div class="sec-title-row">
       <h3 class="sec-title" id="events-title">{{ _("Latest security events") }}</h3>
       <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', level='warning') }}">{{ _("See the audit log") }} →</a>
     </div>
     {% if events %}
-    <ol class="sec-event-list">
-      {% for e in events %}
-      <li class="sec-event is-{{ e.level }}">
-        <time class="muted small" datetime="{{ e.ts }}" title="{{ e.ts|datetime }}">{{ e.ts|datetime }}</time>
-        <span class="sec-dot" aria-hidden="true"></span>
-        <span class="sec-event-text">
-          <span>{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
-            {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}</span>
-          {% if e.ip %}<small class="muted">{{ e.ip }}</small>{% endif %}
-        </span>
-      </li>
-      {% endfor %}
-    </ol>
+    {% call(e) activity_timeline(events, {"warning": "alert", "error": "x", "critical": "shield"}, bad=("warning",), tones={"error": "banned", "critical": "banned"}) -%}
+      {% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
+      {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif %}
+      {%- if e.ip %}<span class="muted"> · {{ _("from %(ip)s", ip=e.ip) }}</span>{% endif %}
+    {%- endcall %}
     {% else %}
     {{ empty_state('shield', _("Nothing worth a warning in the audit log"), None, compact=True) }}
     {% endif %}

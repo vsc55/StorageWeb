@@ -44,6 +44,12 @@
   <button type="button" class="btn{% if small %} btn-small{% endif %} js-copy" data-copy="#{{ id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
 {%- endmacro %}
 
+{# Las opciones de «Caduca» de un token nuevo (Mi perfil, el Inicio, conectar una aplicación): «en N días», 0 =
+   «nunca»; elegida ``default`` o, si no la hay, la última #}
+{% macro expiry_options(days, default=90) -%}
+{% for n in days %}<option value="{{ n }}"{% if n == default or (default not in days and loop.last) %} selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", n) if n else _("never") }}</option>{% endfor %}
+{%- endmacro %}
+
 {# Un botón de solo icono que copia el texto de ``target`` (un selector; common.js, js-copy: el icono pasa a ✓) #}
 {% macro copy_icon(target, label=None) -%}
 <button type="button" class="btn btn-small btn-ghost btn-icon js-copy" data-copy="{{ target }}" title="{{ label or _('Copy') }}" aria-label="{{ label or _('Copy') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></button>

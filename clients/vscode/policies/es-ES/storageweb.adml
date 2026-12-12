@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/policy-templates.js: no lo edites a mano. -->
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>StorageWeb</displayName>
+  <description>Directivas de la extensión de StorageWeb para Visual Studio Code.</description>
+  <resources>
+    <stringTable>
+      <string id="supported">StorageWeb para Visual Studio Code 0.8.0 o posterior</string>
+      <string id="category_storageweb">StorageWeb</string>
+      <string id="category_vscode">Extensión de Visual Studio Code</string>
+      <string id="category_servers">Servidores e inicio de sesión</string>
+      <string id="category_group_sync">Sincronizar</string>
+      <string id="category_group_exclude">Lo que no se sincroniza</string>
+      <string id="category_group_conflicts">Conflictos</string>
+      <string id="category_group_ask">Preguntar antes</string>
+      <string id="category_group_remote">Archivos del servidor</string>
+      <string id="category_group_log">Registro</string>
+      <string id="Servers">Servidores</string>
+      <string id="Servers_explain">Servidores que aparecen en el panel Servidores de cada persona, listos para iniciar sesión sin escribir la dirección. Uno por línea: la dirección y, si se quiere, tras un espacio, el nombre que se muestra. Por ejemplo: https://archivos.empresa.es Archivos de la empresa</string>
+      <string id="AllowedServers">Servidores permitidos</string>
+      <string id="AllowedServers_explain">Solo se pueden añadir y sincronizar estos servidores: los demás aparecen bloqueados y sus carpetas no se sincronizan. Uno por línea: una dirección (https://archivos.empresa.es, y lo que cuelga de ella) o un nombre de equipo (archivos.empresa.es, archivos.empresa.es:8443, o *.empresa.es para cualquier subdominio). Los servidores de «Servidores» siempre se permiten. Sin configurar: cualquier servidor.</string>
+      <string id="AllowInsecureServers">Permitir servidores sin HTTPS</string>
+      <string id="AllowInsecureServers_explain">Deshabilitada: no se pueden usar servidores sin HTTPS (este equipo, localhost, sí). Habilitada o sin configurar: se pueden usar tras un aviso, porque el token viajaría sin cifrar.</string>
+      <string id="SignInWindows">Iniciar sesión con la cuenta de Windows</string>
+      <string id="SignInWindows_explain">Deshabilitada: no se ofrece iniciar sesión con la cuenta de Windows (Microsoft Entra ID). Habilitada o sin configurar: se ofrece cuando el servidor lo admite. Si las tres formas de iniciar sesión están deshabilitadas, no se aplica ninguna de las tres directivas.</string>
+      <string id="SignInBrowser">Iniciar sesión con el navegador</string>
+      <string id="SignInBrowser_explain">Deshabilitada: no se ofrece iniciar sesión con el navegador. Habilitada o sin configurar: se ofrece. Si las tres formas de iniciar sesión están deshabilitadas, no se aplica ninguna de las tres directivas.</string>
+      <string id="SignInToken">Iniciar sesión con usuario y token de API</string>
+      <string id="SignInToken_explain">Deshabilitada: no se ofrece pegar un usuario y un token de API. Habilitada o sin configurar: se ofrece. Si las tres formas de iniciar sesión están deshabilitadas, no se aplica ninguna de las tres directivas.</string>
+      <string id="AutoSync">Sincronizar con cada cambio</string>
+      <string id="AutoSync_explain">Subir los cambios al guardar, crear, renombrar o borrar archivos. Desactivado: solo las sincronizaciones periódicas y manuales.
+
+Manda sobre el ajuste «storageweb.autoSync» de cada persona, que no puede cambiarlo.</string>
+      <string id="PollSeconds">Segundos entre sincronizaciones completas</string>
+      <string id="PollSeconds_explain">Segundos entre sincronizaciones completas (para traer lo que cambió en el servidor).
+
+Manda sobre el ajuste «storageweb.pollSeconds» de cada persona, que no puede cambiarlo.</string>
+      <string id="Exclude">Lo que no se sincroniza</string>
+      <string id="Exclude_explain">Más patrones que no se sincronizan (además de .git, node_modules, .venv, __pycache__ y los temporales), solo en este equipo. Por ejemplo dist/** o **/*.log. Para compartirlos con los demás equipos, usa el fichero .storagewebignore de la carpeta.
+
+Se suma al ajuste «storageweb.exclude» de cada persona: primero estos y luego los suyos.</string>
+      <string id="UseGitignore">Usar el archivo .gitignore</string>
+      <string id="UseGitignore_explain">No sincronizar lo que ignora el .gitignore de la raíz de la carpeta (las líneas con ! no se admiten).
+
+Manda sobre el ajuste «storageweb.useGitignore» de cada persona, que no puede cambiarlo.</string>
+      <string id="ConflictWinner">Qué versión se queda el nombre en un conflicto</string>
+      <string id="ConflictWinner_0">newest: La más reciente, por fecha</string>
+      <string id="ConflictWinner_1">local: La de este equipo</string>
+      <string id="ConflictWinner_2">server: La del servidor</string>
+      <string id="ConflictWinner_explain">En un conflicto (un archivo cambió aquí y en el servidor), qué versión se queda el nombre. La otra se guarda siempre como copia de conflicto: nunca se pierde nada.
+
+Valores:
+newest: La más reciente, por fecha
+local: La de este equipo
+server: La del servidor
+
+Manda sobre el ajuste «storageweb.conflictWinner» de cada persona, que no puede cambiarlo.</string>
+      <string id="ConfirmConflictsOver">Preguntar si hay más conflictos que</string>
+      <string id="ConfirmConflictsOver_explain">Preguntar qué versión manda cuando una sincronización fuera a crear más conflictos que estos (lo típico de una primera sincronización o de un estado perdido).
+
+Manda sobre el ajuste «storageweb.confirmConflictsOver» de cada persona, que no puede cambiarlo.</string>
+      <string id="UploadConflictCopies">Subir las copias de conflicto</string>
+      <string id="UploadConflictCopies_explain">Subir al servidor las copias de conflicto. Desactivado: se quedan solo en este equipo (ni se suben ni se borran en el servidor).
+
+Manda sobre el ajuste «storageweb.uploadConflictCopies» de cada persona, que no puede cambiarlo.</string>
+      <string id="ConfirmDeletesOver">Preguntar antes de borrar más de estos archivos</string>
+      <string id="ConfirmDeletesOver_explain">Preguntar antes de borrar más de estos archivos en una sincronización (por si se vació una carpeta por error).
+
+Manda sobre el ajuste «storageweb.confirmDeletesOver» de cada persona, que no puede cambiarlo.</string>
+      <string id="PreviewOnResume">Vista previa al reanudar una carpeta en pausa</string>
+      <string id="PreviewOnResume_0">risky: Solo si va a borrar archivos, crear conflictos o hacer muchos cambios</string>
+      <string id="PreviewOnResume_1">always: Siempre, si hay algo que hacer</string>
+      <string id="PreviewOnResume_2">never: Nunca</string>
+      <string id="PreviewOnResume_explain">Al reanudar una carpeta en pausa, decir antes lo que va a hacer la sincronización (y cuánto tiempo llevaba en pausa).
+
+Valores:
+risky: Solo si va a borrar archivos, crear conflictos o hacer muchos cambios
+always: Siempre, si hay algo que hacer
+never: Nunca
+
+Manda sobre el ajuste «storageweb.previewOnResume» de cada persona, que no puede cambiarlo.</string>
+      <string id="RefreshSeconds">Segundos entre comprobaciones de los archivos del servidor abiertos</string>
+      <string id="RefreshSeconds_explain">Segundos entre comprobaciones de los archivos del servidor abiertos en el editor o mostrados en el Explorador (storageweb://): si alguien los cambió en el servidor, el editor los recarga (si no tienen cambios sin guardar). 0 = nunca; como poco, 5. Solo con la ventana activa.
+
+Manda sobre el ajuste «storageweb.refreshSeconds» de cada persona, que no puede cambiarlo.</string>
+      <string id="LogLevel">Nivel del registro</string>
+      <string id="LogLevel_0">error: Solo lo que falló.</string>
+      <string id="LogLevel_1">warn: También lo que no se pudo hacer (sin permiso, demasiado grande, oculto en el servidor…).</string>
+      <string id="LogLevel_2">info: También cada archivo subido, bajado o borrado y cada conflicto (de serie).</string>
+      <string id="LogLevel_3">debug: También cómo va cada pasada: por qué empieza, sus fases con lo que tardaron, el plan, el resumen y los cambios vistos en la carpeta.</string>
+      <string id="LogLevel_4">trace: También cada petición al servidor: método, dirección, respuesta, lo que tardó y el tamaño (nunca el token).</string>
+      <string id="LogLevel_explain">Cuánto apunta el registro StorageWeb (panel Salida, Ver el registro). Cambiarlo se aplica al momento.
+
+Valores:
+error: Solo lo que falló.
+warn: También lo que no se pudo hacer (sin permiso, demasiado grande, oculto en el servidor…).
+info: También cada archivo subido, bajado o borrado y cada conflicto (de serie).
+debug: También cómo va cada pasada: por qué empieza, sus fases con lo que tardaron, el plan, el resumen y los cambios vistos en la carpeta.
+trace: También cada petición al servidor: método, dirección, respuesta, lo que tardó y el tamaño (nunca el token).
+
+Manda sobre el ajuste «storageweb.logLevel» de cada persona, que no puede cambiarlo.</string>
+      <string id="LogFile">Archivo de registro</string>
+      <string id="LogFile_explain">Opcional: escribir el registro también en este archivo (las mismas líneas y el mismo nivel que el panel Salida, con la fecha entera). Vacío: solo el panel. ~ es tu carpeta personal. Al pasar de 10 MB pasa a &lt;nombre&gt;.1 y se empieza otro.
+
+Manda sobre el ajuste «storageweb.logFile» de cada persona, que no puede cambiarlo.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Servers">
+        <multiTextBox refId="Servers">Servidores</multiTextBox>
+      </presentation>
+      <presentation id="AllowedServers">
+        <multiTextBox refId="AllowedServers">Servidores permitidos</multiTextBox>
+      </presentation>
+      <presentation id="PollSeconds">
+        <decimalTextBox refId="PollSeconds" defaultValue="60">Segundos entre sincronizaciones completas</decimalTextBox>
+      </presentation>
+      <presentation id="Exclude">
+        <multiTextBox refId="Exclude">Lo que no se sincroniza</multiTextBox>
+      </presentation>
+      <presentation id="ConflictWinner">
+        <dropdownList refId="ConflictWinner" noSort="true" defaultItem="0">Qué versión se queda el nombre en un conflicto</dropdownList>
+      </presentation>
+      <presentation id="ConfirmConflictsOver">
+        <decimalTextBox refId="ConfirmConflictsOver" defaultValue="3">Preguntar si hay más conflictos que</decimalTextBox>
+      </presentation>
+      <presentation id="ConfirmDeletesOver">
+        <decimalTextBox refId="ConfirmDeletesOver" defaultValue="10">Preguntar antes de borrar más de estos archivos</decimalTextBox>
+      </presentation>
+      <presentation id="PreviewOnResume">
+        <dropdownList refId="PreviewOnResume" noSort="true" defaultItem="0">Vista previa al reanudar una carpeta en pausa</dropdownList>
+      </presentation>
+      <presentation id="RefreshSeconds">
+        <decimalTextBox refId="RefreshSeconds" defaultValue="30">Segundos entre comprobaciones de los archivos del servidor abiertos</decimalTextBox>
+      </presentation>
+      <presentation id="LogLevel">
+        <dropdownList refId="LogLevel" noSort="true" defaultItem="2">Nivel del registro</dropdownList>
+      </presentation>
+      <presentation id="LogFile">
+        <textBox refId="LogFile"><label>Archivo de registro</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

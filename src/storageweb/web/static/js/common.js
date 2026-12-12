@@ -817,6 +817,128 @@
   }
   window.SW.swapParts = swapParts;
 
+  // Ordenar arrastrando, una pieza para todas las listas que se ordenan (los grupos de la extensión de VS Code, las
+  // formas de entrar, las columnas del explorador y su tabla de lo de serie, las piezas de Inicio): ``root`` contiene
+  // los elementos que se mueven (``o.items``, un selector). Opciones:
+  //   on        el ``on`` del componente (las escuchas se van con él)
+  //   handle    el asa (selector): solo desde ahí empieza un arrastre (si ``o.anywhere``, desde toda la pieza menos
+  //             campos y otros botones) y, con el foco en ella, ↑ ↓ (o Alt+↑ ↓) la mueve; sin asa, la pieza entera
+  //             (la que tenga draggable)
+  //   axis      "y" (de serie), "x" o "grid": qué mitad de la de debajo dice delante o detrás
+  //   live      true = la pieza se mueve mientras se arrastra; si no, una raya (.is-drop-before/-after, o .is-drop
+  //             en una zona vacía) dice dónde caerá y se mueve al soltar
+  //   spot(e, dragging)   → {over, after} o {zone} o null (no cae ahí); de serie, otra pieza del mismo padre
+  //   place(item, at)     ponerla (de serie, delante o detrás de at.over)
+  //   siblings(item)      con el teclado, entre cuáles se mueve (de serie, las del mismo padre)
+  //   enabled()           si ahora se puede (Inicio: solo al personalizar)
+  //   type, key(item)     el tipo y el dato del arrastre (de serie text/plain y nada)
+  //   moved(item)         después de cada cambio (soltar o teclado): escribir su campo, avisar…
+  // La pieza que se arrastra lleva .is-dragging
+  window.SW.reorder = function (root, o) {
+    var on = o.on;
+    var dragging = null;
+    var dropped = false;
+    var marked = [];
+    var itemOf = function (el) {
+      var item = el && el.closest ? el.closest(o.items) : null;
+      return item && root.contains(item) ? item : null;
+    };
+    var ready = function () { return !o.enabled || o.enabled(); };
+    var clear = function () {
+      marked.forEach(function (el) { el.classList.remove("is-drop-before", "is-drop-after", "is-drop"); });
+      marked = [];
+    };
+    var mark = function (el, cls) { el.classList.add(cls); marked.push(el); };
+    var after = function (el, e) {
+      var r = el.getBoundingClientRect();
+      if (o.axis === "x") return e.clientX > r.left + r.width / 2;
+      if (o.axis === "grid") {
+        return (e.clientY - r.top) > r.height / 2 || ((e.clientY - r.top) > r.height / 4 && (e.clientX - r.left) > r.width / 2);
+      }
+      return e.clientY > r.top + r.height / 2;
+    };
+    var spot = o.spot || function (e) {
+      var over = itemOf(e.target);
+      if (!over || over === dragging || over.parentNode !== dragging.parentNode) return null;
+      return { over: over, after: after(over, e) };
+    };
+    var place = o.place || function (item, at) {
+      at.over.parentNode.insertBefore(item, at.after ? at.over.nextSibling : at.over);
+    };
+    var siblings = o.siblings || function (item) {
+      return Array.prototype.filter.call(item.parentNode.children, function (el) { return el.matches(o.items); });
+    };
+    if (o.handle && !o.anywhere) {
+      // Solo desde el asa: la pieza se puede arrastrar mientras se pulsa en ella
+      on(root, "pointerdown", function (e) {
+        var grip = e.target.closest && e.target.closest(o.handle);
+        var item = grip && !grip.disabled && itemOf(grip);
+        if (item && ready()) item.draggable = true;
+      });
+      on(document, "pointerup", function () {
+        Array.prototype.forEach.call(root.querySelectorAll(o.items), function (el) { if (el !== dragging) el.draggable = false; });
+      });
+    }
+    on(root, "dragstart", function (e) {
+      var item = itemOf(e.target);
+      if (!item || !item.draggable || !ready()) return;
+      if (o.anywhere && e.target.closest("input, select, textarea, button:not(" + o.handle + ")")) { e.preventDefault(); return; }
+      dragging = item;
+      dropped = false;
+      item.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData(o.type || "text/plain", o.key ? o.key(item) : "");
+    });
+    on(root, "dragover", function (e) {
+      if (!dragging) return;
+      var at = spot(e, dragging);
+      clear();
+      if (o.live) {
+        e.preventDefault();
+        if (at && at.over) place(dragging, at);
+        return;
+      }
+      if (!at) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (at.over) mark(at.over, at.after ? "is-drop-after" : "is-drop-before");
+      else if (at.zone) mark(at.zone, "is-drop");
+    });
+    on(root, "drop", function (e) {
+      if (!dragging) return;
+      e.preventDefault();
+      if (o.live) { dropped = true; return; }
+      var at = spot(e, dragging);
+      clear();
+      if (!at) return;
+      place(dragging, at);
+      dropped = true;
+    });
+    on(root, "dragend", function () {
+      if (!dragging) return;
+      var item = dragging;
+      item.classList.remove("is-dragging");
+      if (o.handle && !o.anywhere) item.draggable = false;
+      dragging = null;
+      clear();
+      if (dropped || o.live) o.moved(item);
+    });
+    if (o.handle) {
+      on(root, "keydown", function (e) {
+        var grip = e.target.closest && e.target.closest(o.handle);
+        if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || !ready()) return;
+        var item = itemOf(grip);
+        var list = item ? siblings(item) : [];
+        var at = list.indexOf(item), to = at + (e.key === "ArrowUp" ? -1 : 1);
+        if (at < 0 || to < 0 || to >= list.length) return;
+        e.preventDefault();
+        place(item, { over: list[to], after: to > at });
+        grip.focus();
+        o.moved(item);
+      });
+    }
+  };
+
   // Acciones que no recargan la página (form[data-quiet]: probar, ocultar un resultado, buscar, desconectar…; norma
   // del proyecto: una acción nunca recarga la página): se envían por detrás, su aviso sale como toast y, si fue
   // bien, data-quiet-swap = las partes que se renuevan (swapParts) y data-quiet-remove = las que se quitan. El botón

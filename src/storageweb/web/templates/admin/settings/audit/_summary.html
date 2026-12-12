@@ -1,17 +1,13 @@
 {# Auditoría, pestaña Resumen: solo datos del periodo elegido (24 horas, 7 días, 30 días; recordado; cambiarlo renueva
    solo esta parte). Las cifras, las entradas por tramo apiladas por nivel, «Lo importante» (aviso o más, en frases) y
    lo más frecuente: acciones, personas y direcciones. Cada cosa lleva al registro con ese filtro (core/audit/page) #}
+{% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column %}
 {% set sm = summary %}
 {# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
 {% set log_period = sm.period if sm.period in ('24h', '7d', '30d') else '' %}
 <div class="stack" id="audit-summary">
-  <div class="blk-now-head">
-    <span class="muted small">{{ _("Period") }}</span>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in speriods.items() %}<a class="segment{% if sm.period == key %} active{% endif %}" href="{{ url_for('settings.section', name='audit', speriod=key) }}" data-soft-parts="#audit-summary"{% if sm.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
-    </span>
-  </div>
+  {{ period_head('audit', 'speriod', speriods, sm.period, '#audit-summary') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=speriods[sm.period]), href=log_url(period=log_period, level=''), icon='list') }}
     {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, level='warning'),

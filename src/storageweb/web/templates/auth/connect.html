@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_forms.html" import expiry_options %}
 {% block title %}{{ _("Connect %(app)s", app=app.label) }} · {{ app_name }}{% endblock %}
 {% block content %}
 <section class="card login-card connect-card stack">
@@ -11,7 +12,10 @@
   {% elif done == "denied" %}
   <h1>{{ _("Access not granted") }}</h1>
   <p>{{ _("%(app)s was not connected. You can close this tab.", app=app.label) }}</p>
-  <a class="btn" id="connect-return" href="{{ target }}" data-auto="1"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back to %(app)s", app=app.label) }}</a>
+  {#- Sin volver sola (como al permitir): quien cancela no quiere que el navegador abra la aplicación. El botón le
+     avisa, si se quiere, para que deje de esperar (si no, se cancela en la propia aplicación o caduca) #}
+  <p class="muted small">{{ _("%(app)s keeps waiting until you cancel it there. To tell it now, use the button.", app=app.label) }}</p>
+  <a class="btn" id="connect-return" href="{{ target }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back to %(app)s", app=app.label) }}</a>
   {% else %}
   <h1>{{ _("Connect %(app)s", app=app.label) }}</h1>
   <p>{{ _("%(app)s wants to access your files as %(user)s.", app=app.label, user=current_user['username']) }}
@@ -23,10 +27,30 @@
     <input type="hidden" name="state" value="{{ state }}">
     <input type="hidden" name="challenge" value="{{ challenge }}">
     <input type="hidden" name="device" value="{{ device }}">
+    {#- Un token nuevo para este equipo o, si tiene, reutilizar uno de los suyos: se rota al volver (mismo nombre,
+       alcance e historia; la copia de antes deja de valer). Lo de cada opción, dentro de su fila al elegirla #}
+    {%- set new_fields %}
     <label>{{ _("Scope") }}<select name="scope">{% for k, v in SCOPE_LABELS.items() %}<option value="{{ k }}" {% if k == 'write' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
-    <label>{{ _("Expires") }}<select name="days">
-      {% for d in EXPIRY_DAYS %}<option value="{{ d }}" {% if d == 365 or (365 not in EXPIRY_DAYS and loop.last) %}selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", d) if d else _("never") }}</option>{% endfor %}
-    </select></label>
+    <label>{{ _("Expires") }}<select name="days">{{ expiry_options(EXPIRY_DAYS, 365) }}</select></label>
+    {%- endset %}
+    {% if reusable %}
+    <div class="choices">
+      <div class="choice has-more">
+        <label class="choice-row"><input type="radio" name="token" value="new" checked>
+          <span class="choice-text"><span class="choice-title">{{ _("A new token for this computer") }}</span>
+          <small>{{ _("It appears in My profile → API tokens with the name of this computer.") }}</small></span></label>
+        <div class="choice-more stack">{{ new_fields }}</div>
+      </div>
+      <div class="choice has-more">
+        <label class="choice-row"><input type="radio" name="token" value="reuse">
+          <span class="choice-text"><span class="choice-title">{{ _("Reuse one of my tokens") }}</span>
+          <small>{{ _("It keeps its name, scope and history and gets a new value: wherever it was used before, it stops working.") }}</small></span></label>
+        <div class="choice-more"><label>{{ _("Token") }}<select name="reuse_id">
+          {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['name'] }} · {{ SCOPE_LABELS.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
+        </select></label></div>
+      </div>
+    </div>
+    {% else %}{{ new_fields }}{% endif %}
     <div class="connect-actions">
       <button class="btn btn-primary" type="submit" name="action" value="allow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Allow") }}</button>
       <button class="btn" type="submit" name="action" value="deny">{{ _("Cancel") }}</button>

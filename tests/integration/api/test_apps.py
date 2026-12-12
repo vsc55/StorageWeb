@@ -1,7 +1,7 @@
 """Seguridad → Aplicaciones y API (la sección ``clients``): la página (banda, Ahora, API, Unidad de red,
 Aplicaciones), la política de tokens nueva (alcance máximo, cuántos por persona, el segundo paso para crearlos), la
 unidad de red de solo lectura y por redes, conectar desde el navegador, «Probar la conexión», desconectar un equipo
-con VS Code y lo que cuenta *Ahora* (``core/apps``)."""
+con VS Code (revocar su token) y lo que cuenta *Ahora* (``core/apps``)."""
 from __future__ import annotations
 
 import re
@@ -16,6 +16,7 @@ from tests.helpers import (add_user, api_token, basic_auth, fake_http, get_user,
 from tests.sso_helpers import ENTRA_KEY, entra_auth, entra_cfg
 
 URL = "/admin/settings/clients"
+VSC = "/admin/settings/vscode"
 JSON = {"Accept": "application/json"}
 
 
@@ -27,14 +28,17 @@ def test_the_page(admin, app):
     for tab in ("Ahora", "API", "Unidad de red", "Aplicaciones"):
         assert f"<legend>{tab}</legend>" in html
     assert 'id="apps-band"' in html and "API y unidad de red encendidas" in page
-    assert "Tokens vigentes" in page and "Uso por día" in page and "Probar la conexión" in page
-    assert "Conectar desde el navegador" in page and "Entrar con la cuenta del equipo" in page and "Solo lectura" in page
+    assert "Tokens vigentes" in page and "Última actividad" in page and "Probar la conexión" in page
+    assert "Visual Studio Code tiene su propia página" in page and 'href="/admin/settings/vscode"' in html
+    vsc = client.get(VSC).get_data(as_text=True)          # lo de VS Code, en su página (pestaña Conexión)
+    assert "Se conectan con:" in visible(vsc) and "La cuenta del equipo" in visible(vsc)
+    assert 'name="app_connect"' in vsc and "Un token hecho a mano" in visible(vsc) and "Descargar las plantillas" in visible(vsc)
     assert 'name="trash_replaced_folders"' in html                       # viene de la Papelera: solo pasa por aquí
     # Las redes, como etiquetas (una e Intro, admin/tag-list.js), como los proxies de confianza
     assert 'name="webdav_networks" data-list="network"' in html and 'name="admin_token_networks" data-list="network"' in html
     assert "js/admin/tag-list.js" in html
     # Sin un método que lo sepa hacer, «Cambiar» lleva a Inicio de sesión
-    assert 'href="/admin/settings/auth">Cambiar →</a>' in html
+    assert 'href="/admin/settings/auth">Cambiar →</a>' in vsc
     trash = client.get("/admin/settings/trash").get_data(as_text=True)
     assert 'name="trash_replaced_folders"' not in trash and "/admin/settings/clients#f-trash-replaced_folders" in trash
 
@@ -44,7 +48,7 @@ def test_change_the_computer_account_goes_to_its_field(make_app):
     pestaña): con un Entra ID, a su casilla, que tiene que estar en esa página."""
     app = make_app({"auth": entra_auth(**entra_cfg())})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    html = client.get(URL).get_data(as_text=True)
+    html = client.get(VSC).get_data(as_text=True)
     anchor = re.search(r'href="/admin/settings/auth#([^"]+)">Cambiar', html).group(1)
     assert ENTRA_KEY in anchor and anchor.endswith("desktop_sign_in")
     assert f'id="{anchor}"' in client.get("/admin/settings/auth").get_data(as_text=True)
@@ -52,7 +56,7 @@ def test_change_the_computer_account_goes_to_its_field(make_app):
 
 def test_saving_the_new_settings(admin, app):
     client, token = admin
-    form = {"_csrf": token, "api_tokens": "on", "webdav": "on", "api_explorer": "on", "app_connect": "on",
+    form = {"_csrf": token, "api_tokens": "on", "webdav": "on", "api_explorer": "on",
             "api_token_max_days": "0", "api_token_unused_days": "90", "admin_token_networks": "",
             "api_token_max_scope": "read", "api_tokens_per_user": "3", "api_token_mfa": "on",
             "webdav_read_only": "on", "webdav_networks": "10.0.0.0/8\n192.168.1.5", "trash_replaced_folders": ""}
@@ -69,6 +73,31 @@ def test_saving_the_new_settings(admin, app):
         assert settings()["trash"]["replaced_folders"] is False
     bad = client.post(URL, data={**form, "webdav_networks": "no-es-una-red"})
     assert bad.status_code == 400
+
+
+def test_connect_from_the_browser_is_on_the_vscode_page(admin, app):
+    """«Conectar desde el navegador» se guarda en Seguridad → VS Code (pestaña Conexión, su formulario);
+    guardar Aplicaciones y API ya no lo toca."""
+    client, token = admin
+    assert client.post(VSC, data={"_csrf": token, "vscode_part": "connect"}).status_code == 302
+    assert stored_settings(app)["security"]["app_connect"] is False
+    client.post(URL, data={"_csrf": token, "api_tokens": "on", "webdav": "on"})
+    assert stored_settings(app)["security"]["app_connect"] is False
+    client.post(VSC, data={"_csrf": token, "vscode_part": "connect", "app_connect": "on"})
+    assert stored_settings(app).get("security", {}).get("app_connect", True) is True      # lo de serie: no se guarda
+
+
+def test_policy_templates_download(admin, app):
+    """Las plantillas de directivas: el ADMX, un ADML por idioma y el ejemplo de macOS y Linux, como los trae la
+    extensión; la descarga queda en la auditoría."""
+    import io
+    import zipfile
+    client, _token = admin
+    resp = client.get("/admin/settings/vscode/policies.zip")
+    assert resp.status_code == 200 and "attachment" in resp.headers["Content-Disposition"]
+    names = set(zipfile.ZipFile(io.BytesIO(resp.data)).namelist())
+    assert {"storageweb.admx", "en-US/storageweb.adml", "es-ES/storageweb.adml", "vscode-policy.example.json"} <= names
+    assert last_audit(app, "download")["detail"] == "vscode-policies"
 
 
 def test_token_policy(app):
@@ -158,14 +187,75 @@ def test_now_counts_what_programs_do(drive):
         audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="token=copias")
         found = apps.overview(conn, cfg)
         devices = apps.devices(conn, cfg)
-        # Los días pasados quedan contados (no se vuelven a recorrer); lo de hoy se sigue contando
+        # Lo nuevo cuenta en el momento
         audit.log(conn, "upload", "equipo:/c.txt", username="ana", detail="webdav token=Visual Studio Code (PC-ANA)")
         again = apps.overview(conn, cfg)
     assert again["totals"]["vscode"] == 2 and again["columns"][-1]["total"] == 4
     assert found["valid"] == 2 and found["devices"] == 1
     assert found["totals"]["webdav"] == 1 and found["totals"]["vscode"] == 1 and found["totals"]["api"] == 1
-    assert found["recent"][0]["program"] == "windows" and found["clients"][0]["label"] == "Explorador de Windows"
+    lines = [i for day in found["timeline"] for i in day["items"]]               # la cronología: cada token, su programa
+    assert any(i["program"] == "windows" for i in lines) and found["clients"][0]["label"] == "Explorador de Windows"
+    # Sin la extensión (tiene su cronología en Seguridad → VS Code): ni lo que hizo ni el alta de su token; el gráfico
+    # sí la cuenta (totals arriba)
+    assert {i["via"] for i in lines if i["kind"] == "sync"} == {"webdav", "api"}
+    assert not any("Visual Studio Code" in i["token"] for i in lines)
     assert [d["device"] for d in devices] == ["PC-ANA"]
+
+
+def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
+    """La extensión se presenta («StorageWeb-Sync/… (editor; equipo)», en su cabecera X-StorageWeb-Agent: el
+    User-Agent lo cambian otras extensiones del mismo VS Code): un token hecho a mano con el que entra sale en Equipos
+    conectados, con su equipo y «token hecho a mano», lo que hace lleva la marca de la extensión y sigue en *Ahora*
+    después de revocar el token; uno que usa otro programa, no."""
+    client, csrf = admin
+    add_user(app, "ana")
+    with app.app_context():
+        conn, ana = get_db(), get_user(app, "ana")
+        plain, mine = tokens.create(conn, ana, name="WebDev", scope="write", days=90)
+        other_plain, other = tokens.create(conn, ana, name="respaldo-nocturno", scope="read", days=90)
+    agent = "StorageWeb-Sync/0.8.1 (Visual Studio Code 1.99.0; MAC-ANA)"
+    extension = {"Authorization": f"Bearer {plain}", "User-Agent": "windows-ai-studio/1.6.24", "X-StorageWeb-Agent": agent}
+    assert app.test_client().get("/api/v1/roots", headers=extension).status_code == 200
+    app.test_client().get("/api/v1/roots", headers={"Authorization": f"Bearer {other_plain}", "User-Agent": "curl/8.0"})
+    page = visible(client.get(VSC).get_data(as_text=True))
+    assert "MAC-ANA" in page and "token hecho a mano" in page and "respaldo-nocturno" not in page
+    # Acaba de usarlo: conectado ahora (punto, cuenta y la pestaña), con su versión, su editor y su IP en columnas
+    assert "1 conectado ahora" in page and 'data-tab-state="ok"' in client.get(VSC).get_data(as_text=True)
+    table = client.get(VSC).get_data(as_text=True).split('data-table="vsc-devices"', 1)[1]
+    row = visible(table.split("MAC-ANA", 1)[1].split("Revocar el token", 1)[0])
+    assert "0.8.1" in row and "Visual Studio Code" in row and "127.0.0.1" in row
+    assert 'class="vsc-state is-online"' in table.split("MAC-ANA", 1)[0].rsplit("<tr>", 1)[1]    # su estado, delante
+    # Por persona (recordado): una fila por persona con sus equipos debajo, sin ordenar por columnas
+    people = client.get(f"{VSC}?dview=people").get_data(as_text=True)
+    assert 'class="vsc-person"' in people and "1 equipo" in visible(people) and "data-no-sort" in people
+    assert 'class="vsc-person"' in client.get(VSC).get_data(as_text=True)
+    assert 'class="vsc-person"' not in client.get(f"{VSC}?dview=list").get_data(as_text=True)
+    assert "Equipos conectados" in page and "Operaciones" in page and "Última actividad" in page    # Ahora
+    # Lo que hace con ese token lleva la marca de la extensión: en la cronología, con su equipo
+    assert app.test_client().put("/dav/home/informe.txt", data=b"hola", headers=extension).status_code == 201
+    assert last_audit(app, "upload")["detail"].endswith("app=vscode token=WebDev")
+    now = visible(client.get(f"{VSC}?vperiod=24h").get_data(as_text=True))
+    assert "MAC-ANA" in now and "subido 1" in now and "subidas 1" in now
+    assert "Extensión 0.8.1" in page and "Visual Studio Code" in page                    # con qué se conectan
+    assert "MAC-ANA" in visible(client.get(f"{VSC}?dq=mac").get_data(as_text=True))      # buscado en el servidor
+    assert "Ningún equipo coincide" in visible(client.get(f"{VSC}?dq=zzz").get_data(as_text=True))
+    with app.app_context():
+        found = apps.overview(get_db(), settings())
+        assert found["devices"] == 1 and any(c["key"] == "vscode" for c in found["clients"])
+    # Su ficha (al abrir la fila): desde dónde, lo que hizo y subió, la carpeta, el último archivo, su token
+    file = visible(client.get(f"{VSC}/devices/{mine}").get_data(as_text=True))
+    assert "1 dirección" in file and "127.0.0.1" in file and "Subido 4" in file and "home:/" in file
+    assert "home:/informe.txt" in file and "Lectura y escritura" in file and "Todo lo que hizo, en la auditoría" in file
+    assert client.get(f"{VSC}/devices/{other}").status_code == 404           # no es de la extensión
+    h = {**JSON, "X-CSRF-Token": csrf}
+    assert client.post(f"{VSC}/devices/{other}/revoke", headers=h).status_code == 404
+    assert client.post(f"{VSC}/devices/{mine}/revoke", headers=h).get_json()["ok"]
+    # Revocado: ya no es un equipo conectado, pero lo que hizo sigue siendo de VS Code (el gráfico y la cronología)
+    with app.app_context():
+        found = apps.vscode_overview(get_db(), settings(), "24h")
+    assert found["total"] == 0 and found["totals"]["up"] == 1
+    lines = [it for day in found["timeline"] for it in day["items"]]
+    assert {it["kind"] for it in lines} == {"sync", "revoked"} and all(it["token"] == "WebDev" for it in lines)
 
 
 def test_drive_check(admin, app, monkeypatch):
@@ -182,17 +272,17 @@ def test_drive_check(admin, app, monkeypatch):
     assert 'data-tab-state-text="La última prueba de la unidad de red falló"' in html
 
 
-def test_disconnect_a_computer(admin, app):
+def test_revoke_a_computers_token(admin, app):
     client, token = admin
     add_user(app, "ana")
     with app.app_context():
         conn, ana = get_db(), get_user(app, "ana")
         _plain, vscode = tokens.create(conn, ana, name="Visual Studio Code (PC-ANA)", scope="write", days=90)
         _plain, other = tokens.create(conn, ana, name="copias", scope="read", days=90)
-    assert "PC-ANA" in visible(client.get(URL).get_data(as_text=True))
+    assert "PC-ANA" in visible(client.get(VSC).get_data(as_text=True))
     h = {**JSON, "X-CSRF-Token": token}
-    assert client.post(f"/admin/settings/clients/devices/{other}/disconnect", headers=h).status_code == 404
-    got = client.post(f"/admin/settings/clients/devices/{vscode}/disconnect", headers=h).get_json()
+    assert client.post(f"{VSC}/devices/{other}/revoke", headers=h).status_code == 404
+    got = client.post(f"{VSC}/devices/{vscode}/revoke", headers=h).get_json()
     assert got["ok"] and "PC-ANA" in got["message"]
     with app.app_context():
         assert tokens.get(get_db(), vscode) is None and tokens.get(get_db(), other) is not None
@@ -203,7 +293,9 @@ def test_the_page_updates_itself(admin, app):
     """Se pone al día sola (live.js) con lo que hace un programa o un token nuevo; no con cualquier cosa."""
     from storageweb import changes
     client, _token = admin
-    assert 'id="live-config"' in client.get(URL).get_data(as_text=True)
+    for page in (URL, VSC):                         # también la de VS Code: los mismos datos
+        html = client.get(page).get_data(as_text=True)
+        assert 'id="live-config"' in html and changes.watch_id(changes.APPS) in html
     ids = [changes.watch_id(changes.APPS)]
     with app.app_context():
         conn = get_db()

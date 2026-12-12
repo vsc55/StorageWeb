@@ -2,7 +2,7 @@
   "name": "storageweb-sync",
   "displayName": "StorageWeb",
   "description": "%description%",
-  "version": "0.7.10",
+  "version": "0.8.2",
   "license": "GPL-3.0-or-later",
   "publisher": "storageweb",
   "private": true,
@@ -30,6 +30,13 @@
       "description": "%untrusted%"
     }
   },
+  "storageweb": {
+    "folderBinding": [
+      "server",
+      "username",
+      "remoteFolder"
+    ]
+  },
   "contributes": {
     "commands": [
       {
@@ -55,6 +62,12 @@
         "title": "%cmd.showLog%",
         "category": "StorageWeb",
         "icon": "$(output)"
+      },
+      {
+        "command": "storageweb.showPolicies",
+        "title": "%cmd.showPolicies%",
+        "category": "StorageWeb",
+        "icon": "$(organization)"
       },
       {
         "command": "storageweb.unlink",
@@ -302,6 +315,11 @@
           "group": "navigation@2"
         },
         {
+          "command": "storageweb.showPolicies",
+          "when": "view == storageweb.servers",
+          "group": "9_policies@1"
+        },
+        {
           "command": "storageweb.link",
           "when": "view == storageweb.syncs",
           "group": "navigation@1"
@@ -497,99 +515,190 @@
         }
       ]
     },
-    "configuration": {
-      "title": "StorageWeb",
-      "properties": {
-        "storageweb.server": {
-          "type": "string",
-          "default": "",
-          "scope": "resource",
-          "markdownDescription": "%cfg.server%"
-        },
-        "storageweb.username": {
-          "type": "string",
-          "default": "",
-          "scope": "resource",
-          "markdownDescription": "%cfg.username%"
-        },
-        "storageweb.remoteFolder": {
-          "type": "string",
-          "default": "",
-          "scope": "resource",
-          "markdownDescription": "%cfg.remoteFolder%"
-        },
-        "storageweb.autoSync": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "markdownDescription": "%cfg.autoSync%"
-        },
-        "storageweb.pollSeconds": {
-          "type": "number",
-          "default": 60,
-          "minimum": 15,
-          "scope": "resource",
-          "markdownDescription": "%cfg.pollSeconds%"
-        },
-        "storageweb.refreshSeconds": {
-          "type": "number",
-          "default": 30,
-          "minimum": 0,
-          "scope": "application",
-          "markdownDescription": "%cfg.refreshSeconds%"
-        },
-        "storageweb.exclude": {
-          "type": "array",
-          "items": {
-            "type": "string"
+    "configuration": [
+      {
+        "title": "%cfg.group.folder%",
+        "order": 1,
+        "properties": {
+          "storageweb.server": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "%cfg.server%"
           },
-          "default": [],
-          "scope": "resource",
-          "markdownDescription": "%cfg.exclude%"
-        },
-        "storageweb.useGitignore": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "markdownDescription": "%cfg.useGitignore%"
-        },
-        "storageweb.confirmDeletesOver": {
-          "type": "number",
-          "default": 10,
-          "minimum": 0,
-          "scope": "resource",
-          "markdownDescription": "%cfg.confirmDeletesOver%"
-        },
-        "storageweb.conflictWinner": {
-          "type": "string",
-          "enum": ["newest", "local", "server"],
-          "enumDescriptions": ["%cfg.conflictWinner.newest%", "%cfg.conflictWinner.local%", "%cfg.conflictWinner.server%"],
-          "default": "newest",
-          "scope": "resource",
-          "markdownDescription": "%cfg.conflictWinner%"
-        },
-        "storageweb.confirmConflictsOver": {
-          "type": "number",
-          "default": 3,
-          "minimum": 0,
-          "scope": "resource",
-          "markdownDescription": "%cfg.confirmConflictsOver%"
-        },
-        "storageweb.uploadConflictCopies": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "markdownDescription": "%cfg.uploadConflictCopies%"
-        },
-        "storageweb.previewOnResume": {
-          "type": "string",
-          "enum": ["risky", "always", "never"],
-          "enumDescriptions": ["%cfg.previewOnResume.risky%", "%cfg.previewOnResume.always%", "%cfg.previewOnResume.never%"],
-          "default": "risky",
-          "scope": "resource",
-          "markdownDescription": "%cfg.previewOnResume%"
+          "storageweb.username": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "%cfg.username%"
+          },
+          "storageweb.remoteFolder": {
+            "type": "string",
+            "default": "",
+            "scope": "resource",
+            "markdownDescription": "%cfg.remoteFolder%"
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.sync%",
+        "order": 2,
+        "properties": {
+          "storageweb.autoSync": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "markdownDescription": "%cfg.autoSync%"
+          },
+          "storageweb.pollSeconds": {
+            "type": "number",
+            "default": 60,
+            "minimum": 15,
+            "scope": "resource",
+            "markdownDescription": "%cfg.pollSeconds%"
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.exclude%",
+        "order": 3,
+        "properties": {
+          "storageweb.exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "resource",
+            "markdownDescription": "%cfg.exclude%"
+          },
+          "storageweb.useGitignore": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "markdownDescription": "%cfg.useGitignore%"
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.conflicts%",
+        "order": 4,
+        "properties": {
+          "storageweb.conflictWinner": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "local",
+              "server"
+            ],
+            "enumDescriptions": [
+              "%cfg.conflictWinner.newest%",
+              "%cfg.conflictWinner.local%",
+              "%cfg.conflictWinner.server%"
+            ],
+            "default": "newest",
+            "scope": "resource",
+            "markdownDescription": "%cfg.conflictWinner%",
+            "enumItemLabels": [
+              "%cfg.conflictWinner.newest.label%",
+              "%cfg.conflictWinner.local.label%",
+              "%cfg.conflictWinner.server.label%"
+            ]
+          },
+          "storageweb.confirmConflictsOver": {
+            "type": "number",
+            "default": 3,
+            "minimum": 0,
+            "scope": "resource",
+            "markdownDescription": "%cfg.confirmConflictsOver%"
+          },
+          "storageweb.uploadConflictCopies": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "markdownDescription": "%cfg.uploadConflictCopies%"
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.ask%",
+        "order": 5,
+        "properties": {
+          "storageweb.confirmDeletesOver": {
+            "type": "number",
+            "default": 10,
+            "minimum": 0,
+            "scope": "resource",
+            "markdownDescription": "%cfg.confirmDeletesOver%"
+          },
+          "storageweb.previewOnResume": {
+            "type": "string",
+            "enum": [
+              "risky",
+              "always",
+              "never"
+            ],
+            "enumDescriptions": [
+              "%cfg.previewOnResume.risky%",
+              "%cfg.previewOnResume.always%",
+              "%cfg.previewOnResume.never%"
+            ],
+            "default": "risky",
+            "scope": "resource",
+            "markdownDescription": "%cfg.previewOnResume%",
+            "enumItemLabels": [
+              "%cfg.previewOnResume.risky.label%",
+              "%cfg.previewOnResume.always.label%",
+              "%cfg.previewOnResume.never.label%"
+            ]
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.remote%",
+        "order": 6,
+        "properties": {
+          "storageweb.refreshSeconds": {
+            "type": "number",
+            "default": 30,
+            "minimum": 0,
+            "scope": "application",
+            "markdownDescription": "%cfg.refreshSeconds%"
+          }
+        }
+      },
+      {
+        "title": "%cfg.group.log%",
+        "order": 7,
+        "properties": {
+          "storageweb.logLevel": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug",
+              "trace"
+            ],
+            "default": "info",
+            "scope": "application",
+            "markdownDescription": "%cfg.logLevel%",
+            "markdownEnumDescriptions": [
+              "%cfg.logLevel.error%",
+              "%cfg.logLevel.warn%",
+              "%cfg.logLevel.info%",
+              "%cfg.logLevel.debug%",
+              "%cfg.logLevel.trace%"
+            ]
+          },
+          "storageweb.logFile": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "markdownDescription": "%cfg.logFile%"
+          }
         }
       }
-    }
+    ]
   }
 }

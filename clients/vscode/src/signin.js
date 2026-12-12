@@ -116,6 +116,7 @@ function handleUri(uri) {
  * @returns {Promise<import("./connect").DesktopMethod | undefined>}
  */
 async function windowsMethod(url) {
+  if (!common.policies.signIn("windows")) return undefined;  // la organización no la permite (policy.js)
   if (vscode.env.uiKind === vscode.UIKind.Web || !vscode.authentication || !secureServer(url)) return undefined;
   const methods = await vscode.window.withProgress({
     location: vscode.ProgressLocation.Window, title: t("StorageWeb: connecting to {0}…", hostOf(url)),
@@ -196,6 +197,33 @@ async function signInWithWindows(url, method, another = false) {
 }
 
 /**
+ * Entrar con la cuenta de Windows sin preguntar nada (un servidor que pone la organización, policy.js `Servers`): solo
+ * si VS Code ya puede dar la sesión de Microsoft sin enseñar nada (`silent`). Si no, `undefined` (se entra con un clic,
+ * como siempre). @param {string} url @param {import("./connect").DesktopMethod} method
+ * @returns {Promise<{username: string, token: string} | undefined>}
+ */
+async function signInSilently(url, method) {
+  /** @type {vscode.AuthenticationSession | undefined} */
+  let session;
+  try {
+    session = await vscode.authentication.getSession(method.provider, sessionScopes(method), { silent: true });
+  } catch {
+    return undefined;
+  }
+  if (!session || !session.accessToken) return undefined;
+  try {
+    const got = await redeemDesktop(url, method, session.accessToken, os.hostname(), { language: vscode.env.language });
+    common.log(t("Signed in with the Windows account ({0}) as {1}: token «{2}»", session.account ? session.account.label : "",
+      got.username, got.name));
+    await pinWindows(url, method);
+    return { username: got.username, token: got.token };
+  } catch (err) {
+    common.warn(t("{0}: the automatic sign-in with the Windows account failed: {1}", hostOf(url), windowsErrorText(err)));
+    return undefined;
+  }
+}
+
+/**
  * Lo que se consiguió, si es de la cuenta del servidor ya añadido (`username`; sin él, cualquiera).
  * @param {{username: string, token: string} | undefined} got @param {string} [username]
  */
@@ -221,8 +249,8 @@ async function askCredentials(url, title, username) {
 }
 
 /**
- * La elección de `askCredentials`. Si la cuenta de Windows no sale, se vuelve a preguntar con las otras formas
- * (y «otra cuenta de Windows» si la que se usó no vale).
+ * La elección de `askCredentials`, entre las formas que permite la organización (policy.js). Si la cuenta de
+ * Windows no sale, se vuelve a preguntar con las otras formas (y «otra cuenta de Windows» si la que se usó no vale).
  * @param {string} url @param {string} title @param {string | undefined} username
  * @param {import("./connect").DesktopMethod | undefined} windows @param {boolean} offerWindows @param {boolean} another
  * @returns {Promise<{username: string, token: string} | undefined>}
@@ -235,11 +263,19 @@ async function chooseCredentials(url, title, username, windows, offerWindows, an
         : t("Sign in with your Windows account (Microsoft Entra ID)")}`, method: "windows",
         detail: t("Uses the account you signed in to Windows with, without the browser. Creates a token for this computer.") });
     }
-    items.push(
-      { label: `$(globe) ${t("Sign in with the browser")}`, method: "browser",
-        detail: t("Uses the sign-in of StorageWeb (also Microsoft / Entra ID). Creates a token for this computer.") },
-      { label: `$(key) ${t("User name and API token")}`, method: "token",
+    if (common.policies.signIn("browser")) {
+      items.push({ label: `$(globe) ${t("Sign in with the browser")}`, method: "browser",
+        detail: t("Uses the sign-in of StorageWeb (also Microsoft / Entra ID). Creates a token for this computer.") });
+    }
+    if (common.policies.signIn("token")) {
+      items.push({ label: `$(key) ${t("User name and API token")}`, method: "token",
         detail: t("Paste a token created in StorageWeb → My profile → API tokens.") });
+    }
+    if (!items.length) {
+      // Solo queda la cuenta de Windows, que este servidor no ofrece (o ya no sale)
+      common.showError(new Error(t("Your organization only allows signing in with the Windows account, and it is not available for this server.")));
+      return undefined;
+    }
     const choice = await vscode.window.showQuickPick(items,
       { title, placeHolder: t("How do you want to sign in?"), ignoreFocusOut: true });
     if (!choice) return undefined;
@@ -268,5 +304,6 @@ exports.clientFor = clientFor;
 exports.handleUri = handleUri;
 exports.sameAccount = sameAccount;
 exports.signInWithBrowser = signInWithBrowser;
+exports.signInSilently = signInSilently;
 exports.signInWithWindows = signInWithWindows;
 exports.windowsMethod = windowsMethod;

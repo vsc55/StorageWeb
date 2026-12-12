@@ -13,7 +13,7 @@ from ..defaults import DEFAULTS, RUNTIME_SECTIONS
 from ..errors import ConfigError
 from ..layers import CONFIG_ORIGINS, _set, entity_id, merge_overrides
 from .check_access import _permissions, _sharing, _trash
-from .check_security import _advisories, _audit, _auth, _integrity, _network, _security
+from .check_security import _advisories, _audit, _auth, _integrity, _network, _security, _vscode
 from .check_startup import _startup
 from .check_storage import _storage
 from .check_system import _branding, _general, _maintenance, _metrics, _preview
@@ -125,6 +125,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _auth(cfg)
     _network(cfg)
     _security(cfg)
+    _vscode(cfg)
     _maintenance(cfg)
     _audit(cfg, base_dir, cfg_path)
     _advisories(cfg)

@@ -104,14 +104,15 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
   await page.evaluate("document.querySelector('.state-side [data-device-setup]').click()");
   await page.waitFor("document.getElementById('m365-register-setup').open");
   assert.equal(await page.evaluate(`${months}.value`), serie, "vuelve a lo de serie");
-  // Desde «Cuenta»: pulsar la tarjeta «Una aplicación propia» solo la elige y activa su botón (no abre nada); el
+  // Desde «Cuenta»: pulsar la opción «Una aplicación propia» solo la elige y enseña su botón (no abre nada); el
   // botón abre el de solo iniciar sesión con una cuenta
   await page.evaluate("document.getElementById('m365-register-setup').close()");
   const own = "document.querySelector('input[name=email_signin_app][value=own]')";
-  const ownButton = `${own}.closest('.notify-choice').querySelector('[data-choice-action]')`;
-  assert.ok(await page.evaluate(`${ownButton}.disabled`), "desactivado hasta elegirla");
-  await page.evaluate(`${own}.closest('.notify-choice').querySelector('.notify-choice-title').click()`);
-  assert.ok(await page.evaluate(`${own}.checked && !${ownButton}.disabled`));
+  const ownButton = `${own}.closest('.choice').querySelector('[data-choice-action]')`;
+  const ownMore = `getComputedStyle(${own}.closest('.choice').querySelector('.choice-more')).display`;
+  assert.equal(await page.evaluate(ownMore), "none", "oculto hasta elegirla");
+  await page.evaluate(`${own}.closest('.choice-row').querySelector('.choice-title').click()`);
+  assert.ok(await page.evaluate(`${own}.checked && ${ownMore} !== "none"`));
   assert.ok(await page.evaluate("!document.getElementById('m365-register-setup').open"), "elegir no abre el registro");
   await page.evaluate(`${ownButton}.click()`);
   await page.waitFor(`document.getElementById('m365-register-setup').open && ${summary(".device-setup-user")} && !(${summary(".device-setup-app")})`);

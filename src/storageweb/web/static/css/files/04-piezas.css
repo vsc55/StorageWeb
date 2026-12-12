@@ -32,12 +32,6 @@
 .links-fields { display: flex; flex-direction: column; gap: 14px; }
 .links-pw { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .links-pw legend { padding: 0; margin-bottom: 6px; font-size: 13px; }
-.links-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.links-seg label { flex-direction: row; justify-content: center; align-items: center; gap: 0; height: 36px; cursor: pointer; margin: 0; }
-.links-seg label + label { border-left: 1px solid var(--line); }
-.links-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.links-seg label:has(input:checked) { background: var(--primary-soft); color: var(--primary-ink); }
-.links-seg label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
 .links-pw-new { display: none; }
 .links-pw:has(input[value=set]:checked) .links-pw-new { display: block; }
 .links-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

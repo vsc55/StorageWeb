@@ -13,7 +13,7 @@
   <p class="muted small">{{ _("1 · Which one? A template fills in how people and groups are found; you can change it later in its tab.") }}</p>
   <div class="oidc-presets" role="radiogroup" aria-label="{{ _('Template') }}">
     {% for p in ldap_presets %}
-    <label class="oidc-preset">
+    <label class="choice-card oidc-preset">
       <input type="radio" name="preset" value="{{ p.key }}" form="ldap-add-form"{% if loop.first %} checked{% endif %}
              data-label="{{ p.label }}" data-server-hint="{{ p.server_hint }}" data-base-hint="{{ p.base_hint }}" data-bind-hint="{{ p.bind_hint }}"
              data-security="{{ p.values.security }}">

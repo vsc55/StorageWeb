@@ -18,7 +18,7 @@
     {% for code, label, note in [('scroll', _("Load more while scrolling"), _("Like a long list.")),
                                  ('pages', _("By pages"), _("Previous and Next.")),
                                  ('search', _("Only the first ones"), _("The rest, with the filter."))] %}
-    <label class="theme-card mode-card">
+    <label class="choice-card theme-card mode-card">
       <input{{ lock('storage.listing_mode') }} type="radio" name="listing_mode" value="{{ code }}" {% if st.listing_mode == code %}checked{% endif %}>
       <span class="mode-art is-{{ code }}" aria-hidden="true"><span></span><span></span><span></span><span></span>
         <span class="mode-art-foot">{% if code == 'scroll' %}<svg class="icon icon-xs"><use href="#i-chevron-down"></use></svg>{% elif code == 'pages' %}<i></i><i class="is-on"></i><i></i><i></i>{% else %}<svg class="icon icon-xs"><use href="#i-search"></use></svg>{% endif %}</span></span>

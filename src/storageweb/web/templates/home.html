@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import entry_icon, entry_href with context %}
-{% from "_forms.html" import copy_field with context %}
+{% from "_forms.html" import copy_field, expiry_options with context %}
 {% from "admin/overview/_macros.html" import meter with context %}
 {% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars %}
 {% from "files/_search_macros.html" import query_tokens, history_menu, history_found with context %}
@@ -169,7 +169,7 @@
             <span class="home-token-row">
               <label>{{ _("Scope") }}<select name="scope">{% for k, v in d.scopes.items() %}<option value="{{ k }}"{% if k == 'write' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
               <label>{{ _("Expires") }}<select name="days">
-                {% for n in d.days %}<option value="{{ n }}"{% if n == 90 or (90 not in d.days and loop.last) %} selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", n) }}</option>{% endfor %}
+                {{ expiry_options(d.days) }}
               </select></label>
             </span>
             <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Create token") }}</button>

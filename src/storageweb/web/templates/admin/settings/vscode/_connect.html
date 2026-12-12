@@ -1,0 +1,119 @@
+{# Seguridad → VS Code, pestaña Conexión (diseño D: primero lo que se revisa a diario). Arriba, en una
+   franja, cómo se conectan: desde el navegador (su formulario: vscode_part=connect, security.app_connect), con la
+   cuenta del equipo (es de cada método de inicio de sesión: aquí solo se ve, con el camino a cambiarlo), con un token
+   hecho a mano (siempre) y la extensión para descargar (las cifras de los equipos, en la pestaña Ahora). Después, los equipos
+   conectados, buscados en el servidor (?dq=, admin/vscode-settings.js renueva solo la lista) y por páginas (el
+   paginador común); Revocar el token, sin recargar (el formulario #vsc-action). Al final, plegadas, las plantillas
+   de directivas de la organización (settings.vscode_policies). Lo prepara views/settings/vscode.context #}
+{% from "_forms.html" import form_button with context %}
+{% from "_ui.html" import who, empty_state with context %}
+{% from "_pager.html" import pager with context %}
+{% set dv = vscode_devices %}
+<div class="stack vsc-connect">
+{{ form_start() }}
+  <input type="hidden" name="vscode_part" value="connect">
+  <div class="vsc-ways" role="group" aria-label="{{ _('How they connect') }}">
+    <span class="muted">{{ _("They connect with:") }}</span>
+    <label class="check vsc-way" title="{{ _('The extension opens this web, the person signs in and goes back with a read and write token. Off, it connects with a token made by hand.') }}"><input{{ lock('security.app_connect') }} type="checkbox" name="app_connect" data-field="security.app_connect" {% if cfg.security.app_connect %}checked{% endif %}>
+      <span>{{ _("The browser") }} {{ origin('security.app_connect') }}</span></label>
+    <span class="vsc-way-sep" aria-hidden="true"></span>
+    {#- La cuenta del equipo: es de cada método de inicio de sesión (su pestaña «VS Code»); aquí solo se ve #}
+    <span class="vsc-way" title="{{ _('Without the browser, with the Microsoft account of the computer (Windows). It is set in Sign-in, in the card of its method.') }}">{{ _("The computer's account") }}
+      {% if desktop_methods %}<span class="badge badge-ok" title="{{ desktop_methods|map(attribute='label')|map('string')|join(', ') }}">{{ ngettext("On · %(num)s provider", "On · %(num)s providers", desktop_methods|length) }}</span>
+      {% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+      <a class="small nowrap" href="{{ url_for('settings.section', name='auth') }}{% if desktop_capable %}#f-{{ desktop_capable[0].key }}-desktop_sign_in{% endif %}">{{ _("Change") }} →</a></span>
+    <span class="vsc-way-sep" aria-hidden="true"></span>
+    <span class="vsc-way" title="{{ _('Each person creates it in My profile → API tokens and pastes it in VS Code.') }}">{{ _("A token made by hand") }} <span class="badge">{{ _("always") }}</span></span>
+    <a class="btn btn-small vsc-ways-download" href="{{ vscode_ext.url }}" data-no-soft{% if vscode_ext.external %} target="_blank" rel="noopener"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>
+      {%- if vscode_ext.version %}{{ _("Download the extension (%(version)s)", version=vscode_ext.version) }}{% else %}{{ _("Download the extension") }}{% endif %}</a>
+  </div>
+  {{ save_bar() }}
+</form>
+
+<section class="card stack" aria-labelledby="vsc-devices-title" data-vsc-devices>
+  <div class="apps-card-head">
+    <h2 class="card-title" id="vsc-devices-title">{{ _("Connected computers") }}
+      {%- if dv.online %} <span class="badge badge-ok vsc-online"><span class="tone-dot tone-ok" aria-hidden="true"></span>{{ ngettext("%(num)s connected now", "%(num)s connected now", dv.online) }}</span>{% endif %}
+      <small class="muted">{{ _("Each one is a token of its person: revoking it makes the extension of that computer ask to sign in again.") }}</small></h2>
+    {% if dv.every %}<div class="vsc-devices-bar">
+    {#- En lista o por persona: renueva la lista y este mismo cambio (su parte, #vsc-view) #}
+    <span class="segmented" id="vsc-view" role="group" aria-label="{{ _('Show') }}">
+      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} active{% endif %}" href="{{ url_for('settings.section', name='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+    </span>
+    <input type="search" class="vsc-device-search" data-vsc-device-search value="{{ vscode_query }}" aria-label="{{ _('Look for a computer or a person') }}" placeholder="{{ _('Look for a computer or a person') }}"></div>{% endif %}
+  </div>
+  {#- La lista: la buscan (?dq=) y la pasan de página (?dp=) sin recargar; el buscador queda fuera, con su foco. En
+     lista (lo último usado primero) o por persona (?dview=people: una fila por persona y sus equipos debajo; sin
+     ordenar por columnas, que desharía los grupos). Estado: conectado ahora, hace…, inactivo (sin usar en
+     security.api_token_unused_days días) o nunca usado (core/apps.devices) #}
+  {%- set STATE = {"online": _("Connected now"), "idle": _("Inactive"), "never": _("Never used")} %}
+  {%- macro device_row(d, grouped) %}
+      <tr>
+        <td class="nowrap"><span class="vsc-state is-{{ d.state }}"{% if d.last_used_at %} title="{{ d.last_used_at|datetime }}"{% endif %}>
+          {%- if d.state == 'online' %}<span class="tone-dot tone-ok" aria-hidden="true"></span>{% endif %}
+          {%- if d.state == 'recent' %}{{ _("%(time)s ago", time=d.last_used_at|ago) }}{% elif d.state == 'idle' %}{{ STATE.idle }} · {{ d.last_used_at|date }}{% else %}{{ STATE[d.state] }}{% endif %}</span></td>
+        <td class="vsc-device"><button type="button" class="link-btn vsc-device-open" aria-expanded="false"
+            data-vsc-device="{{ url_for('settings.vscode_device', token_id=d.id) }}" title="{{ _('Show its file: addresses, what it did, folders and its token') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg><strong>{{ d.device or _("(no name)") }}</strong></button>
+          <div class="muted small">{% if not grouped %}{{ who(person(d.username, uid=d.user_uid)) }} · {% endif %}
+          {%- if d.how == 'connect-desktop' %}{{ _("computer's account") }}{% elif d.how == 'connect' %}{{ _("browser") }}{% elif d.how == 'token' %}{{ _("token made by hand") }}{% if d.name != d.device %} «{{ d.name }}»{% endif %}{% else %}—{% endif %}</div></td>
+        <td class="nowrap">{% if d.version %}{{ d.version }}{% if d.editor %} · {{ d.editor }}{% endif %}{% else %}<span class="muted" title="{{ _('The extension says it from version 0.8.1') }}">—</span>{% endif %}</td>
+        <td class="mono nowrap">{{ d.last_ip or '—' }}</td>
+        <td>{{ scope_labels.get(d.scope, d.scope) }}</td>
+        <td class="nowrap" data-sort-value="{{ d.created_at }}">{{ d.created_at|date }}</td>
+        <td class="nowrap">{{ d.expires|date if d.expires else _("never") }}</td>
+        <td class="actions">{% call form_button('vsc-action', url_for('settings.vscode_device_revoke', token_id=d.id), btn='btn btn-small btn-icon btn-danger', title=_("Revoke the token"),
+                                                confirm=_('Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that computer asks to sign in again (a token made by hand has to be made again). What it did stays in the audit log.', name=d.name)) -%}
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Revoke the token of %(device)s", device=d.device or d.name) }}</span>{%- endcall %}</td>
+      </tr>
+  {%- endmacro %}
+  <div id="vsc-devices" class="stack">
+  {% if dv.total %}{{ pager('vsc-devices-top', 'settings.section', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'name': 'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  <div class="table-scroll">
+  <table class="files small vsc-devices-table" data-table="vsc-devices"{% if dv.view == 'people' %} data-no-sort{% endif %}>
+    {#- Alcance y Creado empiezan ocultas (tables.js, «Columnas»: cada uno elige) #}
+    <thead><tr><th>{{ _("Status") }}</th><th>{{ _("Computer") }}</th><th>{{ _("Extension") }}</th><th>{{ _("IP address") }}</th>
+      <th data-hidden>{{ _("Scope") }}</th><th data-hidden>{{ _("Created") }}</th><th>{{ _("Expires") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% if dv.view == 'people' %}
+      {% for g in dv.groups %}
+      <tr class="vsc-person"><td colspan="8">{{ who(person(g.username, uid=g.user_uid)) }}
+        <span class="muted small">{{ ngettext("%(num)s computer", "%(num)s computers", g.count) }}{% if g.online %} · {{ ngettext("%(num)s connected now", "%(num)s connected now", g.online) }}{% endif %}</span></td></tr>
+      {% for d in g.rows %}{{ device_row(d, True) }}{% endfor %}
+      {% endfor %}
+      {% else %}
+      {% for d in dv.rows %}{{ device_row(d, False) }}{% endfor %}
+      {% endif %}
+      {% if not dv.rows %}
+      <tr class="row-empty"><td colspan="8">
+        {%- if dv.every %}{{ empty_state('search', _("No computer matches."), _("Try another name, or clear the search."), compact=True) }}
+        {%- else %}{% call empty_state('grid', _("No computer has VS Code connected."), _("They appear here when someone connects the extension to this server."), compact=True) %}<a href="{{ vscode_guides.people }}" target="_blank" rel="noopener">{{ _("The guide for people") }} →</a>{% endcall %}{% endif %}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  </div>
+  {% if dv.pages > 1 %}{{ pager('vsc-devices-bottom', 'settings.section', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'name': 'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  </div>
+</section>
+
+{#- Lo de la organización, plegado: se descarga una vez. Dónde lee cada sistema (el registro, la ruta del archivo) está
+    en la referencia, que se genera de la propia extensión (tools/policy-templates.js): aquí no se repite #}
+<details class="card vsc-policies">
+  <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>
+    <strong>{{ _("Policies of the organization") }}</strong>
+    <span class="muted small">{{ _("Windows (ADMX) · macOS and Linux (JSON)") }}</span>
+    {% if vscode_policies %}<a class="btn btn-small" href="{{ url_for('settings.vscode_policies') }}" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download the templates") }}</a>{% endif %}</summary>
+  <div class="stack">
+    <p class="muted small">{{ _("What the organization sets on its computers wins over this page and over each person.") }}</p>
+    <ul class="vsc-policy-ways">
+      <li><strong>{{ _("Windows") }}</strong> · {{ _("Group policy or Intune: the .admx template and its language files (.adml), in the download.") }}</li>
+      <li><strong>{{ _("macOS and Linux") }}</strong> · {{ _("A JSON file in a fixed place of each computer (the reference says where). The download has an example: each name in it is a policy that wins, so only the ones to set go in.") }}</li>
+    </ul>
+    <p class="muted small">{% if not vscode_policies %}{{ _("This installation does not include the extension, so it cannot offer the templates.") }} {% endif %}<a href="{{ vscode_guides.policies }}" target="_blank" rel="noopener">{{ _("Every policy, in the reference") }} →</a></p>
+  </div>
+</details>
+</div>
+{# Las acciones, fuera del formulario de los ajustes (sus botones llevan form= y formaction): sin recargar #}
+<form id="vsc-action" method="post" hidden class="js-confirm" data-quiet data-quiet-swap="#vsc-band, #vsc-devices">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>

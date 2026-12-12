@@ -48,10 +48,14 @@ def test_band_and_tabs(admin, app):
 
 
 def test_period_of_the_chart(admin):
+    """El periodo de Ahora (core/periods, como Bloqueos): 24 h por horas, 7 y 30 días por días, todo desde lo más
+    antiguo; se recuerda."""
     client, _token = admin
-    html = client.get(URL + "?lperiod=30").get_data(as_text=True)
-    assert html.count('class="blk-col') == 30
+    html = client.get(URL + "?lperiod=30d").get_data(as_text=True)
+    assert html.count('class="blk-col') == 30 and 'aria-current="true">30 días' in html
     assert client.get(URL).get_data(as_text=True).count('class="blk-col') == 30         # se recuerda
+    assert client.get(URL + "?lperiod=24h").get_data(as_text=True).count('class="blk-col') == 24
+    assert client.get(URL + "?lperiod=all").get_data(as_text=True).count('class="blk-col') >= 1
 
 
 @pytest.fixture

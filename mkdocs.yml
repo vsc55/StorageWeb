@@ -120,6 +120,7 @@ nav:
           - Verificación en dos pasos: administracion/seguridad/verificacion.md
           - Intentos fallidos y bloqueo de IPs: administracion/seguridad/intentos.md
           - Aplicaciones y API: administracion/seguridad/aplicaciones.md
+          - VS Code: administracion/seguridad/vscode.md
           - Secretos guardados: administracion/seguridad/secretos.md
           - Auditoría y SIEM: administracion/seguridad/auditoria.md
           - Vulnerabilidades: administracion/seguridad/vulnerabilidades.md
@@ -147,6 +148,7 @@ nav:
       - Códigos de error: referencia/codigos-de-error.md
       - Acciones de la auditoría: referencia/auditoria.md
       - Rutas y variables de entorno: referencia/rutas.md
+      - Directivas de VS Code: referencia/vscode-directivas.md
       - Dependencias: referencia/dependencias.md
   - Arquitectura:
       - arquitectura/index.md

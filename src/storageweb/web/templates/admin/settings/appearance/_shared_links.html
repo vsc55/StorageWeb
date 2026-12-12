@@ -7,7 +7,7 @@
     <small class="muted">{{ _("What goes next to the card of the link, on the page whoever opens it sees.") }}</small></header>
         <div class="share-layouts" role="radiogroup" aria-labelledby="share-layout-label">
           {% for key, label, what in share_layouts %}
-          <label class="share-layout-option">
+          <label class="choice-card share-layout-option">
             <input{{ lock('branding.share_layout') }} type="radio" name="share_layout" value="{{ key }}" data-field="branding.share_layout" {% if cfg.branding.share_layout == key %}checked{% endif %}>
             <span class="share-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sk-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
             <span class="share-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
@@ -21,7 +21,7 @@
     <small class="muted">{{ _("How the text stands out from the background so that it reads on any image. Only with text (The brand or Who shares it).") }}</small></header>
   <div class="share-layouts share-panels" role="radiogroup" aria-labelledby="share-panel-label">
     {% for key, label, what in share_panels %}
-    <label class="share-layout-option">
+    <label class="choice-card share-layout-option">
       <input{{ lock('branding.share_panel') }} type="radio" name="share_panel" value="{{ key }}" data-field="branding.share_panel" {% if cfg.branding.share_panel == key %}checked{% endif %}>
       <span class="share-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sp-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
       <span class="share-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
@@ -67,7 +67,7 @@
         </div>
         {{ field_error('branding.share_art') }}
         {% if brand.share_image %}
-        <div class="brand-zone-actions"><button{{ lock('branding.share_image') }} class="btn btn-small btn-ghost" type="submit" form="share-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove your photo") }}</button></div>
+        <div class="brand-zone-actions"><button{{ lock('branding.share_image') }} class="btn btn-small btn-ghost btn-danger" type="submit" form="share-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove your photo") }}</button></div>
         {% endif %}
         <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the whole page.') }}">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>

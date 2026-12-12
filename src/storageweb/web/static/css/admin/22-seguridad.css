@@ -63,17 +63,14 @@
 .sec-list { list-style: none; margin: 0; padding: 0; }
 .sec-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 12px;
   border-top: 1px solid var(--line); }
+/* Los últimos sucesos: horas sueltas en una columna estrecha (la cronología común, sin su hueco de tramos) */
+.sec-events .signin-group { --when: 40px; }
 .sec-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--sec, var(--muted)); }
-.sec-event-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.sec-event { display: grid; grid-template-columns: 9.5em 10px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 12px;
-  border-top: 1px solid var(--line); --sec: var(--warn-bar); }
-.sec-event:first-child { border-top: 0; }
-.sec-event.is-error, .sec-event.is-critical { --sec: var(--danger); }
-.sec-event-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 /* Seguridad → Bloqueos. Ahora: el periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie,
    con un hueco del color del fondo entre tramos; una marca roja encima donde se bloqueó una dirección); la leyenda con
    la cifra de cada tipo; la barra de dónde vienen; las cuentas frenadas */
 .blk-now-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.blk-now-refresh { margin-right: auto; }   /* Actualizar, a la izquierda; el periodo, a la derecha */
 .blk-bars { gap: 3px; }
 .blk-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
 .blk-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
@@ -264,36 +261,37 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 .blk-seg.is-m3, .blk-legend .is-m3 .blk-key, .signin-meter > .is-m3 { background: var(--series-3); }
 .blk-seg.is-m4, .blk-legend .is-m4 .blk-key, .signin-meter > .is-m4 { background: var(--series-4); }
 .blk-seg.is-failed, .blk-legend .is-failed .blk-key { background: var(--warn-bar); }
-/* El gráfico y «Cómo entra la gente», de la misma altura */
-.signin-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
-.signin-grid > .card { height: 100%; box-sizing: border-box; }
-/* El gráfico, alto (como el Resumen de la auditoría): las columnas llenan lo que tenga la tarjeta, 180 px como poco;
-   la de la derecha crece con él y deja sitio para más formas de entrar */
-.signin-grid > .blk-chart { display: flex; flex-direction: column; }
-.signin-grid > .blk-chart .mini-chart-bars { flex: 1 1 auto; height: auto; min-height: 180px; }
-@media (max-width: 1000px) { .signin-grid { grid-template-columns: minmax(0, 1fr); } }
-.signin-grid figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
+   gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */
+.signin-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.signin-cols .blk-chart .mini-chart-bars { height: 200px; }
+.signin-cols .signin-group { --when: 84px; }
+.signin-cols figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 1100px) { .signin-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Cómo entra la gente: una línea por forma (nombre | barra | cuántas), con raya entre filas */
 /* Una rejilla para toda la lista (cada fila, subgrid): las barras empiezan y acaban en el mismo sitio */
-.signin-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content;
+.signin-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(60px, 1fr) max-content;
   column-gap: 12px; }
 .signin-ways > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
   padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .signin-ways > li:first-child { border-top: 0; padding-top: 2px; }
 .signin-ways-num { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
+.signin-ways-name { min-width: 0; overflow-wrap: anywhere; }   /* un nombre largo baja de línea: no saca la cifra */
 .signin-ways-note { margin-top: auto; }
 .signin-meter > .is-passkey { background: var(--series-4); }
 .signin-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .signin-meter > span { display: block; height: 100%; width: 0; }
 /* Últimas entradas: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
    la frase y, debajo, cómo acabó. El color del icono dice qué fue: entrar, passkey, fallo, bloqueo */
-.signin-group { display: flex; flex-direction: column; }
-.signin-day { margin: 4px 0 2px; padding-left: 116px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+/* --when: el ancho de la hora (cabe «12:06 – 12:40»); donde solo hay horas sueltas y poco sitio (Estado de la
+   seguridad), menos. La línea y el título del día se colocan a partir de él */
+.signin-group { --when: 100px; display: flex; flex-direction: column; }
+.signin-day { margin: 4px 0 2px; padding-left: calc(var(--when) + 16px); font-size: 11px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--muted); }
 .signin-timeline { list-style: none; margin: 0; padding: 0; }
-.signin-timeline > li { position: relative; display: grid; grid-template-columns: 100px 30px minmax(0, 1fr); gap: 12px;
+.signin-timeline > li { position: relative; display: grid; grid-template-columns: var(--when) 30px minmax(0, 1fr); gap: 12px;
   align-items: start; padding: 6px 0; }
-.signin-timeline > li:not(:last-child)::after { content: ""; position: absolute; left: 126px; top: 38px; bottom: -6px; width: 2px;
+.signin-timeline > li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--when) + 26px); top: 38px; bottom: -6px; width: 2px;
   background: var(--line); }
 .signin-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .signin-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -475,14 +473,10 @@ tr.ip-account.is-focus td, tr.ip-account:focus-visible td { background: var(--pr
 /* Su logotipo (el de su plantilla, del sprite: lleva sus colores), sobre un fondo neutro como el de Microsoft */
 .provider-brand { background: var(--surface-head); border: 1px solid var(--line); }
 .oidc-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.oidc-preset { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); cursor: pointer; }
+.oidc-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; }   /* + .choice-card (08) */
 .oidc-preset .provider-icon { width: 30px; height: 30px; border-radius: 8px; font-size: 12px; }
-.oidc-preset input { position: absolute; opacity: 0; pointer-events: none; }
-/* «Beta», en la esquina de la tarjeta de la plantilla */
-.oidc-preset-beta { position: absolute; top: 12px; right: 12px; margin: 0; }
-.oidc-preset:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-.oidc-preset:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* «Beta», en la esquina de la tarjeta de la plantilla (la de arriba es la marca de elegida) */
+.oidc-preset-beta { position: absolute; bottom: 12px; right: 12px; margin: 0; }
 .oidc-check { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
 .oidc-check > .icon { flex: none; margin-top: 2px; }
 .oidc-check > .stack-tight { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }

@@ -73,8 +73,10 @@ def test_a_token_made_from_home_is_shown_there_once(app):
     token = html.split('id="home-token" class="mono"', 1)[0].rsplit('value="', 1)[1].split('"', 1)[0]
     assert token.startswith("sw_") and "curl -H &#34;Authorization: Bearer " + token in html
     assert "/api/v1/roots" in html
-    assert token not in _home(client)                                       # una sola vez
-    assert last_audit(app, "api_token_created")["detail"] == "Copias"
+    again = _home(client)
+    assert token not in again                                               # una sola vez
+    assert '<option value="0">nunca</option>' in again and "en 0 días" not in again   # caduca: 0 = nunca
+    assert last_audit(app, "api_token_created")["target"] == "Copias"
 
 
 def test_vscode_extension_download_and_connect_link(app):

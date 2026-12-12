@@ -380,18 +380,28 @@
 
   // Campos cambiados y sin guardar: se resaltan en el formulario, y las pestañas y los apartados
   // plegados que los contienen llevan un punto (así se encuentran aunque estén ocultos)
+  // Un campo oculto con data-dirty (el orden de una lista que se arrastra: SW.reorder) también cuenta; con
+  // data-dirty="order" (uno por fila), su valor y su puesto entre los del mismo nombre: mover una fila lo cambia
   var controlsOf = function (form) {
     return fieldsOf(form).filter(function (el) {
-      return el.name && el.name !== "_csrf" && el.type !== "file" && el.type !== "hidden" && !el.disabled;
+      return el.name && el.name !== "_csrf" && el.type !== "file" && !el.disabled &&
+        (el.type !== "hidden" || el.hasAttribute("data-dirty"));
     });
   };
   var valueOf = function (el) {
+    if (el.type === "hidden" && el.getAttribute("data-dirty") === "order") {
+      var same = Array.prototype.filter.call(el.form ? el.form.elements : [], function (x) { return x.name === el.name; });
+      return el.value + "@" + same.indexOf(el);
+    }
     return el.type === "checkbox" || el.type === "radio" ? String(el.checked) : el.value;
   };
   // Lo que se resalta de un control cambiado: su etiqueta (o su fila); en unos botones de opciones (.segmented), el
-  // grupo entero, una vez (en cada botón, la marca «sin guardar» taparía su texto)
+  // grupo entero, una vez (en cada botón, la marca «sin guardar» taparía su texto); en una lista de opciones, la opción
+  // entera (.choice: con lo que trae dentro, si tiene campos suyos)
+  // Un campo que no se ve (oculto: un orden, una lista que pinta su tabla), el [data-dirty-field] que lo contiene
   var fieldOf = function (el) {
-    return (el.type === "radio" && el.closest(".segmented")) || el.closest("label, .entry, td") || el;
+    return ((el.type === "hidden" || el.hidden) && el.closest("[data-dirty-field]")) || (el.type === "radio" && (el.closest(".segmented") || el.closest(".choice"))) ||
+      el.closest("label, .entry, td") || el;
   };
   function markSections(root) {
     (root || document).querySelectorAll(".js-tabs").forEach(function (box) {
@@ -405,6 +415,38 @@
       summary.classList.toggle("has-dirty", Boolean(summary.parentNode.querySelector(".is-dirty")));
     });
   }
+  // Con la marca «deshacer» (branding.unsaved_mark = undo, data-unsaved-mark en <html>), cada campo cambiado lleva un
+  // botón ↶ en la esquina que devuelve sus controles a lo guardado (en un grupo de opciones, todas las del mismo nombre)
+  var undoButton = function (form, initial, field) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dirty-undo";
+    b.title = t("Undo this change");
+    b.setAttribute("aria-label", t("Undo this change"));
+    b.appendChild(window.SW.icon("reset", "icon"));
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var mine = controlsOf(form).filter(function (el) { return fieldOf(el) === field; });
+      // Una fila movida: el orden lo devuelve su lista (escucha sw:undo-order), no un valor
+      if (mine.some(function (el) { return el.getAttribute("data-dirty") === "order"; })) {
+        field.dispatchEvent(new CustomEvent("sw:undo-order", { bubbles: true }));
+        return;
+      }
+      var names = mine.filter(function (el) { return el.type === "radio"; }).map(function (el) { return el.name; });
+      controlsOf(form).forEach(function (el) {
+        if (mine.indexOf(el) < 0 && !(el.type === "radio" && names.indexOf(el.name) >= 0)) return;
+        if (!initial.has(el)) return;
+        var was = initial.get(el);
+        if (el.type === "checkbox" || el.type === "radio") el.checked = was === "true"; else el.value = was;
+        if (el.swRenderTags) el.swRenderTags();
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+    return b;
+  };
+  var undoMark = function () { return document.documentElement.getAttribute("data-unsaved-mark") === "undo"; };
   // Devuelve cuántos campos están cambiados respecto a ``initial`` (Map control → valor al cargar)
   var markDirty = function (form, initial) {
     var fields = new Set();
@@ -418,11 +460,17 @@
     // formulario va detrás de las pestañas; buscar solo dentro dejaba marcados los de fuera)
     var before = new Set(Array.prototype.slice.call(form.querySelectorAll(".is-dirty")).concat(form.swMarked || []));
     before.forEach(function (el) {
-      if (!fields.has(el)) { el.classList.remove("is-dirty"); el.removeAttribute("data-dirty-label"); }
+      if (!fields.has(el)) {
+        el.classList.remove("is-dirty");
+        el.removeAttribute("data-dirty-label");
+        var undo = el.querySelector(":scope > .dirty-undo");
+        if (undo) undo.remove();
+      }
     });
     fields.forEach(function (el) {
       el.classList.add("is-dirty");
       el.setAttribute("data-dirty-label", t("unsaved"));
+      if (undoMark() && el.tagName !== "TD" && !el.querySelector(":scope > .dirty-undo")) el.appendChild(undoButton(form, initial, el));
     });
     form.swMarked = Array.from(fields);
     // Las pestañas y los <details> con algo cambiado: los de la página si el formulario tiene campos fuera

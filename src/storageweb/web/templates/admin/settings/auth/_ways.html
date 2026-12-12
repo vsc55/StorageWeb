@@ -14,8 +14,10 @@
     <h3 class="card-title" id="ways-title">{{ _("Ways to sign in") }}</h3>
     <span class="muted small signin-methods-order">{% if order_locked %}{{ _("The order is set in config.json or the environment.") }}{% else %}{{ _("Drag a row to change the order of the sign-in page.") }}{% endif %}
       {{ origin('security.login_order') }}</span>
-    <input type="hidden" name="login_order" value="{{ sec.login_order|join(',') }}"{{ lock('security.login_order') }}>
   </div>
+  {#- El orden, un campo oculto que lleva la tabla (admin/signin.js): cambiado, se marca la tabla (data-dirty) #}
+  <div class="signin-methods-order" data-dirty-field>
+  <input type="hidden" name="login_order" value="{{ sec.login_order|join(',') }}" data-dirty{{ lock('security.login_order') }}>
   <div class="signin-methods-box">
   <table class="signin-methods{% if not order_locked %} is-sortable{% endif %}" data-default-order="{{ signin_default_order|join(',') }}">
     <thead><tr>
@@ -63,6 +65,7 @@
     {% endif %}
     {% endfor %}
   </table>
+  </div>
   </div>
 </section>
 {# La página de entrada, como la ve la gente: los métodos encendidos que pueden funcionar aquí, en una franja #}

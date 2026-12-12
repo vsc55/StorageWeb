@@ -34,10 +34,10 @@ def _start(client, challenge, state="estado-de-prueba-123", redirect=REDIRECT, d
                                                         "state": state, "device": device})
 
 
-def _allow(client, challenge, state="estado-de-prueba-123", action="allow", **extra):
-    page = _start(client, challenge, state)
+def _allow(client, challenge, state="estado-de-prueba-123", action="allow", redirect=REDIRECT, **extra):
+    page = _start(client, challenge, state, redirect=redirect)
     assert page.status_code == 200
-    form = {"_csrf": csrf_from(page.get_data(as_text=True)), "redirect_uri": REDIRECT, "state": state,
+    form = {"_csrf": csrf_from(page.get_data(as_text=True)), "redirect_uri": redirect, "state": state,
             "challenge": challenge, "device": "PORTATIL-01", "action": action, "scope": "write", "days": "365", **extra}
     resp = client.post("/connect/vscode", data=form)
     assert resp.status_code == 200
@@ -76,6 +76,54 @@ def test_full_flow_gives_a_working_token(app, logged):
     assert ("api_token_created", "connect") in actions
 
 
+def test_reuse_one_of_my_tokens_rotates_it(app, logged):
+    """En vez de un token nuevo, uno de los suyos: se rota al canjear (mismo nombre, alcance e historia, otro valor;
+    el de antes deja de valer). Solo los suyos, vigentes y de los que da una aplicación (nunca uno de administración
+    ni el de otra persona)."""
+    from storageweb.core import tokens
+    client, _csrf = logged
+    add_user(app, "otra")
+    with app.app_context():
+        conn = get_db()
+        ana, otra = users.get_by_username(conn, "ana"), users.get_by_username(conn, "otra")
+        old, mine = tokens.create(conn, ana, name="WebDev", scope="write", days=90)
+        _plain, theirs = tokens.create(conn, otra, name="De otra", scope="write", days=90)
+    verifier, challenge = _pkce()
+    page = _start(client, challenge).get_data(as_text=True)
+    assert "Reutilizar uno de mis tokens" in page and f'<option value="{mine}">WebDev' in page and "De otra" not in page
+    # El de otra persona: no se deja elegir
+    assert _start(client, challenge).status_code == 200
+    page = _start(client, challenge).get_data(as_text=True)
+    form = {"_csrf": csrf_from(page), "redirect_uri": REDIRECT, "state": "estado-de-prueba-123", "challenge": challenge,
+            "device": "PORTATIL-01", "action": "allow", "token": "reuse", "reuse_id": str(theirs)}
+    assert client.post("/connect/vscode", data=form).status_code == 400
+    back = _allow(client, challenge, token="reuse", reuse_id=str(mine))
+    data = app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).get_json()
+    assert data["name"] == "WebDev" and data["token"] != old
+    http = app.test_client()
+    assert http.open("/dav/home/", method="PROPFIND", headers={**basic_auth("ana", data["token"]), "Depth": "1"}).status_code == 207
+    assert http.open("/dav/home/", method="PROPFIND", headers={**basic_auth("ana", old), "Depth": "1"}).status_code == 401
+    with app.app_context():
+        names = [t["name"] for t in api_tokens.list_for_user(get_db(), ana["id"])]
+        actions = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
+    assert names == ["WebDev"]                                          # el mismo, no uno más
+    assert ("api_token_rotated", "WebDev", "connect") in actions
+    assert not any(a == "api_token_created" and d == "connect" for a, _t, d in actions)
+
+
+def test_a_token_revoked_meanwhile_is_not_reused(app, logged):
+    """Elegido para reutilizar y revocado antes de canjear el código: el código ya no vale (no crea otro)."""
+    from storageweb.core import tokens
+    client, _csrf = logged
+    with app.app_context():
+        _old, mine = tokens.create(get_db(), users.get_by_username(get_db(), "ana"), name="WebDev", scope="write", days=90)
+    verifier, challenge = _pkce()
+    back = _allow(client, challenge, token="reuse", reuse_id=str(mine))
+    with app.app_context():
+        tokens.delete(get_db(), mine)
+    assert app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).status_code == 400
+
+
 def test_code_without_the_right_verifier_is_useless(app, logged):
     client, _csrf = logged
     verifier, challenge = _pkce()
@@ -94,17 +142,38 @@ def test_denied_returns_an_error_and_no_code(logged):
     _verifier, challenge = _pkce()
     back = _allow(client, challenge, action="deny")
     assert back["error"] == ["access_denied"] and "code" not in back
+    # Cancelar no vuelve sola a la aplicación (el navegador no intenta abrir VS Code): solo el botón, si se quiere;
+    # permitir, sí (data-auto, auth/connect.js)
+    page = _start(client, challenge).get_data(as_text=True)
+    form = {"_csrf": csrf_from(page), "redirect_uri": REDIRECT, "state": "estado-de-prueba-123", "challenge": challenge,
+            "device": "PORTATIL-01", "action": "deny"}
+    denied = client.post("/connect/vscode", data=form).get_data(as_text=True)
+    assert 'id="connect-return"' in denied and "data-auto" not in denied
+    form["action"] = "allow"
+    assert 'data-auto="1"' in client.post("/connect/vscode", data={**form, "scope": "write", "days": "365"}).get_data(as_text=True)
 
 
 @pytest.mark.parametrize("redirect", [
     "https://evil.example.com/auth", "vscode://otra.extension/auth", "vscode://storageweb.storageweb-sync/auth/../x",
-    "vscode://storageweb.storageweb-sync/auth?x=1", "javascript:alert(1)", ""])
+    "vscode://storageweb.storageweb-sync/auth?x=1", "vscode://storageweb.storageweb-sync/auth?windowId=1&x=2",
+    "vscode://storageweb.storageweb-sync/auth?windowId=abc", "vscode://storageweb.storageweb-sync/auth%3Fx=1",
+    "javascript:alert(1)", ""])
 def test_only_the_extension_return_address_is_allowed(logged, redirect):
     client, _csrf = logged
     _verifier, challenge = _pkce()
     resp = _start(client, challenge, redirect=redirect)
     assert resp.status_code == 400
     assert "connect-return" not in resp.get_data(as_text=True)  # nada a lo que volver
+
+
+@pytest.mark.parametrize("redirect", [REDIRECT + "?windowId=1", REDIRECT + "%3FwindowId=1"])
+def test_the_window_of_vscode_goes_back_with_the_code(logged, redirect):
+    """VS Code añade su ventana a la vuelta (``?windowId=1``; a veces llega codificada, ``%3F``): se acepta y vuelve
+    como un parámetro más de la dirección fija, con el código."""
+    client, _csrf = logged
+    _verifier, challenge = _pkce()
+    back = _allow(client, challenge, redirect=redirect)
+    assert back["windowId"] == ["1"] and back["code"] and back["state"] == ["estado-de-prueba-123"]
 
 
 def test_bad_requests_and_login_required(app, client, logged):

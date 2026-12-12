@@ -13,6 +13,7 @@
  */
 
 const crypto = require("crypto");
+const { agentHeaders } = require("./dav");
 
 /** @param {Buffer} buf */
 function base64url(buf) {
@@ -58,7 +59,7 @@ async function exchange(server, code, verifier, options = {}) {
   let resp;
   try {
     resp = await doFetch(`${server.replace(/\/+$/, "")}/connect/token`, {
-      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      method: "POST", headers: { ...agentHeaders(), "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ code, verifier }), signal: controller.signal, redirect: "manual",
     });
   } catch (err) {
@@ -164,7 +165,7 @@ async function desktopMethods(server, options = {}) {
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 10000);
   try {
     const resp = await doFetch(`${server.replace(/\/+$/, "")}/connect/desktop`, {
-      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal, redirect: "manual",
+      method: "GET", headers: { ...agentHeaders(), Accept: "application/json" }, signal: controller.signal, redirect: "manual",
     });
     if (resp.status !== 200) return [];
     const data = /** @type {any} */ (await resp.json());
@@ -216,7 +217,8 @@ async function redeemDesktop(server, method, accessToken, device, options = {}) 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 30000);
   /** @type {Record<string, string>} */
-  const headers = { "Content-Type": "application/json", Accept: "application/json" };
+  /** @type {Record<string, string>} */
+  const headers = { ...agentHeaders(), "Content-Type": "application/json", Accept: "application/json" };
   if (options.language) headers["Accept-Language"] = options.language;  // el `message` del servidor, en su idioma
   let resp;
   try {

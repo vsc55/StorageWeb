@@ -36,7 +36,8 @@ def _appearance() -> dict:
             "branding": {"primary_color": color, "login_art": request.form.get("login_art", "").strip(),
                          "share_art": _share_art(),
                          "share_layout": request.form.get("share_layout", "").strip(),
-                         "share_panel": request.form.get("share_panel", "").strip()},
+                         "share_panel": request.form.get("share_panel", "").strip(),
+                         "unsaved_mark": request.form.get("unsaved_mark", "").strip()},
             "storage": {
                 "page_size": form_int("page_size", "storage.page_size", _("Items shown at once")),
                 "listing_mode": request.form.get("listing_mode", "").strip(),

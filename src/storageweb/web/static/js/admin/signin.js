@@ -47,7 +47,7 @@
 
   // Formas de entrar: el orden (security.login_order, el campo oculto login_order: claves separadas por comas; vacío =
   // el de serie, data-default-order). Cada fila se arrastra por su asa ([data-grip]) dentro de su grupo (su tbody), o
-  // con el foco en el asa, Alt+↑/↓. Si el campo cambia por otro lado (Restablecer, Descartar, un borrador), las filas
+  // con el foco en el asa, ↑ ↓ (SW.reorder). Si el campo cambia por otro lado (Restablecer, Descartar, un borrador), las filas
   // se recolocan (swRenderTags: lo llama admin/forms.js)
   window.SW.component(".signin-methods.is-sortable", function (table, scope) {
     var form = table.closest("form");
@@ -91,73 +91,9 @@
       }, 0);
     });
 
-    // Con el teclado: Alt+↑ / Alt+↓ en el asa
-    scope.on(table, "keydown", function (e) {
-      var grip = e.target.closest && e.target.closest("[data-grip]");
-      if (!grip || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-      var row = grip.closest("tr");
-      var next = e.key === "ArrowUp" ? row.previousElementSibling : row.nextElementSibling;
-      if (!next || !next.hasAttribute("data-key")) return;   // no sale de su grupo
-      e.preventDefault();
-      row.parentNode.insertBefore(row, e.key === "ArrowUp" ? next : next.nextSibling);
-      write();
-      grip.focus();
-    });
-
-    // Arrastrando: la fila solo se puede arrastrar desde el asa; cae delante o detrás de otra de su grupo
-    var dragging = null;
-    var clearMarks = function () {
-      table.querySelectorAll(".is-drop-before, .is-drop-after").forEach(function (el) {
-        el.classList.remove("is-drop-before", "is-drop-after");
-      });
-    };
-    var spot = function (e) {
-      var over = e.target.closest && e.target.closest("tr[data-key]");
-      if (!over || !dragging || over === dragging || over.parentNode !== dragging.parentNode) return null;
-      var box = over.getBoundingClientRect();
-      return { row: over, after: e.clientY > box.top + box.height / 2 };
-    };
-    scope.on(table, "pointerdown", function (e) {
-      var grip = e.target.closest && e.target.closest("[data-grip]");
-      if (grip) grip.closest("tr").draggable = true;
-    });
-    scope.on(table, "dragstart", function (e) {
-      var row = e.target.closest && e.target.closest("tr[draggable=true]");
-      if (!row) return;
-      dragging = row;
-      row.classList.add("is-dragging");
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", row.dataset.key);
-    });
-    scope.on(table, "dragover", function (e) {
-      if (!dragging) return;
-      var at = spot(e);
-      clearMarks();
-      if (!at) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      at.row.classList.add(at.after ? "is-drop-after" : "is-drop-before");
-    });
-    scope.on(table, "drop", function (e) {
-      if (!dragging) return;
-      var at = spot(e);
-      clearMarks();
-      if (!at) return;
-      e.preventDefault();
-      at.row.parentNode.insertBefore(dragging, at.after ? at.row.nextSibling : at.row);
-      write();
-    });
-    scope.on(table, "dragend", function () {
-      if (dragging) {
-        dragging.classList.remove("is-dragging");
-        dragging.draggable = false;
-      }
-      dragging = null;
-      clearMarks();
-    });
-    scope.on(document, "pointerup", function () {
-      table.querySelectorAll("tr[draggable=true]").forEach(function (r) { if (r !== dragging) r.draggable = false; });
-    });
+    // Arrastrar por el asa (o ↑ ↓ con el foco en ella), dentro de su grupo (su tbody): la pieza común (common.js)
+    window.SW.reorder(table, { on: scope.on, items: "tbody tr[data-key]", handle: "[data-grip]",
+                                key: function (row) { return row.dataset.key; }, moved: write });
   });
 
   // El resultado de una prueba (admin/settings/auth/_test_macros.html): la franja del veredicto lo pliega y lo

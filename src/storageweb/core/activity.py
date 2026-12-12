@@ -178,7 +178,8 @@ def via_of(row) -> str:
     detail = str(row["detail"] or "")
     if row["action"] in LINKS_OTHERS:
         return "link"
-    if "token=Visual Studio Code" in detail or detail.startswith("connect"):
+    if ("token=Visual Studio Code" in detail or f"{audit.EXTENSION_MARK} token=" in detail
+            or detail.startswith("connect")):
         return "vscode"
     if detail.startswith("webdav"):
         return "drive"

@@ -1,0 +1,80 @@
+{# Seguridad → VS Code, pestaña Grupos: los grupos con ajustes propios, por prioridad (si alguien está
+   en varios, manda el de más arriba que diga algo de un ajuste) y, al final, todo el mundo. Una fila por grupo con lo
+   que dice en cifras (el título de cada ficha, los ajustes). El orden (se arrastra por ⠿, o ↑ ↓ con el teclado:
+   admin/vscode-settings.js) y «Hereda de Todos» son de su formulario (vscode_part=groups: barra de guardar y
+   deshacer, como los demás); añadir y quitar, sin recargar (data-quiet: se renueva lo que depende). Sus ajustes se
+   ponen en la pestaña Ajustes, eligiéndolo arriba. Lo prepara views/settings/vscode.context #}
+{% set swap = "#vsc-band, #vsc-groups, #vsc-picker, #vsc-chain, #vsc-layout" %}
+{% set off = ' disabled' if is_locked('vscode.groups') else '' %}
+{%- macro summary(c, inherit=True, everyone=False) -%}
+<span class="vsc-sum">
+  {%- if c.locked %}<span class="chip chip-sync" title="{{ c.locked_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Requires %(num)s", num=c.locked) }}</span>{% endif %}
+  {%- if c.proposed %}<span class="chip chip-proposed" title="{{ c.proposed_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposes %(num)s", num=c.proposed) }}</span>{% endif %}
+  {%- if c.free and inherit %}<span class="chip" title="{{ c.free_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Each person %(num)s", num=c.free) }}</span>{% endif %}
+  {%- if not inherit %}<span class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("The rest: each person") }}</span>
+  {%- elif everyone %}<span class="muted small">{{ _("the rest, the default of the extension") }}</span>
+  {%- else %}<span class="muted small">{{ _("the rest, as for everyone") }}</span>{% endif -%}
+</span>
+{%- endmacro %}
+<section class="card vsc-groups" id="vsc-groups" aria-labelledby="vsc-groups-title">
+  <h2 class="card-title" id="vsc-groups-title">{{ _("Groups with their own settings") }} {{ origin('vscode.groups') }}</h2>
+  {#- Cómo funciona: la nota informativa de siempre (.info-note, su icono ⓘ y su color) #}
+  <div class="info-note vsc-groups-help"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+    <div>
+    <p>{{ _("Here some groups can get settings different from everyone else's.") }}</p>
+    <ul>
+      <li>{{ _("For each setting, a person gets what the first of their groups in this list says, from top to bottom. If none of their groups says anything, what «Everyone» says.") }}</li>
+      <li>{{ _("Drag a group up or down to change which one wins when someone is in several.") }}</li>
+      <li>{{ _("«Inherits from everyone» on: what the group does not say is taken from «Everyone». Off: what it does not say, each person chooses in their VS Code.") }}</li>
+    </ul>
+    </div>
+  </div>
+  {% if vscode_addable %}
+  <form method="post" action="{{ url_for('settings.vscode_group_add') }}" class="vsc-add-group" data-quiet data-quiet-swap="{{ swap }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="sr-only" for="vsc-add-group">{{ _("Group") }}</label>
+    <select id="vsc-add-group" name="group" required{{ off }}>
+      <option value="">{{ _("Choose a group…") }}</option>
+      {%- for uid, label, members in vscode_addable %}<option value="{{ uid }}">{{ label }} ({{ ngettext("%(num)s person", "%(num)s people", members) }})</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit"{{ off }}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add a group") }}</button>
+  </form>
+  {% endif %}
+  {#- Quitar: un formulario aparte (los botones de cada fila lo envían con form=, cada uno con su pregunta) #}
+  <form method="post" action="{{ url_for('settings.vscode_group_remove') }}" id="vsc-remove-group" class="js-confirm" data-quiet data-quiet-swap="{{ swap }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  </form>
+  {{ form_start() }}
+    <input type="hidden" name="vscode_part" value="groups">
+    <ol class="vsc-group-list" data-vsc-groups aria-label="{{ _('Groups by priority') }}">
+      {%- for p in vscode_profiles %}
+      <li class="vsc-group-row" data-uid="{{ p.uid }}" data-dirty-field>
+        <button type="button" class="vsc-grip" data-vsc-grip{{ off }} aria-label="{{ _('Change the priority of «%(name)s»: drag it, or ↑ ↓', name=p.label) }}" title="{{ _('Drag to change the priority (or ↑ ↓)') }}"><svg class="icon" aria-hidden="true"><use href="#i-grip"></use></svg></button>
+        <input type="hidden" name="vscode_group_order" value="{{ p.uid }}" data-dirty="order">
+        <span class="vsc-prio" data-vsc-prio>{{ p.priority }}</span>
+        <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>{{ p.label }}</strong>
+          <small class="muted">{% if p.gone %}{{ _("It no longer exists: remove it") }}{% else %}{{ ngettext("%(num)s person", "%(num)s people", p.members) }}{% endif %}</small></span>
+        {{ summary(p.counts, p.inherit) }}
+        <label class="check"><input type="checkbox" name="vscode_inherit_{{ p.uid }}" data-switch{{ off }}{% if p.inherit %} checked{% endif %}><span>{{ _("Inherits from everyone") }}</span></label>
+        <a class="btn" href="?p={{ p.uid }}#f-vscode-groups"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
+        <button class="btn btn-ghost btn-icon" type="submit" form="vsc-remove-group" name="group" value="{{ p.uid }}"{{ off }}
+                data-confirm="{{ _('Remove «%(name)s» from the list? Its people get what everyone gets.', name=p.label) }}"
+                aria-label="{{ _('Remove this group') }}" title="{{ _('Remove this group') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
+      </li>
+      {%- else %}
+      <li class="vsc-group-empty muted">{{ _("No group has its own settings: everyone gets the same.") }}</li>
+      {%- endfor %}
+    </ol>
+    {#- Todo el mundo: siempre la última, no se mueve ni se quita #}
+    <div class="vsc-group-row is-everyone">
+      <span class="vsc-grip" aria-hidden="true"></span>
+      <span class="vsc-prio is-last" aria-label="{{ _('The last') }}">·</span>
+      <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Everyone") }}</strong>
+        <small class="muted">{{ _("always the last") }}</small></span>
+      {{ summary(vscode_everyone_counts, everyone=True) }}
+      <a class="btn" href="?p=#f-vscode-locked"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
+      <span class="vsc-row-gap" aria-hidden="true"></span>
+    </div>
+    {{ save_bar() }}
+  </form>
+</section>

@@ -1,5 +1,21 @@
 # Cambios
 
+## 0.8.2
+
+- **Se presenta también en una cabecera suya** (`X-StorageWeb-Agent`), además del `User-Agent`: otras extensiones del mismo VS Code (como AI Toolkit) cambian el `User-Agent` de todo lo que se pide, y el servidor no reconocía el equipo. Con ella, el servidor marca en su auditoría lo que hace la extensión, y su historia sigue en *Seguridad → VS Code → Ahora* aunque se revoque el token.
+
+## 0.8.1
+
+- **Se presenta al servidor:** cada petición lleva `User-Agent: StorageWeb-Sync/<versión> (<editor> <versión>; <equipo>)`. Así el servidor reconoce los equipos con la extensión aunque se conecten con un token hecho a mano (*Equipos conectados* de *Seguridad → VS Code*).
+
+## 0.8.0
+
+- **Directivas de la organización:** un administrador fija la extensión en todos los equipos, en Windows con la directiva de grupo o Intune (plantillas `policies/storageweb.admx` y sus `.adml` en español e inglés; se leen de `HKLM`/`HKCU\Software\Policies\StorageWeb\VSCode`, manda la del equipo) y en macOS y Linux con un archivo JSON. Cada ajuste de la extensión (salvo la vinculación de cada carpeta) es una directiva que manda sobre el de la persona (las exclusiones se suman), más **servidores ya puestos** (aparecen en *Servidores* para iniciar sesión sin escribir la dirección), **servidores permitidos** (los demás, bloqueados: ni se añaden ni se sincronizan sus carpetas), **solo HTTPS** y **qué formas de entrar** se ofrecen. Se vuelven a leer al volver a la ventana y cada 10 minutos, y lo que cambia se aplica sin reiniciar. Comando nuevo *StorageWeb: Ver las directivas de la organización*. **Lo que propone y obliga el servidor:** cada servidor puede proponer (el valor de serie: si la persona pone el suyo, vale el suyo) u obligar los ajustes de cada carpeta (ámbito `resource`) a las carpetas que sincronizan con él (*Seguridad → VS Code* de StorageWeb, `GET /api/v1/clients/vscode/settings`, ya resuelto según los grupos de cada persona); de más a menos: la directiva, lo obligado, lo de la persona (lo que tiene puesto: `inspect()`), lo propuesto y lo de serie. Se piden al arrancar cada carpeta y cada 10 minutos y, sin red, valen los últimos recibidos. Un servidor nunca fija el registro ni decide sobre otros servidores. Los ajustes, agrupados por temas en los Ajustes de VS Code (sus categorías), y las opciones con textos cortos. **Solo este servidor:** un servidor puede pedir que se le use solo (o solo con otros, por su identificador): no se deja añadir junto a otros y, si llega de otra forma, queda desactivado hasta que se quede solo; si dos lo piden, los dos (`src/exclusive.js`); una directiva con `Servers` o `AllowedServers` manda. **Alta automática:** los servidores de `Servers` se añaden solos si se puede entrar con la cuenta de Windows sin preguntar nada. Las plantillas y su referencia se generan del `package.json` (`tools/policy-templates.js`).
+
+## 0.7.11
+
+- **El registro, por niveles** (ajuste `storageweb.logLevel`: `error`, `warn`, `info` —de serie—, `debug` o `trace`; se aplica al momento): cada línea con su hora y su nivel. En `debug`, para buscar un problema, las versiones, con qué se vincula cada carpeta y sus ajustes, por qué empieza cada pasada, lo que tardó cada fase y con cuántos archivos, el plan, el resumen, los cambios vistos y, en un error, dónde saltó; en `trace`, cada petición al servidor con su respuesta, lo que tardó, sus condiciones, el ETag y el motivo de un rechazo. Nunca el token. Los errores llevan el código HTTP y el motivo del servidor. Cambiar el nivel no reinicia la sincronización. Opcional, **también en un archivo** (ajuste `storageweb.logFile`): las mismas líneas con la fecha entera, escritas por tandas y que pasan a `<nombre>.1` al llegar a 10 MB.
+
 ## 0.7.10
 
 - **Cómo va la sincronización:** en el panel *Sincronización* y en la barra de estado, en vez de «sincronizando…», lo que está haciendo (leyendo esta carpeta o el servidor, con cuántos elementos lleva; comparando, subiendo, bajando o borrando N de M), el archivo de ahora, desde hace cuánto y, en cuanto hay ritmo para calcularlo, cuánto le queda. En la barra, cuántos lleva de cuántos (120/2.000). Al acabar una pasada de más de 10 s, cuánto tardó (en la salida «StorageWeb»).

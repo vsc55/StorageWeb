@@ -1,5 +1,6 @@
 """El resto de botones del panel DEV: cerrar la sesión, PAM simulado (también en Windows; se recuerda en data_dir),
-adelantar el reloj, las personas para «Ver como», lo que corre por detrás, las cachés del proceso y el CSS en vivo.
+adelantar el reloj, las personas para «Ver como», lo que corre por detrás, las cachés del proceso, el CSS en vivo y
+la versión de cada estático (¿tiene la página los de ahora?).
 """
 from __future__ import annotations
 
@@ -128,6 +129,18 @@ def caches_clear():
     i18n.translations.cache_clear()
     telegram.forget()
     return jsonify(caches=_caches())
+
+
+@bp.get("/_dev/static-versions")
+def static_versions():
+    """La versión de ahora de cada ``.js`` y ``.css`` de ``static/`` (``{ruta: versión}``, la misma del ``?v=`` de
+    ``url_for('static', …)``: :func:`static_files.version`): la pestaña «Estáticos» del panel la compara con la de
+    lo que tiene cargado la página."""
+    from ..static_files import version  # noqa: PLC0415
+    app = current_app._get_current_object()  # type: ignore[attr-defined]
+    folder = Path(app.static_folder or "")
+    files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.suffix in (".js", ".css"))
+    return jsonify(versions={name: version(app, name) for name in files})
 
 
 @bp.get("/_dev/css-version")

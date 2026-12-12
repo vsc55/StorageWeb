@@ -1,0 +1,26 @@
+"""API v1: lo que el servidor propone y obliga a las aplicaciones de StorageWeb que se conectan con él (hoy, la
+extensión de Visual Studio Code: *Seguridad → VS Code*, ajustes ``vscode.*``), ya resuelto para quien
+pregunta (lo de todo el mundo y, por encima, lo de sus grupos).
+
+    GET    /api/v1/clients/{client}/settings        lo que el servidor propone y obliga a esa aplicación (y si se usa
+                                                    solo: ``servers``)
+"""
+from flask import abort, g
+
+from ....core import identity, storage
+from ....settings import vscode_client
+from ...context import get_db, settings
+from .common import bp
+
+
+@bp.route("/clients/<client>/settings")
+def client_settings(client: str):
+    if client != "vscode":
+        abort(404)
+    cfg = settings()
+    vscode = cfg["vscode"]
+    defaults, locked = vscode_client.resolve(vscode, storage.effective_groups(g.user))
+    # Solo este servidor (y los permitidos, por su identificador): la extensión no lo usa junto a otros
+    servers = {"exclusive": vscode["exclusive"], "allowed": vscode["allowed_servers"] if vscode["exclusive"] else []}
+    return {"client": client, "server_id": identity.server_id(get_db(), cfg), "defaults": defaults, "locked": locked,
+            "servers": servers, "revision": vscode_client.revision({"defaults": defaults, "locked": locked, "servers": servers})}

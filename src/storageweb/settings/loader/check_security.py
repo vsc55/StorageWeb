@@ -10,7 +10,7 @@ import re
 from ... import patterns
 from ...audit_levels import LEVELS as AUDIT_LEVELS
 from ...i18n import _
-from .. import auth_methods, checks, server_paths
+from .. import auth_methods, checks, server_paths, vscode_client
 from ..defaults import AUDIT_FORMATS, DEFAULTS, MFA_POLICIES, PASSWORD_KINDS, SYSLOG_FACILITIES
 from ..errors import ConfigError
 from .check_system import _notifications
@@ -175,6 +175,11 @@ def _audit(cfg, base_dir, cfg_path) -> None:
         _check_audit_file(fwd["file"], cfg, cfg_path)
 
     cfg["notifications"] = _notifications(cfg["notifications"])
+
+
+def _vscode(cfg) -> None:
+    """Lo que el servidor propone y obliga a la extensión de VS Code (a todo el mundo y por grupo)."""
+    cfg["vscode"] = vscode_client.clean(cfg["vscode"])
 
 
 def _advisories(cfg) -> None:

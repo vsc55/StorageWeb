@@ -11,7 +11,7 @@ import json
 import re
 import threading
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from xml.sax.saxutils import escape
 
 PACKAGE = Path(__file__).resolve().parent
@@ -23,8 +23,11 @@ EXTENSION_ID = "storageweb.storageweb-sync"         # publisher.name (package.js
 RELEASES = "https://github.com/vsc55/StorageWeb/releases/latest"   # sin .vsix en este servidor: el de la versión
 # Lo que va en el paquete (los tests y la carpeta dist, no)
 INCLUDE = ("package.json", "package.nls.json", "package.nls.*.json", "README.md", "CHANGELOG.md", "src/*.js",
-           "l10n/*.json", "media/*.svg")
-CONTENT_TYPES = {".json": "application/json", ".js": "application/javascript", ".md": "text/markdown",
+           "l10n/*.json", "media/*.svg",
+           # (los títulos de los ajustes: los lee StorageWeb de aquí en una instalación, extension_file) y las plantillas
+           # de directivas (Seguridad → VS Code → Conexión las ofrece: extension_files)
+           "policies/policies.nls*.json", "policies/*.admx", "policies/*/*.adml", "policies/*.example.json")
+CONTENT_TYPES = {".json": "application/json", ".js": "application/javascript", ".md": "text/markdown", ".admx": "text/xml", ".adml": "text/xml",
                  ".svg": "image/svg+xml", ".vsixmanifest": "text/xml", ".txt": "text/plain"}
 _lock = threading.Lock()
 
@@ -115,6 +118,53 @@ def build(out_dir: Path, version: str | None = None, source: Path = SOURCE, lice
                 zf.write(path, name)
     tmp.replace(target)
     return target
+
+
+_read: dict[str, tuple[tuple, str | None]] = {}
+
+
+def extension_files(pattern: str) -> list[str]:
+    """Los archivos de la extensión (rutas relativas, POSIX) que casan con ``pattern`` (glob, p. ej.
+    ``policies/*/*.adml``): de la copia del repositorio o, en un paquete instalado, del .vsix que trae; leídos con
+    :func:`extension_file`."""
+    if SOURCE.is_dir():
+        return sorted(p.relative_to(SOURCE).as_posix() for p in SOURCE.glob(pattern) if p.is_file())
+    bundled = sorted(BUNDLED.glob(f"{NAME}-*.vsix")) if BUNDLED.is_dir() else []
+    if not bundled:
+        return []
+    try:
+        with zipfile.ZipFile(bundled[-1]) as zf:
+            names = [n[len("extension/"):] for n in zf.namelist() if n.startswith("extension/")]
+    except (OSError, zipfile.BadZipFile):
+        return []
+    return sorted(n for n in names if PurePosixPath(n).match(pattern) and n.count("/") == pattern.count("/"))
+
+
+def extension_file(rel: str) -> str | None:
+    """El texto de un archivo de la extensión (``package.json``, sus textos…), la única fuente de lo que es la extensión:
+    de la copia del repositorio (``clients/vscode``) o, en un paquete instalado, del .vsix que trae. ``None`` si no hay
+    ninguno. Se vuelve a leer solo si cambió."""
+    src = SOURCE / rel
+    if src.is_file():
+        where, stamp = src, ("src", str(src), src.stat().st_mtime_ns)
+    else:
+        bundled = sorted(BUNDLED.glob(f"{NAME}-*.vsix")) if BUNDLED.is_dir() else []
+        if not bundled:
+            return None
+        where, stamp = bundled[-1], ("vsix", str(bundled[-1]), bundled[-1].stat().st_mtime_ns)
+    cached = _read.get(rel)
+    if cached and cached[0] == stamp:
+        return cached[1]
+    try:
+        if stamp[0] == "src":
+            text = where.read_text(encoding="utf-8")
+        else:
+            with zipfile.ZipFile(where) as zf:
+                text = zf.read(f"extension/{rel}").decode("utf-8")
+    except (OSError, KeyError, UnicodeDecodeError, zipfile.BadZipFile):
+        text = None
+    _read[rel] = (stamp, text)
+    return text
 
 
 def available(cache_dir: Path) -> Path | None:
