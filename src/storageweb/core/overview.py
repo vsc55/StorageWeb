@@ -101,6 +101,12 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
 
 def _mount(path: Path) -> str:
     """El punto de montaje (o la unidad, en Windows) donde está ``path``."""
+    if os.name == "nt":
+        # La unidad («D:\\») o el recurso de red («\\\\servidor\\recurso\\»): subir carpeta a carpeta con ismount costaba
+        # ~18 ms por disco en cada Resumen
+        drive = os.path.splitdrive(str(path))[0]
+        if drive:
+            return drive.rstrip("\\") + "\\"
     current = path
     while not os.path.ismount(current) and current.parent != current:
         current = current.parent
@@ -130,8 +136,10 @@ def local_disks(cfg: dict) -> list[dict]:
             usage = shutil.disk_usage(path)
         except OSError:
             continue
-        disk = found.setdefault(dev, {"mount": _mount(path.resolve()), "total": usage.total, "used": usage.used,
-                                      "free": usage.free, "uses": []})
+        if dev not in found:            # el punto de montaje, una vez por disco
+            found[dev] = {"mount": _mount(path.resolve()), "total": usage.total, "used": usage.used,
+                          "free": usage.free, "uses": []}
+        disk = found[dev]
         if what not in disk["uses"]:
             disk["uses"].append(what)
     out = []

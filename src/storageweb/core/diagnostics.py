@@ -12,22 +12,23 @@ y dónde escribe. Basado en el diagnóstico de ServiceSentry (mismo autor).
 """
 from __future__ import annotations
 
+from importlib import metadata
+from importlib.util import find_spec
 import os
+from pathlib import Path
 import platform
 import re
 import shutil
 import sqlite3
 import sys
 import time
-from importlib import metadata
-from importlib.util import find_spec
-from pathlib import Path
 
 from .. import __version__, versions
-from ..db.connection import available_migrations, db_size, journal_mode, schema_version
-from ..settings import location_types
 from ..clock import iso_from_ts
+from ..db.connection import available_migrations, db_size, journal_mode, schema_version
 from ..i18n import _l
+from ..settings import location_types
+
 
 # Cuándo arrancó este proceso, más o menos: el módulo se importa una vez, al arrancar (storageweb importa core)
 STARTED = time.time()
@@ -220,8 +221,35 @@ def _marker(text: str) -> tuple[str, bool]:
     return (extra.group(1) if extra else ""), applies
 
 
+INSTALLED_SECONDS = 60      # cuánto se recuerda la versión instalada de una biblioteca (cambia al instalar)
+_installed_seen: dict[str, tuple[float, str]] = {}
+_digests: dict[str, tuple[tuple[int, int], str]] = {}
+
+
 def _installed(name: str) -> str:
-    return str(_safe(lambda: metadata.version(name)))
+    """La versión instalada de ``name`` («» si no está), recordada un minuto: *Información* pregunta por todas en cada
+    visita y cada una lee los metadatos del disco (~4 ms)."""
+    now = time.monotonic()
+    seen = _installed_seen.get(name)
+    if seen is not None and now - seen[0] < INSTALLED_SECONDS:
+        return seen[1]
+    value = str(_safe(lambda: metadata.version(name)))
+    _installed_seen[name] = (now, value)
+    return value
+
+
+def _digest(path: Path) -> str:
+    """El SHA-256 de un fichero, recalculado solo si cambió su fecha o su tamaño (los de static/vendor ocupan megas:
+    leerlos en cada visita a *Información* costaba ~50 ms)."""
+    st = path.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    known = _digests.get(str(path))
+    if known is not None and known[0] == key:
+        return known[1]
+    import hashlib  # noqa: PLC0415
+    value = hashlib.sha256(path.read_bytes()).hexdigest()
+    _digests[str(path)] = (key, value)
+    return value
 
 
 def components() -> dict:
@@ -268,7 +296,6 @@ def vendored(vendor_dir: Path) -> list[dict]:
     """Las bibliotecas de JavaScript copiadas en ``static/vendor`` (``vendor.json``, lo escribe ``tools/vendor.py``):
     nombre, paquete, versión, el ajuste que las usa y ``status``: ``ok``, ``modified`` (algún fichero no es el
     copiado: alguien lo cambió a mano) o ``missing`` (falta alguno). Sin el manifiesto, ``[]``."""
-    import hashlib  # noqa: PLC0415
     import json  # noqa: PLC0415
     data = _safe(lambda: json.loads((vendor_dir / "vendor.json").read_text(encoding="utf-8")), default={})
     out = []
@@ -279,7 +306,7 @@ def vendored(vendor_dir: Path) -> list[dict]:
             if not path.is_file():
                 status = "missing"
                 break
-            if _safe(lambda p=path: hashlib.sha256(p.read_bytes()).hexdigest()) != digest:
+            if _safe(lambda p=path: _digest(p)) != digest:
                 status = "modified"
         package = str(lib.get("package") or name)
         out.append({"name": name, "package": package, "advisories": str(lib.get("advisories") or package),

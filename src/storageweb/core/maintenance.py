@@ -326,8 +326,24 @@ def _headline(figures: list, failed: int = 0) -> tuple[str, str]:
     if total["bad"]:
         parts.append(ngettext("%(num)s problem", "%(num)s problems", total["bad"]))
     headline = ", ".join(parts) if parts else _("All in order")
-    tone = "bad" if total["bad"] or failed else "warn" if total["warn"] else "ok"
-    return headline[:1].upper() + headline[1:], tone
+    return headline[:1].upper() + headline[1:], _tone_of(total, failed)
+
+
+def _tone_of(total: dict, failed: int = 0) -> str:
+    return "bad" if total["bad"] or failed else "warn" if total["warn"] else "ok"
+
+
+def tone(result: dict | None) -> str | None:
+    """Solo el tono de una ejecución (el de :func:`describe`), sin traducir ni dar formato a nada: para muchas a la
+    vez (las últimas de cada tarea en la página de Mantenimiento)."""
+    if not result:
+        return None
+    if result.get("error"):
+        return "bad"
+    if result.get("cancelled"):
+        return "warn"
+    figures = result.get("figures") or []
+    return _tone_of({k: sum(f["value"] for f in figures if f["kind"] == k) for k in FIGURE_KINDS})
 
 
 def describe_many(done: list) -> dict:
@@ -486,8 +502,7 @@ def recent_tones(conn: Connection, per: int = 12) -> dict[str, list[str]]:
     una sola consulta para todas (la vista «Salud» de la página)."""
     out: dict[str, list[str]] = {}
     for row in runs_repo.latest(conn, per):
-        shown = describe(row["result"]) or {"tone": "ok"}
-        out.setdefault(row["task"], []).append(shown["tone"])
+        out.setdefault(row["task"], []).append(tone(row["result"]) or "ok")
     return {task: list(reversed(tones)) for task, tones in out.items()}
 
 

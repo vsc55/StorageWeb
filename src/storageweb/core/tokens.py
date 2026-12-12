@@ -11,7 +11,6 @@ import secrets
 from datetime import datetime, timedelta
 from sqlite3 import Connection
 
-from ..db import connect
 from ..db.repositories import api_tokens as repo
 from . import people
 from ..i18n import _, _l, ngettext
@@ -233,11 +232,8 @@ def _admin_tokens(ctx):
     if not security.get("api_tokens") or not security.get("admin_tokens") or not ctx.cfg.get("database"):
         return []
     try:
-        conn = connect(ctx.cfg["database"])
-        try:
+        with ctx.database() as conn:
             count = repo.count_admin(conn, now_iso())
-        finally:
-            conn.close()
     except sqlite3.Error:
         return []
     if not count:
@@ -257,11 +253,8 @@ def _unused_tokens(ctx):
     if not security.get("api_tokens") or not days or not ctx.cfg.get("database"):
         return []
     try:
-        conn = connect(ctx.cfg["database"])
-        try:
+        with ctx.database() as conn:
             count = repo.unused_for(conn, days)
-        finally:
-            conn.close()
     except sqlite3.Error:
         return []      # sin base de datos todavía: no hay nada que avisar
     if not count:

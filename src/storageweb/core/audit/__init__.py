@@ -82,6 +82,7 @@ for_user = repo.for_user
 Mine = repo.Mine
 mine = repo.mine
 mine_count = repo.mine_count
+mine_counts = repo.mine_counts
 mine_per_day_action = repo.mine_per_day_action
 last_of = repo.last_of
 last_on_targets = repo.last_on_targets

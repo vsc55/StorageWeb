@@ -280,7 +280,7 @@ def test_hidden_until_the_page_is_ready(client):
     assert f"style-src 'self' 'sha256-{digest}';" in resp.headers["Content-Security-Policy"]
     assert html.index("<style>") < html.index("css/base.css")
     scripts = re.findall(r'<script src="([^"]+)"', html)
-    assert scripts[-1].endswith("/js/ready.js")
+    assert scripts[-1].split("?")[0].endswith("/js/ready.js")    # con su versión (?v=, web/static_files.py)
     assert client.get(scripts[-1]).status_code == 200
 
 

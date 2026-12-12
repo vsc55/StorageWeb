@@ -8,15 +8,17 @@ ZIP como mucho :data:`MAX_UNZIPPED` (una «bomba» no llena la memoria) y el tex
 Nada de esto lanza: lo que no se puede leer devuelve ``""``."""
 from __future__ import annotations
 
+import importlib.util
 import io
 import logging
 import re
-import zipfile
 from xml.etree.ElementTree import ParseError
+import zipfile
 
 from ... import xmlsafe
 from ...text import fold
 from .. import preview
+
 
 _log = logging.getLogger(__name__)
 
@@ -38,11 +40,9 @@ BINARY = frozenset({"zip", "rar", "7z", "gz", "tgz", "bz2", "xz", "zst", "iso", 
 
 
 def pdf_available() -> bool:
-    try:
-        import pypdf  # noqa: F401,PLC0415
-    except ImportError:
-        return False
-    return True
+    """Si ``pypdf`` (el extra ``[search]``) está instalado. Sin importarlo: lo pregunta la página de Buscar al pintarse
+    e importarlo tarda ~0,4 s (se importa al leer un PDF)."""
+    return importlib.util.find_spec("pypdf") is not None
 
 
 def readable(name: str) -> bool:

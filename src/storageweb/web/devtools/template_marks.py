@@ -5,6 +5,7 @@ de dónde sale un elemento.
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 import time
 
 from flask import current_app
@@ -107,12 +108,14 @@ _template_files: dict[str, str] = {}
 
 
 def _templates_on_disk() -> dict[str, str]:
-    """Cada plantilla → su fichero (para abrirla en el editor)."""
+    """Cada plantilla → su fichero (para abrirla en el editor): recorriendo las carpetas de plantillas de la aplicación
+    y de sus blueprints, en el orden en que Flask las busca, sin leerlas (leer cada una costaba ~0,2 s en la primera
+    página tras cada arranque)."""
     if not _template_files:
-        loader = current_app.jinja_env.loader
-        for name in loader.list_templates():
-            try:
-                _template_files[name] = loader.get_source(current_app.jinja_env, name)[1]
-            except jinja2.TemplateNotFound:
-                pass
+        loaders = [current_app.jinja_loader] + [bp.jinja_loader for bp in current_app.iter_blueprints()]
+        for loader in loaders:
+            for base in getattr(loader, "searchpath", None) or []:
+                root = Path(base)
+                for path in root.rglob("*.html"):
+                    _template_files.setdefault(path.relative_to(root).as_posix(), str(path))
     return _template_files

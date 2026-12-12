@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.7.10
+
+- **Cómo va la sincronización:** en el panel *Sincronización* y en la barra de estado, en vez de «sincronizando…», lo que está haciendo (leyendo esta carpeta o el servidor, con cuántos elementos lleva; comparando, subiendo, bajando o borrando N de M), el archivo de ahora, desde hace cuánto y, en cuanto hay ritmo para calcularlo, cuánto le queda. En la barra, cuántos lleva de cuántos (120/2.000). Al acabar una pasada de más de 10 s, cuánto tardó (en la salida «StorageWeb»).
+
 ## 0.7.9
 
 - Por dentro: el código de la extensión, repartido en un archivo por tema (entrar, el panel de servidores, una carpeta sincronizada, vincular, su estado guardado…). Nada cambia para quien la usa.

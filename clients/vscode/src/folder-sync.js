@@ -6,6 +6,7 @@ const vscode = require("vscode");
 const { DavClient, DavError } = require("./dav");
 const { LocalFs } = require("./localfs");
 const { deniedReason, describe } = require("./messages");
+const progress = require("./progress");
 const { hostOf } = require("./servers");
 const { RemoteRootMissing, SyncEngine, SyncLoopError } = require("./sync");
 const t = vscode.l10n.t;
@@ -16,6 +17,9 @@ const linking = require("./link");
 const serverCommands = require("./server-commands");
 const startup = require("./startup");
 const statusView = require("./status");
+
+/** Cada cuánto, como mucho, se vuelve a pintar el avance (el panel y la barra). */
+const PAINT_MS = 250;
 
 class FolderSync {
   /** @param {vscode.WorkspaceFolder} folder @param {{server: string, username: string, remoteFolder: string}} bind @param {string} token */
@@ -50,6 +54,7 @@ class FolderSync {
       conflictWinner: /** @type {any} */ (["newest", "local", "server"].includes(cfg.get("conflictWinner"))
         ? cfg.get("conflictWinner") : "newest"),
       uploadCopies: cfg.get("uploadConflictCopies") !== false,
+      progress: (p) => this.noteProgress(p),
     });
     this.maxConflicts = Number(cfg.get("confirmConflictsOver"));
     this.pollSeconds = Math.max(15, Number(cfg.get("pollSeconds")) || 60);
@@ -66,6 +71,11 @@ class FolderSync {
     /** @type {string | undefined} */
     this.error = undefined;
     this.busy = false;
+    /** @type {import("./progress").Progress | null} el avance de la pasada en curso (noteProgress) */
+    this.progress = null;
+    /** @type {number} cuándo empezó la pasada en curso */
+    this.busySince = 0;
+    this.paintedAt = 0;
     this.stopped = false;
     /** En pausa por un error (bucle, carpeta del servidor que ya no está): «Sincronizar ahora» la vuelve a arrancar. */
     this.halted = false;
@@ -226,18 +236,39 @@ class FolderSync {
     this.debounce = setTimeout(() => this.push(), 1500);
   }
 
+  /**
+   * El avance de la pasada en curso (lo cuenta el motor): se guarda con cuándo empezaron la pasada y su fase (para
+   * «desde hace» y «quedan», progress.js) y se pinta como mucho cada {@link PAINT_MS}.
+   * @param {{phase: "local" | "remote" | "compare" | "apply", done: number, total: number, path?: string,
+   *          kind?: "upload" | "download" | "delete" | "other"}} p
+   */
+  noteProgress(p) {
+    const now = Date.now();
+    const phaseStarted = this.progress && this.progress.phase === p.phase ? this.progress.phaseStarted : now;
+    this.progress = { ...p, started: this.busySince || now, phaseStarted };
+    if (now - (this.paintedAt || 0) >= PAINT_MS) {
+      this.paintedAt = now;
+      statusView.updateStatus();
+    }
+  }
+
   /** Una operación detrás de otra, con el estado «sincronizando» mientras dura. @param {() => Promise<void>} job */
   serial(job) {
     const run = async () => {
       if (this.stopped) return;
       this.busy = true;
+      this.busySince = Date.now();
+      this.progress = null;
       statusView.updateStatus();
       try {
         await job();
       } catch (err) {
         this.fail(err);
       }
+      const took = (Date.now() - this.busySince) / 1000;
+      if (took >= 10) common.log(`${this.folder.name}: ${t("pass finished in {0}", progress.duration(took, t))}`);
       this.busy = false;
+      this.progress = null;
       statusView.updateStatus();
     };
     const next = this.queue.then(run, run);

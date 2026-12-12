@@ -388,7 +388,8 @@ def test_general_page_samples(app, admin):
     data = json.loads(re.search(r'<script type="application/json" id="tz-data">(.*?)</script>', html, re.S).group(1))
     zones = {z[0]: z for z in data["zones"]}
     assert zones["America/New_York"][1] == "Nueva York" and zones["Europe/Madrid"][2] == "España"
-    assert zones["UTC"][3] == 0 and "US/Eastern" not in zones and "Etc/GMT+5" not in zones
+    # nombre, ciudad y país: la diferencia con UTC la calcula el navegador (admin/general.js, Intl)
+    assert len(zones["UTC"]) == 3 and "US/Eastern" not in zones and "Etc/GMT+5" not in zones
     assert set(data["system_clock"]) == {"time", "date", "offset", "sample"}
     # Elegir otro idioma (un botón de radio) se guarda como siempre
     form = settings_form(client, "general")

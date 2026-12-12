@@ -53,7 +53,7 @@ def activity_context(user, cfg) -> dict:
     conn = get_db()
     view = remembered("view", "activity_view", activity.VIEWS, "table")
     kind, period, query = _activity_filters()
-    counts = {k: activity.count(conn, cfg, user, k, period, query) for k in activity.KINDS}
+    counts = activity.counts(conn, cfg, user, period, query)
     context = {"activity_view": view, "activity_kind": kind, "activity_period": period, "activity_query": query,
                "activity_counts": counts, "activity_summary": activity.summary(conn, cfg, user),
                "activity_export": downloads.export_options(

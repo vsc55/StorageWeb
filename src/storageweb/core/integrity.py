@@ -25,7 +25,6 @@ from sqlite3 import Connection
 
 from .. import patterns
 from ..clock import iso_ago, now_iso, utcnow
-from ..db.connection import connect
 from ..db.repositories import integrity as repo
 from ..i18n import _, _l, ngettext
 from . import alerts, audit
@@ -460,12 +459,9 @@ def outside_since(conn: Connection, days: int) -> int:
 def _integrity_alerts(ctx):
     if ctx.cfg.get("storage", {}).get("search_engine") != "index":
         return []
-    conn = connect(ctx.cfg["database"])
-    try:
+    with ctx.database() as conn:
         found = repo.counts_by_kind(conn)
         mass = repo.page(conn, state="open", kind="mass", limit=1)
-    finally:
-        conn.close()
     out = []
     if mass:
         row = mass[0]

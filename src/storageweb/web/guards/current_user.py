@@ -18,7 +18,7 @@ from ...clock import iso_ago, now_iso
 from ...core import accounts, audit, ipban, mfa, people, sessions, tokens
 from ...core.permissions import without_admin
 from ...i18n import _
-from ..context import get_db, login_limiter, settings
+from ..context import get_db, login_limiter, settings, static_request
 from .common import client_ip, deny
 from .login_session import clear_session
 
@@ -52,6 +52,8 @@ def load_current_user() -> None:
     header = request.headers.get("Authorization", "")
     if request.endpoint == METRICS_ENDPOINT:
         return  # /metrics comprueba su propio token (no es un token de API ni hay sesión)
+    if static_request():
+        return  # los ficheros de static/ son públicos: sin leer la sesión ni la cuenta en la base de datos
     if request.blueprint == DAV_BLUEPRINT:
         _load_dav_user(header)  # WebDAV: solo credenciales en la cabecera, nunca la cookie del navegador
         return

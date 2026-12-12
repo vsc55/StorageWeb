@@ -190,3 +190,21 @@ test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca 
   await page.waitFor("!document.querySelector('input[name=preview_images]').closest('label').classList.contains('is-needs-off')");
   noErrors(page);
 });
+
+test("general: el buscador de la zona horaria calcula en el navegador la diferencia con UTC de lo que enseña", async () => {
+  await page.go(`${BASE}/admin/settings/general`);
+  const input = "document.querySelector('input[name=timezone]')";
+  const typed = (text) => `(() => { const i = ${input}; i.focus(); i.value = ${JSON.stringify(text)};
+                                     i.dispatchEvent(new Event("input", {bubbles: true})); })()`;
+  // Por ciudad: Madrid, con su diferencia (UTC+01:00 o +02:00, según el horario de verano) y la hora de allí
+  await page.evaluate(typed("madrid"));
+  await page.waitFor("[...document.querySelectorAll('.combo-opt')].some((o) => o.textContent.includes('Madrid'))");
+  const side = await page.evaluate("[...document.querySelectorAll('.combo-opt')].find((o) => o.textContent.includes('Madrid')).querySelector('.combo-side').textContent");
+  assert.match(side, /^UTC\+0[12]:00 · \d/);
+  // Por diferencia: «+09» encuentra Tokio (sin horario de verano: siempre UTC+09:00)
+  await page.evaluate(typed("+09"));
+  await page.waitFor("[...document.querySelectorAll('.combo-opt')].some((o) => o.textContent.includes('Tokio') || o.textContent.includes('Tokyo'))");
+  assert.ok(await page.evaluate("[...document.querySelectorAll('.combo-opt .combo-side')].every((s) => s.textContent.startsWith('UTC+09:00'))"));
+  await page.evaluate(`${input}.blur()`);
+  noErrors(page);
+});

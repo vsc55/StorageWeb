@@ -5,6 +5,9 @@
 const fs = require("fs/promises");
 const path = require("path");
 
+/** Cada cuántos archivos dice `scan` cuántos lleva (el avance de una pasada larga). */
+const SCAN_REPORT_EVERY = 200;
+
 class LocalFs {
   /**
    * @param {string} root  carpeta local (la del espacio de trabajo)
@@ -26,7 +29,8 @@ class LocalFs {
   }
 
   /** @returns {Promise<Map<string, {size: number, mtime: number}>>} */
-  async scan() {
+  /** @param {(found: number) => void} [found]  cuántos archivos lleva (cada {@link SCAN_REPORT_EVERY}) */
+  async scan(found) {
     const files = new Map();
     const walk = async (/** @type {string} */ dir) => {
       let items;
@@ -50,6 +54,7 @@ class LocalFs {
             throw err;
           }
           files.set(rel, { size: st.size, mtime: Math.floor(st.mtimeMs) });
+          if (found && files.size % SCAN_REPORT_EVERY === 0) found(files.size);
         }
       }
     };

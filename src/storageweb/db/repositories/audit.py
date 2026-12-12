@@ -148,7 +148,11 @@ def _filters(username: str | None, action: str | None, min_level: str | None = N
         params.append(contains(text))
     if min_level and min_level != "debug":
         levels = audit_levels.levels_from(min_level)
-        where += f" AND level IN ({', '.join('?' * len(levels))})"
+        # Desde «info» entra casi todo: sin el índice de nivel («+level»), para que lo más reciente se lea por el de la
+        # fecha y se pare en las que hacen falta (con él, SQLite tomaba todas las de esos niveles y las ordenaba: 80 ms
+        # con 70 000 entradas, para enseñar 8). Desde «warning», pocas: su índice es el bueno
+        column = "+level" if min_level == "info" else "level"
+        where += f" AND {column} IN ({', '.join('?' * len(levels))})"
         params.extend(levels)
     if user_uid:                    # una cuenta: todo lo suyo, también con el nombre que tenía antes
         where += " AND user_uid = ?"
@@ -542,19 +546,23 @@ def _in(values) -> str:
     return ", ".join("?" for _ in values)
 
 
-def _mine_where(user_uid: str, mine: Mine, since: str | None, text: str) -> tuple[str, list]:
-    branches, args = [], []
+def _mine_branches(user_uid: str, mine: Mine) -> list[tuple[str, list]]:
+    """Las vías de :class:`Mine`, cada una con su condición: lo que hizo, lo que otro hizo sobre su cuenta, sus enlaces."""
+    branches = []
     if mine.own:
-        branches.append(f"(user_uid = ? AND action IN ({_in(mine.own)}))")
-        args += [user_uid, *mine.own]
+        branches.append((f"(user_uid = ? AND action IN ({_in(mine.own)}))", [user_uid, *mine.own]))
     by_others = mine.about + mine.member
     if by_others:
-        branches.append(f"(target_uid = ? AND COALESCE(user_uid, '') <> ? AND action IN ({_in(by_others)}))")
-        args += [user_uid, user_uid, *by_others]
+        branches.append((f"(target_uid = ? AND COALESCE(user_uid, '') <> ? AND action IN ({_in(by_others)}))",
+                         [user_uid, user_uid, *by_others]))
     if mine.links:
-        branches.append(f"(target_uid = ? AND action IN ({_in(mine.links)}))")
-        args += [user_uid, *mine.links]
-    sql = "(" + (" OR ".join(branches) or "0") + ")"
+        branches.append((f"(target_uid = ? AND action IN ({_in(mine.links)}))", [user_uid, *mine.links]))
+    return branches
+
+
+def _mine_filters(mine: Mine, since: str | None, text: str) -> tuple[str, list]:
+    """Lo que se añade a cada vía: los niveles, desde cuándo y el texto buscado."""
+    sql, args = "", []
     if mine.levels:
         sql += f" AND level IN ({_in(mine.levels)})"
         args += list(mine.levels)
@@ -568,21 +576,71 @@ def _mine_where(user_uid: str, mine: Mine, since: str | None, text: str) -> tupl
     return sql, args
 
 
+def _mine_where(user_uid: str, mine: Mine, since: str | None, text: str) -> tuple[str, list]:
+    branches = _mine_branches(user_uid, mine)
+    sql = "(" + (" OR ".join(b for b, _ in branches) or "0") + ")"
+    args = [a for _, values in branches for a in values]
+    extra, more = _mine_filters(mine, since, text)
+    return sql + extra, args + more
+
+
 def mine(conn: Connection, user_uid: str, which: Mine, since: str | None = None, text: str = "", limit: int = 25,
          offset: int = 0, sort: str = "ts", descending: bool = True) -> list:
     """Lo de la cuenta ``user_uid`` (:class:`Mine`), lo más nuevo primero (o por ``sort``, una de :data:`SORTS`; lo vacío al
     final); ``since``: desde esa fecha (ISO, UTC); ``text``: ya plegado (``text.fold``), lo que contiene la ruta o el
     detalle."""
+    limit, offset = int(limit), max(int(offset), 0)
+    if sort == "ts":
+        # Por fecha (lo de siempre): cada vía lee su índice (user_uid o target_uid, ts) ya en orden y se para en las que
+        # hacen falta; luego se juntan (UNION: una fila de dos vías, una vez). Con el OR de todas, SQLite ordenaba todo
+        # lo de la cuenta para dar 25 (con 60 000 entradas suyas, ~0,3 s)
+        way = "DESC" if descending else "ASC"
+        extra, more = _mine_filters(which, since, text)
+        parts, args = [], []
+        for branch, values in _mine_branches(user_uid, which):
+            parts.append(f"SELECT * FROM (SELECT * FROM audit_log WHERE {branch}{extra} "  # noqa: S608
+                         f"ORDER BY ts {way}, id {way} LIMIT {limit + offset})")
+            args += values + more
+        if not parts:
+            return []
+        return conn.execute(" UNION ".join(parts) + f" ORDER BY ts {way}, id {way} LIMIT ? OFFSET ?",
+                            [*args, limit, offset]).fetchall()
     where, args = _mine_where(user_uid, which, since, text)
-    column = SORTS.get(sort, SORTS["ts"]) if sort != "ts" else "ts"
+    column = SORTS.get(sort, SORTS["ts"])
     order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
     return conn.execute(f"SELECT * FROM audit_log WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608
-                        [*args, int(limit), max(int(offset), 0)]).fetchall()
+                        [*args, limit, offset]).fetchall()
 
 
 def mine_count(conn: Connection, user_uid: str, which: Mine, since: str | None = None, text: str = "") -> int:
     where, args = _mine_where(user_uid, which, since, text)
     return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]  # noqa: S608
+
+
+def mine_counts(conn: Connection, user_uid: str, kinds: dict[str, Mine], since: str | None = None,
+                text: str = "") -> dict[str, int]:
+    """Cuántas hay de cada :class:`Mine` de ``kinds`` (los números de cada pestaña de *Mi actividad*) en una sola
+    pasada: se cuenta por acción y por si la cuenta lo hizo o era su destino, y cada una suma lo suyo con las mismas
+    reglas que :func:`_mine_where`. Todas con los mismos niveles. (Una consulta por cada una recorría lo de la cuenta
+    cuatro veces.)"""
+    if not kinds:
+        return {}
+    levels = {m.levels for m in kinds.values()}
+    assert len(levels) == 1, "mine_counts: todas con los mismos niveles"  # noqa: S101
+    every = Mine(own=tuple({a for m in kinds.values() for a in m.own}),
+                 about=tuple({a for m in kinds.values() for a in m.about + m.member}),
+                 links=tuple({a for m in kinds.values() for a in m.links}), levels=levels.pop())
+    where, args = _mine_where(user_uid, every, since, text)
+    rows = conn.execute("SELECT action, COALESCE(user_uid, '') = ? AS actor, COALESCE(target_uid, '') = ? AS target, "
+                        f"COUNT(*) AS n FROM audit_log WHERE {where} GROUP BY 1, 2, 3",  # noqa: S608
+                        [user_uid, user_uid, *args]).fetchall()
+    out = {}
+    for key, m in kinds.items():
+        others = set(m.about + m.member)
+        out[key] = sum(n for action, actor, target, n in rows
+                       if (actor and action in m.own) or (target and not actor and action in others)
+                       or (target and action in m.links))
+    return out
 
 
 def mine_per_day_action(conn: Connection, user_uid: str, which: Mine, since: str, offset: str) -> list:

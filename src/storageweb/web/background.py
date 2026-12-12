@@ -23,7 +23,9 @@ def apply_process_settings() -> None:
     """Lo que vive en el proceso y no en cada petición toma los ajustes efectivos (barato si no cambiaron): el
     reenvío de la auditoría al SIEM, cada cuánto se reconcilia el uso de las cuotas y las formas de entrar de las familias
     (los proveedores OAuth2 / OIDC). Va antes de todo lo que pueda auditar (bloqueos de IP, inicios de sesión)."""
-    from .context import settings
+    from .context import settings, static_request
+    if static_request():
+        return
     try:
         siem.configure(settings()["audit"])
         audit_levels.configure(settings()["audit"]["min_level"])

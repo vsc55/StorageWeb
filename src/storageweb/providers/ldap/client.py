@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+from dataclasses import dataclass
+import importlib.util
 import re
 import ssl
 import time
 import uuid
-from dataclasses import dataclass
+
 
 AD_IN_CHAIN = "1.2.840.113556.1.4.1941"     # Active Directory: «miembro, también a través de otros grupos»
 PAGED = "1.2.840.113556.1.4.319"            # el control de resultados por páginas (RFC 2696)
@@ -53,12 +55,9 @@ class BindRefused(Exception):
 
 
 def available() -> str | None:
-    """``None`` si ``ldap3`` está instalado; si no, por qué no."""
-    try:
-        import ldap3  # noqa: F401, PLC0415
-    except ImportError:
-        return "ldap3 is not installed"
-    return None
+    """``None`` si ``ldap3`` está instalado; si no, por qué no. Sin importarlo: lo pregunta la página de Inicio de
+    sesión al pintarse, e importarlo tarda ~0,4 s (se importa al usarlo)."""
+    return None if importlib.util.find_spec("ldap3") is not None else "ldap3 is not installed"
 
 
 # --------------------------------------------------------------------------- la conexión

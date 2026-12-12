@@ -120,18 +120,14 @@ def _near_limit(ctx) -> list[dict]:
     opts = ctx.cfg.get("trash") or {}
     if not (opts.get("max_mb") or opts.get("max_percent")) or not ctx.cfg.get("database"):
         return []
-    from ...db.connection import connect  # noqa: PLC0415
     import sqlite3  # noqa: PLC0415
     try:
-        conn = connect(ctx.cfg["database"])
-        try:
+        with ctx.database() as conn:
             near = []
             for place in repo.places(conn):
                 limit = _cheap_limit(conn, ctx.cfg, place)
                 if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
                     near.append(listing.folder_label(ctx.cfg, place))
-        finally:
-            conn.close()
     except (sqlite3.Error, backends.BackendError, OSError):
         return []
     if not near:

@@ -9,10 +9,13 @@ pueda enlazarlo. ``level`` es ``danger``, ``warn`` o ``info``; los ``info`` no c
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from sqlite3 import Connection
 
 from .. import registry
+from ..db.connection import connect
 from ..i18n import _, ngettext
 
 LEVELS = {"danger": 0, "warn": 1, "info": 2}
@@ -24,13 +27,28 @@ class Context:
 
     ``cfg`` son los ajustes efectivos, ``boot`` los de arranque, ``maint_state`` lo que guarda
     ``maintenance.state`` (cuándo se intentó cada tarea), ``locked`` los campos fijados fuera de la
-    web (``RuntimeSettings.locked()``) y ``network`` el diagnóstico de la petición (``core.network``).
+    web (``RuntimeSettings.locked()``), ``network`` el diagnóstico de la petición (``core.network``) y ``conn`` la
+    conexión de quien los pide (la de la petición), si la tiene: las fuentes que leen la base de datos la usan con
+    :meth:`database` (antes cada una abría la suya en cada página).
     """
     cfg: dict
     boot: dict
     maint_state: dict
     locked: dict
     network: dict | None
+    conn: Connection | None = None
+
+    @contextmanager
+    def database(self) -> Iterator[Connection]:
+        """La conexión de quien pide los avisos o, sin ella, una propia que se cierra al acabar."""
+        if self.conn is not None:
+            yield self.conn
+            return
+        conn = connect(self.cfg["database"])
+        try:
+            yield conn
+        finally:
+            conn.close()
 
 
 Source = Callable[[Context], Iterable[dict]]
@@ -58,10 +76,10 @@ def alert(level: str, key: str, title: str, detail: str, page: str, action: str,
 
 
 def collect(cfg: dict, boot: dict, maint_state: dict, locked: dict | None = None,
-            network: dict | None = None) -> list[dict]:
-    """Avisos actuales, del más grave al menos."""
+            network: dict | None = None, conn: Connection | None = None) -> list[dict]:
+    """Avisos actuales, del más grave al menos (``conn``: la conexión que usarán las fuentes, si se tiene)."""
     registry.import_submodules("storageweb.core")  # las fuentes se registran al importar su módulo
-    ctx = Context(cfg, boot, maint_state, locked or {}, network)
+    ctx = Context(cfg, boot, maint_state, locked or {}, network, conn)
     alerts: list[dict] = []
     for _order, _name, fn in _SOURCES:
         alerts.extend(fn(ctx))

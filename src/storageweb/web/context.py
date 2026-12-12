@@ -50,6 +50,12 @@ def people_for(rows, uid: str | None = None, id: str | None = None) -> str:
     return ""
 
 
+def static_request() -> bool:
+    """Una petición de un fichero de ``static/``: no necesita la base de datos, los ajustes, la sesión ni el idioma
+    (los hooks de cada petición se la saltan; solo sus cabeceras de seguridad). Son públicos: también sin sesión."""
+    return request.endpoint == "static"
+
+
 def get_db() -> Connection:
     if "db" not in g:
         # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools/, para debug.js)
@@ -176,7 +182,7 @@ def admin_alerts() -> list[dict]:
     if "admin_alerts" not in g:
         from . import nav  # noqa: PLC0415 (nav necesita el contexto de la aplicación ya creado)
         found = alerts.collect(settings(), boot_config(), maintenance_state(), runtime().locked(),
-                               network_diagnosis())
+                               network_diagnosis(), get_db())
         found = [{**a, "url": nav.PAGES[a["page"]].url() + (f"#{a['anchor']}" if a["anchor"] else "")}
                  for a in found]
         user = g.get("user")

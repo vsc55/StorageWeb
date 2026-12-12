@@ -255,15 +255,20 @@ class DavClient {
   /**
    * Todos los archivos bajo `path`, recorriendo las carpetas (rutas relativas a `path`).
    * @param {string} path @param {(rel: string, isDir: boolean) => boolean} [skip]
+   * @param {(listed: number) => void} [seen]  cuántos elementos lleva listados (tras cada carpeta)
    * @returns {Promise<Map<string, RemoteEntry>>}
    */
-  async walk(path, skip) {
+  async walk(path, skip, seen) {
     const prefix = path.split("/").filter(Boolean).join("/");
     const files = new Map();
     const pending = [prefix];
+    let count = 0;
     while (pending.length) {
       const dir = /** @type {string} */ (pending.shift());
-      for (const entry of await this.list(dir)) {
+      const entries = await this.list(dir);
+      count += entries.length;
+      if (seen) seen(count);           // cuántos lleva listados (el avance de una pasada larga)
+      for (const entry of entries) {
         // Solo lo que está dentro de la carpeta pedida, con una ruta limpia: un servidor que devuelva otra cosa
         // (otra carpeta, «..») no la mete en la carpeta local (LocalFs.abs ya impide salir de ella)
         if (prefix && !entry.path.startsWith(`${prefix}/`)) continue;

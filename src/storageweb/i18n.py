@@ -16,6 +16,7 @@ Uso::
 """
 from __future__ import annotations
 
+import functools
 import io
 import re
 import os
@@ -32,7 +33,7 @@ from babel.dates import format_time as _babel_format_time
 from babel.dates import format_timedelta as _babel_format_timedelta
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
-from babel.numbers import format_decimal
+from babel.numbers import parse_pattern
 from babel.support import LazyProxy, NullTranslations, Translations
 
 SOURCE_LOCALE = "en"
@@ -213,9 +214,18 @@ def N_(message: str) -> str:  # noqa: N802 (convención de gettext)
 
 # --------------------------------------------------------------------------- formatos
 
+@functools.lru_cache(maxsize=64)
+def _number_format(locale: str, pattern: str | None):
+    """El idioma y el patrón de números, ya preparados (``format_decimal`` los vuelve a analizar en cada número: unas
+    páginas dan formato a cientos)."""
+    loc = Locale.parse(locale)
+    return loc, (loc.decimal_formats.get(None) if pattern is None else parse_pattern(pattern))
+
+
 def format_number(num: int | float) -> str:
     """Un número con los separadores del idioma activo: «1.240» en español, «1,240» en inglés."""
-    return format_decimal(num, locale=get_locale())
+    loc, pattern = _number_format(get_locale(), None)
+    return pattern.apply(num, loc)
 
 
 def format_size(num_bytes: int) -> str:
@@ -224,7 +234,8 @@ def format_size(num_bytes: int) -> str:
         if size < 1024 or unit == "TB":
             if unit == "B":
                 return f"{int(size)} B"
-            return f"{format_decimal(size, format='#,##0.0', locale=get_locale())} {unit}"
+            loc, pattern = _number_format(get_locale(), "#,##0.0")
+            return f"{pattern.apply(size, loc)} {unit}"
         size /= 1024
     return f"{num_bytes} B"
 

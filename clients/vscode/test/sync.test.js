@@ -465,3 +465,24 @@ test("vista previa: lo que haría, sin hacer nada", async () => {
   assert.equal([...remote.files.keys()].join(), before);
   assert.equal(local.text("c.txt"), undefined);
 });
+
+test("el avance: lee esta carpeta, el servidor, y aplica cada acción con su total y lo que le hace", async () => {
+  /** @type {any[]} */
+  const seen = [];
+  const { local, remote, engine } = setup({ progress: (p) => seen.push(p) });
+  local.set("a.txt", "local");
+  local.set("b.txt", "otro");
+  remote.set("c.txt", "remoto");
+  await engine.run();
+  const phases = seen.map((p) => p.phase).filter((p, i, all) => p !== all[i - 1]);
+  assert.deepEqual(phases, ["local", "remote", "apply"]);
+  const applied = seen.filter((p) => p.phase === "apply");
+  assert.deepEqual(applied.map((p) => p.done), [1, 2, 3]);
+  assert.ok(applied.every((p) => p.total === 3));
+  assert.deepEqual(applied.map((p) => `${p.kind}:${p.path}`).sort(), ["download:c.txt", "upload:a.txt", "upload:b.txt"]);
+  // Al guardar (push): cada archivo, de cuántos
+  seen.length = 0;
+  local.set("a.txt", "cambiado");
+  await engine.push(["a.txt"]);
+  assert.deepEqual(seen.map((p) => [p.phase, p.done, p.total, p.kind]), [["apply", 1, 1, "upload"]]);
+});

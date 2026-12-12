@@ -316,6 +316,12 @@ def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "3
     return audit.mine_count(conn, user["uid"], mine(kind, cfg), since_of(cfg, period), fold(query) if query else "")
 
 
+def counts(conn: Connection, cfg: dict, user, period: str = "30", query: str = "") -> dict[str, int]:
+    """Cuántas hay de cada tipo (:data:`KINDS`) con esos filtros, en una sola consulta."""
+    return audit.mine_counts(conn, user["uid"], {k: mine(k, cfg) for k in KINDS}, since_of(cfg, period),
+                             fold(query) if query else "")
+
+
 # --------------------------------------------------------------------------- la línea de tiempo
 
 # Lo seguido, junto: «Subiste 14 archivos» (con ngettext literal, para que se extraiga como plural)

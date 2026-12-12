@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 from flask import Flask, g, request
+from jinja2 import FileSystemBytecodeCache
 from markupsafe import Markup
 
 from .. import __version__, audit_levels, i18n, versions
@@ -64,7 +66,21 @@ def _brand() -> dict:
             "version": version or "0"}
 
 
+def _bytecode_cache(app: Flask) -> None:
+    """Las plantillas compiladas, guardadas en ``<data_dir>/cache/templates``: compilarlas es lo caro de la primera vez
+    que se pinta una página (la de Inicio de sesión, unas 85: ~2 s), y sin esto se repetía tras cada arranque —en
+    desarrollo, cada vez que cambia un .py—. Jinja comprueba el texto de cada plantilla (una que cambió se vuelve a
+    compilar) y su versión. Sin sitio donde escribir, se compilan en memoria como antes."""
+    folder = Path(app.config["SW"]["data_dir"]) / "cache" / "templates"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    app.jinja_env.bytecode_cache = FileSystemBytecodeCache(str(folder))
+
+
 def init_templating(app: Flask) -> None:
+    _bytecode_cache(app)
     # i18n: {{ _("Text") }}, {{ _("Hi %(name)s", name=x) }}, {{ ngettext(...) }}
     app.jinja_env.add_extension("jinja2.ext.i18n")
     app.jinja_env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True)

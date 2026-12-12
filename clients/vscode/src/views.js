@@ -16,6 +16,7 @@ const { remoteUri } = require("./provider");
 const { hostOf } = require("./servers");
 
 const t = vscode.l10n.t;
+const progress = require("./progress");
 
 /**
  * @typedef {import("./servers").ServerProfile} ServerProfile
@@ -162,7 +163,8 @@ class ServersTree {
 
 /**
  * @typedef {{folder: vscode.WorkspaceFolder, server: string, username: string, remoteFolder: string,
- *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused", error?: string, lastSync?: Date}} SyncInfo
+ *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused", error?: string, lastSync?: Date,
+ *            progress?: import("./progress").Progress | null}} SyncInfo
  * @typedef {{kind: "sync", info: SyncInfo}} SyncNode
  */
 
@@ -193,7 +195,11 @@ class SyncTree {
       notoken: t("there is no token on this computer"),
       paused: t("paused"),
     }[info.state];
-    item.tooltip = `${info.folder.uri.fsPath}\n⇄ ${info.server}/f/${info.remoteFolder}\n${t("User: {0}", info.username)}\n${state}`;
+    // Sincronizando: lo que hace y cuántos lleva de cuántos en la línea; en la ventana flotante, también el archivo,
+    // desde hace cuánto y cuánto queda (progress.js)
+    const shown = info.state === "busy" && info.progress ? progress.describe(info.progress, Date.now(), t) : null;
+    const now = shown ? shown.details.join("\n") : state;
+    item.tooltip = `${info.folder.uri.fsPath}\n⇄ ${info.server}/f/${info.remoteFolder}\n${t("User: {0}", info.username)}\n${now}`;
     item.iconPath = {
       busy: new vscode.ThemeIcon("sync~spin"),
       error: new vscode.ThemeIcon("warning", new vscode.ThemeColor("problemsWarningIcon.foreground")),
@@ -203,6 +209,7 @@ class SyncTree {
       paused: new vscode.ThemeIcon("debug-pause"),
     }[info.state];
     if (info.state === "paused") item.description = `${t("paused")} · ${item.description}`;
+    if (shown) item.description = `${shown.line} · ${item.description}`;
     item.contextValue = info.state === "notoken" ? "sync-notoken" : info.state === "paused" ? "sync-paused" : "sync";
     return item;
   }

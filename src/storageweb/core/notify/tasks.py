@@ -46,7 +46,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
     apunta los nuevos, los que pasan a urgentes, los recordatorios (``notifications.remind_hours``) y los resueltos.
     Se escriben en el idioma de las notificaciones (llegan ya escritos a la cola)."""
     with render.speaking(delivery.language(cfg), cfg):
-        found = alerts.collect(cfg, cfg, maintenance.state(conn), {}, None)
+        found = alerts.collect(cfg, cfg, maintenance.state(conn), {}, None, conn)
     current: dict[str, dict] = {}
     for item in found:
         if item["level"] in SEVERITY and SEVERITY[item["level"]] > SEVERITY.get((current.get(item["key"]) or {})

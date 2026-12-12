@@ -8,6 +8,7 @@ import time
 from flask import abort, g, jsonify, request, session
 
 from ... import i18n
+from ..context import static_request
 from .common import _lock, _state, bp
 from .recorder import _dev_path
 
@@ -31,6 +32,8 @@ def _view_as() -> None:
     """«Ver como»: ``?_lang=xx`` otro idioma; ``?_as=user:<uid>`` otra persona o ``?_as=role:<clave>`` un rol (solo si
     quien está de verdad es administrador); ``off`` lo quita. Se recuerda en la sesión. Va después de
     ``guards.load_current_user`` y ``select_locale``: cambia la persona y el idioma que eligieron."""
+    if static_request():
+        return
     wanted = request.args.get("_lang")
     if wanted == "off":
         session.pop("sw_dev_lang", None)

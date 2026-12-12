@@ -94,7 +94,7 @@ const SAVE_EVERY_MS = 15000;
  */
 /**
  * @typedef {object} LocalFs
- * @property {() => Promise<Map<string, LocalEntry>>} scan
+ * @property {(found?: (n: number) => void) => Promise<Map<string, LocalEntry>>} scan  `found`: cuántos lleva (el avance)
  * @property {(path: string) => Promise<LocalEntry | null>} stat
  * @property {(path: string) => Promise<Buffer>} read
  * @property {(path: string, data: Buffer) => Promise<LocalEntry>} write
@@ -154,6 +154,15 @@ function conflictName(path, label = "conflict", date = new Date()) {
   return `${dir}${stem} (${label} ${stamp})${ext}`;
 }
 
+/** Qué se le hace a un archivo, para el avance: subir, bajar, borrar u otra cosa (un conflicto, una copia).
+ * @param {string} type @returns {"upload" | "download" | "delete" | "other"} */
+function kindOf(type) {
+  if (type === "upload") return "upload";
+  if (type === "download" || type === "restore") return "download";
+  if (type === "deleteLocal" || type === "deleteRemote") return "delete";
+  return "other";
+}
+
 class SyncEngine {
   /**
    * @param {object} opts
@@ -166,6 +175,10 @@ class SyncEngine {
    * @param {string} [opts.conflictLabel]  palabra para las copias en conflicto («conflicto»)
    * @param {"server" | "local" | "newest"} [opts.conflictWinner]  qué versión se queda el nombre en un conflicto
    * @param {boolean} [opts.uploadCopies]  subir las copias de conflicto (false: solo en este equipo)
+   * @param {(p: {phase: "local" | "remote" | "compare" | "apply", done: number, total: number, path?: string,
+   *              kind?: "upload" | "download" | "delete" | "other"}) => void} [opts.progress]
+   *   el avance de la pasada (progress.js lo pone en palabras): leyendo esta carpeta o el servidor (`done`: cuántos
+   *   van, sin total), comparando o aplicando (`done` de `total`, con el archivo de ahora y qué se le hace)
    */
   constructor(opts) {
     this.local = opts.local;
@@ -177,6 +190,7 @@ class SyncEngine {
     this.conflictLabel = opts.conflictLabel || "conflict";
     this.conflictWinner = opts.conflictWinner || "server";
     this.uploadCopies = opts.uploadCopies !== false;
+    this.report = opts.progress || (() => {});
     /** @type {Set<string>} carpetas remotas que ya existen */
     this.remoteDirs = new Set();
     this.cancelled = false;
@@ -285,11 +299,14 @@ class SyncEngine {
     const state = await this.store.load();
     await this.checkRoot();
     const probe = options.checkLoop ? await this.checkLoop() : null;
-    const local = await this.local.scan();
+    this.report({ phase: "local", done: 0, total: 0 });
+    const local = await this.local.scan((n) => this.report({ phase: "local", done: n, total: 0 }));
     for (const key of [...local.keys()]) if (key.split("/").pop().startsWith(PROBE_PREFIX)) local.delete(key);
     let remote;
+    this.report({ phase: "remote", done: 0, total: 0 });
     try {
-      remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir));
+      remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir),
+        (n) => this.report({ phase: "remote", done: n, total: 0 }));
     } catch (err) {
       await this.rootGone(err);  // desapareció justo ahora
       throw err;
@@ -338,6 +355,7 @@ class SyncEngine {
     let done = 0, saved = Date.now();
     for (const action of actions) {
       if (this.cancelled) break;
+      this.report({ phase: "apply", done: done + 1, total: actions.length, path: action.path, kind: kindOf(action.type) });
       if (++done % SAVE_EVERY === 0 || Date.now() - saved > SAVE_EVERY_MS) {
         await this.store.save(state);
         saved = Date.now();
@@ -384,10 +402,13 @@ class SyncEngine {
    */
   async settleConflicts(actions, remote, state, summary, options) {
     const rest = [], conflicts = [];
+    const comparing = actions.filter((a) => a.type === "compare").length;
+    let compared = 0;
     for (const action of actions) {
       if (action.type === "conflict") { conflicts.push(action.path); continue; }
       if (action.type !== "compare") { rest.push(action); continue; }
       if (this.cancelled) break;
+      this.report({ phase: "compare", done: ++compared, total: comparing, path: action.path });
       try {
         const theirs = await this.remote.get(this.rpath(action.path));
         const mine = await this.local.read(action.path);
@@ -633,10 +654,12 @@ class SyncEngine {
     const summary = { denied: "", notUploaded: 0, /** @type {string[]} */ tooLarge: [], /** @type {string[]} */ restored: [] };
     let clean = true;
     try {
+      let done = 0;
       for (const path of paths) {
         if (this.cancelled) break;
         if (this.skip(path)) continue;
         const l = await this.local.stat(path), s = state.get(path);
+        this.report({ phase: "apply", done: ++done, total: paths.length, path, kind: l ? "upload" : "delete" });
         if (s && s.hidden) continue;  // oculto en el servidor
         if (l && s && l.size === s.size && l.mtime === s.mtime) continue;  // sin cambios (p. ej. lo bajamos nosotros)
         if (!l && !s) continue;

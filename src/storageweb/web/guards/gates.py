@@ -7,13 +7,16 @@ from flask import Response, g, request
 
 from ...core import backups, ipban
 from ...i18n import _
-from ..context import get_db
+from ..context import get_db, static_request
 from .common import client_ip, deny, wants_json
 from .current_user import DAV_BLUEPRINT
 
 
 def ip_gate() -> None:
-    """Primer filtro: una IP bloqueada no llega a nada más."""
+    """Primer filtro: una IP bloqueada no llega a nada más (salvo los ficheros de static/, públicos: sin consultar la
+    base de datos por cada uno)."""
+    if static_request():
+        return
     if ipban.banned(get_db(), client_ip()):
         deny(403, "ip_banned", _("Your IP address is blocked. Contact the administrator."))
 

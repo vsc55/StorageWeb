@@ -13,19 +13,21 @@ from __future__ import annotations
 
 import base64
 import binascii
+from datetime import datetime, timedelta
+import importlib.util
 import secrets
 import threading
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
-import zlib
-from datetime import datetime, timedelta
 from xml.sax.saxutils import escape, quoteattr
+import zlib
 
 from ... import xmlsafe
 from ...clock import parse_iso, utcnow
 from ..base import SSOError
 from .metadata import POST, IdP, in_use
+
 
 SAMLP = "urn:oasis:names:tc:SAML:2.0:protocol"
 SAML = "urn:oasis:names:tc:SAML:2.0:assertion"
@@ -41,10 +43,8 @@ MFA_CONTEXTS = ("multipleauthn", "multifactor", "twofactor", "mobiletwofactor", 
 
 def available() -> str | None:
     """Por qué no se puede usar SAML aquí (falta ``signxml``, el extra ``[saml]``), o ``None``."""
-    try:
-        import signxml  # noqa: F401,PLC0415
-        from lxml import etree  # noqa: F401,PLC0415
-    except ImportError:
+    # Sin importarlos: lo pregunta la página de Inicio de sesión al pintarse (se importan al usarlos)
+    if importlib.util.find_spec("signxml") is None or importlib.util.find_spec("lxml") is None:
         return "signxml"
     return None
 

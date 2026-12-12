@@ -62,8 +62,25 @@
     if (zone && holder && data && SW.combo && !zone.disabled) {
       const texts = data.texts;
       const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, " ").toLowerCase();
-      const zones = data.zones.map(([value, city, country, minutes]) => ({
-        value, city, country, minutes, keys: [fold(city), fold(country), fold(value)],
+      // La diferencia con UTC de cada zona la calcula el navegador (Intl), y solo cuando hace falta: al enseñarla o al
+      // buscar por diferencia («+01»). Calcularlas todas en el servidor cargaba las ~490 zonas en cada arranque
+      const started = new Date();
+      const minutesOf = (timeZone) => {
+        try {
+          const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+            .formatToParts(started).find((p) => p.type === "timeZoneName");
+          const m = /([+-])(\d{2}):?(\d{2})?/.exec(part ? part.value : "");
+          return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0)) : 0;
+        } catch (err) {
+          return null;                  // una zona que este navegador no conoce
+        }
+      };
+      const zones = data.zones.map(([value, city, country]) => ({
+        value, city, country, keys: [fold(city), fold(country), fold(value)],
+        get minutes() {
+          if (this._minutes === undefined) this._minutes = minutesOf(value);
+          return this._minutes;
+        },
       }));
       const byName = new Map(zones.map((z) => [z.value, z]));
       const clockOf = new Intl.DateTimeFormat(lang, { timeStyle: "short", timeZone: "UTC" });
@@ -71,7 +88,8 @@
         const abs = Math.abs(minutes);
         return "UTC" + (minutes < 0 ? "-" : "+") + String(Math.floor(abs / 60)).padStart(2, "0") + ":" + String(abs % 60).padStart(2, "0");
       };
-      const side = (z) => offsetText(z.minutes) + " · " + clockOf.format(new Date(Date.now() + z.minutes * 60000));
+      const side = (z) => z.minutes === null ? ""
+        : offsetText(z.minutes) + " · " + clockOf.format(new Date(Date.now() + z.minutes * 60000));
       const asOffset = (query) => {
         const m = /^(?:utc|gmt)?\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$/i.exec(query.trim());
         return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0)) : null;

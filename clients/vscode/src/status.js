@@ -4,6 +4,7 @@
 const vscode = require("vscode");
 const t = vscode.l10n.t;
 const common = require("./common");
+const progress = require("./progress");
 const startup = require("./startup");
 
 /** @returns {import("./views").SyncInfo[]} */
@@ -16,7 +17,8 @@ function syncInfos() {
     /** @type {import("./views").SyncInfo["state"]} */
     const state = isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
       : s.lastSync ? "ok" : "waiting";
-    infos.push({ folder, ...bind, state, error: s && s.error, lastSync: s && s.lastSync });
+    infos.push({ folder, ...bind, state, error: s && s.error, lastSync: s && s.lastSync,
+                 progress: s && s.busy ? s.progress : null });
   }
   return infos;
 }
@@ -35,12 +37,17 @@ function updateStatus() {
     common.status.hide();
     return;
   }
-  const busy = all.some((s) => s.busy);
+  const busy = all.filter((s) => s.busy);
   const failed = all.find((s) => s.error);
-  common.status.text = busy ? "$(sync~spin) StorageWeb" : failed ? "$(warning) StorageWeb" : "$(cloud) StorageWeb";
+  const now = Date.now();
+  // Con una sola pasada en marcha que sabe su total, cuántos lleva de cuántos al lado del nombre
+  const shown = busy.length === 1 && busy[0].progress ? progress.describe(busy[0].progress, now, t) : null;
+  common.status.text = busy.length ? `$(sync~spin) StorageWeb${shown && shown.counter ? ` ${shown.counter}` : ""}`
+    : failed ? "$(warning) StorageWeb" : "$(cloud) StorageWeb";
   const lines = all.map((s) => {
     const where = `${s.bind.server}/f/${s.bind.remoteFolder}`;
-    const when = s.lastSync ? t("synchronized at {0}", s.lastSync.toLocaleTimeString()) : t("not synchronized yet");
+    const when = s.busy ? (s.progress ? progress.describe(s.progress, now, t).details.join(" · ") : t("synchronizing…"))
+      : s.lastSync ? t("synchronized at {0}", s.lastSync.toLocaleTimeString()) : t("not synchronized yet");
     return `${s.folder.name} ⇄ ${where} — ${s.error ? t("error: {0}", s.error) : when}`;
   });
   for (const f of paused) lines.push(`${f.name} — ${t("paused")}`);

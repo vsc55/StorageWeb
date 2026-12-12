@@ -7,11 +7,14 @@ from flask import g, request, session
 from ...clock import zone_of
 from ...i18n import LOCALES, reset_locale, reset_timezone, set_locale, set_timezone
 from ...i18n import normalize as normalize_locale
-from ..context import settings
+from ..context import settings, static_request
 
 
 def select_locale() -> None:
-    """Idioma de la petición: preferencia del usuario > elegido en la sesión > navegador > por defecto."""
+    """Idioma de la petición: preferencia del usuario > elegido en la sesión > navegador > por defecto (un fichero de
+    static/ no lo necesita)."""
+    if static_request():
+        return
     user = g.get("user")
     locale = (normalize_locale(user["locale"]) if user is not None else None) \
         or normalize_locale(session.get("locale")) \

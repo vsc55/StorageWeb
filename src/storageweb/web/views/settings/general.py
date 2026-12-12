@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from functools import lru_cache
-from zoneinfo import ZoneInfo, available_timezones
+from zoneinfo import available_timezones
 
 from babel import Locale
 from babel.core import get_global
@@ -47,19 +47,11 @@ def _zone_names(locale: str) -> tuple[tuple[str, str, str], ...]:
     return tuple(out)
 
 
-@lru_cache(maxsize=1)
-def _zone_objects() -> dict[str, ZoneInfo]:
-    """Las zonas, cargadas una vez por proceso. ``ZoneInfo`` solo guarda en caché las que algo sigue usando: sin
-    esto, cada carga de la página leía del disco el fichero de las ~490 (unos 400 ms en Windows)."""
-    return {name: ZoneInfo(name) for name, _city, _country in _zone_names("en")}
-
-
-def _zones(now) -> list[list]:
-    """Para el buscador de la zona horaria (admin/general.js): nombre, ciudad, país y minutos de diferencia con UTC
-    ahora (con el horario de verano de hoy)."""
-    zones = _zone_objects()
-    return [[name, city, country, int(now.astimezone(zones[name]).utcoffset().total_seconds() // 60)]
-            for name, city, country in _zone_names(get_locale()) if name in zones]
+def _zones() -> list[list]:
+    """Para el buscador de la zona horaria (admin/general.js): nombre, ciudad y país. La diferencia con UTC de cada una
+    la calcula el navegador (Intl), solo de las que enseña: aquí se cargaban las ~490 zonas en cada arranque
+    (~0,5 s la primera vez que se abría la página)."""
+    return [list(z) for z in _zone_names(get_locale())]
 
 
 def _offset(now) -> str:
@@ -95,4 +87,4 @@ def context(cfg: dict) -> dict:
     return {"languages": _languages(), "clock": _clock(now, zone_of(cfg)),
             # La del sistema: para cuando se deja el campo vacío (el navegador no sabe cuál es)
             "system_clock": _clock(now, system),
-            "next_fixed": _next_fixed(cfg, now), "zones": _zones(now)}
+            "next_fixed": _next_fixed(cfg, now), "zones": _zones()}

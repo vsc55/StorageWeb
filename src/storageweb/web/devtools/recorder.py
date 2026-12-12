@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import cProfile
+import functools
 import logging
 from pathlib import Path
 import pstats
@@ -23,17 +24,24 @@ from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SL
 _MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
 
 
+@functools.lru_cache(maxsize=4096)
+def _relative(filename: str) -> tuple[Path, str | None]:
+    """El fichero de un marco y su ruta dentro del paquete (``None`` si es de fuera), una vez por fichero: ``resolve``
+    toca el disco y se pedía por cada marco de cada consulta (en Windows, la mayor parte del tiempo de una página)."""
+    path = Path(filename)
+    try:
+        return path, path.resolve().relative_to(PACKAGE).as_posix()
+    except ValueError:
+        return path, None
+
+
 def _where(depth: int = 3) -> list[dict]:
     """De dónde sale lo que se está haciendo: los primeros ``depth`` sitios del código de StorageWeb que lo llamaron
     (sin este módulo ni la conexión), con su ruta para abrirlos."""
     out = []
     frame = sys._getframe(2)
     while frame is not None and len(out) < depth:
-        path = Path(frame.f_code.co_filename)
-        try:
-            rel = path.resolve().relative_to(PACKAGE).as_posix()
-        except ValueError:
-            rel = None
+        path, rel = _relative(frame.f_code.co_filename)
         # sin este módulo, la conexión ni los envoltorios de los decoradores (login_required…): no dicen nada
         if rel and not rel.startswith("web/devtools/") and rel != "db/connection.py" and frame.f_code.co_name != "wrapper":
             out.append({"at": f"{rel}:{frame.f_lineno}", "fn": frame.f_code.co_name, "file": str(path),

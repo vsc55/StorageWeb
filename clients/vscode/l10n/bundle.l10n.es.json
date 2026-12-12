@@ -254,5 +254,18 @@
   "What is remembered of the last synchronization is forgotten and everything is compared again: what is equal is left alone and, if several files differ, you are asked which version wins. Nothing is deleted.": "Se olvida lo que se recuerda de la última sincronización y se vuelve a comparar todo: lo que es igual se deja como está y, si varios archivos son distintos, se pregunta qué versión manda. No se borra nada.",
   "the storage of this folder is under maintenance: it will try again later": "el almacenamiento de esta carpeta está en mantenimiento: se volverá a intentar más tarde",
   "The storage of this folder is under maintenance: try again later.": "El almacenamiento de esta carpeta está en mantenimiento: vuelve a intentarlo más tarde.",
-  "The file was changed outside StorageWeb or no longer matches its fingerprint: it is blocked until an administrator reviews it.": "El archivo cambió fuera de StorageWeb o ya no coincide con su huella: está bloqueado hasta que un administrador lo revise."
+  "The file was changed outside StorageWeb or no longer matches its fingerprint: it is blocked until an administrator reviews it.": "El archivo cambió fuera de StorageWeb o ya no coincide con su huella: está bloqueado hasta que un administrador lo revise.",
+  "{0} s": "{0} s",
+  "{0} min": "{0} min",
+  "{0} h {1} min": "{0} h {1} min",
+  "reading this folder: {0} files": "leyendo esta carpeta: {0} archivos",
+  "reading the server: {0} items": "leyendo el servidor: {0} elementos",
+  "comparing {0} of {1}": "comparando {0} de {1}",
+  "uploading {0} of {1}": "subiendo {0} de {1}",
+  "downloading {0} of {1}": "bajando {0} de {1}",
+  "deleting {0} of {1}": "borrando {0} de {1}",
+  "{0} of {1}": "{0} de {1}",
+  "for {0}": "desde hace {0}",
+  "about {0} left": "quedan unos {0}",
+  "pass finished in {0}": "pasada terminada en {0}"
 }

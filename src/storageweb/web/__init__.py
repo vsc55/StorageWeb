@@ -21,6 +21,7 @@ def init_web(app: Flask) -> None:
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, set_security_headers)
     from .templating import init_templating
+    from .static_files import init_static
     from .views.metrics import count_request, start_timer
 
     # El orden importa: primero el usuario y su idioma, para que hasta el error de CSRF salga traducido
@@ -36,6 +37,7 @@ def init_web(app: Flask) -> None:
     app.teardown_request(reset_request_locale)
     app.teardown_appcontext(close_db)
     init_templating(app)
+    init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador
     register_error_handlers(app)
     register_blueprints(app)
 
