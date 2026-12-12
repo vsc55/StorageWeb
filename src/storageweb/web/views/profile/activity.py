@@ -90,7 +90,7 @@ def activity_view():
             abort(404)
         kind, period, query = _activity_filters()
         offset = max(0, min(request.args.get("offset", 0, type=int), 10_000_000))
-        return render_template("_activity_timeline.html", **_timeline_part(get_db(), cfg, g.user, kind, period, query,
+        return render_template("profile/_activity_timeline.html", **_timeline_part(get_db(), cfg, g.user, kind, period, query,
                                                                              offset), VIA_LABELS=activity.VIA_LABELS)
     return _render("activity")
 

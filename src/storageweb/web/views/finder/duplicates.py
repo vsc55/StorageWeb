@@ -63,7 +63,7 @@ def search_duplicates():
     keep = {k: v for k, v in keep.items() if v}
     export_options = downloads.export_options("files.search_duplicates_export",
                                               _l("For programs: every copy with all its data"), **keep)
-    return render_template("search_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
+    return render_template("files/search_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
                            export_options=export_options,
                            groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
                            summary=_summary_view(found),
@@ -109,5 +109,5 @@ def search_duplicates_resolve():
     view = _group_view(group, _facts_of([group]))
     for c in view["copies"]:
         c["favorites"] = favorites.count_at(get_db(), g.user, c["root"], c["rel"])
-    return render_template("_dedupe_modal.html", group=view,
+    return render_template("files/_dedupe_modal.html", group=view,
                            shortcut_ok=bool(cfg.get("network", {}).get("public_url")))

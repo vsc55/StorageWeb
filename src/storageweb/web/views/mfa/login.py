@@ -130,7 +130,7 @@ def login_verify():
                 return redirect(safe_next(held.get("next")))
             _failed(user, held, "verify", code)
     state = mfa.status(get_db(), user)
-    return render_template("login_mfa.html", user=user, mfa=state,
+    return render_template("auth/login_mfa.html", user=user, mfa=state,
                            passkeys_on=bool(state["passkeys"]) and passkeys_available())
 
 
@@ -185,7 +185,7 @@ def login_enrol():
                 return _show_codes(codes, held.get("next"))
             _failed(user, held, "enrol", code)
     setup = mfa.pending_setup(get_db(), _key(), user, _issuer()) or mfa.enroll_begin(get_db(), _key(), user, _issuer())
-    return render_template("login_mfa_enrol.html", user=user, setup=setup, passkeys_on=passkeys_available())
+    return render_template("auth/login_mfa_enrol.html", user=user, setup=setup, passkeys_on=passkeys_available())
 
 
 @bp.route("/login/mfa/enrol/passkey/options", methods=["POST"])

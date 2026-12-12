@@ -126,7 +126,7 @@ def at():
             events.setdefault(e["link_uid"], []).append(e)
         ctx["events"] = events
     ctx["summary"] = _links_summary(cfg, db, items)
-    return render_template("_links_at.html", **ctx)
+    return render_template("links/_at.html", **ctx)
 
 
 @bp.route("/links/<uid>/qr.png")
@@ -230,7 +230,7 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
     """La lista de enlaces de *Mi perfil* (``owner_id``: los de esa cuenta) o de *Acceso → Enlaces para compartir*
     (todos): el
     filtro recordado en ``session_key``, los enlaces de la pestaña elegida y lo que usan las plantillas
-    (``_link_filter.html``)."""
+    (``links/_filter.html``)."""
     show = remembered("show", session_key, links.BUCKETS, "active")
     deleted = links.deleted_history(get_db(), owner_id)
     shown, counts = links.split(rows, show, len(deleted))

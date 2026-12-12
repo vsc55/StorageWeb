@@ -1,0 +1,20 @@
+{# system.html, pestaña «Network»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["network"]) }}>
+  <legend>{{ _("Network") }}</legend>
+<div class="card">
+  <div class="card-title-row">
+    <h3 class="card-title">{{ _("How this page arrived") }}</h3>
+    <a class="small" href="{{ url_for('settings.section', name='network') }}">{{ _("Network and HTTPS") }}</a>
+  </div>
+  <div class="info-plate section-gap">
+    {% call plate_item(_("Address"), wide=True) %}<code>{{ net.scheme }}://{{ net.host }}</code>{% endcall %}
+    {% call plate_item(_("Your address")) %}<strong>{{ net.client }}</strong>{% endcall %}
+    {% call plate_item(_("Problems")) %}{% if net.problems %}<strong class="text-danger">{{ net.problems|length }}</strong>{% else %}<strong>{{ _("none") }}</strong>{% endif %}{% endcall %}
+  </div>
+  <dl class="kv section-gap">
+    <dt>{{ _("Public address") }}</dt><dd>{% if net.public_url %}<code>{{ net.public_url }}</code>{% else %}<span class="muted">—</span>{% endif %}</dd>
+    <dt>{{ _("Behind a proxy") }}</dt><dd>{{ _("Yes") if net.behind_proxy else _("No") }}</dd>
+    {% for text in net.problems %}<dt>{% if loop.first %}{{ _("Problems") }}{% endif %}</dt><dd>{{ text }}</dd>{% endfor %}
+  </dl>
+</div>
+</fieldset>

@@ -1,6 +1,6 @@
-// «Mi actividad»: el gráfico de los últimos 7 días (templates/_activity_macros.html week_bars: la altura de cada barra
+// «Mi actividad»: el gráfico de los últimos 7 días (templates/profile/_activity_macros.html week_bars: la altura de cada barra
 // viene en data-height, la CSP no deja «style=» en el HTML), en Mi perfil y en el widget del Inicio; y en Mi perfil
-// (templates/_profile_activity.html) el detalle de cada entrada en un diálogo (los datos van en #activity-data: la
+// (templates/profile/_activity.html) el detalle de cada entrada en un diálogo (los datos van en #activity-data: la
 // frase, cuándo, dónde, desde dónde, la IP y, si toca, abrir la carpeta o verlo en la papelera). Componentes: también
 // si la sección llega sin recargar (al ponerse al día sola, live.js). La línea de tiempo sigue al bajar con la pieza
 // común [data-more-list] (common.js)

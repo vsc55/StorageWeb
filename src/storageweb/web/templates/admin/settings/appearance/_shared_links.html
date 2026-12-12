@@ -1,0 +1,82 @@
+{# appearance.html, pestaña «Shared links»: la incluye la página (con su contexto) #}
+{# Lo que ve quien abre un enlace para compartir (links/share.html): dos tarjetas a lo ancho, el texto junto a la tarjeta
+   del enlace y el fondo (como la entrada, uno o varios dibujos —varios: uno al azar en cada visita—, aleatoria o
+   su foto propia) #}
+<section class="brand-zone share-look{{ err_class('branding.share_layout') }}" aria-labelledby="share-layout-label">
+  <header class="brand-zone-head"><h3 id="share-layout-label">{{ _("Text") }} {{ origin('branding.share_layout') }}</h3>
+    <small class="muted">{{ _("What goes next to the card of the link, on the page whoever opens it sees.") }}</small></header>
+        <div class="share-layouts" role="radiogroup" aria-labelledby="share-layout-label">
+          {% for key, label, what in share_layouts %}
+          <label class="share-layout-option">
+            <input{{ lock('branding.share_layout') }} type="radio" name="share_layout" value="{{ key }}" data-field="branding.share_layout" {% if cfg.branding.share_layout == key %}checked{% endif %}>
+            <span class="share-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sk-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+            <span class="share-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+        {{ field_error('branding.share_layout') }}
+</section>
+<section class="brand-zone share-look{{ err_class('branding.share_panel') }}" aria-labelledby="share-panel-label">
+  <header class="brand-zone-head"><h3 id="share-panel-label">{{ _("Panel of the text") }} {{ origin('branding.share_panel') }}</h3>
+    <small class="muted">{{ _("How the text stands out from the background so that it reads on any image. Only with text (The brand or Who shares it).") }}</small></header>
+  <div class="share-layouts share-panels" role="radiogroup" aria-labelledby="share-panel-label">
+    {% for key, label, what in share_panels %}
+    <label class="share-layout-option">
+      <input{{ lock('branding.share_panel') }} type="radio" name="share_panel" value="{{ key }}" data-field="branding.share_panel" {% if cfg.branding.share_panel == key %}checked{% endif %}>
+      <span class="share-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sp-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+      <span class="share-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
+    </label>
+    {% endfor %}
+  </div>
+  {{ field_error('branding.share_panel') }}
+</section>
+<section class="brand-zone art-field share-look{{ err_class('branding.share_art') }}" aria-labelledby="share-art-label">
+  <header class="brand-zone-head"><h3 id="share-art-label">{{ _("Background") }} {{ origin('branding.share_art') }}</h3>
+    <small class="muted">{{ _("Tick one or several: several, a different one on each visit.") }}</small></header>
+        {# Como la entrada o Aleatoria (excluyen el resto) o los elegidos: uno o varios (admin/appearance.js,
+           data-share-art); cada miniatura como se ve en la página: el dibujo sobre el fondo oscuro y su velo #}
+        {% set arts = cfg.branding.share_art %}
+        <div class="art-options" role="group" aria-labelledby="share-art-label" data-share-art>
+          <label class="art-option">
+            <input{{ lock('branding.share_art') }} type="radio" name="share_art_mode" value="login" {% if not arts %}checked{% endif %}>
+            <span class="art-swatch share-swatch" aria-hidden="true">
+              {%- if brand.login_image %}<img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}">
+              {%- elif cfg.branding.login_art == 'random' %}<span class="share-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
+              {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ cfg.branding.login_art ~ '.svg') }}">{% endif -%}</span>
+            <span>{{ _("Like the sign-in") }}</span>
+          </label>
+          {% for code, label in login_arts if code != 'random' %}
+          <label class="art-option">
+            <input{{ lock('branding.share_art') }} type="checkbox" name="share_art" value="{{ code }}" data-field="branding.share_art" {% if code in arts %}checked{% endif %}>
+            <span class="art-swatch share-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}"></span>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+          {% if brand.share_image %}
+          <label class="art-option">
+            <input{{ lock('branding.share_art') }} type="checkbox" name="share_art" value="photo" data-field="branding.share_art" {% if 'photo' in arts %}checked{% endif %}>
+            <span class="art-swatch share-swatch" aria-hidden="true"><img class="login-art" alt="" src="{{ url_for('brand.share_image', v=brand.version) }}"></span>
+            <span>{{ _("Your own photo") }}</span>
+          </label>
+          {% endif %}
+          <label class="art-option">
+            <input{{ lock('branding.share_art') }} type="radio" name="share_art_mode" value="random" {% if arts == ['random'] %}checked{% endif %}>
+            <span class="art-swatch share-swatch" aria-hidden="true"><span class="share-swatch-icon"><svg class="icon"><use href="#i-sync"></use></svg></span></span>
+            <span>{{ _("Random") }}</span>
+          </label>
+        </div>
+        {{ field_error('branding.share_art') }}
+        {% if brand.share_image %}
+        <div class="brand-zone-actions"><button{{ lock('branding.share_image') }} class="btn btn-small btn-ghost" type="submit" form="share-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove your photo") }}</button></div>
+        {% endif %}
+        <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the whole page.') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+          <small class="muted">{{ _("Or your own photo: JPEG or WebP, up to 3 MB, wide (at least 1600 px).") }}</small>
+          <span class="btn btn-small">{{ _("Choose a photo") }}</span>
+          <input{{ lock('branding.share_image') }} type="file" class="sr-only" name="share_image" form="share-image-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
+        </label>
+        <div class="brand-zone-actions">
+          <button{{ lock('branding.share_image') }} class="btn btn-small" type="submit" form="share-image-upload" data-dropzone-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
+        </div>
+</section>
+

@@ -2,13 +2,6 @@
    abren los botones de las listas y de Ahora (admin/blocking.js). Solo datos: cuántos fallos y entradas buenas, cuándo,
    los fallos por día y tipo (las columnas y colores de Ahora), con qué nombres, sus direcciones y su historia #}
 {% from "_ui.html" import stat_tile, who with context %}
-{% from "admin/settings/blocking/_names.html" import kind_name %}
-{% set offense_names = {"login_failed": _("a wrong password"), "csrf": _("a rejected form"),
-                         "bad_token": _("an invalid token")} %}
-{% set rule_actions = {"ip_banned": _("It was blocked"), "ip_unbanned": _("It was unblocked"),
-                       "ip_ban_reviewed": _("Marked as reviewed"), "ip_allowed": _("Added to the allow list"),
-                       "ip_allow_removed": _("Removed from the allow list")} %}
-{% set periods = {"30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"), "all": _("The whole history")} %}
 <div class="ip-stats stack">
   {# El periodo: cambiarlo renueva esta ventana (admin/blocking.js, data-ip-stats-swap) #}
   <div class="ip-stats-head">
@@ -17,7 +10,7 @@
     {%- if not s.rules %}<span class="muted">{{ _("Neither blocked nor allowed now.") }}</span>{% endif %}
     {%- if not s.single %} <span class="muted small">· {{ ngettext("%(num)s address of it seen", "%(num)s addresses of it seen", s.seen) }}</span>{% endif %}</p>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in periods.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
+      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.ip_stats', network=s.network, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>
   </div>
@@ -58,13 +51,13 @@
         <li class="is-{{ kind }}">
           <span class="ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ {'ban': 'ban', 'unban': 'unlock', 'seen': 'check', 'allow': 'check-circle', 'unallow': 'x'}[kind] }}"></use></svg></span>
           <div class="ip-tl-body">
-            <div><strong>{% if kind == 'ban' %}{{ _("It was blocked automatically") if h.auto else _("It was blocked") }}{% else %}{{ rule_actions[h.action] }}{% endif %}</strong>
+            <div><strong>{% if kind == 'ban' %}{{ _("It was blocked automatically") if h.auto else _("It was blocked") }}{% else %}{{ blk_labels.rule_actions[h.action] }}{% endif %}</strong>
               <span class="muted small">{{ h.ts|datetime }} · {% if h.username %}{{ who(person(h.username, uid=h.user_uid)) }}{% else %}{{ _("automatic") }}{% endif %}
                 {%- if h.target != s.network %} · {{ h.target }}{% endif %}</span></div>
             {% if kind == 'ban' %}
               {% if h.auto and h.offense == 'trap' %}<span class="muted small">{{ _("after trying the trap name «%(name)s»", name=h.name) }}</span>
               {% elif h.auto and h.offense == 'names' %}<span class="muted small">{{ ngettext("after trying %(num)s name that does not exist", "after trying %(num)s names that do not exist", h.count or 0) }}</span>
-              {% elif h.auto and h.count %}<span class="muted small">{{ ngettext("after %(num)s offense, the last one %(offense)s", "after %(num)s offenses, the last one %(offense)s", h.count, offense=offense_names.get(h.offense, h.offense)) }}</span>
+              {% elif h.auto and h.count %}<span class="muted small">{{ ngettext("after %(num)s offense, the last one %(offense)s", "after %(num)s offenses, the last one %(offense)s", h.count, offense=blk_labels.offenses.get(h.offense, h.offense)) }}</span>
               {% elif h.reason %}<span class="muted small">{{ h.reason }}</span>{% endif %}
               {% if h.repeat %}<span class="muted small">{{ ngettext("repeat offender: %(num)s earlier block in 30 days", "repeat offender: %(num)s earlier blocks in 30 days", h.repeat) }}</span>{% endif %}
               {% if h.state == 'now' %}<span class="ip-tl-pill is-now">{{ _("still blocked, for %(time)s", time=h.duration) }}{% for r in s.rules if r.kind == 'ban' and r.pending %}{% if loop.first %} · {{ _("to review") }}{% endif %}{% endfor %}</span>

@@ -18,7 +18,7 @@ from ....core import notify
 from ....core.accounts import directory
 from ....core.notify import channels, delivery, m365
 from ....core.notify.channels import personal_channels
-from ....core.notify.events import ADMIN, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
+from ....core.notify.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
 from ....i18n import LOCALES, _, _l, locale_display_name
 from ....providers.entraid import check as entra_check
 from ....providers.entraid import register as entra_register
@@ -53,7 +53,7 @@ FLOW_WRITES = {
 
 
 def history_labels() -> dict:
-    """Lo que necesita una fila del historial (``admin/settings/_notify_history.html``): los nombres de los avisos
+    """Lo que necesita una fila del historial (``admin/settings/notifications/_history.html``): los nombres de los avisos
     (los personales, «sus», no «tus»), de los canales, de los estados y de por qué no se envió."""
     return {"notify_event_labels": {e.key: e.admin_label for e in (*ADMIN, *PERSONAL)},
             "notify_channel_labels": CHANNEL_LABELS, "notify_state_labels": STATE_LABELS,
@@ -154,7 +154,8 @@ def context(cfg: dict) -> dict:
         rows = [e for e in ADMIN if e.group == key]
         if rows:
             groups.append({"key": key, "label": label, "events": rows})
-    return {
+    return {"channel_icons": CHANNEL_ICONS,
+           
         "notify_groups": groups, "notify_wanted": wanted, "notify_personal": PERSONAL,
         "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.CHANNELS],
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»

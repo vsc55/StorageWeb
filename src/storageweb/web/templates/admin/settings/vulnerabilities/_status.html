@@ -1,0 +1,93 @@
+{# Vulnerabilidades → Estado (core/advisories/history.py.status, «advisories_status»): las cuatro cifras, un gráfico pequeño
+   por cifra (una columna por día, la última comprobación de ese día) y, al lado, lo que ha pasado entre una
+   comprobación y otra. Las alturas de las columnas van en data-h (admin/advisories.js: la CSP no deja «style=») #}
+{% from "_ui.html" import stat_tile, empty_state with context %}
+{% set st = advisories_status %}
+{% set f = st.figures %}
+{% macro days_text(d) %}{{ _("today") if d == 0 else ngettext("%(num)d day", "%(num)d days", d) }}{% endmacro %}
+<div class="adv-status">
+  <div class="stat-grid adv-figures" role="list">
+    {# La cifra que más importa: con alguna, con fondo rojo; sin ninguna, como las demás #}
+    {% call stat_tile(_("With vulnerabilities"), f.vulnerable, state='bad' if f.vulnerable else None, icon='alert') -%}
+      {%- if f.vulnerable and f.get('open_days') == 0 %}{{ _("the oldest, open since today") }}
+      {%- elif f.vulnerable and f.get('open_days') is not none %}{{ _("the oldest, open for %(days)s", days=days_text(f.open_days)|trim) }}
+      {%- elif not f.vulnerable and f.get('clean_days') == 0 %}{{ _("none since today") }}
+      {%- elif not f.vulnerable and f.get('clean_days') is not none %}{{ ngettext("%(num)d day in a row without any", "%(num)d days in a row without any", f.clean_days) }}
+      {%- else %}{{ _("no history yet") if st.empty else "" }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Ready to update"), f.ready, icon='check') -%}
+      {%- if f.ready and f.ready_days == 0 %}{{ _("the oldest, ready since today") }}
+      {%- elif f.ready and f.ready_days is not none %}{{ _("the oldest, ready for %(days)s", days=days_text(f.ready_days)|trim) }}
+      {%- elif not f.ready %}{{ _("nothing to update") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Waiting"), f.waiting, state='warn' if f.waiting else None, icon='clock') -%}
+      {%- if f.next_ready_day %}{{ _("the next one, ready on %(day)s", day=f.next_ready_day) }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Time to update"), (_("%(num)s days", num=f.mean_update_days|number) if f.mean_update_days is not none else "—"), icon='trend') -%}
+      {%- if f.mean_update_days is not none %}{{ ngettext("on average since it was offered · %(num)s update", "on average since it was offered · %(num)s updates", f.updated_count) }}
+      {%- else %}{{ _("since it is ready, on average: no update seen yet") }}{% endif %}
+    {%- endcall %}
+  </div>
+  {% if st.empty %}
+  {% call empty_state('list', _("No history yet"), _("Each check from now on is kept here: how many libraries had vulnerabilities, were ready or waiting, and what changed from one check to the next."), compact=True) %}{% endcall %}
+  {% else %}
+  <div class="adv-status-main">
+    <div class="adv-charts">
+      <div class="adv-charts-head">
+        <span class="muted small">{{ ngettext("%(num)s check", "%(num)s checks", st.checks) }}</span>
+        <span class="adv-tools-grow"></span>
+        <nav class="segmented adv-range" aria-label="{{ _('Period') }}">
+          {% for r in st.ranges %}<a class="segment{% if r == st.range %} active{% endif %}" href="{{ url_for('settings.section', name='vulnerabilities', range=r) }}#adv-status"{% if r == st.range %} aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", r) }}</a>{% endfor %}
+        </nav>
+      </div>
+      {% for part, label, cls in [('vulnerable', _("With vulnerabilities"), 'is-bad'), ('ready', _("Ready to update"), 'is-ready'), ('waiting', _("Waiting"), 'is-wait')] %}
+      {% set values = st.series[part] %}
+      {% set top = [values|reject('none')|max if values|reject('none')|list else 0, 1]|max %}
+      <figure class="mini-chart {{ cls }}">
+        <figcaption><span class="mini-chart-key" aria-hidden="true"></span><strong>{{ label }}</strong><span class="mini-chart-now">{{ f[part] }}</span></figcaption>
+        <div class="mini-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=st.range) }}">
+          {%- for v in values %}<span class="mini-chart-bar{% if v is none %} is-gap{% elif not v %} is-zero{% endif %}" data-h="{{ ((v or 0) * 100 / top)|round(1) if v else 0 }}" title="{{ st.series.days[loop.index0]|date('medium') }}: {{ '—' if v is none else v }}{% if v is not none and not st.series.checked[loop.index0] %} ({{ _('no check that day') }}){% endif %}"></span>{% endfor -%}
+        </div>
+        <div class="mini-chart-axis muted small"><span>{{ st.series.days[0]|date('medium') }}</span><span>{{ _("today") }}</span></div>
+      </figure>
+      {% endfor %}
+    </div>
+    <section class="adv-events" id="adv-status" aria-labelledby="adv-events-title">
+      <div class="adv-events-head">
+        <h3 id="adv-events-title">{{ _("What happened") }}</h3>
+        <span class="adv-tools-grow"></span>
+        <div class="segmented adv-event-filter" role="group" aria-label="{{ _('Filter') }}">
+          <button type="button" class="segment active" data-adv-events="" aria-pressed="true">{{ _("Everything") }}</button>
+          <button type="button" class="segment" data-adv-events="vulns" aria-pressed="false">{{ _("Vulnerabilities") }}</button>
+          <button type="button" class="segment" data-adv-events="updates" aria-pressed="false">{{ _("Updates") }}</button>
+          <button type="button" class="segment" data-adv-events="versions" aria-pressed="false">{{ _("New versions") }}</button>
+        </div>
+      </div>
+      {% if st.events %}
+      <ol class="adv-event-list">
+        {% for e in st.events %}
+        <li class="adv-event is-{{ e.kind }}" data-group="{{ e.group }}">
+          <time class="muted small" datetime="{{ e.at }}" title="{{ e.at|datetime }}">{{ e.at|date('medium') }}</time>
+          <span class="adv-event-dot" aria-hidden="true"></span>
+          <span class="adv-event-text">
+            {%- if e.kind == 'first' %}<strong>{{ _("First check kept: %(num)s libraries", num=e.packages) }}</strong><small class="muted">{{ ngettext("%(num)s with vulnerabilities", "%(num)s with vulnerabilities", e.vulnerable) }} · {{ ngettext("%(num)s ready to update", "%(num)s ready to update", e.ready) }} · {{ ngettext("%(num)s waiting", "%(num)s waiting", e.waiting) }}</small>
+            {%- elif e.kind == 'vuln_new' %}<strong>{{ _("New vulnerability in %(name)s", name=e.name) }}{% if e.worst %} <span class="badge{% if e.worst in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(e.worst, e.worst) }}</span>{% endif %}</strong><small class="muted">{{ e.ids|join(', ') }}</small>
+            {%- elif e.kind == 'vuln_fixed' %}<strong>{{ _("Vulnerability of %(name)s solved", name=e.name) }}</strong><small class="muted">{{ e.ids|join(', ') }}{% if e.days is not none %} · {{ _("open for %(days)s", days=days_text(e.days)|trim) }}{% endif %}</small>
+            {%- elif e.kind == 'updated' %}<strong>{{ _("Updated %(name)s %(from)s → %(to)s", name=e.name, from=e['from'], to=e.to) }}</strong>{% if e.days is not none %}<small class="muted">{{ _("ready for %(days)s", days=days_text(e.days)|trim) }}</small>{% endif %}
+            {%- elif e.kind == 'added' %}<strong>{{ _("Installed %(name)s %(version)s", name=e.name, version=e.to) }}</strong>
+            {%- elif e.kind == 'removed' %}<strong>{{ _("Removed %(name)s %(version)s", name=e.name, version=e['from']) }}</strong>
+            {%- elif e.kind == 'published' %}<strong>{{ _("%(name)s %(version)s published", name=e.name, version=e.to) }}</strong>{% if e.ready_day %}<small class="muted">{{ _("waits until %(day)s", day=e.ready_day) }}</small>{% endif %}
+            {%- elif e.kind == 'ready' %}<strong>{{ _("%(name)s %(version)s is ready", name=e.name, version=e.to) }}</strong>{% endif -%}
+          </span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if st.more_events %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", st.more_events) }}</p>{% endif %}
+      <p class="muted small adv-events-none" hidden>{{ _("Nothing of this kind in these days.") }}</p>
+      {% else %}
+      <p class="muted small">{{ _("Nothing has changed in these days.") }}</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</div>

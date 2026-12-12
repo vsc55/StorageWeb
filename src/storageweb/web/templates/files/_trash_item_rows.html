@@ -1,0 +1,28 @@
+{# Las filas de dentro de una carpeta borrada (trash.item; un trozo: también solas con ?rows=1, que trash.js añade
+   al bajar). Contexto: item, entries, more, back #}
+{% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import entry_icon with context %}
+{% from "files/_trash_macros.html" import more_row with context %}
+{% for e in entries %}
+<tr>
+  <td class="name"><span class="name-cell">{{ entry_icon(e.is_dir) }}
+    {% if e.is_dir %}<a href="{{ url_for('trash.item', uid=item.uid, p=e.sub) }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}</span></td>
+  <td class="muted">{{ _("Folder") if e.is_dir else (e.ext or _("File")) }}</td>
+  <td class="num">{{ e.size|filesize if not e.is_dir else '—' }}</td>
+  <td class="row-actions">
+    <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=item.uid, p=e.sub) }}" data-no-soft
+       title="{{ _('Download without restoring') if not e.is_dir else _('Download as ZIP without restoring') }}"
+       aria-label="{{ _('Download «%(name)s»', name=e.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
+    {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn btn-small', next=back, hidden={'sub': e.sub},
+                        title=_('Restore «%(name)s» to where it was', name=e.name)) -%}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
+    {%- endcall %}
+    {% call post_button(url_for('trash.purge', uid=item.uid), btn='btn btn-icon btn-danger', next=back, hidden={'sub': e.sub},
+                        title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=e.name),
+                        job={'action': 'purge', 'items': [item.uid ~ '/' ~ e.sub]} if e.is_dir else None) -%}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Delete for good") }}</span>
+    {%- endcall %}
+  </td>
+</tr>
+{% endfor %}
+{{ more_row(more, 4) }}

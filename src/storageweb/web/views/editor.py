@@ -57,7 +57,7 @@ def edit(root, sub):
     lang = (preview.language_of(name) if options["highlight"] and entry.size <= preview.EDITOR_HIGHLIGHT_MAX_BYTES
             else "")
     return render_template(
-        "edit.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), text=text,
+        "files/edit.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), text=text,
         version=version, conflict=conflict, view_url=view_url, crlf=content.crlf, lang=lang,
         lang_label=_lang_label(name),
         needs_extra=lang in preview.EXTRA_LANGUAGES, is_markdown=preview.kind_of(name, options) == "markdown",

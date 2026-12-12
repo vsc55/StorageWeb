@@ -111,7 +111,7 @@ def setup():
     setup_data = mfa.pending_setup(get_db(), _key(), user, _issuer()) if user else None
     if setup_data is None:
         return _back()
-    return render_template("mfa_setup.html", setup=setup_data)
+    return render_template("auth/mfa_setup.html", setup=setup_data)
 
 
 @bp.route("/profile/mfa/confirm", methods=["POST"])
@@ -297,4 +297,4 @@ def codes():
     shown = _take_codes()
     if not shown:
         return _back()
-    return render_template("mfa_codes.html", codes=shown["codes"], next_url=safe_next(shown.get("next")) or "")
+    return render_template("auth/mfa_codes.html", codes=shown["codes"], next_url=safe_next(shown.get("next")) or "")

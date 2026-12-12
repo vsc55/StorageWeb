@@ -1,0 +1,20 @@
+{# notifications.html, pestaña «History»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>{{ _("History") }}</legend>
+<section class="card" id="notify-history" aria-labelledby="notify-history-title">
+  <h3 class="card-title" id="notify-history-title">{{ _("History") }}</h3>
+  <p class="muted small">{{ _("Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent. Kept for 30 days.", sent=notify_counts.sent, pending=notify_counts.pending, failed=notify_counts.failed, skipped=notify_counts.skipped) }}</p>
+  <div class="table-scroll">
+  <table class="files" data-table="notify-history">
+    <thead><tr><th data-sort="date">{{ _("When") }}</th><th>{{ _("Notification") }}</th><th>{{ _("Sent to") }}</th><th>{{ _("State") }}</th></tr></thead>
+    <tbody>
+    {% for row in notify_history %}
+      {{ history_row(row) }}
+    {% else %}
+      <tr class="row-empty"><td colspan="4">{{ empty_state('list', _("Nothing sent yet"), _("Turn on a channel and send a test notification."), compact=True) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+</fieldset>

@@ -517,7 +517,8 @@ def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | Non
         task, eff = maintenance.find_task("password_list"), settings()
         scheduled = bool(task.hours(eff))
         from .passwords import tester_rows  # noqa: PLC0415 (importa este paquete)
-        ctx.update(password_kinds=list(local.KIND_LABELS.items()),
+        ctx.update(pw_band={"tone": "ok" if cfg["security"]["password_check"] else "warn"},
+                   password_kinds=list(local.KIND_LABELS.items()),
                    password_list=passwords.status(boot_config()["data_dir"]),
                    password_rules=tester_rows("", "", local.rules(eff)),       # el probador: las reglas, esperando
                    password_list_task={"scheduled": scheduled, "runs": task.available(eff),

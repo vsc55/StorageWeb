@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 from ....core import advisories, maintenance, posture
+from ....core.advisories.common import SEVERITY_LABELS
 from ....core import audit, people
 from ....core.audit import page as audit_page
 from ....core import sessions
@@ -37,6 +38,13 @@ def _integrity_tile(ctx: posture.Context) -> dict:
     return {"value": sum(found.values()), "state": state, "percent": finder_integrity.stats(conn, cfg)["percent"]}
 
 
+def _worst(checks: list[dict], keys) -> str | None:
+    """El estado de una tarjeta que resume unas comprobaciones: ``bad`` si alguna está mal, ``warn`` si alguna hay que
+    revisarla; si no, ninguno (sin color)."""
+    states = {r["state"] for r in checks if r["key"] in keys}
+    return "bad" if "bad" in states else ("warn" if "warn" in states else None)
+
+
 def security_context(cfg: dict) -> dict:
     conn = get_db()
     state = maintenance_state()
@@ -58,7 +66,8 @@ def security_context(cfg: dict) -> dict:
         "bans": {"value": bans, "automatic": automatic},
         "failed": {"value": failed["login_failed"] + failed["mfa_failed"], "blocked": failed["login_blocked"]},
         "sessions": {"value": len(open_sessions), "admins": sum(1 for s in open_sessions if s["role"] == "admin")},
-        "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts)},
+        "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts),
+                "state": _worst(checks, ("admins_mfa", "users_mfa"))},
         "tokens": {"value": len(valid_tokens)},
         "integrity": _integrity_tile(ctx),
         "backup": _backup_tile(cfg, state, checks),
@@ -68,7 +77,8 @@ def security_context(cfg: dict) -> dict:
     found = people.of_rows(conn, rows, uid="user_uid")
     events = [{**audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or ""} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
-            "events": events,
+            "posture_groups": {st: [r for r in checks if r["state"] == st] for st in ("bad", "warn", "info", "ok")},
+            "events": events, "severity_names": SEVERITY_LABELS, "state_names": posture.STATE_LABELS,
             # Se pone al día sola: sucesos de aviso o más, ajustes, tokens y 2 pasos (core/posture._live), bloqueos e
             # intentos (core/ipban._live) y un resultado nuevo de vulnerabilidades (static/js/live.js)
             "live": live.config([changes.SECURITY, changes.BLOCKING, changes.ADVISORIES])}

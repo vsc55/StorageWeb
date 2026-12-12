@@ -5,22 +5,18 @@
    ahora, las direcciones con más fallos y de dónde vienen. core/ipban/page.activity y el limitador de intentos (memoria) #}
 {% from "_ui.html" import stacked_column %}
 {% set b = blocking %}
-{% set periods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days")} %}
-{% from "admin/settings/blocking/_names.html" import kind_name %}
-{% set origin_names = {"internet": _("Internet"), "private": _("Private networks"), "allowed": _("Allow list"),
-                       "local": _("This computer")} %}
 <div id="blk-now" class="stack">
   <div class="blk-now-head">
     <span class="muted small">{{ _("Period") }}</span>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in periods.items() %}<a class="segment{% if b.period == key %} active{% endif %}" href="{{ url_for('settings.section', name='security', period=key) }}" data-soft-parts="#blk-now"{% if b.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      {%- for key, label in blk_labels.periods.items() %}<a class="segment{% if b.period == key %} active{% endif %}" href="{{ url_for('settings.section', name='security', period=key) }}" data-soft-parts="#blk-now"{% if b.period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
     </span>
   </div>
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Blocked now"), b.bans, href="#ip-rules", state='warn' if b.pending else None, icon='ban') -%}
       {{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}
     {%- endcall %}
-    {{ stat_tile(_("Failed sign-ins"), b.failed, ngettext("in %(period)s · from %(num)s address", "in %(period)s · from %(num)s addresses", b.addresses, period=periods[b.period]), icon='lock') }}
+    {{ stat_tile(_("Failed sign-ins"), b.failed, ngettext("in %(period)s · from %(num)s address", "in %(period)s · from %(num)s addresses", b.addresses, period=blk_labels.periods[b.period]), icon='lock') }}
     {% call stat_tile(_("Accounts slowed down now"), waiting|length, state='warn' if waiting|selectattr('blocked')|list else None, icon='clock') -%}
       {%- if waiting %}{% for w in waiting[:2] %}{{ w.username }}{% if not loop.last %}, {% endif %}{% endfor %}{% if waiting|length > 2 %}…{% endif %}
       {%- else %}{{ _("none: everyone can try") }}{% endif %}
@@ -32,16 +28,16 @@
      el desglose, al pasar el ratón, y en la leyenda, cuántos de cada tipo #}
   <figure class="mini-chart blk-chart">
     <figcaption><strong>{{ _("Failed sign-ins by type") }}</strong><span class="mini-chart-now">{{ b.failed }}</span></figcaption>
-    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Failed sign-ins by type in %(period)s', period=periods[b.period]) }}">
+    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Failed sign-ins by type in %(period)s', period=blk_labels.periods[b.period]) }}">
       {%- for c in b.columns %}
-      {{ stacked_column(c, c.start|datetime ~ ' · ' ~ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total), kind_name,
+      {{ stacked_column(c, c.start|datetime ~ ' · ' ~ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total), blk_labels.failure,
                         tail=(' · ' ~ ngettext('%(num)s address blocked', '%(num)s addresses blocked', c.blocks)) if c.blocks else '',
                         cls=' is-bad' if c.blocks else '') }}
       {%- endfor %}
     </div>
     <div class="mini-chart-axis muted small"><span>{{ b.columns[0].start|datetime }}</span><span>{{ _("now") }}</span></div>
     <ul class="blk-legend">
-      {% for kind, n in b.kinds.items() %}<li class="is-{{ kind }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kind_name(kind) }} <strong>{{ n }}</strong></li>{% endfor %}
+      {% for kind, n in b.kinds.items() %}<li class="is-{{ kind }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.failure[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
       {% if b.blocked_columns %}<li class="is-blocked"><span class="blk-key" aria-hidden="true"></span>{{ _("an address was blocked") }}</li>{% endif %}
     </ul>
   </figure>
@@ -114,11 +110,11 @@
       {# De dónde vienen los intentos fallidos: una barra en proporción (data-grow) y la cifra de cada origen #}
       <section class="card stack" aria-labelledby="blk-origin-title">
         <h3 class="card-title" id="blk-origin-title">{{ _("Where they come from") }}</h3>
-        <span class="blk-origin" role="img" aria-label="{% for key, n in b.origins.items() if n %}{{ origin_names[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
+        <span class="blk-origin" role="img" aria-label="{% for key, n in b.origins.items() if n %}{{ blk_labels.origins[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
           {%- for key, n in b.origins.items() if n %}<span class="blk-origin-part is-{{ key }}" data-grow="{{ n }}"></span>{% endfor -%}
         </span>
         <ul class="blk-legend">
-          {% for key, n in b.origins.items() %}<li class="is-{{ key }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ origin_names[key] }} <strong>{{ n }}</strong></li>{% endfor %}
+          {% for key, n in b.origins.items() %}<li class="is-{{ key }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}
         </ul>
       </section>
       {% endif %}

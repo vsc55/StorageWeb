@@ -19,7 +19,7 @@ from .. import changes, providers
 from . import audit, mfa
 from . import tokens
 from . import people
-from ..i18n import _, format_number, ngettext
+from ..i18n import _, _l, format_number, ngettext
 from . import advisories, maintenance
 from .permissions import ADMIN, default_role
 from ..clock import iso_ago, utcnow
@@ -396,3 +396,7 @@ def _live(conn: Connection, event: dict) -> None:
     sucesos») y :data:`LIVE_ACTIONS`."""
     if event.get("level") in ("warning", "error", "critical") or event["action"] in LIVE_ACTIONS:
         changes.bump(changes.SECURITY)
+
+
+# El nombre de cada estado de una comprobación, para la página (``state_names``)
+STATE_LABELS = {"bad": _l("To fix"), "warn": _l("To review"), "ok": _l("Right"), "info": _l("For your information")}

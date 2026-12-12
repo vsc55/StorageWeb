@@ -1,0 +1,25 @@
+{# system.html, pestaña «Startup»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["startup"]) }}>
+  <legend>{{ _("Startup") }}</legend>
+<div class="card">
+  <h3 class="card-title">{{ _("Startup (config.json or environment only, requires restarting the service)") }}</h3>
+  <div class="info-plate section-gap">
+    {% call plate_item(_("Listening on")) %}<strong>{{ boot.host }}:{{ boot.port }}</strong>{% endcall %}
+    {% call plate_item(_("Settings profile")) %}<code>{{ profile }}</code>{% endcall %}
+    {% call plate_item(_("Maximum per request")) %}<strong>{{ boot.max_upload_mb }} MB</strong>{% endcall %}
+  </div>
+  <dl class="kv section-gap">
+    <dt>{{ _("Configuration file") }}</dt><dd><code>{{ boot.config_path }}</code></dd>
+    <dt>{{ _("Database") }}</dt><dd><code>{{ boot.database }}</code></dd>
+    <dt>{{ _("Behind a proxy") }}</dt><dd>{{ _("Yes") if boot.behind_proxy else _("No") }}</dd>
+    <dt>{{ _("Secure cookie (HTTPS)") }}</dt><dd>{{ _("Yes") if boot.cookie_secure else _("No") }}</dd>
+  </dl>
+  <p class="muted small section-gap">{{ _("Settings profile") }}: {{ _("settings_profile: the set of settings saved from the web that this instance uses") }}.
+    {{ _("Maximum per request") }}: {{ _("each part of an upload and the upload without JavaScript") }}.</p>
+  {% set others = profiles|rejectattr('name', 'equalto', profile)|list %}
+  {% if others %}
+  <p class="muted small">{{ _("Other profiles in this database (other instances can use them with settings_profile):") }}
+    {% for p in others %}<code>{{ p.name }}</code> ({{ ngettext("%(num)s field", "%(num)s fields", p.fields) }}{% if p.updated_at %}, {{ p.updated_at|datetime }}{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+</div>
+</fieldset>

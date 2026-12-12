@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from ...i18n import N_, _l
 
 CHANNEL_LABELS = {"email": _l("Mail"), "teams": "Microsoft Teams", "telegram": "Telegram", "webhook": _l("Webhook")}
+CHANNEL_ICONS = {"email": "mail", "teams": "users", "telegram": "send", "webhook": "link"}     # su icono (_icons.html)
 GROUPS = {"security": _l("Security"), "accounts": _l("Accounts"), "system": _l("System"),
           "overview": _l("Overview warnings"), "personal": _l("Personal")}
 # Los temas de los avisos personales (sus cards en Mi perfil → Notificaciones), en orden

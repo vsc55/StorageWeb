@@ -210,3 +210,18 @@ def test_pending_libraries_mark_the_page_without_a_warning():
     state[adv.STATE_KEY].update(vuln_total=2, worst="high")
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
     assert found["level"] == "danger" and not found["mark"]
+
+
+def test_rows_by_state_as_the_page_shows_them():
+    """Los grupos de la tabla (cada fila en uno: primero las vulnerables) y las cifras de la banda (las de versión
+    nueva, listas y esperando cuentan también las vulnerables)."""
+    from storageweb.core.advisories.vulns import by_state
+    rows = [{"name": "a", "vulns": [{"id": "X"}], "state": "behind", "ripe": "ready"},
+            {"name": "b", "vulns": [], "state": "behind", "ripe": "ready"},
+            {"name": "c", "vulns": [], "state": "behind", "ripe": "wait"},
+            {"name": "d", "vulns": [], "state": "unknown"},
+            {"name": "e", "vulns": [], "state": "current"}]
+    found = by_state(rows)
+    assert [(key, [r["name"] for r in items]) for key, _label, items in found["groups"]] == [
+        ("vulns", ["a"]), ("ready", ["b"]), ("wait", ["c"]), ("unknown", ["d"]), ("ok", ["e"])]
+    assert found["counts"] == {"newer": 3, "ready": 2, "wait": 1, "unknown": 1, "vulnerable": 1}

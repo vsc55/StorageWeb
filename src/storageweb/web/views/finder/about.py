@@ -42,7 +42,7 @@ def search_about():
                   for c in group.copies if not (c.root["name"] == r["name"] and c.rel == rel)]
     events = finder_dups.history(get_db(), r, rel)
     fingerprint = finder_dups.fingerprint(get_db(), r, rel)
-    return render_template("_file_about.html", others=others, place=r.get("label") or r["name"],
+    return render_template("files/_file_about.html", others=others, place=r.get("label") or r["name"],
                            extra=format_size(group.extra) if group is not None else "",
                            dups_url=url_for("files.search_duplicates", q=backends.name_of(rel)) if others else "",
                            events=events, fingerprint=fingerprint,

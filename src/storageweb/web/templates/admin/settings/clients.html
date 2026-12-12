@@ -9,7 +9,7 @@
    navegador, la cuenta del sistema, los equipos; lo que necesitan; otros programas). Los ajustes, un formulario con la
    barra de guardar; las acciones (probar, desconectar), formularios aparte sin recargar (web/views/settings/apps.py) #}
 {% set sec = cfg.security %}
-{% set missing = app_needs|rejectattr('ok')|list %}
+{% set missing = apps_band.missing %}
 {% include "admin/settings/apps/_band.html" %}
 {#- Se pone al día sola (static/js/live.js); a medias de algo (escribiendo, una ventana abierta), avisa con «Actualizar» #}
 {% include "_live.html" %}

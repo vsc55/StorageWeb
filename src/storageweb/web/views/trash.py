@@ -136,8 +136,8 @@ def index():
     if view == "explorer":
         ctx.update(_explorer(cfg, explore, size, folders, ctx["query"], ctx["dated"]))
         if request.args.get("rows"):
-            return _rows_response("_trash_pick_rows.html", ctx.pop("more"), **ctx)
-        return render_template("trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
+            return _rows_response("files/_trash_pick_rows.html", ctx.pop("more"), **ctx)
+        return render_template("files/trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
     query, dated = ctx["query"], ctx["dated"]
     items = trash.visible(db, cfg, g.user, folder, query=query, sort=sort, descending=descending, limit=size + 1,
                           offset=_offset(), dates=dated["range"])
@@ -147,8 +147,8 @@ def index():
         if len(items) > size else None
     ctx.update(items=items[:size])
     if request.args.get("rows"):
-        return _rows_response("_trash_list_rows.html", more, **ctx)
-    return render_template("trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
+        return _rows_response("files/_trash_list_rows.html", more, **ctx)
+    return render_template("files/trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
 def _explorer(cfg: dict, folder: str, size: int, folders: list[dict], query: str, dated: dict) -> dict:
@@ -203,7 +203,7 @@ def rows(uid: str):
     if more:
         more["page"] = url_for("trash.item", uid=uid, p=sub or None, offset=offset + size)
     depth = len([p for p in sub.split("/") if p]) + 1
-    return _rows_response("_trash_rows.html", more, item=trash.describe(cfg, row, g.user),
+    return _rows_response("files/_trash_rows.html", more, item=trash.describe(cfg, row, g.user),
                           entries=entries[offset:offset + size], depth=depth)
 
 
@@ -281,8 +281,8 @@ def item(uid: str):
            "entries": entries[offset:offset + size],
            "sort": sort, "order": "desc" if descending else "asc"}
     if request.args.get("rows"):
-        return _rows_response("_trash_item_rows.html", more, **ctx)
-    return render_template("trash_item.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
+        return _rows_response("files/_trash_item_rows.html", more, **ctx)
+    return render_template("files/trash_item.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
 def _sub() -> str:
@@ -300,7 +300,7 @@ def restore(uid: str):
                                       sub=sub)
     except trash.TrashConflict as exc:
         # Ya hay algo con ese nombre: se pregunta qué hacer (conservar los dos, reemplazar o nada)
-        return render_template("trash_conflict.html", item=trash.describe(cfg, row, g.user), sub=sub, name=exc.name,
+        return render_template("files/trash_conflict.html", item=trash.describe(cfg, row, g.user), sub=sub, name=exc.name,
                                where=trash.folder_label(cfg, row, g.user) + _folder_of(row, sub),
                                restored=trash.restored_label(exc.name), next=request.form.get("next", ""),
                                can_replace=trash.can_replace(cfg, g.user, trash.place_root(get_db(), cfg, row))), 409

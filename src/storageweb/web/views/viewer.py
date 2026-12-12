@@ -87,7 +87,7 @@ def diagram_frame():
     if not (options["enabled"] and options["diagrams"]):
         abort(404)    # desactivados: Mermaid no llega al navegador
     origin = request.host_url.rstrip("/")
-    rv = make_response(render_template("diagram_frame.html", dark=request.args.get("dark") == "1"))
+    rv = make_response(render_template("files/diagram_frame.html", dark=request.args.get("dark") == "1"))
     rv.headers["Content-Security-Policy"] = (
         f"sandbox allow-scripts; default-src 'none'; script-src 'self' {origin}; style-src 'unsafe-inline'; "
         f"img-src data:; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; "
@@ -154,7 +154,7 @@ def view(root, sub):
         # Imagen, PDF, vídeo o audio: la página solo los pone en su sitio; el contenido lo sirve files.inline
         previous, following = _neighbours(r, rel, options) if not back else (None, None)
         return render_template(
-            "view.html", root=r, rel=rel, name=name, parent=backends.parent_rel(rel),
+            "files/view.html", root=r, rel=rel, name=name, parent=backends.parent_rel(rel),
             crumbs=storage.breadcrumbs(backends.parent_rel(rel)), kind=kind, media=kind,
             ext=preview.extension(name), size=format_size(entry.size),
             mtime=storage.mtime_text(entry.mtime),
@@ -207,7 +207,7 @@ def view(root, sub):
     lines = content.lines if source else []
     lines_html = _lines_html(lines, is_log)
     return render_template(
-        "view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
+        "files/view.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), kind=kind,
         ext=preview.extension(name), size=format_size(entry.size),
         mtime=storage.mtime_text(entry.mtime),
         content=content, source=source, lines=lines, lines_html=lines_html,

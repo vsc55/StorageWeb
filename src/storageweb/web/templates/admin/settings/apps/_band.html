@@ -1,12 +1,10 @@
 {# Aplicaciones y API: la banda de arriba. Verde si los tokens valen y no falta nada a las aplicaciones; naranja si
    falta algo (la dirección pública, HTTPS…) o la última prueba de la unidad de red falló; gris con todo apagado. Y lo
    de ahora en una línea. La renuevan las acciones (data-quiet-swap) #}
+{% from "admin/settings/_macros.html" import status_band %}
 {% set a = apps %}
-{% set drive_bad = sec.webdav and drive_check and not drive_check.ok %}
-{% set state = 'warn' if (missing or drive_bad) else ('ok' if sec.api_tokens or sec.webdav else 'off') %}
-<div class="status-bar is-{{ state }}" id="apps-band">
-  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if state == 'warn' else 'check-circle' }}"></use></svg>
-  <span class="status-bar-text">
+{% set drive_bad = apps_band.drive_bad %}
+{% call status_band('apps-band', apps_band.tone) %}
     <strong>{% if sec.api_tokens and sec.webdav %}{{ _("API and network drive on") }}
       {%- elif sec.api_tokens %}{{ _("API on, network drive off") }}
       {%- elif sec.webdav %}{{ _("Network drive on, API tokens off") }}
@@ -16,5 +14,5 @@
       {%- if a.devices %} · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", a.devices) }}{% endif %}
       · {{ ngettext("%(num)s operation through the network drive in 24 h", "%(num)s operations through the network drive in 24 h", a.drive_day) }}
       {%- if drive_bad %} · {{ _("the last test of the network drive failed") }}{% endif %}
-      {%- for m in missing %} · {{ m.title }}: {{ _("missing") }}{% endfor %}</span></span>
-</div>
+      {%- for m in missing %} · {{ m.title }}: {{ _("missing") }}{% endfor %}</span>
+{% endcall %}

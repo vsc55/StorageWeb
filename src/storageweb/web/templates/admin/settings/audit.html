@@ -11,7 +11,6 @@
 {% set m = cfg.maintenance %}
 {% set au = cfg.audit %}
 {% set fs = forward_status %}
-{% set siem_on = au.syslog or au.file %}
 {% include "admin/settings/audit/_band.html" %}
 {#- Se pone al día sola con cada entrada (static/js/live.js); a medias de algo (escribiendo un filtro, una ventana
     abierta, cambios sin guardar), avisa con «Actualizar» #}
@@ -32,7 +31,7 @@
   <legend>{{ _("Settings") }}</legend>
   {% include "admin/settings/audit/_settings.html" %}
 </fieldset>
-<fieldset class="tab-panel"{% if siem_on and fs.active and fs.failing %} data-tab-state="warn" data-tab-state-text="{{ _('The audit log is not reaching the SIEM') }}"{% endif %}>
+<fieldset class="tab-panel"{% if audit_band.failing %} data-tab-state="warn" data-tab-state-text="{{ _('The audit log is not reaching the SIEM') }}"{% endif %}>
   <legend>{{ _("SIEM") }}</legend>
   {% include "admin/settings/audit/_siem.html" %}
 </fieldset>

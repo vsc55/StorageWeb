@@ -210,7 +210,7 @@ def browse(root, sub):
             "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
     if request.args.get("rows") == "1":
         # Solo las filas (explorador: cargar más al bajar o filtrar entre todos), con lo que falta en cabeceras
-        resp = make_response(render_template("_file_rows.html", **rows))
+        resp = make_response(render_template("files/_file_rows.html", **rows))
         resp.headers["X-Total"] = str(listing["total"])
         resp.headers["X-Next"] = listing["next_rows"] or ""
         return resp
@@ -221,7 +221,7 @@ def browse(root, sub):
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
     vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["name"], rel) if p))         if settings()["security"].get("webdav", True) else ""
     about_url = url_for("files.search_about", root=r["name"]) if finder_dups.available(settings()) else ""
-    return render_template("browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
+    return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            about_url=about_url,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,

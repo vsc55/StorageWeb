@@ -155,4 +155,4 @@ def _render(section: str):
         context.update(my_links=shown, **extra)
     elif section == "activity":
         context.update(activity_context(user, cfg))
-    return render_template("profile.html", **context)
+    return render_template("profile/profile.html", **context)

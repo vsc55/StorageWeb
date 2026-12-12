@@ -9,6 +9,7 @@ import logging
 from pathlib import Path
 import re
 
+from ...i18n import _l
 from ...providers import npm, pypi
 from ..alerts import source
 
@@ -64,3 +65,9 @@ def _pool(fn, items, timeout: float, on_each=None) -> dict:
             if on_each is not None:
                 on_each(len(out))
     return out
+
+
+# El nombre de cada gravedad (``providers/osv.RATINGS`` y «none»), para las plantillas de Vulnerabilidades y Estado de
+# la seguridad (``severity_names``)
+SEVERITY_LABELS = {"critical": _l("critical"), "high": _l("high"), "moderate": _l("moderate"), "low": _l("low"),
+                   "none": _l("none")}

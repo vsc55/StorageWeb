@@ -88,12 +88,21 @@ def index():
         data["new_shares"] = home.new_shares(conn, cfg, user)
     if "review" in available:
         data["review"] = home.in_review(conn, cfg, user)
+    if "shares" in data:
+        # Las nuevas (te dieron acceso hace poco y aún no la has abierto), arriba y marcadas
+        fresh = {r["name"] for r in data.get("new_shares") or []}
+        data["shares"] = sorted(({**r, "new": r["name"] in fresh} for r in data["shares"]), key=lambda r: not r["new"])
+    # Mis búsquedas: las fijadas y las últimas, hasta 6 entre todas
+    pins = [h for h in data["searches"] if h.get("pinned")]
+    data["searches_pins"] = pins
+    data["searches_shown"] = pins + [h for h in data["searches"] if not h.get("pinned")][:max(6 - len(pins), 0)]
     widgets = home.instances(chosen, available)
     # La bandeja de «Añadir»: una entrada por pieza (las que tienen alguna copia oculta)
     tray = [{"base": k, "title": home.WIDGETS[k].title, "note": home.WIDGETS[k].note,
              "hidden": not any(w["base"] == k and not w["shown"] for w in widgets)} for k in available]
     return render_template(
-        "home.html", widgets=widgets, tray=tray, chosen=chosen, data=data, user=user,
+        "home.html", widgets=widgets, tray=tray, tray_full=all(t["hidden"] for t in tray), chosen=chosen, data=data,
+        user=user,
         defaults=home.defaults(available),
         session_id=g.get("session_id"), viewable=viewable)
 

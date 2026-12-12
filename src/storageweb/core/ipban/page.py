@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from sqlite3 import Connection
 
 from .. import audit
-from ...i18n import _, format_duration, format_number, ngettext
+from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import local_days, local_today, now_iso, tz_offset, utcnow, zone_of
 
 from ..ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network, offense,
@@ -22,6 +22,53 @@ FAILURE_KINDS = {"login_failed": "password", "webdav": "webdav", "mfa_failed": "
                  "link_password_failed": "link", "csrf_rejected": "csrf"}
 PERIODS = {"24h": (24, 1), "7d": (168, 6), "30d": (720, 24)}
 ORIGINS = ("internet", "private", "allowed", "local")      # de dónde vienen, de lo más a lo menos preocupante
+# Los nombres de lo que enseña la página Bloqueos (periodos, orígenes, tipos de intento, sucesos), para sus plantillas
+# (``blk_labels``): aquí, junto a las claves que nombran, y no repetidos en cada plantilla
+LABELS = {
+    "event_icons": {"ip_banned": "ban", "account_locked": "lock"},
+    "event_notes": {"ip_banned": _l("When an address is blocked, by hand or on its own"), "account_locked": _l("When an account or an address reaches the limit of attempts")},
+    "failure": {
+        "password": _l("Password"),
+        "webdav": _l("Network drive"),
+        "code": _l("Two-step code"),
+        "link": _l("Link password"),
+        "csrf": _l("Rejected form (CSRF)"),
+    },
+    "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days")},
+    "origins": {
+        "internet": _l("Internet"),
+        "private": _l("Private networks"),
+        "allowed": _l("Allow list"),
+        "local": _l("This computer"),
+    },
+    "history": {"30d": _l("30 days"), "6m": _l("6 months"), "1y": _l("1 year"), "all": _l("The whole history")},
+    "offenses": {
+        "login_failed": _l("a wrong password"),
+        "csrf": _l("a rejected form"),
+        "bad_token": _l("an invalid token"),
+    },
+    "account_events": {
+        "login_blocked": _l("The account was blocked"),
+        "password_changed": _l("Changed its password"),
+        "password_reset_by_admin": _l("An administrator changed its password"),
+        "mfa_enrolled": _l("Turned on two-step verification"),
+        "mfa_disabled": _l("Turned off two-step verification"),
+        "mfa_reset_by_admin": _l("An administrator reset its two-step verification"),
+        "mfa_recovery_used": _l("Used a recovery code"),
+        "passkey_added": _l("Added a passkey"),
+        "passkey_removed": _l("Removed a passkey"),
+        "user_disabled": _l("The account was disabled"),
+        "user_enabled": _l("The account was enabled"),
+        "sessions_closed": _l("Its sessions were closed"),
+    },
+    "rule_actions": {
+        "ip_banned": _l("It was blocked"),
+        "ip_unbanned": _l("It was unblocked"),
+        "ip_ban_reviewed": _l("Marked as reviewed"),
+        "ip_allowed": _l("Added to the allow list"),
+        "ip_allow_removed": _l("Removed from the allow list"),
+    },
+}
 # Las redes privadas de verdad (las de una oficina o una casa, la de los operadores, las de enlace local): las de
 # documentación (203.0.113.0/24…), que ``ipaddress`` también da por privadas, cuentan como de internet
 PRIVATE_NETWORKS = tuple(ipaddress.ip_network(n) for n in (

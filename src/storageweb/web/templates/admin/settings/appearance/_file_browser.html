@@ -1,0 +1,101 @@
+{# appearance.html, pestaña «File browser»: la incluye la página (con su contexto) #}
+    {# Maestro y detalle (web/views/settings/browse.py): a la izquierda «Lo de serie» y quién tiene sus propios
+       ajustes; a la derecha, lo elegido (?person=<uid>). Los dos se guardan con la barra de la página: lo de serie son
+       ajustes (dos campos ocultos que llena admin/browse-defaults.js: así Restablecer, Descartar y los borradores van
+       como en cualquier ajuste) y lo de la persona, campos p_<uid>_* que guarda browse.save_person #}
+    {% set cols_locked = is_locked('storage.browse_columns') %}{% set widths_locked = is_locked('storage.browse_widths') %}
+    {% set person = browse_person %}
+    {#- Se pone al día sola si alguien cambia su explorador o lo de serie (static/js/live.js; a medias de algo, avisa) #}
+    {% include "_live.html" %}
+    <div class="span2 browse-master" data-browse-master>
+      <nav class="browse-list" id="browse-list" aria-label="{{ _('Default and people with their own settings') }}">
+        <a class="browse-item{% if not person %} is-on{% endif %}" data-browse-pick href="{{ url_for('settings.section', name='appearance') }}#f-storage-browse_columns"{% if not person %} aria-current="true"{% endif %}>
+          <span class="browse-item-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-star"></use></svg></span>
+          <span class="browse-item-text"><b>{{ _("The default") }}</b><small class="muted">{{ _("For everyone else") }}</small></span></a>
+        <div class="browse-list-head">
+          <span>{{ _("With their own settings") }}</span>{% if browse_people %}<span class="badge">{{ browse_people|length }}</span>{% endif %}
+          {% if browse_people %}<button class="btn btn-small btn-ghost btn-danger" type="submit" form="browse-reset-all" name="all" value="1"
+                  title="{{ _('Take everyone back to the default') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("All of them") }}</button>{% endif %}
+        </div>
+        {% for row in browse_people %}{% set u = row.user %}{% set on = person and person['uid'] == u['uid'] %}
+        <a class="browse-item{% if on %} is-on{% endif %}" data-browse-pick href="{{ url_for('settings.section', name='appearance', person=u['uid']) }}#f-storage-browse_columns"{% if on %} aria-current="true"{% endif %}>
+          {{ avatar(u) }}<span class="browse-item-text"><b>{{ u|shown_name }}</b><small class="muted">{{ browse_macros.summary(row, cfg.storage.browse_details) }}</small></span></a>
+        {% else %}
+        <p class="muted small browse-list-empty">{{ _("Nobody has changed their file browser.") }}</p>
+        {% endfor %}
+      </nav>
+      <div class="browse-pane">
+        {# Lo de serie: siempre en la página (son campos del formulario), oculto mientras se ve a una persona #}
+        <div class="browse-pane-part" id="browse-defaults-pane"{% if person %} hidden{% endif %}>
+          <header class="browse-pane-head">
+            <span class="browse-item-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-star"></use></svg></span>
+            <div><h3>{{ _("The default") }}</h3><small class="muted">{{ _("What whoever has not changed their file browser sees. Saved with the page.") }}</small></div>
+          </header>
+          <section class="brand-zone" aria-labelledby="bx-cols">
+          <header class="brand-zone-head"><h3 id="bx-cols">{{ _("Columns") }} {{ origin('storage.browse_columns') }}</h3>
+            <small class="muted">{{ _("Drag them to put them in order or from one list to the other (or use their buttons). An empty width is StorageWeb's own (the grey number).") }}</small></header>
+          <div class="browse-defaults {{ err_class('storage.browse_columns') }} {{ err_class('storage.browse_widths') }}" data-browse-defaults>
+            {{ browse_macros.table(browse, cols_locked, widths_locked, '', origin('storage.browse_widths')) }}
+            <input type="text" hidden name="browse_columns" data-browse-columns{{ lock('storage.browse_columns') }}
+                   value="{{ st.browse_columns if st.browse_columns is string else st.browse_columns|join(', ') }}">
+            <input type="text" hidden name="browse_widths" data-browse-widths{{ lock('storage.browse_widths') }}
+                   value="{% if st.browse_widths is mapping %}{% for k, v in st.browse_widths.items() %}{{ k }}:{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ st.browse_widths }}{% endif %}">
+            {{ field_error('storage.browse_columns') }}{{ field_error('storage.browse_widths') }}
+          </div>
+          </section>
+          <section class="brand-zone" aria-labelledby="bx-look">
+            <header class="brand-zone-head"><h3 id="bx-look">{{ _("How it looks") }}</h3>
+              <small class="muted">{{ _("The header of the file browser with what is above (to scale); what the table has left over stays in a gap at the end.") }}</small></header>
+            {{ browse_macros.preview() }}
+          </section>
+          <section class="brand-zone" aria-labelledby="bx-panel">
+            <header class="brand-zone-head"><h3 id="bx-panel">{{ _("Details panel") }} {{ origin('storage.browse_details') }}</h3>
+              <small class="muted">{{ _("The panel on the right of the file browser, with what is selected. Each person can fold it with its button.") }}</small></header>
+            <label class="check browse-panel-row"><input{{ lock('storage.browse_details') }} type="checkbox" name="browse_details" {% if st.browse_details %}checked{% endif %}>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span>{{ _("Open by default") }}</span></label>
+          </section>
+        </div>
+        {# Una persona: su explorador, con lo distinto de lo de serie marcado (se guarda con la página) #}
+        <div class="browse-pane-part" id="browse-detail">
+          {% if person %}{% set ed = browse_person_editor %}
+          <header class="browse-pane-head">
+            {{ avatar(person) }}
+            <div><h3>{{ person|shown_name }}</h3><small class="muted">{{ _("Their own settings · the amber dot is what differs from the default") if ed.own else _("Sees the default: what you save here becomes their own.") }}</small></div>
+            <button class="btn btn-small btn-ghost" type="button" data-browse-reload title="{{ _('Load again what they have now') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</button>
+            {% if ed.own %}<button class="btn btn-small btn-danger" type="submit" form="browse-reset-one" name="user" value="{{ person['uid'] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Back to the default file browser") }}</button>{% endif %}
+          </header>
+          <section class="brand-zone" aria-labelledby="px-cols">
+          <header class="brand-zone-head"><h3 id="px-cols">{{ _("Columns") }}</h3>
+            <small class="muted">{{ _("An empty width follows the default (the grey number). They see the change the next time they open a folder.") }}</small></header>
+          <div class="browse-defaults" data-browse-defaults>
+            {{ browse_macros.table(ed) }}
+            {#- Con su uid en el nombre: un borrador de la página nunca va a parar a otra persona. Texto oculto, no
+                type=hidden: así guardan su valor de partida y «Descartar» los devuelve #}
+            <input type="text" hidden name="p_{{ person['uid'] }}_columns" data-browse-columns value="{{ ed.columns }}">
+            <input type="text" hidden name="p_{{ person['uid'] }}_widths" data-browse-widths value="{{ ed.widths }}">
+            <input type="hidden" name="browse_person" value="{{ person['uid'] }}">
+            {#- Lo cargado y su revisión: al guardar, si no se tocó no se guarda, y si ella lo cambió entretanto no se pisa #}
+            <input type="hidden" name="p_{{ person['uid'] }}_base" value="{{ ed.base }}">
+            <input type="hidden" name="p_{{ person['uid'] }}_rev" value="{{ ed.rev }}">
+          </div>
+          </section>
+          <section class="brand-zone" aria-labelledby="px-look">
+            <header class="brand-zone-head"><h3 id="px-look">{{ _("How it looks") }}</h3>
+              <small class="muted">{{ _("Their file browser header with what is above (to scale).") }}</small></header>
+            {{ browse_macros.preview() }}
+          </section>
+          {% set panel_diff = ed.diff and ed.diff.details %}
+          <section class="brand-zone" aria-labelledby="px-panel">
+          <header class="brand-zone-head"><h3 id="px-panel">{{ _("Details panel") }}</h3>
+            <small class="muted">{{ _("Their panel on the right of the file browser.") }}</small></header>
+          <label class="check browse-panel-row"><input type="checkbox" name="p_{{ person['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.storage.browse_details else 0 }}"{% if ed.details %} checked{% endif %}>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span><span class="browse-panel-title">{{ _("Panel open") }}<span class="browse-diff{% if panel_diff %} is-on{% endif %}" data-diff-title="{{ _('Different from the default') }}"{% if panel_diff %} title="{{ _('Different from the default') }}"{% endif %}></span></span>
+</span>
+            <button type="button" class="btn btn-icon btn-small btn-ghost browse-panel-reset{% if not panel_diff %} is-off{% endif %}" data-reset-panel{% if not panel_diff %} disabled{% endif %}
+                    title="{{ _('Take «%(column)s» back to the default', column=_('Details panel open')) }}" aria-label="{{ _('Take «%(column)s» back to the default', column=_('Details panel open')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button></label>
+          </section>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  

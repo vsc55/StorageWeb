@@ -75,5 +75,5 @@ def search_history():
             days.append({"day": h["day"], "label": h["day_label"], "items": []})
         days[-1]["items"].append(h)
     loose = sum(1 for h in items if not h["pinned"])
-    return render_template("search_history.html", tabs=_tabs("history"), q=q, total=len(items), loose=loose,
+    return render_template("files/search_history.html", tabs=_tabs("history"), q=q, total=len(items), loose=loose,
                            most=finder.history.MAX, pinned=[h for h in shown if h["pinned"]], days=days)

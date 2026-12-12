@@ -1,0 +1,24 @@
+{# network.html, pestaña «Public name»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*net_tabs.public) }}>
+  <legend>{{ _("Public name") }}</legend>
+  <div class="card form-grid">
+    <h3 class="card-title span2">{{ _("Public name (FQDN)") }}</h3>
+    <div class="info-plate span2">
+      {% call plate_item(_("Resulting address"), wide=True) %}{% if pub %}<code>{{ pub }}</code>{% else %}<strong class="text-warn">{{ _("Not set") }}</strong> <span class="muted">{{ _("(the host of each request: %(base)s now)", base=seen.base) }}</span>{% endif %}{% endcall %}
+      {% if pub %}
+      {% call plate_item(_("Scheme")) %}<strong>{{ 'HTTPS' if pub.startswith('https://') else 'HTTP' }}</strong>{% endcall %}
+      {% set host_check = checks|selectattr('key', 'equalto', 'host')|first %}
+      {% call plate_item(_("This request")) %}{% if host_check and host_check.level == 'ok' %}<strong>{{ _("arrives through it") }}</strong>{% else %}<strong class="text-warn">{{ _("arrives through %(host)s", host=seen.host) }}</strong>{% endif %}{% endcall %}
+      {% endif %}
+    </div>
+    <label class="span2{{ err_class('network.public_url') }}"><span class="label-row">{{ _("Name users type in the browser") }} {{ origin('network.public_url') }}</span>
+      <input{{ lock('network.public_url') }} type="text" name="public_url" value="{{ pub[8:] if pub.startswith('https://') else pub }}" class="mono"
+             placeholder="files.example.com" autocapitalize="off" spellcheck="false">
+      <small class="muted">{{ _("Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: files.example.com/files. Write http:// in front only for local tests. Used for the Entra ID return address and other external links. Empty = the host of each request (now %(base)s).", base=seen.base) }}</small>
+      {{ field_error('network.public_url') }}</label>
+    <div class="span2 net-uses">
+      <strong class="small">{{ _("Where it is used") }}</strong>
+      <dl class="kv">{% for label, url in public_uses %}<dt>{{ label }}</dt><dd><code>{{ url }}</code></dd>{% endfor %}</dl>
+    </div>
+  </div>
+</fieldset>

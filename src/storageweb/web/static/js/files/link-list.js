@@ -1,5 +1,5 @@
 // Explorador: la columna «Compartido» (cuántos enlaces activos tiene cada archivo o carpeta). Al pulsar el número se
-// abre la ventana de sus enlaces (links.at, un trozo de HTML: _links_at.html): su resumen y actividad. Dentro: «pantallas»
+// abre la ventana de sus enlaces (links.at, un trozo de HTML: links/_at.html): su resumen y actividad. Dentro: «pantallas»
 // (data-screen; data-go="<pantalla>" enseña esa y esconde sus hermanas) y los formularios (data-link-form) que se
 // mandan aquí en JSON; después la ventana se vuelve a pedir (en la misma pantalla) y la lista de detrás se pone al
 // día sola (live.js + live-merge.js).

@@ -1,0 +1,82 @@
+{# integrity.html, pestaña «Watch»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>{{ _("Watch") }}</legend>
+  <div id="integrity-evolution">
+  {# Las cifras, encima de la gráfica (la tarea, con «Comprobar ahora», fuera de las pestañas: #integrity-task); «Por
+     revisar» se queda con lo que hay que revisar. Dentro de #integrity-evolution: se ponen al día con lo demás al acabar
+     la tarea o aceptar casos #}
+  {# Diseño V1: arriba lo de ahora (lo que pide atención), debajo la cobertura (cuánto se vigila y se verifica) #}
+  {% set w = ig.watch %}
+  {% macro tile(label, icon, value, sub, tone='', link=None) -%}
+    <div class="search-tile{% if tone %} is-{{ tone }}{% endif %}" role="listitem"><span class="search-tile-label">{{ label }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></span>
+      <b class="search-tile-value">{{ value }}</b><small class="muted">{{ sub }}</small>{% if link %}<a class="small" href="{{ link[1] }}">{{ link[0] }} →</a>{% endif %}</div>
+  {%- endmacro %}
+  {% if w %}
+  <p class="section-label integrity-watch-label">{{ _("Now") }}</p>
+  <div class="search-tiles integrity-tiles" role="list">
+    {{ tile(_("In quarantine"), 'lock', w.blocked, _("files blocked now"), 'bad' if w.blocked != '0' else '', (_("Review"), '#integrity-review') if w.blocked != '0' else None) }}
+    {{ tile(_("Pending review"), 'list', w.pending, w.oldest, 'warn' if w.pending != '0' else '') }}
+    {{ tile(_("Blocked attempts"), 'ban', w.refused, _("7 days") ~ (' · ' ~ w.refused_vias if w.refused_vias else ''), 'warn' if w.refused != '0' else '') }}
+    {{ tile(_("Do not match"), 'file-broken', w.mismatch, _("with their fingerprint"), 'bad' if w.mismatch != '0' else '') }}
+  </div>
+  <p class="section-label integrity-watch-label">{{ _("Coverage") }}</p>
+  <div class="search-tiles integrity-tiles" role="list">
+    {{ tile(_("Watched"), 'shield', ig.stats.files_text, ngettext("files in %(num)s folder", "files in %(num)s folders", ig.stats.folders)) }}
+    {{ tile(_("With fingerprint"), 'fingerprint', w.hashed ~ ' %', w.hashed_text) }}
+    {{ tile(_("Checked"), 'sync', ig.stats.percent ~ ' %', w.checked_text) }}
+    {{ tile(_("Outside StorageWeb"), 'eye', ig.stats.outside, _("changed, appeared or disappeared · last 7 days")) }}
+  </div>
+  {% endif %}
+
+
+  {% if w %}
+  {# Lo hecho: lo liberado esta semana y los avisos de cambio masivo del mes #}
+  <p class="integrity-done">
+    <span><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Released (7 days):") }} <b>{{ w.released }}</b> · {{ _("%(hand)s by an administrator, %(alone)s by themselves", hand=w.released_by_hand, alone=w.released_alone) }}</span>
+    <span><svg class="icon icon-sm is-bad" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Mass changes (30 days):") }} <b>{{ w.masses }}</b>{% if w.last_mass %} · {{ w.last_mass }}{% endif %}</span>
+  </p>
+  {# Lo último (diseño V6): lo que ha pasado, en frases, de la auditoría #}
+  <section class="integrity-latest">
+    <div class="integrity-latest-head"><b>{{ _("Latest") }}</b>
+      <a class="small" href="{{ url_for('settings.section', name='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a></div>
+    {% for e in w.latest %}
+    <div class="integrity-latest-row"><svg class="icon icon-sm is-{{ e.tone }}" aria-hidden="true"><use href="#i-{{ e.icon }}"></use></svg>
+      <small class="muted">{{ e.when }}</small><span>{{ e.text }}</span></div>
+    {% else %}
+    <p class="muted small integrity-latest-empty">{{ _("Nothing yet.") }}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="integrity-evo-head">
+    <b>{{ _("Changed outside StorageWeb, per day") }}</b>
+    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} active{% endif %}" href="{{ url_for('settings.section', name='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+  </div>
+  <div class="integrity-evo" id="integrity-evo">
+    <svg class="integrity-chart" viewBox="0 0 {{ ev.width }} {{ ev.height }}" preserveAspectRatio="none" role="img"
+         aria-label="{{ _('Changed outside StorageWeb per day, from %(first)s to %(last)s', first=ev.first, last=ev.last) }}">
+      {% for b in ev.bars %}
+      <g><title>{{ b.day }}: {{ ngettext("%(num)d change outside", "%(num)d changes outside", b.total) }} · {{ _("%(num)s checked", num=b.verified) }}{% if b.mismatch %} · {{ _("%(num)s do not match", num=b.mismatch) }}{% endif %}</title>
+        <rect class="integrity-bar-bg" x="{{ b.x }}" y="0" width="{{ b.w }}" height="{{ ev.height }}"></rect>
+        {% for s in b.stack %}<rect class="integrity-bar is-{{ s.what }}" x="{{ b.x }}" y="{{ s.y }}" width="{{ b.w }}" height="{{ s.h }}"></rect>{% endfor %}
+        {% if b.mismatch %}<circle class="integrity-dot" cx="{{ b.x + b.w / 2 }}" cy="6" r="4"></circle>{% endif %}</g>
+      {% endfor %}
+    </svg>
+    <div class="integrity-axis muted small"><span>{{ ev.first }}</span><span>{{ _("peak: %(num)s a day", num=ev.peak) }}</span><span>{{ ev.last }}</span></div>
+    <ul class="integrity-legend muted small">
+      <li><span class="integrity-key is-modified"></span>{{ _("Modified") }} · {{ ev.totals.modified }}</li>
+      <li><span class="integrity-key is-created"></span>{{ _("Appeared") }} · {{ ev.totals.created }}</li>
+      <li><span class="integrity-key is-removed"></span>{{ _("Disappeared") }} · {{ ev.totals.removed }}</li>
+      <li><span class="integrity-key is-mismatch"></span>{{ _("Did not match") }} · {{ ev.totals.mismatch }}</li>
+      <li>{{ _("Checked") }} · {{ ev.totals.verified }}</li>
+    </ul>
+  </div>
+  {% if ev.places %}
+  <table class="files small integrity-places" data-table="integrity-places" data-no-columns>
+    <thead><tr><th>{{ _("Folder") }}</th><th class="num">{{ _("Modified") }}</th><th class="num">{{ _("Appeared") }}</th><th class="num">{{ _("Disappeared") }}</th><th class="num">{{ _("Checked") }}</th><th class="num">{{ _("Did not match") }}</th></tr></thead>
+    <tbody>{% for p in ev.places %}<tr><td>{{ p.label }}</td>{% for key in ('modified', 'created', 'removed', 'verified', 'mismatch') %}<td class="num" data-sort-value="{{ p[key] }}">{{ p[key]|number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted small">{{ _("Nothing changed outside StorageWeb and nothing was checked in this period.") }}</p>{% endif %}
+</div>
+</fieldset>

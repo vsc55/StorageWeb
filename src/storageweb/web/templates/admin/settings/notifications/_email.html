@@ -1,0 +1,233 @@
+{# notifications.html, pestaña del correo: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel notify-mail-tab">
+  <legend>{{ notify_channel_labels.email }}</legend>
+<section class="card notify-mail" id="notify-email" aria-labelledby="notify-email-title">
+  <div class="notify-head">
+    <div>
+      <h3 class="card-title" id="notify-email-title">{{ notify_channel_labels.email }}</h3>
+      <p class="muted small">{{ _("By your mail server (SMTP) or by Microsoft 365 without SMTP. It also carries the personal notifications, to the address of each account.") }}</p>
+    </div>
+    <label class="switch" title="{{ _('Send notifications by email') }}"><input{{ lock('notifications.email.enabled') }} type="checkbox" name="email_enabled" {% if nt.email.enabled %}checked{% endif %}>
+      <span>{{ _("Enabled") }}</span> {{ origin('notifications.email.enabled') }}</label>
+  </div>
+  <div class="state-split">
+    <div class="state-main">
+      {# Cómo se envía #}
+      <div class="notify-group">
+        <p class="notify-group-title"><span>{{ _("How the email is sent") }}</span> {{ origin('notifications.email.method') }}</p>
+        <div class="notify-pickers">
+          <div class="segmented is-radio {{ err_class('notifications.email.method') }}" role="radiogroup" aria-label="{{ _('How the email is sent') }}">
+            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="email_method" value="graph" {% if nt.email.method == 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>Microsoft 365</label>
+            <label class="segment"><input{{ lock('notifications.email.method') }} type="radio" name="email_method" value="smtp" {% if nt.email.method != 'graph' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("SMTP server") }}</label>
+          </div>
+          <div class="segmented is-radio notify-graph-only {{ err_class('notifications.email.graph_auth') }}" role="radiogroup" aria-label="{{ _('Microsoft 365: sign in with') }}">
+            <label class="segment" title="{{ _('It sends as a mailbox with the Mail.Send permission and a client secret. Nobody has to sign in; the secret has to be renewed when it expires.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="email_graph_auth" value="app" {% if nt.email.graph_auth != 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Application") }}</label>
+            <label class="segment" title="{{ _('Someone signs in once with the account that sends and StorageWeb keeps its token, encrypted. It sends as that account only; nothing else to register.') }}"><input{{ lock('notifications.email.graph_auth') }} type="radio" name="email_graph_auth" value="user" {% if nt.email.graph_auth == 'user' %}checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Account") }}</label>
+          </div>
+        </div>
+        <p class="muted small notify-only-graph-app">{{ _("An application of Entra ID sends as a mailbox (the sender address) with a client secret: nobody has to sign in; the secret has to be renewed when it expires.") }}</p>
+        <p class="muted small notify-only-graph-user">{{ _("Someone signs in once with the account that sends and StorageWeb keeps its token, encrypted. It sends as that account only; nothing else to register.") }}</p>
+        <p class="muted small notify-only-smtp">{{ _("Gmail, the company relay or another provider. With Microsoft 365, better the Microsoft 365 option: Microsoft is retiring basic authentication for SMTP.") }}</p>
+      </div>
+
+      {# Microsoft 365 con una aplicación #}
+      <div class="notify-group notify-only-graph-app">
+        <p class="notify-group-title"><span>{{ _("Application of Entra ID") }}</span></p>
+        <div class="form-grid">
+          <label class="{{ err_class('notifications.email.graph_tenant') }}"><span class="label-row">{{ _("Tenant ID") }} {{ origin('notifications.email.graph_tenant') }}</span>
+            <input{{ lock('notifications.email.graph_tenant') }} type="text" name="email_graph_tenant" value="{{ nt.email.graph_tenant }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+            {{ field_error('notifications.email.graph_tenant') }}</label>
+          <label class="{{ err_class('notifications.email.graph_client_id') }}"><span class="label-row">{{ _("Application (client) ID") }} {{ origin('notifications.email.graph_client_id') }}</span>
+            <input{{ lock('notifications.email.graph_client_id') }} type="text" name="email_graph_client_id" value="{{ nt.email.graph_client_id }}" class="mono" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off">
+            {{ field_error('notifications.email.graph_client_id') }}</label>
+          <label class="{{ err_class('notifications.email.graph_client_secret') }}"><span class="label-row">{{ _("Client secret") }} {{ origin('notifications.email.graph_client_secret') }}</span>
+            <input{{ lock('notifications.email.graph_client_secret') }} type="password" name="email_graph_client_secret" autocomplete="new-password"
+                   placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.graph_client_secret else _('Not configured') }}">
+            {{ field_error('notifications.email.graph_client_secret') }}</label>
+          {# Junto al secreto: cuándo avisar de que caduca (como en el inicio de sesión) y cuánto duran los nuevos #}
+          <label class="{{ err_class('notifications.email.graph_secret_warn_days') }}"><span class="label-row">{{ _("Warn before the secret expires (days)") }} {{ origin('notifications.email.graph_secret_warn_days') }}</span>
+            <input{{ lock('notifications.email.graph_secret_warn_days') }} type="number" name="email_graph_secret_warn_days" value="{{ nt.email.graph_secret_warn_days }}" min="1" max="365">
+            {{ field_error('notifications.email.graph_secret_warn_days') }}</label>
+          <label class="{{ err_class('notifications.email.graph_secret_months') }}"><span class="label-row">{{ _("Months a new secret lasts") }} {{ origin('notifications.email.graph_secret_months') }}</span>
+            <input{{ lock('notifications.email.graph_secret_months') }} type="number" name="email_graph_secret_months" value="{{ nt.email.graph_secret_months }}" min="1" max="1200">
+            <small class="muted">{{ _("For the secrets StorageWeb creates (register, renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.") }}</small>
+            {{ field_error('notifications.email.graph_secret_months') }}</label>
+        </div>
+      </div>
+
+      {# Microsoft 365 con una cuenta, en dos pasos: 1, con qué aplicación se pide a Microsoft el inicio de sesión (el
+         cliente público de Microsoft o una vuestra solo para iniciar sesión: no es el modo «Aplicación»); 2, la cuenta
+         que envía. #m365-account se renueva sin recargar al conectar, desconectar o desvincular #}
+      {% set own_app = nt.email.graph_user_client_id %}
+      {% set app_locked = is_locked('notifications.email.graph_user_client_id') %}
+      <div class="notify-group notify-only-graph-user">
+        <div id="m365-account" class="notify-steps">
+        <div class="notify-step">
+          <span class="notify-step-num" aria-hidden="true">1</span>
+          <div class="notify-step-body">
+            <strong>{{ _("Which application signs in") }}</strong>
+            {# Dos opciones, parte del formulario: elegir el cliente público y guardar deja de usar la aplicación propia
+               (vacía graph_user_client_id; la cuenta conectada se desconecta: notifications.after_save). La propia hay que
+               registrarla: su botón se activa al elegirla (admin/notifications.js) #}
+            <label class="notify-choice">
+              <span class="notify-choice-title"><input type="radio" name="email_signin_app" value="public" {% if not own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>{{ _("The public client of Microsoft") }} <span class="pill tone-ok">{{ _("Recommended") }}</span></span>
+              <span class="muted small">{{ _("«Microsoft Graph Command Line Tools». Nothing to register; the first time, Microsoft may ask to consent to it.") }}</span>
+            </label>
+            <label class="notify-choice">
+              <span class="notify-choice-title"><input type="radio" name="email_signin_app" value="own" {% if own_app %}checked{% endif %}{% if app_locked %} disabled{% endif %}>{{ _("An own application") }}</span>
+              <span class="muted small">{{ _("Only for signing in: delegated Mail.Send, no secret. For when your organization does not allow the client of Microsoft or you want the consent to show the name of your organization.") }}</span>
+              {% if own_app %}
+              <dl class="notify-app-facts small">
+                {% if nt.email.graph_user_app_name %}<div><dt>{{ _("Name") }}</dt><dd>{{ nt.email.graph_user_app_name }}</dd></div>{% endif %}
+                <div><dt>{{ _("Application (client) ID") }}</dt><dd class="mono">{{ own_app }}</dd></div>
+              </dl>
+              {% elif not app_locked %}
+              <span><button class="btn btn-small" type="submit" form="m365-register-setup-form" data-device-setup="m365-register-setup" data-setup-delegated="1" name="delegated_only" value="on" data-choice-action><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register it in Entra ID") }}</button></span>
+              {% endif %}
+              {% if error_field == 'notifications.email.signin_app' %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
+            </label>
+          </div>
+        </div>
+        <div class="notify-step">
+          <span class="notify-step-num" aria-hidden="true">2</span>
+          <div class="notify-step-body">
+            <strong>{{ _("The account that sends") }}</strong>
+            <div class="notify-account">
+              <div class="notify-account-text">
+                {% if m365_account %}
+                <span><span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Connected") }}</span> <strong>{{ m365_account.account or '?' }}</strong></span>
+                <span class="muted small">{{ _("Signed in %(when)s by %(by)s. The email is sent as this account.", when=m365_account.at|datetime, by=who(person(m365_account.by, id=m365_account.by_id))) }}</span>
+                {% else %}
+                <span><span class="pill tone-warn">{{ _("Not connected") }}</span> <span class="muted small">{{ _("Nothing is sent until someone signs in with the account.") }}</span></span>
+                {% endif %}
+              </div>
+              {# Iniciar sesión, con las demás acciones: en el estado (a la derecha) #}
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      {# SMTP #}
+      <div class="notify-group notify-only-smtp">
+        <p class="notify-group-title"><span>{{ _("SMTP server") }}</span></p>
+        <div class="form-grid">
+          <label class="{{ err_class('notifications.email.host') }}"><span class="label-row">{{ _("SMTP server") }} {{ origin('notifications.email.host') }}</span>
+            <input{{ lock('notifications.email.host') }} type="text" name="email_host" value="{{ nt.email.host }}" class="mono" placeholder="smtp.example.com" autocomplete="off">
+            {{ field_error('notifications.email.host') }}</label>
+          <label class="{{ err_class('notifications.email.security') }}"><span class="label-row">{{ _("Connection security") }} {{ origin('notifications.email.security') }}</span>
+            <select{{ lock('notifications.email.security') }} name="email_security">
+              {% for key, port in smtp_security %}
+              <option value="{{ key }}" {% if nt.email.security == key %}selected{% endif %}>{{ {'starttls': 'STARTTLS', 'tls': 'TLS', 'none': _('None (not encrypted)')}[key] }} · {{ port }}</option>{% endfor %}
+            </select>{{ field_error('notifications.email.security') }}</label>
+          <label class="{{ err_class('notifications.email.username') }}"><span class="label-row">{{ _("SMTP user") }} {{ origin('notifications.email.username') }}</span>
+            <input{{ lock('notifications.email.username') }} type="text" name="email_username" value="{{ nt.email.username }}" autocomplete="off">
+            <small class="muted">{{ _("Empty = without signing in (a relay that accepts this server).") }}</small>
+            {{ field_error('notifications.email.username') }}</label>
+          <label class="{{ err_class('notifications.email.password') }}"><span class="label-row">{{ _("SMTP password") }} {{ origin('notifications.email.password') }}</span>
+            <input{{ lock('notifications.email.password') }} type="password" name="email_password" autocomplete="new-password"
+                   placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.email_password else _('Not configured') }}">
+            {{ field_error('notifications.email.password') }}</label>
+          <label class="{{ err_class('notifications.email.port') }}"><span class="label-row">{{ _("Port") }} {{ origin('notifications.email.port') }}</span>
+            <input{{ lock('notifications.email.port') }} type="number" name="email_port" value="{{ nt.email.port }}" min="1" max="65535">
+            {{ field_error('notifications.email.port') }}</label>
+          <label class="check"><input{{ lock('notifications.email.tls_verify') }} type="checkbox" name="email_tls_verify" {% if nt.email.tls_verify %}checked{% endif %}>
+            <span>{{ _("Check the certificate of the SMTP server") }} {{ origin('notifications.email.tls_verify') }}</span></label>
+        </div>
+      </div>
+
+    </div>
+
+    {# Estado y acciones (con lo guardado) #}
+    <aside class="state-side" id="notify-email-state" aria-label="{{ _('State and actions') }}">
+      {% set h = notify_health.get('email') %}
+      <div class="state-side-head"><strong>{{ _("State") }}</strong>
+        {% if not nt.email.enabled %}<span class="pill">{{ _("Off") }}</span>
+        {% elif h and h.ok %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Working") }}</span>
+        {% elif h %}<span class="pill tone-bad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Not arriving") }}</span>
+        {% else %}<span class="pill">{{ _("Not tested yet") }}</span>{% endif %}</div>
+      {% if h %}<p class="small muted">{% if h.ok %}{{ _("Last sent %(when)s.", when=h.at|datetime) }}{% else %}{{ h.at|datetime }}: {{ h.error }}{% endif %}</p>{% endif %}
+
+      {% if m365_check %}
+      {# La última prueba de conexión en una línea (bien / con problemas); el detalle, en su modal (abajo) #}
+      {{ check_summary(m365_check, m365_check_ok, 'm365-check-details', 'm365-check-hide-form', 'm365-repair-form', m365_repairable,
+                       _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (Mail.Send and consent%(secret)s).", secret=_(", a new secret") if m365_repairable and m365_repairable.new_secret else ""),
+                       'm365-check-form' if m365_recheck else '') }}
+      {% endif %}
+
+      {# Cuándo caduca el secreto: solo aquí (lo guarda StorageWeb, de Entra ID); el ancla, para el buscador y el aviso #}
+      <span class="field-anchor" id="f-notifications-email-graph_secret_expires"></span>
+      {% set app_ready = nt.email.graph_client_id %}
+      {% if app_ready and m365_secret_days is not none %}
+      {{ secret_meter(m365_secret_days, nt.email.graph_secret_expires, nt.email.graph_secret_months, m365_warn_days, 'notify-only-graph-app') }}
+      {% elif app_ready and notify_secret_set.graph_client_secret %}
+      <p class="notify-only-graph-app small muted">{{ _("It is not known when this secret expires: «Repair the application» reads it from Entra ID.") }}</p>
+      {% endif %}
+
+      <div class="state-actions">
+        {# La acción principal, una sola: lo que falta (registrar, iniciar sesión) o, si no falta nada, la prueba. La
+           prueba solo sale cuando lo de ese modo está listo (guardado): el servidor SMTP, la aplicación de Entra ID
+           (tenant, cliente y secreto) o la cuenta conectada; hasta entonces no tiene nada con qué enviar #}
+        {% set test_label %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test notification") }}{% endset %}
+        {% if nt.email.host and nt.email.sender %}<button class="btn btn-primary notify-only-smtp" type="submit" form="notify-test-email">{{ test_label }}</button>
+        {% else %}<p class="small muted notify-only-smtp">{{ _("To send a test notification, save the SMTP server and the sender address.") }}</p>{% endif %}
+        {% set app_complete = app_ready and nt.email.graph_tenant and notify_secret_set.graph_client_secret %}
+        {% if app_complete and nt.email.sender %}<button class="btn btn-primary notify-only-graph-app" type="submit" form="notify-test-email">{{ test_label }}</button>
+        {% elif app_complete %}<p class="small muted notify-only-graph-app">{{ _("To send a test notification, save the sender address: the mailbox the application sends as.") }}</p>{% endif %}
+        {% if m365_account %}<button class="btn btn-primary notify-only-graph-user" type="submit" form="notify-test-email">{{ test_label }}</button>{% endif %}
+        {# Microsoft 365 con una aplicación #}
+        {% if not (nt.email.graph_tenant and app_ready) %}
+        <button class="btn notify-only-graph-app btn-primary" type="submit" form="m365-register-setup-form" data-device-setup="m365-register-setup" data-setup-delegated="0" name="delegated_only" value=""><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Register the application in Entra ID") }}</button>
+        {% endif %}
+        {% if app_ready %}
+        <button class="btn notify-only-graph-app" type="submit" form="m365-check-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
+        <button class="btn notify-only-graph-app{% if m365_secret_days is not none and m365_secret_days <= m365_warn_days %} btn-primary{% endif %}" type="submit" form="m365-rotate-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Renew secret") }}</button>
+        <button class="btn notify-only-graph-app{% if m365_repairable %} btn-primary{% endif %}" type="submit" form="m365-repair-form" title="{{ _('Sign in with Microsoft and StorageWeb checks the application and fixes what is missing: Mail.Send with admin consent, sending as the signed-in account and, if needed, a new secret. What is already right is not touched.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair the application") }}</button>
+        {% if m365_portal %}<a class="btn notify-only-graph-app" href="{{ m365_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
+        {% if not is_locked('notifications.email.graph_client_id') %}<button class="btn notify-only-graph-app" type="submit" form="m365-unlink-app-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+        {% endif %}
+        {# Microsoft 365 con una cuenta #}
+        <button class="btn notify-only-graph-user{% if not m365_account %} btn-primary{% endif %}" type="submit" form="m365-connect-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{% if m365_account %}{{ _("Sign in with another account") }}{% else %}{{ _("Sign in with the account") }}{% endif %}</button>
+        {% if m365_account %}
+        <button class="btn notify-only-graph-user" type="submit" form="m365-check-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
+        <button class="btn notify-only-graph-user" type="submit" form="m365-disconnect-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Disconnect") }}</button>
+        {% endif %}
+        {# Con una aplicación vuestra para iniciar sesión: dejar de usarla (vuelve al cliente público de Microsoft; la
+           aplicación sigue en Entra ID, que se abre al lado por si se quiere borrar allí) #}
+        {% if nt.email.graph_user_client_id %}
+        {% if m365_user_portal %}<a class="btn notify-only-graph-user" href="{{ m365_user_portal }}" target="_blank" rel="noopener" title="{{ _('The application in the Entra admin center (opens in a new tab)') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open in Entra ID") }} ↗</a>{% endif %}
+        {% if not is_locked('notifications.email.graph_user_client_id') %}<button class="btn notify-only-graph-user" type="submit" form="m365-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink the application") }}</button>{% endif %}
+        {% endif %}
+      </div>
+      <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }}
+        <span class="notify-only-graph-app">{{ _("Registering, renewing and repairing ask you to sign in with an administrator account of Microsoft.") }}</span></p>
+    </aside>
+  </div>
+</section>
+{# Remitente y destinatarios: los mismos con cualquier modo (lo de cada uno lo enseña el CSS :has del fieldset) #}
+<section class="card form-grid section-gap" id="notify-email-recipients" aria-labelledby="notify-recipients-title">
+  <h3 class="card-title span2" id="notify-recipients-title">{{ _("Sender and recipients") }}</h3>
+    <label class="notify-sender {{ err_class('notifications.email.sender') }}"><span class="label-row">{{ _("Sender address") }} {{ origin('notifications.email.sender') }}</span>
+      <input{{ lock('notifications.email.sender') }} type="email" name="email_sender" value="{{ nt.email.sender }}" placeholder="storageweb@example.com"
+             autocomplete="off" data-suggest="{{ url_for('settings.notifications_addresses') }}">
+      <small class="muted">{{ _("With SMTP, one the user may send from; with an application of Microsoft 365, the mailbox it sends as. The name shown is that of the application. Type a name to look it up among the accounts and in Entra ID, or write any address.") }}</small>
+      {# Con una aplicación: el buzón que hay que limitar es este (Mail.Send de aplicación vale para todos) #}
+      <small class="notify-only-graph-app notify-warn">{{ _("With an application, Mail.Send can send as any mailbox of the organization: limit it to this one with an Exchange application access policy (see the guide).") }}</small>
+      {{ field_error('notifications.email.sender') }}</label>
+    {# Con una cuenta se envía como ella: su dirección, solo para verla (la de arriba no se usa) #}
+    <div class="readonly-field notify-only-graph-user" id="m365-sender"><span class="label-row">{{ _("Sender address") }}</span>
+      <output class="readonly-value">{% if m365_account %}{{ m365_account.account or '?' }}{% else %}{{ _("Nobody has signed in yet") }}{% endif %}</output>
+      <small class="muted">{{ _("With an account, the email is sent as that account: to change it, «Sign in with another account».") }}</small></div>
+    <label class="{{ err_class('notifications.email.to') }}"><span class="label-row">{{ _("Send to") }} {{ origin('notifications.email.to') }}</span>
+      <textarea{{ lock('notifications.email.to') }} name="email_to" rows="3" class="mono" data-list="email" spellcheck="false"
+                data-suggest="{{ url_for('settings.notifications_addresses') }}" placeholder="{{ _('Type a name or an address, Enter to add') }}">{{ nt.email.to|join(', ') }}</textarea>
+      <small class="muted">{{ _("Who gets the notifications for the administration: look them up by name among the accounts and in Entra ID, or write any address and press Enter.") }}</small>
+      {{ field_error('notifications.email.to') }}</label>
+    <label class="check span2"><input{{ lock('notifications.email.admins') }} type="checkbox" name="email_admins" {% if nt.email.admins %}checked{% endif %}>
+      <span>{{ _("Also to the administrators") }} {{ origin('notifications.email.admins') }}
+        <small class="muted">{{ _("Each administrator with an email address in their account.") }}</small></span></label>
+    {% if nt.email.enabled %}
+    <p class="small span2 muted">{% if notify_recipients %}{{ _("Now they go to: %(list)s", list=notify_recipients|join(', ')) }}{% else %}<strong class="text-danger">{{ _("No one gets them yet: write an address or turn on «Also to the administrators».") }}</strong>{% endif %}</p>
+    {% endif %}
+</section>
+</fieldset>

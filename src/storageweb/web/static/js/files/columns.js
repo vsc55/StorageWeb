@@ -1,4 +1,4 @@
-// Las columnas del explorador de archivos y su panel de detalles (browse.html), como las quiere cada persona, igual
+// Las columnas del explorador de archivos y su panel de detalles (files/browse.html), como las quiere cada persona, igual
 // que en el Explorador de Windows: cuáles se ven (el menú «Columnas», también con el clic derecho en una cabecera),
 // en qué orden (arrastrar una cabecera a otro sitio de la tabla), su ancho (arrastrar su borde) y el panel de la
 // derecha plegado o no. Se guarda en su cuenta

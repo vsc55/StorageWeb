@@ -1,0 +1,31 @@
+{# appearance.html, pestaña «Tables and lists»: la incluye la página (con su contexto) #}
+{# Tres zonas (T2): las opciones, la de serie (un selector segmentado que refleja el <select> real, oculto: tag-list.js
+   lo mantiene al día con las opciones) y cómo queda el pie de una lista (admin/appearance.js) #}
+<section class="brand-zone{{ err_class('tables.page_sizes') }}" aria-labelledby="tz-options">
+  <header class="brand-zone-head"><h3 id="tz-options">{{ _("«Per page» options") }} {{ origin('tables.page_sizes') }}</h3>
+    <small class="muted">{{ _("What can be chosen in the lists that go by pages (audit, Recent): from 1 to 1000, from 1 to 12 options, always in order.") }}</small></header>
+  <textarea{{ lock('tables.page_sizes') }} name="tables_page_sizes" rows="2" class="mono" data-list="number" data-required spellcheck="false" aria-labelledby="tz-options" placeholder="{{ _('Type a number, Enter to add') }}">{{ cfg.tables.page_sizes|join(', ') }}</textarea>
+  {{ field_error('tables.page_sizes') }}
+</section>
+<section class="brand-zone{{ err_class('tables.per_page') }}" aria-labelledby="tz-default">
+  <header class="brand-zone-head"><h3 id="tz-default">{{ _("«Per page» by default") }} {{ origin('tables.per_page') }}</h3>
+    <small class="muted">{{ _("The one each person sees until they choose another. If you remove it from the options, it moves to the previous one.") }}</small></header>
+  <select{{ lock('tables.per_page') }} name="tables_per_page" data-options-from="tables_page_sizes" hidden>
+    {% for n in cfg.tables.page_sizes %}<option value="{{ n }}" {% if n == cfg.tables.per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+  <div class="seg-choice" role="group" aria-labelledby="tz-default" data-seg-for="tables_per_page">
+    {% for n in cfg.tables.page_sizes %}<button type="button" class="seg-choice-btn" data-value="{{ n }}" aria-pressed="{{ 'true' if n == cfg.tables.per_page else 'false' }}">{{ n }}</button>{% endfor %}
+  </div>
+  {{ field_error('tables.per_page') }}
+</section>
+<section class="brand-zone" aria-labelledby="tz-preview">
+  <header class="brand-zone-head"><h3 id="tz-preview">{{ _("How it looks") }}</h3>
+    <small class="muted">{{ _("The foot of a list with what is chosen above.") }}</small></header>
+  <div class="pager-preview" aria-hidden="true">
+    <span class="muted">1–<span data-preview-per>{{ cfg.tables.per_page }}</span> {{ _("of") }} 312</span>
+    <span class="pager-preview-gap"></span>
+    <span class="muted">{{ _("Per page") }}</span><span class="pager-preview-select"><span data-preview-per>{{ cfg.tables.per_page }}</span> ▾</span>
+    <span class="pager-preview-nav"><span>«</span><span>‹</span><span>›</span><span>»</span></span>
+  </div>
+</section>
+

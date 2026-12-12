@@ -1,0 +1,19 @@
+{# system.html, pestaña «Server»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["server"]) }}>
+  <legend>{{ _("Server") }}</legend>
+<div class="card">
+  <h3 class="card-title">{{ _("Server") }}</h3>
+  <div class="info-plate section-gap">
+    {% call plate_item(_("Name")) %}<strong>{{ sy.hostname or unknown }}</strong>{% endcall %}
+    {% call plate_item(_("Operating system"), wide=True) %}<strong>{{ sy.os or unknown }}</strong> <span class="muted">· {{ sy.arch or unknown }}</span>{% endcall %}
+    {% call plate_item(_("Server time")) %}<strong>{{ sy.now|datetime }}</strong>{% endcall %}
+  </div>
+  <dl class="kv section-gap">
+    {% if sy.kernel and sy.kernel not in sy.os %}<dt>{{ _("Kernel") }}</dt><dd>{{ sy.kernel }}</dd>{% endif %}
+    <dt>{{ _("Processors") }}</dt><dd>{{ sy.cpus or unknown }}{% if sy.load %} <small class="muted">· {{ _("load %(values)s", values=sy.load|join(' / ')) }}</small>{% endif %}</dd>
+    <dt>{{ _("Memory") }}</dt><dd>{{ sy.memory|filesize if sy.memory else unknown }}</dd>
+    <dt>{{ _("Time zone") }}</dt><dd>{% if sy.timezone %}{{ sy.timezone }}, {% endif %}UTC{{ sy.utc_offset }}
+      <small class="muted">· {{ _("Authenticator app codes depend on it: if it is wrong, they fail.") }}</small></dd>
+  </dl>
+</div>
+</fieldset>

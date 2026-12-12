@@ -15,15 +15,15 @@
    else (ngettext('%(num)s ready to update', '%(num)s ready to update', ready) if ready
    else (ngettext('%(num)s waiting', '%(num)s waiting', waiting) if waiting else '')) %}
 {% include "_live.html" %}{# un resultado nuevo (el botón o la tarea programada): la página se pone al día sola #}
-<div class="adv-head">{% include "admin/settings/_advisories_band.html" %}</div>
+<div class="adv-head">{% include "admin/settings/vulnerabilities/_band.html" %}</div>
 <div class="js-tabs adv-tabs">
   <fieldset class="tab-panel">
     <legend>{{ _("Status") }}</legend>
-    {% include "admin/settings/_advisories_status.html" %}
+    {% include "admin/settings/vulnerabilities/_status.html" %}
   </fieldset>
   <fieldset class="tab-panel" data-tab-default{% if lib_state %} data-tab-state="{{ lib_state }}" data-tab-state-text="{{ lib_text }}"{% endif %}>
     <legend>{{ _("Libraries") }}</legend>
-    {% include "admin/settings/_advisories.html" %}
+    {% include "admin/settings/vulnerabilities/_libraries.html" %}
   </fieldset>
   <fieldset class="tab-panel">
     <legend>{{ _("Settings") }}</legend>

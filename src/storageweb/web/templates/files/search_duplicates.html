@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty_state, export_menu with context %}
+{% from "_pager.html" import pager with context %}
+{% from "files/_search_macros.html" import search_tabs, copy_where, resolve_button with context %}
+{% block title %}{{ _("Duplicates") }} · {{ _("Search") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# Buscar → Duplicados (diseño H2): las cifras, los filtros y una fila por archivo repetido (sus copias, al
+   desplegarla); «Dejar la más antigua» para los elegidos (POST /jobs dedupe). static/js/files/duplicates.js #}
+<div class="page finder-page dup-page" id="duplicates">
+  <div class="page-head list-head">
+    <div>
+      <h1><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</h1>
+      <p class="muted small">{{ _("Duplicates: the same content in more than one place of your folders.") }}</p>
+    </div>
+  </div>
+  {{ search_tabs(tabs) }}
+
+  <div class="search-tiles dup-tiles" role="list">
+    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Repeated files") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg></span>
+      <b class="search-tile-value">{{ summary.groups_text }}</b><small class="muted">{{ ngettext("in %(num)s place", "in %(num)s places", summary.copies, num=summary.copies_text) }}</small></div>
+    <div class="search-tile is-warn" role="listitem"><span class="search-tile-label">{{ _("Extra space") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg></span>
+      <b class="search-tile-value">{{ summary.extra_text }}</b><small class="muted">{{ _("what would be freed") }}</small></div>
+    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Where most") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+      <b class="search-tile-value">{{ summary.top.label if summary.top else '—' }}</b><small class="muted">{% if summary.top %}{{ _("%(size)s more", size=summary.top.extra_text) }}{% endif %}</small></div>
+    <div class="search-tile" role="listitem"><span class="search-tile-label">{{ _("Looked at") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg></span>
+      {% if coverage.candidates %}<b class="search-tile-value">{{ coverage.percent }} %</b><small class="muted">{{ _("of what could be repeated has a fingerprint") }}</small>
+      {% else %}<b class="search-tile-value">—</b><small class="muted">{{ _("nothing of yours shares its size with another file") }}</small>{% endif %}</div>
+  </div>
+
+  <form class="dup-filters" method="get" action="{{ url_for('files.search_duplicates') }}" role="search">
+    {% if keep.sort %}<input type="hidden" name="sort" value="{{ keep.sort }}">{% endif %}
+    {% if keep.order %}<input type="hidden" name="order" value="{{ keep.order }}">{% endif %}
+    <label class="finder-box dup-filter-name"><span class="sr-only">{{ _("Filter by name") }}</span>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+      <input type="search" name="q" value="{{ f.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>
+    <label class="dup-filter"><span class="sr-only">{{ _("In") }}</span>
+      <select name="root" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
+        {% for r in roots %}<option value="{{ r.name }}" {% if r.name == f.root %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>
+    <label class="dup-filter"><span class="sr-only">{{ _("Type") }}</span>
+      <select name="kind" class="js-autosubmit"><option value="">{{ _("Type: all") }}</option>
+        {% for key, label in kinds %}<option value="{{ key }}" {% if key == f.kind %}selected{% endif %}>{{ _("Type: %(name)s", name=label) }}</option>{% endfor %}</select></label>
+    <label class="dup-filter"><span class="sr-only">{{ _("Size") }}</span>
+      <select name="min" class="js-autosubmit">
+        {% for key, label in min_sizes %}<option value="{{ key }}" {% if key == f.min %}selected{% endif %}>{{ _("More than %(size)s", size=label) if key else label }}</option>{% endfor %}</select></label>
+    <label class="check dup-filter-same"><input type="checkbox" name="same" value="1" class="js-autosubmit" {% if f.same %}checked{% endif %}><span class="check-text">{{ _("Only within one same folder") }}</span></label>
+    <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
+    {% if groups %}
+    {# Las acciones de la lista, a la derecha de los filtros («Dejar la más antigua» envía #dup-pick, el de las casillas) #}
+    <span class="dup-actions">
+    <button class="btn btn-small btn-danger" type="submit" form="dup-pick" title="{{ _('Choose files and «Leave the oldest»: the other copies go to the trash, in the background.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Leave the oldest") }}</button>
+    {{ export_menu(export_options, _("With the filters you have on."), small=True) }}
+    </span>
+    {% endif %}
+  </form>
+
+  {% if not groups %}
+  {{ empty_state('search', _("No duplicates."), (_("Fingerprints are still being computed (%(num)s %%): come back in a while.", num=coverage.percent) if coverage.percent < 100 else _("No file of yours has an identical copy in another place."))) }}
+  {% else %}
+  {# Como las demás tablas: el paginador común (con Columnas y Recargar en su hueco) y el orden al pulsar el título
+     de una columna, en el servidor (va por páginas): ?sort=&order= #}
+  {{ pager('top', 'files.search_duplicates', page, pages, total, size, sizes, keep=keep, tools_id='dup-tools') }}
+  <form id="dup-pick" method="post" action="{{ url_for('jobs.start') }}" data-job='{"action": "dedupe"}' data-job-list="group" hidden
+        class="js-confirm" data-confirm="{{ _('Leave only the oldest copy of each chosen file? The others go to the trash.') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  </form>
+  <table class="files dup-table" id="dup-table" data-table="duplicates" data-tools="#dup-tools" data-sort-key="{{ f.sort }}" data-sort-order="{{ f.order }}">
+    <thead><tr>
+      <th class="col-check"><input type="checkbox" data-dup-all aria-label="{{ _('Select all') }}"></th>
+      <th data-sort-server="name">{{ _("File") }}</th><th class="num" data-sort-server="size">{{ _("Size") }}</th><th class="num" data-sort-server="copies">{{ _("Copies") }}</th>
+      <th class="num" data-sort-server="extra">{{ _("Extra") }}</th><th data-sort-server="where">{{ _("Where they are") }}</th><th class="col-actions"><span class="sr-only">{{ _("Copies") }}</span></th>
+    </tr></thead>
+    <tbody>
+      {% for gv in groups %}
+      <tr class="dup-row" data-dup-row="{{ loop.index }}">
+        <td class="col-check"><input type="checkbox" name="group" value="{{ gv.key }}" form="dup-pick" {% if not gv.removable %}disabled{% endif %} aria-label="{{ _('Select %(name)s', name=gv.name) }}"></td>
+        <td class="name"><span class="name-cell"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg>{% if gv.view_url %}<a href="{{ gv.view_url }}">{{ gv.name }}</a>{% else %}{{ gv.name }}{% endif %}</span></td>
+        <td class="num muted">{{ gv.size }}</td>
+        <td class="num">{{ gv.count }}</td>
+        <td class="num"><b class="dup-extra">{{ gv.extra }}</b></td>
+        <td><span class="dup-places">{% for label in gv.roots[:3] %}<span class="chip dup-chip">{{ label }}</span>{% endfor %}{% if gv.roots|length > 3 %}<span class="chip dup-chip">+{{ gv.roots|length - 3 }}</span>{% endif %}</span></td>
+        <td class="col-actions"><span class="dup-row-actions">{% if gv.view_url %}<a class="btn btn-icon btn-ghost btn-small" href="{{ gv.view_url }}" title="{{ _('See the content (the oldest copy)') }}" aria-label="{{ _('See the content of %(name)s', name=gv.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg></a>{% endif %}<button type="button" class="btn btn-icon btn-ghost btn-small dup-toggle" data-dup-toggle aria-expanded="false" aria-controls="dup-copies-{{ loop.index }}" title="{{ _('See the copies') }}" aria-label="{{ _('See the copies') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button></span></td>
+      </tr>
+      <tr class="dup-sub" id="dup-copies-{{ loop.index }}" hidden>
+        <td></td>
+        <td colspan="6">
+          <div class="dup-copies">
+            {% for c in gv.copies %}
+            <div class="dup-copy">
+              {{ copy_where(c) }}
+              <span class="muted">{{ c.mtime }}</span>
+              <span class="muted">{% if c.by %}{{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</span>
+              <span class="dup-copy-end">{% if c.oldest %}<span class="chip dup-chip is-oldest">{{ _("The oldest") }}</span>{% else %}<a href="{{ c.folder_url }}">{{ _("Open folder") }}</a>{% endif %}</span>
+            </div>
+            {% endfor %}
+            <div class="dup-copies-foot">{{ resolve_button(gv) }}</div>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ pager('bottom', 'files.search_duplicates', page, pages, total, size, sizes, keep=keep) }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/files/duplicates.js') }}"></script>{% endblock %}

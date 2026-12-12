@@ -4,8 +4,6 @@
 {# Seguridad → Estado de la seguridad (security_status.py): la barra con el estado de todo, las cifras, la lista de
    comprobación por grupos (core/posture.py: lo que está bien, plegado) y los últimos sucesos de seguridad. Solo lectura:
    cada punto enlaza a la página donde se cambia #}
-{% set state_names = {"bad": _("To fix"), "warn": _("To review"), "ok": _("Right"), "info": _("For your information")} %}
-{% set severity_names = {"critical": _("critical"), "high": _("high"), "moderate": _("moderate"), "low": _("low")} %}
 {% set tl = tiles %}
 {% set ps = posture_summary %}
 {% set total = posture|length %}
@@ -38,8 +36,7 @@
                href=url_for('settings.section', name='integrity'), state=tl.integrity.state, icon='fingerprint') }}
   {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
   {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.section', name='auth'),
-               state=('bad' if posture|selectattr('key', 'in', ['admins_mfa', 'users_mfa'])|selectattr('state', 'equalto', 'bad')|list
-                      else ('warn' if posture|selectattr('key', 'in', ['admins_mfa', 'users_mfa'])|selectattr('state', 'equalto', 'warn')|list else None)),
+               state=tl.mfa.state,
                icon='shield') }}
   {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s lockout", "%(num)s lockouts", tl.failed.blocked),
                href=url_for('settings.section', name='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
@@ -61,7 +58,7 @@
   <section class="sec-checks" aria-labelledby="posture-title">
     <h3 class="sec-title" id="posture-title">{{ _("Checklist") }}</h3>
     {% for st in ("bad", "warn", "info", "ok") %}
-    {% set rows = posture|selectattr('state', 'equalto', st)|list %}
+    {% set rows = posture_groups[st] %}
     {% if rows %}
     <details class="sec-group is-{{ st }}"{% if st in ('bad', 'warn') %} open{% endif %}>
       <summary class="sec-group-head">{{ state_names[st] }}<span class="sec-group-num">{{ rows|length }}</span></summary>

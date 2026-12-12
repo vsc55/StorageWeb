@@ -59,6 +59,9 @@ def context(cfg: dict) -> dict:
         merged = {k: v for k, v in {**args, **changes}.items() if v}
         return url_for("settings.section", name="audit", **merged) + (f"#{anchor}" if anchor else "")
 
+    # La banda y el punto de la pestaña SIEM: naranja si el reenvío está encendido y no llega
+    siem_on = bool(cfg["audit"]["syslog"] or cfg["audit"]["file"])
+    failing = bool(siem_on and status.get("active") and status.get("failing"))
     return {"log": {"rows": rows, "entries": items, "total": total, "all": everything, "page": page, "pages": pages,
                     "size": size, "sizes": sizes, "sort": sort, "order": order, **found},
             "export_options": export_options(found["args"]), "detail_names": detail_names(),
@@ -67,11 +70,15 @@ def context(cfg: dict) -> dict:
             "retention": audit_page.retention(conn, cfg, total=everything),
             "last_purge": maintenance.state(conn).get("audit_purge"),
             "warnings_day": audit.count(conn, min_level="warning", since=audit_page.since_of("24h")),
+            "siem_on": siem_on, "audit_band": {"tone": "warn" if failing else "ok", "failing": failing},
             "forward_status": status, "forward_hint": hint_of(status.get("last_error") or "", status.get("last_error_kind") or ""),
             "siem_samples": {f: sample_tokens(siem.format_syslog(SAMPLE, f, au.get("syslog_facility") or "local0",
                                                                   host="storageweb")) for f in FORMATS},
             "siem_parts": SAMPLE_PARTS,
-            "live": live.config([changes.AUDIT]), "log_url": log_url}
+            "live": live.config([changes.AUDIT]), "log_url": log_url,
+            # Los nombres de los periodos, niveles y tramos (core/audit/page)
+            "periods": audit_page.PERIOD_LABELS, "levels": audit_page.LEVEL_LABELS,
+            "speriods": audit_page.SUMMARY_PERIOD_LABELS, "steps": audit_page.STEP_LABELS, "kinds": audit_page.KIND_LABELS}
 
 
 # El ejemplo del SIEM, por partes (cada una con su color y su título: la pestaña SIEM lo enseña así para distinguir

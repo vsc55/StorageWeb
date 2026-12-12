@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% from "_space.html" import quota_meter, space_meter with context %}
+{% from "auth/_passkeys.html" import passkey_create, passkey_get with context %}
+{% from "_ui.html" import empty_state with context %}
+{% from "_forms.html" import post_button, copy_field, new_password_fields with context %}
+{% block title %}{{ section_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py SECTIONS) #}
+{% set shown_name = user|shown_name %}
+{% set shown_initials = user|initials %}
+{% set method = auth_method(user['source']) %}
+<div class="zone-layout">
+  <nav class="zone-nav" aria-label="{{ _('My profile') }}">
+    <div class="zone-nav-body">
+      <p class="zone-title">{{ _("My profile") }}</p>
+      <div class="profile-who">
+        <span class="avatar profile-avatar" aria-hidden="true">{{ shown_initials }}</span>
+        <div class="profile-who-text">
+          <strong>{{ shown_name }}</strong>
+          <span class="muted small">{{ user['username'] }}</span>
+          <span><span class="badge badge-{{ user['role'] }}">{{ role_label(user['role']) }}</span>
+            <span class="muted small">{{ SOURCE_LABELS[user['source']] }}</span></span>
+        </div>
+      </div>
+      <ul>
+        {% for key, label, url in sections %}
+        <li><a class="zone-link{% if key == section %} active{% endif %}" href="{{ url }}"{% if key == section %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </nav>
+  <div class="page">
+    <section class="settings-main profile-main">
+      <div class="settings-head">
+        <h1>{{ section_label }}</h1>
+        <p class="muted small">{{ section_description }}
+          {% if section == 'tokens' %}{{ _("A token can do what you can, limited to its scope. Only an administration token enters the administration.") }}
+          {% if api_explorer %}<a href="{{ url_for('api_docs.explorer') }}" target="_blank" rel="noopener">{{ _("Explore and try the API") }}</a>{% endif %}{% endif %}</p>
+      </div>
+
+{% if section == 'account' %}
+      <form method="post" action="{{ url_for('profile.profile') }}" class="card form-grid">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label>{{ _("Display name") }}
+          <input type="text" name="display_name" value="{{ user['display_name'] or '' }}" maxlength="200" {% if not editable %}readonly class="from-provider"{% endif %}></label>
+        <label>{{ _("Email") }}
+          <input type="email" name="email" value="{{ user['email'] or '' }}" maxlength="200" {% if not editable %}readonly class="from-provider"{% endif %}></label>
+        {% if not editable %}
+        <p class="span2 muted small">{{ _("Your name and email come from your sign-in provider and are updated there.") }}</p>
+        {% endif %}
+        <label>{{ _("Language") }}
+          <select name="locale">
+            <option value="" {% if not user_locale %}selected{% endif %}>{{ _("Browser language") }}</option>
+            {% for code, name in locales %}<option value="{{ code }}" lang="{{ code }}" {% if user_locale == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select></label>
+        <fieldset class="field theme-field span2">
+          <legend class="label">{{ _("Theme") }}</legend>
+          <div class="theme-options">
+            {% for code, label in themes %}
+            <label class="theme-option">
+              <input type="radio" name="theme" value="{{ code }}" {% if user_theme == code %}checked{% endif %}>
+              <span class="theme-swatch theme-swatch-{{ code }}" aria-hidden="true"><span></span><span></span></span>
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="span2 form-actions">
+          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
+        </div>
+      </form>
+
+{% elif section == 'security' %}
+      <div class="card profile-rows">
+        <div class="profile-row" id="password">
+          <div class="profile-row-info">
+            <strong>{{ _("Password") }}</strong>
+            {% if method and method.stores_password %}
+            <p class="muted small">{{ _("The one you use to sign in with your user name.") }}</p>
+            {% else %}
+            <p class="muted small">{{ _("You sign in with %(source)s, so your password is managed there.", source=SOURCE_LABELS[user['source']]) }}</p>
+            {% endif %}
+          </div>
+          {% if method and method.stores_password %}
+          <details class="profile-more">
+            <summary class="btn">{{ _("Change password") }}</summary>
+            <form method="post" action="{{ url_for('profile.change_password') }}" class="form-grid profile-more-body">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <label class="span2">{{ _("Current password") }}
+                <input type="password" name="current_password" autocomplete="current-password" required></label>
+              {{ new_password_fields('new_password') }}
+              <div class="span2"><button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</button></div>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+
+        {% if mfa_applies %}
+        {# Verificación en dos pasos: la app de códigos, las passkeys y los códigos de recuperación. Con algún factor
+           activo, cambiar cualquiera pide demostrarlo antes (views/mfa/profile.py: _proved, vale unos minutos). #}
+        <div class="profile-row" id="mfa">
+          <div class="profile-row-info">
+            <strong>{{ _("Two-step verification") }}</strong>
+            {% if mfa.enrolled %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+            {% if mfa.enrolled %}
+            <p class="muted small">{% if mfa.totp %}{{ _("Authenticator app since %(date)s.", date=mfa.since|datetime) }} {% endif %}
+              {% if mfa.passkeys %}{{ ngettext("%(num)s passkey.", "%(num)s passkeys.", mfa.passkeys|length) }} {% endif %}
+              {{ ngettext("%(num)s recovery code left.", "%(num)s recovery codes left.", mfa.recovery_left) }}</p>
+            {% else %}
+            <p class="muted small">{{ _("Besides your password, signing in will ask for a code from an app on your phone (Microsoft Authenticator, Google Authenticator…) or a passkey (Windows Hello, Touch ID, your phone or a security key). Someone who learns your password still cannot get in.") }}</p>
+            {% if mfa_required %}<p class="text-danger small">{{ _("Your organization requires it: you will be asked to set it up on your next sign-in.") }}</p>{% endif %}
+            {% endif %}
+            {% if webdav and webdav_passwords and own_password %}<p class="muted small">{{ _("With two-step verification on, the network drive only accepts API tokens, not your password.") }}</p>{% endif %}
+          </div>
+          {% if not mfa.enrolled %}
+          <div class="mfa-actions">
+            {{ post_button(url_for('mfa.begin'), _("Use an authenticator app"), btn='btn btn-primary', icon='shield') }}
+            {% if passkeys_on %}{{ passkey_create(url_for('mfa.passkey_options'), url_for('mfa.passkey_register')) }}{% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        {% if mfa.enrolled %}
+        <div class="profile-row mfa-unlock">
+          {% if mfa_unlocked %}
+          <p class="muted small">{{ ngettext("Confirmed: you can change your two-step verification for %(num)s minute.", "Confirmed: you can change your two-step verification for %(num)s minutes.", mfa_proof_minutes) }}</p>
+          {% else %}
+          <div class="profile-row-info">
+            <strong>{{ _("Confirm it is you") }}</strong>
+            <p class="muted small">{{ _("To add or remove a method, get new recovery codes or turn it off, confirm it is you first.") }}</p>
+          </div>
+          <div class="mfa-actions">
+            <form method="post" action="{{ url_for('mfa.prove') }}" class="mfa-confirm">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="text" name="code" class="mfa-code-small" autocomplete="one-time-code" maxlength="20" required
+                     aria-label="{{ _('Code from the app (or a recovery code)') if mfa.totp else _('Recovery code') }}"
+                     placeholder="{{ _('Code from the app (or a recovery code)') if mfa.totp else _('Recovery code') }}">
+              <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Confirm") }}</button>
+            </form>
+            {% if passkeys_on and mfa.passkeys %}{{ passkey_get(url_for('mfa.passkey_options'), url_for('mfa.passkey_prove'), purpose="prove") }}{% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="profile-row">
+          <div class="profile-row-info">
+            <strong>{{ _("Authenticator app") }}</strong>
+            {% if mfa.totp %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+            <p class="muted small">{{ _("A 6-digit code that changes every 30 seconds.") }}</p>
+          </div>
+          {% if mfa_unlocked %}
+          {% if mfa.totp %}
+          {{ post_button(url_for('mfa.totp_remove'), _("Remove"),
+                         confirm=_('Remove the authenticator app? The codes it shows will stop working.'), icon='x') }}
+          {% else %}
+          {{ post_button(url_for('mfa.begin'), _("Set up"), icon='settings') }}
+          {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="profile-row">
+          <div class="profile-row-info">
+            <strong>{{ _("Passkeys") }}</strong> <span class="muted">· {{ mfa.passkeys|length }}</span>
+            <p class="muted small">{{ _("Windows Hello, Touch ID, your phone or a security key: you confirm with your fingerprint, face or PIN instead of typing a code.") }}</p>
+            {% if passwordless %}<p class="muted small">{{ _("With them you can also sign in without your password: «Sign in with a passkey» on the sign-in page. Passkeys added before this was turned on may not be offered there; add them again if so.") }}</p>{% endif %}
+            {% if not passkeys_on %}<p class="muted small">{{ _("Passkeys are not available on this server.") }}{% if mfa.passkeys %} {{ _("Sign in with the authenticator app or a recovery code.") }}{% endif %}</p>{% endif %}
+            {% if mfa.passkeys %}
+            <ul class="passkey-list">
+              {% for k in mfa.passkeys %}
+              <li>
+                <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+                <span class="passkey-name"><strong>{{ k.name }}</strong>
+                  <span class="muted small">{{ _("Added %(date)s", date=k.created_at|datetime) }} ·
+                    {% if k.last_used_at %}{{ _("last used %(date)s", date=k.last_used_at|datetime) }}{% else %}{{ _("never used") }}{% endif %}</span></span>
+                {% if mfa_unlocked %}
+                <details class="passkey-edit">
+                  <summary class="link-btn small">{{ _("Rename") }}</summary>
+                  <form method="post" action="{{ url_for('mfa.passkey_rename', passkey_id=k.id) }}" class="mfa-confirm">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="text" name="name" value="{{ k.name }}" maxlength="64" required aria-label="{{ _('Passkey name') }}">
+                    <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
+                  </form>
+                </details>
+                {{ post_button(url_for('mfa.passkey_remove', passkey_id=k.id), _("Remove"), btn='link-btn small text-danger',
+                               confirm=_('Remove the passkey «%(name)s»? It will no longer let you sign in.', name=k.name)) }}
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+          {% if mfa_unlocked and passkeys_on %}{{ passkey_create(url_for('mfa.passkey_options'), url_for('mfa.passkey_register')) }}{% endif %}
+        </div>
+
+        {% if mfa_unlocked %}
+        <div class="profile-row">
+          <div class="profile-row-info">
+            <strong>{{ _("Recovery codes") }}</strong>
+            <p class="muted small">{{ _("For the day you lose the phone or the key: each one works once, with any method.") }}
+              {{ ngettext("%(num)s recovery code left.", "%(num)s recovery codes left.", mfa.recovery_left) }}</p>
+          </div>
+          {{ post_button(url_for('mfa.regenerate'), _("New recovery codes"),
+                         confirm=_('Generate new recovery codes? The current ones will stop working.'), icon='sync') }}
+          {{ post_button(url_for('mfa.disable'), _("Turn off"), btn='btn btn-danger',
+                         confirm=_('Turn off two-step verification? The app, all your passkeys and the recovery codes are removed.'), icon='power') }}
+        </div>
+        {% endif %}
+        {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="card stack" id="sessions">
+        <div class="profile-block-head">
+          <h2 class="card-title">{{ _("Open sessions") }} <span class="muted">· {{ my_sessions|length }}</span></h2>
+          {% if my_sessions|length > 1 %}
+          {{ post_button(url_for('profile.sessions_close_others'), _("Close the other sessions"), btn='link-btn small') }}
+          {% endif %}
+        </div>
+        <ul class="profile-list">
+          {% for s in my_sessions %}
+          <li{% if s['id'] == current_sid %} class="is-current"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+            <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_sid %} <span class="badge">{{ _("this one") }}</span>{% endif %}
+              <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen']|datetime) }}</span></span>
+            {% if s['id'] != current_sid %}
+            {{ post_button(url_for('profile.session_close', sid=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+{% elif section == 'tokens' %}
+      {% if new_token %}
+      <div class="flash token-new" role="alert">
+        <strong>{{ _("Copy it now: it will not be shown again.") }}</strong>
+        {{ copy_field('new-token', new_token, _('New token')) }}
+        <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('files.browse', root='home', sub='', _external=True) }}</code>
+      </div>
+      {% endif %}
+      {% if my_tokens %}
+      <div class="table-scroll">
+        <table class="files small">
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Scope") }}</th><th>{{ _("Last used") }}</th><th>{{ _("Expires") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+          <tbody>
+            {% for t in my_tokens %}
+            <tr>
+              <td><strong>{{ t['name'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
+              <td>{{ SCOPE_LABELS[t['scope']] }}</td>
+              <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
+              <td class="muted">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
+              <td class="cell-end"><div class="token-actions">
+                {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
+                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, network drive, VS Code) needs the new one.', name=t['name'])) }}
+                {{ post_button(url_for('profile.token_delete', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
+                               confirm=_('Revoke the token «%(name)s»?', name=t['name'])) }}
+              </div></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card">{{ empty_state('key', _("You have no tokens yet"), _("A token lets a script, the network drive or VS Code use your account without your password. Create one below."), compact=True) }}</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('profile.token_create') }}" class="card profile-inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label class="grow">{{ _("New token") }}<input type="text" name="name" maxlength="80" required placeholder="{{ _('e.g. nightly backup') }}"></label>
+        <label>{{ _("Scope") }}<select name="scope">{% for k, v in scopes.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        {#- El código del segundo paso: siempre si los tokens personales lo piden (security.api_token_mfa); si no, solo
+            para los de administración #}
+        {% if personal_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required></label>
+        {%- elif admin_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="{{ _('only for administration') }}"></label>{% endif %}
+        <label>{{ _("Expires") }}<select name="days">
+          {% for d in EXPIRY_DAYS %}<option value="{{ d }}" {% if d == 90 or (90 not in EXPIRY_DAYS and loop.last) %}selected{% endif %}>{{ ngettext("in %(num)s day", "in %(num)s days", d) if d else _("never") }}</option>{% endfor %}
+        </select></label>
+        <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
+      {% if personal_token_proof %}<p class="muted small profile-form-note">{% if admin_token_code %}{{ _("To create or rotate a token, write a code from your authenticator app (or a recovery code): set by the administrator.") }}{% else %}{{ _("To create or rotate a token, confirm it is you with your passkey first in Security: set by the administrator.") }}{% endif %}</p>{% endif %}
+      {% if tokens_per_user %}<p class="muted small profile-form-note">{{ ngettext("You can have %(num)s valid token at the same time: set by the administrator.", "You can have %(num)s valid tokens at the same time: set by the administrator.", tokens_per_user) }}</p>{% endif %}
+      {% if token_max_days %}<p class="muted small profile-form-note">{{ ngettext("Tokens can last at most %(num)s day: set by the administrator.", "Tokens can last at most %(num)s days: set by the administrator.", token_max_days) }}</p>{% endif %}
+      {% if 'admin' in scopes %}<p class="muted small profile-form-note">{{ ngettext("An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It lasts at most %(num)s day.", "An administration token lets a program administer StorageWeb through the API (/api/v1/admin). It lasts at most %(num)s days.", admin_token_days) }}
+        {% if admin_token_proof %}{% if admin_token_code %}{{ _("To create one, write a code from your authenticator app (or a recovery code).") }}{% else %}{{ _("To create one, confirm it is you with your passkey first in Security.") }}{% endif %}{% endif %}</p>{% endif %}
+      </form>
+
+{% elif section == 'links' %}
+      {% from "links/_filter.html" import link_filter, deleted_table, link_state, link_kind, link_expires, link_uses, link_visits, revoke_link with context %}
+      {% if link_counts['all'] or link_counts['deleted'] %}{{ link_filter(link_show, link_counts, 'profile.section', {'section': 'links'}) }}{% endif %}
+      {% if link_show == 'deleted' %}
+      <div class="card stack">{{ deleted_table(deleted_links) }}</div>
+      {% elif my_links %}
+      <div class="table-scroll">
+        <table class="files small share-links">
+          <thead><tr><th>{{ _("What") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Status") }}</th><th>{{ _("Expires") }}</th><th class="num">{{ _("Downloads") }}</th><th>{{ _("Activity") }}</th><th>{{ _("Link") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+          <tbody>
+            {% for l in my_links %}
+            <tr>
+              <td><strong>{{ l.rel.split('/')[-1] if l.rel else l.folder }}</strong><br><span class="muted">{{ l.folder }}{% if l.rel %}: /{{ l.rel }}{% endif %}</span>
+                {% if l.note %}<br><span class="muted">«{{ l.note }}»</span>{% endif %}</td>
+              <td>{{ link_kind(l.mode, l.password_hash) }}</td>
+              <td>{{ link_state(l.state) }}</td>
+              {{ link_expires(l) }}
+              {{ link_uses(l) }}
+              {{ link_visits(l.uid, link_activity.get(l.uid, {}), last=True) }}
+              <td>{% if l.url and l.state == 'ok' %}{{ copy_field('link-' ~ l.uid, l.url, _('Link'), small=True) }}{% else %}—{% endif %}</td>
+              <td class="cell-end">{{ revoke_link(l, _("Stop sharing"), _('Stop sharing? The link stops working at once.')) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% elif link_counts['all'] or link_counts['deleted'] %}
+      <div class="card">{{ empty_state('link', _("No link here"), _("Links move to the other tabs when they expire, run out of downloads or are removed."), compact=True) }}</div>
+      {% else %}
+      <div class="card">{{ empty_state('link', _("You have not shared anything yet"), _("You have not shared anything with a link. Select a file or a folder in the file browser and choose «Share link»."), compact=True) }}</div>
+      {% endif %}
+
+{% elif section == 'activity' %}
+{% include "profile/_activity.html" %}
+
+{% elif section == 'drive' %}
+      <div class="card stack" id="webdav">
+        {{ copy_field('webdav-url', webdav_url, _('Address'), cls='profile-copy') }}
+        <dl class="profile-facts">
+          <dt>{{ _("User") }}</dt><dd><code>{{ user['username'] }}</code></dd>
+          <dt>{{ _("Password") }}</dt>
+          <dd>{% if tokens_enabled %}{{ _("an API token") }} (<a href="{{ url_for('profile.section', section='tokens') }}">{{ _("create one in API tokens") }}</a>; {{ _("«read only» if you only need to read") }}){% endif %}
+            {% if webdav_passwords and own_password %}{% if mfa_blocks_password %}<span class="muted small">{{ _("With two-step verification on, the network drive only accepts API tokens, not your password.") }}</span>{% else %}{{ _("You can also use your password.") }}{% endif %}{% endif %}</dd>
+          <dt>Windows</dt><dd>{{ _("File Explorer → This PC → Map network drive → paste the address.") }}</dd>
+          <dt>macOS</dt><dd>{{ _("Finder → Go → Connect to Server.") }}</dd>
+        </dl>
+      </div>
+
+{% elif section == 'space' %}
+      <div class="card profile-space">
+        {{ quota_meter(home_quota) }}
+        {{ space_meter(home_space) }}
+      </div>
+{% elif section == 'notifications' %}
+      {# Por dónde (una ficha por canal: encendido, su estado, su prueba) y, por temas, qué te llega por cada uno #}
+      <form method="post" action="{{ url_for('profile.notifications_save') }}" class="notify-personal">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <section class="card" aria-labelledby="notify-via-title">
+          <h3 class="card-title" id="notify-via-title">{{ _("Where they arrive") }}</h3>
+          <div class="notify-channels">
+          {% if 'email' in notify_channels %}
+            <div class="notify-channel{% if notify_reach.email and 'email' in notify_via %} is-on{% endif %}">
+              <div class="notify-channel-head">
+                <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>
+                <strong>{{ channel_labels.email }}</strong>
+                <label class="check"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+              </div>
+              {% if notify_reach.email %}
+              <p class="small muted">{{ _("To %(email)s", email=user['email']) }}{% if editable %} · <a href="{{ url_for('profile.profile') }}">{{ _("Change it in Account") }}</a>{% endif %}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small" type="submit" form="notify-test-form" name="channel" value="email"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
+              </div>
+              {% else %}
+              <p class="small"><span class="text-danger">{{ _("Your account has no email address.") }}</span>
+                {% if editable %}<a href="{{ url_for('profile.profile') }}">{{ _("Add one in Account") }}</a>{% else %}<span class="muted">{{ _("It comes from your sign-in provider: ask the administrator.") }}</span>{% endif %}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if 'telegram' in notify_channels %}
+            <div class="notify-channel{% if notify_reach.telegram and 'telegram' in notify_via %} is-on{% endif %}">
+              <div class="notify-channel-head">
+                <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+                <strong>Telegram</strong>
+                <label class="check"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+              </div>
+              {% if notify_reach.telegram %}
+              <p class="small muted notify-linked"><span class="dot dot-on" aria-hidden="true"></span>{{ _("Linked") }}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small" type="submit" form="notify-test-form" name="channel" value="telegram"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
+                <button class="btn btn-small btn-danger" type="submit" form="telegram-unlink-form">{{ _("Unlink") }}</button>
+              </div>
+              {% elif telegram_link %}
+              {# Vinculando: el enlace al bot; la página pregunta sola si ya pulsó Iniciar (profile-telegram.js) #}
+              <div class="telegram-link-wait" id="telegram-wait" data-poll="{{ url_for('profile.telegram_poll') }}">
+                <ol class="small">
+                  <li>{{ _("Open the bot @%(bot)s:", bot=telegram_link.bot) }} <a class="btn btn-small btn-primary" href="{{ telegram_link.url }}" target="_blank" rel="noopener">{{ _("Open Telegram") }} ↗</a></li>
+                  <li>{{ _("Press «Start» there.") }}</li>
+                  <li>{{ _("Come back here: it links by itself.") }} <span class="muted" role="status">{{ _("Waiting…") }}</span></li>
+                </ol>
+                <div class="notify-channel-actions">
+                  <button class="btn btn-small" type="submit" form="telegram-poll-form">{{ _("I pressed Start") }}</button>
+                  <button class="btn btn-small btn-ghost" type="submit" form="telegram-cancel-form">{{ _("Cancel") }}</button>
+                </div>
+              </div>
+              {% else %}
+              <p class="small muted">{{ _("Not linked: link it to get your notices there too.") }}</p>
+              <div class="notify-channel-actions">
+                <button class="btn btn-small btn-primary" type="submit" form="telegram-link-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Link Telegram") }}</button>
+              </div>
+              {% endif %}
+            </div>
+          {% endif %}
+          </div>
+        </section>
+
+        {% for topic, label, events in notify_topics %}
+        <section class="card" aria-labelledby="notify-topic-{{ topic }}">
+          <h3 class="card-title" id="notify-topic-{{ topic }}">{{ label }}</h3>
+          <table class="notify-pick">
+            <thead><tr><th scope="col"><span class="sr-only">{{ _("Notification") }}</span></th>
+              {% for c in notify_channels %}<th scope="col" class="notify-col-{{ c }}">{{ channel_labels[c] }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for ev in events %}
+              <tr><th scope="row"><span>{{ ev.label }}</span><small class="muted">{{ ev.hint }}</small></th>
+                {% for c in notify_channels %}
+                <td class="notify-col-{{ c }}"><input type="checkbox" name="n_{{ ev.key }}_{{ c }}" aria-label="{{ ev.label }}: {{ channel_labels[c] }}"
+                  {% if c in notify_choice[ev.key] %}checked{% endif %}{% if not notify_reach[c] %} disabled title="{{ _('Link your Telegram first.') if c == 'telegram' else _('Your account has no email address.') }}"{% endif %}></td>
+                {% endfor %}</tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </section>
+        {% endfor %}
+        <div class="form-actions notify-personal-save">
+          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
+        </div>
+      </form>
+      <form id="notify-test-form" method="post" action="{{ url_for('profile.notifications_test') }}" hidden data-quiet>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      </form>
+      {% for id, endpoint in (('telegram-link-form', 'profile.telegram_link'), ('telegram-poll-form', 'profile.telegram_poll'),
+                              ('telegram-cancel-form', 'profile.telegram_cancel'), ('telegram-unlink-form', 'profile.telegram_unlink')) %}
+      <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id == 'telegram-unlink-form' %} class="js-confirm" data-confirm="{{ _('Unlink your Telegram? Your personal notices stop going there.') }}"{% endif %}>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      </form>
+      {% endfor %}
+{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% if section == 'security' and mfa_applies %}<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>{% endif %}
+{% if section == 'security' %}<script src="{{ url_for('static', filename='js/password-meter.js') }}"></script>{% endif %}
+{% if section == 'notifications' %}<script src="{{ url_for('static', filename='js/profile-telegram.js') }}"></script>{% endif %}
+{% if section == 'activity' %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endif %}{% endblock %}

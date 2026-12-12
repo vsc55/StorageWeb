@@ -1,8 +1,8 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_forms.html" import post_button with context %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
-{% import "admin/settings/_maintenance_views.html" as mv with context %}
-{% import "admin/settings/_maintenance_schedule.html" as ms with context %}
+{% import "admin/settings/maintenance/_views.html" as mv with context %}
+{% import "admin/settings/maintenance/_schedule.html" as ms with context %}
 {% block section %}
 {# Sistema → Mantenimiento (web/views/settings/maintenance.py): las tareas programadas (la última vez, lo que
    encontraron, su historial y «Ejecutar ahora», en segundo plano), cada cuánto se ejecuta cada una (Programación:
@@ -37,7 +37,7 @@
   </div>
   <div class="maintenance-tasks-view" data-view="{{ view }}">
   {% if view == 'groups' %}{{ mv.view_groups(groups) }}
-  {% elif view == 'agenda' %}{{ mv.view_agenda(tasks) }}
+  {% elif view == 'agenda' %}{{ mv.view_agenda(agenda) }}
   {% elif view == 'panels' %}{{ mv.view_panels(tasks, chosen, chosen_runs) }}
   {% elif view == 'health' %}{{ mv.view_health(tasks) }}
   {% else %}{{ mv.view_compact(tasks) }}{% endif %}

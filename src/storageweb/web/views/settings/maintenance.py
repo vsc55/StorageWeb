@@ -96,7 +96,11 @@ def context(cfg: dict, state: dict) -> dict:
         next((r for r in rows if r["configurable"]), None)
     if stask and sview == "panels":
         stask["timeline"] = _timeline(stask, maintenance.find_task(stask["name"]), cfg)
-    return {"tasks": rows, "active": sum(1 for r in rows if r["hours"]), "history": history,
+    # La vista Agenda: lo que viene (por la próxima vez), lo último que corrió y las que solo van a mano
+    agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
+              "latest": sorted((r for r in rows if r["last"]), key=lambda r: r["last"], reverse=True),
+              "off": [r for r in rows if not r["hours"]]}
+    return {"tasks": rows, "agenda": agenda, "active": sum(1 for r in rows if r["hours"]), "history": history,
             "background": background_context(), "sview": sview, "schedule_views": SCHEDULE_VIEWS,
             "stask": stask, "week_days": _week_days(), "week_letters": _week_days("narrow"),
             "server_tz": maintenance.server_tz_label(),

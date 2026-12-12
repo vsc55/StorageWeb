@@ -1,11 +1,10 @@
 {# Seguridad → Bloqueos: la banda de arriba. Verde con el bloqueo automático encendido, naranja si está apagado (y el
    punto en la pestaña Reglas); y lo de ahora en una línea. La renuevan las acciones de las listas (data-quiet-swap) #}
+{% from "admin/settings/_macros.html" import status_band %}
 {% set b = blocking %}
 {% set sec = cfg.security %}
 {% set proxy = b.suspect_proxy %}
-<div class="status-bar is-{{ 'ok' if sec.ipban_enabled and not proxy else 'warn' }}" id="blk-band">
-  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if sec.ipban_enabled and not proxy else 'alert' }}"></use></svg>
-  <span class="status-bar-text">
+{% call status_band('blk-band', blk_band.tone) %}
     {#- Casi todo desde una dirección de la red: StorageWeb ve la del proxy, no la de quien entra #}
     {%- if proxy %}<strong>{{ _("Almost everything comes from %(ip)s", ip=proxy) }}</strong>
       <span class="muted"> · {{ _("it looks like a proxy StorageWeb does not trust: it sees its address instead of the real ones, and blocking it would leave everyone out.") }}
@@ -18,5 +17,5 @@
       · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_day) }}
       {%- if waiting %} · {{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", waiting|length) }}{% endif %}
       {%- if not sec.ipban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
-    {%- endif %}</span>
-</div>
+    {%- endif %}
+{% endcall %}

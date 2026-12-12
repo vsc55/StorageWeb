@@ -1,0 +1,108 @@
+{# Mi perfil → Mi actividad (views/profile._activity_context, core/activity): arriba la semana (cifras y un gráfico
+   por día) y el estado de la cuenta; los filtros (tipo, buscar, periodo), la vista (tabla o línea de tiempo por días,
+   que junta lo seguido) y Exportar; el detalle de cada entrada en un diálogo (static/js/activity.js). Lo de un
+   administrador sale sin su nombre. Se pone al día sola (live.js) #}
+{% from "_pager.html" import pager with context %}
+{% from "_ui.html" import export_menu with context %}
+{% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars, failed_hint with context %}
+{% include "_live.html" %}
+{% set sm = activity_summary %}
+{% set keep = {'kind': activity_kind, 'period': activity_period, 'q': activity_query, 'view': activity_view, 'sort': activity_sort|default(None), 'order': activity_order|default(None)} %}
+<div class="act" id="activity">
+  {# La semana y la cuenta #}
+  <div class="stat-grid act-figures" role="list">
+    {% for f in sm.figures %}<div class="stat-tile{% if f.bad %} is-bad{% endif %}" role="listitem"><span class="stat-head"><span class="stat-label">{{ f.label }}</span></span><span class="stat-value">{{ f.value }}</span></div>{% endfor %}
+  </div>
+  <section class="card act-week">
+    <div class="act-chart">
+      <strong>{{ _("Last 7 days") }}</strong>
+      {{ week_bars(sm.bars) }}
+    </div>
+    <div class="act-account">
+      <strong>{{ _("Your account") }}</strong>
+      {% if sm.last_login %}<span class="act-line"><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Last sign-in: %(time)s", time=sm.last_login.ts|datetime) }}{% if sm.last_login.ip %} · {{ sm.last_login.ip }}{% endif %}</span>{% endif %}
+      {% if sm.failed %}<span class="act-line is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ ngettext("%(num)s failed attempt in the last 7 days", "%(num)s failed attempts in the last 7 days", sm.failed) }}{% if sm.last_failed and sm.last_failed.ip %} · {{ _("the last one from %(ip)s", ip=sm.last_failed.ip) }}{% endif %}</span>
+      {% else %}<span class="act-line"><svg class="icon icon-sm is-ok" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("No failed attempts in the last 7 days") }}</span>{% endif %}
+      {% if sm.vscode %}<span class="act-line"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ ngettext("VS Code connected on %(num)s computer", "VS Code connected on %(num)s computers", sm.vscode|length) }}</span>{% endif %}
+    </div>
+  </section>
+
+  {# Filtros, vista y Exportar #}
+  <div class="act-toolbar">
+    <nav class="segmented" aria-label="{{ _('Kind') }}">
+      {% for k in KIND_LABELS %}<a class="segment{% if k == activity_kind %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, kind=k)) }}"{% if k == activity_kind %} aria-current="true"{% endif %}>{{ KIND_LABELS[k] }} <span class="muted">{{ activity_counts[k] }}</span></a>{% endfor %}
+    </nav>
+    <form method="get" action="{{ url_for('profile.activity_view') }}" class="act-search" role="search">
+      {% for name, value in keep.items() if name != 'q' and value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+      <input type="search" name="q" value="{{ activity_query }}" placeholder="{{ _('Search by file name…') }}" aria-label="{{ _('Search by file name') }}">
+    </form>
+    <nav class="segmented" aria-label="{{ _('Period') }}">
+      {% for p in PERIOD_LABELS %}<a class="segment{% if p == activity_period %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, period=p)) }}"{% if p == activity_period %} aria-current="true"{% endif %}>{{ PERIOD_LABELS[p] }}</a>{% endfor %}
+    </nav>
+    <nav class="segmented is-views" aria-label="{{ _('View') }}">
+      <a class="segment{% if activity_view == 'table' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='table')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("Table") }}</a>
+      <a class="segment{% if activity_view == 'timeline' %} active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, view='timeline')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Timeline") }}</a>
+    </nav>
+    {{ export_menu(activity_export, _("With the filters you have on.")) }}
+  </div>
+
+  {% if not activity_items %}
+  <div class="card">{{ empty_state('recent', _("No activity here yet") if activity_counts['all'] == 0 and not activity_query else _("Nothing matches these filters"),
+                                   _("What you do will appear here: uploading, downloading, sharing…") if activity_counts['all'] == 0 and not activity_query else _("Try another kind, another period or another search."), compact=True) }}</div>
+  {% elif activity_view == 'timeline' %}
+  {# Línea de tiempo: por días, lo seguido junto («Subiste 14 archivos»); sin páginas: «Mostrar más» añade el trozo
+     siguiente (profile/_activity_timeline.html, static/js/activity.js) #}
+  <div class="act-timeline" id="act-timeline" data-more-list>
+    {% include "profile/_activity_timeline.html" %}
+  </div>
+  {% else %}
+  {# Tabla #}
+  {# Va por páginas: ordena el servidor (th[data-sort-server], ?sort=&order=, tables.js); Recargar en la paginación
+     (data-tools); sin .table-scroll, para que la cabecera se quede arriba al bajar #}
+  {{ pager('top', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_kind], activity_size, activity_sizes, keep=keep, tools_id='act-tools') }}
+  <div class="act-table-box">
+    <table class="files act-table" data-table="my-activity" data-tools="#act-tools" data-sort-key="{{ activity_sort }}" data-sort-order="{{ activity_order }}">
+      <thead><tr><th data-sort-server="ts">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
+      <tbody>
+        {% for e in activity_items %}
+        <tr class="act-row is-{{ e.tone }}">
+          <td class="nowrap muted"><time datetime="{{ e.ts }}">{{ e.ts|datetime }}</time></td>
+          <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
+            {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>
+          <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="small muted">{{ VIA_LABELS.get(e.via, e.via) }}{% if e.ip and e.by != 'admin' %} · {{ e.ip }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager('bottom', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_kind], activity_size, activity_sizes, keep=keep) }}
+  {% endif %}
+  {% if retention_days %}<p class="muted small">{{ ngettext("It is kept %(num)s day.", "It is kept %(num)s days.", retention_days) }}</p>{% endif %}
+
+  {# El detalle de una entrada (lo rellena static/js/activity.js) #}
+  {% if activity_view != 'timeline' %}<script type="application/json" class="act-data" id="activity-data" data-reload-part>{{ activity_detail|tojson }}</script>{% endif %}
+  <dialog class="sw-modal act-detail" id="activity-detail" aria-labelledby="act-detail-title">
+    <div class="act-detail-body">
+      <div class="act-detail-head">
+        <span class="act-icon" data-field="icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+        <div><p class="sw-modal-title" id="act-detail-title" data-field="text"></p>
+          <p class="muted small" data-field="note" hidden></p></div>
+      </div>
+      <dl class="act-facts">
+        <div><dt>{{ _("When") }}</dt><dd data-field="when"></dd></div>
+        <div><dt>{{ _("Where") }}</dt><dd><a data-field="where_link" hidden></a><span data-field="where"></span></dd></div>
+        <div><dt>{{ _("From") }}</dt><dd data-field="via"></dd></div>
+        <div data-row="ip"><dt>{{ _("IP address") }}</dt><dd data-field="ip"></dd></div>
+        <div data-row="size"><dt>{{ _("Size") }}</dt><dd data-field="size"></dd></div>
+      </dl>
+      <p class="small act-hint" data-field="hint" hidden>{{ _("If it was not you,") }} <a href="{{ url_for('profile.section', section='security') }}">{{ _("change your password and close your other sessions") }}</a>.</p>
+      <div class="sw-modal-actions">
+        <a class="btn" data-field="folder_url" hidden>{{ _("Open the folder") }}</a>
+        <a class="btn btn-primary" data-field="trash_url" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("See it in the trash") }}</a>
+        <button type="button" class="btn" data-close>{{ _("Close") }}</button>
+      </div>
+    </div>
+  </dialog>
+</div>

@@ -38,7 +38,7 @@ def test_each_request_with_its_sql_templates_and_what_it_left(dev_app):
     assert page.headers["X-SW-Debug"].isdigit()
     server = _info(page.get_data(as_text=True))["server"]
     assert server["sql_count"] == len(server["sql"]) > 0 and all("ms" in q and "params" in q for q in server["sql"])
-    assert any(t["name"] == "login.html" for t in server["templates"])
+    assert any(t["name"] == "auth/login.html" for t in server["templates"])
     # Un envío que redirige: su auditoría queda en las peticiones recientes, no en la página siguiente
     login(client, "root")
     posted = [r for r in _recent(client) if r["method"] == "POST" and r["path"].startswith("/login")]
@@ -300,7 +300,7 @@ def test_template_context_css_version_and_a_sample_notification(dev_app):
     client = dev_app.test_client()
     login(client, "root")
     server = _info(client.get("/admin/users").get_data(as_text=True))["server"]
-    context = server["contexts"]["admin/users.html"]
+    context = server["contexts"]["admin/users/list.html"]
     assert isinstance(context["users"], list) and context["users"][0]["username"] == "root"     # con su forma
     assert client.get("/_dev/css-version", environ_base=LOCAL).get_json()["version"] > 0
     events = client.get("/_dev/notify", environ_base=LOCAL).get_json()["events"]

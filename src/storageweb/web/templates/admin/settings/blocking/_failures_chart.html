@@ -1,7 +1,6 @@
 {# El gráfico de las estadísticas de una dirección o de una cuenta (``s``: core/ipban/page.stats / account_stats): los
    intentos fallidos por tipo en columnas (por días, semanas o meses), los días bloqueada sombreados y en una franja
    debajo, las fechas y la leyenda #}
-{% from "admin/settings/blocking/_names.html" import kind_name %}
 {# Los intentos por día y, sobre el mismo eje, los días que estuvo bloqueada: las columnas sombreadas y una franja
    debajo (los días seguidos con el mismo estado, juntos; en rojo vivo, el bloqueo de ahora) #}
 {% if s.failed or s.blocked_days %}
@@ -31,7 +30,7 @@
       {%- elif loop.last and s.step == 1 %}{{ _("today") }}{% else %}{{ c.day|date('d MMM') }}{% endif %}</span>{% endif %}</span>{% endfor -%}
   </div>
   <ul class="blk-legend">
-    {% for kind, n in s.kinds.items() if n %}<li class="is-{{ kind }}"><span class="blk-key" aria-hidden="true"></span>{{ kind_name(kind) }} <strong>{{ n }}</strong></li>{% endfor %}
+    {% for kind, n in s.kinds.items() if n %}<li class="is-{{ kind }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.failure[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
     {% if s.blocked_days %}<li class="is-blocked-past"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked") }}</li>
     {%- if s.columns|selectattr('blocked', 'equalto', 'now')|list %}<li class="is-blocked-now"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked now") }}</li>{% endif %}{% endif %}
   </ul>

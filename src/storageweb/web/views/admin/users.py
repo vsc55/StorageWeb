@@ -83,7 +83,7 @@ def users_list():
     rows = _sorted_users(_filtered_users(f), f, mfa_users)
     page, pages = page_of(len(rows), PAGE_SIZE)
     shown = rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
-    return render_template("admin/users.html", users=shown, total=len(rows), page=page, pages=pages,
+    return render_template("admin/users/list.html", users=shown, total=len(rows), page=page, pages=pages,
                            session_count=len(sessions.list_all(get_db())),
                            filters=f, search=f["q"], status=f["status"], counts=people_core.counts(get_db()),
                            all_groups=group_core.list_all(get_db()), group_names=_group_names(shown),
@@ -323,13 +323,13 @@ def user_import():
                "notice": method.import_notice(method.section(cfg)) if people and not request.args.get("cursor") else ""}
     if request.args.get("rows") == "1":
         # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-Next
-        resp = make_response(render_template("admin/_user_import_rows.html", **context))
+        resp = make_response(render_template("admin/users/_import_rows.html", **context))
         resp.headers["X-Next"] = more
         return resp
     if request.values.get("partial") == "1":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
-        return render_template("admin/_user_import_results.html", **context)
-    return render_template("admin/user_import.html", **context)
+        return render_template("admin/users/_import_results.html", **context)
+    return render_template("admin/users/import.html", **context)
 
 
 @bp.route("/users/new", methods=["GET", "POST"])
@@ -356,7 +356,7 @@ def user_new():
             flash(_("User «%(name)s» created.", name=form["username"]), "info")
             return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
-    return render_template("admin/user_form.html", user=None, form=form, sources=accounts.sources())
+    return render_template("admin/users/form.html", user=None, form=form, sources=accounts.sources())
 
 
 @bp.route("/users/<user_uid>", methods=["GET", "POST"])
@@ -380,7 +380,7 @@ def user_edit(user_uid: str):
             return back(url_for("admin.user_edit", user_uid=user_uid))
         if request.form.get("next"):
             return back(url_for("admin.user_edit", user_uid=user_uid))
-    return render_template("admin/user_form.html", user=user, form=form, sources=accounts.sources(),
+    return render_template("admin/users/form.html", user=user, form=form, sources=accounts.sources(),
                            **_user_detail(user))
 
 
@@ -430,8 +430,8 @@ def user_password(user_uid: str):
     nxt = request.values.get("next") or ""
     context = {"user": user, "next_url": nxt if nxt and safe_next(nxt) == nxt else ""}
     if request.args.get("modal") == "1":
-        return render_template("admin/_user_password_form.html", modal=True, **context)
-    return render_template("admin/user_password.html", **context)
+        return render_template("admin/users/_password_form.html", modal=True, **context)
+    return render_template("admin/users/password.html", **context)
 
 
 def _user_groups_context(user) -> dict:

@@ -1,0 +1,45 @@
+{# system.html, pestaña «Origin of each value»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["origin"]) }}>
+  <legend>{{ _("Origin of each value") }}</legend>
+<section class="card" aria-labelledby="layers-title">
+  <h3 class="card-title" id="layers-title">{{ _("Where each value comes from") }}</h3>
+  <p class="muted small">{{ _("Each layer wins over the previous one, field by field: default values < settings saved from the web < config.json < environment variables. What config.json or an environment variable sets is locked here.") }}
+    {{ _("Web settings profile: %(profile)s.", profile=profile) }}
+    {% if info %}{{ _("Last change from the web: %(date)s by %(user)s.", date=info['updated_at']|datetime, user=who(person(info['updated_by'], id=info['updated_by_id']))) }}{% endif %}</p>
+  <div class="info-plate section-gap">
+    {% call plate_item(_("From the web")) %}<strong>{{ counts.origins.web }}</strong>{% endcall %}
+    {% call plate_item("config.json") %}<strong>{{ counts.origins.file }}</strong>{% endcall %}
+    {% call plate_item(_("Environment")) %}<strong>{{ counts.origins.env }}</strong>{% endcall %}
+  </div>
+  {% if origin_rows %}
+  <div class="table-scroll section-gap">
+  <table class="files small">
+    <thead><tr><th>{{ _("Setting") }}</th><th>{{ _("Value") }}</th><th>{{ _("Origin") }}</th><th>{{ _("Changed") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for row in origin_rows %}
+      <tr>
+        <td><a href="{{ row.url }}">{{ row.label }}</a>{% if row.label != row.path %} <code class="muted small">{{ row.path }}</code>{% endif %}</td>
+        <td class="value-cell">{{ row.value }}</td>
+        <td class="nowrap">{{ origin_badge(row.origin, row.path, show_env=True) }}</td>
+        <td class="nowrap small muted">{% if row.changed %}{{ row.changed.at|datetime }} · {{ who(person(row.changed.by, id=row.changed.by_id)) }}{% endif %}</td>
+        <td class="actions">{% if row.origin == 'web' %}<button class="mod-reset" type="submit" form="reset-field-form" name="path" value="{{ row.path }}"
+                title="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}" aria-label="{{ _('Back to the default value: %(value)s', value=default_text(row.path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted small">{{ _("Every setting has its default value.") }}</p>
+  {% endif %}
+  {% if origin_rows|selectattr('origin', 'equalto', 'web')|list %}
+  {{ post_button(url_for('settings.reset'), _("Reset all web settings to the default values"), btn='btn btn-danger', cls='section-gap',
+                 confirm=_('Discard all the settings saved from the web and go back to the default values? What config.json and the environment set does not change.'), icon='reset') }}
+  {% endif %}
+</section>
+
+<details class="card section-gap">
+  <summary>{{ _("Effective configuration (JSON, secrets hidden)") }}</summary>
+  <pre class="code">{{ effective_json }}</pre>
+</details>
+</fieldset>

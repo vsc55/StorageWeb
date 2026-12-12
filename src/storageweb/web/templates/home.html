@@ -2,8 +2,8 @@
 {% from "_ui.html" import entry_icon, entry_href with context %}
 {% from "_forms.html" import copy_field with context %}
 {% from "admin/overview/_macros.html" import meter with context %}
-{% from "_activity_macros.html" import sentence, ev_icon, week_bars %}
-{% from "_search_macros.html" import query_tokens, history_menu, history_found with context %}
+{% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars %}
+{% from "files/_search_macros.html" import query_tokens, history_menu, history_found with context %}
 {% block title %}{{ _("Home") }} · {{ app_name }}{% endblock %}
 {# Archivos en revisión (Integridad, solo administradores): cada uno con su carpeta, por qué y desde cuándo #}
 {% macro review_rows(items, compact=False) -%}
@@ -68,7 +68,7 @@
       <button type="button" class="btn btn-small home-add" data-add="{{ t.base }}"{% if t.hidden %} hidden{% endif %}>
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ t.title }} <span class="muted">· {{ t.note }}</span></button>
       {% endfor %}
-      <span class="muted small home-tray-empty"{% if tray|rejectattr('hidden')|list %} hidden{% endif %}>{{ _("You already have all of them on your Home.") }}</span>
+      <span class="muted small home-tray-empty"{% if not tray_full %} hidden{% endif %}>{{ _("You already have all of them on your Home.") }}</span>
     </div>
   </section>
 
@@ -200,10 +200,9 @@
 
       {% elif w.base == 'shares' %}
       {# Las nuevas (te dieron acceso hace poco y aún no la has abierto), arriba y con «Nueva» #}
-      {% set fresh = (data.new_shares or [])|map(attribute='name')|list %}
       <ul class="home-list">
-        {% for r in (data.shares|selectattr('name', 'in', fresh)|list) + (data.shares|rejectattr('name', 'in', fresh)|list) %}
-        <li><a href="{{ url_for('files.browse', root=r.name, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.name in fresh %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
+        {% for r in data.shares %}
+        <li><a href="{{ url_for('files.browse', root=r.name, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.new %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}
       </ul>
@@ -318,11 +317,9 @@
 
       {% elif w.base == 'searches' %}
       {# Todas (las fijadas y las últimas, hasta 6) o solo las fijadas (data-mode="pinned": las demás, ocultas por CSS) #}
-      {% set pins = data.searches|selectattr('pinned')|list %}
-      {% set last = (data.searches|rejectattr('pinned')|list)[:[6 - pins|length, 0]|max] %}
       {% if data.searches %}
       <ul class="home-list home-searches">
-        {% for h in pins + last %}
+        {% for h in data.searches_shown %}
         <li{% if h.pinned %} class="is-pinned"{% endif %}><a href="{{ h.url }}"><svg class="icon icon-sm{% if h.pinned %} is-star{% endif %}" aria-hidden="true"><use href="#i-{{ 'star' if h.pinned else 'clock' }}"></use></svg>{{ query_tokens(h) }}</a>
           {{ history_found(h) }}</li>
         {% endfor %}
@@ -330,7 +327,7 @@
       {% endif %}
       {% if not data.searches %}
       <p class="muted home-empty">{{ _("Your searches will appear here; pin the ones you repeat.") }}</p>
-      {% elif not pins %}
+      {% elif not data.searches_pins %}
       <p class="muted home-empty home-searches-nopins">{{ _("You have no pinned searches: pin the ones you repeat with the star in the History.") }}</p>
       {% endif %}
 

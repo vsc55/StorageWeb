@@ -7,7 +7,7 @@ import functools
 
 from ... import versions
 from ...clock import now_iso
-from ...i18n import _, format_day, ngettext
+from ...i18n import _, _l, format_day, ngettext
 from ...providers import osv
 from ...providers.osv import RATINGS
 from ..alerts import alert, source
@@ -218,3 +218,26 @@ def _vulnerable_packages(ctx):
                            "%(num)s known vulnerabilities in the installed libraries", total),
                   _("Found in the check of %(date)s. Update those libraries and check again.", date=when),
                   "vulnerabilities", _("See the libraries"), "advisories")]
+
+
+# Los grupos de la tabla de Vulnerabilidades, en su orden, con su título
+STATE_GROUPS = (("vulns", _l("With vulnerabilities")), ("ready", _l("Ready to update")), ("wait", _l("Waiting")),
+                ("unknown", _l("Newest version not known")), ("ok", _l("Up to date")))
+
+
+def by_state(rows: list[dict]) -> dict:
+    """Las filas de una comprobación como las enseña la página: ``groups`` (los de :data:`STATE_GROUPS`, en orden:
+    con vulnerabilidades; y de las demás, las listas para actualizar, las que esperan al plazo, las que no se sabe su
+    versión nueva y las que están al día, cada una ``(clave, título, filas)``) y ``counts`` (las cifras de la banda:
+    con versión nueva, listas, esperando —con o sin vulnerabilidades—, sin saber y con vulnerabilidades)."""
+    clean = [r for r in rows if not r.get("vulns")]
+    found = {"vulns": [r for r in rows if r.get("vulns")],
+             "ready": [r for r in clean if r.get("ripe") == "ready"],
+             "wait": [r for r in clean if r.get("ripe") == "wait"],
+             "unknown": [r for r in clean if r.get("state") == "unknown"],
+             "ok": [r for r in clean if r.get("state") == "current"]}
+    counts = {"newer": sum(1 for r in rows if r.get("state") == "behind"),
+              "ready": sum(1 for r in rows if r.get("ripe") == "ready"),
+              "wait": sum(1 for r in rows if r.get("ripe") == "wait"),
+              "unknown": len(found["unknown"]), "vulnerable": len(found["vulns"])}
+    return {"groups": [(key, label, found[key]) for key, label in STATE_GROUPS], "counts": counts}

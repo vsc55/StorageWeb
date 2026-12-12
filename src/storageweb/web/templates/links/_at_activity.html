@@ -1,0 +1,90 @@
+{# La ventana de enlaces: cinco cifras y las descargas de los últimos 14 días de los activos; debajo, las
+   pestañas Activos · Caducados · Quitados con sus enlaces por su último uso (los activos con su barra frente al más
+   descargado); al pulsar uno, lo que ha pasado con él: un activo con copiar, cambiar y quitar; uno caducado con
+   Ampliar (vuelve a funcionar con la misma dirección); uno quitado, solo su actividad. Cifras, barras y pestañas se
+   quedan; solo se desplaza la lista #}
+{% from "links/_macros.html" import icon, who, title, expiry, uses, pill, url_hidden, copy_btn, qr_button, qr_card, remove_form, extend_form, edit_fields, timeline, back with context %}
+{% macro rows(list, spark) -%}
+{% if list %}
+<ul class="links-scroll links-rows">
+  {% for l in list|sort(attribute='act.last', reverse=True) %}
+  {# El aviso: todos los que caducan llevan un bloque por día de lo que dura (los que quedan, en azul); con 7 días o
+     menos, una raya a la izquierda y la barra del color de lo que apremia: punteada y amarilla (urgency 1),
+     discontinua y naranja con 5 o menos (2), continua y roja con 2 o menos, que además dice cuándo con palabras (3);
+     sin descargas, continua y roja #}
+  <li><button type="button" class="link-pick links-act-row{% if l.state == 'used_up' %} is-bad{% elif l.urgency %} is-u{{ l.urgency }}{% endif %}" data-go="link-{{ l.uid }}">
+    <span class="link-pick-text"><b>{{ title(l) }}</b>
+      <span class="muted small">{{ who(l) }} · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('opened', 0)) }} ·
+        {% if l.state == 'revoked' %}{{ _("removed on %(when)s", when=l.revoked_at|datetime) }}
+        {%- elif l.state == 'expired' %}{{ _("expired on %(when)s", when=l.expires_at|datetime) }}
+        {%- elif l.state == 'used_up' %}<span class="links-tone is-bad">{{ _("no downloads left (%(num)s of %(max)s)", num=l.downloads, max=l.max_downloads) }}</span>
+        {%- elif l.soon %}<span class="links-u3">{{ l.soon_text }}</span>
+        {%- elif l.urgency %}<span class="links-u{{ l.urgency }}">{{ expiry(l) }}</span>
+        {%- else %}{{ expiry(l) }}{% endif %}</span>
+      {% if l.life_blocks %}<span class="links-life"><span class="links-days{% if l.life_blocks|length > 7 %} is-many{% endif %}{% if l.urgency %} is-u{{ l.urgency }}{% endif %}" aria-hidden="true">
+        {%- for on in l.life_blocks %}<span{% if on %} class="is-left"{% endif %}></span>{% endfor %}</span><span class="small {{ 'links-u' ~ l.urgency if l.urgency else 'muted' }}">{{ l.life_text }}</span></span>{% endif %}</span>
+    <span class="muted small nowrap">{{ l.last_ago or '—' }}</span>
+    {% if spark %}<span class="links-spark"><span class="links-meter"><span data-percent="{{ l.spark }}"></span></span><span class="small">{{ l.downloads }}</span></span>
+    {% else %}<span class="small nowrap">{{ uses(l) }}</span>{% endif %}
+    {{ icon('chevron-right') }}</button></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted links-empty">{{ caller() }}</p>{% endif %}
+{%- endmacro %}
+<div class="links-screens">
+  <div data-screen="summary">
+    <div class="links-tiles links-tiles-5">
+      <div><b>{{ summary.count }}</b><span class="muted small">{{ ngettext("link active", "links active", summary.count) }}</span></div>
+      <div><b>{{ summary.visits }}</b><span class="muted small">{{ _("visits") }}</span></div>
+      <div><b>{{ summary.downloads }}</b><span class="muted small">{{ _("downloads") }}</span></div>
+      <div><b>{{ _("%(time)s ago", time=summary.last|ago) if summary.last else '—' }}</b><span class="muted small">{{ _("last access") }}</span></div>
+      <div{% if summary.expiring %} class="is-warn"{% endif %}><b>{{ summary.expiring }}</b><span class="muted small">{{ _("expire this week") }}</span>
+        {% if summary.soon %}<span class="links-tone is-warn small">{{ ngettext("%(num)s in less than 2 days", "%(num)s in less than 2 days", summary.soon) }}</span>{% endif %}</div>
+    </div>
+    <div class="links-bars-box">
+      <div class="links-bars-head muted small"><span>{{ _("Last 14 days") }}</span>
+        <span class="links-legend"><span class="links-key is-visits"></span>{{ _("Visits") }}<span class="links-key is-downloads"></span>{{ _("Downloads") }}</span><span>{{ _("today") }}</span></div>
+      <div class="links-bars" role="img" aria-label="{{ _('Visits and downloads, last 14 days') }}">
+        {% for b in summary.bars %}<span class="links-day" title="{{ b.day|date }}: {{ ngettext('%(num)s visit', '%(num)s visits', b.opened) }}, {{ ngettext('%(num)s download', '%(num)s downloads', b.downloads) }}">
+          <span class="links-bar is-visits" data-height="{{ b.opened_pct }}"></span><span class="links-bar is-downloads" data-height="{{ b.downloads_pct }}"></span></span>{% endfor %}
+      </div>
+    </div>
+    <div class="links-tabs" role="tablist">
+      <button type="button" role="tab" data-go="list-active" aria-selected="true" class="is-on">{{ _("Active ones") }} <span>{{ items|length }}</span></button>
+      <button type="button" role="tab" data-go="list-expired" aria-selected="false">{{ _("Expired ones") }} <span>{{ expired|length }}</span></button>
+      <button type="button" role="tab" data-go="list-revoked" aria-selected="false">{{ _("Removed ones") }} <span>{{ revoked|length }}</span></button>
+    </div>
+    <div class="links-screens links-lists">
+      <div data-screen="list-active" role="tabpanel">{% call rows(items, True) %}{{ _("It has no active links now.") }}{% endcall %}</div>
+      <div data-screen="list-expired" role="tabpanel" hidden>{% call rows(expired, False) %}{{ _("None has expired.") }}{% endcall %}</div>
+      <div data-screen="list-revoked" role="tabpanel" hidden>{% call rows(revoked, False) %}{{ _("None has been removed.") }}{% endcall %}</div>
+    </div>
+  </div>
+  {% for l in items + expired + revoked %}
+  <div data-screen="link-{{ l.uid }}" hidden>
+    {{ url_hidden(l) }}
+    {{ back('summary', _('All')) }}
+    <div class="links-head"><div><h3 class="links-title">{{ title(l) }} {% if l.state != 'ok' %}{{ pill(l) }}{% endif %}</h3>
+      <p class="muted small links-subtitle">{{ who(l) }} ·
+        {% if l.state == 'revoked' %}{{ _("removed on %(when)s", when=l.revoked_at|datetime) }}{% elif l.state == 'expired' %}{{ _("expired on %(when)s", when=l.expires_at|datetime) }}{% else %}{{ (_("expires %(left)s", left=l.left) if l.left else _("never expires")) }}{% endif %}
+        · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('opened', 0)) }} · {{ uses(l) }}</p></div>
+      <div class="links-icons">
+        {% if l.state == 'expired' %}{{ extend_form(l) }}
+        {% elif l.state != 'revoked' %}{{ copy_btn(l) }}{{ qr_button(l) }}
+          {% if l.can_change %}<button type="button" class="btn btn-small btn-ghost btn-icon" data-go="edit-{{ l.uid }}" title="{{ _('Change') }}" aria-label="{{ _('Change') }}">{{ icon('rename') }}</button>{% endif %}
+          {{ remove_form(l) }}{% endif %}</div></div>
+    {% if l.state == 'expired' %}<p class="muted small">{{ _("It no longer works. Extending it makes it work again with the same address.") }}</p>{% endif %}
+    <div class="links-scroll links-detail">{{ timeline((events or {}).get(l.uid, [])) }}</div>
+    <a class="small" href="{{ url_for('links.activity_csv', uid=l.uid) }}">{{ _("Download the activity as CSV") }}</a>
+  </div>
+  {% if l.can_change and l.state != 'expired' %}
+  <form method="post" action="{{ url_for('links.edit', uid=l.uid) }}" data-screen="edit-{{ l.uid }}" data-link-form data-back="link-{{ l.uid }}" hidden>
+    {{ back('link-' ~ l.uid, title(l)) }}
+    <h3 class="links-title">{{ _("Change the link") }}</h3>
+    <div class="links-scroll links-edit-body"><div class="links-fields">{{ edit_fields(l) }}</div>{{ qr_card(l) }}</div>
+    <div class="links-foot is-end"><button type="button" class="btn" data-go="link-{{ l.uid }}">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" type="submit">{{ _("Save") }}</button></div>
+  </form>
+  {% endif %}
+  {% endfor %}
+</div>

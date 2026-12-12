@@ -1,6 +1,15 @@
 {# Piezas de las páginas de ajustes (importar «with context») #}
 {% from "admin/_page.html" import origin_badge with context %}
 
+{#- La banda de estado de arriba de una página: el color (``tone``: ok, warn, off…) lo decide su vista; el icono sale de
+    él. Dentro, el texto (``caller``) y, detrás, ``tail`` (un botón) #}
+{% macro status_band(id, tone, tail='', attrs='') -%}
+<div class="status-bar is-{{ tone }}" id="{{ id }}"{{ attrs|safe }}>
+  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if tone == 'warn' else 'check-circle' }}"></use></svg>
+  <span class="status-bar-text">{{ caller() }}</span>{{ tail }}
+</div>
+{%- endmacro %}
+
 {# Origen del valor de un campo (va en la línea de su título, dentro del <label>): cambiado en la web = una raya de
    color a la izquierda del campo (.mod-bar, con «Cambiado · de serie: …» al pasar el ratón y para lectores de
    pantalla) y ↺ al final de la línea (volver al de serie: admin/forms.js lo pone en el formulario, se aplica al

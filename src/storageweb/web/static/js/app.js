@@ -1,4 +1,4 @@
-// Explorador de archivos (browse.html): el núcleo. Renombrar, quitar favoritos, selección, panel de detalle,
+// Explorador de archivos (files/browse.html): el núcleo. Renombrar, quitar favoritos, selección, panel de detalle,
 // borrar, descargar y la barra de acciones. Lo demás va en js/files/, cargado detrás de este en el mismo orden:
 //   files/transfer.js  mover y copiar (selector de destino y arrastrar filas a una carpeta)
 //   files/listing.js   carpetas que no caben en la página (cargar más, filtro en el servidor) y el filtro

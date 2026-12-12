@@ -3,16 +3,6 @@
    de una dirección). Solo datos: si existe y si está frenada ahora, cuántos fallos y entradas buenas, cuándo, los
    fallos por tipo con los días que estuvo bloqueada, desde qué direcciones y de dónde, y su historial de seguridad #}
 {% from "_ui.html" import stat_tile, who with context %}
-{% set periods = {"30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"), "all": _("The whole history")} %}
-{% set origin_names = {"internet": _("Internet"), "private": _("Private networks"), "allowed": _("Allow list"),
-                       "local": _("This computer")} %}
-{% set offense_names = {"login_failed": _("a wrong password"), "csrf": _("a rejected form"), "bad_token": _("an invalid token")} %}
-{% set events = {"login_blocked": _("The account was blocked"), "password_changed": _("Changed its password"),
-                 "password_reset_by_admin": _("An administrator changed its password"), "mfa_enrolled": _("Turned on two-step verification"),
-                 "mfa_disabled": _("Turned off two-step verification"), "mfa_reset_by_admin": _("An administrator reset its two-step verification"),
-                 "mfa_recovery_used": _("Used a recovery code"), "passkey_added": _("Added a passkey"), "passkey_removed": _("Removed a passkey"),
-                 "user_disabled": _("The account was disabled"), "user_enabled": _("The account was enabled"),
-                 "sessions_closed": _("Its sessions were closed")} %}
 {% set bad = ("login_blocked", "user_disabled", "mfa_disabled", "mfa_recovery_used") %}
 <div class="ip-stats stack">
   <div class="ip-stats-head">
@@ -22,7 +12,7 @@
     {%- else %}<span class="badge badge-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span>{% endif %}
     {%- if s.waiting %} <span class="badge badge-err">{% if s.waiting.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((s.waiting.seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", s.waiting.seconds) }}{% endif %}</span>{% endif %}</p>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in periods.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
+      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.account_stats', username=s.username, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>
   </div>
@@ -47,10 +37,10 @@
       </table>
       </div>
       {% if s.failed %}
-      <span class="blk-origin" role="img" aria-label="{% for key, n in s.origins.items() if n %}{{ origin_names[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
+      <span class="blk-origin" role="img" aria-label="{% for key, n in s.origins.items() if n %}{{ blk_labels.origins[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
         {%- for key, n in s.origins.items() if n %}<span class="blk-origin-part is-{{ key }}" data-grow="{{ n }}"></span>{% endfor -%}
       </span>
-      <ul class="blk-legend">{% for key, n in s.origins.items() if n %}<li class="is-{{ key }}"><span class="blk-key" aria-hidden="true"></span>{{ origin_names[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
+      <ul class="blk-legend">{% for key, n in s.origins.items() if n %}<li class="is-{{ key }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
       {% endif %}
       {% else %}<p class="muted small">{{ _("No sign-in with this name in this period") }}</p>{% endif %}
     </section>
@@ -62,7 +52,7 @@
         <li class="is-{{ 'ban' if h.action in bad else ('unban' if h.action in ('user_enabled', 'mfa_enrolled', 'passkey_added') else 'seen') }}">
           <span class="ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if h.action == 'login_blocked' else ('shield' if 'mfa' in h.action or 'passkey' in h.action else ('key' if 'password' in h.action else 'user')) }}"></use></svg></span>
           <div class="ip-tl-body">
-            <div><strong>{{ events.get(h.action, h.action) }}</strong>
+            <div><strong>{{ blk_labels.account_events.get(h.action, h.action) }}</strong>
               <span class="muted small">{{ h.ts|datetime }}{% if h.username and h.username != s.username %} · {{ who(person(h.username, uid=h.user_uid)) }}{% endif %}{% if h.ip %} · {{ h.ip }}{% endif %}</span></div>
             {% if h.action == 'login_blocked' and h.count > 1 %}<span class="ip-tl-pill">{{ ngettext("%(num)s attempt while blocked", "%(num)s attempts while blocked", h.count) }}</span>{% endif %}
           </div>

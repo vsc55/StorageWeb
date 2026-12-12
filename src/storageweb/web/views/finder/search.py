@@ -155,7 +155,7 @@ def search():
         return jsonify(query=query.text, truncated=bool(result and result.truncated), items=[
             _entry_json(i, root=i["root"]["name"], path=i["rel"]) for i in (result.items if result else [])
             if not i["in_trash"]])
-    return render_template("search.html", query=query, result=result, missing=missing, roots=roots,
+    return render_template("files/search.html", query=query, result=result, missing=missing, roots=roots,
                            tabs=_tabs("search"), dups=None,
                            history=history_view(history),
                            ctx=_page_context(cfg, query, roots), rows=_rows(result.items, query) if result else [])
@@ -196,7 +196,7 @@ def _kind(item: dict) -> str:
 
 
 def _rows(items: list[dict], query: finder.Query) -> list[dict]:
-    """Los resultados listos para ``_search_rows.html``: el nombre en trozos (con lo que coincide marcado), dónde
+    """Los resultados listos para ``files/_search_rows.html``: el nombre en trozos (con lo que coincide marcado), dónde
     está, a dónde lleva y lo que el panel de filtros cuenta."""
     cfg = settings()
     needles = query.words()
@@ -286,7 +286,7 @@ def search_poll(run_id: str):
     except ValueError:
         after = 0
     items = found.since(after)
-    html = render_template("_search_rows.html", rows=_rows(items, found.query)) if items else ""
+    html = render_template("files/_search_rows.html", rows=_rows(items, found.query)) if items else ""
     return jsonify(state=found.state, html=html, count=after + len(items), folders=found.folders, files=found.files,
                    read=found.read, current=found.current, truncated=found.truncated, reason=found.reason,
                    seconds=round(found.seconds(), 1))
@@ -303,7 +303,7 @@ def search_cancel(run_id: str):
 # --------------------------------------------------------------------------- el historial (sus rutas: history.py)
 
 def history_view(items: list[dict]) -> list[dict]:
-    """El historial listo para pintar (``_search_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
+    """El historial listo para pintar (``files/_search_macros.html``): cada búsqueda con su enlace, sus fichas (la consulta
     leída como en la página Buscar), el texto para filtrarla (``fold``), su día y su hora. También el Inicio."""
     cfg = settings()
     zone, today = zone_of(cfg), recent_core.local_today(cfg)
@@ -341,7 +341,7 @@ def search_peek():
                 "where": f"{row['folder_label']}{' / ' + row['where'] if row['where'] else ''}",
                 "when": format_datetime(row["deleted_at"]), "by": row.get("deleted_by"), "in_trash": True,
                 "href": url_for("trash.item", uid=uid)}
-        return render_template("_search_peek.html", item=item, lines=[], note=_(
+        return render_template("files/_search_peek.html", item=item, lines=[], note=_(
             "It is in the trash: restore it to open it or see what is inside."))
     r = _root(request.args.get("root", ""))
     rel = backends.clean_rel(request.args.get("path", "") or "")
@@ -385,7 +385,7 @@ def search_peek():
             note = _("No text could be read from it (too big, empty or damaged).")
         elif not lines:
             note = _("What you are looking for is in its name, not inside.")
-    return render_template("_search_peek.html", item=item, lines=lines, note=note,
+    return render_template("files/_search_peek.html", item=item, lines=lines, note=note,
                            hits=sum(1 for ln in lines if ln.get("hit")))
 
 
@@ -488,7 +488,7 @@ def _duplicates_query(cfg: dict, query: finder.Query, roots: list[dict]):
                 if gv not in folder["groups"]:
                     folder["groups"].append(gv)
         folders = list(index.values())
-    return render_template("search.html", query=query, result=None, missing=[], roots=roots, tabs=_tabs("search"),
+    return render_template("files/search.html", query=query, result=None, missing=[], roots=roots, tabs=_tabs("search"),
                            history=history_view(history),
                            ctx=_page_context(cfg, query, roots), rows=[],
                            dups={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,

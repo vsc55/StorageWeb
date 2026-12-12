@@ -1,17 +1,16 @@
 {# Auditoría: la banda de arriba. Cuánto se guarda, cuántas entradas hay y desde cuándo, los avisos de las últimas
    24 horas, si el SIEM recibe y «Limpiar ahora». Naranja si el SIEM no recibe; verde si no. La renuevan las acciones
    (data-quiet-swap) #}
-{% set failing = siem_on and fs.active and fs.failing %}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set failing = audit_band.failing %}
 {% set rt = retention %}
-<div class="status-bar is-{{ 'warn' if failing else 'ok' }}" id="audit-band">
-  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if failing else 'check-circle' }}"></use></svg>
-  <span class="status-bar-text">
+{% set band_tail %}{{ post_button(url_for('admin.audit_purge'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not rt.days,
+                 title=_("Remove now the entries older than the retention (the nightly task does it every day)"),
+                 confirm=_('Remove the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}{% endset %}
+{% call status_band('audit-band', audit_band.tone, tail=band_tail) %}
     <strong>{% if rt.days %}{{ ngettext("Kept %(num)s day", "Kept %(num)s days", rt.days) }}{% else %}{{ _("Kept forever") }}{% endif %}</strong>
     <span class="muted"> · {{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} {{ _("since %(date)s", date=rt.oldest|date) }}{% endif %}
       · {{ ngettext("%(num)s warning or more in 24 h", "%(num)s warnings or more in 24 h", warnings_day) }}
       {%- if failing %} · {{ _("the SIEM is not receiving it since %(time)s ago", time=fs.last_ok_at|ago) if fs.last_ok_at else _("the SIEM is not receiving it") }}
-      {%- elif siem_on and fs.active %} · {{ _("the SIEM receives it") }}{% endif %}</span></span>
-  {{ post_button(url_for('admin.audit_purge'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not rt.days,
-                 title=_("Remove now the entries older than the retention (the nightly task does it every day)"),
-                 confirm=_('Remove the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}
-</div>
+      {%- elif siem_on and fs.active %} · {{ _("the SIEM receives it") }}{% endif %}</span>
+{% endcall %}

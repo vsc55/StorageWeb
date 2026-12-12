@@ -1,0 +1,40 @@
+{# system.html, pestaña «Components»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["components"]) }}>
+  <legend>{{ _("Components") }}</legend>
+<div class="card">
+  <h3 class="card-title">{{ _("Components") }}</h3>
+  {% if comp.stale %}
+  <p class="flash flash-error" role="note">{{ _("The installed package data says version %(installed)s and the code is %(code)s: the list below is from then. Install it again (pip install -e . in a checkout, or the package of this version).", installed=comp.dist_version, code=sy.version) }}</p>
+  {% endif %}
+  {% if not comp.found %}
+  <p class="muted small">{{ _("StorageWeb is not installed as a package (running from the source code without pip install): the libraries it needs cannot be listed.") }}</p>
+  {% endif %}
+  {% if comp.found or diag.javascript %}
+  <div class="info-plate section-gap">
+    {% call plate_item(_("Needed")) %}<strong{% if comp.missing %} class="text-danger"{% endif %}>{{ _("%(ok)s of %(total)s", ok=comp.required|length - comp.missing, total=comp.required|length) }}</strong>{% endcall %}
+    {% call plate_item(_("Optional")) %}<strong>{{ _("%(ok)s of %(total)s", ok=comp.optional|length - counts.optional_missing, total=comp.optional|length) }}</strong>{% endcall %}
+    {% call plate_item("JavaScript") %}<strong>{{ diag.javascript|length }}</strong>{% endcall %}
+  </div>
+  <div class="table-scroll section-gap">
+  <table class="files small js-sortable">
+    <thead><tr><th data-sort="text">{{ _("Library") }}</th><th data-sort="text">{{ _("Type") }}</th><th data-sort="text">{{ _("For") }}</th><th>{{ _("Asked for") }}</th><th data-sort="version">{{ _("Installed") }}</th></tr></thead>
+    <tbody>
+      {% for r in comp.required %}
+      <tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td class="muted">{{ _("StorageWeb (needed)") }}</td><td><code>{{ r.spec or '—' }}</code></td>
+        <td>{% if r.installed %}{{ r.installed }}{% else %}<span class="badge badge-err">{{ _("missing") }}</span>{% endif %}</td></tr>
+      {% endfor %}
+      {% for r in diag.javascript %}
+      <tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td>{{ r.feature or '—' }}</td><td><code>{{ r.version }}</code></td>
+        <td>{{ r.version }}{% if r.status == 'modified' %} <span class="badge badge-err">{{ _("changed by hand") }}</span>
+          {% elif r.status == 'missing' %} <span class="badge badge-err">{{ _("files missing") }}</span>{% endif %}</td></tr>
+      {% endfor %}
+      {% for r in comp.optional %}
+      <tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td>{{ r.feature }} <small class="muted">({{ _("optional: %(extra)s", extra=r.extra) }})</small></td><td><code>{{ r.spec or '—' }}</code></td>
+        <td>{% if r.installed %}{{ r.installed }}{% else %}<span class="badge">{{ _("not installed") }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</div>
+</fieldset>

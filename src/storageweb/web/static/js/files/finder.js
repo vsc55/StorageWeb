@@ -1,4 +1,4 @@
-// La página Buscar (search.html; web/views/finder.py). Con una consulta, empieza la búsqueda en segundo plano
+// La página Buscar (files/search.html; web/views/finder.py). Con una consulta, empieza la búsqueda en segundo plano
 // (POST /search/runs) y pregunta cada poco qué lleva: los resultados van llegando, con el progreso y «Detener». Además:
 // el panel de filtros (S2: cuántos hay de cada tipo, extensión, tamaño, fecha y carpeta entre lo encontrado; pulsar uno
 // lo añade a la consulta), las condiciones (S5: añadir y quitar filas) y el panel del resultado elegido (S4: sus líneas

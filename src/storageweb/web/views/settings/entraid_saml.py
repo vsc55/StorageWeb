@@ -123,7 +123,7 @@ def saml_entra_register(pid: str):
             "acs_url": acs, "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
             "require_assignment": checked("require_assignment"),
             "cert_months": entra_register.cert_months(request.form.get("cert_months") or item["cert_months"])}, pid)
-    return render_template("admin/settings/entraid_register.html", label=item["label"], entity_id=entity, acs=acs,
+    return render_template("admin/settings/auth/entraid_register.html", label=item["label"], entity_id=entity, acs=acs,
                            https_ok=https_ok, app_name=f"{settings()['app_name']} · {item['label']}"[:120],
                            cert_months=item["cert_months"], cert_months_max=entra_register.SAML_CERT_MONTHS,
                            method_key=saml.PREFIX + pid)

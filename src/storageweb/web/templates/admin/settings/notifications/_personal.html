@@ -1,0 +1,57 @@
+{# notifications.html, pestaña «Personal»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>{{ _("Personal") }}</legend>
+{# Diseño G: a la izquierda qué se ofrece, por temas; a la derecha el estado: encendidas, por qué canales, a quién
+   pueden llegar (con quién no tiene ninguno, en su modal) y lo enviado en la última semana #}
+<section class="card" id="notify-personal" aria-labelledby="notify-personal-title">
+  <div class="state-split">
+  <div class="state-main">
+    <h3 class="card-title" id="notify-personal-title">{{ _("Personal notifications") }}</h3>
+    <p class="muted small">{{ _("What is offered to each person in My profile → Notifications: each one chooses which ones and by which channel. What you take out is sent to no one.") }}</p>
+    <fieldset class="plain-fieldset notify-offer"{% if is_locked('notifications.personal_off') %} disabled{% endif %}>
+      <legend class="label-row">{{ _("Which ones are offered") }} {{ origin('notifications.personal_off') }}</legend>
+      {% for label, events in notify_personal_topics %}
+      <div class="notify-group">
+        <p class="notify-group-title"><span>{{ label }}</span></p>
+        {% for ev in events %}
+        <label class="check"><input type="checkbox" name="personal_offer" value="{{ ev.key }}" data-field="notifications.personal_off" data-item-in="unchecked" {% if ev.key in notify_offered %}checked{% endif %}>
+          <span class="notify-offer-text"><span>{{ ev.admin_label }}{% if not ev.default %} <span class="pill">{{ _("off by default") }}</span>{% endif %}</span>
+            <small class="muted">{{ ev.admin_hint }}</small></span></label>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </fieldset>
+  </div>
+  <aside class="state-side" id="notify-personal-state" aria-label="{{ _('State') }}">
+    {% set live = nt.personal and notify_personal_channels %}
+    <div class="state-side-head"><strong>{{ _("State") }}</strong>
+      {% if live %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("On") }}</span>
+      {% elif nt.personal %}<span class="pill tone-bad">{{ _("No channel") }}</span>
+      {% else %}<span class="pill">{{ _("Off") }}</span>{% endif %}</div>
+    <label class="check"><input{{ lock('notifications.personal') }} type="checkbox" name="personal" {% if nt.personal %}checked{% endif %}>
+      <span>{{ _("Offer personal notifications") }} {{ origin('notifications.personal') }}</span></label>
+    <div class="state-box">
+      <span class="small muted">{{ _("Channels") }}</span>
+      <p class="state-row"><span class="dot {{ 'dot-on' if 'email' in notify_personal_channels else 'dot-off' }}" aria-hidden="true"></span>
+        {{ notify_channel_labels.email }}{% if 'email' not in notify_personal_channels %} <small class="muted">{{ _("off") }}</small>{% endif %}
+        <a href="#notify-email">{{ _("Set up") }}</a></p>
+      <p class="state-row"><span class="dot {{ 'dot-on' if 'telegram' in notify_personal_channels else 'dot-off' }}" aria-hidden="true"></span>
+        Telegram{% if 'telegram' not in notify_personal_channels %} <small class="muted">{{ _("not for personal ones") if nt.telegram.enabled else _("off") }}</small>{% endif %}
+        <a href="#notify-telegram">{{ _("Set up") }}</a></p>
+    </div>
+    <div class="state-box">
+      <span class="small muted">{{ _("People") }}</span>
+      <p class="state-row"><span>{{ _("With an email address") }}</span><strong>{{ _("%(num)s of %(total)s", num=notify_people.email, total=notify_people.total) }}</strong></p>
+      <p class="state-row"><span>{{ _("With Telegram linked") }}</span><strong>{{ notify_people.telegram }}</strong></p>
+      <p class="state-row"><span>{{ _("With no channel") }}</span><strong{% if notify_people.none_count %} class="text-danger"{% endif %}>{{ notify_people.none_count }}</strong></p>
+      {% if notify_people.none_count %}<button class="link-btn small" type="button" data-open-dialog="notify-people-none">{{ _("See who") }}</button>{% endif %}
+    </div>
+    <div class="state-box">
+      <span class="small muted">{{ _("Last 7 days") }}</span>
+      <p class="small">{{ _("%(sent)s sent · %(not)s not sent", sent=notify_personal_counts.sent, not=notify_personal_counts.failed + notify_personal_counts.skipped) }}</p>
+      <a class="small" href="#notify-history">{{ _("See in the history") }}</a>
+    </div>
+  </aside>
+  </div>
+</section>
+</fieldset>

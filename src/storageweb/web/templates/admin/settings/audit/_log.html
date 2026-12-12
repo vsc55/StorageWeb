@@ -11,8 +11,6 @@
    no cambia las filas: avisa (data-live-hold, live.js) #}
 {% from "_pager.html" import pager as list_pager with context %}
 {% set lg = log %}
-{% set periods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days"), "all": _("All")} %}
-{% set levels = {"": _("All"), "info": _("Information +"), "warning": _("Warning +"), "error": _("Error +"), "critical": _("Critical")} %}
 {% set who_shown = person(None, uid=lg.uid).name if lg.uid and person(None, uid=lg.uid) else lg.user %}
 {% set dates_text = (lg['from']|date('medium') if lg['from'] else '…') ~ ' – ' ~ (lg.to|date('medium') if lg.to else '…') %}
 {% macro pager(where) %}{{ list_pager(where, 'settings.section', lg.page, lg.pages, lg.total, lg.size, lg.sizes,

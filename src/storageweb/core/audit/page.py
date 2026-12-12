@@ -40,6 +40,15 @@ TOPIC_HINTS = {
 }
 # Los periodos del registro y del resumen: cuánto atrás (``None`` = todo)
 PERIODS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30), "all": None}
+# Los nombres de lo que enseña la página Auditoría (periodos, niveles, tramos), para sus plantillas: aquí, junto a sus
+# claves
+PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
+LEVEL_LABELS = {"": _l("All"), "info": _l("Information +"), "warning": _l("Warning +"), "error": _l("Error +"),
+                "critical": _l("Critical")}
+SUMMARY_PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "6m": _l("6 months"),
+                         "1y": _l("1 year"), "all": _l("The whole history")}
+STEP_LABELS = {"hour": _l("Per hour"), "day": _l("Per day"), "week": _l("Per week"), "month": _l("Per month")}
+KIND_LABELS = {"info": _l("Information"), "warning": _l("Warning"), "error": _l("Error or more")}
 # Los del resumen: cuántos días (``None`` = desde la entrada más antigua) y de cuánto es cada columna
 SUMMARY_SPANS = {"24h": (1, "hour"), "7d": (7, "day"), "30d": (30, "day"), "6m": (182, "week"), "1y": (365, "month"),
                  "all": (None, "month")}

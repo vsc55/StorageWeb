@@ -3,10 +3,6 @@
    (enviados en 7 días, fallidos, el último) y lo que salió: un suceso por línea, con cómo salió por cada canal
    (core/notify.sent_of, figures_of) #}
 {% from "_ui.html" import stat_tile with context %}
-{% set channel_icons = {"email": "mail", "teams": "users", "telegram": "send", "webhook": "link"} %}
-{% set event_icons = {"ip_banned": "ban", "account_locked": "lock"} %}
-{% set event_notes = {"ip_banned": _("When an address is blocked, by hand or on its own"),
-                      "account_locked": _("When an account or an address reaches the limit of attempts")} %}
 {% set f = notify_figures %}
 {# Qué fue: el título y por qué (el detalle del bloqueo, core/ipban/page.ban_detail) #}
 {% macro what(item) -%}
@@ -41,9 +37,9 @@
   <ul class="blk-routes">
     {% for key, label in [("ip_banned", _("IP address blocked")), ("account_locked", _("Sign-in blocked"))] %}
     <li>
-      <span class="blk-route-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ event_icons[key] }}"></use></svg></span>
+      <span class="blk-route-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ blk_labels.event_icons[key] }}"></use></svg></span>
       <span class="blk-route-text"><a href="{{ url_for('settings.section', name='notifications') }}#nev-{{ key }}" title="{{ _('Choose who gets it') }}">{{ label }}</a>
-        <span class="muted small">{{ event_notes[key] }}</span></span>
+        <span class="muted small">{{ blk_labels.event_notes[key] }}</span></span>
       <span class="muted small">{{ _("arrives by") }}</span>
       <span class="blk-route-chips">{% for r in notify_routes[key] %}
         <span class="blk-chip{{ ' is-on' if r.on else ' is-off' }}" title="{{ _('On') if r.on else _('Off: it is not sent') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons.get(r.channel, 'bell') }}"></use></svg>{% if r.on %}{{ notify_channel_labels.get(r.channel, r.channel) }}{% else %}<s>{{ notify_channel_labels.get(r.channel, r.channel) }}</s>{% endif %}</span>
@@ -73,7 +69,7 @@
     {% for item in notify_sent %}
     <li>
       <span class="blk-sent-when">{{ item.created_at|datetime }}</span>
-      <span class="blk-sent-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ event_icons.get(item.event, 'bell') }}"></use></svg></span>
+      <span class="blk-sent-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ blk_labels.event_icons.get(item.event, 'bell') }}"></use></svg></span>
       <span class="blk-sent-body">
         <span>{{ what(item) }}</span>
         <span class="blk-sent-channels">{% for r in item.channels %}

@@ -1,0 +1,42 @@
+{# integrity.html, pestaña «Settings»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>{{ _("Settings") }}</legend>
+{{ form_start() }}
+  <div class="integrity-settings">
+    <section class="card form-grid integrity-watch">
+      <h3 class="card-title span2">{{ _("What is watched") }}</h3>
+      {% for key, label, note in [
+        ('watch_outside', _("Warn about what changes outside StorageWeb"), _("What changes on the disk or the storage without going through the web, the network drive or the API")),
+        ('verify', _("Verify the integrity"), _("Read each file again and compare it with its saved fingerprint: finds faults of the disk")),
+        ('block', _("Block it until an administrator releases it"), _("In quarantine while it is to review: nobody opens, downloads or touches it, administrators included")),
+        ('mass_alert', _("Warn about a mass change"), _("Many changes outside StorageWeb in a short time, or new extensions in many files: possible ransomware"))] %}
+      <label class="check span2"><input{{ lock('integrity.' ~ key) }} type="checkbox" name="integrity_{{ key }}" data-field="integrity.{{ key }}" {% if ic[key] %}checked{% endif %}>
+        {{ label }} {{ origin('integrity.' ~ key) }}<small class="muted">{{ note }}</small></label>
+      {% endfor %}
+      <label class="{{ err_class('integrity.mass_files') }}"><span class="label-row">{{ _("Mass change: files") }} {{ origin('integrity.mass_files') }}</span>
+        <input{{ lock('integrity.mass_files') }} type="number" name="integrity_mass_files" value="{{ ic.mass_files }}" min="10" max="1000000" data-needs="integrity_mass_alert">
+        {{ field_error('integrity.mass_files') }}</label>
+      <label class="{{ err_class('integrity.mass_minutes') }}"><span class="label-row">{{ _("Mass change: in minutes") }} {{ origin('integrity.mass_minutes') }}</span>
+        <input{{ lock('integrity.mass_minutes') }} type="number" name="integrity_mass_minutes" value="{{ ic.mass_minutes }}" min="10" max="1440" step="10" data-needs="integrity_mass_alert">
+        {{ field_error('integrity.mass_minutes') }}</label>
+      <label class="{{ err_class('integrity.cycle_days') }}"><span class="label-row">{{ _("Full round in (days)") }} {{ origin('integrity.cycle_days') }}</span>
+        <input{{ lock('integrity.cycle_days') }} type="number" name="integrity_cycle_days" value="{{ ic.cycle_days }}" min="1" max="3650" data-needs="integrity_verify">
+        {{ field_error('integrity.cycle_days') }}</label>
+      <label class="{{ err_class('integrity.run_minutes') }}"><span class="label-row">{{ _("Each run, at most (minutes)") }} {{ origin('integrity.run_minutes') }}</span>
+        <input{{ lock('integrity.run_minutes') }} type="number" name="integrity_run_minutes" value="{{ ic.run_minutes }}" min="1" max="600" data-needs="integrity_verify">
+        {{ field_error('integrity.run_minutes') }}</label>
+      <p class="muted small span2">{{ _("When it runs: in Maintenance → Schedule («Verify integrity»).") }} <a href="{{ url_for('settings.section', name='maintenance') }}#task-integrity_check">{{ _("Schedule") }}</a></p>
+    </section>
+    <section class="card integrity-exclude">
+      <h3 class="card-title">{{ _("Do not watch") }} {{ origin('integrity.exclude') }}</h3>
+      <p class="muted small">{{ _("What other programs change on purpose (a sync, a calculation that leaves its results in a folder, a copy restored every night): no warnings and never blocked. One per line, like «Hidden for everyone»: inside every folder (*.tmp, build/) or with the folder of StorageWeb in front, by its name or the name people see (Proyectos/resultados/).") }}</p>
+      <label class="{{ err_class('integrity.exclude') }}"><span class="sr-only">{{ _("Do not watch") }}</span>
+        <textarea{{ lock('integrity.exclude') }} name="integrity_exclude" rows="6" class="mono" spellcheck="false" placeholder="Proyectos/resultados/&#10;*.tmp&#10;~$*">{{ ic.exclude|join('\n') }}</textarea>
+        {{ field_error('integrity.exclude') }}</label>
+      <p class="muted small">{{ _("Who is warned: Overview (always) and the channels of System → Notifications (events «Possible ransomware», «A file no longer matches its fingerprint», «File changed outside StorageWeb»).") }}
+        <a href="{{ url_for('settings.section', name='notifications') }}">{{ _("Notifications") }}</a></p>
+    </section>
+  </div>
+{{ save_bar() }}
+</form>
+</fieldset>

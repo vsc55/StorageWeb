@@ -27,9 +27,15 @@ def context(cfg: dict) -> dict:
     la dirección de la unidad de red y su última prueba, los métodos que entran con la cuenta del sistema y la
     extensión que se ofrece."""
     conn = get_db()
-    return {"apps": apps.overview(conn, cfg), "app_devices": apps.devices(conn, cfg),
-            "app_needs": apps.needs(cfg, external_url("home.index")), "drive_url": external_url("dav.root"),
-            "drive_check": maintenance_state().get(apps.CHECK_KEY), "desktop_methods": apps.desktop_methods(cfg),
+    needs, drive_check, sec = apps.needs(cfg, external_url("home.index")), maintenance_state().get(apps.CHECK_KEY), cfg["security"]
+    # La banda: naranja si falta algo a las aplicaciones o falló la última prueba de la unidad de red; gris, todo apagado
+    missing = [n for n in needs if not n["ok"]]
+    drive_bad = bool(sec["webdav"] and drive_check and not drive_check.get("ok"))
+    band = {"tone": "warn" if (missing or drive_bad) else ("ok" if sec["api_tokens"] or sec["webdav"] else "off"),
+            "missing": missing, "drive_bad": drive_bad}
+    return {"apps": apps.overview(conn, cfg), "app_devices": apps.devices(conn, cfg), "apps_band": band,
+            "app_needs": needs, "drive_url": external_url("dav.root"),
+            "drive_check": drive_check, "desktop_methods": apps.desktop_methods(cfg),
             "desktop_capable": apps.desktop_capable(cfg),
             "vscode_ext": extension(), "PROGRAM_LABELS": apps.PROGRAM_LABELS, "VIA_LABELS": apps.VIA_LABELS,
             "SCOPE_LABELS": tokens.SCOPE_LABELS, "SCOPE_SHORT": SCOPE_SHORT, "swap": SWAP,

@@ -1,5 +1,0 @@
-{# El nombre de cada tipo de intento fallido (core/ipban/page.FAILURE_KINDS): las leyendas y los títulos de Bloqueos #}
-{% macro kind_name(kind) -%}
-{{ {"password": _("Password"), "webdav": _("Network drive"), "code": _("Two-step code"),
-    "link": _("Link password"), "csrf": _("Rejected form (CSRF)")}[kind] }}
-{%- endmacro %}

@@ -1,0 +1,38 @@
+{# Las filas de lo de dentro de una carpeta borrada (trash.rows), para desplegarla en la vista Lista de la papelera.
+   Contexto: item (la fila de la papelera), entries (un trozo de trash.browse), depth (cuánto se sangra) y more (la
+   fila «Mostrar más»: trash.js le pone de qué carpeta es, data-of, como a las demás) #}
+{% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import entry_icon with context %}
+{% from "files/_trash_macros.html" import more_row with context %}
+{% for e in entries %}
+<tr class="trash-row trash-child depth-{{ [depth, 6]|min }}" data-name="{{ e.name|lower }}" data-item="{{ item.uid }}" data-sub="{{ e.sub }}" data-dir="{{ '1' if e.is_dir else '0' }}">
+  <td class="col-check"><input type="checkbox" class="trash-check" value="{{ item.uid }}/{{ e.sub }}" aria-label="{{ _('Select %(name)s', name=e.name) }}"></td>
+  <td class="name"><span class="name-cell">
+    {% if e.is_dir %}<button type="button" class="trash-toggle" aria-expanded="false" data-rows="{{ url_for('trash.rows', uid=item.uid, p=e.sub) }}"
+            title="{{ _('See what is inside') }}" aria-label="{{ _('See what is inside') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+    {% else %}<span class="trash-toggle-gap"></span>{% endif %}
+    {{ entry_icon(e.is_dir) }}<span>{{ e.name }}</span></span></td>
+  <td class="muted">{{ _("Folder") if e.is_dir else (e.ext or _("File")) }}</td>
+  <td class="muted">{{ item.name }}{% if '/' in e.sub %} / {{ e.sub.rsplit('/', 1)[0] }}{% endif %}</td>
+  <td class="num">{{ e.size|filesize if not e.is_dir else '—' }}</td>
+  <td></td><td></td>{# borrado por y cuándo: los de su carpeta #}
+  {% if item.expires is not none %}<td></td>{% endif %}
+  <td class="row-actions">
+    <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=item.uid, p=e.sub) }}" data-no-soft
+       title="{{ _('Download without restoring') if not e.is_dir else _('Download as ZIP without restoring') }}"
+       aria-label="{{ _('Download «%(name)s»', name=e.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
+    {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn btn-small', hidden={'sub': e.sub}, next=url_for('trash.index'),
+                        title=_('Restore «%(name)s» to where it was', name=e.name)) -%}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
+    {%- endcall %}
+    {% call post_button(url_for('trash.purge', uid=item.uid), btn='btn btn-icon btn-danger', hidden={'sub': e.sub}, next=url_for('trash.index'),
+                        title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=e.name),
+                        job={'action': 'purge', 'items': [item.uid ~ '/' ~ e.sub]} if e.is_dir else None) -%}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Delete for good") }}</span>
+    {%- endcall %}
+  </td>
+</tr>
+{% else %}
+{% if not request.args.get('offset') %}<tr class="trash-child depth-{{ [depth, 6]|min }}" data-item="{{ item.uid }}"><td></td><td colspan="{{ 8 if item.expires is not none else 7 }}" class="muted">{{ _("Empty folder") }}</td></tr>{% endif %}
+{% endfor %}
+{{ more_row(more, 9 if item.expires is not none else 8) }}

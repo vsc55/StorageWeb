@@ -31,7 +31,7 @@ _SESSION_KEY = "share_unlocked"
 
 
 def _gone(code: int = 404):
-    return render_template("link_gone.html", current_user=None, code=code), code
+    return render_template("links/gone.html", current_user=None, code=code), code
 
 
 QUARANTINE_REF = "Q423"      # lo que enseña un enlace a algo en cuarentena: genérico, con esta referencia interna
@@ -47,7 +47,7 @@ def _blocked(link, root, rel: str, folder: bool):
                          attempt=f"link:{(request.endpoint or '').rsplit('.', 1)[-1]}")
     except integrity.Blocked:
         _record(link, "refused", path=rel, detail="integrity")
-        return render_template("link_gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
+        return render_template("links/gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
     return None
 
 
@@ -118,7 +118,7 @@ def public(token: str):
     if not _unlocked(link):
         if request.method == "GET":
             _record(link, "opened", detail="password")
-        return render_template("share.html", current_user=None, state="locked", link=link, token=token,
+        return render_template("links/share.html", current_user=None, state="locked", link=link, token=token,
                                owner=owner, **_bars(link), **_look())
     cfg = settings()
     context = dict(current_user=None, state="open", link=link, token=token, owner=owner,
@@ -129,7 +129,7 @@ def public(token: str):
         _record(link, "opened")
         context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
                        max_file_size_mb=cfg["storage"]["max_file_size_mb"])
-        return render_template("share.html", **context)
+        return render_template("links/share.html", **context)
     sub = request.args.get("p", "")
     rel, entry = _target(link, root, sub)
     if not entry.is_dir and (refused := _blocked(link, root, rel, False)) is not None:
@@ -141,7 +141,7 @@ def public(token: str):
         context.update(file={"name": name, "size": format_size(entry.size), "ext": preview.extension(name).upper(),
                              "mtime": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
                        sub=sub, fingerprint=_fingerprint(root, rel, entry))
-        return render_template("share.html", **context)
+        return render_template("links/share.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
     except (PermissionError, backends.BackendError):
@@ -158,7 +158,7 @@ def public(token: str):
     context.update(rows=rows[:size], more=max(0, len(rows) - size), crumbs=crumbs, sub=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
-    return render_template("share.html", **context)
+    return render_template("links/share.html", **context)
 
 
 def _look() -> dict:

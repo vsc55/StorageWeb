@@ -1,0 +1,17 @@
+{# notifications.html, pestaña «Microsoft Teams»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>Microsoft Teams</legend>
+<section class="card" id="notify-teams" aria-labelledby="notify-teams-title">
+  {{ channel_head('teams', 'Microsoft Teams', _("Each notification is a card in a channel. In Teams, in the channel: ⋯ → Workflows → «Post to a channel when a webhook request is received»; at the end it gives the address to paste here."), _("Send notifications to Microsoft Teams")) }}
+  <div class="state-split">
+  <div class="state-main"><div class="form-grid">
+  <label class="span2 {{ err_class('notifications.teams.url') }}"><span class="label-row">{{ _("Address of the Teams workflow") }} {{ origin('notifications.teams.url') }}</span>
+    <input{{ lock('notifications.teams.url') }} type="password" name="teams_url" class="mono" autocomplete="off"
+           placeholder="{{ _('Configured (%(host)s), leave empty to keep it', host=notify_hosts.teams) if notify_secret_set.teams_url else 'https://….logic.azure.com/workflows/…' }}">
+    <small class="muted">{{ _("It carries its own signature: it is never shown again.") }}</small>
+    {{ field_error('notifications.teams.url') }}</label>
+  </div></div>
+  {{ channel_side('teams') }}
+  </div>
+</section>
+</fieldset>

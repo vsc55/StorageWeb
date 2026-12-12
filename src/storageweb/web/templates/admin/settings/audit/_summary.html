@@ -3,10 +3,6 @@
    lo más frecuente: acciones, personas y direcciones. Cada cosa lleva al registro con ese filtro (core/audit/page) #}
 {% from "_ui.html" import stacked_column %}
 {% set sm = summary %}
-{% set speriods = {"24h": _("24 hours"), "7d": _("7 days"), "30d": _("30 days"), "6m": _("6 months"), "1y": _("1 year"),
-                    "all": _("The whole history")} %}
-{% set steps = {"hour": _("Per hour"), "day": _("Per day"), "week": _("Per week"), "month": _("Per month")} %}
-{% set kinds = {"info": _("Information"), "warning": _("Warning"), "error": _("Error or more")} %}
 {# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
 {% set log_period = sm.period if sm.period in ('24h', '7d', '30d') else '' %}
 <div class="stack" id="audit-summary">

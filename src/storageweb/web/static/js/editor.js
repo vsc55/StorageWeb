@@ -1,4 +1,4 @@
-// Editor de texto (edit.html): Ctrl+S guarda; Tab sangra (Esc y luego Tab sale del cuadro); barra de herramientas
+// Editor de texto (files/edit.html): Ctrl+S guarda; Tab sangra (Esc y luego Tab sale del cuadro); barra de herramientas
 // (Markdown: formato; código: comentar con Ctrl+/ e indentar); colores con highlight.js; avisa
 // al salir con cambios sin guardar.
 // El editor (#editor-form) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha

@@ -128,7 +128,7 @@ def authorize(client: str):
     device = connect.clean_device(values.get("device"))
     if request.method == "POST":
         if request.form.get("action") != "allow":
-            return render_template("connect.html", app=app, done="denied",
+            return render_template("auth/connect.html", app=app, done="denied",
                                    target=connect.back_url(redirect_uri, error="access_denied", state=state))
         try:
             scope = request.form.get("scope", "write")
@@ -143,9 +143,9 @@ def authorize(client: str):
         except (ValueError, connect.ConnectError) as exc:
             abort(400, description=str(exc))
         audit_event("app_authorized", app.label, detail=device or None)
-        return render_template("connect.html", app=app, done="allowed",
+        return render_template("auth/connect.html", app=app, done="allowed",
                                target=connect.back_url(redirect_uri, code=code, state=state))
-    return render_template("connect.html", app=app, done=None, device=device, client=client,
+    return render_template("auth/connect.html", app=app, done=None, device=device, client=client,
                            redirect_uri=redirect_uri, state=state, challenge=values.get("challenge"),
                            SCOPE_LABELS={k: tokens.SCOPE_LABELS[k]
                                          for k in tokens.scopes_for(settings()["security"]["api_token_max_scope"])},

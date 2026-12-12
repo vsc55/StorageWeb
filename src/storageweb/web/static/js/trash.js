@@ -1,4 +1,4 @@
-// La papelera (templates/trash.html), en sus dos vistas, y lo de dentro de una carpeta borrada (trash_item.html).
+// La papelera (templates/files/trash.html), en sus dos vistas, y lo de dentro de una carpeta borrada (files/trash_item.html).
 // - Por trozos (puede haber millones): cada tabla trae storage.page_size filas y al final «Mostrar más»
 //   (.trash-more): al verla al bajar, o al pulsarla, se piden las siguientes (?rows=1) y se ponen en su lugar.
 //   Buscar y ordenar los hace el servidor: buscar cambia solo las filas; ordenar, la página sin recargar.
@@ -184,7 +184,7 @@
   });
 
   // Ordenar es en el servidor (tables.js: data-sort-server): aquí sin recargar la página; en la captura, antes de
-  // que tables.js la cambie entera. Fuera de la papelera (trash_item.html), como siempre
+  // que tables.js la cambie entera. Fuera de la papelera (files/trash_item.html), como siempre
   SW.pageOn(document, "click", function (e) {
     var button = e.target.closest("#trash-table .sort-btn, #trash-pick .sort-btn");
     if (!button || !document.querySelector(".trash-page")) return;

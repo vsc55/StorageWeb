@@ -38,7 +38,7 @@ def activity(uid: str):
     events = links.events(get_db(), uid)
     summary = links.activity(get_db(), [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0,
                                                        "last": ""})
-    return render_template("link_activity.html", link=link, events=events, summary=summary,
+    return render_template("links/activity.html", link=link, events=events, summary=summary,
                            state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
                            EVENT_LABELS=links.EVENT_LABELS, REFUSED_LABELS=links.REFUSED_LABELS,
                            back=next_url(url_for("profile.section", section="links",

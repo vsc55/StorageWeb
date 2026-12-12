@@ -5,7 +5,7 @@
    averigua lo único que sabe el navegador: si puede usar passkeys. El challenge nunca se compone aquí: llega del
    servidor, se usa una vez y no se le devuelve para que se fíe de él.
 
-   Formularios (templates/_passkeys.html): <form data-passkey="create|get" data-for="…" data-options="url"
+   Formularios (templates/auth/_passkeys.html): <form data-passkey="create|get" data-for="…" data-options="url"
    data-verify="url" hidden>. Nacen ocultos y se enseñan si el navegador puede; si no, el aviso
    [data-passkey-unsupported] de al lado. El servidor contesta {redirect} (y deja el aviso para la página siguiente) o
    {error} (texto ya traducido). */

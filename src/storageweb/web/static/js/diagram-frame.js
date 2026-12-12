@@ -1,4 +1,4 @@
-// Dentro del marco aislado (diagram_frame.html): dibuja con Mermaid el código que manda el visor (viewer.js) y le
+// Dentro del marco aislado (files/diagram_frame.html): dibuja con Mermaid el código que manda el visor (viewer.js) y le
 // devuelve solo su altura. Origen opaco: no ve las cookies ni la página de la aplicación.
 (function () {
   "use strict";

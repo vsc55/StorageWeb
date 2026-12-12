@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import entry_icon, empty_state with context %}
+{% from "_date_filter.html" import date_filter with context %}
+{% block title %}{{ _("Trash") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% include "_live.html" %}
+{# La papelera (trash.index) en dos vistas: Lista y Explorador. Lo que cada uno ve: su carpeta personal y lo que
+   borró en las compartidas; un administrador, todo. Por trozos: count/total/partial son de lo que se ve (la carpeta
+   elegida o todas), las filas solo las de este trozo #}
+<div class="page search-page trash-page">
+  {# La cabecera de Recientes (files.css: .list-head, .filter-bar, .filter-chips): el título con su icono, qué llega
+     aquí y cuánto hay, Lista | Explorador a la derecha; debajo, en la Lista, las fechas en que se borró, el buscador
+     (trash.js busca mientras se escribe; Buscar, sin JS o con fechas) y Vaciar a la derecha; justo encima de la
+     tabla, las carpetas en pastillas y, a la derecha, Recargar y Columnas (tables.js los pone en #trash-tools:
+     data-tools de la tabla) #}
+  {% set about = (_("Everything deleted in every folder of StorageWeb.") if admin else _("What was deleted in your personal folder and what you deleted in shared folders.")) %}
+  <div class="page-head list-head">
+    <div>
+      <h1><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Trash") }}</h1>
+      <p class="muted small">{{ about }}{% if all_count %} {{ ngettext("%(num)d item", "%(num)d items", count) }} · {% if partial %}≥ {% endif %}{{ total }}
+        {%- if keep_days %} · {{ ngettext("deleted for good after %(num)d day", "deleted for good after %(num)d days", keep_days) }}{% endif %}{% endif %}</p>
+    </div>
+    {% if all_count %}
+    <nav class="segmented is-views view-switch" aria-label="{{ _('View') }}">
+      {% for key, label, icon in [('list', _('List'), 'list'), ('explorer', _('Explorer'), 'panels')] %}
+      <a href="{{ url_for('trash.index', view=key, folder=folder or None, q=query or None, **dated.args) }}" class="segment{% if view == key %} active{% endif %}"
+         {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  {% if not enabled %}<p class="quota-notice quota-warn small">{{ _("The trash is off: what is deleted now is deleted for good.") }}</p>{% endif %}
+
+  {% if all_count %}
+  <div class="filter-bar">
+    {% set in_folder = explore_folder if view == 'explorer' else folder %}
+    <form method="get" action="{{ url_for('trash.index') }}" class="filter-search" role="search">
+      <input type="hidden" name="view" value="{{ view }}">
+      {% if in_folder %}<input type="hidden" name="folder" value="{{ in_folder }}">{% endif %}
+      {{ date_filter(dated) }}
+      <label class="filter">
+        <span class="sr-only">{{ _("Search in the trash") }}</span>
+        <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" id="trash-search" name="q" value="{{ query }}" placeholder="{{ _('Search in the trash…') }}" autocomplete="off">
+      </label>
+      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
+      {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, folder=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+    </form>
+    <div class="filter-bar-end">
+      {% if count %}
+      {% call post_button(url_for('trash.empty'), btn='btn btn-danger', hidden={'folder': folder} if folder else {},
+                          title=_("Empty the trash") if not folder else _("Empty this folder's trash"),
+                          confirm=ngettext("Delete %(num)d item for good? This cannot be undone.", "Delete %(num)d items for good? This cannot be undone.", count),
+                          job={'action': 'empty', 'folder': folder}) -%}
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Empty trash") }}
+      {%- endcall %}
+      {% endif %}
+    </div>
+  </div>
+  {% if view == 'list' %}
+  <div class="trash-over">
+  {% if folders|length > 1 %}
+  <nav class="filter-chips" aria-label="{{ _('Folder') }}">
+    <a class="filter-chip{% if not folder %} active{% endif %}" href="{{ url_for('trash.index', view=view, q=query or None, **dated.args) }}"{% if not folder %} aria-current="true"{% endif %}>{{ _("All") }} <span class="filter-chip-n">{{ all_count }}</span></a>
+    {% for f in folders %}
+    <a class="filter-chip{% if folder == f.key %} active{% endif %}" href="{{ url_for('trash.index', view=view, folder=f.key, q=query or None, **dated.args) }}"{% if folder == f.key %} aria-current="true"{% endif %}>{{ f.label }} <span class="filter-chip-n">{{ f.count }}</span></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  <div id="trash-tools" class="trash-tools"></div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if not all_count %}
+  {# Vacía: el dibujo de la papelera (_ui.empty_state), qué llega aquí y adónde ir #}
+  {% set empty_text -%}
+    {%- if not enabled %}{{ _("The trash is off: what is deleted is deleted for good at once.") }}
+    {%- elif admin %}{{ _("When someone deletes something in StorageWeb, it comes here and can be put back.") }}
+    {%- else %}{{ _("What you delete in your folder and in shared folders comes here, and you can put it back.") }}{% endif %}
+    {%- if enabled and keep_days %} {{ ngettext("It is kept for %(num)d day.", "It is kept for %(num)d days.", keep_days) }}{% endif %}
+  {%- endset %}
+  {% call empty_state('trash', _("The trash is empty"), empty_text, id='trash-empty-title') %}
+    <a class="btn" href="{{ url_for('files.browse', root='home', sub='') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
+  {% endcall %}
+  {% elif view == 'explorer' %}
+  {% include "files/_trash_explorer.html" %}
+  {% else %}
+  {% include "files/_trash_list.html" %}
+  {% endif %}
+</div>
+{# Lo que necesita static/js/trash.js: dónde empezar tareas, las carpetas para restaurar en otra #}
+<script type="application/json" id="trash-config">{{ {'roots': url_for('files.roots_json'),
+  'browse': url_for('files.browse', root='ROOTNAME', sub=''), 'restore': url_for('trash.restore', uid='UIDUIDUID'),
+  'purge': url_for('trash.purge', uid='UIDUIDUID'), 'restore_to': url_for('trash.restore_to', uid='UIDUIDUID'),
+  'download': url_for('trash.download', uid='UIDUIDUID')}|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/trash.js') }}"></script>{% endblock %}

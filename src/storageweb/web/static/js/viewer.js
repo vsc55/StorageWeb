@@ -1,4 +1,4 @@
-// Visor (view.html): texto (numerar y ajustar líneas, que se recuerda en este navegador, copiar todo y, en un archivo
+// Visor (files/view.html): texto (numerar y ajustar líneas, que se recuerda en este navegador, copiar todo y, en un archivo
 // grande, las partes que se añaden solas al bajar o al subir) y diagramas Mermaid de los .md, que se dibujan cada uno
 // en un marco aislado (/diagram-frame, diagram-frame.js).
 // El visor (div.viewer) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha

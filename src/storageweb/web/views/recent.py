@@ -46,7 +46,7 @@ def recent():
     if view == "calendar":
         ctx["counts"] = recent_core.counts(conn, user, cfg, query)
         ctx.update(_recent_calendar(cfg, conn, user, query, what))
-        return render_template("recent.html", **ctx)
+        return render_template("files/recent.html", **ctx)
     offset = max(request.args.get("offset", 0, type=int), 0)
     found = recent_core.page(conn, user, cfg, query, limit=RECENT_CHUNK, offset=offset, what=what, dates=dates)
     # Lo eliminado para siempre que aún quedara apuntado se quita al verlo (trash.recent_states lo borra de la lista):
@@ -58,9 +58,9 @@ def recent():
                     offset=offset + len(items), **dates_args) if len(found) == RECENT_CHUNK else "")
     ctx.update(items=items, groups=groups, more=more)
     if request.args.get("part"):
-        return render_template("_recent_chunk.html", **ctx)
+        return render_template("files/_recent_chunk.html", **ctx)
     ctx["counts"] = recent_core.counts(conn, user, cfg, query, dates)
-    return render_template("recent.html", **ctx)
+    return render_template("files/recent.html", **ctx)
 
 
 def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:

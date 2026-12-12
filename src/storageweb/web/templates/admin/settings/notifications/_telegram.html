@@ -1,0 +1,75 @@
+{# notifications.html, pestaña «Telegram»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>Telegram</legend>
+<section class="card" id="notify-telegram" aria-labelledby="notify-telegram-title">
+  {{ channel_head('telegram', 'Telegram', _("A bot writes each notification to a person, a group or a channel. Create the bot with @BotFather (/newbot) and paste its token; then write to the bot (or add it to the group or channel) and use «Look for chats».") , _("Send notifications to Telegram")) }}
+  <div class="state-split">
+  <div class="state-main"><div class="form-grid">
+  <label class="{{ err_class('notifications.telegram.token') }}"><span class="label-row">{{ _("Token of the bot") }} {{ origin('notifications.telegram.token') }}</span>
+    <input{{ lock('notifications.telegram.token') }} type="password" name="telegram_token" class="mono" autocomplete="off"
+           placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.telegram_token else '123456789:AA…' }}">
+    {{ field_error('notifications.telegram.token') }}</label>
+  <label class="{{ err_class('notifications.telegram.chats') }}"><span class="label-row">{{ _("Chats") }} {{ origin('notifications.telegram.chats') }}</span>
+    <textarea{{ lock('notifications.telegram.chats') }} name="telegram_chats" id="telegram-chats" rows="2" class="mono" data-list="telegram-chat" spellcheck="false"
+              data-suggest="{{ url_for('settings.notifications_telegram_suggest') }}"
+              placeholder="{{ _('A number or @channel, Enter to add') }}">{{ nt.telegram.chats|join(', ') }}</textarea>
+    <small class="muted">{{ _("The number of a person or a group (-1001234567890), or @name of a public channel; «Look for chats» finds them.") }}</small>
+    {{ field_error('notifications.telegram.chats') }}</label>
+  <label class="check span2"><input{{ lock('notifications.telegram.quiet') }} type="checkbox" name="telegram_quiet" {% if nt.telegram.quiet %}checked{% endif %}>
+    <span>{{ _("Without sound unless urgent") }} {{ origin('notifications.telegram.quiet') }}
+      <small class="muted">{{ _("Only what needs attention now (a blocked address, a failed backup…) rings; the rest arrives silently.") }}</small></span></label>
+  <label class="check span2"><input{{ lock('notifications.telegram.personal') }} type="checkbox" name="telegram_personal" {% if nt.telegram.personal %}checked{% endif %}>
+    <span>{{ _("Personal notices by Telegram too") }} {{ origin('notifications.telegram.personal') }}
+      <small class="muted">{{ _("Each person links their Telegram in My profile → Notifications and gets theirs there (also without chats here).") }}</small></span></label>
+  </div>
+  </div>
+  {# La última prueba de conexión, en una línea, en el estado (el detalle, en su modal) #}
+  {% set telegram_top %}{% if telegram_check %}{{ check_summary(telegram_check.results, telegram_check_ok, 'telegram-check-details', 'telegram-check-hide-form') }}{% endif %}{% endset %}
+  {% call channel_side('telegram', telegram_top) %}
+    {% if notify_secret_set.telegram_token %}<button class="btn" type="submit" form="telegram-check-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+  {% endcall %}
+  </div>
+</section>
+{# Buscar chats: los que han escrito al bot hace poco, para añadirlos a «Chats» sin buscar su número #}
+<section class="card section-gap" id="notify-telegram-look" aria-labelledby="notify-telegram-look-title">
+  <div class="notify-head">
+    <div><h3 class="card-title" id="notify-telegram-look-title">{{ _("Chats that wrote to the bot") }}</h3>
+      <p class="small muted">{{ _("To find the number of a person, group or channel: write to the bot first (or add it to the group or channel) and look for them here.") }}</p></div>
+    {% if notify_secret_set.telegram_token %}<button class="btn" type="submit" form="telegram-chats-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Look for chats") }}</button>{% endif %}
+  </div>
+  {% if not notify_secret_set.telegram_token %}<p class="small muted">{{ _("Save the token of the bot to look for its chats.") }}</p>{% endif %}
+  <div id="telegram-found">
+  {# Los chats que han escrito al bot y aún no están en «Chats» (los que ya están no se ofrecen) #}
+  {% set new_chats = (telegram_found or [])|rejectattr('id', 'in', nt.telegram.chats)|list %}
+  {% if new_chats %}
+  <div class="table-scroll">
+    <table class="files" data-plain data-no-columns>
+      <thead><tr><th>{{ _("Chat") }}</th><th>{{ _("Number") }}</th><th><span class="sr-only">{{ _("Chats") }}</span></th></tr></thead>
+      <tbody>
+      {% for chat in new_chats %}
+        <tr><td>{{ chat.name or '—' }} <small class="muted">{{ telegram_kinds.get(chat.kind, chat.kind) }}</small></td><td class="mono">{{ chat.id }}</td>
+          <td class="num"><button class="btn btn-small js-add-chat" type="button" data-chat="{{ chat.id }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add to «Chats»") }}</button></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif telegram_found %}
+  <p class="small muted">{{ _("The chats that wrote to the bot lately are all in «Chats» already.") }}</p>
+  {% endif %}
+  </div>
+</section>
+{# En un grupo con temas: a qué tema va cada tipo de aviso de la administración #}
+<section class="card section-gap" id="notify-telegram-topics" aria-labelledby="notify-telegram-topics-title">
+  <h3 class="card-title" id="notify-telegram-topics-title">{{ _("Topics") }} {{ origin('notifications.telegram.topics') }}</h3>
+  <fieldset class="notify-topics{{ err_class('notifications.telegram.topics') }}"{% if is_locked('notifications.telegram.topics') %} disabled{% endif %}>
+    <legend class="sr-only">{{ _("Topics") }}</legend>
+    <small class="muted">{{ _("In a group with topics, the topic each kind of notice goes to: its number is in the link of a message of the topic (t.me/c/…/number/…). Empty = General.") }}</small>
+    <div class="notify-topics-grid">
+      {% for key, label in telegram_topic_groups %}
+      <label>{{ label }}<input type="number" name="telegram_topic_{{ key }}" value="{{ nt.telegram.topics.get(key, '') }}" min="1" placeholder="{{ _('General') }}"></label>
+      {% endfor %}
+    </div>
+    {{ field_error('notifications.telegram.topics') }}
+  </fieldset>
+</section>
+</fieldset>

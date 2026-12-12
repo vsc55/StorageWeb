@@ -1,0 +1,52 @@
+{# Las piezas de «Recientes» (files/recent.html y los trozos que llegan al bajar, files/_recent_chunk.html). ``back``: a dónde
+   vuelven Restaurar y quitar uno (la página, no la dirección del trozo) #}
+{% from "_ui.html" import entry_icon, entry_href with context %}
+{% from "_forms.html" import post_button with context %}
+
+{# Qué se hizo con el archivo (la columna «Qué» y las frases) #}
+{% macro what_label(action) -%}
+{{ _("Uploaded") if action == 'upload' else _("Copied") if action == 'copy' else _("Edited") if action == 'edit' else _("Opened or downloaded") }}
+{%- endmacro %}
+
+{# Las marcas del nombre: «Modificado después» / «Reciente», o «En la papelera» #}
+{% macro marks(i) -%}
+{% if i.trash %}<span class="pill">{{ _("In the trash") }}</span>
+{% elif i.mark == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
+{% elif i.mark == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
+{%- endmacro %}
+
+{# Ir a su carpeta (o Restaurar, si está en la papelera) y quitarlo de la lista #}
+{% macro row_actions(i) -%}
+<span class="recent-actions">
+  {% if i.trash %}{% if i.can_restore %}
+  {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=back, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
+  {%- endcall %}{% endif %}
+  {% else %}
+  <a class="btn btn-small" href="{{ url_for('files.browse', root=i.root, sub=i.folder, focus=i.name) }}"
+     title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
+  {% endif %}
+  {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=back,
+                      hidden={'root': i.root, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
+                      aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
+  {%- endcall %}
+</span>
+{%- endmacro %}
+
+{# Una fila: el archivo (con su carpeta debajo, salvo en la vista por carpeta), qué se hizo, cuándo y sus botones #}
+{% macro recent_row(i, where=True, when_fmt='HH:mm') -%}
+<li class="recent-row{% if i.trash %} is-trashed{% endif %}">
+  <span class="recent-icon">{{ entry_icon(False) }}</span>
+  <span class="recent-main">
+    <span class="recent-name">
+      {% if i.trash %}<span>{{ i.name }}</span>{% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
+      {{ marks(i) }}
+    </span>
+    {% if where %}<span class="recent-where muted small">{% if i.trash %}{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}{% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</span>{% endif %}
+  </span>
+  <span class="recent-what muted small">{{ what_label(i.action) }}</span>
+  <span class="recent-time muted small" title="{{ i.ts|datetime }}">{{ i.ts|datetime(when_fmt) }}</span>
+  {{ row_actions(i) }}
+</li>
+{%- endmacro %}

@@ -1,0 +1,31 @@
+{# system.html, pestaña «Folders»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel"{{ tab_state(*tabs["folders"]) }}>
+  <legend>{{ _("Folders") }}</legend>
+<div class="card">
+  <h3 class="card-title">{{ _("Folders") }}</h3>
+  <p class="muted small">{{ _("Where StorageWeb writes on this server. The free space is shown once per disk.") }}</p>
+  <div class="info-plate section-gap">
+    {% call plate_item(_("Writable")) %}<strong>{{ counts.folders.ok }}</strong>{% endcall %}
+    {% call plate_item(_("Created when needed")) %}<strong>{{ counts.folders.later }}</strong>{% endcall %}
+    {% call plate_item(_("With problems")) %}<strong{% if counts.folders.bad %} class="text-danger"{% endif %}>{{ counts.folders.bad }}</strong>{% endcall %}
+  </div>
+  <div class="table-scroll section-gap">
+  <table class="files small js-sortable">
+    <thead><tr><th data-sort="text">{{ _("Folder") }}</th><th data-sort="text">{{ _("Path") }}</th><th data-sort="text">{{ _("State") }}</th><th data-sort="number">{{ _("Free") }}</th></tr></thead>
+    <tbody>
+      {% for f in diag.folders %}
+      <tr>
+        <td>{{ folder_names.get(f.key, f.key) }}</td>
+        <td><code>{{ f.path or '—' }}</code></td>
+        <td class="nowrap">{% if f.exists and f.writable %}<span class="badge badge-ok">{{ _("writable") }}</span>
+          {% elif f.exists %}<span class="badge badge-err">{{ _("read-only") }}</span>
+          {% elif f.on_demand %}<span class="badge">{{ _("created when needed") }}</span>
+          {% else %}<span class="badge badge-err">{{ _("missing") }}</span>{% endif %}</td>
+        <td class="nowrap" data-sort-value="{{ f.free }}">{% if f.total %}{{ _("%(free)s of %(total)s", free=f.free|filesize, total=f.total|filesize) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+</fieldset>

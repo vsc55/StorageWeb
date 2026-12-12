@@ -1,0 +1,32 @@
+{# notifications.html, pestaña «Webhook»: la incluye la página (con su contexto) #}
+<fieldset class="tab-panel">
+  <legend>{{ _("Webhook") }}</legend>
+<section class="card" id="notify-webhook" aria-labelledby="notify-webhook-title">
+  {{ channel_head('webhook', _("Webhook"), _("A JSON by POST to an address of yours: a program, n8n, Home Assistant, or Slack or Discord through an adapter."), _("Send notifications to a webhook")) }}
+  <div class="state-split">
+  <div class="state-main"><div class="form-grid">
+  <label class="span2 {{ err_class('notifications.webhook.url') }}"><span class="label-row">{{ _("Address of the webhook") }} {{ origin('notifications.webhook.url') }}</span>
+    <input{{ lock('notifications.webhook.url') }} type="password" name="webhook_url" class="mono" autocomplete="off"
+           placeholder="{{ _('Configured (%(host)s), leave empty to keep it', host=notify_hosts.webhook) if notify_secret_set.webhook_url else 'https://hooks.example.com/storageweb' }}">
+    <small class="muted">{{ _("https://, or http:// only inside your network. It often carries a token: it is never shown again.") }}</small>
+    {{ field_error('notifications.webhook.url') }}</label>
+  <label class="{{ err_class('notifications.webhook.secret') }}"><span class="label-row">{{ _("Signing secret") }} {{ origin('notifications.webhook.secret') }}</span>
+    <input{{ lock('notifications.webhook.secret') }} type="password" name="webhook_secret" autocomplete="new-password"
+           placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.webhook_secret else _('Not configured') }}">
+    <small class="muted">{{ _("Optional: each request then carries X-StorageWeb-Signature (HMAC-SHA256) to check it comes from here.") }}</small>
+    {{ field_error('notifications.webhook.secret') }}</label>
+  <label class="check"><input{{ lock('notifications.webhook.tls_verify') }} type="checkbox" name="webhook_tls_verify" {% if nt.webhook.tls_verify %}checked{% endif %}>
+    <span>{{ _("Check the certificate of the webhook") }} {{ origin('notifications.webhook.tls_verify') }}</span></label>
+  <details class="span2 small">
+    <summary>{{ _("What it receives") }}</summary>
+    <pre class="mono notify-sample">{"kind": "notification", "app": "StorageWeb", "url": "https://files.example.com", "sent_at": "…", "more": 0,
+ "items": [{"event": "ip_banned", "level": "danger", "title": "…", "text": "", "at": "…",
+          "link": "https://files.example.com/admin/settings/security",
+          "facts": [{"name": "…", "value": "…"}],
+          "data": {"action": "ip_banned", "target": "203.0.113.7", "user": null, "ip": "203.0.113.7", "detail": "auto:login_failed:20"}}]}</pre>
+  </details>
+  </div></div>
+  {{ channel_side('webhook') }}
+  </div>
+</section>
+</fieldset>

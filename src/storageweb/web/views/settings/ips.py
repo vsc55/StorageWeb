@@ -7,6 +7,7 @@ from flask import abort, g, jsonify, render_template, request
 
 from ....clock import now_iso
 from ....core import ipban, notify
+from ....core.notify.events import CHANNEL_ICONS
 from ....core.ipban import page as ipban_page
 from ....i18n import _, _l, format_duration, ngettext
 from ...context import get_db, settings, throttle
@@ -43,6 +44,9 @@ def context(cfg: dict) -> dict:
     return {"ip_bans": _paged(blocking["ban_rules"], "ip_bans_per_page", "bpage", "bper_page"),
             "ip_allows": allows,
             "my_ip": client_ip(), "now": now_iso(), "blocking": blocking, "waiting": throttle().waiting(),
+            "blk_labels": ipban_page.LABELS, "channel_icons": CHANNEL_ICONS,
+            # La banda: verde con el bloqueo automático encendido y sin un proxy sospechoso delante
+            "blk_band": {"tone": "ok" if cfg["security"]["ipban_enabled"] and not blocking.get("suspect_proxy") else "warn"},
             # La pestaña Avisos: a quién llegan los de esta página (se eligen en Sistema → Notificaciones) y los
             # últimos que salieron
             "notify_routes": {key: notify.routes(cfg, key) for key in NOTIFY_EVENTS},
@@ -162,7 +166,7 @@ def ip_stats():
                            request.args.get("period", "30d"))
     except ipban.IPBanError as exc:
         return str(exc), 400
-    return render_template("admin/settings/blocking/_ip_stats.html", s=data)
+    return render_template("admin/settings/blocking/_ip_stats.html", s=data, blk_labels=ipban_page.LABELS)
 
 
 @bp.route("/security/account/stats")
@@ -177,7 +181,7 @@ def account_stats():
         data = ipban_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), waiting)
     except ValueError:
         return _("Which account?"), 400
-    return render_template("admin/settings/blocking/_account_stats.html", s=data)
+    return render_template("admin/settings/blocking/_account_stats.html", s=data, blk_labels=ipban_page.LABELS)
 
 
 @bp.route("/security/ip/<int:rule_id>/delete", methods=["POST"])

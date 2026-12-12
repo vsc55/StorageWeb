@@ -1,0 +1,32 @@
+{# Un trozo de la línea de tiempo de «Mi actividad» (views/profile._timeline_part): sus días (data-day: el del
+   trozo siguiente se une a este si es el mismo), los datos del detalle de lo que trae y «Mostrar más» con la dirección
+   del siguiente (la pieza común [data-more-list] de static/js/common.js lo carga al verlo o al pulsarlo y lo pone en
+   su sitio) #}
+{% from "profile/_activity_macros.html" import sentence, ev_icon, failed_hint with context %}
+{% for day, label, items in activity_days %}
+<section class="act-day" data-day="{{ day }}" data-more-group="{{ day }}">
+  <h2 class="act-day-title">{{ label }}</h2>
+  <ol class="act-items" data-more-items>
+    {% for e in items %}
+    <li class="act-item">{{ ev_icon(e) }}
+      <div class="act-body">
+        {# Un grupo («Subiste 14 archivos») no es una entrada: cada una se abre desde «Ver los 14» #}
+        {% if e.run and e.run|length > 1 %}<span class="act-text">{{ sentence(e) }}</span>
+        {% else %}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button>{% endif %}
+        <span class="muted small">{% if e.where %}{{ e.where }} · {% endif %}{{ VIA_LABELS.get(e.via, e.via) }}{% if e.ip and e.by != 'admin' %} · {{ e.ip }}{% endif %}</span>
+        {% if e.run and e.run|length > 1 %}
+        <details class="act-run"><summary>{{ ngettext("See the %(num)s", "See the %(num)s", e.run|length) }}</summary>
+          <ul class="act-run-names">{% for i in e.run %}<li><button type="button" class="act-open" data-entry="{{ i.id }}">{{ i.name }}</button></li>{% endfor %}</ul></details>
+        {% endif %}
+        {% if e.hint == 'failed' %}{{ failed_hint() }}{% endif %}
+      </div>
+      <time class="muted small" datetime="{{ e.ts }}">{{ e.ts|datetime('HH:mm') }}</time>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endfor %}
+<script type="application/json" class="act-data">{{ activity_detail|tojson }}</script>
+{% if activity_more %}
+<div class="act-more" data-more-row><button type="button" class="btn" data-more="{{ activity_more }}">{{ _("Show more") }}</button></div>
+{% endif %}

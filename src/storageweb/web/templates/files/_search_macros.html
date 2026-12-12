@@ -1,0 +1,140 @@
+{# Lo que comparten las pestañas de Buscar (files/search.html, files/search_duplicates.html, files/search_history.html): las pestañas, el
+   historial y un grupo de copias idénticas (la consulta «duplicados:», diseño H1). Importar «with context». #}
+
+{# Las pestañas: Buscar, Duplicados (solo con el índice) e Historial (``tabs``: finder._tabs) #}
+{% macro search_tabs(tabs) -%}
+<nav class="finder-tabs" aria-label="{{ _('Search') }}">
+  {% for t in tabs %}<a class="finder-tab{% if t.on %} is-on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="page"{% endif %}>
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ t.icon }}"></use></svg>{{ t.label }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{# El historial (core/finder/history.py; cada búsqueda la prepara finder._history): la consulta con las fichas de la
+   página Buscar — las palabras en negrita, los filtros como fichas azules, lo negado en rojo —, sus botones (fijar,
+   quitar), una línea de la línea de tiempo (diseño H7), una fijada (H6) y el desplegable de la caja de Buscar (H8) #}
+{% macro query_tokens(h) -%}
+<span class="hq">
+  {%- for t in h.terms %}
+  {%- if t.key == 'name' and not t.negate %}<b class="hq-word">{{ t.shown }}</b>
+  {%- elif t.key == 'name' %}<span class="hq-chip is-not">{{ _("without") }} <s>{{ t.shown }}</s></span>
+  {%- elif t.key == 'duplicates' %}<span class="hq-chip"><b>{{ t.label }}</b></span>
+  {%- else %}<span class="hq-chip{% if t.negate %} is-not{% endif %}"><span class="hq-key">{% if t.negate %}{{ _("Not") }} · {% endif %}{{ t.label }}</span> <b>{{ t.shown }}</b></span>
+  {%- endif %}
+  {%- else %}<code class="hq-raw">{{ h.q }}</code>
+  {%- endfor %}
+  {%- if h.match == 'any' %}<span class="hq-tag">{{ _("any") }}</span>{% endif %}
+  {%- if h.inside %}<span class="hq-tag">{{ _("inside too") }}</span>{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro history_found(h) -%}
+{% if h.found is none %}{% elif h.found == 0 %}<span class="history-found is-none">{{ _("nothing found") }}</span>
+{%- elif h.more %}<span class="history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
+{%- else %}<span class="history-found">{{ ngettext("%(num)d result", "%(num)d results", h.found) }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro history_form(h, endpoint, icon, label, cls='', on=None) -%}
+<form method="post" action="{{ url_for(endpoint) }}" data-quiet data-quiet-swap="#history-bar-side, #finder-history-list">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="q" value="{{ h.q }}">
+  <input type="hidden" name="match" value="{{ h.match }}">{% if h.inside %}<input type="hidden" name="inside" value="1">{% endif %}
+  {% if on is not none %}<input type="hidden" name="on" value="{{ '1' if on else '' }}">{% endif %}
+  <button class="btn btn-icon btn-ghost btn-small {{ cls }}" type="submit" title="{{ label }}" aria-label="{{ label }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg></button>
+</form>
+{%- endmacro %}
+
+{% macro history_actions(h) -%}
+<span class="history-actions">
+  {% if h.pinned %}{{ history_form(h, 'files.search_history_pin', 'star', _("Unpin"), 'is-pinned', on=False) }}
+  {% else %}{{ history_form(h, 'files.search_history_pin', 'star', _("Pin: always on top"), on=True) }}{% endif %}
+  {{ history_form(h, 'files.search_history_forget', 'x', _("Remove from the history")) }}
+</span>
+{%- endmacro %}
+
+{% macro history_item(h) -%}
+<li class="history-item" data-fold="{{ h.fold }}">
+  <a class="history-run" href="{{ h.url }}" title="{{ _('Search again') }}">
+    <time class="history-time" datetime="{{ h.at }}">{{ h.time }}</time>{{ query_tokens(h) }}
+    <span class="history-meta">{% if h.n > 1 %}<span class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }}</span>{% endif %}{{ history_found(h) }}</span>
+  </a>
+  {{ history_actions(h) }}
+</li>
+{%- endmacro %}
+
+{% macro history_pin(h) -%}
+<article class="history-pin" data-fold="{{ h.fold }}">
+  <a class="history-pin-run" href="{{ h.url }}" title="{{ _('Search again') }}">{{ query_tokens(h) }}</a>
+  <div class="history-pin-foot">
+    <small class="muted">{{ ngettext("%(num)d time", "%(num)d times", h.n) }} · {{ h.when }}</small>{{ history_found(h) }}
+    {{ history_actions(h) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{# El desplegable de la caja de Buscar (diseño H8; files/finder.js lo abre, lo filtra con lo escrito y lo maneja con el
+   teclado): las fijadas primero, luego las últimas; cada una lleva a su búsqueda. Sin botón de quitar (pulsar la
+   línea es buscar): con el teclado, Supr; o en la pestaña Historial. Sin JavaScript no sale. #}
+{% macro history_menu(history) -%}
+{% set ordered = (history|selectattr('pinned')|list) + (history|rejectattr('pinned')|list) %}
+<div class="finder-history-menu" id="finder-history-menu" data-finder-history-menu data-forget-url="{{ url_for('files.search_history_forget') }}" hidden>
+  <ul role="listbox" aria-label="{{ _('History') }}">
+    {% for h in ordered %}
+    <li class="finder-history-opt{% if h.pinned %} is-pinned{% endif %}" role="option" aria-selected="false" id="finder-history-opt-{{ loop.index }}"
+        data-fold="{{ h.fold }}" data-url="{{ h.url }}" data-q="{{ h.q }}" data-match="{{ h.match }}" data-inside="{{ '1' if h.inside else '' }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'star' if h.pinned else 'clock' }}"></use></svg>
+      <a href="{{ h.url }}" tabindex="-1">{{ query_tokens(h) }}</a>
+      <small class="muted">{{ h.when }}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="finder-history-foot"><a href="{{ url_for('files.search_history') }}">{{ _("See the whole history") }}</a>
+    <span class="muted">{{ _("↑↓ choose · Enter search · Del remove") }}</span></div>
+</div>
+{%- endmacro %}
+
+{# «Busca otra vez», bajo la caja cuando no hay nada escrito: las fijadas y las últimas, como fichas #}
+{% macro history_again(history, most=8) -%}
+{% set ordered = ((history|selectattr('pinned')|list) + (history|rejectattr('pinned')|list))[:most] %}
+<section class="finder-again" aria-labelledby="finder-again-title">
+  <h2 id="finder-again-title">{{ _("Search again") }}</h2>
+  <div class="finder-again-list">
+    {% for h in ordered %}<a class="finder-again-chip{% if h.pinned %} is-pinned{% endif %}" href="{{ h.url }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ 'star' if h.pinned else 'clock' }}"></use></svg>{{ query_tokens(h) }}</a>{% endfor %}
+    <a class="finder-again-all" href="{{ url_for('files.search_history') }}">{{ _("See the whole history") }}</a>
+  </div>
+</section>
+{%- endmacro %}
+
+{# Dónde está una copia: el icono (carpeta o nube) y la ruta #}
+{% macro copy_where(c) -%}
+<span class="dup-where"><svg class="icon icon-sm {{ 'dup-cloud' if c.remote else 'folder-icon' }}" aria-hidden="true"><use href="#i-{{ 'cloud' if c.remote else 'folder' }}"></use></svg><span>{{ c.where }}</span></span>
+{%- endmacro %}
+
+{# El botón que abre la ventana «Quedarme con una» (static/js/files/duplicates.js) #}
+{% macro resolve_button(gv, cls='btn btn-small') -%}
+{% if gv.removable %}<button type="button" class="{{ cls }}" data-dedupe="{{ gv.resolve_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Keep one…") }}</button>{% endif %}
+{%- endmacro %}
+
+{# Un grupo de copias idénticas (H1): la cabecera (nombre, tamaño de cada una, copias, lo que ocupa de más) y una fila
+   por copia (dónde, cuándo, quién la subió, «La más antigua» o «Abrir carpeta») #}
+{% macro dup_group(gv, open=True) -%}
+<details class="dup-group"{% if open %} open{% endif %}>
+  <summary class="dup-group-head">
+    <svg class="icon icon-sm dup-chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+    <svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg>
+    <b class="dup-name">{{ gv.name }}</b>
+    <span class="muted dup-each">{{ _("%(size)s each", size=gv.size) }}</span>
+    <span class="chip dup-chip"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-copy"></use></svg>{{ ngettext("%(num)d copy", "%(num)d copies", gv.count) }}</span>
+    <span class="chip dup-chip is-extra">{{ _("%(size)s more", size=gv.extra) }}</span>
+    {{ resolve_button(gv) }}
+  </summary>
+  <div class="dup-copies">
+    {% for c in gv.copies %}
+    <div class="dup-copy">
+      {{ copy_where(c) }}
+      <span class="muted">{{ c.mtime }}</span>
+      <span class="muted">{% if c.by %}{{ person_name(c.by.username, uid=c.by.user_uid) }}{% endif %}</span>
+      <span class="dup-copy-end">{% if c.oldest %}<span class="chip dup-chip is-oldest">{{ _("The oldest") }}</span>{% else %}<a href="{{ c.folder_url }}">{{ _("Open folder") }}</a>{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{%- endmacro %}

@@ -12,6 +12,8 @@ from .... import __version__, changes
 from ....core import advisories, maintenance
 from ....core.advisories import history as advisory_history
 from ....core.advisories import dependencies
+from ....core.advisories.common import SEVERITY_LABELS
+from ....core.advisories.vulns import by_state
 from ....i18n import _
 from ... import forms, live
 from ...context import boot_config, get_db, maintenance_state, settings
@@ -38,6 +40,9 @@ def vulnerabilities_context() -> dict:
     # Las dependencias entre ellas (¿por qué está instalada?, el árbol y el diagrama) y la vista elegida, recordada
     graph = dependencies.Graph(last.get("rows") or []) if last else None
     return {"advisories": last, "advisories_ago": ago, "advisories_job": advisories.job_status(),
+            "severity_names": SEVERITY_LABELS,
+            # Las filas por estado (los grupos de la tabla) y las cifras de la banda (core/advisories/vulns.by_state)
+            "advisories_state": by_state(last.get("rows") or []) if last else None,
             "advisories_auto": auto[:1].lower() + auto[1:], "advisories_next": nxt[:1].lower() + nxt[1:],
             "advisories_view": forms.remembered("view", "advisories_view", ADVISORY_VIEWS, "table"),
             "advisories_graph": graph,

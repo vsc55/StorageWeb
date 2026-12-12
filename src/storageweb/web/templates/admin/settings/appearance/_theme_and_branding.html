@@ -1,0 +1,94 @@
+{# appearance.html, pestaña «Theme and branding»: la incluye la página (con su contexto) #}
+{# Cuatro zonas (diseño 1): tema y color arriba; logo y pantalla de entrada, lado a lado. El logo y la foto de la
+   entrada se suben al soltarlos o elegirlos (admin/appearance.js; sin JavaScript, con su botón Subir) #}
+<section class="brand-zone" aria-labelledby="bz-theme">
+  <header class="brand-zone-head"><h3 id="bz-theme">{{ _("Theme") }} {{ origin('default_theme') }}</h3>
+    <small class="muted">{{ _("The one of whoever has not chosen one in their menu or profile, and the one of the sign-in page.") }}</small></header>
+  <div class="theme-cards {{ err_class('default_theme') }}" role="radiogroup" aria-labelledby="bz-theme">
+    {% for code, label, icon in available_themes %}
+    <label class="theme-card">
+      <input{{ lock('default_theme') }} type="radio" name="default_theme" value="{{ code }}" {% if cfg.default_theme == code %}checked{% endif %}>
+      <span class="theme-art is-{{ code }}" aria-hidden="true"><span class="ta-side"></span><span class="ta-main"><span class="ta-line"></span><span class="ta-card"></span><span class="ta-btn"></span></span></span>
+      <span class="theme-card-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {{ field_error('default_theme') }}
+</section>
+<section class="brand-zone" aria-labelledby="bz-color">
+  <header class="brand-zone-head"><h3 id="bz-color">{{ _("Main color") }} {{ origin('branding.primary_color') }}</h3>
+    <small class="muted">{{ _("Buttons, links and highlights, in the light and the dark theme.") }}</small></header>
+  {% set pc = (cfg.branding.primary_color or '')|lower %}
+  {% set preset = not pc or pc in primary_colors|map(attribute=0)|list %}
+  <div class="color-swatches {{ err_class('branding.primary_color') }}" role="radiogroup" aria-labelledby="bz-color">
+    <label class="color-swatch-option" title="{{ _('Default') }}">
+      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="" {% if not pc %}checked{% endif %}>
+      <span class="color-swatch" data-swatch="default" aria-hidden="true"></span><span class="sr-only">{{ _("Default") }}</span></label>
+    {% for hex, key, label in primary_colors %}
+    <label class="color-swatch-option" title="{{ label }}">
+      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="{{ hex }}" {% if pc == hex %}checked{% endif %}>
+      <span class="color-swatch" data-swatch="{{ key }}" aria-hidden="true"></span><span class="sr-only">{{ label }}</span></label>
+    {% endfor %}
+    <label class="color-swatch-option color-swatch-other">
+      <input{{ lock('branding.primary_color') }} type="radio" name="primary_color" value="custom" {% if not preset %}checked{% endif %}>
+      <span class="color-swatch-other-text"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Another color…") }}</span></label>
+    <input type="color" name="primary_custom" class="color-swatch-custom" value="{{ pc if not preset else '#2563eb' }}" aria-label="{{ _('Your own main color') }}" data-swatch-custom{% if is_locked('branding.primary_color') %} disabled{% endif %}>
+  </div>
+  {{ field_error('branding.primary_color') }}
+</section>
+<div class="brand-zones-row">
+  <section class="brand-zone" aria-labelledby="bz-logo">
+    <header class="brand-zone-head"><h3 id="bz-logo">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
+      <small class="muted">{{ _("In the side bar, the sign-in page and the browser tab.") }}</small></header>
+    <label class="brand-drop" data-dropzone>
+      <span class="rail-brand brand-preview{% if brand.logo %} has-logo{% endif %}" aria-hidden="true">{{ brand_logo() }}</span>
+      <span class="brand-drop-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Drop your logo here") }}</b>
+        <small class="muted">{{ _("PNG, JPEG, WebP or SVG up to 512 KB, square works best.") }}</small></span>
+      <span class="btn btn-small">{{ _("Choose a file") }}</span>
+      <input{{ lock('branding.logo') }} type="file" class="sr-only" name="logo" form="logo-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
+    </label>
+    <div class="brand-zone-actions">
+      <button{{ lock('branding.logo') }} class="btn btn-small" type="submit" form="logo-upload" data-dropzone-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
+      {% if brand.logo %}<button{{ lock('branding.logo') }} class="btn btn-small btn-ghost" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>{% endif %}
+    </div>
+  </section>
+  <section class="brand-zone art-field{{ err_class('branding.login_art') }}" aria-labelledby="art-title">
+    <header class="brand-zone-head"><h3 id="art-title">{{ _("Sign-in screen") }} {{ origin('branding.login_art') }}</h3>
+      <small class="muted">{{ _("The image at the side of the sign-in page.") }}</small></header>
+    {% if brand.login_image %}
+    <div class="art-custom">
+      <span class="login-aside art-swatch has-image" aria-hidden="true">
+        <img class="login-art" alt="" src="{{ url_for('brand.login_image', v=brand.version) }}"></span>
+      <div class="art-custom-text">
+        <strong>{{ _("Your own image") }}</strong> {{ origin('branding.login_image') }}
+        <span class="muted small">{{ _("It is shown instead of the illustrations.") }}</span>
+        <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove it and use an illustration") }}</button>
+      </div>
+    </div>
+    {% endif %}
+    <div class="art-options{% if brand.login_image %} is-overridden{% endif %}" role="radiogroup" aria-labelledby="art-title">
+      {% for code, label in login_arts %}
+      <label class="art-option">
+        <input{{ lock('branding.login_art') }} type="radio" name="login_art" value="{{ code }}" {% if cfg.branding.login_art == code %}checked{% endif %}>
+        <span class="login-aside art-swatch{% if code == 'random' %} art-random{% endif %}" aria-hidden="true">
+          {%- if code == 'random' %}<svg class="icon"><use href="#i-sync"></use></svg>
+          {%- else %}<img class="login-art" alt="" src="{{ url_for('static', filename='img/login-' ~ code ~ '.svg') }}">{% endif -%}
+        </span>
+        <span>{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {{ field_error('branding.login_art') }}
+    {#- Una franja: elegir (o soltar encima) una foto la sube #}
+    <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the side (on phones, a strip at the top).') }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+      <small class="muted">{{ _("Or your own photo: JPEG or WebP, up to 3 MB, at least 1000 px high.") }}</small>
+      <span class="btn btn-small">{{ _("Choose a photo") }}</span>
+      <input{{ lock('branding.login_image') }} type="file" class="sr-only" name="login_image" form="login-image-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
+    </label>
+    <div class="brand-zone-actions">
+      <button{{ lock('branding.login_image') }} class="btn btn-small" type="submit" form="login-image-upload" data-dropzone-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}</button>
+    </div>
+  </section>
+</div>
+
