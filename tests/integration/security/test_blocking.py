@@ -21,8 +21,8 @@ def test_the_page(admin, app):
     client, _token = admin
     html = client.get("/admin/settings/security").get_data(as_text=True)
     page = visible(html)
-    # Exportar, siempre en la línea del paginador; con las listas vacías, desactivado
-    assert html.count('disabled title="La lista está vacía: no hay nada que exportar"') == 2
+    # Exportar, siempre en la línea del paginador; con las listas vacías (direcciones, cuentas, permitidas), desactivado
+    assert html.count('disabled title="La lista está vacía: no hay nada que exportar"') == 3
     assert 'class="popover export-menu"' not in html
     for tab in ("Ahora", "Direcciones", "Cuentas", "Permitidas", "Reglas"):
         assert f"<legend>{tab}</legend>" in html
