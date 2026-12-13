@@ -27,7 +27,7 @@ def test_the_page(admin, app):
     assert "<h1>API y WebDAV</h1>" in html
     for tab in ("Ahora", "API", "WebDAV", "Aplicaciones"):
         assert f"<legend>{tab}</legend>" in html
-    assert 'id="apps-band"' in html and "API y WebDAV encendidas" in page
+    assert 'id="apps-band"' in html and "API y WebDAV encendidos" in page
     assert "Tokens vigentes" in page and "Última actividad" in page and "Probar la conexión" in page
     assert "Visual Studio Code tiene su propia página" in page and 'href="/admin/settings/vscode"' in html
     vsc = client.get(VSC).get_data(as_text=True)          # lo de VS Code, en su página (pestaña Conexión)
@@ -269,7 +269,7 @@ def test_drive_check(admin, app, monkeypatch):
     got = client.post("/admin/settings/clients/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] is False and "connection refused" in got["message"]
     html = client.get(URL).get_data(as_text=True)
-    assert 'data-tab-state-text="La última prueba de la WebDAV falló"' in html
+    assert 'data-tab-state-text="La última prueba de WebDAV falló"' in html
 
 
 def test_revoke_a_computers_token(admin, app):

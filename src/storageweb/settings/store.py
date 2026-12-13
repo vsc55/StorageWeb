@@ -147,6 +147,10 @@ def read_service_closures(conn: Connection) -> dict:
     return state_repo.get(conn, SERVICE_CLOSURES) or {}
 
 
+def service_closures_revision(conn: Connection) -> int:
+    return state_repo.revision(conn, SERVICE_CLOSURES)
+
+
 def put_service_closures(conn: Connection, closures: dict, username: str | None = None) -> None:
     state_repo.put(conn, SERVICE_CLOSURES, closures, username)
 

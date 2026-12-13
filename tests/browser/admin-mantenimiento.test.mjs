@@ -76,7 +76,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.go(`${BASE}/admin/settings/maintenance?sview=table`);
   await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación').click()");
   const tabs = await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].map((b) => b.textContent).join('|')");
-  assert.equal(tabs, "Tareas programadas|Programación|En segundo plano|Base de datos");
+  assert.equal(tabs, "Tareas programadas|Programación|En segundo plano|Servicios|Base de datos");
   await page.evaluate("window.__misma = 1");
   const sview = (key) => `document.querySelector('.sched-views a[href*="sview=${key}"]')`;
   await page.evaluate(`${sview("groups")}.click()`);

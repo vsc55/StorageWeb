@@ -73,12 +73,13 @@ def test_concurrent_saves_of_different_things_do_not_overwrite_each_other(make_a
 
 
 def test_checking_if_the_settings_changed_takes_one_query(make_app):
-    """En cada petición se mira si los ajustes, los roles o los modos de las ubicaciones cambiaron: una sola consulta
-    (antes, tres), y con lo mismo que darían por separado."""
+    """En cada petición se mira si los ajustes, los roles, los modos de las ubicaciones o los servicios cerrados
+    cambiaron: una sola consulta (antes, una por cada uno), y con lo mismo que darían por separado."""
     app = make_app()
     with app.app_context():
         conn = get_db()
-        separate = (store.revision(conn), store.roles_revision(conn), store.location_modes_revision(conn))
+        separate = (store.revision(conn), store.roles_revision(conn), store.location_modes_revision(conn),
+                    store.service_closures_revision(conn))
         runtime().current(conn)                                      # ya en memoria
         seen = []
         conn.set_trace_callback(seen.append)
@@ -92,3 +93,5 @@ def test_checking_if_the_settings_changed_takes_one_query(make_app):
     with app.app_context():
         store.roles_changed(get_db(), "ana")                         # cambia un rol: se nota en la suya
         assert store.revisions(get_db())[1] == separate[1] + 1
+        store.put_service_closures(get_db(), {"dav": {}}, "ana")      # cierra un servicio: se nota en la suya
+        assert store.revisions(get_db())[3] == separate[3] + 1
